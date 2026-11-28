@@ -44,8 +44,7 @@ gives the state of the task after its command succeeds.
    the report under [Land the work](land-the-work.md#land-the-work), end the turn in `approved`, and follow
    [the answer-wait rule](limits.md#the-answer-wait-rule). After an answer, use the state-read steps in the stop rule
    before you execute, unapprove or refine. If no stop applies, send the plan file list under
-   [Land the work](land-the-work.md#land-the-work) before you run `tasker execute`. The task goes to `executed`. Run
-   each `tasker` command in this step under [the command rules](tasker-commands.md#the-command-rules).
+   [Land the work](land-the-work.md#land-the-work) before you run `tasker execute`. The task goes to `executed`.
 
    If `tasker approve` fails, run `tasker show <issue>`. If it reports `approved`, follow
    [the comeback rule](#the-comeback-rule). If the read fails or reports another state, or if `tasker execute` or
