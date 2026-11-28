@@ -42,7 +42,7 @@ give the kinds of command of the list of each of them. A read at a gap follows
   Before `tasker approve`, [the stop rule](task-subagent/plan-review.md#the-stop-rule) and
   [the design-gap rule](task-subagent/plan-review.md#the-design-gap-rule) give the steps and say who answers. After
   `tasker approve`, a stop under the fourth case of the stop rule follows
-  [Land the work](orchestrator/land-the-work.md#land-the-work). The missing- detail rule above still applies. The
+  [Land the work](orchestrator/land-the-work.md#land-the-work). The missing-detail rule above still applies. The
   orchestrator asks the user when a missing detail needs the user's answer. When the task subagent asks the orchestrator
   a question, the task subagent gives the options, with its suggestion for each.
 - The task subagent changes only its own issue. On GitHub issues, labels and the project board, the comment of step 11
