@@ -31,7 +31,7 @@ describe("prompt-templates/question-pane/session.md", () => {
   it("reads the relocated question-pane rules", () => {
     const expectedPath = "docs/dev/question-pane/question-pane.md";
     const promptBody = body();
-    const startReadPath = promptBody.split("Then read AGENTS.md, ")[1]?.split(", docs/dev/working-with-the-user.md")[0];
+    const startReadPath = promptBody.split("Then read AGENTS.md, ")[1]?.split(", docs/dev/shared/working-with-the-user.md")[0];
     const rulesPath = (/In ([^,]+), the section The question session/.exec(promptBody))?.[1];
 
     expect(startReadPath).toBe(expectedPath);
@@ -39,12 +39,12 @@ describe("prompt-templates/question-pane/session.md", () => {
     expect(statSync(packagePath(expectedPath), { throwIfNoEntry: false })?.isFile()).toBe(true);
   });
 
-  it("reads all of docs/dev/doc-reads.md after a pull that worked", () => {
-    expect(body()).toContain("read docs/dev/doc-reads.md with the Read tool, in pieces to the end.");
+  it("reads all of docs/dev/shared/doc-reads.md after a pull that worked", () => {
+    expect(body()).toContain("read docs/dev/shared/doc-reads.md with the Read tool, in pieces to the end.");
   });
 
-  it("names no section of docs/dev/doc-reads.md as the start read", () => {
-    expect(body()).not.toContain("The doc-read rule of docs/dev/doc-reads.md");
+  it("names no section of docs/dev/shared/doc-reads.md as the start read", () => {
+    expect(body()).not.toContain("The doc-read rule of docs/dev/shared/doc-reads.md");
   });
 
   it("keeps the old read of the five files", () => {

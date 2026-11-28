@@ -1,23 +1,23 @@
 # Planner
 
 This page gives the rules for a planner. A planner is the assistant session that plans a milestone and writes its issues
-on GitHub. The [user](GLOSSARY.md) works with the planner. The readers of this page are the planner and its user. A
-session that [Before a post](issues.md#before-a-post) of issues.md sends to
+on GitHub. The [user](shared/GLOSSARY.md) works with the planner. The readers of this page are the planner and its user.
+A session that [Before a post](shared/issues.md#before-a-post) of issues.md sends to
 [The blocked-by links](issue-subagents.md#the-blocked-by-links) of issue-subagents.md also reads that section.
 
 An ad hoc planner is a session that drafts issues for the user outside the initial planning of a milestone. For each
 draft, it follows [The issue subagents of a planner](#the-issue-subagents-of-a-planner) and
-[The review loop of a draft](#the-review-loop-of-a-draft). It follows [Before a post](issues.md#before-a-post) and posts
-each draft after its reviews under [The post of a draft](#the-post-of-a-draft). The post rules and
+[The review loop of a draft](#the-review-loop-of-a-draft). It follows [Before a post](shared/issues.md#before-a-post)
+and posts each draft after its reviews under [The post of a draft](#the-post-of-a-draft). The post rules and
 [The escape hatch](#the-escape-hatch) apply to each planner.
 
 The page does not cover the work of the orchestrator and of the task subagents of the tickets.
 [The orchestration pages](../orchestrator.md) hold that work, and [orchestrator.md](../orchestrator.md) defines
-"orchestrator" and "ticket". [GLOSSARY.md](GLOSSARY.md) defines the terms "task subagent", "issue-draft subagent",
-"issue-review subagent" and "issue-post subagent".
+"orchestrator" and "ticket". [GLOSSARY.md](shared/GLOSSARY.md) defines the terms "task subagent", "issue-draft
+subagent", "issue-review subagent" and "issue-post subagent".
 
-[issues.md](issues.md) gives the steps and the GitHub facts to file issues, blocked-by links and milestones, and the
-facts of the project board.
+[issues.md](shared/issues.md) gives the steps and the GitHub facts to file issues, blocked-by links and milestones, and
+the facts of the project board.
 
 A planner is not the orchestrator. It is also not one of the sessions that tasker starts for plan, execute and review.
 
@@ -30,7 +30,7 @@ The planner is one role. The user starts the initial planner by hand, as [The st
 The initial planner is the planner that writes the first issues of a milestone with the user, in its own tab.
 
 - The initial planner works with the user directly, as
-  [Reports and questions of a session](working-with-the-user.md#reports-and-questions-of-a-session) of
+  [Reports and questions of a session](shared/working-with-the-user.md#reports-and-questions-of-a-session) of
   working-with-the-user.md says. It tells and asks the user in its own tab.
 - After its start reads, the initial planner reads the title and the description of its milestone, with the read command
   of [The read of the milestones](#the-read-of-the-milestones). Then it starts the drafts of the issues at once. The
@@ -38,7 +38,7 @@ The initial planner is the planner that writes the first issues of a milestone w
   [The order of the work](#the-order-of-the-work) says.
 - When the user says that the initial planning is done, the initial planner waits for the report of each issue subagent
   that still runs. It posts each such draft after its reviews, under [The post of a draft](#the-post-of-a-draft). Then
-  it runs the rounds of [Session-review rounds](session-review-rounds.md).
+  it runs the rounds of [Session-review rounds](shared/session-review-rounds.md).
 
   It posts each draft of a finding of its rounds after that draft's reviews. Only then does it give the report of the
   rounds to the user in its own tab. Then it ends its work. The user closes its tab.
@@ -48,7 +48,7 @@ The initial planner is the planner that writes the first issues of a milestone w
 
 - The user stops the initial planner in three steps:
   - (a) The user asks the initial planner in its tab to run its rounds of
-    [Session-review rounds](session-review-rounds.md).
+    [Session-review rounds](shared/session-review-rounds.md).
   - (b) The user waits for the report of the rounds in its tab.
   - (c) The user closes the tab.
 - The issue-draft subagent of each planner session writes each draft to `/tmp/tasker/<slug>/drafts/<file>.md`.
@@ -69,7 +69,7 @@ To read the milestones, the planner runs
 This subsection gives the start of the initial planner by the user and its first prompt. The user starts the initial
 planner in the steps of [The steps of the user](../orchestrator.md#the-steps-of-the-user) of orchestrator.md, with the
 role `planner` in place of the role `orchestrator`. The user reads the entry `sessions.models.planner` and gives the own
-name `planner-<slug>`. [GLOSSARY.md](GLOSSARY.md) defines the slug.
+name `planner-<slug>`. [GLOSSARY.md](shared/GLOSSARY.md) defines the slug.
 
 The first prompt is the template
 [`prompt-templates/start/planner-initial.md`](../../prompt-templates/start/planner-initial.md). The user makes the
@@ -92,9 +92,9 @@ description of the milestone.
 - If a ticket that landed needs a change, the planner writes a new follow-up issue. It does not edit the body of a
   closed issue. If a closed issue has wrong text but right landed work, each session, not only the planner, adds a
   comment to the issue. The comment names the wrong text and gives the right fact. The session does not edit the body.
-  For this comment, the session also follows the first bullet of [Before a post](issues.md#before-a-post) of issues.md,
-  so it shows the draft to the user first. On #160, the Summary still named the latest review after the user removed the
-  review from the requirements, and a comment recorded the fix.
+  For this comment, the session also follows the first bullet of [Before a post](shared/issues.md#before-a-post) of
+  issues.md, so it shows the draft to the user first. On #160, the Summary still named the latest review after the user
+  removed the review from the requirements, and a comment recorded the fix.
 
 ### Wrong text of an open issue
 
@@ -114,16 +114,16 @@ no comment that starts with a heading other than `## Change of scope` or `## Des
 correction does not reach the plan of a later task.
 
 The rule adds no read and no command. Its test is the `tasker status` read and the read of the issue state of
-[The reads before the write](issues.md#the-reads-before-the-write). Each change of a body already runs these reads right
-before its write. The actor of the reads is the actor of the write. The issue-post subagent of the post runs the reads,
-in step 3 of [The steps of a post](issue-post.md#the-steps-of-a-post), for a planner session and for a planner subagent.
-For a session with no role, the ad hoc post subagent runs them.
+[The reads before the write](shared/issues.md#the-reads-before-the-write). Each change of a body already runs these
+reads right before its write. The actor of the reads is the actor of the write. The issue-post subagent of the post runs
+the reads, in step 3 of [The steps of a post](issue-post.md#the-steps-of-a-post), for a planner session and for a
+planner subagent. For a session with no role, the ad hoc post subagent runs them.
 
 The change passes each gate of a change of the body of an open issue:
 
-- The start read and the start hash of [Before a post](issues.md#before-a-post).
+- The start read and the start hash of [Before a post](shared/issues.md#before-a-post).
 - [A change of an open issue](issue-draft.md#a-change-of-an-open-issue).
-- [The reads before the write](issues.md#the-reads-before-the-write), with the write alone in a plain call.
+- [The reads before the write](shared/issues.md#the-reads-before-the-write), with the write alone in a plain call.
 - The post with no approval of the user, under [The post of a draft](#the-post-of-a-draft).
 - [The escape hatch](#the-escape-hatch). For example, a change of a behavior that a user sees waits for a decision of
   the user, unless the source of the change holds the behavior.
@@ -159,13 +159,13 @@ The reads run right before the write. A task that starts, or an issue that close
 the list above. If the reads skip the write, the planner posts no comment under this rule, and the rule of the new state
 applies. If a read fails, the write does not run, the planner tells the user, and the planner posts no comment. A failed
 read gives no answer, so it never counts as "no task". A task can still start between the last read and the write, and
-[The reads before the write](issues.md#the-reads-before-the-write) already accepts this race.
+[The reads before the write](shared/issues.md#the-reads-before-the-write) already accepts this race.
 
 These rules stay for their own cases:
 
 - The open-question note of [The change-of-scope comment](task-subagent/plan-review.md#the-change-of-scope-comment). It
   asks an open question and gives no known right fact, so the note rule wins for its case.
-- The recurrence comment of [A recurrence](issues.md#a-recurrence). It records a new case, not wrong text.
+- The recurrence comment of [A recurrence](shared/issues.md#a-recurrence). It records a new case, not wrong text.
 - The bullet "A comment on an issue" of [The rules for the user alone](#the-rules-for-the-user-alone). The rule makes no
   comment, so this limit does not stop the change of the body.
 - The paragraph of [question-pane/question-pane.md](question-pane/question-pane.md) that starts "For a title or body
@@ -191,12 +191,12 @@ stay guesses:
 ## The issue subagents of a planner
 
 Each planner session of the kind `claude` starts an issue-draft subagent, an issue-review subagent and an issue-post
-subagent for each draft, as [GLOSSARY.md](GLOSSARY.md) defines them. A planner session is the initial planner or an ad
-hoc planner. For the work on one draft, the planner session follows
+subagent for each draft, as [GLOSSARY.md](shared/GLOSSARY.md) defines them. A planner session is the initial planner or
+an ad hoc planner. For the work on one draft, the planner session follows
 [The issue subagents](planner-subagent/planner-subagent.md#the-issue-subagents) of planner-subagent.md and its
 subsections. There, "the planner subagent" names the planner session. For an ad hoc draft of a session with no role, the
 main session starts the issue-draft and issue-review subagents, and the ad hoc post subagent makes the post, as
-[working-with-the-user.md](working-with-the-user.md) says.
+[working-with-the-user.md](shared/working-with-the-user.md) says.
 
 The reason: on 2026-11-21, the user moved the work on each draft of a planner session to the issue subagents.
 
@@ -262,11 +262,11 @@ subagent the draft file and the change. The count of reviews of
 [The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews) starts again.
 
 For a change of an open issue, the report of the issue-draft subagent gives the start hash of
-[Before a post](issues.md#before-a-post). The planner gives that start hash to each later issue-draft subagent of the
-same change, with the draft file. After the post of the change, the planner drops the start hash. If
-[the reads before the write](issues.md#the-reads-before-the-write) skip the post because the hash changed, the planner
-also drops the start hash. After such a skip, it starts a new issue-draft subagent with the same change and no start
-hash.
+[Before a post](shared/issues.md#before-a-post). The planner gives that start hash to each later issue-draft subagent of
+the same change, with the draft file. After the post of the change, the planner drops the start hash. If
+[the reads before the write](shared/issues.md#the-reads-before-the-write) skip the post because the hash changed, the
+planner also drops the start hash. After such a skip, it starts a new issue-draft subagent with the same change and no
+start hash.
 
 If an issue-draft subagent of a change of an open issue with no start hash cannot read the issue, its report says so, as
 [A change of an open issue](issue-draft.md#a-change-of-an-open-issue) says. Then the planner tells the user.
@@ -276,7 +276,8 @@ If an issue subagent ends with no report, the planner follows
 
 The planner session names each issue subagent `<own name>-<kind>-<file>-<count>`, with the `name` option of the Agent
 tool. [The start of an issue subagent](planner-subagent/planner-subagent.md#the-start-of-an-issue-subagent) gives the
-rest of the name. `<own name>` is the own name of the planner, as [docs/dev/GLOSSARY.md](GLOSSARY.md) defines it.
+rest of the name. `<own name>` is the own name of the planner, as [docs/dev/shared/GLOSSARY.md](shared/GLOSSARY.md)
+defines it.
 
 The fact of the first sentence of the bullet that starts "The list of the options of the Agent tool" in
 [The prompt of a task subagent](orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) also holds for the Agent
@@ -300,7 +301,7 @@ The planner gives each draft file a name of at most 24 characters, of lowercase 
 refuses a name of more than 64 characters, and other names, as
 [The prompt of a task subagent](orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) says. If the Agent tool
 refuses a name, the planner gives the draft file a shorter name. A subagent is not a session of a role, so its name
-gives no role and no slug in the sense of [docs/dev/GLOSSARY.md](GLOSSARY.md).
+gives no role and no slug in the sense of [docs/dev/shared/GLOSSARY.md](shared/GLOSSARY.md).
 
 An ad hoc planner uses an ad hoc name in two places. The ad hoc name takes the place of `<slug>` in the path of each
 draft file. It also takes the place of `<own name>` in the name of each issue subagent. On 2026-11-11, `ListAgents` gave
@@ -428,7 +429,7 @@ These terms apply in this section:
 
 - A draft is the text of a new issue, or the changed title or body of an open issue.
 - A comment on an issue is not a draft of this section. A comment still needs the approval of the user, as
-  [Before a post](issues.md#before-a-post) says.
+  [Before a post](shared/issues.md#before-a-post) says.
 
 Each issue subagent and each planner follow [Text as data](issue-subagents.md#text-as-data) of issue-subagents.md.
 
@@ -476,7 +477,7 @@ A planner subagent gives this report in its result. The initial planner and the 
 ### The escape hatch
 
 When a draft needs one of these decisions, each planner asks the user before the post, as
-[A decision of the user](working-with-the-user.md#a-decision-of-the-user) says:
+[A decision of the user](shared/working-with-the-user.md#a-decision-of-the-user) says:
 
 - A new feature, or a change of a behavior that a user sees, for example the text of an output or an exit code. If the
   feature or the behavior change is in the source of the draft, the draft needs no such decision. The source is a
@@ -502,16 +503,16 @@ decision of the user. The initial planner and the ad hoc planner ask in their ch
 dismissed. A planner posts nothing for such a draft until each question has an answer.
 
 - If the answer rejects the draft or says to drop it, the planner drops the draft and reports the drop, as
-  [The post of a draft](#the-post-of-a-draft) says. A [partial answer](items.md#the-terms-of-the-questions) that rejects
-  the draft or says to drop it also ends the draft.
+  [The post of a draft](#the-post-of-a-draft) says. A [partial answer](shared/items.md#the-terms-of-the-questions) that
+  rejects the draft or says to drop it also ends the draft.
 - If the answer accepts the draft with no change, the planner posts the draft.
 - If the answer changes the draft, the planner starts a new issue-draft subagent with the change. Its reviews follow, as
   [The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews) says. Then the planner posts it with
   no approval of the user. The escape hatch still applies to the changed draft.
-- The user can say that the sender decides the open part of a question, as [The answer](items.md#the-answer) says. Then
-  the planner decides the open part by its recommendation. If that decision changes the draft, the bullet "If the answer
-  changes the draft" applies. Otherwise the bullet "If the answer accepts the draft" applies. If the words of the user
-  say to reject or drop the draft, the first bullet of this list applies.
+- The user can say that the sender decides the open part of a question, as [The answer](shared/items.md#the-answer)
+  says. Then the planner decides the open part by its recommendation. If that decision changes the draft, the bullet "If
+  the answer changes the draft" applies. Otherwise the bullet "If the answer accepts the draft" applies. If the words of
+  the user say to reject or drop the draft, the first bullet of this list applies.
 
 Each planner goes on with the other drafts.
 
@@ -519,7 +520,7 @@ Each planner goes on with the other drafts.
 
 The post of a draft by each planner with no approval of the user does not cover these rules:
 
-- The close of a milestone, in [Milestones](issues.md#milestones). The start of
+- The close of a milestone, in [Milestones](shared/issues.md#milestones). The start of
   [The start and the authority](orchestrator/milestone-close.md#the-start-and-the-authority) gives the authority for the
   GitHub milestone closure. The escape hatch does not cover it.
 - The start of a milestone and the question about the kinds of GitHub objects, in
@@ -548,23 +549,23 @@ The initial planner starts the issue subagents of each draft, as
   [Pick the tickets](orchestrator/pick-the-tickets.md#pick-the-tickets) says what the orchestrator does with the issue.
 
 - If the user states a design fact or a rule, the planner puts it in a doc of the repo. This doc change follows
-  [the tracked-change rule](rules.md#changes) of rules.md. The change goes in the plan of a ticket in progress, before
-  `tasker approve` when possible. It can also go in the body of a ticket that has not started, or in a new issue.
+  [the tracked-change rule](shared/rules.md#changes) of rules.md. The change goes in the plan of a ticket in progress,
+  before `tasker approve` when possible. It can also go in the body of a ticket that has not started, or in a new issue.
 - The work on this repo must continue on any machine. Each new rule, fact or preference goes to a doc of the repo, as
   the bullet before this one says. This includes the preferences of the user about how to work. No rule, fact or
-  preference goes to memory, as [the memory rule](rules.md#docs) of rules.md says.
+  preference goes to memory, as [the memory rule](shared/rules.md#docs) of rules.md says.
 
 ## Working with the user
 
 - Before the user decides something, the planner follows
-  [A decision of the user](working-with-the-user.md#a-decision-of-the-user) of working-with-the-user.md.
+  [A decision of the user](shared/working-with-the-user.md#a-decision-of-the-user) of working-with-the-user.md.
 - If the planner shows the list of milestones, it uses one table with the columns `#`, `Milestone` and `Description`,
   one row for each milestone, and "Future" last. The description in each row is the description of the milestone on
   GitHub. Notes go below the table.
 - The user names the initial planner `planner-<slug>` with the flag `-n` of `claude`, for example `planner-m7`. This is
   the form of `claude`. A pi planner gets its name as
-  [The read of the own name](../sessions.md#the-read-of-the-own-name) says. [GLOSSARY.md](GLOSSARY.md) defines the slug.
-  The name of a session is a noun for its role, not a verb. Examples are `orchestrator-<slug>` and `planner-<slug>`. The
-  name tells the user which session is the planner and which session is an orchestrator. For example, on 2026-10-15, the
-  user confused a planner with the orchestrator. [The notice rule](doc-reads.md#the-notice-rule) says which sessions get
-  a notice.
+  [The read of the own name](../sessions.md#the-read-of-the-own-name) says. [GLOSSARY.md](shared/GLOSSARY.md) defines
+  the slug. The name of a session is a noun for its role, not a verb. Examples are `orchestrator-<slug>` and
+  `planner-<slug>`. The name tells the user which session is the planner and which session is an orchestrator. For
+  example, on 2026-10-15, the user confused a planner with the orchestrator.
+  [The notice rule](shared/doc-reads.md#the-notice-rule) says which sessions get a notice.

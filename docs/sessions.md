@@ -3,20 +3,20 @@
 This page gives the terms that name the sessions of a slug, and the steps with which a session reads its own name. It
 also gives the sections "The start of a session by the user", "The start of a herdr session" with "The facts of a herdr
 start", "The herdr agent name in a handoff", "The start gate of a pi session", "Two sessions with one name" and "A
-blocked session". [The glossary](dev/GLOSSARY.md) gives the other terms that the sessions use.
+blocked session". [The glossary](dev/shared/GLOSSARY.md) gives the other terms that the sessions use.
 
 The sessions of a slug are `planner-<slug>` and `orchestrator-<slug>`. The slug of a set scope names only
 `orchestrator-<slug>`, as [The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator) says.
 
 ## The read of the own name
 
-The [own name](dev/GLOSSARY.md) of a session of the kind `claude` is in the first line of the output of `ListAgents`, in
-the form "This session is <name>". The own session ref comes from the first line of `ListAgents`.
+The [own name](dev/shared/GLOSSARY.md) of a session of the kind `claude` is in the first line of the output of
+`ListAgents`, in the form "This session is <name>". The own session ref comes from the first line of `ListAgents`.
 
 A pi session gets its own name from `-n <name>` at the start. Before its role work, it reads the name with
 `grep -m1 '"type":"session_info"' "$PI_SESSION_FILE"` and takes the value of `"name"`. Its role and its slug come from
-that name, in the form that [the glossary](dev/GLOSSARY.md) gives for the own name. The own name and the herdr agent
-name relate in this way:
+that name, in the form that [the glossary](dev/shared/GLOSSARY.md) gives for the own name. The own name and the herdr
+agent name relate in this way:
 
 - A planner, an orchestrator and a session of a topic handoff have the same text for both.
 
@@ -54,8 +54,8 @@ session is the session that runs these steps.
    ```
 
    The starting session keeps `.result.tab.tab_id` and `.result.root_pane.pane_id` of the output. If the command fails,
-   the starting session tells the user the command and the error, as [the failure rule](dev/limits.md#the-failure-rule)
-   says. It does not do step 3.
+   the starting session tells the user the command and the error, as
+   [the failure rule](dev/shared/limits.md#the-failure-rule) says. It does not do step 3.
 
 3. Before the command, the starting session joins the lines of the prompt into one line, with one space between two
    lines. herdr 0.9.3 refuses a prompt with a newline, with the error "agent arguments cannot be encoded safely for the

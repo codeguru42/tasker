@@ -6,13 +6,13 @@ import { markdownSection, sharedWordRuns, words } from "./doc-text.js";
 const PROMPT_READ_START = "`Run git branch --show-current.";
 
 /**
- * Give the prompt-read sentence of `docs/dev/handoff.md`, with `roleIndex` in place of
+ * Give the prompt-read sentence of `docs/dev/shared/handoff.md`, with `roleIndex` in place of
  * each `<role index>`. Throw if the doc has no such line.
  */
 export function handoffPromptRead(roleIndex: string): string {
-  const doc = readFileSync(packagePath("docs/dev/handoff.md"), "utf8");
+  const doc = readFileSync(packagePath("docs/dev/shared/handoff.md"), "utf8");
   const line = doc.split("\n").find((candidate) => candidate.trim().startsWith(PROMPT_READ_START));
-  if (line === undefined) throw new Error("docs/dev/handoff.md has no prompt-read line");
+  if (line === undefined) throw new Error("docs/dev/shared/handoff.md has no prompt-read line");
   return line.trim().replace(/^`/, "").replace(/`$/, "").split("<role index>").join(roleIndex);
 }
 
@@ -35,7 +35,7 @@ export function orchestratorDocWordRuns(body: string): string[] {
   const section = markdownSection(readFileSync(packagePath("docs/orchestrator.md"), "utf8"), "The board watch job");
   if (section === undefined) throw new Error("docs/orchestrator.md has no section The board watch job");
   const docs = [
-    readFileSync(packagePath("docs/dev/handoff.md"), "utf8"),
+    readFileSync(packagePath("docs/dev/shared/handoff.md"), "utf8"),
     readFileSync(packagePath("docs/dev/orchestrator/handoff-orchestrator.md"), "utf8"),
     readFileSync(packagePath("docs/dev/orchestrator/quota.md"), "utf8"),
     section,

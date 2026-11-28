@@ -34,13 +34,13 @@ Hints for the first refine, each with its source, one on each line, or none:
 {{HINTS}}
 For all the rules, read the docs of this base list with the steps of the doc-read rule:
 - `AGENTS.md`
-- `docs/orchestrator.md` and the pages of its list "The pages", except `docs/dev/handoff.md` and `docs/dev/orchestrator/handoff-orchestrator.md`
+- `docs/orchestrator.md` and the pages of its list "The pages", except `docs/dev/shared/handoff.md` and `docs/dev/orchestrator/handoff-orchestrator.md`
 - `docs/sessions.md`
-- `docs/dev/GLOSSARY.md`
-- `docs/dev/rules.md`
+- `docs/dev/shared/GLOSSARY.md`
+- `docs/dev/shared/rules.md`
 - `docs/dev/task-subagent/first-refine.md`
 - `docs/dev/task-subagent/rebase-conflicts.md`
-- `docs/dev/working-with-the-user.md`
+- `docs/dev/shared/working-with-the-user.md`
 Also read each doc that the ticket changes, one path on each line, or none:
 {{TICKET_DOCS}}
 The comment of step 11 of "Run one ticket" is your only write on GitHub issues, labels and the project board.

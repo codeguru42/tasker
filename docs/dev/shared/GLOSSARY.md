@@ -1,30 +1,30 @@
 # Glossary
 
-This page gives the terms that the sessions of this repo use. [docs/sessions.md](../sessions.md) keeps the terms that
+This page gives the terms that the sessions of this repo use. [docs/sessions.md](../../sessions.md) keeps the terms that
 name the sessions of a slug.
 
 ## Language
 
 **Issue-draft subagent**: A subagent that writes one draft of an issue, or one draft of a comment of a planner subagent.
-It follows [issue-subagents.md](issue-subagents.md) and [issue-draft.md](issue-draft.md). A
-[planner subagent](planner-subagent/planner-subagent.md), a planner session of the kind `claude` and the main session of
-an ad hoc draft start it.
+It follows [issue-subagents.md](../issue-subagents.md) and [issue-draft.md](../issue-draft.md). A
+[planner subagent](../planner-subagent/planner-subagent.md), a planner session of the kind `claude` and the main session
+of an ad hoc draft start it.
 
 **Issue-post subagent**: A subagent that posts one approved issue, or one approved comment of a planner subagent, on
-GitHub. It follows [issue-subagents.md](issue-subagents.md) and [issue-post.md](issue-post.md). A
-[planner subagent](planner-subagent/planner-subagent.md) or a planner session of the kind `claude` starts it. The
+GitHub. It follows [issue-subagents.md](../issue-subagents.md) and [issue-post.md](../issue-post.md). A
+[planner subagent](../planner-subagent/planner-subagent.md) or a planner session of the kind `claude` starts it. The
 subagent of the main session that posts a reviewed ad hoc draft is not an issue-post subagent. It keeps its own start.
 
 **Issue-review subagent**: A subagent that reviews one draft of an issue, or one draft of a comment of a planner
-subagent. It follows [issue-subagents.md](issue-subagents.md) and [issue-review.md](issue-review.md). A
-[planner subagent](planner-subagent/planner-subagent.md), a planner session of the kind `claude` and the main session of
-an ad hoc draft start it.
+subagent. It follows [issue-subagents.md](../issue-subagents.md) and [issue-review.md](../issue-review.md). A
+[planner subagent](../planner-subagent/planner-subagent.md), a planner session of the kind `claude` and the main session
+of an ad hoc draft start it.
 
 **Item of planning work**: One unit of work that goes to the planner of an orchestrator. It is one lesson, one measured
 fact, one finding, one recurrence, or one proposed issue (also a change of the title or the body of an issue). It is
 also one relay, request, open finding or accepted proposal of a question pane, or the answers of
-[A draft that needs the user](planner-subagent/planner-subagent.md#a-draft-that-needs-the-user). An orchestrator of the
-kind `claude` starts one [planner subagent](planner-subagent/planner-subagent.md) for each item of planning work.
+[A draft that needs the user](../planner-subagent/planner-subagent.md#a-draft-that-needs-the-user). An orchestrator of
+the kind `claude` starts one [planner subagent](../planner-subagent/planner-subagent.md) for each item of planning work.
 
 **Orchestrator**: A top-level session that runs one scope. It picks tickets and starts task subagents.
 
@@ -40,31 +40,31 @@ after it.
 own session.
 
 **Peer message**: A message with `SendMessage` from an orchestrator to a peer.
-[The kinds of peer message](../orchestrator.md#the-kinds-of-peer-message) give six kinds and a seventh kind, the request
-of the request rule.
+[The kinds of peer message](../../orchestrator.md#the-kinds-of-peer-message) give six kinds and a seventh kind, the
+request of the request rule.
 
 **Placeholder**: A name in double braces, for example `{{ISSUE_TEXT}}`, in the body of a prompt template. The code fills
-it with a value. [prompt-templates.md](prompt-templates.md) gives the form.
+it with a value. [prompt-templates.md](../prompt-templates.md) gives the form.
 
 **Planner subagent**: A subagent that an orchestrator of the kind `claude` starts with the Agent tool for one item of
 planning work. It starts the issue-draft, issue-review and issue-post subagents as its work needs, and it returns one
-result. [planner-subagent/planner-subagent.md](planner-subagent/planner-subagent.md) gives its rules.
+result. [planner-subagent/planner-subagent.md](../planner-subagent/planner-subagent.md) gives its rules.
 
 **Prompt template**: A file `prompt-templates/<family>/<name>.md` with front matter and a body. The body is the words of
-one prompt. [prompt-templates.md](prompt-templates.md) gives the rules.
+one prompt. [prompt-templates.md](../prompt-templates.md) gives the rules.
 
-**Question session**: The Claude Code session in a [question pane](question-pane/question-pane.md#a-question-pane). It
-has no role and no slug, although its name starts with `question-`.
+**Question session**: The Claude Code session in a [question pane](../question-pane/question-pane.md#a-question-pane).
+It has no role and no slug, although its name starts with `question-`.
 
 **Scope**: The issues that one orchestrator is responsible for, one milestone or a set of issues that the user names.
-[The start of an orchestrator](../orchestrator.md#the-start-of-an-orchestrator) gives the kinds of a scope. _Avoid_:
+[The start of an orchestrator](../../orchestrator.md#the-start-of-an-orchestrator) gives the kinds of a scope. _Avoid_:
 Group, batch
 
 **Session ref**: The id in brackets after the name of a session in the output of `ListAgents`, for example `[bc2d80]`.
 After a handoff of the session, its session ref is stale.
 
 **Slug**: The slug of an orchestrator is the slug of its scope, as
-[The start of an orchestrator](../orchestrator.md#the-start-of-an-orchestrator) says. The slug of a milestone is the
+[The start of an orchestrator](../../orchestrator.md#the-start-of-an-orchestrator) says. The slug of a milestone is the
 first word of the milestone title in lowercase. For example, the slug of the milestone M9 is `m9`. `planner-<slug>` uses
 the slug of a milestone. The slug is not the path slug or the title slug of the code, for example in
 `src/issue-key/path-slug.ts` and `src/vcs/git/worktree.ts`.
@@ -73,6 +73,7 @@ the slug of a milestone. The slug is not the path slug or the title slug of the 
 `uds:/run/user/30033/cc-socks/2406691.sock`. After a handoff of the session, its socket address is stale.
 
 **Task subagent**: A subagent that the orchestrator starts for one ticket, or for one task change of a task, with the
-[native subagent tools](orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) of its session. _Avoid_: Agent
+[native subagent tools](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) of its session. _Avoid_:
+Agent
 
 **User**: The person who works with the sessions.

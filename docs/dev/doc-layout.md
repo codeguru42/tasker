@@ -67,7 +67,7 @@ links and its “The pages” list follow the moved paths.
 ## The index in AGENTS.md
 
 Keep one entry for each doc. After the first move, group entries under one heading for each folder. See
-[AGENTS.md](rules.md#agentsmd) for the index rule.
+[AGENTS.md](shared/rules.md#agentsmd) for the index rule.
 
 ## A new doc
 
@@ -86,7 +86,7 @@ Move one folder of docs in each coherent change, under
 - Each anchor if the move changes or removes a heading.
 
 A dated record of a past event keeps the path of its time, but a link in such a record still follows the move. Measure
-references again before the move. Use `git grep -n -F '<file name>'` and [the doc-search rule](rules.md#docs). For open
-issue bodies, follow the bullet “A ticket that renames a doc” in
+references again before the move. Use `git grep -n -F '<file name>'` and [the doc-search rule](shared/rules.md#docs).
+For open issue bodies, follow the bullet “A ticket that renames a doc” in
 [the blocked-by links](issue-subagents.md#the-blocked-by-links). This doc names no issue and no order of steps, as
-[the short-exception rule](rules.md#docs) requires.
+[the short-exception rule](shared/rules.md#docs) requires.

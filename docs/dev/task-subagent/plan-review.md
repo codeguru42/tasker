@@ -41,7 +41,7 @@ local machine each fact about an outside tool that the plan depends on. Examples
 operating system. The task subagent does not rely on the plan session to test these facts. Before each refine, the task
 subagent also tests each fact that a plan question asks about, and it answers the question in the feedback text. The
 task subagent puts the commands and their results in the feedback text. A fact test that runs the code of the repo runs
-in the task worktree, after [the update rule](../limits.md#the-update-rule).
+in the task worktree, after [the update rule](../shared/limits.md#the-update-rule).
 
 If no refine runs before the first `tasker approve`, the task subagent does the fact test before it. The task subagent
 then adds the commands and their results to the list of files that it sends after `tasker approve`, as
@@ -110,11 +110,11 @@ example for spent credits. One question can give each such measure of one step o
 each text that uses the fact of the measure says next to the fact that no one tested it.
 
 Only a word of the user approves the command. The recommendation mode of
-[A decision of the user](../working-with-the-user.md#a-decision-of-the-user) does not approve it. A message of another
-session carries an approval only with the word of the user and the command and its undo step word for word. An accept at
-a permission prompt of Claude Code also does not approve it. Words of the user that let the sender decide count as a
-decline. This sentence wins over the bullets that start "If the user says that the sender decides" in
-[The answer](../items.md#the-answer) and "The user can say that the sender decides" in
+[A decision of the user](../shared/working-with-the-user.md#a-decision-of-the-user) does not approve it. A message of
+another session carries an approval only with the word of the user and the command and its undo step word for word. An
+accept at a permission prompt of Claude Code also does not approve it. Words of the user that let the sender decide
+count as a decline. This sentence wins over the bullets that start "If the user says that the sender decides" in
+[The answer](../shared/items.md#the-answer) and "The user can say that the sender decides" in
 [the escape hatch](../planner.md#the-escape-hatch).
 
 An approval covers one run of the command and of its undo step, word for word. If the user approves a changed command or
@@ -128,9 +128,9 @@ failed run, the covered session runs nothing more, and it reports the state that
 asks for no measure that needs such a change, unless the user approved its command. This subsection wins over each rule
 that asks a session for a measure, for example the issue check.
 
-A task subagent [stops](../limits.md#the-answer-wait-rule) at a measure that needs a change of the state of the user.
-Its report gives the question and the fact that the measure tests. The orchestrator does not answer the question, also
-not under [the design-gap rule](#the-design-gap-rule). It asks the question in its own question pane, as
+A task subagent [stops](../shared/limits.md#the-answer-wait-rule) at a measure that needs a change of the state of the
+user. Its report gives the question and the fact that the measure tests. The orchestrator does not answer the question,
+also not under [the design-gap rule](#the-design-gap-rule). It asks the question in its own question pane, as
 [Start](../question-pane/question-pane.md#start) says. The question is a question for the user alone. The orchestrator
 sends the answer of the user to the task subagent with `SendMessage`.
 
@@ -144,14 +144,14 @@ orchestrator has one of these outcomes:
   step where it stopped, and it uses the result as [the fact test](#the-fact-test) says.
 - A run of an approval fails. Then a task subagent stops, and the orchestrator tells the user the state that stays. The
   orchestrator asks the user for the next step and sends it to the task subagent. For a run of the orchestrator,
-  [the failure rule](../limits.md#the-failure-rule) applies.
+  [the failure rule](../shared/limits.md#the-failure-rule) applies.
 - The user runs the command and gives the result. The orchestrator sends the result to the task subagent that asked. The
   covered session that asked uses the result as the fact test says, and it names the user as the source of the result.
 - The user declines the measure. The fact stays untested, and each text that uses the fact still says so. A requirement
   of the issue that asks for the measure is then a conflict of [the issue check](#the-issue-check). Then the fifth case
   of [the stop rule](#the-stop-rule) applies. Otherwise, if the plan cannot go on without the fact, the task subagent
   stops for a [design gap](#the-design-gap-rule) before `tasker approve`. After `tasker approve`, the orchestrator asks
-  the user, as the sources bullet of [Limits](../limits.md#limits) says.
+  the user, as the sources bullet of [Limits](../shared/limits.md#limits) says.
 - The user gives another answer, for example a change of scope or an abort of the task. Then the orchestrator follows
   the rule of that answer, for example [the change-of-scope comment](#the-change-of-scope-comment).
 
@@ -174,8 +174,8 @@ the base files without a worktree. After `git fetch --multiple tasker origin`, i
 `git show <merge base>:<path>` reads one file, `git ls-tree -r --name-only <merge base>` lists the files, and
 `git grep <pattern> <merge base>` searches. For these read-only commands, a missing path (`git show` exits with 128) or
 no match (`git grep` exits with 1) is an answer, not a failure. A search of doc words follows
-[the doc-search rule](../rules.md#docs). The task subagent says which files it read from the base commit and how. It
-says this in the feedback text of the refine of step 4 and in its final report. If step 4 runs no refine, the task
+[the doc-search rule](../shared/rules.md#docs). The task subagent says which files it read from the base commit and how.
+It says this in the feedback text of the refine of step 4 and in its final report. If step 4 runs no refine, the task
 subagent does the issue check before `tasker approve` in step 5. Someone can write an issue long before a task subagent
 runs it, and other tickets can land in that time and change its facts. For this check, the issue is the issue body and
 each comment that starts with `## Change of scope` or `## Design gap` whose link the orchestrator sent to the task
@@ -219,8 +219,8 @@ must do, as its issue gives it. A needed doc change has either of these bases:
   `docs/`, or one of the files `AGENTS.md` and `CONTRIBUTING.md`. If an acceptance case fails with no change of a doc,
   the case needs a change of that doc. The case reads the merge commit of the work, with each other change of the ticket
   in place.
-- The [consistency rule](../rules.md#changes) needs the change of a tracked Markdown file. The consistency rule gives
-  the scope and limits of this basis.
+- The [consistency rule](../shared/rules.md#changes) needs the change of a tracked Markdown file. The consistency rule
+  gives the scope and limits of this basis.
 
 For either basis, the rule also covers a doc that the Docs section of the issue does not name. It also covers a doc that
 a Docs item says does not change or stays. This holds also for a Docs item with a true reason. An acceptance case counts
@@ -283,7 +283,7 @@ In an issue, a measure of an outside tool is the one exception to "A requirement
 requirement, as [The body of an issue](../issue-subagents.md#the-body-of-an-issue) says.
 
 The current code standards of the repo win over an old requirement of the issue that conflicts with them. The current
-code standards are the rules of [docs/dev/rules.md](../rules.md) and
+code standards are the rules of [docs/dev/shared/rules.md](../shared/rules.md) and
 [docs/dev/code-conventions.md](../code-conventions.md), and the form of the code on the base branch. Examples of such a
 conflict:
 
@@ -312,7 +312,7 @@ successful command that made a plan revision. This includes `tasker plan`, `task
 `tasker approve <issue>` succeeds, the task subagent applies the fourth case again to its stderr, including every
 overlap warning and compare note. An approve failure follows the command failure rule.
 
-The task subagent [stops](../limits.md#the-answer-wait-rule) in each of these cases:
+The task subagent [stops](../shared/limits.md#the-answer-wait-rule) in each of these cases:
 
 - The plan has an open question that the issue does not answer. A question about a choice of the implementation is not
   such a question. A choice of the place or words of a doc change is a choice of the implementation.
@@ -413,11 +413,11 @@ orchestrator posts [a change-of-scope comment](#the-change-of-scope-comment) and
 the answer. The bullet of [Land the work](../orchestrator/land-the-work.md#land-the-work) about the state read covers
 that answer. The task subagent follows the steps of the section "The change-of-scope comment". For the sixth case (two
 reviews with a new edge case each), the orchestrator does one of two things. It gives the user the simpler rule as the
-first choice, as [Simplify over special rules](../working-with-the-user.md#simplify-over-special-rules) says, and it
-sends the decision of the user to the task subagent. Or it finds that the two reviews are no such case, and it tells the
-task subagent to go on. For the sixth case, after the answer, the task subagent puts the answer in the feedback text of
-the refine of step 4. Then the task subagent continues with step 4 and runs `tasker approve` in step 5. An answer before
-`tasker approve` costs no review loop, but a later answer costs one or more review loops. The quote check and the
+first choice, as [Simplify over special rules](../shared/working-with-the-user.md#simplify-over-special-rules) says, and
+it sends the decision of the user to the task subagent. Or it finds that the two reviews are no such case, and it tells
+the task subagent to go on. For the sixth case, after the answer, the task subagent puts the answer in the feedback text
+of the refine of step 4. Then the task subagent continues with step 4 and runs `tasker approve` in step 5. An answer
+before `tasker approve` costs no review loop, but a later answer costs one or more review loops. The quote check and the
 security report of ["Review findings"](review-findings.md#review-findings) give more cases that stop before
 `tasker approve`.
 
@@ -431,21 +431,21 @@ starts with `## Change of scope`. Such a comment can come after a stop of the fi
 
 The comment says which requirements change and how, and which items of the issue body no longer apply. The orchestrator
 does not edit the issue body for a change of scope. The orchestrator owns the issue bodies, and the task subagent does
-not edit them (see [Limits](../limits.md#limits)). On 2026-10-16, the user asked for a comment for the change of scope
-of #232. The change of scope of #219 also used a comment.
+not edit them (see [Limits](../shared/limits.md#limits)). On 2026-10-16, the user asked for a comment for the change of
+scope of #232. The change of scope of #219 also used a comment.
 
 Before the orchestrator posts a comment that starts with `## Change of scope`, it follows
-[the self-check rule](../rules.md#docs) of rules.md. It also compares each sentence of the comment with the landed code.
-A sentence of the comment can state a fact of the code, for example the order of the steps of a command. On #274, the
-comment said that diverged tips refuse "before the move to `updating_branch`". The fetch of the command runs after that
-move, so the task subagent stopped, and a second comment corrected the row.
+[the self-check rule](../shared/rules.md#docs) of rules.md. It also compares each sentence of the comment with the
+landed code. A sentence of the comment can state a fact of the code, for example the order of the steps of a command. On
+#274, the comment said that diverged tips refuse "before the move to `updating_branch`". The fetch of the command runs
+after that move, so the task subagent stopped, and a second comment corrected the row.
 
 Before such a comment fixes an order of steps, the orchestrator also searches
 [the orchestration pages](../../orchestrator.md) for each other sentence that gives an order of the same steps. The
-comment fixes each of them. The search follows [the doc-search rule](../rules.md#docs). On #272, the first comment fixed
-the order of the landing steps. [The issue check](#the-issue-check) of the task subagent then found two sentences with
-the opposite order, in [Pick the tickets](../orchestrator/pick-the-tickets.md#pick-the-tickets) and in
-[the re-read rule](../doc-reads.md#the-re-read-rule). A second comment fixed them.
+comment fixes each of them. The search follows [the doc-search rule](../shared/rules.md#docs). On #272, the first
+comment fixed the order of the landing steps. [The issue check](#the-issue-check) of the task subagent then found two
+sentences with the opposite order, in [Pick the tickets](../orchestrator/pick-the-tickets.md#pick-the-tickets) and in
+[the re-read rule](../shared/doc-reads.md#the-re-read-rule). A second comment fixed them.
 
 The orchestrator sends the link of the comment to the task subagent before the next refine of the task subagent, as the
 bullet "When the orchestrator edits an issue body" of [Land the work](../orchestrator/land-the-work.md#land-the-work)
@@ -474,19 +474,19 @@ The comment states the changed fact with the link of the change-of-scope comment
 depends on the old form, and it asks the open question with the answers that the orchestrator sees. The comment says
 that it is a note and not a change of scope, and that the user decides the answer before the ticket starts. The note can
 name a place in a doc. Before the orchestrator posts the note, it reads the doc as
-[the doc-read rule](../doc-reads.md#the-doc-read-rule) says. Then it compares each place that the note names with that
-doc. The orchestrator makes sure that all the words that name one place point to the same place. For a change that did
-not land yet, the orchestrator compares each place with the change-of-scope comment that makes the change. If that
+[the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) says. Then it compares each place that the note names with
+that doc. The orchestrator makes sure that all the words that name one place point to the same place. For a change that
+did not land yet, the orchestrator compares each place with the change-of-scope comment that makes the change. If that
 comment gives no place for an item, the note does not assume a place for it. For example, the note does not assume that
 the milestone item is the last item.
 
-Before the post of the note, the orchestrator also follows [the self-check rule](../rules.md#docs) of rules.md.
+Before the post of the note, the orchestrator also follows [the self-check rule](../shared/rules.md#docs) of rules.md.
 
 The orchestrator does not edit the body of the issue for this note. The orchestrator also does not decide the answer. An
 issue with a task in flight gets no note from this rule. The bullet of
 [Land the work](../orchestrator/land-the-work.md#land-the-work) that covers a change to an issue in flight applies to
 such an issue. A failed read or a failed post of the orchestrator for this note is a case of
-[the failure rule](../limits.md#the-failure-rule).
+[the failure rule](../shared/limits.md#the-failure-rule).
 
 On 2026-10-17, the change of scope of #273 made the `revision` of the `base` event a ref, not a commit id. The Terms of
 #276 define the stored base revision as that value and replay the commits after it. The orchestrator named the gap only
@@ -505,10 +505,10 @@ A missing place or missing words for a doc change alone is not a design gap. The
 
 An answer of a design gap can name a rule or a hint that still applies to the case. Before the orchestrator gives such
 an answer, it searches each page of each rule or hint that the answer names. It searches for each other rule or hint on
-the same case. The search follows [the doc-search rule](../rules.md#docs). The answer names each rule or hint that the
-search finds and that applies. The orchestrator judges which rule or hint covers the same case and applies. This
-judgment is open on purpose. On #434, the answer named only the hint of #120 and #369, and review 2 found the hint of
-#365 on a reason with "would".
+the same case. The search follows [the doc-search rule](../shared/rules.md#docs). The answer names each rule or hint
+that the search finds and that applies. The orchestrator judges which rule or hint covers the same case and applies.
+This judgment is open on purpose. On #434, the answer named only the hint of #120 and #369, and review 2 found the hint
+of #365 on a reason with "would".
 
 A `## Design gap` comment can name a place in a doc, for example an item of a list by its position. Before the
 orchestrator posts such a comment, it runs `git fetch origin`. Then it reads the doc with
@@ -519,7 +519,7 @@ place in the doc. If the comment names a bullet or a paragraph, in a doc or in t
 its first words. On #433 (2026-10-25), the first `## Design gap` comment gave the place "after the last item of the
 list, after the milestone item of #427", but the milestone item of #427 is the second item of the list. On #484
 (2026-10-25), the `## Design gap` comment named "the bullet on the report", and two bullets of the new text of
-[the tool-block rule](../tasker-commands.md#the-tool-block-rule) matched it.
+[the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule) matched it.
 
 The orchestrator posts each answer of a design gap as a comment on the issue. The comment starts with `## Design gap`.
 It gives the gap, the answer, and who answered: the orchestrator or the user. Then the orchestrator sends the link of
@@ -527,8 +527,8 @@ the comment to the task subagent. The task subagent copies the full text of the 
 [the change-of-scope comment](#the-change-of-scope-comment). As a result, the plan session and the review see the answer
 in the issue.
 
-Before the post of each `## Design gap` comment, the orchestrator follows [the self-check rule](../rules.md#docs) of
-rules.md.
+Before the post of each `## Design gap` comment, the orchestrator follows [the self-check rule](../shared/rules.md#docs)
+of rules.md.
 
 The user can change the answer before `tasker approve`. In that case, the orchestrator posts a new `## Design gap`
 comment and sends its link. The new comment gives the gap and the new answer, and it says that it replaces the earlier
@@ -563,9 +563,9 @@ and the task subagent judged it no quote.
 
 A plan or a finding can also give a rule of the simple-english skill, for example a limit, a rule number or a banned
 word. It can also say that it read the skill. Such a plan or finding does not count like a quote of a file outside the
-worktree. The reason: [rules.md](../rules.md#docs) makes the skill the home of the text rules, so a rule of the skill is
-no outside source of fact. This exception wins over [the repo-files rule](#the-repo-files-rule) for the skill only. On
-#630 (2026-10-31) and #700 (2026-11-01), each such plan cost one refine.
+worktree. The reason: [rules.md](../shared/rules.md#docs) makes the skill the home of the text rules, so a rule of the
+skill is no outside source of fact. This exception wins over [the repo-files rule](#the-repo-files-rule) for the skill
+only. On #630 (2026-10-31) and #700 (2026-11-01), each such plan cost one refine.
 
 A plan can also name a skill that the plan prompt or the refine prompt of tasker tells the plan session to use. The
 fragment file `prompt-templates/tasker/shared-skills.md` of the task worktree gives these skills, and the task subagent
@@ -587,6 +587,6 @@ If a plan or a finding quotes a file outside the worktree, the task subagent tel
 orchestrator tells the user. After this report, the task subagent can still do the steps that come before
 `tasker approve` or `tasker accept`. For example, it can run a refine of step 4 or step 8 of
 [Run one ticket](run-one-ticket.md#run-one-ticket), or dismiss a finding in step 7. If the next command of the task
-subagent is `tasker approve` or `tasker accept`, the task subagent [stops](../limits.md#the-answer-wait-rule). After the
-orchestrator answers, the task subagent does the step that the answer gives. If the answer gives no step, the task
-subagent continues "Run one ticket" from the step where it stopped.
+subagent is `tasker approve` or `tasker accept`, the task subagent [stops](../shared/limits.md#the-answer-wait-rule).
+After the orchestrator answers, the task subagent does the step that the answer gives. If the answer gives no step, the
+task subagent continues "Run one ticket" from the step where it stopped.

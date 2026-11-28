@@ -45,11 +45,12 @@ Run each git command in the clone of the driver or in its worktree.
 
 5. Run `git fetch --multiple tasker origin`. The fetch reads the task branch from the tasker clone. The fetch of
    `origin` also gets the base branch.
-6. If a worktree already holds the local task branch, use it, and do [the update rule](../limits.md#the-update-rule) in
-   the worktree. For a task subagent, that worktree is the task worktree of
-   [the own-worktree rule](../limits.md#the-own-worktree-rule) of `docs/dev/limits.md`. Then go to step 7. Otherwise,
-   run `git worktree add -b <task branch> <path> tasker/<task branch>`. This makes a worktree with a local task branch.
-   If the local task branch already exists, follow the branch-exists case of the own-worktree rule. Do not copy it here.
+6. If a worktree already holds the local task branch, use it, and do
+   [the update rule](../shared/limits.md#the-update-rule) in the worktree. For a task subagent, that worktree is the
+   task worktree of [the own-worktree rule](../shared/limits.md#the-own-worktree-rule) of `docs/dev/shared/limits.md`.
+   Then go to step 7. Otherwise, run `git worktree add -b <task branch> <path> tasker/<task branch>`. This makes a
+   worktree with a local task branch. If the local task branch already exists, follow the branch-exists case of the
+   own-worktree rule. Do not copy it here.
 7. In the worktree, rebase the task branch onto `origin/<base branch>`. If the task is a stacked task whose parent
    landed, the driver runs `git rebase --onto origin/<base branch> <start base> <task branch>` in the worktree instead.
 
@@ -65,8 +66,8 @@ Run each git command in the clone of the driver or in its worktree.
 
    If the driver holds no start base, stop. A person decides the next step, as step 10 describes. The worktree and the
    local task branch stay. Fix the conflicts. From here to step 11,
-   [the local-commit rule](../limits.md#the-local-commit-rule) of `docs/dev/limits.md` holds. At the new conflict of
-   step 11, the rule holds with no break through the loop.
+   [the local-commit rule](../shared/limits.md#the-local-commit-rule) of `docs/dev/shared/limits.md` holds. At the new
+   conflict of step 11, the rule holds with no break through the loop.
 
    A conflict in the migration array of `src/store/migrations.ts` has one fix. Keep all the migrations. Put the
    migrations of the base first, in their order, then the migrations of the task. Each number of a migration of the task
@@ -190,14 +191,14 @@ only what differs.
 17. Make sure that the base branch contains the work of the task branch. First, read two hashes in your clone:
     `git rev-parse --verify <task branch>` gives `<tip>`, and `git rev-parse --verify origin/<base branch>` gives
     `<base>`. For a task subagent, `<tip>` is the tip of the local task branch after its last update rule (see
-    [the update rule](../limits.md#the-update-rule) of `docs/dev/limits.md`). `tasker merge` lands the tip of tasker as
-    a fast-forward, so the ancestor check then passes. If no update ran after step 11, `<tip>` is the pushed tip, and
-    the take check applies as it is written. If a read fails, stop. Then run [the ancestor check](#the-ancestor-check).
-    If it exits with 0, continue with step 18. If the ancestor check exits with 1, do
-    [the patch check](#the-patch-check). If the ancestor check exits with a code that is not 0 and not 1, stop at once
-    and do not run `git cherry`. If the patch check passes, continue with step 18. If `git cherry` exits with 0 and a
-    line starts with `+`, do [the take check](#the-take-check). If the patch check fails in another case, stop. The take
-    check does not run. If the take check passes, continue with step 18. If the take check fails, stop.
+    [the update rule](../shared/limits.md#the-update-rule) of `docs/dev/shared/limits.md`). `tasker merge` lands the tip
+    of tasker as a fast-forward, so the ancestor check then passes. If no update ran after step 11, `<tip>` is the
+    pushed tip, and the take check applies as it is written. If a read fails, stop. Then run
+    [the ancestor check](#the-ancestor-check). If it exits with 0, continue with step 18. If the ancestor check exits
+    with 1, do [the patch check](#the-patch-check). If the ancestor check exits with a code that is not 0 and not 1,
+    stop at once and do not run `git cherry`. If the patch check passes, continue with step 18. If `git cherry` exits
+    with 0 and a line starts with `+`, do [the take check](#the-take-check). If the patch check fails in another case,
+    stop. The take check does not run. If the take check passes, continue with step 18. If the take check fails, stop.
 18. Remove the worktree: `git worktree remove <path>`. Do not use `--force`, because `--force` deletes the changes that
     are not committed. Files that `.gitignore` lists do not stop `git worktree remove`, for example `node_modules/` from
     `npm ci`.

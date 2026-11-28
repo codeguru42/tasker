@@ -332,9 +332,9 @@ of planner subagents and task subagents that run at the same time. It is separat
 configures the runs that tasker starts.
 
 A session role is one of `planner`, `orchestrator` and `question`. The session role `question` is for a
-[question session](dev/GLOSSARY.md). A question session has no role in the terms of
-[docs/dev/GLOSSARY.md](dev/GLOSSARY.md), so `question` names only a key of `models`. The agent kind is the program of a
-session, in the form that herdr names it in `herdr agent start --kind`.
+[question session](dev/shared/GLOSSARY.md). A question session has no role in the terms of
+[docs/dev/shared/GLOSSARY.md](dev/shared/GLOSSARY.md), so `question` names only a key of `models`. The agent kind is the
+program of a session, in the form that herdr names it in `herdr agent start --kind`.
 
 A subagent is a helper that a Claude Code session starts with its `Agent` tool. A subagent runs inside the session that
 starts it. A subagent role is one of `issue-draft`, `issue-review`, `issue-post`, `write`, `opener`, `reuse` and `task`.

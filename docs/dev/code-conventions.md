@@ -1,7 +1,7 @@
 # Code conventions
 
-This page describes how the code of tasker is laid out and how to test it. [rules.md](rules.md#code) gives the rule for
-when one function serves several cases.
+This page describes how the code of tasker is laid out and how to test it. [rules.md](shared/rules.md#code) gives the
+rule for when one function serves several cases.
 
 ## Layout
 
@@ -35,8 +35,8 @@ when one function serves several cases.
 - `src/prompts/` holds the code that fills, versions and archives the prompts. The template files live in
   `prompt-templates/` at the root of the repo. See [assistants.md](assistants.md) and
   [prompt-templates.md](prompt-templates.md).
-- `AGENTS.md` is an index that links to the docs. [The section "AGENTS.md" of rules.md](rules.md#agentsmd) says which
-  rule text it holds. Each assistant session reads it first.
+- `AGENTS.md` is an index that links to the docs. [The section "AGENTS.md" of rules.md](shared/rules.md#agentsmd) says
+  which rule text it holds. Each assistant session reads it first.
 - `CLAUDE.md` has one line, `@AGENTS.md`. Claude Code reads `CLAUDE.md`, and the line imports `AGENTS.md`.
 - `docs/` holds the docs. `AGENTS.md` links to each of them.
 - `test/` holds the tests.
@@ -165,7 +165,7 @@ These facts hold for zod 4.6.5. `test/zod-facts.test.ts` guards these facts.
   `Invalid input: expected nonoptional, received undefined`. As a result, a field that can be missing uses
   `z.unknown().optional()`.
 
-As a result, when a check must report all problems in one run, as [rules.md](rules.md#code) says, give it
+As a result, when a check must report all problems in one run, as [rules.md](shared/rules.md#code) says, give it
 `{ when: () => true }`. When a check must stop after a schema failure, run it as plain code after a successful
 `safeParse`, not as a refinement.
 
@@ -187,7 +187,7 @@ As a result, when a check must report all problems in one run, as [rules.md](rul
   workers.
 - Unit tests call `run()` with a capturing `Io` and with fixture commands. The test reads stdout and stderr from the
   `Io` and the exit code from the result of `run()`. The capturing `Io` and the fixture commands come from
-  `test/helpers/`. [rules.md](rules.md#tests) gives the rules for the shared helpers.
+  `test/helpers/`. [rules.md](shared/rules.md#tests) gives the rules for the shared helpers.
 - End-to-end tests spawn `src/main.ts` through `tsx`. Write few of them, because they are slow.
 - Write the test first. Run it and watch it fail (red). Then write the code that makes it pass (green).
 - In Vitest 5.0.3, an `onTestFinished` callback runs after the `afterEach` hooks.

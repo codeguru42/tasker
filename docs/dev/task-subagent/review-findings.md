@@ -66,27 +66,27 @@ The readers of this page are the task subagent of a ticket, and the orchestrator
   are each read of a patch id and each read of a text id of the same-text compare. The fetch before each such read is
   also a read of this rule. The reads are a new step at each `tasker update-branch`. The task subagent runs each read in
   its plain form: one read alone in its own Bash call, as
-  [the plain-form rule](../tasker-commands.md#the-plain-form-rule) asks for a `tasker` command. No `cd` comes before the
-  read, and no other command is in the same call. Each git command of the read has the form
-  [`git -C <local clone>`](../tasker-commands.md#the-tool-block-rule), as the tool-block rule gives for a git command in
-  the local clone. The `set -o pipefail;` and the pipe of a read are part of that one read. A denial of a read is a
-  [tool block](../tasker-commands.md#the-tool-block-rule). After a denial, the task subagent follows the tool-block
-  rule. The update of a denial is the `tasker update-branch` that the denied read belongs to. A read of the first patch
-  id or the first text id belongs to the update right after it. A read of the second patch id or the second text id
-  belongs to the update right before it. The fetch before a read belongs to the same update as that read. The task
-  subagent never sends a read and a `tasker update-branch` as parallel calls of one message. A read that belongs to the
-  update right after it ends before that update starts. A read that belongs to the update right before it starts after
-  that update ends. The task subagent also runs the reads of this rule one after the other, never as parallel calls of
-  one message. Each read starts after the read before it ends. A read of this rule and the read of the start base after
-  an update also run one after the other. A complete-evidence review after the update of a denial counts as a loop, as
-  the bullet "The review after `tasker update-branch` counts as a loop" says for a failed command. An
-  incomplete-evidence review failure adds zero. This holds also when the task subagent runs that update after the answer
-  of the orchestrator. A denial covers only the update of the denial. At each later `tasker update-branch`, the task
-  subagent runs all the reads again, also the denied read. If the answer of the orchestrator says otherwise, the answer
-  wins. On #290, the classifier denied the second patch-id read once, the task subagent skipped the reads at the next
-  update, and two reviews counted as loops. On #374, the diff read ran its first `tasker update-branch` with no first
-  patch id, and the task subagent sent a read and an update in parallel. On #443 (2026-10-25), the task subagent sent
-  the patch-id read and the text-id read, each with its fetch, as parallel calls of one message.
+  [the plain-form rule](../shared/tasker-commands.md#the-plain-form-rule) asks for a `tasker` command. No `cd` comes
+  before the read, and no other command is in the same call. Each git command of the read has the form
+  [`git -C <local clone>`](../shared/tasker-commands.md#the-tool-block-rule), as the tool-block rule gives for a git
+  command in the local clone. The `set -o pipefail;` and the pipe of a read are part of that one read. A denial of a
+  read is a [tool block](../shared/tasker-commands.md#the-tool-block-rule). After a denial, the task subagent follows
+  the tool-block rule. The update of a denial is the `tasker update-branch` that the denied read belongs to. A read of
+  the first patch id or the first text id belongs to the update right after it. A read of the second patch id or the
+  second text id belongs to the update right before it. The fetch before a read belongs to the same update as that read.
+  The task subagent never sends a read and a `tasker update-branch` as parallel calls of one message. A read that
+  belongs to the update right after it ends before that update starts. A read that belongs to the update right before it
+  starts after that update ends. The task subagent also runs the reads of this rule one after the other, never as
+  parallel calls of one message. Each read starts after the read before it ends. A read of this rule and the read of the
+  start base after an update also run one after the other. A complete-evidence review after the update of a denial
+  counts as a loop, as the bullet "The review after `tasker update-branch` counts as a loop" says for a failed command.
+  An incomplete-evidence review failure adds zero. This holds also when the task subagent runs that update after the
+  answer of the orchestrator. A denial covers only the update of the denial. At each later `tasker update-branch`, the
+  task subagent runs all the reads again, also the denied read. If the answer of the orchestrator says otherwise, the
+  answer wins. On #290, the classifier denied the second patch-id read once, the task subagent skipped the reads at the
+  next update, and two reviews counted as loops. On #374, the diff read ran its first `tasker update-branch` with no
+  first patch id, and the task subagent sent a read and an update in parallel. On #443 (2026-10-25), the task subagent
+  sent the patch-id read and the text-id read, each with its fetch, as parallel calls of one message.
 
   The comeback update is the update of [the comeback rule](run-one-ticket.md#the-comeback-rule) from `failed` when the
   line `failed in` of `tasker show <issue>` prints `merging`. In the bullets of this section, the comeback update counts
@@ -118,11 +118,12 @@ The readers of this page are the task subagent of a ticket, and the orchestrator
   findings, the task stays in `awaiting_work_review`. If it has findings, the task goes to `reviewed`, and the task
   subagent works on them with steps 6 to 8 of ["Run one ticket"](run-one-ticket.md#run-one-ticket). After the 5th loop,
   the bullet "After the 5th loop" wins. If a real finding of a same-patch review is still open, the task subagent
-  [stops](../limits.md#the-answer-wait-rule) as that bullet says. If the task subagent dismisses all the findings in
-  step 7 of [Run one ticket](run-one-ticket.md#run-one-ticket), the task goes to `awaiting_work_review`. In each case,
-  the task subagent then continues as the place that ran `tasker update-branch` says. Work can follow the same-patch
-  review, for example the refine of step 8 or the work of [the add-work rule](run-one-ticket.md#the-add-work-rule). Then
-  the next `tasker review` counts as a loop unless that review fails for incomplete evidence.
+  [stops](../shared/limits.md#the-answer-wait-rule) as that bullet says. If the task subagent dismisses all the findings
+  in step 7 of [Run one ticket](run-one-ticket.md#run-one-ticket), the task goes to `awaiting_work_review`. In each
+  case, the task subagent then continues as the place that ran `tasker update-branch` says. Work can follow the
+  same-patch review, for example the refine of step 8 or the work of
+  [the add-work rule](run-one-ticket.md#the-add-work-rule). Then the next `tasker review` counts as a loop unless that
+  review fails for incomplete evidence.
 - After applying the incomplete-evidence exclusion above, the review after `tasker update-branch` counts as a loop in
   each of these cases. A review that `tasker retry` runs after a failed first attempt is in this group when it succeeds
   with complete evidence. The two patch ids differ and the two text ids differ, for example because the rebase solved a
@@ -300,10 +301,10 @@ of the moved files and the read of the files of the task are also reads of this 
 own. The `--no-renames` flag prints both names of a renamed file. Each read has the plain form of the same-patch rule.
 No read of this rule goes as a parallel call with `tasker update-branch` or with another read.
 
-A denial of a read is a [tool block](../tasker-commands.md#the-tool-block-rule). After the answer of the orchestrator,
-the task subagent skips nothing at that update, unless the answer says otherwise. Another failed read does not stop the
-task subagent. The task subagent then also skips nothing at that update. A denial or a failed read does not change the
-count of a loop. At each later update, the task subagent runs all the reads again.
+A denial of a read is a [tool block](../shared/tasker-commands.md#the-tool-block-rule). After the answer of the
+orchestrator, the task subagent skips nothing at that update, unless the answer says otherwise. Another failed read does
+not stop the task subagent. The task subagent then also skips nothing at that update. A denial or a failed read does not
+change the count of a loop. At each later update, the task subagent runs all the reads again.
 
 If each of these conditions is true, the task subagent can skip `tasker review` and each step of the diff read except
 the last fetch and `git merge-base --is-ancestor`:
@@ -327,6 +328,6 @@ before the verify-failure rule.
 
 The reason: the update changed no file of the task, so the diff and the whole files of the task stay the same. The cost:
 the review does not see a rule that a moved doc changed. If the moved doc is a doc of the task subagent,
-[the task subagent notice](../doc-reads.md#the-task-subagent-notice) names the changed section. That notice can arrive
-after `tasker accept`. The user decided this rule on 2026-11-01. On #550, docs-only commits moved `main` four times in
-about 15 minutes, and each cycle cost one review run with the same patch id.
+[the task subagent notice](../shared/doc-reads.md#the-task-subagent-notice) names the changed section. That notice can
+arrive after `tasker accept`. The user decided this rule on 2026-11-01. On #550, docs-only commits moved `main` four
+times in about 15 minutes, and each cycle cost one review run with the same patch id.

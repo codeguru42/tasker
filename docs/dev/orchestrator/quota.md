@@ -140,8 +140,8 @@ of the task subagent for that reset. The delays prevent a resume of all the task
   that seven-day job. The step has no third run. The rules of that case apply, as each place says.
 
   The rule acts on one job at a time. The other jobs of the step that have a job time in the future get their job. If
-  the second `tasker show-quota` fails, [the failure rule](../limits.md#the-failure-rule) applies, and the orchestrator
-  schedules no further job of that step.
+  the second `tasker show-quota` fails, [the failure rule](../shared/limits.md#the-failure-rule) applies, and the
+  orchestrator schedules no further job of that step.
 
 - The step that read the reset time is one of three. The first is step 1 of this section, with steps 2 to 4. The second
   is the read of [The next job](#the-next-job) and the schedules after it, not the resume rule and not the CronDelete
@@ -202,7 +202,8 @@ also reads the seven-day reset time and applies this rule. This holds whether or
 The rule has three failure cases:
 
 - If `tasker show-quota` fails, or the `jq` read of `seven_day` gives `null`, there is no seven-day reset time yet. No
-  seven-day job changes. If `tasker show-quota` itself fails, [the failure rule](../limits.md#the-failure-rule) applies.
+  seven-day job changes. If `tasker show-quota` itself fails, [the failure rule](../shared/limits.md#the-failure-rule)
+  applies.
 - If CronCreate of a seven-day job fails, the failure rule applies. The task subagent has no seven-day job. The next
   read tries again, because the rule schedules a seven-day job for each task subagent that has none.
 - If CronDelete of the old seven-day job fails, the failure rule applies. The old job and its id stay. The orchestrator
@@ -257,9 +258,10 @@ The rule has three failure cases:
   - In each other case, nothing changes.
 - The interrupted rule applies to each report that a `tasker` command stopped in `interrupted`, while the seven-day job
   of the task subagent counts as the job. The report can be the final answer that ends the turn of the task subagent.
-  The orchestrator runs `tasker show <issue>`. If `tasker show` fails, [the failure rule](../limits.md#the-failure-rule)
-  applies, and the orchestrator goes on as if the task is in `interrupted`. If the task is not in `interrupted`, nothing
-  changes. If the ticket has a five-hour job that has not fired, the orchestrator schedules no second one.
+  The orchestrator runs `tasker show <issue>`. If `tasker show` fails,
+  [the failure rule](../shared/limits.md#the-failure-rule) applies, and the orchestrator goes on as if the task is in
+  `interrupted`. If the task is not in `interrupted`, nothing changes. If the ticket has a five-hour job that has not
+  fired, the orchestrator schedules no second one.
 
   In each other case, the orchestrator schedules a five-hour job. The reset time of this job is five hours after the
   `date` read of the future-time rule. The job time comes from that time and the delay of the task subagent. The case of
@@ -297,7 +299,7 @@ the ticket whose time is in the past. After the delete, the ticket has no job of
 the orchestrator does the steps of this section one time. The reason is that the time of such a job can fall inside a
 stop of the seven-day window. No session has tokens then, so the job does not fire. Such a job can fire late, next to
 the seven-day job, and send a second resume message. If CronList or CronDelete fails,
-[the failure rule](../limits.md#the-failure-rule) applies. Then the orchestrator does the steps of this section.
+[the failure rule](../shared/limits.md#the-failure-rule) applies. Then the orchestrator does the steps of this section.
 
 When a job of a ticket fires, a five-hour job, a seven-day job or a [pi job](#a-pi-stop), the orchestrator runs
 `tasker status --issue <issue>` and `tasker show <issue>`. Apart from the CronList step of the paragraph above, the
@@ -336,8 +338,8 @@ steps are the same for each kind of job. Then exactly one of these cases applies
   stays in `interrupted` until the task subagent runs `tasker resume`.
 - If the task is in `awaiting_quota_approval`, the quota use passed the approval threshold. The orchestrator tells the
   user and does not resume the task. The orchestrator does not run `tasker approve-credits` (see
-  ["Limits"](../limits.md#limits)). The orchestrator does not schedule another job for that task. The task stays in
-  `awaiting_quota_approval` until the user decides.
+  ["Limits"](../shared/limits.md#limits)). The orchestrator does not schedule another job for that task. The task stays
+  in `awaiting_quota_approval` until the user decides.
 - If the task is in `failed` or `landed`, the orchestrator reads the last report of the task subagent. In `landed`, the
   task subagent does [the CI wait](../task-subagent/ci-wait.md#the-ci-wait). If that report does not say that the task
   subagent stopped, the orchestrator schedules the next job, as [The next job](#the-next-job) says. The task subagent
@@ -378,7 +380,7 @@ reason: after a resume message, this section schedules the next job, so an older
 resume message. Review 1 of #249 found that a late five-hour job can resume the task subagent before the seven-day job,
 which then sends a second resume message. The CronList step of the first paragraph of "When the job fires" covers the
 fire of a seven-day job, and this step covers each job. If CronDelete fails,
-[the failure rule](../limits.md#the-failure-rule) applies, and the job and its id stay.
+[the failure rule](../shared/limits.md#the-failure-rule) applies, and the job and its id stay.
 
 Then the orchestrator schedules the next job: it runs `tasker show-quota` and reads the reset time, as [Terms](#terms)
 says. The orchestrator also applies [the seven-day rule](#the-seven-day-rule). If there is a reset time, the
@@ -393,14 +395,14 @@ not tell the task subagent that it has no job.
 
 - If a tasker command of the task subagent stops in `quota_blocked` or `interrupted`, the task subagent ends its turn.
   The task subagent does not wait, sleep or schedule anything. The task stays in that state. This end of the turn is a
-  wait point of [the answer-wait rule](../limits.md#the-answer-wait-rule).
+  wait point of [the answer-wait rule](../shared/limits.md#the-answer-wait-rule).
 - If the orchestrator tells the task subagent to resume, the task subagent runs `tasker status --issue <issue>`.
 - If the task is in `quota_blocked` or `interrupted`, the task subagent runs `tasker resume <issue>`. The task goes back
   to the state before the run that stopped, and tasker runs the same command again. After that command, the task reaches
   the state that ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket) gives for its step. Then the task
   subagent continues with the next step of "Run one ticket".
 - If the task is in `awaiting_quota_approval`, the task subagent does not run `tasker resume` or
-  `tasker approve-credits`. The task subagent [stops](../limits.md#the-answer-wait-rule).
+  `tasker approve-credits`. The task subagent [stops](../shared/limits.md#the-answer-wait-rule).
 - If the task is in a different state, the task subagent does not run `tasker resume`. The task subagent continues from
   that state.
 
@@ -419,9 +421,10 @@ tasker show-config --repo <repo> | jq -r '.assistant.provider'
 ```
 
 Each rule of this page that names a pi stop uses this test. If a read of the test fails,
-[the failure rule](../limits.md#the-failure-rule) applies, and the orchestrator goes on as for a full stop. The test
-reads the provider of the configuration, not the provider of the stopped run. If the user changed `assistant.provider`
-after the start of the session of the run, the two can differ, because a continued session keeps its provider.
+[the failure rule](../shared/limits.md#the-failure-rule) applies, and the orchestrator goes on as for a full stop. The
+test reads the provider of the configuration, not the provider of the stopped run. If the user changed
+`assistant.provider` after the start of the session of the run, the two can differ, because a continued session keeps
+its provider.
 
 A pi stop has one of two kinds. At the report, right after the test, the orchestrator reads the current time with
 `date`. A timed stop is a pi stop whose `resets at:` time is later than that time. A full stop is each other pi stop,
@@ -468,8 +471,8 @@ orchestrator frees it, as [The delay of each task subagent](#the-delay-of-each-t
 
 A task of a timed stop leaves the pi wait at its resume message from the case of a pi stop in
 [When the job fires](#when-the-job-fires). A task of a full stop leaves the pi wait on
-[the word of the user](../working-with-the-user.md#reports-and-questions-of-a-session). The word of the user can also
-end the pi wait of a task of a timed stop before its reset. A task also leaves the pi wait in each case of
+[the word of the user](../shared/working-with-the-user.md#reports-and-questions-of-a-session). The word of the user can
+also end the pi wait of a task of a timed stop before its reset. A task also leaves the pi wait in each case of
 [Delete the job](#delete-the-job). After the last task leaves the pi wait, the pi wait ends. Then the orchestrator does
 the steps of [Pick the tickets](pick-the-tickets.md#pick-the-tickets) again.
 
@@ -498,8 +501,8 @@ An answer of the user to the question of a task has one of these outcomes:
 - Resume: the orchestrator sends the resume message, as [A pi stop](#a-pi-stop) says. The task leaves the pi wait.
 - Another step, for example a defer: the rule of that step applies, for example
   [the defer rule](pick-the-tickets.md#the-defer-rule) with its delete of the jobs. The task leaves the pi wait.
-- Words that pick no choice: the question stays open, as [The answer](../items.md#the-answer) says. The task stays in
-  the pi wait.
+- Words that pick no choice: the question stays open, as [The answer](../shared/items.md#the-answer) says. The task
+  stays in the pi wait.
 
 ### A Codex limit
 
@@ -519,10 +522,10 @@ report is no longer a possible Codex limit for that failure.
 Before any `tasker` command that changes the task, keep the `repo:`, `attempt:`, `failed in:`, and `error:` lines from
 `tasker show <issue>`. Run `date -u +%FT%TZ` and `codex --version`. Keep each output, or the name of a failed read. Send
 the lines and outputs to the orchestrator with the words "a possible Codex limit." Wait under the
-[answer-wait rule](../limits.md#the-answer-wait-rule). The task stays in `failed`.
+[answer-wait rule](../shared/limits.md#the-answer-wait-rule). The task stays in `failed`.
 
 These steps take priority over retry instructions in [verify failures](../task-subagent/verify-failures.md),
-[tasker commands](../tasker-commands.md), and the comeback rule of
+[tasker commands](../shared/tasker-commands.md), and the comeback rule of
 [Run one ticket](../task-subagent/run-one-ticket.md#the-comeback-rule). A retry can append a new run to the same
 transcript. On the orchestrator's answer, follow the existing "If a command fails" paragraph, wait, or run
 `tasker retry <issue>`, as directed. Keep the slot while waiting.
@@ -585,8 +588,8 @@ that issue was #662. Otherwise give the capture to the planner as a proposed iss
 
 If the issue-state read fails, post nothing, tell the user, and keep the capture only in the report in the tab. Ask the
 approval of the comment draft in the pane. Before the ask and before the post, follow
-[the self-check rule](../rules.md#docs) of rules.md. Post only after user approval, using any changes the user requests.
-If the user rejects or drops it, post nothing and keep it only in the report in the tab.
+[the self-check rule](../shared/rules.md#docs) of rules.md. Post only after user approval, using any changes the user
+requests. If the user rejects or drops it, post nothing and keep it only in the report in the tab.
 
 Do not edit a document to claim the form of the stop; the later quota-outcome issue owns that work. An answer of (b) no
 is not a capture, so this paragraph does not apply to that answer. For a capture, keep this task in `failed`. The reset
@@ -627,9 +630,9 @@ only on the word of the user. Say this in the report of the capture.
 - The bullet before this one does not apply to a new task subagent of an entry of
   [the task list](handoff-orchestrator.md#the-task-list). The old jobs and the old slot end with the old orchestrator.
   The new task subagent gets its own jobs and its own slot at its start.
-- If CronDelete fails, [the failure rule](../limits.md#the-failure-rule) applies. The job stays. When the job fires, the
-  case of "When the job fires" for its state applies. An example is the case of a finished task, which schedules
-  nothing.
+- If CronDelete fails, [the failure rule](../shared/limits.md#the-failure-rule) applies. The job stays. When the job
+  fires, the case of "When the job fires" for its state applies. An example is the case of a finished task, which
+  schedules nothing.
 
 ### Do not use these
 

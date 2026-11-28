@@ -61,7 +61,7 @@ These terms hold for the rule:
   that is not of the kind K15 is also a read-only command. A named other command that only reads is one too, for example
   `wc -l <path>`. A `git fetch` and a `git pull` are of the kind K4, so they are not read-only commands. This meaning is
   not the meaning of "read-only command" in
-  [the orchestrator-command rule](../tasker-commands.md#the-orchestrator-command-rule).
+  [the orchestrator-command rule](../shared/tasker-commands.md#the-orchestrator-command-rule).
 - Each other command is a command that is not a read-only command, for example a write, a `git fetch` or a read of the
   kind K15.
 - A limit word is a word of a list that limits a command, for example "only", "asks the user", "for each doc that it
@@ -71,30 +71,31 @@ These terms hold for the rule:
 
 ## The orchestrator
 
-Sources: [the orchestrator-command rule](../tasker-commands.md#the-orchestrator-command-rule),
+Sources: [the orchestrator-command rule](../shared/tasker-commands.md#the-orchestrator-command-rule),
 [the hold before an install](../release.md#the-hold-before-an-install),
-[Install a pre-release](../release.md#install-a-pre-release), [the doc-read rule](../doc-reads.md#the-doc-read-rule),
-[the re-read rule](../doc-reads.md#the-re-read-rule), [Pick the tickets](pick-the-tickets.md),
+[Install a pre-release](../release.md#install-a-pre-release),
+[the doc-read rule](../shared/doc-reads.md#the-doc-read-rule),
+[the re-read rule](../shared/doc-reads.md#the-re-read-rule), [Pick the tickets](pick-the-tickets.md),
 [Land the work](land-the-work.md), [the CI wait](../task-subagent/ci-wait.md#the-ci-wait),
 [The actor of each write action](../question-pane/question-pane.md#the-actor-of-each-write-action),
 [The herdr path](../question-pane/question-pane.md#terms), [Start](../question-pane/question-pane.md#start),
 [The question file](../question-pane/question-pane.md#the-question-file),
-[The handoff file](../handoff.md#the-handoff-file),
-[The check of the handoff folder](../handoff.md#the-check-of-the-handoff-folder),
+[The handoff file](../shared/handoff.md#the-handoff-file),
+[The check of the handoff folder](../shared/handoff.md#the-check-of-the-handoff-folder),
 [The steps of the old orchestrator](handoff-orchestrator.md#the-steps-of-the-old-orchestrator),
 [The start of the new orchestrator](handoff-orchestrator.md#the-start-of-the-new-orchestrator),
 [The steps for the open peer requests](handoff-orchestrator.md#the-steps-for-the-open-peer-requests),
-[The proposal file](../planner-subagent/planner-subagent.md#the-proposal-file), [Limits](../limits.md#limits),
-[the own-worktree rule](../limits.md#the-own-worktree-rule),
+[The proposal file](../planner-subagent/planner-subagent.md#the-proposal-file), [Limits](../shared/limits.md#limits),
+[the own-worktree rule](../shared/limits.md#the-own-worktree-rule),
 [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner),
 [The board watch job](../../orchestrator.md#the-board-watch-job), [Terms](quota.md#terms),
 [Schedule a job when a task subagent starts](quota.md#schedule-a-job-when-a-task-subagent-starts),
 [When the job fires](quota.md#when-the-job-fires), [A pi stop](quota.md#a-pi-stop),
 [A failed CI run](../task-subagent/ci-wait.md#a-failed-ci-run) and
-[The orchestrator folder](../limits.md#the-orchestrator-folder).
+[The orchestrator folder](../shared/limits.md#the-orchestrator-folder).
 
 - K1: the read-only `tasker` commands of
-  [the orchestrator-command rule](../tasker-commands.md#the-orchestrator-command-rule). They are `show-config`,
+  [the orchestrator-command rule](../shared/tasker-commands.md#the-orchestrator-command-rule). They are `show-config`,
   `show-config-schema`, `show-quota`, `status`, `doctor`, the `show` commands for one task, `model` with no new model
   and no `--effort`, `--version`, `--help` and `help`.
 - K2: `tasker model` with a new model or with `--effort`. Asks the user, in a settled decision message of its question
@@ -109,7 +110,8 @@ Sources: [the orchestrator-command rule](../tasker-commands.md#the-orchestrator-
 - K6: `gh issue create`, only for the issue of a failed CI run, as
   [A failed CI run](../task-subagent/ci-wait.md#a-failed-ci-run) says.
 - K7: `gh issue edit` for a milestone, a label or a blocked-by link, as [Pick the tickets](pick-the-tickets.md) says,
-  and `gh project item-edit` for the field `Priority`, as [The project board](../issues.md#the-project-board) says.
+  and `gh project item-edit` for the field `Priority`, as [The project board](../shared/issues.md#the-project-board)
+  says.
 - K8: `herdr agent list`, `herdr agent get`, `herdr agent wait`, `herdr pane read`, `herdr pane get`,
   `herdr pane current` and `herdr tab get`.
 - K9: `herdr agent start`, `herdr pane split`, `herdr pane send-text`, `herdr pane send-keys`, `herdr tab create`,
@@ -125,8 +127,8 @@ Sources: [the orchestrator-command rule](../tasker-commands.md#the-orchestrator-
   - `mkdir -p` on its own three folders
   - `mkdir -p <drafts>`, on `drafts/`
 
-  The three folders and `drafts/` of the [orchestrator folder](../limits.md#the-orchestrator-folder), and the parent
-  folders that `mkdir -p` makes for them, count as the folder of the orchestrator for K12.
+  The three folders and `drafts/` of the [orchestrator folder](../shared/limits.md#the-orchestrator-folder), and the
+  parent folders that `mkdir -p` makes for them, count as the folder of the orchestrator for K12.
 
 - K13 to K15: no list.
 - Named other commands: `npm run install:global` (an installing orchestrator only, as the hold before an install says),
@@ -149,13 +151,13 @@ Sources: [the orchestrator-command rule](../tasker-commands.md#the-orchestrator-
     `timeout 90 bash -c 'while :; do s=$(gh issue view <number> --json projectItems -q ".projectItems[].status.name") || exit 2; [ -n "$s" ] && exit 0; sleep 15; done'`
   - A read of the variables `HERDR_TAB_ID` and `HERDR_PANE_ID`, for the close of its tab or pane
 
-This list gives the forms of the kind `claude`. [The orchestrator folder](../limits.md#the-orchestrator-folder) gives
-the forms of the kinds `pi` and `codex`, and no one measured them.
+This list gives the forms of the kind `claude`. [The orchestrator folder](../shared/limits.md#the-orchestrator-folder)
+gives the forms of the kinds `pi` and `codex`, and no one measured them.
 
 ## A task subagent for a whole ticket
 
-Sources: [Limits](../limits.md#limits), [the own-worktree rule](../limits.md#the-own-worktree-rule),
-[the plain-form rule](../tasker-commands.md#the-plain-form-rule),
+Sources: [Limits](../shared/limits.md#limits), [the own-worktree rule](../shared/limits.md#the-own-worktree-rule),
+[the plain-form rule](../shared/tasker-commands.md#the-plain-form-rule),
 [Run one ticket](../task-subagent/run-one-ticket.md#run-one-ticket),
 [the CI wait](../task-subagent/ci-wait.md#the-ci-wait),
 [The issue check](../task-subagent/plan-review.md#the-issue-check),
@@ -164,17 +166,17 @@ Sources: [Limits](../limits.md#limits), [the own-worktree rule](../limits.md#the
 [The docs-only update](../task-subagent/review-findings.md#the-docs-only-update),
 [The broken-commit steps](../task-subagent/verify-failures.md#the-broken-commit-steps),
 [The commit check](../task-subagent/verify-failures.md#the-commit-check),
-[the doc-read rule](../doc-reads.md#the-doc-read-rule) and the ask rules of [Claude Code](setup.md#claude-code).
+[the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) and the ask rules of [Claude Code](setup.md#claude-code).
 
 - K1: `tasker show`, `tasker show-plan`, `tasker show-verify`, `tasker show-review` and the other read-only commands of
-  [the orchestrator-command rule](../tasker-commands.md#the-orchestrator-command-rule).
+  [the orchestrator-command rule](../shared/tasker-commands.md#the-orchestrator-command-rule).
 - K2: each task change of that rule, in the plain form, for example `tasker start`, `tasker plan`, `tasker approve`,
   `tasker execute`, `tasker verify`, `tasker review`, `tasker accept`, `tasker merge` and `tasker finish`. It never runs
   `tasker approve-credits`. `tasker abort` and `tasker update-branch` with `--undo` ask the user. The K2 cell says
   "runs", because most task changes run with no word of the user. A cell says "asks the user" only when each command of
   the list asks.
 - K3: `git log`, `git show` and `git diff` on `tasker/<task branch>`, `git show origin/main:<path>`, and the other `git`
-  reads of [Limits](../limits.md#limits). It also has these reads, each named by its source:
+  reads of [Limits](../shared/limits.md#limits). It also has these reads, each named by its source:
   - The base check `git cat-file -e <base commit>^{commit}`
   - The merge-base reads `git merge-base tasker/<task branch> origin/<base branch>`,
     `git merge-base tasker/<task branch> tasker/<parent branch>` and `git merge-base HEAD origin/<base branch>`
@@ -189,7 +191,7 @@ Sources: [Limits](../limits.md#limits), [the own-worktree rule](../limits.md#the
     `set -o pipefail; git diff -U0 origin/<base branch>...tasker/<task branch> | grep -v -e '^index ' -e '^@@' | git hash-object --stdin`
   - The state read `git -C <path> status` after a failed `git rebase --abort` of the commit check
 - K4: `git fetch tasker`, `git fetch origin`, `git worktree add`, `git worktree remove` and `git reset --keep`, as the
-  own-worktree rule and [Limits](../limits.md#limits) say.
+  own-worktree rule and [Limits](../shared/limits.md#limits) say.
 - K5: `gh run list`, `gh run view`, `gh run watch` and `gh issue view`.
 - K6: the comment of step 11 of "Run one ticket". It is the only write of the text of an issue.
 - K12 and K14: files of its own task worktree.
@@ -205,12 +207,12 @@ Sources: [Limits](../limits.md#limits), [the own-worktree rule](../limits.md#the
 
 ## A task subagent for one task change
 
-Sources: [the orchestrator-command rule](../tasker-commands.md#the-orchestrator-command-rule),
+Sources: [the orchestrator-command rule](../shared/tasker-commands.md#the-orchestrator-command-rule),
 [The prompt of a task subagent](pick-the-tickets.md#the-prompt-of-a-task-subagent) and
-[the doc-read rule](../doc-reads.md#the-doc-read-rule).
+[the doc-read rule](../shared/doc-reads.md#the-doc-read-rule).
 
 - K2: the one `tasker` command that the orchestrator sent, in the plain form of
-  [the plain-form rule](../tasker-commands.md#the-plain-form-rule).
+  [the plain-form rule](../shared/tasker-commands.md#the-plain-form-rule).
 - K3: `git show origin/main:<path>`.
 - K4: `git fetch origin`.
 - Named other commands: a Read call on a saved output of its own tool call, and `timeout 20 bash -c 'sleep 5'`.
@@ -218,32 +220,33 @@ Sources: [the orchestrator-command rule](../tasker-commands.md#the-orchestrator-
 
 ## The planner subagent
 
-Sources: [Sessions](../../config.md#sessions), [the doc-read rule](../doc-reads.md#the-doc-read-rule),
+Sources: [Sessions](../../config.md#sessions), [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule),
 [The result](../planner-subagent/planner-subagent.md#the-result),
 [The record file](../planner-subagent/planner-subagent.md#the-record-file),
 [No metadata](../planner-subagent/planner-subagent.md#no-metadata),
-[The reads before the write](../issues.md#the-reads-before-the-write),
-[The project board](../issues.md#the-project-board), [The blocked-by links](../issues.md#the-blocked-by-links),
+[The reads before the write](../shared/issues.md#the-reads-before-the-write),
+[The project board](../shared/issues.md#the-project-board),
+[The blocked-by links](../shared/issues.md#the-blocked-by-links),
 [The post of a draft](../planner.md#the-post-of-a-draft),
 [The body of an issue](../issue-subagents.md#the-body-of-an-issue),
-[The blocked-by links](../issue-subagents.md#the-blocked-by-links), [Docs](../rules.md#docs) and
-[The orchestrator folder](../limits.md#the-orchestrator-folder). The section Sessions says that the planner subagent
-starts the draft, review and post subagents. The planner subagent keeps the record of the findings of each draft in the
-record file.
+[The blocked-by links](../issue-subagents.md#the-blocked-by-links), [Docs](../shared/rules.md#docs) and
+[The orchestrator folder](../shared/limits.md#the-orchestrator-folder). The section Sessions says that the planner
+subagent starts the draft, review and post subagents. The planner subagent keeps the record of the findings of each
+draft in the record file.
 
 - K1: `tasker status`, before a question of its result about a write that the reads before the write can skip.
 - K3: `git -C <local clone> show origin/main:<path>`, for each doc that it reads. Also
   `git -C <local clone> grep -n -E '<pattern>' origin/main -- <paths>` for a search of doc words, and
   `git -C <local clone> log origin/main` and `git -C <local clone> show <commit>` for what a closed issue of a match
   landed. Also `git -C <local clone> grep -n -A1 -E '<pattern>' origin/main -- <paths>`, for the end of a line in a
-  search of doc words, as [the doc-search rule](../rules.md#docs) says.
+  search of doc words, as [the doc-search rule](../shared/rules.md#docs) says.
 - K4: `git -C <local clone> fetch origin`, before its first doc read.
 - K5: these reads:
   - The state read `gh issue view <number> --json state -q .state`
   - The read of a closed issue of a match, `gh issue view <number> -R <repo> --json title,body,state`
   - `gh issue list --milestone "<milestone>" --state open --limit 1000 --json number` and
     `gh api repos/<owner>/<repo>/issues/<number>/dependencies/blocked_by`, for the blocked-by links of both milestones
-  - The reads of [The project board](../issues.md#the-project-board):
+  - The reads of [The project board](../shared/issues.md#the-project-board):
     `gh project item-list 3 --owner codeguru42 --limit 1000 --format json` with its `--jq` filter, and
     `gh issue view <number> --json projectItems`
 - K12: the record file `<file>.findings.md` of each draft, next to its draft file, in `drafts/` or in the old folder.
@@ -260,21 +263,21 @@ record file.
 Sources: [The draft file](../issue-draft.md#the-draft-file),
 [The size of a draft](../issue-draft.md#the-size-of-a-draft),
 [The bans of a subagent](../issue-subagents.md#the-bans-of-a-subagent),
-[the doc-read rule](../doc-reads.md#the-doc-read-rule), [The self-check](../issue-draft.md#the-self-check),
+[the doc-read rule](../shared/doc-reads.md#the-doc-read-rule), [The self-check](../issue-draft.md#the-self-check),
 [The steps before a post](../issue-draft.md#the-steps-before-a-post),
 [The findings and the edge cases](../issue-draft.md#the-findings-and-the-edge-cases),
-[A change of an open issue](../issue-draft.md#a-change-of-an-open-issue), [Before a post](../issues.md#before-a-post),
-[The blocked-by links](../issues.md#the-blocked-by-links),
+[A change of an open issue](../issue-draft.md#a-change-of-an-open-issue),
+[Before a post](../shared/issues.md#before-a-post), [The blocked-by links](../shared/issues.md#the-blocked-by-links),
 [The body of an issue](../issue-subagents.md#the-body-of-an-issue),
-[The blocked-by links](../issue-subagents.md#the-blocked-by-links), [Docs](../rules.md#docs) and
-[The orchestrator folder](../limits.md#the-orchestrator-folder).
+[The blocked-by links](../issue-subagents.md#the-blocked-by-links), [Docs](../shared/rules.md#docs) and
+[The orchestrator folder](../shared/limits.md#the-orchestrator-folder).
 
 - K3: `git branch --show-current`, `git status --porcelain --untracked-files=no`, `git rev-parse --verify`,
   `git merge-base --is-ancestor`, `git show origin/main:<path>`, `git grep -n -E '<pattern>' -- <paths>` in the local
   clone, and `git grep -n -E '<pattern>' origin/main -- <paths>` after the old read. Also
   `git grep -n -A1 -E '<pattern>' -- <paths>` in the local clone and
   `git grep -n -A1 -E '<pattern>' origin/main -- <paths>` after the old read, for the end of a line in a search of doc
-  words, as [the doc-search rule](../rules.md#docs) says.
+  words, as [the doc-search rule](../shared/rules.md#docs) says.
 - K4: `git pull --ff-only origin main` and `git fetch origin`, in the local clone. The pull is no write of a file, as
   [The bans of a subagent](../issue-subagents.md#the-bans-of-a-subagent) says.
 - K5: the start read `gh issue view <number> --json title,body`, `gh issue list` and `gh issue view` of the open issues,
@@ -294,18 +297,18 @@ Sources: [The draft file](../issue-draft.md#the-draft-file),
 
 Sources: [The bans of an issue-review subagent](../issue-review.md#the-bans-of-an-issue-review-subagent),
 [The bans of a subagent](../issue-subagents.md#the-bans-of-a-subagent),
-[the doc-read rule](../doc-reads.md#the-doc-read-rule),
+[the doc-read rule](../shared/doc-reads.md#the-doc-read-rule),
 [The context of a review](../issue-review.md#the-context-of-a-review),
 [The tests of a draft](../issue-review.md#the-tests-of-a-draft),
-[The body of an issue](../issue-subagents.md#the-body-of-an-issue), [Docs](../rules.md#docs) and
-[The orchestrator folder](../limits.md#the-orchestrator-folder).
+[The body of an issue](../issue-subagents.md#the-body-of-an-issue), [Docs](../shared/rules.md#docs) and
+[The orchestrator folder](../shared/limits.md#the-orchestrator-folder).
 
 - K3: `git branch --show-current`, `git status --porcelain --untracked-files=no`, `git rev-parse --verify`,
   `git merge-base --is-ancestor`, `git show origin/main:<path>`, `git grep -n -E '<pattern>' -- <paths>` in the local
   clone, and `git grep -n -E '<pattern>' origin/main -- <paths>` after the old read. Also
   `git grep -n -A1 -E '<pattern>' -- <paths>` in the local clone and
   `git grep -n -A1 -E '<pattern>' origin/main -- <paths>` after the old read, for the end of a line in a search of doc
-  words, as [the doc-search rule](../rules.md#docs) says.
+  words, as [the doc-search rule](../shared/rules.md#docs) says.
 - K4: `git pull --ff-only origin main` and `git fetch origin`, in the local clone. The pull is no write of a file, as
   [The bans of a subagent](../issue-subagents.md#the-bans-of-a-subagent) says.
 - K5: `gh issue list ... | jq ...` and the other `gh` reads of the open and closed issues. It writes no file.
@@ -320,21 +323,22 @@ Sources: [The bans of an issue-review subagent](../issue-review.md#the-bans-of-a
 
 Sources: [The writes of an issue-post subagent](../issue-post.md#the-writes-of-an-issue-post-subagent),
 [The count of the body](../issue-post.md#the-count-of-the-body), [A comment post](../issue-post.md#a-comment-post),
-[the doc-read rule](../doc-reads.md#the-doc-read-rule), [The steps of a post](../issue-post.md#the-steps-of-a-post),
-[Before a post](../issues.md#before-a-post), [The reads before the write](../issues.md#the-reads-before-the-write),
-[The blocked-by links](../issues.md#the-blocked-by-links),
+[the doc-read rule](../shared/doc-reads.md#the-doc-read-rule),
+[The steps of a post](../issue-post.md#the-steps-of-a-post), [Before a post](../shared/issues.md#before-a-post),
+[The reads before the write](../shared/issues.md#the-reads-before-the-write),
+[The blocked-by links](../shared/issues.md#the-blocked-by-links),
 [The blocked-by links](../issue-subagents.md#the-blocked-by-links),
 [The last steps of a post](../issue-post.md#the-last-steps-of-a-post),
 [The result of an issue-post subagent](../issue-post.md#the-result-of-an-issue-post-subagent),
 [the defer rule](pick-the-tickets.md#the-defer-rule) and
-[The orchestrator folder](../limits.md#the-orchestrator-folder).
+[The orchestrator folder](../shared/limits.md#the-orchestrator-folder).
 
 - K1: `tasker status`, in the reads before the write and in the in-flight check.
 - K3: `git branch --show-current`, `git status --porcelain --untracked-files=no`, `git rev-parse --verify`,
   `git merge-base --is-ancestor` and `git show origin/main:<path>`.
 - K4: `git pull --ff-only origin main` and `git fetch origin`, in the local clone. The pull is no write of a file, as
   [The bans of a subagent](../issue-subagents.md#the-bans-of-a-subagent) says.
-- K5: the `gh` reads of [Before a post](../issues.md#before-a-post), and
+- K5: the `gh` reads of [Before a post](../shared/issues.md#before-a-post), and
   `gh issue view <number> -R <repo> --json comments`, the read of the comments of the target issue for the search and
   the compare of a comment post. It also has these reads, each named by its source:
   - The duplicate search `gh issue list --state all --search "<words> in:title,body" --limit 1000`
@@ -362,8 +366,9 @@ Sources: [The writes of an issue-post subagent](../issue-post.md#the-writes-of-a
 ## The write subagent of the orchestrator
 
 Sources: [The actor of each write action](../question-pane/question-pane.md#the-actor-of-each-write-action),
-[The reads before the write](../issues.md#the-reads-before-the-write), [Terms](../question-pane/question-pane.md#terms)
-and [Send a decision](../question-pane/question-pane.md#send-a-decision).
+[The reads before the write](../shared/issues.md#the-reads-before-the-write),
+[Terms](../question-pane/question-pane.md#terms) and
+[Send a decision](../question-pane/question-pane.md#send-a-decision).
 
 - K5: the reads before the write, for example `gh issue view`.
 - K7: a change of the metadata of an issue with `gh issue edit`, and the link-removal commands of step 7 of
@@ -408,8 +413,8 @@ Sources: [The question session](../question-pane/question-pane.md#the-question-s
 [The herdr path](../question-pane/question-pane.md#terms),
 [Send a decision](../question-pane/question-pane.md#send-a-decision),
 [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner),
-[the doc-read rule](../doc-reads.md#the-doc-read-rule) and
-[The orchestrator folder](../limits.md#the-orchestrator-folder).
+[the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) and
+[The orchestrator folder](../shared/limits.md#the-orchestrator-folder).
 
 - K1, K3 and K5: the read-only commands, other than `herdr` commands.
 - K4: `git fetch origin` and `git pull --ff-only origin main`, in its local clone.
@@ -423,6 +428,6 @@ Sources: [The question session](../question-pane/question-pane.md#the-question-s
   - The start hash `sha256sum <path>` of a user-level file
   - A Read call on the whole configuration file of tasker, before a write of that user-level file
   - The JSON test `printf '%s' '<new text>' | jq -s -e 'length == 1 and (.[0] | type == "object")'`
-  - The start read of [Before a post](../issues.md#before-a-post),
+  - The start read of [Before a post](../shared/issues.md#before-a-post),
     `json=$(gh issue view <number> --json title,body) && printf '%s\n' "$json" | sha256sum && printf '%s\n' "$json" | jq -r '.title, .body'`
 - Each other kind: no list. It sends each write action back to its pane owner.

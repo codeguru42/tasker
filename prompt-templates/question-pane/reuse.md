@@ -4,9 +4,9 @@ description: Load this template when you start the reuse subagent of a question 
 placeholders:
   PANE_ID: The pane id of the question pane, as the report of the opener subagent gave it.
   NAME: The own name of the question session. The context clear keeps it.
-  OWNER_NAME: The own name of the pane owner, as docs/dev/GLOSSARY.md defines the own name.
+  OWNER_NAME: The own name of the pane owner, as docs/dev/shared/GLOSSARY.md defines the own name.
   OWNER_PANE_ID: The pane id of the pane owner, the value of $HERDR_PANE_ID in its shell.
-  LOCAL_CLONE: The path of the local clone, as the doc-read rule of docs/dev/doc-reads.md uses it.
+  LOCAL_CLONE: The path of the local clone, as the doc-read rule of docs/dev/shared/doc-reads.md uses it.
   QUESTION_ID: The question id of the next question, as Terms of docs/dev/question-pane/question-pane.md defines it.
   FIRST_REPLY: The first-reply text of the next question, with its lines as the pane owner wrote them. Its first line can be the issue line: Issue:, the link of the issue, a comma and a phrase.
 ---

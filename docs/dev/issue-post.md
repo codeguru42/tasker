@@ -5,10 +5,10 @@ description: Load this document when an issue-post subagent starts, when a plann
 
 # The issue-post subagent
 
-This page gives the rules that each [issue-post subagent](GLOSSARY.md) follows for its post of one approved issue or one
-approved comment. An issue post is a new issue, or a change of the title or the body of an open issue. A comment post is
-the post of an approved comment of a planner subagent. [A comment post](#a-comment-post) gives its rules. Each rule
-outside that section is for an issue post, except a rule that names a comment post. A comment post also follows
+This page gives the rules that each [issue-post subagent](shared/GLOSSARY.md) follows for its post of one approved issue
+or one approved comment. An issue post is a new issue, or a change of the title or the body of an open issue. A comment
+post is the post of an approved comment of a planner subagent. [A comment post](#a-comment-post) gives its rules. Each
+rule outside that section is for an issue post, except a rule that names a comment post. A comment post also follows
 [The count of the body](#the-count-of-the-body),
 [The writes of an issue-post subagent](#the-writes-of-an-issue-post-subagent) and
 [The result of an issue-post subagent](#the-result-of-an-issue-post-subagent). The readers of this page are these:
@@ -16,9 +16,10 @@ outside that section is for an issue post, except a rule that names a comment po
 - Each issue-post subagent, as [the read rule](issue-subagents.md#the-read-rule) says.
 - Each planner session of the kind `claude` and each planner subagent, because each starts an issue-post subagent for
   each post and reads its result.
-- A subagent of the main session that posts a reviewed ad hoc draft. The bullet of `docs/dev/working-with-the-user.md`
-  that starts "A subagent of the main session posts a reviewed ad hoc draft" gives that post. Such a subagent follows
-  each rule of an issue post, as an issue-post subagent does. It makes no comment post.
+- A subagent of the main session that posts a reviewed ad hoc draft. The bullet of
+  `docs/dev/shared/working-with-the-user.md` that starts "A subagent of the main session posts a reviewed ad hoc draft"
+  gives that post. Such a subagent follows each rule of an issue post, as an issue-post subagent does. It makes no
+  comment post.
 
 When a step of its work needs a doc that a link of this page names, a reader reads that doc. A reader does not read it
 at its start, as [The read rule](issue-subagents.md#the-read-rule) of issue-subagents.md says.
@@ -38,19 +39,20 @@ updated draft. The normal posting reads and guards still apply.
 For an issue post, an issue-post subagent does these steps in this order:
 
 1. Run the duplicate search right before the post, in its own call. The bullet of
-   [Before a post](issues.md#before-a-post) that starts "Right before each post" gives it.
+   [Before a post](shared/issues.md#before-a-post) that starts "Right before each post" gives it.
 2. For a new issue, write the body file. Then run the count of [The count of the body](#the-count-of-the-body). Then run
    `gh issue create` alone in a plain call. The bullet of Before a post that starts "The session makes the body file"
    gives the body file and the create. The milestone of the call is the milestone of the draft, under
    [The milestone of an issue](issue-subagents.md#the-milestone-of-an-issue).
 3. For a change of an open issue, write the body file of the same bullet. For a change of the body, run the count of The
    count of the body. Then do the reads and the write of
-   [The reads before the write](issues.md#the-reads-before-the-write), with the start hash of the prompt.
+   [The reads before the write](shared/issues.md#the-reads-before-the-write), with the start hash of the prompt.
 4. Do the compare after the post. The bullet of Before a post that starts "Right after each post of the body" gives it.
 5. For each blocked-by link of the prompt, do the walk of the open blockers, the reads before the write and the link
-   command. [The blocked-by links](issues.md#the-blocked-by-links) of issues.md gives the commands. For a same-file
-   link, the label read comes first. The bullet of [The blocked-by links](issue-subagents.md#the-blocked-by-links) of
-   issue-subagents.md that starts "A ticket on hold" gives that read.
+   command. [The blocked-by links](shared/issues.md#the-blocked-by-links) of issues.md gives the commands. For a
+   same-file link, the label read comes first. The bullet of
+   [The blocked-by links](issue-subagents.md#the-blocked-by-links) of issue-subagents.md that starts "A ticket on hold"
+   gives that read.
 6. Do the race paragraph of The reads before the write, which starts "A link can still land on a task".
 7. Do the steps of [The last steps of a post](#the-last-steps-of-a-post).
 
@@ -115,8 +117,8 @@ An issue-post subagent does these steps in this order. Each read and each write 
    code other than 0, a denied call, or an output that is not a list of comments. After a failed read, post nothing. The
    result gives the command and the error and says that the post is not complete.
 5. Run `gh issue comment <number> -R <repo> --body-file <absolute path of the body file>` alone in a
-   [plain call](issues.md#the-reads-before-the-write). One call posts one comment. Use no `--attach`, because `--attach`
-   rewrites a reference in the body.
+   [plain call](shared/issues.md#the-reads-before-the-write). One call posts one comment. Use no `--attach`, because
+   `--attach` rewrites a reference in the body.
 6. Read the comments again with the command of step 4. Find each comment that the search of step 4 did not list. If one
    of them has the text of the body file, with blank lines at the end ignored, the compare passes and the post is
    complete. If none has it, or if the read fails, the compare fails. A failed compare makes no second write: no edit,
@@ -161,8 +163,8 @@ these changes:
    complete. It gives the command and the error.
 5. Item 5 of [The result of an issue-post subagent](#the-result-of-an-issue-post-subagent) also covers a denied
    `gh issue comment` call. On 2026-10-30, the classifier of auto mode denied `gh issue comment` of planner-m26, as the
-   paragraph of [the tool-block rule](tasker-commands.md#the-tool-block-rule) that starts "The classifier of auto mode
-   can deny a `gh` write" says.
+   paragraph of [the tool-block rule](shared/tasker-commands.md#the-tool-block-rule) that starts "The classifier of auto
+   mode can deny a `gh` write" says.
 
 ## The count of the body
 
@@ -177,9 +179,9 @@ of a comment:
 - The `gh issue comment` call of a comment post.
 
 A change of the title only sends no body file, as the sentence "Use only the flags for the change" of
-[The reads before the write](issues.md#the-reads-before-the-write) says. It gets no count. The second post after a
-failed compare of [Before a post](issues.md#before-a-post) gets no new count. It sends the same body file, and the first
-count already measured that file.
+[The reads before the write](shared/issues.md#the-reads-before-the-write) says. It gets no count. The second post after
+a failed compare of [Before a post](shared/issues.md#before-a-post) gets no new count. It sends the same body file, and
+the first count already measured that file.
 
 The count is `wc -m <absolute path of the body file>`. It runs alone in its own plain call, after the subagent writes
 the body file. For a new issue, the count runs before the create. It can run between the duplicate search and the
@@ -200,7 +202,8 @@ rules.
 
 ## The bullets of Before a post
 
-[Before a post](issues.md#before-a-post) holds bullets that a post does not follow word for word. These are the cases:
+[Before a post](shared/issues.md#before-a-post) holds bullets that a post does not follow word for word. These are the
+cases:
 
 - "Each session that posts an issue": for an issue post, the approval of the starter takes the place of the approval of
   the user. The sentence of that bullet that starts "Each planner posts a reviewed draft" gives the same post with no
@@ -219,12 +222,12 @@ rules.
 
 A post is complete after these steps:
 
-- The issue-post subagent runs each link command of the post, as [The blocked-by links](issues.md#the-blocked-by-links)
-  of issues.md says.
+- The issue-post subagent runs each link command of the post, as
+  [The blocked-by links](shared/issues.md#the-blocked-by-links) of issues.md says.
 - For a new issue or an issue moved into a milestone, the issue-post subagent reads the column of the card with the
   command of [the defer rule](orchestrator/pick-the-tickets.md#the-defer-rule). If the output is not `Todo`, it waits
   one minute with `timeout 60 tail -f /dev/null` in its own call and reads again, because
-  [the workflow of the board](issues.md#the-project-board) adds a new issue within a minute.
+  [the workflow of the board](shared/issues.md#the-project-board) adds a new issue within a minute.
 
 If a link command fails, a read of the column fails, or the second read does not print `Todo`, the post is not complete.
 
@@ -246,17 +249,18 @@ An issue-post subagent gives its facts in its result, as
    failed compare of Before a post.
 2. For each match of the duplicate search, the subagent posts nothing. Its result gives the key, the state and the title
    of each match. For each match, it compares the body of the match with the body of the draft. The compare has the form
-   of the bullet of [Before a post](issues.md#before-a-post) that starts "Right after each post of the body". The result
-   says for each match whether the two bodies are the same. If the read of the body of a match fails, the result says
-   that the compare of that match failed. The starter then does the steps of a match of
+   of the bullet of [Before a post](shared/issues.md#before-a-post) that starts "Right after each post of the body". The
+   result says for each match whether the two bodies are the same. If the read of the body of a match fails, the result
+   says that the compare of that match failed. The starter then does the steps of a match of
    [The post of a draft](planner.md#the-post-of-a-draft).
 3. The result gives the key and the URL of a posted issue, each blocked-by link that the subagent added, each skipped
    link with its reason, and whether the post is complete.
-4. The result gives each issue as its plain key, as [the issue-link rule](working-with-the-user.md#the-issue-link-rule)
-   says for a message between two sessions.
-5. After a tool block, the subagent follows [the tool-block rule](tasker-commands.md#the-tool-block-rule) and runs the
-   denied action in no other form. Its result gives the exact command, the folder and the exact text of the denial. The
-   paragraph of the tool-block rule that starts "The classifier of auto mode can deny a `gh` write" gives these facts.
+4. The result gives each issue as its plain key, as
+   [the issue-link rule](shared/working-with-the-user.md#the-issue-link-rule) says for a message between two sessions.
+5. After a tool block, the subagent follows [the tool-block rule](shared/tasker-commands.md#the-tool-block-rule) and
+   runs the denied action in no other form. Its result gives the exact command, the folder and the exact text of the
+   denial. The paragraph of the tool-block rule that starts "The classifier of auto mode can deny a `gh` write" gives
+   these facts.
 
 ## The writes of an issue-post subagent
 
@@ -274,7 +278,7 @@ An issue-post subagent makes only these writes:
   `/home/u/.local/share/tasker/codeguru42-tasker/orchestrators/m31/drafts/plan-3-links.md` gets the body file
   `/home/u/.local/share/tasker/codeguru42-tasker/orchestrators/m31/drafts/plan-3-links.body.md`. The draft file
   `/tmp/tasker/docs/drafts/links.md` gets the body file `/tmp/tasker/docs/drafts/links.body.md`. The subagent writes no
-  other file. The pull of step 1 of [the doc-read rule](doc-reads.md#the-doc-read-rule) is no write, as
+  other file. The pull of step 1 of [the doc-read rule](shared/doc-reads.md#the-doc-read-rule) is no write, as
   [The bans of a subagent](issue-subagents.md#the-bans-of-a-subagent) says.
 
 The reasons for this path:
@@ -285,8 +289,8 @@ The reasons for this path:
   their names apart, as [The name](planner-subagent/planner-subagent.md#the-name) says. After a compaction, two planner
   subagents of one session can have one name, and their files can clash, as the known limits of
   [The count of planner subagents](planner-subagent/planner-subagent.md#the-count-of-planner-subagents) say. While the
-  bar of [the orchestrator folder](limits.md#the-orchestrator-folder) holds, the orchestrator runs no count read. So a
-  new draft in the old folder can get the file name of an older draft there, as the same known limits say. A later
+  bar of [the orchestrator folder](shared/limits.md#the-orchestrator-folder) holds, the orchestrator runs no count read.
+  So a new draft in the old folder can get the file name of an older draft there, as the same known limits say. A later
   session with the same own name starts only after the old session waits for each planner subagent.
   [The wait before a handoff](planner-subagent/planner-subagent.md#the-wait-before-a-handoff) says this. The exception
   is a wait that a word of the user ended. Then the known limits of that subsection hold.
@@ -299,8 +303,9 @@ The reasons for this path:
   draft path and never overwrites a draft such as `x-body.md`.
 
 The subagent changes no other metadata. It moves no card. It runs no `gh project item-add`, for the reason of the bullet
-of [The project board](issues.md#the-project-board) that starts "A workflow of the board". It sets no priority, as the
-bullet of [The body of an issue](issue-subagents.md#the-body-of-an-issue) that starts "When the planner plans an issue"
-says. It posts a comment only in a comment post. It edits and deletes no comment, and it closes and reopens no issue.
+of [The project board](shared/issues.md#the-project-board) that starts "A workflow of the board". It sets no priority,
+as the bullet of [The body of an issue](issue-subagents.md#the-body-of-an-issue) that starts "When the planner plans an
+issue" says. It posts a comment only in a comment post. It edits and deletes no comment, and it closes and reopens no
+issue.
 
 The row of the issue-post subagent in [the table](orchestrator/permissions.md#the-table) gives its kinds of command.

@@ -46,7 +46,7 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   reads it before each wait, also before a new wait. If the earlier task is far from landing, for example in
   `awaiting_plan_review`, the orchestrator tells the user. If the start state is before `awaiting_work_review`,
   [the hold rule](#the-hold-rule) also applies. If `tasker show <issue>` fails,
-  [the failure rule](../limits.md#the-failure-rule) applies, and the start state is unknown.
+  [the failure rule](../shared/limits.md#the-failure-rule) applies, and the start state is unknown.
 - To wait, the later task subagent reads the state of the issue of the earlier ticket one time:
   `gh issue view <number> --json state -q .state`. If the state is `OPEN`, the later task subagent reads it again every
   30 seconds until it is `CLOSED`. The later task subagent waits at most 60 minutes from the first read. With each read
@@ -58,9 +58,9 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   no more task states in this wait, and it waits for the close of the issue.
 - If the state is still `OPEN` 60 minutes after the first read, the later task subagent stops waiting. To stop waiting
   means that the later task subagent stops reading the issue state and the state of the earlier task.
-- If the earlier task subagent [stops](../limits.md#the-answer-wait-rule) or ends its work before the issue of the
-  earlier ticket closes, the orchestrator tells the later task subagent to stop waiting. Then the later task subagent
-  stops waiting. For example, the earlier task subagent stops after its last loop of
+- If the earlier task subagent [stops](../shared/limits.md#the-answer-wait-rule) or ends its work before the issue of
+  the earlier ticket closes, the orchestrator tells the later task subagent to stop waiting. Then the later task
+  subagent stops waiting. For example, the earlier task subagent stops after its last loop of
   ["Review findings"](../task-subagent/review-findings.md#review-findings). Or it reports a rebase conflict that it does
   not fix (see [docs/dev/task-subagent/rebase-conflicts.md](../task-subagent/rebase-conflicts.md)). Or it stops in
   [the CI wait](../task-subagent/ci-wait.md#the-ci-wait), for example when no run showed.
@@ -92,7 +92,7 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   the orchestrator of the earlier ticket can get the words of the user. Another orchestrator can relay a change of a
   landing order from the user. The orchestrator that relays the change also shows one progress report as text in its own
   tab. Then the orchestrator that gets the relay asks its own user to confirm the change before it tells its task
-  subagent, as [A decision of the user](../working-with-the-user.md#a-decision-of-the-user) says. Until the user
+  subagent, as [A decision of the user](../shared/working-with-the-user.md#a-decision-of-the-user) says. Until the user
   confirms, the old order stays: the landing order before the relay. The reason: a message from another session is not
   an answer of the user. The relayed order can also differ from an answer that the user gave before to the orchestrator
   that gets the relay. When the user confirms, the orchestrator that gets the relay tells its task subagent the new
@@ -188,7 +188,7 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   starts with `## Change of scope`, the orchestrator also posts the open-question note of
   [the change-of-scope comment](../task-subagent/plan-review.md#the-change-of-scope-comment) on each open issue with no
   task that names the changed fact. Before each such edit or post, the orchestrator follows
-  [the self-check rule](../rules.md#docs) of rules.md.
+  [the self-check rule](../shared/rules.md#docs) of rules.md.
 - This bullet covers a change to an issue in flight by an orchestrator. The requester is the orchestrator that wants the
   change. The requester does not edit the body. The orchestrator of the task is the orchestrator of the milestone of the
   issue, found as [The orchestrator of a task](../../orchestrator.md#the-orchestrator-of-a-task) says, except in the
@@ -235,18 +235,18 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
 - When the final report of the task subagent of a ticket says that the ticket landed, the orchestrator of the ticket
   does these steps in this order. The final report says this when the task subagent ran `tasker finish`, which closes
   the issue. First, the orchestrator deletes the jobs of the ticket, as [Delete the job](quota.md#delete-the-job) says.
-  Then the orchestrator does [the re-read rule](../doc-reads.md#the-re-read-rule). Then the orchestrator does the memory
-  step. Then the orchestrator does [the notice rule](../doc-reads.md#the-notice-rule). Then the orchestrator does
-  [the task subagent notice](../doc-reads.md#the-task-subagent-notice). Last, the orchestrator reads the board for the
-  next ticket, as [Pick the tickets](pick-the-tickets.md#pick-the-tickets) says. In the memory step, the orchestrator
-  searches its memory files for the number of the issue. If the search finds no file with the number, the memory step is
-  complete. In each file that names the issue, the orchestrator deletes the lines that the landed docs now hold. After
-  the re-read rule, the orchestrator reads the landed docs as [the doc-read rule](../doc-reads.md#the-doc-read-rule)
-  says. If no line is left besides the frontmatter and the links, the orchestrator deletes the file and its line in the
-  index of the memory. If a search, an edit or a delete of a memory file fails, the orchestrator tells the user the step
-  and the error. The memory file then stays as it was, and the orchestrator continues with the next step of the order.
-  The orchestrator does these steps for each ticket, also for a ticket of the milestone "Docs". The user decided the
-  memory step on 2026-10-17 and the order on 2026-10-18.
+  Then the orchestrator does [the re-read rule](../shared/doc-reads.md#the-re-read-rule). Then the orchestrator does the
+  memory step. Then the orchestrator does [the notice rule](../shared/doc-reads.md#the-notice-rule). Then the
+  orchestrator does [the task subagent notice](../shared/doc-reads.md#the-task-subagent-notice). Last, the orchestrator
+  reads the board for the next ticket, as [Pick the tickets](pick-the-tickets.md#pick-the-tickets) says. In the memory
+  step, the orchestrator searches its memory files for the number of the issue. If the search finds no file with the
+  number, the memory step is complete. In each file that names the issue, the orchestrator deletes the lines that the
+  landed docs now hold. After the re-read rule, the orchestrator reads the landed docs as
+  [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) says. If no line is left besides the frontmatter and the
+  links, the orchestrator deletes the file and its line in the index of the memory. If a search, an edit or a delete of
+  a memory file fails, the orchestrator tells the user the step and the error. The memory file then stays as it was, and
+  the orchestrator continues with the next step of the order. The orchestrator does these steps for each ticket, also
+  for a ticket of the milestone "Docs". The user decided the memory step on 2026-10-17 and the order on 2026-10-18.
 - A live test is a test of the work of a ticket on a real outside system or with an account of the user. An example is a
   real Jira site of the user. No session runs a live test.
 
@@ -289,15 +289,15 @@ compare runs `git diff --name-only origin/<base branch>...tasker/<task branch>` 
 line of `tasker show <issue>` gives the task branch, and
 [the base rule](../task-subagent/run-one-ticket.md#the-base-rule) gives the base. Each diff uses each remote-tracking
 ref in only one command, so the diff needs no hash read of its own, as
-[the shared-clone rule](../limits.md#the-shared-clone-rule) says. For a stacked task, steps 3 and 4 of the base rule
-already give the base as a hash.
+[the shared-clone rule](../shared/limits.md#the-shared-clone-rule) says. For a stacked task, steps 3 and 4 of the base
+rule already give the base as a hash.
 
 If `git diff` exits with 0, the output gives one path on each line. If the output is empty, the diff lists no file. Then
 the orchestrator that does the compare takes the files of the task from its plan, with `tasker show-plan <issue>`.
 
 Any other exit code of `git fetch` or `git diff` is a failure. For example, `git fetch` exits with 128 in a clone with
 no `tasker` remote. `git diff` exits with 128 when the task branch is not on the `tasker` remote. If a command of the
-compare fails, [the failure rule](../limits.md#the-failure-rule) applies.
+compare fails, [the failure rule](../shared/limits.md#the-failure-rule) applies.
 
 For a shared file, the overlap rule sets no landing order, except for a real need. Each ticket lands as soon as it is
 ready, so the first ticket that is ready lands first. The list of [the Docs rule](#the-docs-rule) applies to the shared
@@ -312,8 +312,8 @@ subagent the landing order, also for the ticket that lands first. If a peer runs
 does the compare sends the landing order to that peer, found as
 [The orchestrator of a task](../../orchestrator.md#the-orchestrator-of-a-task) says. If the orchestrator runs the other
 ticket itself, for example when the slug of its milestone is the own slug or when the ticket is of the own set scope, no
-message goes out. If a peer runs the other ticket and the find fails, [the failure rule](../limits.md#the-failure-rule)
-applies.
+message goes out. If a peer runs the other ticket and the find fails,
+[the failure rule](../shared/limits.md#the-failure-rule) applies.
 
 For two tickets of different milestones, [the Docs rule](#the-docs-rule) applies instead of the two paragraphs before
 this one. For a stacked ticket and its parent, [the stacked-ticket rule](pick-the-tickets.md#the-stacked-ticket-rule)
@@ -368,16 +368,16 @@ The rule keeps its name from its first case, a ticket of "Docs" and a ticket of 
 This rule covers a landing order of the overlap rule when the start state is before `awaiting_work_review`, for example
 `awaiting_plan_review` or `executing`. The later orchestrator is the orchestrator of the later ticket. The later
 orchestrator tells the later task subagent not to start the wait of the "To wait" bullet. The later task subagent
-[stops](../limits.md#the-answer-wait-rule) before `tasker accept`. When the hold starts, the later orchestrator sends
-one message with `SendMessage` to the orchestrator of the earlier ticket. The later orchestrator finds that orchestrator
-as [The orchestrator of a task](../../orchestrator.md#the-orchestrator-of-a-task) says. If the find fails,
-[the failure rule](../limits.md#the-failure-rule) applies, the later orchestrator sends no message of this rule for that
-task, and it tells the user. The message asks for a report when the earlier task reaches `awaiting_work_review` or a
-later state, and when the issue of the earlier ticket closes. The orchestrator of the earlier ticket sends each of these
-reports to the later orchestrator with `SendMessage`, to the session of the later orchestrator. If a message of this
-rule fails, [the failure rule](../limits.md#the-failure-rule) applies to the orchestrator that sends it. The later
-orchestrator reads the state of the earlier task again with `tasker show <issue>` when the orchestrator of the earlier
-ticket or the user reports a change. It also reads it each time it reads the board after a landing
+[stops](../shared/limits.md#the-answer-wait-rule) before `tasker accept`. When the hold starts, the later orchestrator
+sends one message with `SendMessage` to the orchestrator of the earlier ticket. The later orchestrator finds that
+orchestrator as [The orchestrator of a task](../../orchestrator.md#the-orchestrator-of-a-task) says. If the find fails,
+[the failure rule](../shared/limits.md#the-failure-rule) applies, the later orchestrator sends no message of this rule
+for that task, and it tells the user. The message asks for a report when the earlier task reaches `awaiting_work_review`
+or a later state, and when the issue of the earlier ticket closes. The orchestrator of the earlier ticket sends each of
+these reports to the later orchestrator with `SendMessage`, to the session of the later orchestrator. If a message of
+this rule fails, [the failure rule](../shared/limits.md#the-failure-rule) applies to the orchestrator that sends it. The
+later orchestrator reads the state of the earlier task again with `tasker show <issue>` when the orchestrator of the
+earlier ticket or the user reports a change. It also reads it each time it reads the board after a landing
 ([Pick the tickets](pick-the-tickets.md#pick-the-tickets)). When the earlier task is in `awaiting_work_review` or a
 later state, the later orchestrator tells the later task subagent to start the wait. The earlier task can go back to a
 state before `awaiting_work_review` while the later task subagent waits. Then the later orchestrator tells the later

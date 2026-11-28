@@ -1,8 +1,8 @@
 # Run one ticket
 
 The reader of this page is the task subagent of a ticket. A task subagent for one task change runs only its command and
-no step of this page, as [the orchestrator-command rule](../tasker-commands.md#the-orchestrator-command-rule) says.
-[The base rule](#the-base-rule) covers each command of this page that uses `origin/<base branch>`.
+no step of this page, as [the orchestrator-command rule](../shared/tasker-commands.md#the-orchestrator-command-rule)
+says. [The base rule](#the-base-rule) covers each command of this page that uses `origin/<base branch>`.
 
 ## Run one ticket
 
@@ -14,21 +14,21 @@ gives the state of the task after its command succeeds.
    `tasker doctor` one more time. On #562 (2026-10-25), the first run printed
    `error gh project: codeguru42/tasker: the check did not finish in 15000 ms`, and the second run printed no error. If
    the output of the second run has no timeout line, go on with this step. If it has a timeout line,
-   [stop](../limits.md#the-answer-wait-rule), and give the output of both runs in the report. The two runs of
+   [stop](../shared/limits.md#the-answer-wait-rule), and give the output of both runs in the report. The two runs of
    `tasker doctor` change no task. Run `tasker doctor` at most two times in this step. After the stop, the answer of the
    orchestrator can say otherwise. Then read the issue with `gh issue view <number>`, and compare the issue body with
    the prompt of the task subagent. If the body differs from the prompt, report each change to the orchestrator. The
    body can change while the task subagent works. Each `tasker` command of steps 1 to 11 follows
-   [the command rules](../tasker-commands.md#the-command-rules).
+   [the command rules](../shared/tasker-commands.md#the-command-rules).
 2. If `tasker status --issue <issue>` already lists a task for the ticket, for example a parked task that came back (see
    [the defer rule](../orchestrator/pick-the-tickets.md#the-defer-rule)), follow [the comeback rule](#the-comeback-rule)
    instead of this step. Run `tasker start <issue>`. The task goes to `workspace_ready`. Read the output of
    `tasker start`, also stderr. The note `based on <key>'s branch` confirms a stacked task. If the note and the prompt
    do not agree (the prompt names a parent and the note is missing, or the note is present and the prompt names no
-   parent), [stop](../limits.md#the-answer-wait-rule). If `tasker start` refuses with `blocking issue is still open`,
-   stop. No task exists. Then make the task worktree as [the own-worktree rule](../limits.md#the-own-worktree-rule)
-   says. If the make fails, stop. The make changes no task. Then run `tasker plan <issue>`. The task goes to
-   `awaiting_plan_review`.
+   parent), [stop](../shared/limits.md#the-answer-wait-rule). If `tasker start` refuses with
+   `blocking issue is still open`, stop. No task exists. Then make the task worktree as
+   [the own-worktree rule](../shared/limits.md#the-own-worktree-rule) says. If the make fails, stop. The make changes no
+   task. Then run `tasker plan <issue>`. The task goes to `awaiting_plan_review`.
 3. Read the plan with `tasker show-plan` and `tasker show-questions`. Compare the plan with the Requirements and the
    Docs sections of the issue. Then apply [the stop rule](plan-review.md#the-stop-rule) and do
    [the quote check](plan-review.md#the-quote-check).
@@ -42,15 +42,15 @@ gives the state of the task after its command succeeds.
    `approved`. Read stderr and apply the fourth case of [the stop rule](plan-review.md#the-stop-rule) to every overlap
    warning and compare note. Follow the stop rule's unapprove path before its answer-wait path. If a stop applies, send
    the report under [Land the work](../orchestrator/land-the-work.md#land-the-work), end the turn in `approved`, and
-   follow [the answer-wait rule](../limits.md#the-answer-wait-rule). After an answer, use the state-read steps in the
-   stop rule before you execute, unapprove or refine. If no stop applies, send the plan file list under
+   follow [the answer-wait rule](../shared/limits.md#the-answer-wait-rule). After an answer, use the state-read steps in
+   the stop rule before you execute, unapprove or refine. If no stop applies, send the plan file list under
    [Land the work](../orchestrator/land-the-work.md#land-the-work) before you run `tasker execute`. The task goes to
    `executed`.
 
    If `tasker approve` fails, run `tasker show <issue>`. If it reports `approved`, follow
    [the comeback rule](#the-comeback-rule). If the read fails or reports another state, or if `tasker execute` or
    `tasker verify` fails, follow [the verify-failure rule](verify-failures.md#the-verify-failure-rule). For an execute
-   timeout, follow [The run times](../tasker-commands.md#the-run-times). For a possible Codex limit, follow
+   timeout, follow [The run times](../shared/tasker-commands.md#the-run-times). For a possible Codex limit, follow
    [A Codex limit](../orchestrator/quota.md#a-codex-limit).
 
    On 2026-11-26, the orchestrator relayed two task-subagent reports. The first said it approved plans v5 and v7 before
@@ -113,9 +113,9 @@ gives the state of the task after its command succeeds.
    for the new plan. Then do steps 5 to 8 again, starting with `tasker approve`. The
    ["Review findings"](review-findings.md#review-findings) section limits the number of loops. After review 5,
    [the leftover exception](review-findings.md#review-findings) says which steps follow the refine.
-9. Run each `tasker` command of this step as [the plain-form rule](../tasker-commands.md#the-plain-form-rule) says. The
-   rule also covers the `tasker` commands that change a task in the other steps. Before each `tasker accept` of this
-   step, also the one after `tasker update-branch`, do [the diff read](#the-diff-read), except after
+9. Run each `tasker` command of this step as [the plain-form rule](../shared/tasker-commands.md#the-plain-form-rule)
+   says. The rule also covers the `tasker` commands that change a task in the other steps. Before each `tasker accept`
+   of this step, also the one after `tasker update-branch`, do [the diff read](#the-diff-read), except after
    [the docs-only update](review-findings.md#the-docs-only-update). Run `tasker accept`. The task goes to `accepted`.
    `tasker accept` refuses when the branch does not contain the tip of `origin/main`. In that case, run
    `tasker update-branch`. The task goes to `executed`. Then run `tasker verify` and `tasker review` again as in step 5,
@@ -136,43 +136,43 @@ gives the state of the task after its command succeeds.
    `tasker accept` and `tasker merge`, so `origin` refused the push as non-fast-forward, and the task went to `failed`.
    If the exit code is 0, `tasker merge` failed for another reason. In that case, follow the paragraph "If a command
    fails" of [the verify-failure rule](verify-failures.md#the-verify-failure-rule). If `git fetch` or `git merge-base`
-   fails, or the exit code is not 0 and not 1, [stop](../limits.md#the-answer-wait-rule). This stop does not cover the
-   reads of the same-patch rule. That rule gives the result of a failed read. After a `tasker merge` that succeeds, do
-   [the CI wait](ci-wait.md#the-ci-wait). The task stays in `landed`. If the CI wait passes, run `tasker finish`. The
-   task goes to `finished`, and the issue closes. If a run failed, step 12 of the CI wait runs `tasker finish`. If the
-   CI wait stops and never passes, do not run `tasker finish` or do steps 10 and 11.
+   fails, or the exit code is not 0 and not 1, [stop](../shared/limits.md#the-answer-wait-rule). This stop does not
+   cover the reads of the same-patch rule. That rule gives the result of a failed read. After a `tasker merge` that
+   succeeds, do [the CI wait](ci-wait.md#the-ci-wait). The task stays in `landed`. If the CI wait passes, run
+   `tasker finish`. The task goes to `finished`, and the issue closes. If a run failed, step 12 of the CI wait runs
+   `tasker finish`. If the CI wait stops and never passes, do not run `tasker finish` or do steps 10 and 11.
 10. After `tasker finish`, make sure that `origin` has no task branch of the ticket. Do not rely on `tasker finish` for
     this. Do this step after each `tasker finish`. At the end of this step, whatever its result, run
     `git fetch --prune tasker` in the local clone of the orchestrator. The fetch deletes each ref `tasker/<branch>`
     whose branch is no longer in the tasker clone. This also deletes the refs of other tasks. If the fetch fails, name
     the error in the report to the orchestrator. Then, also after a failed fetch, remove the task worktree as
-    [the own-worktree rule](../limits.md#the-own-worktree-rule) says. Each "then do step 11" of this step comes after
-    that remove. The remove changes no task, and the task keeps its state, for example `finished`. In each case of this
-    step that says "delete nothing" or "delete nothing more", report to the orchestrator, and then do step 11. In such a
-    case, unless the case says otherwise, the task branch on `origin` can still exist, and the task keeps its state. If
-    the task subagent followed [docs/dev/task-subagent/rebase-conflicts.md](rebase-conflicts.md) and did not do its
-    steps 15 to 20 yet, it does those steps first. If a step of that page stops before step 21, do not do the rest of
-    this step. The shared failure paragraph before step 15 of that page names what stays behind, with the difference
-    that the step names, and the task keeps its state. Report to the orchestrator. Then do step 11. After steps 15 to
-    20, step 21 of that page sends the task subagent back to this step. The task subagent then does the rest of this
-    step and does not do steps 15 to 20 again. Run each command of this step in the local clone of the orchestrator. Run
-    `tasker show <issue>`. It prints the task branch on the `branch:` line and the base branch on the `base:` line. If
-    `tasker show` fails, delete nothing. If `tasker show` does not print the line `state: finished`, delete nothing. For
-    example, the task is in `cleanup_failed`. In each case that follows, the task stays in `finished`. Run
-    `git fetch origin`. If the fetch fails, delete nothing. Find out if `origin` has the task branch, with a read-only
-    command: `git ls-remote --exit-code --heads origin refs/heads/<task branch>`. Give the full ref, because a short
-    name also matches a longer branch name that ends with it. For example, `x` matches `feature/x`. The command exits
-    with 0 when `origin` has the task branch. It exits with 2 when `origin` does not have the task branch. It exits with
-    128 when git cannot reach `origin`, for example when the path of `origin` does not exist. If the exit code is 2, the
-    step is complete, and the task stays in `finished`. If the exit code is not 0 and not 2, delete nothing. While
-    `origin` has the task branch, `git fetch origin` updates `origin/<task branch>`. A fetch without `--prune` keeps
-    `origin/<task branch>` after `origin` deleted the branch. For this reason, the read of the tip and the next check
-    run only after the exit code 0 of `git ls-remote`. If the exit code is 0, read the tip of the task branch on
-    `origin`: `git rev-parse --verify origin/<task branch>`. The command prints the full hash of 40 characters of the
-    tip. This step calls it `<commit>`. If the command fails, delete nothing. Then read the tip of the base branch:
-    `git rev-parse --verify origin/<base branch>`. This step calls the hash `<base>`. If the command fails, delete
-    nothing. Make sure that the base branch contains `<commit>`: `git merge-base --is-ancestor <commit> <base>`. This is
-    [the ancestor check](rebase-conflicts.md#the-ancestor-check) of
+    [the own-worktree rule](../shared/limits.md#the-own-worktree-rule) says. Each "then do step 11" of this step comes
+    after that remove. The remove changes no task, and the task keeps its state, for example `finished`. In each case of
+    this step that says "delete nothing" or "delete nothing more", report to the orchestrator, and then do step 11. In
+    such a case, unless the case says otherwise, the task branch on `origin` can still exist, and the task keeps its
+    state. If the task subagent followed [docs/dev/task-subagent/rebase-conflicts.md](rebase-conflicts.md) and did not
+    do its steps 15 to 20 yet, it does those steps first. If a step of that page stops before step 21, do not do the
+    rest of this step. The shared failure paragraph before step 15 of that page names what stays behind, with the
+    difference that the step names, and the task keeps its state. Report to the orchestrator. Then do step 11. After
+    steps 15 to 20, step 21 of that page sends the task subagent back to this step. The task subagent then does the rest
+    of this step and does not do steps 15 to 20 again. Run each command of this step in the local clone of the
+    orchestrator. Run `tasker show <issue>`. It prints the task branch on the `branch:` line and the base branch on the
+    `base:` line. If `tasker show` fails, delete nothing. If `tasker show` does not print the line `state: finished`,
+    delete nothing. For example, the task is in `cleanup_failed`. In each case that follows, the task stays in
+    `finished`. Run `git fetch origin`. If the fetch fails, delete nothing. Find out if `origin` has the task branch,
+    with a read-only command: `git ls-remote --exit-code --heads origin refs/heads/<task branch>`. Give the full ref,
+    because a short name also matches a longer branch name that ends with it. For example, `x` matches `feature/x`. The
+    command exits with 0 when `origin` has the task branch. It exits with 2 when `origin` does not have the task branch.
+    It exits with 128 when git cannot reach `origin`, for example when the path of `origin` does not exist. If the exit
+    code is 2, the step is complete, and the task stays in `finished`. If the exit code is not 0 and not 2, delete
+    nothing. While `origin` has the task branch, `git fetch origin` updates `origin/<task branch>`. A fetch without
+    `--prune` keeps `origin/<task branch>` after `origin` deleted the branch. For this reason, the read of the tip and
+    the next check run only after the exit code 0 of `git ls-remote`. If the exit code is 0, read the tip of the task
+    branch on `origin`: `git rev-parse --verify origin/<task branch>`. The command prints the full hash of 40 characters
+    of the tip. This step calls it `<commit>`. If the command fails, delete nothing. Then read the tip of the base
+    branch: `git rev-parse --verify origin/<base branch>`. This step calls the hash `<base>`. If the command fails,
+    delete nothing. Make sure that the base branch contains `<commit>`: `git merge-base --is-ancestor <commit> <base>`.
+    This is [the ancestor check](rebase-conflicts.md#the-ancestor-check) of
     [docs/dev/task-subagent/rebase-conflicts.md](rebase-conflicts.md), with `<commit>` as `<tip>`. That check gives the
     exit codes and the meaning of exit code 1. If the exit code is 1, do
     [the patch check](rebase-conflicts.md#the-patch-check) of that page, with `<commit>` as `<tip>` and the same
@@ -199,14 +199,14 @@ gives the state of the task after its command succeeds.
 11. After `tasker finish`, post a comment on the issue that starts with `## Decisions made during implementation`. List
     the choices that the issue did not state, with the reasons. Name each detail that the issue did not give. A list
     item of the comment has no bold text at its start. The task subagent writes the comment in its final form. Before
-    the post, it follows [the self-check rule](../rules.md#docs) of rules.md.
+    the post, it follows [the self-check rule](../shared/rules.md#docs) of rules.md.
 
 ### The final report
 
 At the end of its work on the ticket, the task subagent gives a final report to the orchestrator. The task subagent
 gives the final report as its final answer, not with `SendMessage`, except after a
-[refused `SubagentHandback` call](../limits.md#the-answer-wait-rule). The work of the task subagent on the ticket ends
-after step 11, or when the orchestrator tells the task subagent to end its work, for example in step 1 of
+[refused `SubagentHandback` call](../shared/limits.md#the-answer-wait-rule). The work of the task subagent on the ticket
+ends after step 11, or when the orchestrator tells the task subagent to end its work, for example in step 1 of
 [the defer rule](../orchestrator/pick-the-tickets.md#the-defer-rule). The report gives these items:
 
 - The result: the landed commit, the number of review loops, the files that landed and, for each doc that landed, the
@@ -231,15 +231,15 @@ after step 11, or when the orchestrator tells the task subagent to end its work,
   that already resolves the conflict, or the answer of the user. If the task branch already held commits at the issue
   check, also the files that the task subagent read from the base commit and how. The bullet also gives each claim that
   the task subagent cannot test, because the issue names no ticket and no date for an output of the installed tasker.
-- Each fact of `docs/dev/tasker-commands.md` that names the installed tasker, that the ticket depends on, and that the
-  task subagent cannot test (see
-  [the facts of the installed tasker](../tasker-commands.md#the-facts-of-the-installed-tasker)). For each such fact, the
-  bullet gives the fact and the reason that the task subagent cannot test it. The bullet covers only a fact that the
-  issue does not state. The bullet of the issue check covers a fact that the issue states.
+- Each fact of `docs/dev/shared/tasker-commands.md` that names the installed tasker, that the ticket depends on, and
+  that the task subagent cannot test (see
+  [the facts of the installed tasker](../shared/tasker-commands.md#the-facts-of-the-installed-tasker)). For each such
+  fact, the bullet gives the fact and the reason that the task subagent cannot test it. The bullet covers only a fact
+  that the issue does not state. The bullet of the issue check covers a fact that the issue states.
 - Each measure that changes [the state of the user](plan-review.md#the-state-of-the-user) and that the user declined,
   with the fact that stays untested.
 - Each task worktree or local task branch that stays, with its path.
-  [The own-worktree rule](../limits.md#the-own-worktree-rule) says when one stays.
+  [The own-worktree rule](../shared/limits.md#the-own-worktree-rule) says when one stays.
 - Each `tasker retry <issue>` that the task subagent ran under
   [the verify-failure rule](verify-failures.md#the-verify-failure-rule). For each such retry, the bullet gives the place
   that ran the failed `tasker verify`, for example step 5 of [Run one ticket](#run-one-ticket). It also gives the cause
@@ -254,8 +254,9 @@ bullet of ["The prompt of a task subagent"](../orchestrator/pick-the-tickets.md#
 
 A final answer that the task subagent gives before the end of its work is an interim report, not the final report. That
 final answer gives the state of the task, says if the task subagent stopped, and says that the task subagent waits.
-Examples are the final answer of [the answer-wait rule](../limits.md#the-answer-wait-rule) and the end of the turn after
-a quota stop in ["What the task subagent does" in "Quota"](../orchestrator/quota.md#what-the-task-subagent-does).
+Examples are the final answer of [the answer-wait rule](../shared/limits.md#the-answer-wait-rule) and the end of the
+turn after a quota stop in
+["What the task subagent does" in "Quota"](../orchestrator/quota.md#what-the-task-subagent-does).
 
 ### The comeback rule
 
@@ -275,18 +276,18 @@ that [the same-patch rule](review-findings.md#review-findings) names. If that la
 such comment of that account exists, the task subagent holds no start base. Then each step that uses the start base does
 what it says for a task subagent that holds no start base. For example, the diff read and the commit check stop. Then
 the task subagent does [the remote setup](#the-diff-read). Then the task subagent makes the task worktree as
-[the own-worktree rule](../limits.md#the-own-worktree-rule) says. The branch-exists case can apply. The make changes no
-task. If the task is in `quota_blocked`, `interrupted` or `awaiting_quota_approval`, the task subagent follows
-["What the task subagent does" in "Quota"](../orchestrator/quota.md#what-the-task-subagent-does), and it does not do the
-rest of this rule. Otherwise, the task subagent runs
+[the own-worktree rule](../shared/limits.md#the-own-worktree-rule) says. The branch-exists case can apply. The make
+changes no task. If the task is in `quota_blocked`, `interrupted` or `awaiting_quota_approval`, the task subagent
+follows ["What the task subagent does" in "Quota"](../orchestrator/quota.md#what-the-task-subagent-does), and it does
+not do the rest of this rule. Otherwise, the task subagent runs
 `git merge-base --is-ancestor origin/<base branch> tasker/<task branch>`. If the exit code is 1, the base branch moved.
 In that case, if `tasker show <issue>` lists `update-branch`, the task subagent runs `tasker update-branch`. If
 `tasker show <issue>` does not list `update-branch`, the task subagent does not run it. The diff read before
 `tasker accept` finds the move later. If `tasker update-branch` reports a rebase conflict, the task subagent follows
 [docs/dev/task-subagent/rebase-conflicts.md](rebase-conflicts.md), as
 ["Land the work"](../orchestrator/land-the-work.md#land-the-work) says. If a step of that page stops, a command fails,
-or the exit code is not 0 and not 1, the task subagent [stops](../limits.md#the-answer-wait-rule). Otherwise, the task
-subagent continues ["Run one ticket"](#run-one-ticket) from the state that `tasker show <issue>` prints. After
+or the exit code is not 0 and not 1, the task subagent [stops](../shared/limits.md#the-answer-wait-rule). Otherwise, the
+task subagent continues ["Run one ticket"](#run-one-ticket) from the state that `tasker show <issue>` prints. After
 `tasker update-branch`, "Land the work" gives the next commands for the states that it names. For another state, for
 example `failed`, the task subagent follows the commands that `tasker show <issue>` prints.
 
@@ -335,8 +336,8 @@ these steps:
    `base:` line of the parent. Each command of the step uses this printed hash in place of `tasker/<parent branch>`.
 
    In each other case, and when a command of this step fails, the step that uses the base fails. A task subagent then
-   [stops](../limits.md#the-answer-wait-rule) and reports the error, and the orchestrator follows
-   [the failure rule](../limits.md#the-failure-rule).
+   [stops](../shared/limits.md#the-answer-wait-rule) and reports the error, and the orchestrator follows
+   [the failure rule](../shared/limits.md#the-failure-rule).
 
 A `tasker update-branch` with no conflict moves a stacked task onto the base that the walk ends on after the parent
 lands.
@@ -345,8 +346,8 @@ A task subagent of a stacked task meets a landed parent at `tasker refine`, `tas
 `tasker review` and `tasker accept`. The moved-base guard refuses each of them (see
 [the stacked-task guards](../workspaces.md#stacked-task)). After `tasker finish` of the parent, `tasker refine` in
 `awaiting_plan_review` meets the same guard.
-[The facts of the installed tasker](../tasker-commands.md#the-facts-of-the-installed-tasker) say what happens in each
-case.
+[The facts of the installed tasker](../shared/tasker-commands.md#the-facts-of-the-installed-tasker) say what happens in
+each case.
 
 These steps use the base: the comeback rule, the diff read, [the issue check](plan-review.md#the-issue-check),
 [the broken-commit steps](verify-failures.md#the-broken-commit-steps),
@@ -386,10 +387,10 @@ review found nothing. In the local clone of the orchestrator, the task subagent 
 is steps 1 to 5 of [docs/dev/task-subagent/rebase-conflicts.md](rebase-conflicts.md#procedure). The clone gets the
 read-only `tasker` remote, and the task subagent reads the base branch. The fetch of step 5 fetches both remotes. It
 reads the tasker clone through the read-only `tasker` remote, and it changes nothing there. Then the task subagent does
-[the update rule](../limits.md#the-update-rule) in the task worktree. The task subagent reads whole files of the task
-there. Then the task subagent runs `git diff origin/<base branch>...tasker/<task branch>`. For a stacked task, the task
-subagent runs `git diff <start base>...tasker/<task branch>` in place of that command. `<start base>` is the start base
-of the last read, as [the same-patch rule](review-findings.md#review-findings) defines it. After a rewrite of the
+[the update rule](../shared/limits.md#the-update-rule) in the task worktree. The task subagent reads whole files of the
+task there. Then the task subagent runs `git diff origin/<base branch>...tasker/<task branch>`. For a stacked task, the
+task subagent runs `git diff <start base>...tasker/<task branch>` in place of that command. `<start base>` is the start
+base of the last read, as [the same-patch rule](review-findings.md#review-findings) defines it. After a rewrite of the
 parent, `tasker/<parent branch>` holds the old commits of the parent, and a diff against it shows them too. A diff from
 the start base shows only the work of the task. If the task subagent holds no start base, the diff read stops. The task
 branch is on the `branch:` line of `tasker show <issue>`. The task subagent reads the full diff.
@@ -446,8 +447,8 @@ first patch id. Then it runs `tasker update-branch` and continues step 9 as it s
 reads of the same-patch rule are not commands of the diff read, and that rule gives the result of a failed read. The
 last fetch and `git merge-base` are commands of the diff read. An exit code of `git merge-base` that is not 0 and not 1
 is a failure. A failed step of the update rule is a failed command of the diff read. If a step or a command of the diff
-read fails or stops, the task subagent [stops](../limits.md#the-answer-wait-rule). Nothing changes in the repo or the
-worktrees of tasker. The report of the stop takes the place of the person who decides on that page.
+read fails or stops, the task subagent [stops](../shared/limits.md#the-answer-wait-rule). Nothing changes in the repo or
+the worktrees of tasker. The report of the stop takes the place of the person who decides on that page.
 
 ### The measure rule
 
@@ -458,13 +459,13 @@ update of the diff read. If the issue asks for a measure at a named point of the
 measure on the commit of that point. For example, a measure "after the fix of the test race" runs on the commit of that
 fix, before the later commits of the task. The task subagent checks out that commit in the task worktree and names its
 hash with the numbers. After the measure, the task subagent runs `git switch <task branch>` in the task worktree. A
-failed switch is a failed command of the diff read, so the diff read [stops](../limits.md#the-answer-wait-rule) as it
-says. A measure with no named point runs as this rule says. The result of the measure is an answer, not a failure of the
-diff read. For example, a count of failures, or a test command that exits with a code that is not 0, is a result. The
-task subagent records the result and continues the diff read. A command of the measure that cannot start, for example
-because `npm ci` fails, is also a failed command of the diff read. The diff read then stops, as it says. The task
-subagent does not rely on the execute session for the numbers. No read-only `tasker` command prints the last message of
-that session. A direct read of a transcript of tasker follows
-[the own-worktree rule](../limits.md#the-own-worktree-rule). On #111, the task subagent measured the loops of the test
-again in its own worktree of the task branch. The task subagent gives the commands and the numbers of the last measure
-in the comment of step 11.
+failed switch is a failed command of the diff read, so the diff read [stops](../shared/limits.md#the-answer-wait-rule)
+as it says. A measure with no named point runs as this rule says. The result of the measure is an answer, not a failure
+of the diff read. For example, a count of failures, or a test command that exits with a code that is not 0, is a result.
+The task subagent records the result and continues the diff read. A command of the measure that cannot start, for
+example because `npm ci` fails, is also a failed command of the diff read. The diff read then stops, as it says. The
+task subagent does not rely on the execute session for the numbers. No read-only `tasker` command prints the last
+message of that session. A direct read of a transcript of tasker follows
+[the own-worktree rule](../shared/limits.md#the-own-worktree-rule). On #111, the task subagent measured the loops of the
+test again in its own worktree of the task branch. The task subagent gives the commands and the numbers of the last
+measure in the comment of step 11.

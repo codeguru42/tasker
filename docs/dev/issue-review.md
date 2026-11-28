@@ -5,7 +5,7 @@ description: Load this document when an issue-review subagent starts, and when a
 
 # The issue-review subagent
 
-This page gives the rules that each [issue-review subagent](GLOSSARY.md) follows for its review of one draft. The
+This page gives the rules that each [issue-review subagent](shared/GLOSSARY.md) follows for its review of one draft. The
 readers of this page are these:
 
 - Each issue-review subagent, as [the read rule](issue-subagents.md#the-read-rule) says.
@@ -43,7 +43,7 @@ The issue-review subagent tests an issue draft against these items:
   [The milestone of an issue](issue-subagents.md#the-milestone-of-an-issue).
 - The simple-english skill.
 - Each claim of the draft about the docs or the code. The issue-review subagent reads each file as
-  [the doc-read rule](doc-reads.md#the-doc-read-rule) says.
+  [the doc-read rule](shared/doc-reads.md#the-doc-read-rule) says.
 - Each open and closed issue that covers the same change, and each open issue that edits the same place of a file.
 - Each part of the source that the draft leaves out, and each part that the draft adds.
 
@@ -63,10 +63,10 @@ these items:
 
 - The rule of the kind of the comment. For the comment rule, the rule is the fourth bullet of
   [The order of the work](planner.md#the-order-of-the-work) of planner.md. For a recurrence comment, the rule is
-  [A recurrence](issues.md#a-recurrence) of issues.md.
+  [A recurrence](shared/issues.md#a-recurrence) of issues.md.
 - The simple-english skill.
 - Each claim of the draft about the docs or the code. The issue-review subagent reads each file as
-  [the doc-read rule](doc-reads.md#the-doc-read-rule) says.
+  [the doc-read rule](shared/doc-reads.md#the-doc-read-rule) says.
 - The issue that gets the comment. The subagent reads that issue and its comments, and looks for a comment that already
   holds the same facts.
 - Each part of the source that the draft leaves out, and each part that the draft adds.
@@ -101,10 +101,10 @@ The issue-review subagent keeps these bans:
 
 A file under `$HOME/.claude/` can hold the settings, the transcripts and the login of the user. Claude Code gives each
 subagent of a planner the scratchpad folder of the planner, so two issue-review subagents can write and read one file.
-[The folder bullet of Limits](limits.md#limits) says the same for a task subagent. Claude Code saves a large output of a
-tool call to a file under `$HOME/.claude/projects/` and gives only a preview in the result. So an issue-review subagent
-needs that read to see the full output. The subagents of planner-m16 that reviewed drafts on 2026-11-07 wrote each file
-with Bash, which an issue-review subagent needs for its reads of the repo and of GitHub.
+[The folder bullet of Limits](shared/limits.md#limits) says the same for a task subagent. Claude Code saves a large
+output of a tool call to a file under `$HOME/.claude/projects/` and gives only a preview in the result. So an
+issue-review subagent needs that read to see the full output. The subagents of planner-m16 that reviewed drafts on
+2026-11-07 wrote each file with Bash, which an issue-review subagent needs for its reads of the repo and of GitHub.
 
 On 2026-11-07, three subagents of planner-m16 that reviewed drafts wrote a file with the name `open.json` in the
 scratchpad folder. The prompt of one of them banned that write. Another one read two saved outputs of its own commands

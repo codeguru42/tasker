@@ -35,8 +35,8 @@ Only the user starts an install while tasks are in flight. With tasks in flight,
 orchestrator. It is the session that installs. It asks each other orchestrator for a hold, as a relayed request of the
 user. Each message of the hold goes straight from one orchestrator to another, as kind 6 of
 [The kinds of peer message](../orchestrator.md#the-kinds-of-peer-message). If a message of the hold fails,
-[the failure rule](limits.md#the-failure-rule) applies to the session that sends it. A missing answer is out of scope.
-An install with no task in flight needs no hold, so this section does not cover it.
+[the failure rule](shared/limits.md#the-failure-rule) applies to the session that sends it. A missing answer is out of
+scope. An install with no task in flight needs no hold, so this section does not cover it.
 
 The hold covers the tasks of each orchestrator, also the tasks of an installing orchestrator. In the hold, the
 orchestrator starts no new ticket, and it tells each of its task subagents to hold. Each task subagent finishes its
@@ -60,9 +60,9 @@ The installing session does the install in the local clone:
 3. Run `tasker doctor`.
 
 The reason for the pull of step 2: a covered session pulls `main` only before a doc read and only on a clean `main`, as
-[the doc-read rule](doc-reads.md#the-doc-read-rule) says. So the local `main` can still be behind `origin/main` at an
-install. For example, no session read a doc since the last landing, or a tracked file had a change, so no pull ran. On
-2026-10-25, the local `main` was at c6efaf33 and `origin/main` was at 22cbbedd.
+[the doc-read rule](shared/doc-reads.md#the-doc-read-rule) says. So the local `main` can still be behind `origin/main`
+at an install. For example, no session read a doc since the last landing, or a tracked file had a change, so no pull
+ran. On 2026-10-25, the local `main` was at c6efaf33 and `origin/main` was at 22cbbedd.
 
 After `tasker doctor` passes, the installing session tells each orchestrator in the hold to end the hold. The message
 gives the new version of tasker, as `tasker --version` prints it. If the install or `tasker doctor` fails, the
@@ -79,8 +79,8 @@ In each case, the installing session installs only when no run is in progress, a
 in progress" says. The rule that an orchestrator acts on a relayed hold at once is an exception for a hold before an
 install only. The bullet "Only the user changes a landing order of the overlap rule" of
 [Land the work](orchestrator/land-the-work.md#land-the-work) stays as it is, with its sentences on a relayed change. The
-bullet on a relayed decision in [A decision of the user](working-with-the-user.md#a-decision-of-the-user) also stays as
-it is. The reason for this exception: a hold only delays work. The user decided this on 2026-10-25.
+bullet on a relayed decision in [A decision of the user](shared/working-with-the-user.md#a-decision-of-the-user) also
+stays as it is. The reason for this exception: a hold only delays work. The user decided this on 2026-10-25.
 
 After the end of the hold, each orchestrator loads the tasker skill again with the Skill tool, before its next `tasker`
 command. The installing session also does this. Each orchestrator tells each of its task subagents that the hold ended.

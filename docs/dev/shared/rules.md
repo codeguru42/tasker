@@ -1,7 +1,7 @@
 # Rules of the repo
 
 This page gives the rules for each change to this repo and for all text that an assistant session writes.
-[Code conventions](code-conventions.md) gives the details of the layout, the steps to add a command, the imports, the
+[Code conventions](../code-conventions.md) gives the details of the layout, the steps to add a command, the imports, the
 zod facts and the tests.
 
 ## Changes
@@ -11,7 +11,7 @@ zod facts and the tests.
   commit of a change. On 2026-11-04, about the commit of the key of #756 to `.claude/settings.json`, the user said: "I
   mean that a change to a tracked file requires an issue". A change of a tracked file that the user asks for in a
   question pane goes to the planner of the orchestrator as a request for a new issue, as
-  [The question session](question-pane/question-pane.md#the-question-session) says.
+  [The question session](../question-pane/question-pane.md#the-question-session) says.
 - The consistency rule: each issue change leaves no inconsistency among tracked Markdown files. For this rule, a tracked
   Markdown file is a `.md` file that git tracks in this repo. An inconsistency is a disagreement between two places, for
   example contradictory rules, stale descriptions, different names for one thing, or different counts of one set. A
@@ -24,8 +24,8 @@ zod facts and the tests.
   file because repository skills and prompt templates also state rules that sessions follow. A conflict there can
   mislead a session just as a conflict between docs can. The user asked for the entire set of documents, so the rule
   includes those files. The drafting session searches as
-  [the issue search rule](issue-subagents.md#the-body-of-an-issue) says.
-  [The issue check](task-subagent/plan-review.md#the-issue-check) covers omitted files and Docs items that say a file
+  [the issue search rule](../issue-subagents.md#the-body-of-an-issue) says.
+  [The issue check](../task-subagent/plan-review.md#the-issue-check) covers omitted files and Docs items that say a file
   stays. The one-home rule remains in [Code](#code); this rule does not change the prompt exception there. Inconsistent
   rules can make a session follow one rule and break another. The body of #1008 said on 2026-11-21:
 
@@ -81,8 +81,8 @@ These rules apply to the code in `src/` and in `test/`. The one-home rule also a
   places call the code or link to the doc. A change that moves a rule removes each old copy, also a sentence in a doc
   that states the same rule in other words. For the steps of the code, see the helper rule in [Tests](#tests).
 - A check of input reports all its problems in one run, not only the first one. A check that needs a valid shape can
-  wait until the check of the shape passes. [code-conventions.md](code-conventions.md#zod) gives the zod facts for both
-  kinds of check.
+  wait until the check of the shape passes. [code-conventions.md](../code-conventions.md#zod) gives the zod facts for
+  both kinds of check.
 - Each path in the data root that the code in `src/` uses comes from `src/store/layout.ts`. No other file in `src/`
   builds a data-root path. A test can build its expected path itself, as the expected-value exception in [Tests](#tests)
   allows.
@@ -108,7 +108,7 @@ These rules apply to the code in `src/` and in `test/`. The one-home rule also a
   the check makes two tests. The first test makes sure that the working folder of the process is inside that folder or
   the same as it. The second test makes sure that the thing is inside the working folder of the process or the same as
   it. A process with its working folder above the folder that the check scans causes no skip. An example is the skip for
-  a git process of the stale-lock check, in [Stale lock files](version-control.md#stale-lock-files).
+  a git process of the stale-lock check, in [Stale lock files](../version-control.md#stale-lock-files).
 
 A case is one kind of input that a function serves. Examples are a role of an assistant run, a provider id and a kind of
 task.
@@ -138,17 +138,17 @@ task.
 - These rules are the goal for each commit on the branch when the work lands. They also apply after a rebase onto a
   newer base branch. A rebase can break a commit under the tip of the branch, also when the tip passes.
 - A `docs:` commit has no rule for `npm run check`. Before a `docs:` commit, the session still runs `npm run check`, as
-  [Check](#check) says. Only step 8 of [the commit check](task-subagent/verify-failures.md#the-commit-check) runs it on
-  a `docs:` commit, and only at the tip of the task branch.
+  [Check](#check) says. Only step 8 of [the commit check](../task-subagent/verify-failures.md#the-commit-check) runs it
+  on a `docs:` commit, and only at the tip of the task branch.
 - tasker does not check these rules. A task subagent checks each commit only after a failed `tasker verify`. When
   `tasker verify` passes, nobody checks the commits under the tip. The steps are in
-  [The broken-commit steps](task-subagent/verify-failures.md#the-broken-commit-steps).
+  [The broken-commit steps](../task-subagent/verify-failures.md#the-broken-commit-steps).
 
 ## Docs
 
 - The code is the source of truth. A doc does not repeat what the code does. Examples are the signatures, arguments,
   flags, return values and steps of a function. A doc can name a function, file, helper, type or table column to say
-  where a change goes. The steps to add a provider in [code-conventions.md](code-conventions.md) are an example.
+  where a change goes. The steps to add a provider in [code-conventions.md](../code-conventions.md) are an example.
 - A rule in a doc can name the file or folder that it applies to. A doc still does not list the functions, helpers or
   types of a file. A plain list of the files of a folder is not allowed either. A list that gives the purpose of each
   folder or file that it names is allowed.
@@ -178,7 +178,7 @@ task.
 
   The session judges only from links that it sees in files that it reads for its change. This rule asks for no new
   search. It changes no read gate of [The installed skill](#the-installed-skill) and no list of
-  [the allowed commands](orchestrator/allowed-commands.md).
+  [the allowed commands](../orchestrator/allowed-commands.md).
 
   In a ticket, the task subagent makes the judgment. The sessions that tasker starts for plan and execute have no path
   for a new issue. If the session judges that a split is worth it, it asks for an issue through its existing path.
@@ -191,7 +191,7 @@ task.
   follows a link to one section still reads the whole file. A split lets that reader read only the part that it uses.
 
   A split follows the bullet that starts "A ticket that renames a doc" in
-  [The blocked-by links](issue-subagents.md#the-blocked-by-links). For a new file under `docs/`, see the bullet that
+  [The blocked-by links](../issue-subagents.md#the-blocked-by-links). For a new file under `docs/`, see the bullet that
   starts "To add a topic" in [AGENTS.md](#agentsmd).
 
   On 2026-11-22, the user said: "When we find multiple links to a header from different docs, we should consider
@@ -204,10 +204,10 @@ task.
   orchestrator, a task subagent or the planner. The skill holds the rules of the text, for example the banned words and
   the sentence limits. The text includes the docs and the text on GitHub: titles, bodies, comments, milestone
   descriptions and project field text. Examples are the comment of step 11 of
-  [Run one ticket](task-subagent/run-one-ticket.md#run-one-ticket) and the body of an issue. It also includes the title
-  and the description of a pull request. It also includes the replies to the user, the reports and messages between
-  sessions, and the feedback texts of `tasker refine` and `tasker review <issue> "<feedback>"`. This rule does not apply
-  to the sessions that tasker starts for plan, execute and review, except for the docs that they write.
+  [Run one ticket](../task-subagent/run-one-ticket.md#run-one-ticket) and the body of an issue. It also includes the
+  title and the description of a pull request. It also includes the replies to the user, the reports and messages
+  between sessions, and the feedback texts of `tasker refine` and `tasker review <issue> "<feedback>"`. This rule does
+  not apply to the sessions that tasker starts for plan, execute and review, except for the docs that they write.
 
   The self-check rule: before a session of this bullet posts text on GitHub, it runs the self-check of the
   simple-english skill over that text. The text is each kind of text on GitHub that this bullet lists, for example a
@@ -219,16 +219,16 @@ task.
   The session fixes each hit before its next step, the post or the show of a draft. The rule does not depend on a draft
   that the session shows to the user, for example for a task subagent that posts a comment. A session that shows a draft
   to the user also runs the self-check before it shows the draft. An
-  [issue-post subagent](issue-post.md#the-issue-post-subagent) posts a draft file or an approved comment text word for
-  word. The self-check of the session that wrote that text covers the post. A session that writes only a part of a text
-  runs the self-check over that part, and the rest stays as it was.
+  [issue-post subagent](../issue-post.md#the-issue-post-subagent) posts a draft file or an approved comment text word
+  for word. The self-check of the session that wrote that text covers the post. A session that writes only a part of a
+  text runs the self-check over that part, and the rest stays as it was.
 
   The reason: GitHub keeps the history of each edit of a comment, so a fix after the post leaves the flagged text in
   that history. On 2026-11-16, the comment of step 11 on #939 had two sentences that a self-check flagged after the
   post. On 2026-10-15, a draft had four sentences over the limit, and one search and one word count over the draft file
   found them.
 
-- Each session writes "task subagent" for the session that [docs/dev/GLOSSARY.md](GLOSSARY.md) defines as a task
+- Each session writes "task subagent" for the session that [docs/dev/shared/GLOSSARY.md](GLOSSARY.md) defines as a task
   subagent, also where the text of an issue says "agent".
 - The memory rule: no session writes memory. A session makes no new memory note and adds no text to a memory note. A
   step of the docs can still tell a session to delete a memory note or its lines. This rule wins over each memory
@@ -237,12 +237,13 @@ task.
   in its reply.
 
   The rule does not ban a write of a file of the [orchestrator folder](limits.md#the-orchestrator-folder), because such
-  a file is not memory, as [docs/orchestrator.md](../orchestrator.md) says.
+  a file is not memory, as [docs/orchestrator.md](../../orchestrator.md) says.
 
-  [docs/orchestrator.md](../orchestrator.md) defines memory. [What goes in a ticket](planner.md#what-goes-in-a-ticket)
-  of planner.md says where each new rule, fact or preference goes, and why. Step 2 and step 5 (f) of
-  [`/session-review`](../../.claude/skills/session-review/SKILL.md) say what happens to a note that the user keeps out
-  of the repo on purpose.
+  [docs/orchestrator.md](../../orchestrator.md) defines memory.
+  [What goes in a ticket](../planner.md#what-goes-in-a-ticket) of planner.md says where each new rule, fact or
+  preference goes, and why. Step 2 and step 5 (f) of
+  [`/session-review`](../../../.claude/skills/session-review/SKILL.md) say what happens to a note that the user keeps
+  out of the repo on purpose.
 
 - The outside-document rule: a tracked doc names no document outside the repo as the source of a rule or a fact. A
   document outside the repo is a document that is not in the repo and not on GitHub. A file that a step of a doc reads,
@@ -261,7 +262,7 @@ task.
   [handoff file](handoff.md#the-items-of-a-handoff-file) carries it as a decision of the user that still applies.
 
   Whether an exception ends soon is a judgment, open on purpose. The session that drafts the doc change makes it. For a
-  short exception, this rule wins over two bullets of [What goes in a ticket](planner.md#what-goes-in-a-ticket) in
+  short exception, this rule wins over two bullets of [What goes in a ticket](../planner.md#what-goes-in-a-ticket) in
   planner.md. Those bullets start "If the user states a design fact or a rule" and "The work on this repo must continue
   on any machine".
 
@@ -297,7 +298,7 @@ task.
   false or inconsistent. The [consistency rule](#changes) permits that search because the session must find each tracked
   Markdown file that its change makes inconsistent.
 - This rule wins over "the files of the repo" in the bullet of the sources of the task subagent in the Limits list of
-  [docs/dev/limits.md](limits.md#limits).
+  [docs/dev/shared/limits.md](limits.md#limits).
 
 The reasons: the skill of the repo describes the tasker that this repo builds. That tasker can differ from the installed
 tasker. A raw read of the skill also shows the placeholder line instead of the command line of the user.
@@ -313,5 +314,5 @@ skill is about the work on the repo, not about tasker, so tasker does not ship i
 - The only rule text in `AGENTS.md` is its read rule, which says which docs a session reads at its start and after it.
   The reason: each session reads `AGENTS.md` before any other doc.
 - To add a topic, put its details in its own file under `docs/`, in the folder that
-  [the doc layout](doc-layout.md#a-new-doc) gives. Then add one entry to `AGENTS.md`.
+  [the doc layout](../doc-layout.md#a-new-doc) gives. Then add one entry to `AGENTS.md`.
 - `CLAUDE.md` has one line, `@AGENTS.md`, and nothing else.

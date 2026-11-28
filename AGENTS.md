@@ -4,11 +4,11 @@ Each assistant session reads this index first. It does not follow each link of t
 session of a role reads the role index of its role and the start docs that the index names. The task subagent of a
 ticket reads the docs that its prompt names. Each other session, for example a session that tasker starts, reads the
 docs that its task needs. A session that works with the user and has no role also reads
-[the issue-link rule](docs/dev/working-with-the-user.md#the-issue-link-rule) and
-[the tracked-change rule](docs/dev/rules.md#changes) at its start.
+[the issue-link rule](docs/dev/shared/working-with-the-user.md#the-issue-link-rule) and
+[the tracked-change rule](docs/dev/shared/rules.md#changes) at its start.
 
 After its start, a session reads another doc only for a step of its work that needs the doc. A link that the session
-follows for a step is a doc read, as [the doc-read rule](docs/dev/doc-reads.md#the-doc-read-rule) says.
+follows for a step is a doc read, as [the doc-read rule](docs/dev/shared/doc-reads.md#the-doc-read-rule) says.
 
 ## Repository root
 
@@ -26,27 +26,17 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/doc-reads.md#t
 
 ## docs/dev/
 
-- [docs/dev/GLOSSARY.md](docs/dev/GLOSSARY.md): the terms that the sessions use.
-- [docs/dev/rules.md](docs/dev/rules.md): the rules of the repo.
 - [docs/dev/doc-layout.md](docs/dev/doc-layout.md): the folders of the docs and the rule for a new doc or a move.
 - [docs/dev/code-conventions.md](docs/dev/code-conventions.md): the conventions of the code.
 - [docs/dev/data-root.md](docs/dev/data-root.md): the data root and the database.
 - [docs/dev/version-control.md](docs/dev/version-control.md): the git code.
 - [docs/dev/doctor.md](docs/dev/doctor.md): the code that all doctor checks share.
-- [docs/dev/doc-reads.md](docs/dev/doc-reads.md): when a session reads a doc.
-- [docs/dev/tasker-commands.md](docs/dev/tasker-commands.md): how a session runs the tasker commands.
-- [docs/dev/handoff.md](docs/dev/handoff.md): the handoff of a session.
-- [docs/dev/limits.md](docs/dev/limits.md): the limits of the orchestrator and the task subagents.
 - [docs/dev/planner.md](docs/dev/planner.md): the rules of a planner.
 - [docs/dev/issue-subagents.md](docs/dev/issue-subagents.md): the rules that each draft, review and post subagent of a
   planner follows.
 - [docs/dev/issue-draft.md](docs/dev/issue-draft.md): the rules of an issue-draft subagent.
 - [docs/dev/issue-review.md](docs/dev/issue-review.md): the rules of an issue-review subagent.
 - [docs/dev/issue-post.md](docs/dev/issue-post.md): the rules of an issue-post subagent and of each post of a planner.
-- [docs/dev/issues.md](docs/dev/issues.md): the steps to file issues on GitHub.
-- [docs/dev/working-with-the-user.md](docs/dev/working-with-the-user.md): how a session works with the user.
-- [docs/dev/items.md](docs/dev/items.md): the form of a message, the terms of the questions and the answer.
-- [docs/dev/session-review-rounds.md](docs/dev/session-review-rounds.md): the rounds of `/session-review`.
 - [docs/dev/workspaces.md](docs/dev/workspaces.md): the base branch and the workspace of a task.
 - [docs/dev/issue-trackers.md](docs/dev/issue-trackers.md): the issue tracker code.
 - [docs/dev/github.md](docs/dev/github.md): the shared GitHub code.
@@ -60,6 +50,21 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/doc-reads.md#t
 - [docs/dev/codex-sessions.md](docs/dev/codex-sessions.md): the measured facts of Codex sessions.
 - [docs/dev/pi-sessions.md](docs/dev/pi-sessions.md): measured pi tools and limits for a pi session in a herdr pane.
 - [docs/dev/release.md](docs/dev/release.md): the releases.
+
+## docs/dev/shared/
+
+- [docs/dev/shared/GLOSSARY.md](docs/dev/shared/GLOSSARY.md): the terms that the sessions use.
+- [docs/dev/shared/rules.md](docs/dev/shared/rules.md): the rules of the repo.
+- [docs/dev/shared/doc-reads.md](docs/dev/shared/doc-reads.md): when a session reads a doc.
+- [docs/dev/shared/tasker-commands.md](docs/dev/shared/tasker-commands.md): how a session runs the tasker commands.
+- [docs/dev/shared/handoff.md](docs/dev/shared/handoff.md): the handoff of a session.
+- [docs/dev/shared/limits.md](docs/dev/shared/limits.md): the limits of the orchestrator and the task subagents.
+- [docs/dev/shared/issues.md](docs/dev/shared/issues.md): the steps to file issues on GitHub.
+- [docs/dev/shared/working-with-the-user.md](docs/dev/shared/working-with-the-user.md): how a session works with the
+  user.
+- [docs/dev/shared/items.md](docs/dev/shared/items.md): the form of a message, the terms of the questions and the
+  answer.
+- [docs/dev/shared/session-review-rounds.md](docs/dev/shared/session-review-rounds.md): the rounds of `/session-review`.
 
 ## docs/dev/question-pane/
 

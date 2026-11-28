@@ -6,9 +6,9 @@ The readers of this page are the orchestrator and the task subagents.
 
 These limits apply to the orchestrator and to the task subagents, except where a bullet or a rule names one actor.
 
-The row of the orchestrator and the rows of the task subagents in [the table](orchestrator/permissions.md#the-table)
+The row of the orchestrator and the rows of the task subagents in [the table](../orchestrator/permissions.md#the-table)
 give the kinds of command of the list of each of them. A read at a gap follows
-[the rules for the lists](orchestrator/allowed-commands.md#the-rules-for-the-lists).
+[the rules for the lists](../orchestrator/allowed-commands.md#the-rules-for-the-lists).
 
 - The task subagent reads the output of a task with the `tasker show` commands, for example `tasker show`,
   `tasker show-plan`, `tasker show-verify` and `tasker show-review`. [The own-worktree rule](#the-own-worktree-rule)
@@ -17,7 +17,7 @@ give the kinds of command of the list of each of them. A read at a gap follows
   orchestrator. If the clone has no `tasker` remote, the task subagent adds it as
   [the own-worktree rule](#the-own-worktree-rule) says. Then the task subagent runs `git log` or `git show` on
   `tasker/<task branch>`. For a diff of the task, the task subagent uses the command with three dots of
-  [the diff read](task-subagent/run-one-ticket.md#the-diff-read). In a split read, the task subagent also uses
+  [the diff read](../task-subagent/run-one-ticket.md#the-diff-read). In a split read, the task subagent also uses
   `git diff <commit>~1 <commit>` for each commit of the range. If a command fails, the task subagent
   [stops](#the-answer-wait-rule) and reports the error. Nothing changes.
 - If a `git fetch` of a task subagent fails, also after a `timeout` (exit code 124), and its step gives no failure path,
@@ -31,50 +31,51 @@ give the kinds of command of the list of each of them. A read at a gap follows
   Before each direct npm script or test there, the task subagent applies both install cases below. If the worktree has
   no `node_modules`, the task subagent runs `npm ci` there. If `package-lock.json` differs from the copy of the last
   install, the task subagent runs `npm ci` there. Examples are `npm run check`, `npm run format:check` and the test loop
-  of [the measure rule](task-subagent/run-one-ticket.md#the-measure-rule). On #400, `npm run format:check` failed in a
-  new task worktree with `prettier: not found` until `npm ci` ran. Use the copy of
-  [the commit check](task-subagent/verify-failures.md#the-commit-check):
+  of [the measure rule](../task-subagent/run-one-ticket.md#the-measure-rule). On #400, `npm run format:check` failed in
+  a new task worktree with `prettier: not found` until `npm ci` ran. Use the copy of
+  [the commit check](../task-subagent/verify-failures.md#the-commit-check):
   `L=$(git rev-parse --git-path npm-ci-lock); cmp -s "$L" package-lock.json || { npm ci && cp package-lock.json "$L"; }`.
 
 - The task subagent uses only the issue, the files of the repo, its own tests on the local machine and the answers of
   the orchestrator as sources. If the issue does not give a detail that the work needs, the task subagent asks the
   orchestrator. Then the task subagent waits for the answer, as [the answer-wait rule](#the-answer-wait-rule) says.
-  Before `tasker approve`, [the stop rule](task-subagent/plan-review.md#the-stop-rule) and
-  [the design-gap rule](task-subagent/plan-review.md#the-design-gap-rule) give the steps and say who answers. After
+  Before `tasker approve`, [the stop rule](../task-subagent/plan-review.md#the-stop-rule) and
+  [the design-gap rule](../task-subagent/plan-review.md#the-design-gap-rule) give the steps and say who answers. After
   `tasker approve`, a stop under the fourth case of the stop rule follows
-  [Land the work](orchestrator/land-the-work.md#land-the-work). The missing-detail rule above still applies. The
+  [Land the work](../orchestrator/land-the-work.md#land-the-work). The missing-detail rule above still applies. The
   orchestrator asks the user when a missing detail needs the user's answer. When the task subagent asks the orchestrator
   a question, the task subagent gives the options, with its suggestion for each.
 - The task subagent changes only its own issue. On GitHub issues, labels and the project board, the comment of step 11
-  of ["Run one ticket"](task-subagent/run-one-ticket.md#run-one-ticket) is the only write of the task subagent. The task
-  subagent does not edit an issue body, a label or the project board. This rule does not cover the git commands and the
-  `tasker` commands of the steps on [the orchestration pages](../orchestrator.md), for example `tasker merge` and the
-  delete of the task branch in step 10. On GitHub Actions, the rerun of step 9 of
-  [the CI wait](task-subagent/ci-wait.md#the-ci-wait) (`gh run rerun <run id> --failed`) is the only write of the task
-  subagent.
-- If tasker stops for a quota, follow ["Quota"](orchestrator/quota.md#quota). Never run `tasker approve-credits`.
+  of ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket) is the only write of the task subagent. The
+  task subagent does not edit an issue body, a label or the project board. This rule does not cover the git commands and
+  the `tasker` commands of the steps on [the orchestration pages](../../orchestrator.md), for example `tasker merge` and
+  the delete of the task branch in step 10. On GitHub Actions, the rerun of step 9 of
+  [the CI wait](../task-subagent/ci-wait.md#the-ci-wait) (`gh run rerun <run id> --failed`) is the only write of the
+  task subagent.
+- If tasker stops for a quota, follow ["Quota"](../orchestrator/quota.md#quota). Never run `tasker approve-credits`.
 - If a `tasker` run fails and the task is a possible Codex limit, do the steps of
-  [A Codex limit](orchestrator/quota.md#a-codex-limit). Do them before any `tasker` command that changes the task.
+  [A Codex limit](../orchestrator/quota.md#a-codex-limit). Do them before any `tasker` command that changes the task.
 - Do not install `tasker` from a task worktree, also not with `npm link`. Install `tasker` with
-  `npm run install:global`, as [the Install section of README.md](../../README.md#install) says. The install runs in the
-  current clone, on the commit that is checked out. The installed `tasker` runs the tickets, and an install replaces it.
+  `npm run install:global`, as [the Install section of README.md](../../../README.md#install) says. The install runs in
+  the current clone, on the commit that is checked out. The installed `tasker` runs the tickets, and an install replaces
+  it.
 - No session writes memory, as [the memory rule](rules.md#docs) says. A task subagent also deletes no memory note, so
   that two task subagents do not change the same file. Task subagents report what they learn to the orchestrator in
-  their final report (see [the final report](task-subagent/run-one-ticket.md#the-final-report)). A task subagent does
+  their final report (see [the final report](../task-subagent/run-one-ticket.md#the-final-report)). A task subagent does
   not run `/session-review`, because the skill deletes memory notes. The bullet "When the final report of the task
-  subagent of a ticket says that the ticket landed" of [Land the work](orchestrator/land-the-work.md#land-the-work) says
-  when the orchestrator deletes a note.
+  subagent of a ticket says that the ticket landed" of [Land the work](../orchestrator/land-the-work.md#land-the-work)
+  says when the orchestrator deletes a note.
 - The orchestrator and each task subagent load the simple-english skill and follow the simple-english bullet of
   [Docs](rules.md#docs) of rules.md.
 - The folder of a task subagent is `$HOME/Documents/tasker/agents/<session name>`. The session name is the name of the
   session of the task subagent from
-  ["The prompt of a task subagent"](orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent), for example
+  ["The prompt of a task subagent"](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent), for example
   `codeguru42-tasker-43`. The task worktree of [the own-worktree rule](#the-own-worktree-rule) is
   `../tasker-worktrees/<session name>`, relative to the root of the local clone of the orchestrator. That path is a
   folder with the session name in the folder `tasker-worktrees`, next to the local clone of the orchestrator. The task
   worktree is not in the folder of the task subagent and not in the clone. The orchestrator makes the folder of the task
   subagent before the task subagent starts, as
-  ["The prompt of a task subagent"](orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) says. The task
+  ["The prompt of a task subagent"](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) says. The task
   subagent keeps each other file that it writes in the folder of the task subagent, for example the feedback files and
   the notes. Two task subagents that run at the same time keep their files in different folders. The task subagent does
   not write a file in the scratchpad folder that Claude Code names in the system prompt of the task subagent. The
@@ -108,7 +109,7 @@ give the kinds of command of the list of each of them. A read at a gap follows
   and print only the match. For example, `ps -o args= -p <pid> | grep -o -F -- '<path>'` prints only `<path>`, and only
   when the command line holds it. This rule does not cover the code of tasker, which already keeps the access token out
   of its errors and logs.
-- [The issue-link rule](working-with-the-user.md#the-issue-link-rule) is in docs/dev/working-with-the-user.md.
+- [The issue-link rule](working-with-the-user.md#the-issue-link-rule) is in docs/dev/shared/working-with-the-user.md.
 
 ### The own-worktree rule
 
@@ -137,9 +138,9 @@ bullet of [Limits](#limits) gives for the task worktree. It is on a local branch
 The task branch is on the `branch:` line of `tasker show <issue>`.
 
 - Make: the task subagent makes the task worktree one time, after `tasker start` in step 2 of
-  ["Run one ticket"](task-subagent/run-one-ticket.md#run-one-ticket) or in
-  [the comeback rule](task-subagent/run-one-ticket.md#the-comeback-rule). If the local clone has no `tasker` remote, add
-  it as steps 1 and 2 of [the remote setup](task-subagent/run-one-ticket.md#the-diff-read) say. Then run
+  ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket) or in
+  [the comeback rule](../task-subagent/run-one-ticket.md#the-comeback-rule). If the local clone has no `tasker` remote,
+  add it as steps 1 and 2 of [the remote setup](../task-subagent/run-one-ticket.md#the-diff-read) say. Then run
   `git fetch tasker`. If the fetch fails, [stop](#the-answer-wait-rule). Nothing changes. Then run
   `git worktree add -b <task branch> <path> tasker/<task branch>`. If it fails for a reason other than the branch-exists
   case, stop. No worktree exists.
@@ -149,7 +150,7 @@ The task branch is on the `branch:` line of `tasker show <issue>`.
 - Use: each step that reads or runs the code of the task uses the task worktree, after the update rule.
 - The branch-exists case: the make fails with `fatal: a branch named '<task branch>' already exists` and exit 255. Git
   makes no folder. The local branch can hold commits that tasker does not hold, for example after a stop of
-  [the manual fix](task-subagent/verify-failures.md#the-manual-fix). Do these steps before the first update:
+  [the manual fix](../task-subagent/verify-failures.md#the-manual-fix). Do these steps before the first update:
   1. Read `<hash>` with `git rev-parse --verify tasker/<task branch>`. Then run
      `git merge-base --is-ancestor <task branch> <hash>`.
   2. If the exit code is 1, the local branch holds a commit that tasker does not hold, or tasker rewrote the task branch
@@ -181,7 +182,7 @@ through a handoff.
 The terms of this section:
 
 - The data root is the value `dataRoot` in the output of `tasker show-config`, with no `--repo`.
-- The repo slug is the slug of [The repo slug](version-control.md#the-repo-slug). For example, the repo key
+- The repo slug is the slug of [The repo slug](../version-control.md#the-repo-slug). For example, the repo key
   `codeguru42/tasker` gives `codeguru42-tasker`.
 - The slug is the slug of the own name of the orchestrator, as [the glossary](GLOSSARY.md) defines it. For example,
   `orchestrator-m31` has the slug `m31`.
@@ -189,7 +190,7 @@ The terms of this section:
 - A call on the three folders is a `mkdir -p`, an `ls`, a Read call, a write or a delete in the three folders.
 - `drafts/` is the folder `<data root>/<repo slug>/orchestrators/<slug>/drafts/`. It is in the orchestrator folder, but
   it is not one of the three folders. It holds the files of each new draft of the planner subagents of the orchestrator.
-  [The prompt](planner-subagent/planner-subagent.md#the-prompt) gives its use.
+  [The prompt](../planner-subagent/planner-subagent.md#the-prompt) gives its use.
 - The old folder is the folder `/tmp/tasker/<own name>/drafts/`, with the own name of the orchestrator. It holds the
   drafts that a planner subagent wrote there before `drafts/` existed. It also holds the drafts of a time of the bar.
 - The writers in `drafts/` and in the old folder are the orchestrator, the planner subagents, the issue-draft subagents
@@ -199,20 +200,20 @@ The terms of this section:
   [The handoff file](handoff.md#the-handoff-file).
 
 An example of an orchestrator folder is `$HOME/.local/share/tasker/codeguru42-tasker/orchestrators/m31/`, as a name of a
-folder, not as the path of a call. [The question file](question-pane/question-pane.md#the-question-file) gives the files
-of `questions/`. [The proposal file](planner-subagent/planner-subagent.md#the-proposal-file) gives the files of
+folder, not as the path of a call. [The question file](../question-pane/question-pane.md#the-question-file) gives the
+files of `questions/`. [The proposal file](../planner-subagent/planner-subagent.md#the-proposal-file) gives the files of
 `proposals/`. [The handoff file](handoff.md#the-handoff-file) gives the files of `handoffs/`.
 
 Only an orchestrator of that slug writes in its three folders. In `drafts/`, the writers are the writers that the terms
 of this section give. tasker makes, reads and changes nothing there. Two orchestrators with different slugs have
-different folders, as [The slug](../orchestrator.md#the-slug) says. During a handoff, the old and the new orchestrator
-of one slug both run. After the write of its handoff file, the old orchestrator writes no new file in the three folders
-and gives no new question id.
+different folders, as [The slug](../../orchestrator.md#the-slug) says. During a handoff, the old and the new
+orchestrator of one slug both run. After the write of its handoff file, the old orchestrator writes no new file in the
+three folders and gives no new question id.
 
 Before its first call on the three folders in a session, the orchestrator reads the data root with
 `tasker show-config | jq -r '.dataRoot'`. This read is a K1 command. Step 1 of
-[The orchestrator's data root and questions](orchestrator/quota.md#the-orchestrators-data-root-and-questions) uses the
-same read. An empty output or the output `null` is a failed read. The form with `--repo` prints `null`, because its
+[The orchestrator's data root and questions](../orchestrator/quota.md#the-orchestrators-data-root-and-questions) uses
+the same read. An empty output or the output `null` is a failed read. The form with `--repo` prints `null`, because its
 output holds only the keys of the repo.
 
 Before its first list or write of one of the three folders in a session, the orchestrator makes that folder with
@@ -224,7 +225,7 @@ question with a file exists.
 Each call on the three folders uses the absolute path of the file or the folder. The path starts with the data root as
 the read printed it, with no `$HOME` and no `~`. No call uses `cd`. The reasons: the Read tool and the Write tool take
 an absolute path. Also, the ask rule `Bash(cd $HOME/.local/share/tasker/*)` of
-[Claude Code](orchestrator/setup.md#claude-code) asks the user at a `cd` into the data root.
+[Claude Code](../orchestrator/setup.md#claude-code) asks the user at a `cd` into the data root.
 
 The forms of the calls for the kind `claude`:
 
@@ -236,7 +237,7 @@ The forms of the calls for the kind `claude`:
 
 An orchestrator of the kind `pi` or `codex` runs the same `ls`, `mkdir -p` and `rm` in its shell. It reads a file with
 `cat <file>`. It writes a file with `cat > <file> <<'EOF'`, with a quoted end word. The measured pi sessions had only
-the tool `bash`, as [The kind of the orchestrator](planner-subagent/planner-subagent.md#the-kind-of-the-orchestrator)
+the tool `bash`, as [The kind of the orchestrator](../planner-subagent/planner-subagent.md#the-kind-of-the-orchestrator)
 says.
 
 No one measured these calls on a file under the data root, for any kind. No one measured whether Claude Code asks a
@@ -247,7 +248,7 @@ The orchestrator runs two calls on `drafts/`, both for the kind `claude`:
 
 - A make, `mkdir -p <drafts>`, before the first count read of a session, if the folder can be missing.
 - The count read, `ls <drafts> | sed -n -E 's/^plan-([0-9]+)-.*/\1/p' | sort -n | tail -n 1`, before each start of a
-  planner subagent. [The name](planner-subagent/planner-subagent.md#the-name) gives its use.
+  planner subagent. [The name](../planner-subagent/planner-subagent.md#the-name) gives its use.
 
 Both are plain calls. Each uses the absolute path that starts with the data root as the read printed it, with no
 `$HOME`, no `~` and no `cd`. A count read passes only with no error and an empty output or one number. Each other result
@@ -260,8 +261,8 @@ The two calls use the data root of the read of the session. If no read of the se
 orchestrator reads it first, as for the three folders.
 
 The orchestrator runs no other call on `drafts/`, except the read-only calls of
-[the check of the pane owner](question-pane/question-pane.md#the-check-of-the-pane-owner). These calls are no git
-command and no `cd` command, so no ask rule of [Claude Code](orchestrator/setup.md#claude-code) matches them. No one
+[the check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner). These calls are no git
+command and no `cd` command, so no ask rule of [Claude Code](../orchestrator/setup.md#claude-code) matches them. No one
 measured them on a file under the data root.
 
 For the planner subagents, the issue subagents and a question session, none of their calls on `drafts/` is a git command
@@ -274,7 +275,7 @@ A call on the three folders, the read of the data root, a call of the two calls 
 events start the bar" below is the only list of the events. For a failure, [the failure rule](#the-failure-rule)
 applies. A failed read of the data root or a failed `mkdir -p` counts as a failure of the call after it. After a denial,
 the step of the denied call stops, as step 1 of the tool-block rule says. A denied call of
-[the check of the pane owner](question-pane/question-pane.md#the-check-of-the-pane-owner) stops only that call. This
+[the check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner) stops only that call. This
 sentence is about step 1 of the tool-block rule and does not decide the bar. After a failure or a denial, the fallback
 holds:
 
@@ -298,13 +299,13 @@ These events start the bar:
   issue subagent through its planner subagent, from a planner subagent, or from a question session to its pane owner.
   Another failure reaches it through the result of a planner subagent.
 - A failed or denied Read call of
-  [the check of the pane owner](question-pane/question-pane.md#the-check-of-the-pane-owner) on a draft file in
+  [the check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner) on a draft file in
   `drafts/`, or a denied `ls` of `drafts/` in that check. Such an own call of the orchestrator reaches the orchestrator
   at once.
 
 These events start no bar: a read of a file that does not exist, and a failed or denied size count. The reason for the
 first: it shows no fault of the access to the folder, and
-[A missing draft file](planner-subagent/planner-subagent.md#a-missing-draft-file) gives the steps. The reason for the
+[A missing draft file](../planner-subagent/planner-subagent.md#a-missing-draft-file) gives the steps. The reason for the
 second: each size count keeps its own rule for a failure.
 
 The reason for a bar after a failed call on a file of `drafts/`: each later planner subagent gets the same folder and
@@ -324,15 +325,15 @@ The bar has three states:
 
 Step 6 of the tool-block rule stays. The orchestrator brings each denial to the user in its question pane, and that pane
 starts with the text from the session. For a denied list of `questions/`, the rule of
-[The question file](question-pane/question-pane.md#the-question-file) for a failed list wins over the time of step 6.
+[The question file](../question-pane/question-pane.md#the-question-file) for a failed list wins over the time of step 6.
 The denial first goes to the user in the tab, and its pane waits for the next word of the user. While the bar holds, the
 write of the handoff file of the orchestrator waits for the next word of the user.
 
-The end of the start steps is the point after [The start checks](../orchestrator.md#the-start-checks). After a handoff,
-it is also after [The check of the handoff folder](handoff.md#the-check-of-the-handoff-folder). At the end of its start
-steps, the orchestrator lists `questions/` and `proposals/`. So an automatic start can find a question that a session
-before it left. A start with no handoff file is a start whose first prompt names no handoff file.
-[A stop with no handoff](../orchestrator.md#a-stop-with-no-handoff) gives the steps for the files of such a start.
+The end of the start steps is the point after [The start checks](../../orchestrator.md#the-start-checks). After a
+handoff, it is also after [The check of the handoff folder](handoff.md#the-check-of-the-handoff-folder). At the end of
+its start steps, the orchestrator lists `questions/` and `proposals/`. So an automatic start can find a question that a
+session before it left. A start with no handoff file is a start whose first prompt names no handoff file.
+[A stop with no handoff](../../orchestrator.md#a-stop-with-no-handoff) gives the steps for the files of such a start.
 
 The orchestrator folder is an exception to [the own-worktree rule](#the-own-worktree-rule). The exception covers the
 orchestrator. In `drafts/` of its own orchestrator, it also covers the planner subagents, their issue subagents and a
@@ -340,11 +341,11 @@ question session of a pane of that orchestrator. The exception has these limits:
 
 - The orchestrator makes, lists, reads, writes and deletes files only in its own three folders. Its `mkdir -p` can also
   make the parent folders of the three folders. It also runs the two calls on `drafts/` that this section gives.
-- For [the check of the pane owner](question-pane/question-pane.md#the-check-of-the-pane-owner), the orchestrator also
-  lists the folder of the draft files with `ls <folder>`. It reads the drafts there with the Read tool. The folder is
-  `drafts/` and the old folder. These calls only read. They are the one read-only exception to the rule of no other call
-  on `drafts/`, and an allowed exception to each other limit of this section on the calls in that folder. The bar of the
-  fallback stops them in `drafts/` too.
+- For [the check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner), the orchestrator
+  also lists the folder of the draft files with `ls <folder>`. It reads the drafts there with the Read tool. The folder
+  is `drafts/` and the old folder. These calls only read. They are the one read-only exception to the rule of no other
+  call on `drafts/`, and an allowed exception to each other limit of this section on the calls in that folder. The bar
+  of the fallback stops them in `drafts/` too.
 - The exception covers no other file of the data root and no worktree of tasker.
 - The exception covers no task subagent, no opener subagent, no reuse subagent and no write subagent. It covers the
   calls of the writers and readers of `drafts/` and the old folder that the terms give, for the planner subagents, their
@@ -356,10 +357,10 @@ question session of a pane of that orchestrator. The exception has these limits:
   `orchestrator-m31` held 398 names.
 - A read of another file of the data folder still needs the permission of the user, as the own-worktree rule says.
 - The exception also covers a Read call on the handoff file that the first prompt names, also before the read of the
-  data root. The reason: [The start checks](../orchestrator.md#the-start-checks) read the tab id of the old orchestrator
-  from that file.
+  data root. The reason: [The start checks](../../orchestrator.md#the-start-checks) read the tab id of the old
+  orchestrator from that file.
 
-The files of the orchestrator folder are not memory, as [docs/orchestrator.md](../orchestrator.md) says.
+The files of the orchestrator folder are not memory, as [docs/orchestrator.md](../../orchestrator.md) says.
 
 ### The update rule
 
@@ -373,7 +374,7 @@ in the task worktree:
    [stop](#the-answer-wait-rule). Nothing changes. Then run `git rev-parse --git-path BISECT_START`. Make sure that the
    command succeeds and its named file does not exist. If either condition fails, stop without reset or cleanup. Nothing
    changes. For example, the worktree stays in a rebase when `git rebase --abort` fails in step 7 of
-   [the commit check](task-subagent/verify-failures.md#the-commit-check).
+   [the commit check](../task-subagent/verify-failures.md#the-commit-check).
 4. Run `git status --porcelain`. If it prints a line, stop. Nothing changes. Test the output, because the command exits
    with 0 also when it prints lines. Ignored files such as `node_modules/` do not print.
 5. Run `git reset --keep <hash>`.
@@ -388,15 +389,15 @@ change no task.
 ### The local-commit rule
 
 The local task branch holds no commit of its own, with two exceptions. The first is
-[the manual fix](task-subagent/verify-failures.md#the-manual-fix), from its step 2 to step 11 of rebase-conflicts.md.
+[the manual fix](../task-subagent/verify-failures.md#the-manual-fix), from its step 2 to step 11 of rebase-conflicts.md.
 The second is rebase-conflicts.md after a rebase conflict of `tasker update-branch`, from step 7 (the rebase) to step 11
 (`--take-remote`). In that time, the task subagent does not run the update rule. If the task subagent
 [stops](#the-answer-wait-rule) in that time, for example after a failed push at step 10, the worktree and the local
 branch stay. The rule ends at each step 11 of
-[docs/dev/task-subagent/rebase-conflicts.md](task-subagent/rebase-conflicts.md#procedure), except at the new conflict of
-that step. At that new conflict, the rule holds with no break through the loop of that step. After each other step 11 of
-that page, tasker holds the local tip ([`<taken>`](task-subagent/rebase-conflicts.md#procedure)), and the rule ends. The
-manual fix and rebase-conflicts.md link to this rule.
+[docs/dev/task-subagent/rebase-conflicts.md](../task-subagent/rebase-conflicts.md#procedure), except at the new conflict
+of that step. At that new conflict, the rule holds with no break through the loop of that step. After each other step 11
+of that page, tasker holds the local tip ([`<taken>`](../task-subagent/rebase-conflicts.md#procedure)), and the rule
+ends. The manual fix and rebase-conflicts.md link to this rule.
 
 ### The shared-clone rule
 
@@ -406,9 +407,9 @@ local clone listed the worktrees of the task subagents of other orchestrator ses
 of a branch of a remote in the local clone, for example `origin/<branch>` or `tasker/<branch>`. If a step uses a
 remote-tracking ref in more than one command, the step reads the full hash of the ref one time, with
 `git rev-parse --verify <ref>`. Each later command of the step uses that hash, not the ref. For example, if step 10 of
-["Run one ticket"](task-subagent/run-one-ticket.md#run-one-ticket) read `origin/<task branch>` for the check and again
-for the delete, a fetch between the two reads can move the ref, and the delete then acts on a commit that the check did
-not see. Use `--verify`, because plain `git rev-parse` also prints the name on its output when it fails. If
+["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket) read `origin/<task branch>` for the check and
+again for the delete, a fetch between the two reads can move the ref, and the delete then acts on a commit that the
+check did not see. Use `--verify`, because plain `git rev-parse` also prints the name on its output when it fails. If
 `git rev-parse --verify` fails, for example because the ref does not exist, it exits with 128 and prints
 `fatal: Needed a single revision`. The step then stops, as the failure cases of that step say. If a step uses a
 remote-tracking ref in only one command, the step needs no hash read. The update rule reads `tasker/<task branch>` one
@@ -420,11 +421,11 @@ The task subagent sends each message to the orchestrator with `SendMessage` and 
 `"main"` in the `to` option of `SendMessage`, not in the text of the message. The session name of the orchestrator, for
 example `orchestrator-m8`, is not the address. The rule covers each message that the task subagent sends while it works.
 Examples are the run-start and run-end reports of
-["When there is no reset time yet"](orchestrator/quota.md#when-there-is-no-reset-time-yet) in
-["Quota"](orchestrator/quota.md#quota), the reports of the stop cases, the list of files after `tasker approve` and the
-questions.
+["When there is no reset time yet"](../orchestrator/quota.md#when-there-is-no-reset-time-yet) in
+["Quota"](../orchestrator/quota.md#quota), the reports of the stop cases, the list of files after `tasker approve` and
+the questions.
 
-The rule does not cover the final report (see [the final report](task-subagent/run-one-ticket.md#the-final-report)),
+The rule does not cover the final report (see [the final report](../task-subagent/run-one-ticket.md#the-final-report)),
 except after a [refused `SubagentHandback` call](#the-answer-wait-rule). The task subagent of #153 learned this rule on
 2026-10-15.
 
@@ -433,12 +434,12 @@ except after a [refused `SubagentHandback` call](#the-answer-wait-rule). The tas
 When the task subagent must wait for an answer or a next step from the orchestrator, the task subagent sends its report
 or its question with `SendMessage`, as [the address rule](#the-address-rule) says. Then the task subagent gives its
 final answer, which ends its turn. This final answer is an interim report (see
-[the final report](task-subagent/run-one-ticket.md#the-final-report)). The task subagent does not wait in a loop. The
+[the final report](../task-subagent/run-one-ticket.md#the-final-report)). The task subagent does not wait in a loop. The
 message of the orchestrator with the answer or the next step starts the task subagent again. The reason: a message to a
 task subagent that has ended starts the task subagent again, and the task subagent keeps its context (see
-["Terms"](orchestrator/quota.md#terms) in ["Quota"](orchestrator/quota.md#quota)). On #153, the task subagent waited
-about 25 minutes in a loop for an answer, then ended its turn with a stop report. The message with the answer started
-the task subagent again, and the task subagent went on with its work.
+["Terms"](../orchestrator/quota.md#terms) in ["Quota"](../orchestrator/quota.md#quota)). On #153, the task subagent
+waited about 25 minutes in a loop for an answer, then ended its turn with a stop report. The message with the answer
+started the task subagent again, and the task subagent went on with its work.
 
 In Claude Code 2.1.314, a subagent gives its final answer with the tool `SubagentHandback`. The text of the tool says
 that plain text at the end of a turn does not reach the orchestrator. It also says "Use it once", "The call ends your
@@ -483,13 +484,14 @@ A stop of a task subagent has these parts:
 
 A step that stops gives only the facts that differ from this list, for example a state of the task that changes, what
 stays behind, or a report to someone other than the orchestrator. When a step of
-[the orchestration pages](../orchestrator.md) sends the task subagent to
-[docs/dev/task-subagent/rebase-conflicts.md](task-subagent/rebase-conflicts.md), each stop of its procedure is a stop.
+[the orchestration pages](../../orchestrator.md) sends the task subagent to
+[docs/dev/task-subagent/rebase-conflicts.md](../task-subagent/rebase-conflicts.md), each stop of its procedure is a
+stop.
 
-For a resume message during the wait, see [the resume rule](orchestrator/quota.md#the-next-job) in
-["When the job fires"](orchestrator/quota.md#when-the-job-fires). The rule does not cover a wait that reads a state, for
-example the "To wait" bullet of ["Land the work"](orchestrator/land-the-work.md#land-the-work) or the wait bullet of
-[the command rules](tasker-commands.md#the-command-rules).
+For a resume message during the wait, see [the resume rule](../orchestrator/quota.md#the-next-job) in
+["When the job fires"](../orchestrator/quota.md#when-the-job-fires). The rule does not cover a wait that reads a state,
+for example the "To wait" bullet of ["Land the work"](../orchestrator/land-the-work.md#land-the-work) or the wait bullet
+of [the command rules](tasker-commands.md#the-command-rules).
 
 A wait point is a place where the task subagent waits for an answer or a next step from the orchestrator. Each stop is a
 wait point. At each wait point, the orchestrator expects an interim report from the task subagent. The harness is the
@@ -499,9 +501,9 @@ that the report is not the final report. That line also names what the task suba
 
 The orchestrator does not treat an interim report as the end of the ticket. For an interim report alone, the
 orchestrator does not free the slot, delete a quota job or read the board for the ticket. The orchestrator still follows
-the bullets of [Delete the job](orchestrator/quota.md#delete-the-job). The orchestrator still does each read that a rule
-gives after a report of a task subagent, for example in
-[the parent-hold rule](orchestrator/pick-the-tickets.md#the-parent-hold-rule). On #160, #161 and #221, the task
+the bullets of [Delete the job](../orchestrator/quota.md#delete-the-job). The orchestrator still does each read that a
+rule gives after a report of a task subagent, for example in
+[the parent-hold rule](../orchestrator/pick-the-tickets.md#the-parent-hold-rule). On #160, #161 and #221, the task
 subagents ended their turns at a wait point, and a message of the orchestrator resumed each one.
 
 ### The failure rule

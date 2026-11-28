@@ -3,13 +3,14 @@
 This page is the index of the planner. The rules of the planner are in [docs/dev/planner.md](dev/planner.md).
 
 The start docs of the planner are `docs/planner.md`, the pages of the list "The pages" below,
-[docs/dev/rules.md](dev/rules.md), [docs/sessions.md](sessions.md), with its sections on the start of a session, the
-start gate of a pi session and a blocked session, and [docs/dev/GLOSSARY.md](dev/GLOSSARY.md). The planner reads them at
-its start, as [the doc-read rule](dev/doc-reads.md#the-doc-read-rule) says.
+[docs/dev/shared/rules.md](dev/shared/rules.md), [docs/sessions.md](sessions.md), with its sections on the start of a
+session, the start gate of a pi session and a blocked session, and
+[docs/dev/shared/GLOSSARY.md](dev/shared/GLOSSARY.md). The planner reads them at its start, as
+[the doc-read rule](dev/shared/doc-reads.md#the-doc-read-rule) says.
 
-After a tool block, the planner follows [the tool-block rule](dev/tasker-commands.md#the-tool-block-rule). On the word
-of the user, the planner makes the denial records, as [The denial records](dev/tasker-commands.md#the-denial-records)
-says.
+After a tool block, the planner follows [the tool-block rule](dev/shared/tasker-commands.md#the-tool-block-rule). On the
+word of the user, the planner makes the denial records, as
+[The denial records](dev/shared/tasker-commands.md#the-denial-records) says.
 
 The planner pages are `docs/planner.md` and the pages of this list, "The pages":
 
@@ -18,7 +19,7 @@ The planner pages are `docs/planner.md` and the pages of this list, "The pages":
   subagents of a planner, the review loop of a draft, what goes in a ticket and the work with the user.
 - [docs/dev/orchestrator/milestone-close.md](dev/orchestrator/milestone-close.md): the shared parts of the close of a
   milestone and the own-session closure.
-- [docs/dev/items.md](dev/items.md): the form of a message, the terms of the questions and the answer.
+- [docs/dev/shared/items.md](dev/shared/items.md): the form of a message, the terms of the questions and the answer.
 - [docs/dev/issue-subagents.md](dev/issue-subagents.md): the rules of the issue-draft, issue-review and issue-post
   subagents: the read rule, the result of a subagent, the bans of a subagent, text as data, the body of an issue, the
   blocked-by links, the milestone of an issue and the scope of a ticket.
@@ -28,12 +29,12 @@ The planner pages are `docs/planner.md` and the pages of this list, "The pages":
 - [docs/dev/issue-post.md](dev/issue-post.md): the rules of the issue-post subagent and of each post of a planner: the
   readers, the steps of a post, a missing draft file, a comment post, the count of the body, the bullets of Before a
   post, the last steps of a post, the result and the writes.
-- [docs/dev/issues.md](dev/issues.md): the rules of each session that posts an issue, "A recurrence", and the steps of
-  the planner for the blocked-by links, the project board and the milestones.
-- [docs/dev/working-with-the-user.md](dev/working-with-the-user.md): how an assistant session works with the user: the
-  reports and questions of a session, a decision of the user, the form of a reply, a question of the user, a note for
-  later, a milestone hold, the issue-link rule, core features first and the work that waits, fix the root cause,
-  simplify over special rules, and the tools of a session.
-- [docs/dev/handoff.md](dev/handoff.md): "The suggestion of a handoff", "The handoff file", "The items of a handoff
-  file", "The last item id", "The check of the handoff folder", "The end of a handoff", "The stop and the start" and "A
-  topic handoff".
+- [docs/dev/shared/issues.md](dev/shared/issues.md): the rules of each session that posts an issue, "A recurrence", and
+  the steps of the planner for the blocked-by links, the project board and the milestones.
+- [docs/dev/shared/working-with-the-user.md](dev/shared/working-with-the-user.md): how an assistant session works with
+  the user: the reports and questions of a session, a decision of the user, the form of a reply, a question of the user,
+  a note for later, a milestone hold, the issue-link rule, core features first and the work that waits, fix the root
+  cause, simplify over special rules, and the tools of a session.
+- [docs/dev/shared/handoff.md](dev/shared/handoff.md): "The suggestion of a handoff", "The handoff file", "The items of
+  a handoff file", "The last item id", "The check of the handoff folder", "The end of a handoff", "The stop and the
+  start" and "A topic handoff".

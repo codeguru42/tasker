@@ -5,10 +5,10 @@ This page gives the steps and the GitHub facts to file issues, blocked-by links 
 [A recurrence](#a-recurrence) covers each session. The rest of the page is for the planner, but
 [The blocked-by links](#the-blocked-by-links) also serves each session that decides links before a post. An
 [issue-post subagent](GLOSSARY.md) also reads [The blocked-by links](#the-blocked-by-links) and
-[The project board](#the-project-board), as [issue-post.md](issue-post.md) says. [planner.md](planner.md) defines the
-terms "planner" and "blocked-by link", and [docs/dev/GLOSSARY.md](GLOSSARY.md) defines the term "user".
-[issue-subagents.md](issue-subagents.md) holds the rules for what an issue says and where it goes. A session that is not
-a planner reads the parts of issue-subagents.md that this section sends it to. This page holds only how to do it on
+[The project board](#the-project-board), as [issue-post.md](../issue-post.md) says. [planner.md](../planner.md) defines
+the terms "planner" and "blocked-by link", and [docs/dev/shared/GLOSSARY.md](GLOSSARY.md) defines the term "user".
+[issue-subagents.md](../issue-subagents.md) holds the rules for what an issue says and where it goes. A session that is
+not a planner reads the parts of issue-subagents.md that this section sends it to. This page holds only how to do it on
 GitHub.
 
 ## Before a post
@@ -19,16 +19,16 @@ GitHub.
   session posts only after the user approves that draft, for example with "file it" or "post it".
 
   Each planner posts a reviewed draft with no approval of the user, as
-  [The review loop of a draft](planner.md#the-review-loop-of-a-draft) of planner.md says. Approval still covers a
+  [The review loop of a draft](../planner.md#the-review-loop-of-a-draft) of planner.md says. Approval still covers a
   comment and a draft that runs no review loop of that section. For a planner draft that waits for a decision of the
-  user, [The escape hatch](planner.md#the-escape-hatch) of planner.md says what the answer does. The planner also makes
-  sure of the kinds of GitHub objects to make, as [The order of the work](planner.md#the-order-of-the-work) of
+  user, [The escape hatch](../planner.md#the-escape-hatch) of planner.md says what the answer does. The planner also
+  makes sure of the kinds of GitHub objects to make, as [The order of the work](../planner.md#the-order-of-the-work) of
   planner.md says.
 
 - If you post an issue and are not a planner, read another rule in
-  [The body of an issue](issue-subagents.md#the-body-of-an-issue). This is the bullet that starts: "Before the post, the
-  session that drafts the issue searches the tracked Markdown files". Follow that bullet, including its return path when
-  the search finds a needed Docs change missing from the draft.
+  [The body of an issue](../issue-subagents.md#the-body-of-an-issue). This is the bullet that starts: "Before the post,
+  the session that drafts the issue searches the tracked Markdown files". Follow that bullet, including its return path
+  when the search finds a needed Docs change missing from the draft.
 
 - For a change of the title or the body of an open issue, the session reads both at the start of the draft. The draft
   starts from that read, not from an older draft file. The same read gives the start hash, the output of `sha256sum`
@@ -61,12 +61,12 @@ GitHub.
 
 - If an issue already covers the change, the session that posts the issue offers the user an extension of that issue
   (its body or its links) instead of a new issue. That session tells the user what each draft has that the other one
-  does not have. For a match of a planner, [The post of a draft](planner.md#the-post-of-a-draft) of planner.md gives the
-  steps.
+  does not have. For a match of a planner, [The post of a draft](../planner.md#the-post-of-a-draft) of planner.md gives
+  the steps.
 - Each session that posts an issue and is not a planner decides the blocked-by links of its draft. The session finds the
   open issues and tasks in flight that edit the same files as the draft. It also finds the issues that the draft needs.
-  It uses [The blocked-by links](issue-subagents.md#the-blocked-by-links). A session with no role is an ad hoc planner
-  for a draft of its issue subagents.
+  It uses [The blocked-by links](../issue-subagents.md#the-blocked-by-links). A session with no role is an ad hoc
+  planner for a draft of its issue subagents.
 
   A session that is not a planner shows the result with the draft: each link and its reason, or "no links" and the
   reason. It names each file of the check. After the post, it adds each approved link under
@@ -74,14 +74,14 @@ GitHub.
 
   For a draft of its issue subagents, the ad hoc planner gives the links in the report of the issue-draft subagent to
   the subagent that posts the draft, with no approval of the user. It gives each link and its reason in the report of
-  [The post of a draft](planner.md#the-post-of-a-draft).
+  [The post of a draft](../planner.md#the-post-of-a-draft).
 
 - The text of each post follows the simple-english bullet of [Docs](rules.md#docs) of rules.md.
   [The self-check rule](rules.md#docs) of that bullet covers each post of this page and each draft that a session shows
   to the user. Examples are an issue, a comment, a recurrence comment, the write of a milestone description and the text
   of a project field. An issue-draft subagent runs the self-check over its draft file before its report, as
-  [The self-check](issue-draft.md#the-self-check) of issue-draft.md says.
-- For the priority of an issue, see [The body of an issue](issue-subagents.md#the-body-of-an-issue) of
+  [The self-check](../issue-draft.md#the-self-check) of issue-draft.md says.
+- For the priority of an issue, see [The body of an issue](../issue-subagents.md#the-body-of-an-issue) of
   issue-subagents.md and [The project board](#the-project-board).
 - Right after each post of the body of an issue, the session compares the posted body with the body of its draft file.
   The body of a draft file is the file with its title line and the blank line after it taken out. An example of the
@@ -190,23 +190,23 @@ on that open issue that gives the new case. This section covers each session, al
 
 - A session that finds a recurrence and is not the planner sends the recurrence to the planner, as each lesson goes. The
   message names the open issue. For the orchestrator, the planner bullet of
-  [The prompt of a task subagent](orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) of pick-the-tickets.md
-  gives the message.
+  [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) of
+  pick-the-tickets.md gives the message.
 - The planner drafts the recurrence comment. The comment gives the ticket, the date and the facts of the new case. The
   planner shows the draft to the user, as [Before a post](#before-a-post) says. The planner posts the comment after the
   approval.
 - With the draft, the planner gives the user one recommendation for the issue: no change, a priority, another milestone,
   or new blocked-by links. The user decides. After the approval, the planner makes the change in the same post round.
-- A change of the milestone follows [The milestone of an issue](issue-subagents.md#the-milestone-of-an-issue) of
-  issue-subagents.md. A change of the links follows [The blocked-by links](issue-subagents.md#the-blocked-by-links) of
-  issue-subagents.md, as for any issue. That also covers the read of `tasker status` before a link.
+- A change of the milestone follows [The milestone of an issue](../issue-subagents.md#the-milestone-of-an-issue) of
+  issue-subagents.md. A change of the links follows [The blocked-by links](../issue-subagents.md#the-blocked-by-links)
+  of issue-subagents.md, as for any issue. That also covers the read of `tasker status` before a link.
 
 On 2026-10-24, #406 showed the problem of #391 again during the work, not in a `/session-review`. The user said: "if we
 see a recurrence we can bump up its priority and adjust the milestone and blockers."
 
 ## The blocked-by links
 
-The rules for the links are in [The blocked-by links](issue-subagents.md#the-blocked-by-links) of issue-subagents.md.
+The rules for the links are in [The blocked-by links](../issue-subagents.md#the-blocked-by-links) of issue-subagents.md.
 The commands below work with gh 2.101.0:
 
 - To add a link: `gh issue edit <blocked number> --add-blocked-by <blocker number>`.
@@ -248,13 +248,13 @@ The commands below work with gh 2.101.0:
 
 ## Milestones
 
-[The milestone of an issue](issue-subagents.md#the-milestone-of-an-issue) of issue-subagents.md gives the milestone of
-each issue. The start of [The close of a milestone](orchestrator/milestone-close.md#the-start-and-the-authority) is the
-authority for the GitHub milestone closure of a milestone with no work left. The session that closes the milestone needs
-no other word of the user for it.
-[The end of an orchestrator](orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) of pick-the-tickets.md gives
-the report of an orchestrator when its milestone is done. This section gives the reads and the write of the session that
-closes a milestone. That session is the orchestrator of the kind `claude` at its end.
+[The milestone of an issue](../issue-subagents.md#the-milestone-of-an-issue) of issue-subagents.md gives the milestone
+of each issue. The start of [The close of a milestone](../orchestrator/milestone-close.md#the-start-and-the-authority)
+is the authority for the GitHub milestone closure of a milestone with no work left. The session that closes the
+milestone needs no other word of the user for it.
+[The end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) of pick-the-tickets.md
+gives the report of an orchestrator when its milestone is done. This section gives the reads and the write of the
+session that closes a milestone. That session is the orchestrator of the kind `claude` at its end.
 
 First, the session reads the milestone with `gh api repos/codeguru42/tasker/milestones/<number>`. The read gives the
 title, the state and the description of the milestone. If the state is `closed`, the session reports that state. It does
@@ -272,7 +272,7 @@ task, the session takes the issue number from the issue key of the task. It read
 milestone of the close.
 
 If new work belongs to the milestone, the milestone stays open. For the orchestrator,
-[The end of an orchestrator](orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) gives the next step.
+[The end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) gives the next step.
 
 If the reads work and no work is left, the session runs
 `gh api -X PATCH repos/codeguru42/tasker/milestones/<number> -f state=closed`. If a read, the match or the command

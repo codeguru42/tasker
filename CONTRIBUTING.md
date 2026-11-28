@@ -28,5 +28,5 @@ on each push and pull request.
 
 ## The docs and the rules
 
-[AGENTS.md](AGENTS.md) is the index of the docs of the repo. [docs/dev/rules.md](docs/dev/rules.md) gives the rules for
-each change.
+[AGENTS.md](AGENTS.md) is the index of the docs of the repo. [docs/dev/shared/rules.md](docs/dev/shared/rules.md) gives
+the rules for each change.

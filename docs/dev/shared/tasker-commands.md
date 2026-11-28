@@ -2,7 +2,7 @@
 
 The readers of this page are the task subagent of a ticket, and the orchestrator for the plain-form rule, the
 orchestrator-command rule and the tool-block rule. Each other actor of
-[the table](orchestrator/permissions.md#the-table) also reads the tool-block rule: the planner subagent, the
+[the table](../orchestrator/permissions.md#the-table) also reads the tool-block rule: the planner subagent, the
 issue-draft, issue-review and issue-post subagents, the write subagent, the opener subagent, the reuse subagent and a
 question session. The planner also reads it. The orchestrator also reads [A denied command](#a-denied-command).
 
@@ -33,7 +33,7 @@ The plain-form rule does not cover these:
 - A read-only `tasker` command, which does not change a task. Examples are `tasker show`, `tasker status`,
   `tasker show-plan`, `tasker show-review`, `tasker show-quota` and `tasker doctor`.
   [The orchestrator-command rule](#the-orchestrator-command-rule) gives the list of read-only commands. Such a command
-  can have a pipe, for example `tasker show-quota | jq` in ["Quota"](orchestrator/quota.md#quota).
+  can have a pipe, for example `tasker show-quota | jq` in ["Quota"](../orchestrator/quota.md#quota).
 - A change to `.claude/settings.json`. The rule does not change the permission rules of the repo.
 
 ## The orchestrator-command rule
@@ -44,7 +44,7 @@ subagent of a task is the task subagent that the orchestrator started for the ti
 
 The orchestrator runs only read-only commands itself. A task subagent runs each task change. The reason: the
 [plain-form rule](#the-plain-form-rule) and the command rules cover the task subagent. So does
-["What the task subagent does"](orchestrator/quota.md#what-the-task-subagent-does).
+["What the task subagent does"](../orchestrator/quota.md#what-the-task-subagent-does).
 
 These commands are read-only:
 
@@ -62,28 +62,28 @@ These commands are task changes: `start`, `plan`, `refine`, `reopen`, `approve`,
 A command that neither list names is not a read-only command. The orchestrator does not run it.
 
 `tasker status` and each `show-*` command that reads one task stay read-only after they find a dead run. They only
-report the dead run, as [A dead run](tasks.md#a-dead-run) says. A schema migration after an install also keeps a command
-read-only, because the migration comes from the install. See [Schema versions](data-root.md#schema-versions).
+report the dead run, as [A dead run](../tasks.md#a-dead-run) says. A schema migration after an install also keeps a
+command read-only, because the migration comes from the install. See [Schema versions](../data-root.md#schema-versions).
 
 The rule has two exceptions:
 
 - An installing orchestrator runs `npm run install:global`, which runs `tasker install-skills`, as
-  [the hold before an install](release.md#the-hold-before-an-install) says.
+  [the hold before an install](../release.md#the-hold-before-an-install) says.
 - The orchestrator runs `tasker model` with a new model or with `--effort` itself, only on the words of the user in a
-  settled decision message of its [question pane](question-pane/question-pane.md#send-a-decision). This command writes
-  the configuration file of tasker. If the user types such a request in the tab of the orchestrator, the orchestrator
-  does not run the command. It asks the question in its question pane, and it runs the command only after the settled
-  decision message.
+  settled decision message of its [question pane](../question-pane/question-pane.md#send-a-decision). This command
+  writes the configuration file of tasker. If the user types such a request in the tab of the orchestrator, the
+  orchestrator does not run the command. It asks the question in its question pane, and it runs the command only after
+  the settled decision message.
 
 The rule covers only `tasker` commands. The `gh`, `git` and `herdr` commands keep their own rules.
 
 To run a task change, the orchestrator sends the command to the task subagent of the task. The task subagent runs it
 under the plain-form rule and the command rules, and it reports the result. An ended task subagent gets the command in a
-message, because a message starts it again, as ["Terms" in "Quota"](orchestrator/quota.md#terms) says. A task with no
+message, because a message starts it again, as ["Terms" in "Quota"](../orchestrator/quota.md#terms) says. A task with no
 task subagent of this orchestrator gets a new task subagent for this one task change. An example is a parked task of an
-earlier session. [The prompt of a task subagent](orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) gives
-the prompt for this task subagent. Each step after a task change stays. An example is
-[Delete the job](orchestrator/quota.md#delete-the-job) after the final report of an abort. If the send or the start
+earlier session. [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent)
+gives the prompt for this task subagent. Each step after a task change stays. An example is
+[Delete the job](../orchestrator/quota.md#delete-the-job) after the final report of an abort. If the send or the start
 fails, [the failure rule](limits.md#the-failure-rule) applies. The command did not run, and the orchestrator does not
 run it itself. The write subagent of a question pane runs no `tasker` command.
 
@@ -95,22 +95,23 @@ form that the user names. Or the user runs the exact call. [The tool-block rule]
 A tool block is a denial of a tool call. The permission rules, the classifier of auto mode or the user can deny a call.
 The user denies a call when the user declines it at a permission prompt.
 
-Each actor of [the table](orchestrator/permissions.md#the-table) follows these steps for a denial.
-[The report chain](orchestrator/permissions.md#the-report-chain) gives the path of each report.
+Each actor of [the table](../orchestrator/permissions.md#the-table) follows these steps for a denial.
+[The report chain](../orchestrator/permissions.md#the-report-chain) gives the path of each report.
 
 1. After a denial, the actor runs the denied action in no other form and no part of it. It stops that step. It reports
    the exact call, the exact text of the denial, the folder of the call, the step and the purpose to its starter. In
    these cases, only the denied call stops, not the step:
-   - The search of the open issues in [step 6 of `/session-review`](../../.claude/skills/session-review/SKILL.md#steps).
-   - A call of [the check of the pane owner](question-pane/question-pane.md#the-check-of-the-pane-owner).
+   - The search of the open issues in
+     [step 6 of `/session-review`](../../../.claude/skills/session-review/SKILL.md#steps).
+   - A call of [the check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner).
 2. After a check failure, the actor first runs the same call again one time, in the same form. A second check failure is
    a denial of step 1.
 3. A starter that gets the report sends it on to its own starter, up to the orchestrator.
 4. On the word of the user, the actor that got the denial runs the call again one time, in the form of the word. For a
    task subagent, the orchestrator relays the word. For a write subagent, the steps of the paragraph of
-   [the question pane](question-pane/question-pane.md#the-pane-owner-handles-a-decision) that starts "The commands after
-   the denied call wait" apply. For an issue subagent, the orchestrator relays the word to the planner subagent, and the
-   planner subagent relays it to the issue subagent. A word that names no new form keeps the same form.
+   [the question pane](../question-pane/question-pane.md#the-pane-owner-handles-a-decision) that starts "The commands
+   after the denied call wait" apply. For an issue subagent, the orchestrator relays the word to the planner subagent,
+   and the planner subagent relays it to the issue subagent. A word that names no new form keeps the same form.
 5. No third actor runs the denied call. The one exception: the orchestrator runs a call of a task subagent on the word
    of the user, as the paragraph that starts "After a tool block" says, but never a task change. Without a word of the
    user, no actor runs a form of the call.
@@ -128,8 +129,8 @@ report and a reply. It covers an ordinary denial, a check failure and a denied `
 [The denial records](#the-denial-records). A check failure is no exception. The reason is the word of the user: "I
 prefer to never run a command manually with !". The user can still choose a manual run. The user runs the command and
 gives the exit code and the output. That choice comes from the user. It is not an offer of a session. The result goes,
-with the word of the user, through [the report chain](orchestrator/permissions.md#the-report-chain) to the actor whose
-step waits. If the command ran, the actor follows its steps after a run. If the command did not run, or no result
+with the word of the user, through [the report chain](../orchestrator/permissions.md#the-report-chain) to the actor
+whose step waits. If the command ran, the actor follows its steps after a run. If the command did not run, or no result
 reaches the actor, the step stays open. The actor then runs the action in no other form without a new word of the user.
 
 A task subagent runs a git command in the local clone of the orchestrator with `git -C <clone>`, not with
@@ -226,16 +227,16 @@ them. Then operator-m16 withdrew that guess. The exact call later showed that th
 
 The classifier of auto mode can deny a `gh` write of a planner subagent. The planner subagent gives the exact command,
 the folder and the exact text of the denial in its result, as
-[The result](planner-subagent/planner-subagent.md#the-result) says. The orchestrator asks in its
-[question pane](question-pane/question-pane.md#start). It gives the choices of [A denied command](#a-denied-command),
+[The result](../planner-subagent/planner-subagent.md#the-result) says. The orchestrator asks in its
+[question pane](../question-pane/question-pane.md#start). It gives the choices of [A denied command](#a-denied-command),
 with no `!` run. If the user chooses a manual run, the user gives the exit code and the output to the question session
 in the pane. That session sends them in its decision message, as
-[Send a decision](question-pane/question-pane.md#send-a-decision) says. An issue subagent reports through its planner
-subagent, as [the report chain](orchestrator/permissions.md#the-report-chain) says. A subagent of a session with no role
-reports to its main session instead. The main session gives the user the facts, as the paragraph that starts "Third, the
-main session runs a call" under [The tools of a session](working-with-the-user.md#the-tools-of-a-session) says. If the
-user chooses a manual run on that path, the user gives the exit code and the output to the main session, and the main
-session sends them to its subagent.
+[Send a decision](../question-pane/question-pane.md#send-a-decision) says. An issue subagent reports through its planner
+subagent, as [the report chain](../orchestrator/permissions.md#the-report-chain) says. A subagent of a session with no
+role reports to its main session instead. The main session gives the user the facts, as the paragraph that starts
+"Third, the main session runs a call" under [The tools of a session](working-with-the-user.md#the-tools-of-a-session)
+says. If the user chooses a manual run on that path, the user gives the exit code and the output to the main session,
+and the main session sends them to its subagent.
 
 The message to the planner subagent gives the output of the command, or says that the command did not run. The output
 goes with the words of the user. If the command ran, the planner subagent goes on with its work. If it did not run, the
@@ -324,9 +325,9 @@ store file exists, the undo step is `rm $HOME/Documents/tasker/denials/store.jso
 each of the three folders that did not exist, the deepest folder first.
 
 Before step 5, the user can change a line of `records.jsonl`. Then `store` keeps the changed line, after it replaces
-each known form again. `<slug>` is the slug of the planner, as [docs/dev/GLOSSARY.md](GLOSSARY.md) defines it.
+each known form again. `<slug>` is the slug of the planner, as [docs/dev/shared/GLOSSARY.md](GLOSSARY.md) defines it.
 
-The store file is state of the user, as [The state of the user](task-subagent/plan-review.md#the-state-of-the-user)
+The store file is state of the user, as [The state of the user](../task-subagent/plan-review.md#the-state-of-the-user)
 defines it. Only a planner runs `store` on this file, and only the user approves step 5. So the question of step 4 is a
 question for the user alone, as [The terms of the questions](items.md#the-terms-of-the-questions) says. A task subagent,
 the orchestrator and an issue subagent run no `store` on this file.
@@ -342,10 +343,11 @@ name a list `form.kinds` or a write key. It names no write key of a record with 
 ## A denied command
 
 This section covers a [tool block](#the-tool-block-rule) of a call of a
-[write subagent](question-pane/question-pane.md#terms), as
-[The pane owner handles a decision](question-pane/question-pane.md#the-pane-owner-handles-a-decision) says. It also
+[write subagent](../question-pane/question-pane.md#terms), as
+[The pane owner handles a decision](../question-pane/question-pane.md#the-pane-owner-handles-a-decision) says. It also
 covers each chain of the orchestrator: a denied call of the orchestrator and of each actor of
-[the table](orchestrator/permissions.md#the-table). A denied command of another session stays with the tool-block rule.
+[the table](../orchestrator/permissions.md#the-table). A denied command of another session stays with the tool-block
+rule.
 
 The choices that the orchestrator gives hold no `!` run, as the paragraph that starts "No session offers the user a
 command" says. A check failure keeps its own steps, as [the tool-block rule](#the-tool-block-rule) says. The first
@@ -354,11 +356,11 @@ choice depends on the actor that got the denial:
 - Task subagent: the orchestrator relays the word, and the task subagent runs the call one time, in the form of the
   word. The orchestrator never runs a task change itself, as step 5 of the denial steps says.
 - Write subagent: The steps of the paragraph of
-  [the question pane](question-pane/question-pane.md#the-pane-owner-handles-a-decision) that starts "The commands after
-  the denied call wait" apply.
+  [the question pane](../question-pane/question-pane.md#the-pane-owner-handles-a-decision) that starts "The commands
+  after the denied call wait" apply.
 - Planner subagent, issue subagent, opener subagent, reuse subagent and question session: the orchestrator gives the
   word to the actor that got the denial, through its starter where
-  [the report chain](orchestrator/permissions.md#the-report-chain) says so. The orchestrator never runs that call
+  [the report chain](../orchestrator/permissions.md#the-report-chain) says so. The orchestrator never runs that call
   itself.
 - The orchestrator itself, also for a `git` write in its local clone: the orchestrator runs the call again one time on
   the word of the user.
@@ -417,8 +419,8 @@ plain-form rule and do not change it.
 
 - Give the full issue key, for example `codeguru42/tasker#90`. A bare number such as `90` does not resolve to an issue.
   As a result, each `tasker` command that takes an issue key fails, also `tasker status --issue`.
-  [Issue keys](../../skills/tasker/SKILL.md#issue-keys) gives the forms of a key, and
-  [Shared errors](../../skills/tasker/SKILL.md#shared-errors) gives the error and its exit code.
+  [Issue keys](../../../skills/tasker/SKILL.md#issue-keys) gives the forms of a key, and
+  [Shared errors](../../../skills/tasker/SKILL.md#shared-errors) gives the error and its exit code.
 - Never wrap a `tasker` command in `timeout`. At the end of the time, `timeout` sends SIGTERM, and tasker moves the task
   to `interrupted`.
 - Run a long `tasker` command in the background. The long commands include `plan`, `refine`, `execute`, `verify`,
@@ -432,8 +434,8 @@ plain-form rule and do not change it.
   `timeout 100 bash -c 'while :; do sleep 15; done'`. This call always exits with 124. If no report came, the task
   subagent runs the same wait again. After the report, the task subagent reads the state with `tasker show <issue>`.
   When the orchestrator starts the task subagent again, the task subagent follows
-  ["What the task subagent does"](orchestrator/quota.md#what-the-task-subagent-does) in
-  ["Quota"](orchestrator/quota.md#quota).
+  ["What the task subagent does"](../orchestrator/quota.md#what-the-task-subagent-does) in
+  ["Quota"](../orchestrator/quota.md#quota).
 - Do not wait for a process with `pgrep -f`.
 - Start a `tasker` command that reads a feedback file only after the result of the last write of that file. A feedback
   file holds the feedback text of a `tasker` command in the form `"$(cat <absolute path of the file>)"` of
@@ -455,19 +457,19 @@ plain-form rule and do not change it.
 
 ## The facts of the installed tasker
 
-The installed tasker is a build of this repo, as [the intro of docs/orchestrator.md](../orchestrator.md) says.
-`tasker --version` prints the version of the build. [The intro of docs/dev/release.md](release.md) gives the forms of
+The installed tasker is a build of this repo, as [the intro of docs/orchestrator.md](../../orchestrator.md) says.
+`tasker --version` prints the version of the build. [The intro of docs/dev/release.md](../release.md) gives the forms of
 the version.
 
 Each fact of this page that names the installed tasker, for example each fact of this section, describes a behavior of
 the installed tasker. The fact is not a requirement for later work. If a ticket depends on such a fact, the task
-subagent first does [the fact test](task-subagent/plan-review.md#the-fact-test) against the installed `tasker`. The
+subagent first does [the fact test](../task-subagent/plan-review.md#the-fact-test) against the installed `tasker`. The
 reason, in the words of the user: "We need to verify that the tasker behavior we are changing actually exists before
 trying to change it."
 
 The fact test can show that the installed tasker does not have the behavior. Then the fact is out of date. The task
 subagent gives the fact, the command and the output in the feedback text and in the lessons of
-[its final report](task-subagent/run-one-ticket.md#the-final-report). The lesson goes to the planner, and the planner
+[its final report](../task-subagent/run-one-ticket.md#the-final-report). The lesson goes to the planner, and the planner
 files a ticket for the fact. If an open issue already covers an out-of-date fact, the task subagent names that issue in
 place of the lesson.
 
@@ -493,14 +495,14 @@ no fact of the list. As a result, the rule that the task subagent first does the
 - `tasker start` can print a GraphQL warning that the assign of the issue on the tracker failed. The warning does no
   harm.
 - `tasker start` refuses a ticket whose parent is not
-  [ready to stack](orchestrator/pick-the-tickets.md#the-stacking-rule). It exits with 1 and prints
+  [ready to stack](../orchestrator/pick-the-tickets.md#the-stacking-rule). It exits with 1 and prints
   `<parent issue key>: blocking issue is still open`. No task exists after the refusal.
 - `tasker refine`, `tasker execute`, `tasker verify`, `tasker review` and `tasker accept` refuse a stacked task whose
   parent has landed. They print
   `the parent <parent key> of <issue key> has landed; run tasker update-branch <issue key> to move the task onto <base that the walk ends on> first`.
   The task keeps its state. `tasker merge` prints the same error, and it prints
   `the parent <parent key> of <issue key> has not landed; land the parent first, then run tasker update-branch <issue key>`
-  while the parent is in flight (see [the stacked-task guards](workspaces.md#stacked-task)). `tasker update-branch`
+  while the parent is in flight (see [the stacked-task guards](../workspaces.md#stacked-task)). `tasker update-branch`
   rebases only the commits of the task onto the base that the walk ends on.
 - A stacked task in `awaiting_plan_review` loses its base when `tasker finish` of the parent deletes the branch of the
   parent. `tasker refine` then fails with exit code 1 and the landed error of the moved-base guard, and it changes
@@ -522,15 +524,15 @@ no fact of the list. As a result, the rule that the task subagent first does the
 - After `tasker update-branch`, the bootstrap of the task does not run again. If the new base changes
   `package-lock.json`, `tasker verify` fails on the old `node_modules` of the worktree of tasker. The fix is a refine
   that tells the execute session to run `npm ci`. For
-  [the verify-failure rule](task-subagent/verify-failures.md#the-verify-failure-rule), this failure comes from the code.
-  The task subagent sends one refine whose feedback tells the execute session to run `npm ci`, and it runs no
+  [the verify-failure rule](../task-subagent/verify-failures.md#the-verify-failure-rule), this failure comes from the
+  code. The task subagent sends one refine whose feedback tells the execute session to run `npm ci`, and it runs no
   `tasker retry`. A commit check that finds no broken commit does not change this case.
 
 ## The run times
 
 Since #833, an execute run of a plan with many todos can reach the deadline of `limits.executeTimeoutMin` before all
 todos are done. This timeout is expected. The run fails with an error that ends with `timed out after <n> min`, and the
-task goes to `failed`. A done todo stays done, as [Execute](tasks.md#execute) of `docs/dev/tasks.md` says.
+task goes to `failed`. A done todo stays done, as [Execute](../tasks.md#execute) of `docs/dev/tasks.md` says.
 
 If `tasker execute` fails with a timeout, run `tasker retry <issue>` one time for that run. Run it in the background, as
 [the command rules](#the-command-rules) say for a long command. The retry runs `tasker execute` again with a new
@@ -538,5 +540,5 @@ deadline, and a done todo gets no turn. If the execute run of the retry also fai
 [stop](limits.md#the-answer-wait-rule). Otherwise, run `tasker show <issue>` after the retry. Follow the commands that
 it prints.
 
-The user can raise `limits.executeTimeoutMin` in the configuration file of tasker. [`limits`](../config.md#limits) of
+The user can raise `limits.executeTimeoutMin` in the configuration file of tasker. [`limits`](../../config.md#limits) of
 `docs/config.md` gives the default of 90 minutes.

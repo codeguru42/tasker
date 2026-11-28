@@ -1,7 +1,7 @@
 # Handoff of the orchestrator
 
-[docs/dev/handoff.md](../handoff.md) gives the common steps of a handoff. This page gives only what differs for the
-orchestrator.
+[docs/dev/shared/handoff.md](../shared/handoff.md) gives the common steps of a handoff. This page gives only what
+differs for the orchestrator.
 
 ## The long-running orchestrator
 
@@ -32,10 +32,10 @@ landing starts no new ticket. For a decision of the user that takes several ques
 ends the decision brings the count up.
 
 At the event that brings the count to 12, the old orchestrator asks the go question of a handoff in its question pane,
-as [The suggestion of a handoff](../handoff.md#the-suggestion-of-a-handoff) says. For a landing, it also shows its
-landing report in its own tab. A landing report is the progress report in which the old orchestrator tells the user that
-a ticket landed. A landing report carries no suggestion and no "hand off now", and it starts no handoff. If a counted
-event that is not a landing brings the count to 12, for example a quota resume, the old orchestrator asks the go
+as [The suggestion of a handoff](../shared/handoff.md#the-suggestion-of-a-handoff) says. For a landing, it also shows
+its landing report in its own tab. A landing report is the progress report in which the old orchestrator tells the user
+that a ticket landed. A landing report carries no suggestion and no "hand off now", and it starts no handoff. If a
+counted event that is not a landing brings the count to 12, for example a quota resume, the old orchestrator asks the go
 question at that event. No progress report carries the suggestion.
 
 From the count of 12, the old orchestrator starts no new ticket. A new ticket is a ticket with no task yet. The start of
@@ -43,24 +43,25 @@ a stacked ticket is also the start of a new ticket. The tasks in flight continue
 in flight are not a new ticket.
 
 Below the count of 12, the landing count bans no new ticket. While the rule of
-[The suggestion of a handoff](../handoff.md#the-suggestion-of-a-handoff) that starts "If the user says that no more
-handoffs come" lasts, the landing count bans no new ticket, at any count. A handoff can start below the count of 12, for
-example at [a request of the user](../handoff.md#the-suggestion-of-a-handoff). From the count of 12, the ban holds also
-before the suggestion of a handoff. The suggestion comes as a question in the question pane of the orchestrator, as
-[The suggestion of a handoff](../handoff.md#the-suggestion-of-a-handoff) says. The go of the user then comes in a
-decision of that pane, and the wait of step 2 starts after the close of the pane.
+[The suggestion of a handoff](../shared/handoff.md#the-suggestion-of-a-handoff) that starts "If the user says that no
+more handoffs come" lasts, the landing count bans no new ticket, at any count. A handoff can start below the count of
+12, for example at [a request of the user](../shared/handoff.md#the-suggestion-of-a-handoff). From the count of 12, the
+ban holds also before the suggestion of a handoff. The suggestion comes as a question in the question pane of the
+orchestrator, as [The suggestion of a handoff](../shared/handoff.md#the-suggestion-of-a-handoff) says. The go of the
+user then comes in a decision of that pane, and the wait of step 2 starts after the close of the pane.
 
 During the close of a milestone, the landing count bans no new ticket, at any count. The reason:
-[The suggestion of a handoff](../handoff.md#the-suggestion-of-a-handoff) bans each handoff during the close, so the ban
-of the landing count has no end. For the orchestrator, the close starts with its report that the close started, as
-[The suggestion of a handoff](../handoff.md#the-suggestion-of-a-handoff) says.
+[The suggestion of a handoff](../shared/handoff.md#the-suggestion-of-a-handoff) bans each handoff during the close, so
+the ban of the landing count has no end. For the orchestrator, the close starts with its report that the close started,
+as [The suggestion of a handoff](../shared/handoff.md#the-suggestion-of-a-handoff) says.
 
-The ban on a new ticket holds until the go, as [The suggestion of a handoff](../handoff.md#the-suggestion-of-a-handoff)
-says. From the go, step 1 of [The steps of the old orchestrator](#the-steps-of-the-old-orchestrator) and the paragraph
-after the steps hold. The reason for this ban in the wait case: each task in flight, except a parked task, must land
-before the handoff file. Step 2 of "The steps of the old orchestrator" says this. So a new ticket delays the handoff. In
-the stopping-point case, a new ticket adds a task to stop and to start again. The ban holds in both cases. On
-2026-10-25, orchestrator-docs sent the suggestion at the landing count of 12 and started no new ticket until the go.
+The ban on a new ticket holds until the go, as
+[The suggestion of a handoff](../shared/handoff.md#the-suggestion-of-a-handoff) says. From the go, step 1 of
+[The steps of the old orchestrator](#the-steps-of-the-old-orchestrator) and the paragraph after the steps hold. The
+reason for this ban in the wait case: each task in flight, except a parked task, must land before the handoff file. Step
+2 of "The steps of the old orchestrator" says this. So a new ticket delays the handoff. In the stopping-point case, a
+new ticket adds a task to stop and to start again. The ban holds in both cases. On 2026-10-25, orchestrator-docs sent
+the suggestion at the landing count of 12 and started no new ticket until the go.
 
 The reason that the ban starts at the count of 12: the steps of a landing can read the board before the landing report
 goes out. So a ban that starts with the reply comes too late. On 2026-10-25, review 1 of #530 found that the landing of
@@ -74,10 +75,11 @@ doc reads at the start, and about 400k after 15 landings (about 15k for a quiet 
 resume, the filing of one issue and several question rounds brought it to about 507k (about 30k for a busy landing). An
 automatic compaction ran right after, and the session review and the handoff file then used about 30k to 50k tokens.
 
-The old orchestrator shows each answer to [a question of the user](../working-with-the-user.md#a-question-of-the-user)
-as a progress report in its own tab. This also covers a question that reaches it with `From the user:`. The answer
-carries no "hand off now", also at the count of 12. At that count, the go question of the paragraph that starts "At the
-event that brings the count to 12" carries the suggestion. A landing report is not such an answer.
+The old orchestrator shows each answer to
+[a question of the user](../shared/working-with-the-user.md#a-question-of-the-user) as a progress report in its own tab.
+This also covers a question that reaches it with `From the user:`. The answer carries no "hand off now", also at the
+count of 12. At that count, the go question of the paragraph that starts "At the event that brings the count to 12"
+carries the suggestion. A landing report is not such an answer.
 
 ## The steps of the old orchestrator
 
@@ -90,12 +92,12 @@ after the close of that pane. Each step has one purpose and its own number, so t
    says. This wait includes the wait until each task in flight lands. The wait for a landing leaves out a parked task,
    because a parked task is not a task in flight. The task subagent of a parked task still stays a subagent of the wait,
    as [The wait before the start](#the-wait-before-the-start) says. For each landing, do the usual steps: delete the
-   jobs (see [Delete the job](quota.md#delete-the-job)), do [the re-read rule](../doc-reads.md#the-re-read-rule), do the
-   memory step of the bullet "When the final report of the task subagent of a ticket says that the ticket landed" of
-   [Land the work](land-the-work.md#land-the-work), do [the notice rule](../doc-reads.md#the-notice-rule) and do
-   [the task subagent notice](../doc-reads.md#the-task-subagent-notice). The reason: a job lives only in the session of
-   the orchestrator (see [Terms](quota.md#terms)). If a task other than a parked task is still in flight at the handoff,
-   nobody resumes it after a quota stop.
+   jobs (see [Delete the job](quota.md#delete-the-job)), do [the re-read rule](../shared/doc-reads.md#the-re-read-rule),
+   do the memory step of the bullet "When the final report of the task subagent of a ticket says that the ticket landed"
+   of [Land the work](land-the-work.md#land-the-work), do [the notice rule](../shared/doc-reads.md#the-notice-rule) and
+   do [the task subagent notice](../shared/doc-reads.md#the-task-subagent-notice). The reason: a job lives only in the
+   session of the orchestrator (see [Terms](quota.md#terms)). If a task other than a parked task is still in flight at
+   the handoff, nobody resumes it after a quota stop.
 
    In the stopping-point case, step 2 sends the stopping-point message in place of the wait for a landing, as
    [The stopping-point case](#the-stopping-point-case) says. In that case, the task subagent ends at its stopping point.
@@ -106,22 +108,24 @@ after the close of that pane. Each step has one purpose and its own number, so t
    orchestrator also waits for each open pane and each write subagent, as
    [The panes and the write subagents](#the-panes-and-the-write-subagents) says.
 
-3. Run the rounds of [Session-review rounds](../session-review-rounds.md). The user asked for this rule on 2026-10-17.
+3. Run the rounds of [Session-review rounds](../shared/session-review-rounds.md). The user asked for this rule on
+   2026-10-17.
 4. After step 3 ended with a round that found nothing new, send each fact and each lesson, as the paragraph that starts
    "An old orchestrator of the kind `claude` starts a planner subagent" of
-   [The items of a handoff file](../handoff.md#the-items-of-a-handoff-file) says. Before the send, wait as
+   [The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file) says. Before the send, wait as
    [The wait before the handoff file](#the-wait-before-the-handoff-file) says. Then, for an orchestrator of the kind
    `claude`, do the steps of
    [The wait before a handoff](../planner-subagent/planner-subagent.md#the-wait-before-a-handoff). Before the write,
    wait until no subagent is in the state running and no item of planning work waits, as
    [The wait before the handoff file](#the-wait-before-the-handoff-file) says. That wait does not count an item that a
    stop of the queue holds. It also does not count the item of a planner subagent whose wait a word of the user ended.
-   Then write the handoff file in your own handoff folder, as [The handoff file](../handoff.md#the-handoff-file) says.
+   Then write the handoff file in your own handoff folder, as [The handoff file](../shared/handoff.md#the-handoff-file)
+   says.
 
    Before the write, read the data root and run `mkdir -p` on the folder, as
-   [The orchestrator folder](../limits.md#the-orchestrator-folder) says. If one of these calls or the write fails,
-   follow [the failure rule](../limits.md#the-failure-rule). Then start no new orchestrator, keep your tab open and tell
-   the user. While the bar of the fallback holds, wait for the next word of the user before the write.
+   [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) says. If one of these calls or the write
+   fails, follow [the failure rule](../shared/limits.md#the-failure-rule). Then start no new orchestrator, keep your tab
+   open and tell the user. While the bar of the fallback holds, wait for the next word of the user before the write.
 
 5. After step 4 wrote the file, start the new orchestrator, as
    [The start of the new orchestrator](#the-start-of-the-new-orchestrator) says. That section also covers a failed
@@ -161,12 +165,13 @@ handoff file. In both cases, the new orchestrator never gets it.
   message. Before the write, that report gets the steps of
   [The reports during the handoff](#the-reports-during-the-handoff).
 - A report is the `SubagentHandback` text of a subagent, or an interim report of
-  [the answer-wait rule](../limits.md#the-answer-wait-rule). After a refused `SubagentHandback` call, the message of the
-  subagent with the same report is the report.
+  [the answer-wait rule](../shared/limits.md#the-answer-wait-rule). After a refused `SubagentHandback` call, the message
+  of the subagent with the same report is the report.
 - The wait notification and the end notification are the notifications that
   [The wait for a report](../planner.md#the-wait-for-a-report) defines. Neither is a report.
 - The send is the send of each fact and each lesson, as the paragraph that starts "An old orchestrator of the kind
-  `claude` starts a planner subagent" of [The items of a handoff file](../handoff.md#the-items-of-a-handoff-file) says.
+  `claude` starts a planner subagent" of [The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file)
+  says.
 - The planner wait is [The wait before a handoff](../planner-subagent/planner-subagent.md#the-wait-before-a-handoff).
 - A task in flight is a task that did not land. A parked task is not a task in flight.
 
@@ -200,7 +205,7 @@ joins the wait:
 The rules that limit the start of a handoff, of a ticket and of a pane stay:
 
 - Until the end of a handoff, the old session starts no new work and no new ticket, as
-  [The end of a handoff](../handoff.md#the-end-of-a-handoff) says.
+  [The end of a handoff](../shared/handoff.md#the-end-of-a-handoff) says.
 - While a handoff of the orchestrator is due or runs, no question pane gets an automatic start or a reuse. The question
   that asks the user for the go of a suggested handoff of the orchestrator can get an automatic start, although the
   handoff is due. It is the only such question, as [Start](../question-pane/question-pane.md#start) says. A word of the
@@ -303,11 +308,11 @@ The terms of this case are:
 
 - A stopping point of a task subagent is step 1 of [the defer rule](pick-the-tickets.md#the-defer-rule). The task
   subagent ends its work after its current `tasker` command ends and runs no other `tasker` command. It removes the task
-  worktree as [the own-worktree rule](../limits.md#the-own-worktree-rule) says, and the task keeps its state. Then it
-  gives its final report. The case reuses step 1 because that step ends the work and keeps the task in its state, and
-  [the comeback rule](../task-subagent/run-one-ticket.md#the-comeback-rule) starts from that state.
-- A stopping point is not a stop of [the answer-wait rule](../limits.md#the-answer-wait-rule), because after a stopping
-  point the task subagent waits for no answer.
+  worktree as [the own-worktree rule](../shared/limits.md#the-own-worktree-rule) says, and the task keeps its state.
+  Then it gives its final report. The case reuses step 1 because that step ends the work and keeps the task in its
+  state, and [the comeback rule](../task-subagent/run-one-ticket.md#the-comeback-rule) starts from that state.
+- A stopping point is not a stop of [the answer-wait rule](../shared/limits.md#the-answer-wait-rule), because after a
+  stopping point the task subagent waits for no answer.
 - The stopping-point message is the message of the old orchestrator that asks a task subagent to come to its stopping
   point.
 - The stopping-point report is the final report of the task subagent after it came to its stopping point.
@@ -332,8 +337,8 @@ for example a task subagent for one task change, a planner subagent and a write 
 subagent, as [The wait before the start](#the-wait-before-the-start) says.
 
 A request for a handoff at the close of a milestone follows
-[The suggestion of a handoff](../handoff.md#the-suggestion-of-a-handoff). Its close rule also holds for a word of the
-stopping-point case. The rules of this case hold for each kind of orchestrator that hands off. No one measured the
+[The suggestion of a handoff](../shared/handoff.md#the-suggestion-of-a-handoff). Its close rule also holds for a word of
+the stopping-point case. The rules of this case hold for each kind of orchestrator that hands off. No one measured the
 message to a task subagent for a Codex or a pi orchestrator, as the next sections say. With no open pane, the pane
 handoff has nothing to do.
 
@@ -359,7 +364,7 @@ message starts an ended Codex task subagent again. No one measured the task suba
 The old orchestrator waits for the stopping-point report of each task subagent with no time limit, as for a landing. An
 interim report does not end the wait, apart from the interim report of the next paragraph. For each other interim
 report, the old orchestrator frees no slot and deletes no job, as
-[the answer-wait rule](../limits.md#the-answer-wait-rule) says.
+[the answer-wait rule](../shared/limits.md#the-answer-wait-rule) says.
 
 A step of the stopping point can stop, for example a failed remove of the task worktree or a failed delete of the local
 task branch, at which the own-worktree rule stops. That interim report names the stopping point, ends the wait and
@@ -378,8 +383,8 @@ orchestrator is idle, and a resume message starts the task subagent again after 
 
 Each fact and each lesson of a stopping-point report goes to the send of the paragraph that starts "An old orchestrator
 of the kind `claude` starts a planner subagent" of
-[The items of a handoff file](../handoff.md#the-items-of-a-handoff-file), as for each final report. The task keeps its
-state, and the old orchestrator sends no task change for it.
+[The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file), as for each final report. The task
+keeps its state, and the old orchestrator sends no task change for it.
 
 From the send of the message on, the old orchestrator sends no answer and no next step to that task subagent. A settled
 decision of a pane for a question of that task subagent goes into the entry with the words of the user. The same holds
@@ -420,13 +425,13 @@ that the pane is closed.
 
 During a handoff, each text of this case that waits for a word of the user goes in the tab of the old orchestrator. It
 does not go to a question pane.
-[Reports and questions of a session](../working-with-the-user.md#reports-and-questions-of-a-session) gives the usual
-rule.
+[Reports and questions of a session](../shared/working-with-the-user.md#reports-and-questions-of-a-session) gives the
+usual rule.
 
 ### The steps that are not new work
 
 These steps are steps of the handoff, not new work, for the rule of
-[The end of a handoff](../handoff.md#the-end-of-a-handoff):
+[The end of a handoff](../shared/handoff.md#the-end-of-a-handoff):
 
 - The stopping-point messages
 - The pane handoff request and the write of the pane handoff file
@@ -436,7 +441,7 @@ These steps are steps of the handoff, not new work, for the rule of
 
 ### The failures
 
-All failures follow [the failure rule](../limits.md#the-failure-rule). Each failure has its home:
+All failures follow [the failure rule](../shared/limits.md#the-failure-rule). Each failure has its home:
 
 - The send of a stopping-point message fails. The old orchestrator tells the user. For that task, the wait case holds:
   step 2 waits until the task lands, and the old orchestrator answers the task subagent as today. It sends no second
@@ -474,16 +479,16 @@ All failures follow [the failure rule](../limits.md#the-failure-rule). Each fail
 ## The handoff file of the orchestrator
 
 The handoff file of the orchestrator holds the parts of
-[The items of a handoff file](../handoff.md#the-items-of-a-handoff-file). The old orchestrator also puts these parts in
-the handoff file:
+[The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file). The old orchestrator also puts these
+parts in the handoff file:
 
 - The prompt names the scope, the path of the file, the session name, the first free item id (the number after the last
-  id of a question or a progress report, as [The last item id](../handoff.md#the-last-item-id) says) and
+  id of a question or a progress report, as [The last item id](../shared/handoff.md#the-last-item-id) says) and
   [The start of the new orchestrator](#the-start-of-the-new-orchestrator). The first step of the prompt is the prompt
-  read of [The items of a handoff file](../handoff.md#the-items-of-a-handoff-file). The prompt also names each extra
-  doc. An extra doc is a doc that the prompt of the old orchestrator named and that the fixed list of
-  [the re-read rule](../doc-reads.md#the-re-read-rule) does not hold. The fixed list holds each page of the list "The
-  pages". So a page is never an extra doc, also a page that the old orchestrator read on need. The old orchestrator
+  read of [The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file). The prompt also names each
+  extra doc. An extra doc is a doc that the prompt of the old orchestrator named and that the fixed list of
+  [the re-read rule](../shared/doc-reads.md#the-re-read-rule) does not hold. The fixed list holds each page of the list
+  "The pages". So a page is never an extra doc, also a page that the old orchestrator read on need. The old orchestrator
   fills [`prompt-templates/handoff/orchestrator.md`](../../../prompt-templates/handoff/orchestrator.md). `{{SCOPE}}` is
   the scope, `{{HANDOFF_PATH}}` the path of the file, `{{SESSION_NAME}}` the session name, `{{FIRST_FREE_ITEM_ID}}` the
   first free item id and `{{EXTRA_DOCS}}` the extra docs with the label "Extra docs:", or empty. Then it splits the
@@ -497,8 +502,8 @@ the handoff file:
 - A table of the open issues of the scope, with the columns issue, topic, blockers and files.
 - The record of [the outside-Todo find](pick-the-tickets.md#pick-the-tickets), with one entry for each raised issue.
   Each entry gives the issue and its facts at the raise.
-- Each open finding of the review rounds. A handled finding, as [Session-review rounds](../session-review-rounds.md)
-  defines it, leaves the file.
+- Each open finding of the review rounds. A handled finding, as
+  [Session-review rounds](../shared/session-review-rounds.md) defines it, leaves the file.
 - The name, the tab id and the pane id of the old orchestrator. The tab id is `$HERDR_TAB_ID`, and the pane id is
   `$HERDR_PANE_ID`. The old orchestrator gets the two ids before it writes the file. If it cannot get the pane id, the
   file says so. The close of step 6 of [The start of the new orchestrator](#the-start-of-the-new-orchestrator) uses the
@@ -510,7 +515,7 @@ the handoff file:
   holds the pane handoff itself in place of the link. Each write action and metadata request of a pane handoff that did
   not run stands in the handoff file with the mark "not run", as a decision of the user that still applies. A question
   with a question file stays in its question file. A question with no file keeps its full text in the handoff file, as
-  [The items of a handoff file](../handoff.md#the-items-of-a-handoff-file) says.
+  [The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file) says.
 - The list of the questions with no automatic start. The list gives the question id and the reason of each open question
   with no automatic start, as [Terms](../question-pane/question-pane.md#terms) defines it. The reason is the rule that
   gives the question no automatic start, for example a **No decision** message or a close of the pane with no decision.
@@ -525,11 +530,11 @@ exception is the entries of [The open peer requests](#the-open-peer-requests). E
 question id of its question and no text of that question. The entry does not copy the question. Its other items, for
 example the requested change, stay as [The open peer requests](#the-open-peer-requests) lists them. The reason: the
 question stays in its question file through the handoff, as
-[The orchestrator folder](../limits.md#the-orchestrator-folder) says. The handoff file holds no list of the items of
-planning work that have a [proposal file](../planner-subagent/planner-subagent.md#the-proposal-file). It holds the full
-text of each question with no file. It gives no path of the three folders and no path of `drafts/`. The new orchestrator
-makes these paths itself from the data root, the repo key and its own slug. A path of a draft file in the text of a
-question stays as it is.
+[The orchestrator folder](../shared/limits.md#the-orchestrator-folder) says. The handoff file holds no list of the items
+of planning work that have a [proposal file](../planner-subagent/planner-subagent.md#the-proposal-file). It holds the
+full text of each question with no file. It gives no path of the three folders and no path of `drafts/`. The new
+orchestrator makes these paths itself from the data root, the repo key and its own slug. A path of a draft file in the
+text of a question stays as it is.
 
 After the write of its handoff file, the old orchestrator writes no new file in the three folders and gives no new
 question id. A question that reaches it after the write gets no question file. The old orchestrator shows the full text
@@ -678,14 +683,15 @@ names a handoff file.
 The new orchestrator does its start in this order:
 
 1. The start reads. The prompt read of the handoff prompt is their first part. The prompt read does step 1 of
-   [the doc-read rule](../doc-reads.md#the-doc-read-rule). Then the new orchestrator makes the rest of its start reads,
-   as [The start reads](../../orchestrator.md#the-start-reads) says. The handoff prompt names
-   `docs/dev/orchestrator/handoff-orchestrator.md` and `docs/dev/handoff.md` for its start steps, so both get a complete
-   read. Each extra doc gets one too. No other page gets a complete read. Then the start reads end. The new orchestrator
-   does the start reads one time. It does not do them again after the start checks.
+   [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule). Then the new orchestrator makes the rest of its start
+   reads, as [The start reads](../../orchestrator.md#the-start-reads) says. The handoff prompt names
+   `docs/dev/orchestrator/handoff-orchestrator.md` and `docs/dev/shared/handoff.md` for its start steps, so both get a
+   complete read. Each extra doc gets one too. No other page gets a complete read. Then the start reads end. The new
+   orchestrator does the start reads one time. It does not do them again after the start checks.
 2. [The start checks](../../orchestrator.md#the-start-checks), with the rule for a first prompt that names a handoff
    file.
-3. [The check of the handoff folder](../handoff.md#the-check-of-the-handoff-folder), only after all start checks pass.
+3. [The check of the handoff folder](../shared/handoff.md#the-check-of-the-handoff-folder), only after all start checks
+   pass.
 4. The steps of this section that follow the check of the handoff folder.
 
 This is the order of a first start: the complete start reads, then the start checks, then the role work. The start
@@ -704,12 +710,12 @@ changes no handoff file and no question file. It does none of
 this result.
 
 The start checks can read the handoff file of the first message with a Read call. This read can come before the read of
-the data root, as [The orchestrator folder](../limits.md#the-orchestrator-folder) says.
+the data root, as [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) says.
 
 After all [the start checks](../../orchestrator.md#the-start-checks) pass, the new orchestrator does the check of
-[The check of the handoff folder](../handoff.md#the-check-of-the-handoff-folder). Right after that check, at the end of
-its start steps, it lists `questions/` and `proposals/`, as
-[The orchestrator folder](../limits.md#the-orchestrator-folder) says. At the end of its start steps, the new
+[The check of the handoff folder](../shared/handoff.md#the-check-of-the-handoff-folder). Right after that check, at the
+end of its start steps, it lists `questions/` and `proposals/`, as
+[The orchestrator folder](../shared/limits.md#the-orchestrator-folder) says. At the end of its start steps, the new
 orchestrator runs no call on `drafts/`. A session whose start check failed does not list these folders. It reads no
 question file at its start.
 
@@ -741,10 +747,10 @@ says. The steps are:
    date and the time in the name of the handoff file. An example is `codeguru42-tasker-108-h202611221505`. The prompt
    says that the name has a suffix.
 4. The task worktree of the new name is `../tasker-worktrees/<session name>`, as the folder bullet of
-   [Limits](../limits.md#limits) says. Compare it with each path of a task worktree that the entry gives. If two paths
-   are the same, add `-2` to the suffix. The new suffix gives a new name and so a new path. The comeback rule finds a
-   task worktree that stays through the branch-exists case of
-   [the own-worktree rule](../limits.md#the-own-worktree-rule).
+   [Limits](../shared/limits.md#limits) says. Compare it with each path of a task worktree that the entry gives. If two
+   paths are the same, add `-2` to the suffix. The new suffix gives a new name and so a new path. The comeback rule
+   finds a task worktree that stays through the branch-exists case of
+   [the own-worktree rule](../shared/limits.md#the-own-worktree-rule).
 5. Start the task subagent. The prompt gives the context of the first bullet of "The prompt of a task subagent", the
    state from `tasker show <issue>`, the entry and each answer of the entry. The task subagent follows
    [the comeback rule](../task-subagent/run-one-ticket.md#the-comeback-rule). If the base holds a template file for the
@@ -780,8 +786,8 @@ The new orchestrator gives no automatic start to any open question of the list, 
 the user that names such a question still starts its pane. A [start word](../question-pane/question-pane.md#terms) for a
 ticket that the question holds also starts its pane, as [Start](../question-pane/question-pane.md#start) says.
 
-An answer can name the id of a question of the old session, as [The last item id](../handoff.md#the-last-item-id) says.
-Then the new orchestrator takes the question from its
+An answer can name the id of a question of the old session, as [The last item id](../shared/handoff.md#the-last-item-id)
+says. Then the new orchestrator takes the question from its
 [question file](../question-pane/question-pane.md#the-question-file). A question with no file comes from the handoff
 file. If no question file has that id and the handoff file does not hold it, the question is not open. The new
 orchestrator then tells the user.
@@ -804,9 +810,9 @@ that [held ticket](../question-pane/question-pane.md#terms). The report also say
 question starts its pane. A start word for the held ticket also starts it.
 
 The report is a progress report, as
-[Reports and questions of a session](../working-with-the-user.md#reports-and-questions-of-a-session) says. The report
-starts no pane and no wait. It does not lift the rule of no automatic start of a question. The report does not name the
-question of a receiving entry that gives a decision of the user, as step 6 of
+[Reports and questions of a session](../shared/working-with-the-user.md#reports-and-questions-of-a-session) says. The
+report starts no pane and no wait. It does not lift the rule of no automatic start of a question. The report does not
+name the question of a receiving entry that gives a decision of the user, as step 6 of
 [The steps for the open peer requests](#the-steps-for-the-open-peer-requests) says.
 
 For the report, the new orchestrator lists `questions/` and reads the question file of each question of the report.
@@ -814,8 +820,9 @@ These reads come after its start steps. So they are no exception to the sentence
 start" above. For a question with no file, the orchestrator uses the text of the handoff file. An id of the list that is
 not an open question at the read stays out of the report.
 
-If a read for the report fails, the fallback of [The orchestrator folder](../limits.md#the-orchestrator-folder) applies.
-The report then names each question whose read failed, with its id. A failed read drops no question from the report.
+If a read for the report fails, the fallback of [The orchestrator folder](../shared/limits.md#the-orchestrator-folder)
+applies. The report then names each question whose read failed, with its id. A failed read drops no question from the
+report.
 
 The reason: on 2026-11-22, the user asked orchestrator-m31 to start a ticket next. An open question held the start of
 that ticket, and that question got no automatic start. The handoff file of that day named the question as a question
@@ -838,7 +845,7 @@ The steps are:
 
 1. The report. Tell the own user in the own tab about each open request that came from the handoff file. This is a
    progress report, as
-   [Reports and questions of a session](../working-with-the-user.md#reports-and-questions-of-a-session) says.
+   [Reports and questions of a session](../shared/working-with-the-user.md#reports-and-questions-of-a-session) says.
 2. A sending entry. Wait for the decision of the request. The decision comes to the own name, because the new
    orchestrator has the name of the old orchestrator. Take it as the answer to the entry. After a reject, do no matching
    step. After an accept, do the matching step only if it still applies, as
@@ -848,8 +855,8 @@ The steps are:
    id, as the paragraph "An answer can name the id" above says. Keep the link between the entry and the question. If no
    open question has that id, make no change, send nothing for the request, and tell the own user in the own tab. A
    failed or denied list of `questions/` or read of a question file is not a find with no question. Under that failure,
-   the fallback of [The orchestrator folder](../limits.md#the-orchestrator-folder) and the rule for a failed list of
-   [The question file](../question-pane/question-pane.md#the-question-file) apply. Run the find again after the next
+   the fallback of [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) and the rule for a failed list
+   of [The question file](../question-pane/question-pane.md#the-question-file) apply. Run the find again after the next
    list that works.
 4. The ask. Ask that question in the own question pane. The usual rules of
    [Start](../question-pane/question-pane.md#start) apply.
@@ -866,8 +873,8 @@ The steps are:
 8. The send. Send the decision to the sending orchestrator with `SendMessage`. The stop points and the delete of
    [The question file](../question-pane/question-pane.md#the-question-file) apply. For an entry with a decision, delete
    the question file right after the send. If `questions/` no longer holds the file, no delete runs. A failed send is
-   also a stop point, and [the failure rule](../limits.md#the-failure-rule) applies. The delete follows the calls and
-   the fallback of The orchestrator folder.
+   also a stop point, and [the failure rule](../shared/limits.md#the-failure-rule) applies. The delete follows the calls
+   and the fallback of The orchestrator folder.
 
 The old orchestrator tells no peer about its handoff. The new orchestrator tells no peer that it took a request. Each
 message is the request or the answer of the seventh kind of

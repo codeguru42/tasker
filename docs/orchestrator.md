@@ -1,13 +1,13 @@
 # Orchestrator
 
 [The orchestration pages](orchestrator.md) give the rules for an orchestrator. The orchestrator is the assistant session
-that runs one [scope](dev/GLOSSARY.md). It picks tickets and starts one task subagent for each ticket. It moves the
-cards and sets the landing order.
+that runs one [scope](dev/shared/GLOSSARY.md). It picks tickets and starts one task subagent for each ticket. It moves
+the cards and sets the landing order.
 
-A ticket is an issue on the project board. A task subagent, as [GLOSSARY.md](dev/GLOSSARY.md) defines it, runs the steps
-of ["Run one ticket"](dev/task-subagent/run-one-ticket.md#run-one-ticket) for that ticket. A task subagent for one task
-change runs only one `tasker` command of a task. The user is the person who works with the sessions, as
-[GLOSSARY.md](dev/GLOSSARY.md) says. The user starts the orchestrator, as
+A ticket is an issue on the project board. A task subagent, as [GLOSSARY.md](dev/shared/GLOSSARY.md) defines it, runs
+the steps of ["Run one ticket"](dev/task-subagent/run-one-ticket.md#run-one-ticket) for that ticket. A task subagent for
+one task change runs only one `tasker` command of a task. The user is the person who works with the sessions, as
+[GLOSSARY.md](dev/shared/GLOSSARY.md) says. The user starts the orchestrator, as
 [The start of an orchestrator](#the-start-of-an-orchestrator) says. The user can type in the session of the
 orchestrator, but most words of the user reach it through its question pane. No one measured how a session queues a text
 that arrives during a turn. The user answers a permission prompt in the tab of the orchestrator, as
@@ -17,13 +17,13 @@ the read of [sessions.md](sessions.md) that names `PI_SESSION_FILE`. A task is t
 ticket. tasker moves the task from state to state, for example from `awaiting_plan_review` to `approved`.
 
 Memory is the files where an assistant keeps notes between sessions. Memory is not in the repo. The files of the
-[orchestrator folder](dev/limits.md#the-orchestrator-folder) are not memory. The docs define these files, and they hold
-no rule, fact or preference that belongs in a doc of the repo.
+[orchestrator folder](dev/shared/limits.md#the-orchestrator-folder) are not memory. The docs define these files, and
+they hold no rule, fact or preference that belongs in a doc of the repo.
 
 The orchestrator asks the user each open question in its own question pane, as
 [question-pane/question-pane.md](dev/question-pane/question-pane.md) says. It shows each progress report as text in its
-own tab, as [Reports and questions of a session](dev/working-with-the-user.md#reports-and-questions-of-a-session) says.
-[Reports and questions of a session](dev/working-with-the-user.md#reports-and-questions-of-a-session) of
+own tab, as [Reports and questions of a session](dev/shared/working-with-the-user.md#reports-and-questions-of-a-session)
+says. [Reports and questions of a session](dev/shared/working-with-the-user.md#reports-and-questions-of-a-session) of
 working-with-the-user.md says how "tell the user" or "ask the user" reads. A report or a question to the user that a
 rule of the orchestration pages calls a reply follows the same split: a progress report shows in the tab, and a question
 goes to the pane. When a rule waits for the user, the answer of the question that the rule waits for ends the wait. The
@@ -42,24 +42,24 @@ The orchestrator and its task subagents run tasker from the local clone of the o
 subagent of that ticket is the driver that
 [docs/dev/task-subagent/rebase-conflicts.md](dev/task-subagent/rebase-conflicts.md) names. The orchestrator runs only
 read-only `tasker` commands itself, and a task subagent runs each command that changes a task, as
-[the orchestrator-command rule](dev/tasker-commands.md#the-orchestrator-command-rule) says. The orchestrator looks up
-the commands that it sends to each actor in [the allowed commands](dev/orchestrator/allowed-commands.md).
+[the orchestrator-command rule](dev/shared/tasker-commands.md#the-orchestrator-command-rule) says. The orchestrator
+looks up the commands that it sends to each actor in [the allowed commands](dev/orchestrator/allowed-commands.md).
 
 Every `tasker` command on [the orchestration pages](orchestrator.md) is the installed `tasker`: the `tasker` command on
 the PATH from a global install. When
-[the orchestrator-command rule](dev/tasker-commands.md#the-orchestrator-command-rule) lets it, the orchestrator runs
-such a command. The installed `tasker` is a build of this repo, from a version that can be older than `main`. For this
-reason, `skills/tasker/SKILL.md` does not list its commands (see
-[The installed skill](dev/rules.md#the-installed-skill)). See the install bullet of [Limits](dev/limits.md#limits) in
-`docs/dev/limits.md`. For the known behaviors of the installed `tasker`, see
-[the facts of the installed tasker](dev/tasker-commands.md#the-facts-of-the-installed-tasker).
+[the orchestrator-command rule](dev/shared/tasker-commands.md#the-orchestrator-command-rule) lets it, the orchestrator
+runs such a command. The installed `tasker` is a build of this repo, from a version that can be older than `main`. For
+this reason, `skills/tasker/SKILL.md` does not list its commands (see
+[The installed skill](dev/shared/rules.md#the-installed-skill)). See the install bullet of
+[Limits](dev/shared/limits.md#limits) in `docs/dev/shared/limits.md`. For the known behaviors of the installed `tasker`,
+see [the facts of the installed tasker](dev/shared/tasker-commands.md#the-facts-of-the-installed-tasker).
 
-The start docs of the orchestrator are `docs/orchestrator.md`, [docs/dev/rules.md](dev/rules.md),
-[docs/dev/working-with-the-user.md](dev/working-with-the-user.md), [docs/sessions.md](sessions.md), with its sections on
-the start of a session, the start gate of a pi session and a blocked session, and
-[docs/dev/GLOSSARY.md](dev/GLOSSARY.md). At its start, the orchestrator makes a complete read of each start doc before
-any other work, as [the doc-read rule](dev/doc-reads.md#the-doc-read-rule) says. The pages of the list "The pages" below
-are not start docs. [The start reads](#the-start-reads) gives the reads of the start.
+The start docs of the orchestrator are `docs/orchestrator.md`, [docs/dev/shared/rules.md](dev/shared/rules.md),
+[docs/dev/shared/working-with-the-user.md](dev/shared/working-with-the-user.md), [docs/sessions.md](sessions.md), with
+its sections on the start of a session, the start gate of a pi session and a blocked session, and
+[docs/dev/shared/GLOSSARY.md](dev/shared/GLOSSARY.md). At its start, the orchestrator makes a complete read of each
+start doc before any other work, as [the doc-read rule](dev/shared/doc-reads.md#the-doc-read-rule) says. The pages of
+the list "The pages" below are not start docs. [The start reads](#the-start-reads) gives the reads of the start.
 
 On 2026-11-26, an orchestrator said that 12 pages of the list "The pages" stayed unread at its start. The user then
 asked: "what are the 12 orchestration pages?" The user then said that the orchestrator reads these pages only for a step
@@ -76,18 +76,18 @@ sections of its page. The orchestrator uses the list to find the page that a ste
 - [docs/dev/orchestrator/pick-the-tickets.md](dev/orchestrator/pick-the-tickets.md): "Pick the tickets", the stacking
   rule, the stacked-ticket rule, the parent-hold rule, the link offer, the open-question rule, the defer rule, "A ticket
   on hold", "The end of an orchestrator", "The prompt of a task subagent" and "The start of a task subagent".
-- [docs/dev/doc-reads.md](dev/doc-reads.md): the re-read rule, the notice rule, the task subagent notice and the
-  doc-read rule.
+- [docs/dev/shared/doc-reads.md](dev/shared/doc-reads.md): the re-read rule, the notice rule, the task subagent notice
+  and the doc-read rule.
 - [docs/dev/task-subagent/run-one-ticket.md](dev/task-subagent/run-one-ticket.md): "Run one ticket", the final report,
   the comeback rule, the base rule, the add-work rule, the diff read and the measure rule.
 - [docs/dev/task-subagent/plan-review.md](dev/task-subagent/plan-review.md): the repo-files rule, the fact test, the
   issue check, the needed-doc-change rule, the stop rule, the change-of-scope comment, the design-gap rule and the quote
   check.
-- [docs/dev/tasker-commands.md](dev/tasker-commands.md): the plain-form rule, the orchestrator-command rule, the
-  tool-block rule, "A denied command", the command rules, the facts of the installed tasker and the run times.
+- [docs/dev/shared/tasker-commands.md](dev/shared/tasker-commands.md): the plain-form rule, the orchestrator-command
+  rule, the tool-block rule, "A denied command", the command rules, the facts of the installed tasker and the run times.
 - [docs/dev/orchestrator/milestone-close.md](dev/orchestrator/milestone-close.md): the shared parts of the close of a
   milestone and the own-session closure.
-- [docs/dev/items.md](dev/items.md): the form of a message, the terms of the questions and the answer.
+- [docs/dev/shared/items.md](dev/shared/items.md): the form of a message, the terms of the questions and the answer.
 - [docs/dev/task-subagent/verify-failures.md](dev/task-subagent/verify-failures.md): the verify-failure rule, bisect
   diagnosis, the broken-commit steps, the session check, the manual fix and the commit check.
 - [docs/dev/task-subagent/ci-wait.md](dev/task-subagent/ci-wait.md): the CI wait and "A failed CI run".
@@ -99,17 +99,18 @@ sections of its page. The orchestrator uses the list to find the page that a ste
   "Schedule a job when a task subagent starts", the seven-day rule, "When there is no reset time yet", "When the job
   fires", "The next job", "What the task subagent does", "A pi stop", "The pi wait", "A Codex limit", "Delete the job"
   and "Do not use these".
-- [docs/dev/handoff.md](dev/handoff.md): "The suggestion of a handoff", "The handoff file", "The items of a handoff
-  file", "The last item id", "The check of the handoff folder", "The end of a handoff", "The stop and the start" and "A
-  topic handoff".
+- [docs/dev/shared/handoff.md](dev/shared/handoff.md): "The suggestion of a handoff", "The handoff file", "The items of
+  a handoff file", "The last item id", "The check of the handoff folder", "The end of a handoff", "The stop and the
+  start" and "A topic handoff".
 - [docs/dev/orchestrator/handoff-orchestrator.md](dev/orchestrator/handoff-orchestrator.md): "The long-running
   orchestrator", "The landing count", "The steps of the old orchestrator", "The wait for the subagents", "The terms of
   the wait", "The wait before the start", "The wait before the handoff file", "The end of the wait for one subagent",
   "The reports during the handoff", "The kinds of orchestrator", "The stopping-point case", "The handoff file of the
   orchestrator", "The task list", "The open peer requests", "The start of the new orchestrator", "The report of the
   questions with no automatic start" and "The steps for the open peer requests".
-- [docs/dev/limits.md](dev/limits.md): "Limits", the own-worktree rule, "The orchestrator folder", the update rule, the
-  local-commit rule, the shared-clone rule, the address rule, the answer-wait rule and the failure rule.
+- [docs/dev/shared/limits.md](dev/shared/limits.md): "Limits", the own-worktree rule, "The orchestrator folder", the
+  update rule, the local-commit rule, the shared-clone rule, the address rule, the answer-wait rule and the failure
+  rule.
 - [docs/dev/planner-subagent/planner-subagent.md](dev/planner-subagent/planner-subagent.md): "The kind of the
   orchestrator", "The planning requests", "The start", "The proposal file", "The prompt", "The result", "A settled
   question", "No metadata", "The kept rules", "The changed rules", "The dropped rules", "The issue subagents", "A
@@ -120,7 +121,7 @@ sections of its page. The orchestrator uses the list to find the page that a ste
 
 This section gives the scope, the slug, the start of an orchestrator, [the start reads](#the-start-reads), the
 [start duties](#the-start-duties) and [a stop with no handoff](#a-stop-with-no-handoff).
-[docs/dev/GLOSSARY.md](dev/GLOSSARY.md) defines the scope, the slug and the own name.
+[docs/dev/shared/GLOSSARY.md](dev/shared/GLOSSARY.md) defines the scope, the slug and the own name.
 
 ### The scope
 
@@ -181,7 +182,7 @@ If the first prompt is not the prompt of a handoff file, the user makes the firs
 
 1. Pick the template file that the doc of the role names. For an orchestrator, [The first prompt](#the-first-prompt)
    names it.
-2. Read the file from `origin/main` with [the old read](dev/doc-reads.md#the-old-read).
+2. Read the file from `origin/main` with [the old read](dev/shared/doc-reads.md#the-old-read).
 3. Take the text after the second `---` line.
 4. Replace each `{{NAME}}` with its value.
 5. Type the result in one line as the first prompt.
@@ -214,10 +215,10 @@ Suppose that the user starts a new orchestrator with the slug of a stopped orche
 no steps for it, except for the files of its orchestrator folder. The new orchestrator runs
 [the start checks](#the-start-checks) and then its role work, as for a first start.
 
-The files of the stopped orchestrator stay in its [orchestrator folder](dev/limits.md#the-orchestrator-folder). At the
-end of its start steps, the new orchestrator lists `questions/` and `proposals/`. If one of these folders holds a file,
-the new orchestrator tells the user in its tab. It starts no pane and no planner subagent from those files until the
-word of the user. The word of the user decides what the orchestrator does with the files.
+The files of the stopped orchestrator stay in its [orchestrator folder](dev/shared/limits.md#the-orchestrator-folder).
+At the end of its start steps, the new orchestrator lists `questions/` and `proposals/`. If one of these folders holds a
+file, the new orchestrator tells the user in its tab. It starts no pane and no planner subagent from those files until
+the word of the user. The word of the user decides what the orchestrator does with the files.
 [Terms](dev/question-pane/question-pane.md#terms) gives the first free item id of such a start.
 
 The new orchestrator does not rebuild the tasks in flight, the jobs or the peer messages of the stopped orchestrator.
@@ -232,9 +233,9 @@ the user has to deal with the mess."
 The start reads are the complete reads that the orchestrator makes at its start, before any other work. They are these
 reads, in order:
 
-1. A complete read of `docs/dev/doc-reads.md` and the second read of `AGENTS.md`, as
-   [The start prompts](dev/doc-reads.md#the-start-prompts) says. The read of `AGENTS.md` is a complete read, as
-   [The old read](dev/doc-reads.md#the-old-read) says.
+1. A complete read of `docs/dev/shared/doc-reads.md` and the second read of `AGENTS.md`, as
+   [The start prompts](dev/shared/doc-reads.md#the-start-prompts) says. The read of `AGENTS.md` is a complete read, as
+   [The old read](dev/shared/doc-reads.md#the-old-read) says.
 2. A complete read of each start doc.
 3. A complete read of each doc that the first prompt names. This covers each extra doc of a handoff prompt, as
    [The handoff file of the orchestrator](dev/orchestrator/handoff-orchestrator.md#the-handoff-file-of-the-orchestrator)
@@ -251,16 +252,17 @@ start, a session reads another doc only for a step of its work that needs the do
 
 The orchestrator judges which page a step needs. The list "The pages" names the sections of each page, and the
 orchestrator finds the page for a step there. A read on need is a doc read under
-[the doc-read rule](dev/doc-reads.md#the-doc-read-rule), so it is a complete read of the page.
-[The re-read rule](dev/doc-reads.md#the-re-read-rule) gives the reads after a landing and the last read.
+[the doc-read rule](dev/shared/doc-reads.md#the-doc-read-rule), so it is a complete read of the page.
+[The re-read rule](dev/shared/doc-reads.md#the-re-read-rule) gives the reads after a landing and the last read.
 
 ### The first prompt
 
 The first prompt names the own name and the scope. It also names the branch check, step 1 and the start read of
-`docs/dev/doc-reads.md`, `AGENTS.md` and `docs/orchestrator.md`, as
-[the doc-read rule](dev/doc-reads.md#the-doc-read-rule) gives them. It also asks for a complete read of each start doc
-before any other work. [The start reads](#the-start-reads) gives the start docs and the other start reads. The first
-prompt asks for no read of the other pages. [The start prompts](dev/doc-reads.md#the-start-prompts) says more.
+`docs/dev/shared/doc-reads.md`, `AGENTS.md` and `docs/orchestrator.md`, as
+[the doc-read rule](dev/shared/doc-reads.md#the-doc-read-rule) gives them. It also asks for a complete read of each
+start doc before any other work. [The start reads](#the-start-reads) gives the start docs and the other start reads. The
+first prompt asks for no read of the other pages. [The start prompts](dev/shared/doc-reads.md#the-start-prompts) says
+more.
 
 The first prompt of a milestone scope is the template
 [`prompt-templates/start/orchestrator-milestone.md`](../prompt-templates/start/orchestrator-milestone.md).
@@ -294,10 +296,10 @@ In these steps, "stop" means: do no role work, and tell the user in your own tab
 and 3. For a pi orchestrator, the user alone keeps the slugs apart.
 
 After these steps, the orchestrator lists its folders `questions/` and `proposals/`, as
-[The orchestrator folder](dev/limits.md#the-orchestrator-folder) says for the end of the start steps. After a handoff,
-this list comes after [The check of the handoff folder](dev/handoff.md#the-check-of-the-handoff-folder), as The
-orchestrator folder says. [The start duties](#the-start-duties) gives the other steps before the pick of the first
-ticket.
+[The orchestrator folder](dev/shared/limits.md#the-orchestrator-folder) says for the end of the start steps. After a
+handoff, this list comes after [The check of the handoff folder](dev/shared/handoff.md#the-check-of-the-handoff-folder),
+as The orchestrator folder says. [The start duties](#the-start-duties) gives the other steps before the pick of the
+first ticket.
 
 A new orchestrator after a handoff follows the same order: the complete start reads, then these steps, then the role
 work. A new orchestrator after a handoff is an orchestrator whose first prompt is the prompt of a handoff of an
@@ -305,8 +307,8 @@ orchestrator. The prompt read of the handoff prompt is part of its start reads, 
 does the check of the handoff folder only after all these steps pass.
 [The start of the new orchestrator](dev/orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator) gives
 its order. The new session of a topic handoff is not a new orchestrator after a handoff, also for the role orchestrator.
-[The check of the handoff folder](dev/handoff.md#the-check-of-the-handoff-folder) gives the place of the check for that
-session.
+[The check of the handoff folder](dev/shared/handoff.md#the-check-of-the-handoff-folder) gives the place of the check
+for that session.
 
 If the first prompt names a handoff file, a row of `ListAgents` with the own name can be the old orchestrator. Then the
 orchestrator runs `herdr agent list` and reads each row whose `terminal_title_stripped` is the own name. Its own row is
@@ -348,14 +350,15 @@ gives two more things:
 
 The user judges the cause and its fix. These docs give no list of causes or fixes. The message is a report of a failure.
 It waits for no word of the user, and it gets no question pane. So the gate of
-[Reports and questions of a session](dev/working-with-the-user.md#reports-and-questions-of-a-session) does not apply.
-The failed session does not wait after the message, and it does not run the start checks again.
+[Reports and questions of a session](dev/shared/working-with-the-user.md#reports-and-questions-of-a-session) does not
+apply. The failed session does not wait after the message, and it does not run the start checks again.
 
 The failed session does none of these steps:
 
-- The check of the handoff folder of [The check of the handoff folder](dev/handoff.md#the-check-of-the-handoff-folder).
-  A new orchestrator after a handoff does this check only after all start checks pass. For the new session of a topic
-  handoff of the role orchestrator, a run of the check before the failed step stays valid.
+- The check of the handoff folder of
+  [The check of the handoff folder](dev/shared/handoff.md#the-check-of-the-handoff-folder). A new orchestrator after a
+  handoff does this check only after all start checks pass. For the new session of a topic handoff of the role
+  orchestrator, a run of the check before the failed step stays valid.
 - The read of the tasks in flight with `tasker status`.
 - The read of the other sessions with `ListAgents` in the start after a handoff. Steps 2 and 3 of the start checks are
   not this read.
@@ -400,8 +403,8 @@ start, also for a page that no other step of the start needs. Each duty reads it
 session of the start checks does no start duty. The start duties are:
 
 - The list of `questions/` and `proposals/` at the end of the start steps, as
-  [The orchestrator folder](dev/limits.md#the-orchestrator-folder) says. [The start checks](#the-start-checks) gives its
-  place.
+  [The orchestrator folder](dev/shared/limits.md#the-orchestrator-folder) says. [The start checks](#the-start-checks)
+  gives its place.
 - The first free item id from `questions/` at a start with no handoff file, as
   [Terms](dev/question-pane/question-pane.md#terms) says.
 - The label check of the broken-test ban, as [A failed CI run](dev/task-subagent/ci-wait.md#a-failed-ci-run) says. It
@@ -462,8 +465,8 @@ applies.
 
 While the orchestrator has the job, the job fires two times each hour. Each fire costs the tokens of one read of the
 board. A pi orchestrator that cannot make the job gets a failure only at two kinds of read: a read of the board after
-which no ticket waits for a slot, and a failed read of the board. [The failure rule](dev/limits.md#the-failure-rule)
-then tells the user each time.
+which no ticket waits for a slot, and a failed read of the board.
+[The failure rule](dev/shared/limits.md#the-failure-rule) then tells the user each time.
 
 The description of the CronCreate tool of Claude Code 2.1.310 (read by planner-docs on 2026-10-25) gives these facts:
 
@@ -524,12 +527,12 @@ The board watch rule has these parts:
   works, or until the job ends and a CronList shows the end. An example of such an end is the expiry of the job. After a
   failed CronDelete, the id and the time stay. Before the first CronCreate, the orchestrator keeps no id and no time.
   When the list of CronList does not hold the kept id, the job ended, and the orchestrator drops the id and the time.
-- If CronList or CronCreate fails, [the failure rule](dev/limits.md#the-failure-rule) applies, and the orchestrator has
-  no board watch job. At each later read of the board after which no ticket waits, and at each failed read of the board,
-  it tries again, CronList and then CronCreate, until it has a board watch job. The read of the board after a landing is
-  one such read when no ticket waits after it, as the bullet "Each time a ticket lands, read the board again" of
-  [Pick the tickets](dev/orchestrator/pick-the-tickets.md#pick-the-tickets) says. With no board watch job, it reads the
-  board at the other moments that the docs give, for example after each landing.
+- If CronList or CronCreate fails, [the failure rule](dev/shared/limits.md#the-failure-rule) applies, and the
+  orchestrator has no board watch job. At each later read of the board after which no ticket waits, and at each failed
+  read of the board, it tries again, CronList and then CronCreate, until it has a board watch job. The read of the board
+  after a landing is one such read when no ticket waits after it, as the bullet "Each time a ticket lands, read the
+  board again" of [Pick the tickets](dev/orchestrator/pick-the-tickets.md#pick-the-tickets) says. With no board watch
+  job, it reads the board at the other moments that the docs give, for example after each landing.
 - If the orchestrator keeps an id and the kept time is 6 days or more old, the renewal runs at a read after which no
   ticket waits and at a failed read of the board. It runs CronList. If the list does not hold the id, the orchestrator
   drops the id and the time, and then it runs CronCreate with no second CronList. If the list holds the id, it runs
@@ -541,16 +544,16 @@ The board watch rule has these parts:
   the two figures, 7 days and 30 days. Under 30 days, the cost is one extra CronDelete and CronCreate each 6 days. At a
   fire 6 days or more after the kept time with a ticket that waits for a slot, the orchestrator deletes the job and
   makes no new job. The handoff bullet wins over the renewal.
-- At the go of a handoff, as [The suggestion of a handoff](dev/handoff.md#the-suggestion-of-a-handoff) says, the
+- At the go of a handoff, as [The suggestion of a handoff](dev/shared/handoff.md#the-suggestion-of-a-handoff) says, the
   orchestrator deletes the job with CronDelete, before step 1 of The steps of the old orchestrator. If CronDelete fails,
   the failure rule applies. While the steps of the old orchestrator hold, the orchestrator makes no board watch job at
   any read of the board, also in a renewal. The reason: step 1 holds back each ticket, so no ticket waits, and the make
   of [A ticket that waits for a slot](#a-ticket-that-waits-for-a-slot) makes a new job. When the steps of the old
   orchestrator no longer hold, that subsection applies again from the next read of the board. An example: during the
   close of a milestone, the user ends a handoff that started, as
-  [The suggestion of a handoff](dev/handoff.md#the-suggestion-of-a-handoff) says. The new orchestrator makes its own job
-  at its make point, as the make bullet says. A session that ends with no handoff loses the job with the session. So the
-  job keeps firing during the wait of
+  [The suggestion of a handoff](dev/shared/handoff.md#the-suggestion-of-a-handoff) says. The new orchestrator makes its
+  own job at its make point, as the make bullet says. A session that ends with no handoff loses the job with the
+  session. So the job keeps firing during the wait of
   [The end of an orchestrator](dev/orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator), and the own close of
   the orchestrator ends it. In that wait the scope has no live task, so each slot is free and no ticket waits for a
   slot.
@@ -649,9 +652,9 @@ row makes a job during the steps of the old orchestrator.
 ## Peer messages
 
 A peer of an orchestrator is each other orchestrator: each session whose name starts with `orchestrator-`, except the
-own session, as step 3 of [the notice rule](dev/doc-reads.md#the-notice-rule) lists them. A peer message is a message
-with `SendMessage` from an orchestrator to a peer. The orchestrator of a task is the orchestrator whose task subagent
-runs the task. The asking orchestrator is the orchestrator whose work needs a decision of the user.
+own session, as step 3 of [the notice rule](dev/shared/doc-reads.md#the-notice-rule) lists them. A peer message is a
+message with `SendMessage` from an orchestrator to a peer. The orchestrator of a task is the orchestrator whose task
+subagent runs the task. The asking orchestrator is the orchestrator whose work needs a decision of the user.
 
 This section covers only peer messages. The messages of an orchestrator to its task subagents, to a planner and to a
 question session keep their own rules.
@@ -660,7 +663,7 @@ question session keep their own rules.
 
 An orchestrator sends a peer only these seven kinds of message:
 
-1. The doc notice of [the notice rule](dev/doc-reads.md#the-notice-rule): the notice of a landing.
+1. The doc notice of [the notice rule](dev/shared/doc-reads.md#the-notice-rule): the notice of a landing.
 2. The broken-test notice of [A failed CI run](dev/task-subagent/ci-wait.md#a-failed-ci-run): the notice with the number
    of the broken-test issue.
 3. The hold of [the hold rule](dev/orchestrator/land-the-work.md#the-hold-rule): the request for reports, and each
@@ -676,7 +679,7 @@ An orchestrator sends a peer only these seven kinds of message:
    each report of the state of the tasks, a "no" of the user and the end of the hold.
 7. The request of [the request rule](#the-request-rule): the request, and the answer with the decision of the user. The
    end of a milestone hold of a held peer, in item 9 of
-   [A milestone hold](dev/working-with-the-user.md#a-milestone-hold), is such a request.
+   [A milestone hold](dev/shared/working-with-the-user.md#a-milestone-hold), is such a request.
 
 Each kind keeps the rules of its page, except the find of the orchestrator of a task and the relay of a landing order.
 An orchestrator sends no other message to a peer. The request rule is the only way for a decision of the user to make a
@@ -695,9 +698,9 @@ order of the overlap rule, the requester bullet of [Land the work](dev/orchestra
 4. If the slug is the own slug, the task is of the own milestone, and no peer message goes out.
 
 The find fails in three cases. The read of the milestone fails, the issue has no milestone, or `ListAgents` shows no
-running session of that name. After a failed find, [the failure rule](dev/limits.md#the-failure-rule) applies. The
-sender sends no message of that rule for that task, and it tells the user. Each answer and each report goes back to the
-session of the sender. After a handoff of the sending orchestrator, the decision of
+running session of that name. After a failed find, [the failure rule](dev/shared/limits.md#the-failure-rule) applies.
+The sender sends no message of that rule for that task, and it tells the user. Each answer and each report goes back to
+the session of the sender. After a handoff of the sending orchestrator, the decision of
 [the request rule](#the-request-rule) goes to the name of the sender. That name is the name of the new orchestrator,
 because the new orchestrator has the same name as the old one.
 
@@ -718,15 +721,15 @@ user the name of the sender and the first line of the message. The reason for no
 outside the kinds.
 
 This rule covers a peer that runs older rules. It also covers a note for later from a peer, as
-[A note for later](dev/working-with-the-user.md#a-note-for-later) defines it. The docs give no other form of a peer
-message.
+[A note for later](dev/shared/working-with-the-user.md#a-note-for-later) defines it. The docs give no other form of a
+peer message.
 
 ### The reasons of the peer messages
 
 - One short list says what an orchestrator can send to a peer.
 - Each decision of the user goes to the question pane of the orchestrator that needs it.
 - A message from another session is not a word of the user, as
-  [Reports and questions of a session](dev/working-with-the-user.md#reports-and-questions-of-a-session) says.
+  [Reports and questions of a session](dev/shared/working-with-the-user.md#reports-and-questions-of-a-session) says.
 - The cost of the seventh kind: the user answers one decision in two panes, and the request waits in the queue of the
   pane of the peer.
 
@@ -749,26 +752,26 @@ The rules:
 - Each other request that needs a decision of the user goes through the question pane of the receiving orchestrator.
   There are three examples. The first is "our user wants X" for a ticket of a peer. The second is a `tasker` command for
   a task of a peer in a settled decision message. The third is the end of a milestone hold of a held peer, as item 9 of
-  [A milestone hold](dev/working-with-the-user.md#a-milestone-hold) says. The sending orchestrator judges whether a
-  request needs a decision of the user. This judgment is open on purpose.
+  [A milestone hold](dev/shared/working-with-the-user.md#a-milestone-hold) says. The sending orchestrator judges whether
+  a request needs a decision of the user. This judgment is open on purpose.
 - Before it sends the request, the sending orchestrator asks its own user in its own question pane, as
   [Start](dev/question-pane/question-pane.md#start) says. Before that decision, it sends no request to a peer.
 - After an accept of its own user, the sending orchestrator sends the request with `SendMessage`. The target is the
   orchestrator of the task, found as [The orchestrator of a task](#the-orchestrator-of-a-task) says. For the end of a
   milestone hold, the target is the held orchestrator. If item 4 of
-  [A milestone hold](dev/working-with-the-user.md#a-milestone-hold) holds the request back, the request goes to the user
-  by the third bullet of item 6, and the sending orchestrator does not send it to the held orchestrator.
+  [A milestone hold](dev/shared/working-with-the-user.md#a-milestone-hold) holds the request back, the request goes to
+  the user by the third bullet of item 6, and the sending orchestrator does not send it to the held orchestrator.
 - The receiving orchestrator does not do the requested change. It asks the decision of the user in its own question
   pane, as [Start](dev/question-pane/question-pane.md#start) says. The decision in the pane is the decision of the user.
-  The recommendation mode of [A decision of the user](dev/working-with-the-user.md#a-decision-of-the-user) does not
-  cover this question.
+  The recommendation mode of [A decision of the user](dev/shared/working-with-the-user.md#a-decision-of-the-user) does
+  not cover this question.
 - After the answer, the receiving orchestrator does the requested change only if the user accepts it. Then it tells the
   sending orchestrator the decision of the user with `SendMessage`. The sending orchestrator does its own step that
   matches the request, if it has one, only after an accept. An example of such a step is a message to its own task
   subagent.
 - A message of this rule fails when the send fails, when the find of the orchestrator of the task fails, or when no
-  session of the target name runs. Then [the failure rule](dev/limits.md#the-failure-rule) applies to the orchestrator
-  that sends it.
+  session of the target name runs. Then [the failure rule](dev/shared/limits.md#the-failure-rule) applies to the
+  orchestrator that sends it.
 - When the sending orchestrator sends a request that needs a decision of the user, it also shows one report for that
   request as text in its own tab. The same holds for each relayed change of a landing order under the bullet "Only the
   user changes a landing order of the overlap rule" of [Land the work](dev/orchestrator/land-the-work.md#land-the-work).
@@ -812,7 +815,7 @@ The reasons for this rule:
 
 - The notices and the hold before an install need no decision of the user, and they need speed.
 - A message from another session is not a word of the user, as
-  [Reports and questions of a session](dev/working-with-the-user.md#reports-and-questions-of-a-session) says.
+  [Reports and questions of a session](dev/shared/working-with-the-user.md#reports-and-questions-of-a-session) says.
 - The relay sentences of a landing order show their report in the tab of the orchestrator and ask the user in a pane.
 - A change to an issue in flight keeps its own bullet, because the requester of that bullet asks its own user before the
   [change-of-scope comment](dev/task-subagent/plan-review.md#the-change-of-scope-comment).

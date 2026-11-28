@@ -7,16 +7,17 @@ no role read the doc-read rule.
 ## The re-read rule
 
 The orchestrator works from the current docs of the orchestrator. The docs of the orchestrator are `AGENTS.md`,
-`docs/orchestrator.md`, the pages of the list "The pages" of [docs/orchestrator.md](../orchestrator.md),
-`docs/sessions.md`, `docs/dev/GLOSSARY.md`, `docs/dev/rules.md`, `docs/dev/working-with-the-user.md`, and the docs that
-the prompt of the orchestrator names. For example, a prompt can name `docs/dev/planner.md`, `docs/dev/issues.md`,
-`docs/dev/task-subagent/first-refine.md` and `docs/dev/task-subagent/rebase-conflicts.md`. The last read is the commit
-of `origin/main` from which the orchestrator last read the docs of the orchestrator.
+`docs/orchestrator.md`, the pages of the list "The pages" of [docs/orchestrator.md](../../orchestrator.md),
+`docs/sessions.md`, `docs/dev/shared/GLOSSARY.md`, `docs/dev/shared/rules.md`,
+`docs/dev/shared/working-with-the-user.md`, and the docs that the prompt of the orchestrator names. For example, a
+prompt can name `docs/dev/planner.md`, `docs/dev/shared/issues.md`, `docs/dev/task-subagent/first-refine.md` and
+`docs/dev/task-subagent/rebase-conflicts.md`. The last read is the commit of `origin/main` from which the orchestrator
+last read the docs of the orchestrator.
 
 The re-read docs are the docs of the orchestrator that the orchestrator reads again after a landing. They are these
 docs:
 
-- Each start doc of [docs/orchestrator.md](../orchestrator.md#the-start-reads), and `AGENTS.md`.
+- Each start doc of [docs/orchestrator.md](../../orchestrator.md#the-start-reads), and `AGENTS.md`.
 - Each doc that the prompt of the orchestrator names.
 - Each page of the list "The pages" that the orchestrator read in its session.
 
@@ -27,12 +28,12 @@ read of the page in the same way.
 At the start of its session, the orchestrator does step 1 of [the doc-read rule](#the-doc-read-rule). The first last
 read is `<head>`, the hash that step 1 reads. If step 1 did not pull, the orchestrator runs
 `git -C <local clone> rev-parse --verify origin/main` after the fetch, and that hash is the first last read. Then the
-orchestrator makes its start reads, as [The start reads](../orchestrator.md#the-start-reads) says. The start reads read
-no other page.
+orchestrator makes its start reads, as [The start reads](../../orchestrator.md#the-start-reads) says. The start reads
+read no other page.
 
 Each time a ticket lands, the orchestrator does these steps. They are at the place that the bullet "When the final
 report of the task subagent of a ticket says that the ticket landed" of
-[Land the work](orchestrator/land-the-work.md#land-the-work) gives. The steps change no task.
+[Land the work](../orchestrator/land-the-work.md#land-the-work) gives. The steps change no task.
 
 1. Do step 1 of [the doc-read rule](#the-doc-read-rule).
 2. Set `<tip>` to `<head>`. If step 1 did not pull, run `git -C <local clone> rev-parse --verify origin/main` one time
@@ -47,13 +48,13 @@ report of the task subagent of a ticket says that the ticket landed" of
    each new start doc that it names, with the same read. A new page of the list "The pages" gets no read at the landing.
    Then `<tip>` is the new last read.
 
-The memory step of [Land the work](orchestrator/land-the-work.md#land-the-work) stays. Its read of the landed docs can
-cover a page that is not a re-read doc. That read is a read on need for the memory step, so the page then counts as
+The memory step of [Land the work](../orchestrator/land-the-work.md#land-the-work) stays. Its read of the landed docs
+can cover a page that is not a re-read doc. That read is a read on need for the memory step, so the page then counts as
 read.
 
 A read on need does step 1 of [the doc-read rule](#the-doc-read-rule), and step 1 can pull a newer commit. The last read
 stays. So the start docs can be of an older commit than a page that the orchestrator read on need. The next run of the
-steps above reads again each re-read doc that changed since the last read, for example `docs/dev/rules.md`.
+steps above reads again each re-read doc that changed since the last read, for example `docs/dev/shared/rules.md`.
 
 If a command of [the doc-read rule](#the-doc-read-rule) fails before a doc read of the orchestrator,
 [the failure rule](limits.md#the-failure-rule) applies. This applies to the first read at the start of the session and
@@ -74,7 +75,7 @@ the ticket changes a doc of the orchestrator of the ticket (see [the re-read rul
 `docs/orchestrator.md`. A notice is a message about such a landing from the orchestrator of the ticket. For a change of
 a doc of the orchestrator, the notice goes to the other orchestrators. Each orchestrator has a name of the form
 `orchestrator-<slug>`, with the slug of its scope, as
-[The start of an orchestrator](../orchestrator.md#the-start-of-an-orchestrator) says. For example, `orchestrator-m6`,
+[The start of an orchestrator](../../orchestrator.md#the-start-of-an-orchestrator) says. For example, `orchestrator-m6`,
 `orchestrator-m7`, `orchestrator-docs` and `orchestrator-docs-fix` are such names. For a milestone scope, the part after
 `orchestrator-` is the first word of the milestone title in lowercase. Examples are `orchestrator-m9` for "M9 — Pauses
 and recovery" and `orchestrator-docs` for "Docs". For a set scope, the part after `orchestrator-` is the slug that the
@@ -87,10 +88,10 @@ The orchestrator of the ticket does these steps:
 
 1. When the final report of the task subagent of the ticket arrives, read the files that landed in that report.
 2. If no file of the report is a doc of the orchestrator of the ticket, send no notice.
-3. Read your own name from the first line of the output of `ListAgents`, as [sessions.md](../sessions.md) says. If a doc
-   of the orchestrator changed, each session whose name starts with `orchestrator-`, except your own session, is another
-   orchestrator. A session with another name, for example `planner-m7`, gets no notice. A milestone hold can stop this
-   notice, as [A milestone hold](working-with-the-user.md#a-milestone-hold) says.
+3. Read your own name from the first line of the output of `ListAgents`, as [sessions.md](../../sessions.md) says. If a
+   doc of the orchestrator changed, each session whose name starts with `orchestrator-`, except your own session, is
+   another orchestrator. A session with another name, for example `planner-m7`, gets no notice. A milestone hold can
+   stop this notice, as [A milestone hold](working-with-the-user.md#a-milestone-hold) says.
 4. Send one notice to each session of step 3 with `SendMessage`. Take the landed commit and the sections that changed
    from the same report. The notice names them in one or two lines.
 
@@ -110,10 +111,11 @@ before its read. If the branch check fails, a planner session reads no doc and t
 its next notice, or when the user says that `main` is back.
 
 Each orchestrator has its own docs of the orchestrator, because each prompt names its own docs. `AGENTS.md`,
-`docs/orchestrator.md`, the pages of its list "The pages", `docs/sessions.md`, `docs/dev/GLOSSARY.md`,
-`docs/dev/rules.md` and `docs/dev/working-with-the-user.md` are docs of each orchestrator. A page that an orchestrator
-did not read is still a doc of that orchestrator for this rule. So the notice still goes out for a change of that page.
-The notice makes the other orchestrator do the steps of the re-read rule, and those steps read only its re-read docs.
+`docs/orchestrator.md`, the pages of its list "The pages", `docs/sessions.md`, `docs/dev/shared/GLOSSARY.md`,
+`docs/dev/shared/rules.md` and `docs/dev/shared/working-with-the-user.md` are docs of each orchestrator. A page that an
+orchestrator did not read is still a doc of that orchestrator for this rule. So the notice still goes out for a change
+of that page. The notice makes the other orchestrator do the steps of the re-read rule, and those steps read only its
+re-read docs.
 
 The re-read rule and the notice rule do not cover the task subagents. Each new task subagent reads its docs when it
 starts. [The task subagent notice](#the-task-subagent-notice) gives the docs of a task subagent, and it covers a task
@@ -126,24 +128,24 @@ landed while #486 ran and changed the order of the same-patch reads before `task
 #486 read the diff of the docs on its own, with no rule that asked it to.
 
 The docs of a task subagent are the docs that its prompt names for all the rules and for the change of its ticket, as
-[The prompt of a task subagent](orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) of
+[The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) of
 `docs/dev/orchestrator/pick-the-tickets.md` says. These are the docs of
-"[the base list](orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent)" and each file that the prompt names
+"[the base list](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent)" and each file that the prompt names
 because the ticket changes it. Such a file can be under `skills/`. The base list lives in
-[`prompt-templates/subagents/task.md`](../../prompt-templates/subagents/task.md).
+[`prompt-templates/subagents/task.md`](../../../prompt-templates/subagents/task.md).
 
 A file that the prompt names for another reason, for example as the source of a fact of a hint, is not a doc of the task
 subagent. Each task subagent has its own docs, because each prompt names its own docs. The orchestrator takes the docs
 of a task subagent from the prompt that it wrote for that task subagent.
 
 A task subagent in flight is a task subagent of the orchestrator from its start until its
-[final report](task-subagent/run-one-ticket.md#the-final-report) arrives. The term "running" of
-["Terms"](orchestrator/quota.md#terms) in `docs/dev/orchestrator/quota.md` keeps its own meaning. A task subagent in
+[final report](../task-subagent/run-one-ticket.md#the-final-report) arrives. The term "running" of
+["Terms"](../orchestrator/quota.md#terms) in `docs/dev/orchestrator/quota.md` keeps its own meaning. A task subagent in
 flight can be running or ended in the meaning of that page.
 
 The task subagent notice covers each landing of a ticket of the orchestrator. The steps of the orchestrator come right
-after the steps of [the notice rule](#the-notice-rule), as [Land the work](orchestrator/land-the-work.md#land-the-work)
-says.
+after the steps of [the notice rule](#the-notice-rule), as
+[Land the work](../orchestrator/land-the-work.md#land-the-work) says.
 
 1. When the final report of the task subagent says that the ticket landed, the orchestrator reads the files that landed
    in that report.
@@ -163,7 +165,7 @@ subagent in flight, the orchestrator sends no task subagent notice.
 
 The task subagent notice does not depend on [the re-read rule](#the-re-read-rule). If the re-read rule fails at this
 landing, the orchestrator still sends the task subagent notice. [The failure rule](limits.md#the-failure-rule) of
-`docs/dev/limits.md` applies, as the re-read rule says.
+`docs/dev/shared/limits.md` applies, as the re-read rule says.
 
 When a task subagent gets a task subagent notice, it reads each named doc again, as
 [the doc-read rule](#the-doc-read-rule) says. It does this before its next command or tool call of its work. From then
@@ -172,13 +174,13 @@ on, the task subagent follows the new text of the named sections. A step that th
 If the task subagent runs a long `tasker` command in the background, the read comes after the end of that command.
 
 A task subagent can wait in a loop that reads a state. Examples are the "To wait" bullet of "Land the work",
-[the CI wait](task-subagent/ci-wait.md#the-ci-wait) of `docs/dev/task-subagent/ci-wait.md` and the wait bullet of
-[the command rules](tasker-commands.md#the-command-rules) of `docs/dev/tasker-commands.md`. Such a task subagent reads
-the named docs again before its next read of the state. The limit of the wait does not change.
+[the CI wait](../task-subagent/ci-wait.md#the-ci-wait) of `docs/dev/task-subagent/ci-wait.md` and the wait bullet of
+[the command rules](tasker-commands.md#the-command-rules) of `docs/dev/shared/tasker-commands.md`. Such a task subagent
+reads the named docs again before its next read of the state. The limit of the wait does not change.
 
 A task subagent can also wait with its turn ended. Examples are a wait for an answer under
-[the answer-wait rule](limits.md#the-answer-wait-rule) of `docs/dev/limits.md`, and a wait in `quota_blocked` or
-`interrupted`, as ["What the task subagent does"](orchestrator/quota.md#what-the-task-subagent-does) of
+[the answer-wait rule](limits.md#the-answer-wait-rule) of `docs/dev/shared/limits.md`, and a wait in `quota_blocked` or
+`interrupted`, as ["What the task subagent does"](../orchestrator/quota.md#what-the-task-subagent-does) of
 `docs/dev/orchestrator/quota.md` says.
 
 If the last report of the task subagent is an interim final answer, the task subagent waits with its turn ended. If the
@@ -209,9 +211,9 @@ If the fetch of the doc-read rule fails, a task subagent that does not wait stop
 rule says this for a task subagent. A task subagent that waits gives the error in its interim final answer, or in its
 next report, and keeps its wait.
 
-If a message of the orchestrator fails, the failure rule of `docs/dev/limits.md` applies, and the orchestrator continues
-its work. The orchestrator sends no second task subagent notice for that landing. The task subagent notice needs no
-answer.
+If a message of the orchestrator fails, the failure rule of `docs/dev/shared/limits.md` applies, and the orchestrator
+continues its work. The orchestrator sends no second task subagent notice for that landing. The task subagent notice
+needs no answer.
 
 The task subagent notice is information. The task subagent takes each rule from the doc, not from the task subagent
 notice.
@@ -228,13 +230,13 @@ come from `origin/main`, not from that checkout. A covered session pulls `main` 
 tree and the hash checks protect the read.
 
 This section is the only home of the read steps. Each other doc links here. The exceptions are the start prompts and the
-lists of [the allowed commands](orchestrator/allowed-commands.md).
+lists of [the allowed commands](../orchestrator/allowed-commands.md).
 
 ### The covered sessions
 
 Only a session of the kind `claude` is covered. The covered sessions are:
 
-- The orchestrator, each planner session and the [question session](question-pane/question-pane.md#a-question-pane).
+- The orchestrator, each planner session and the [question session](../question-pane/question-pane.md#a-question-pane).
 - Each session that works with the user and has no role.
 - A session that runs `/session-review`.
 - The issue subagents (issue-draft, issue-review and issue-post), whatever session starts them.
@@ -608,7 +610,7 @@ No one measured these facts of case H:
 
 `--ff-only` changes nothing when it cannot fast-forward. `.claude/settings.json` has no rule for the pull, so the
 classifier of auto mode decides each call that no rule matches. The commands of this rule stand in the lists of
-[the allowed commands](orchestrator/allowed-commands.md).
+[the allowed commands](../orchestrator/allowed-commands.md).
 
 A pull brings only commits that landed on `origin/main`, and it changes no tracked file of its own. So it is no change
 under [the tracked-change rule](rules.md#changes) and no write action of a question pane.
@@ -634,7 +636,7 @@ until it ends. A read keeps the hint coverage it had at its start. A later read 
 with `git show` keeps the old read procedure.
 
 1. Read each doc with the Read tool on the file in the local clone. `<path>` is the path of the doc from the root of the
-   repo, for example `docs/dev/limits.md`. Read in pieces with `offset` and `limit`, from line 1.
+   repo, for example `docs/dev/shared/limits.md`. Read in pieces with `offset` and `limit`, from line 1.
 2. The read reaches the end when the last piece returns fewer lines than its `limit` and the result is not a partial
    view. It also reaches the end when the pieces reach the known count from `wc -l <path>`.
 3. A call refused with `File content (<size>) exceeds maximum allowed size (<cap>)` or
@@ -734,23 +736,24 @@ the orchestrator, [the re-read rule](#the-re-read-rule) gives the failure path.
 ### A link in a doc
 
 A link in a doc that the reader follows is also a doc read. The reader drops the part from `#` (the anchor). It resolves
-the path against the folder of the doc. For example, the link `limits.md#the-failure-rule` in `docs/dev/doc-reads.md`
-gives `docs/dev/limits.md`, and the link `../../../README.md#install` in `docs/dev/orchestrator/setup.md` gives
-`README.md`. With the Read tool, `..` works. The `..` failure of `git show` applies only to the old read.
+the path against the folder of the doc. For example, the link `limits.md#the-failure-rule` in
+`docs/dev/shared/doc-reads.md` gives `docs/dev/shared/limits.md`, and the link `../../../README.md#install` in
+`docs/dev/orchestrator/setup.md` gives `README.md`. With the Read tool, `..` works. The `..` failure of `git show`
+applies only to the old read.
 
 ### The start prompts
 
 The start prompts and the handoff prompts give the branch check, the clean-tree check and the pull with no `-C`, because
 the session starts in the local clone. The session prompt in
-[`prompt-templates/question-pane/session.md`](../../prompt-templates/question-pane/session.md) keeps `{{LOCAL_CLONE}}`.
-The session has no other way to learn these commands before its first read.
+[`prompt-templates/question-pane/session.md`](../../../prompt-templates/question-pane/session.md) keeps
+`{{LOCAL_CLONE}}`. The session has no other way to learn these commands before its first read.
 
 The start prompts are the first prompts of the orchestrator, the start prompts of the planner and the prompt read of a
 handoff. The session prompt of a question pane is also a start prompt. These four kinds of start prompt read this doc at
 their start. The prompt of an issue subagent and of the ad hoc post subagent is also a start prompt. The ad hoc post
 subagent is the subagent of the main session that posts a reviewed ad hoc draft. These two prompts do not read this doc
-at their start. An issue subagent keeps [the read rule](issue-subagents.md#the-read-rule). The ad hoc post subagent
-follows each rule of [docs/dev/issue-post.md](issue-post.md), so it keeps the same read rule.
+at their start. An issue subagent keeps [the read rule](../issue-subagents.md#the-read-rule). The ad hoc post subagent
+follows each rule of [docs/dev/issue-post.md](../issue-post.md), so it keeps the same read rule.
 
 After the pull, a session of one of the four kinds reads this doc first, with the Read tool. This read is a complete
 read of this doc, as item 2 of step 2 says. The first paragraph of this doc names the rules that each reader follows. It
@@ -791,4 +794,4 @@ The rule has these limits, and each one has a reason:
 - A task subagent works in its own task worktree on its own task branch. It never pulls in the local clone, because that
   clone is shared.
 - A pre-release install can leave the local clone on a commit that is not `main`. Then each covered session fails its
-  doc read until `main` is checked out again, as [Release](release.md) says.
+  doc read until `main` is checked out again, as [Release](../release.md) says.

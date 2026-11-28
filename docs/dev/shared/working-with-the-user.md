@@ -4,31 +4,31 @@ This page gives the rules for an assistant session that works with the user of t
 work wait until later. The [user](GLOSSARY.md) works with the session.
 
 The rules apply to each session that works with the user, for example the orchestrator of
-[orchestrator.md](../orchestrator.md) and the planner of [planner.md](planner.md). They do not apply to the sessions
-that tasker starts for plan, execute and review.
+[orchestrator.md](../../orchestrator.md) and the planner of [planner.md](../planner.md). They do not apply to the
+sessions that tasker starts for plan, execute and review.
 
-The work on this repo must continue on any machine, as [What goes in a ticket](planner.md#what-goes-in-a-ticket) of
+The work on this repo must continue on any machine, as [What goes in a ticket](../planner.md#what-goes-in-a-ticket) of
 planner.md says. For this reason, these rules are in the repo and not in the notes of an assistant.
 
 ## Reports and questions of a session
 
 - For an orchestrator, a rule that says "ask the user" means a question in its own
-  [question pane](question-pane/question-pane.md#a-question-pane). A rule that says "tell the user" means a report as
+  [question pane](../question-pane/question-pane.md#a-question-pane). A rule that says "tell the user" means a report as
   text in its own tab.
 - The report of an orchestrator in its own tab is a progress report. A progress report gives the user a fact, needs no
   decision of the user and starts no step of another session. The first line starts with `Report:` and names the topic.
   Then the id follows, in the form `<own name>-<n>`, for example `orchestrator-m31-7`. The id takes the next number of
-  the same counter that gives the question ids of [Terms](question-pane/question-pane.md#terms). A progress report
+  the same counter that gives the question ids of [Terms](../question-pane/question-pane.md#terms). A progress report
   follows [The form of a reply](#the-form-of-a-reply) and [the issue-link rule](#the-issue-link-rule). The orchestrator
   writes each link itself. It shows the progress report at the step that the rule of the report gives. A progress report
   starts no wait. It gets no question pane and no `herdr notification show`. A text that waits for a word of the user is
   not a progress report. It is an open question, and it goes to the question pane. During a handoff of the orchestrator,
-  each such text of [the stopping-point case](orchestrator/handoff-orchestrator.md#the-stopping-point-case) goes in the
-  tab, as that section says. This rule holds for each kind of orchestrator, `claude` and `pi`. The reports of the close
-  in [The start and the authority](orchestrator/milestone-close.md#the-start-and-the-authority) and
-  [The end of an orchestrator](orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) are progress reports of this
-  bullet. The reports of [the hold before an install](release.md#the-hold-before-an-install) are peer messages of
-  kind 6.
+  each such text of [the stopping-point case](../orchestrator/handoff-orchestrator.md#the-stopping-point-case) goes in
+  the tab, as that section says. This rule holds for each kind of orchestrator, `claude` and `pi`. The reports of the
+  close in [The start and the authority](../orchestrator/milestone-close.md#the-start-and-the-authority) and
+  [The end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) are progress reports of
+  this bullet. The reports of [the hold before an install](../release.md#the-hold-before-an-install) are peer messages
+  of kind 6.
 - A message of the orchestrator that starts with "From the user:" is a word of the user for the rules of the docs. The
   quoted words of an accepted message of a question session are a word of the user for the orchestrator. A word that the
   user types in the tab of the orchestrator is also a word of the user.
@@ -41,17 +41,18 @@ planner.md says. For this reason, these rules are in the repo and not in the not
   choice does. Then ask, and give a recommendation.
 - Before a decision of the user or a recommendation to the user, the session measures each fact that the decision or the
   recommendation rests on. A fact about an outside tool comes from
-  [a fact test](task-subagent/plan-review.md#the-fact-test). A fact about the code or the docs comes from a read of the
-  ref that holds the fact, for example `origin/main`. The bullet that starts "Before the session answers a question" of
-  [A question of the user](#a-question-of-the-user) gives the read. A fact about a task comes from a read-only `tasker`
-  command. The session gives the command and the result, and next to each fact that it did not measure, it says so.
+  [a fact test](../task-subagent/plan-review.md#the-fact-test). A fact about the code or the docs comes from a read of
+  the ref that holds the fact, for example `origin/main`. The bullet that starts "Before the session answers a question"
+  of [A question of the user](#a-question-of-the-user) gives the read. A fact about a task comes from a read-only
+  `tasker` command. The session gives the command and the result, and next to each fact that it did not measure, it says
+  so.
 
   This bullet also covers a question to the user about a fact, for example whether a gap is a
-  [live security gap](orchestrator/pick-the-tickets.md#pick-the-tickets). A cheap read-only measure comes before such a
-  question. Whether a measure is cheap is a judgment of the session, open on purpose.
+  [live security gap](../orchestrator/pick-the-tickets.md#pick-the-tickets). A cheap read-only measure comes before such
+  a question. Whether a measure is cheap is a judgment of the session, open on purpose.
 
-  A measure that changes [the state of the user](planner.md#the-state-of-the-user) waits for the word of the user. The
-  recommendation mode of this section does not cover such a measure.
+  A measure that changes [the state of the user](../planner.md#the-state-of-the-user) waits for the word of the user.
+  The recommendation mode of this section does not cover such a measure.
 
   On 2026-11-01, in the plan of #660, the user said "let's measure, not guess". On 2026-10-24, before a fact test, the
   Docs orchestrator told the user that Claude Code blocks each write to `.claude/`. The test showed that in `dontAsk`,
@@ -104,16 +105,16 @@ planner.md says. For this reason, these rules are in the repo and not in the not
 
   A rule can keep a choice or an approval for the user. Examples are a
   [question for the user alone](items.md#the-terms-of-the-questions) and "Only the user changes a landing order of the
-  overlap rule" (see [Land the work](orchestrator/land-the-work.md#land-the-work)). Then the session still asks the
+  overlap rule" (see [Land the work](../orchestrator/land-the-work.md#land-the-work)). Then the session still asks the
   user, because that rule gives the answer. This bullet does not cover an open question of an issue, which
-  [the open-question rule](orchestrator/pick-the-tickets.md#the-open-question-rule) covers. It does not cover a change
-  of a rule of the docs. A session that wants such a change still asks the user or drafts an issue.
+  [the open-question rule](../orchestrator/pick-the-tickets.md#the-open-question-rule) covers. It does not cover a
+  change of a rule of the docs. A session that wants such a change still asks the user or drafts an issue.
 
   The hold record of the GitHub milestone M24 stood at the end of its description. Rule 2 of
   [A milestone hold](#a-milestone-hold) puts the hold record at the start. Rule 3 makes the word of the user for the
   hold the approval of the write of the hold record. The operator asked the user whether to move the record. On
-  2026-11-13, in the [question pane](question-pane/question-pane.md#a-question-pane) question-m24-record, the user said:
-  "yes...this shouldn't even be a question for me to decide."
+  2026-11-13, in the [question pane](../question-pane/question-pane.md#a-question-pane) question-m24-record, the user
+  said: "yes...this shouldn't even be a question for me to decide."
 
 - A question can have a clear recommendation, and the only effect of its answer can be a harmless cleanup. Then the
   question is not a question for the user. The session does the cleanup and does not ask the user. In its next reply or
@@ -126,21 +127,21 @@ planner.md says. For this reason, these rules are in the repo and not in the not
   the docs and no scope of an issue. It changes nothing beyond that text, and one edit undoes it. Whether a
   recommendation is clear and whether a cleanup is harmless are judgments of the session, open on purpose.
 
-  A decision of a kind of [the escape hatch](planner.md#the-escape-hatch) still goes to the user. So does a choice or an
-  approval that a rule keeps for the user. Examples are a
+  A decision of a kind of [the escape hatch](../planner.md#the-escape-hatch) still goes to the user. So does a choice or
+  an approval that a rule keeps for the user. Examples are a
   [question for the user alone](items.md#the-terms-of-the-questions) and the approval of a comment on an issue in
   [Before a post](issues.md#before-a-post). If the session is in doubt whether a cleanup is harmless, it asks the user.
 
-  The ban of [The state of the user](task-subagent/plan-review.md#the-state-of-the-user) still applies to each session
-  that it covers.
+  The ban of [The state of the user](../task-subagent/plan-review.md#the-state-of-the-user) still applies to each
+  session that it covers.
 
   On 2026-11-13, the description of the GitHub milestone M24 held two hold texts. The hold record of rule 2 of
   [A milestone hold](#a-milestone-hold) stood at its start, and an older hold text stood after it. planner-docs named
   the older text as a side fact in item planner-docs-247, and operator-docs then asked the user in the
-  [question pane](question-pane/question-pane.md#a-question-pane) question-m24-old-record. The user said: "clean up the
-  description." The decision message of the question session also reported an earlier comment of the user. In the words
-  of the question session, a question with a clear recommendation and only a harmless cleanup effect does not go to the
-  user.
+  [question pane](../question-pane/question-pane.md#a-question-pane) question-m24-old-record. The user said: "clean up
+  the description." The decision message of the question session also reported an earlier comment of the user. In the
+  words of the question session, a question with a clear recommendation and only a harmless cleanup effect does not go
+  to the user.
 
 - Do not ask with a popup that holds only a short summary. In one case, the user rejected such a popup and wrote "I need
   more context. What is happening?".
@@ -180,7 +181,7 @@ planner.md says. For this reason, these rules are in the repo and not in the not
   that #98 was "in `executed`" and "close to landing". The user did not see that #98 was minutes from its merge, and
   later said that #98 was the right ticket to land first.
 - This bullet covers a decision of the user that another orchestrator relays (see the bullet "Only the user changes a
-  landing order of the overlap rule" of [Land the work](orchestrator/land-the-work.md#land-the-work) of
+  landing order of the overlap rule" of [Land the work](../orchestrator/land-the-work.md#land-the-work) of
   land-the-work.md). When the relayed decision differs from an answer that the user gave this session, the session
   starts the question with one line. The line says that the two answers differ and names both. Then the session gives
   the options. The bullet also covers an answer that the user gave an earlier session of the same role. That answer
@@ -219,7 +220,7 @@ planner.md says. For this reason, these rules are in the repo and not in the not
   The title and the words about the change stand inside the sentence of the mention. They add no sentence to a short
   form of a question or to a limit of sentences. Examples are later questions of
   [The form of a reply](#the-form-of-a-reply) and the first reply of a
-  [question pane](question-pane/question-pane.md#a-question-pane).
+  [question pane](../question-pane/question-pane.md#a-question-pane).
 
   The reason: on 2026-11-15, a session with no role worked as an ad hoc planner. At the report of each draft, the
   session described its draft once, in prose. Later replies gave the open decisions in numbered lists, and they named
@@ -239,7 +240,7 @@ planner.md says. For this reason, these rules are in the repo and not in the not
 
   This bullet covers the session that acts on an answer of the user, also after a pane owner sends the answer. For an
   answer in a question pane, the rules of the pane owner win, in [The answer](items.md#the-answer) and in
-  [The pane owner handles a decision](question-pane/question-pane.md#the-pane-owner-handles-a-decision).
+  [The pane owner handles a decision](../question-pane/question-pane.md#the-pane-owner-handles-a-decision).
 
   A rule of a narrower case also keeps its own steps. An example is the bullet that starts "When the user names a rule".
   The bullet that starts "The list numbers from 1 in each reply" says only which list a short answer refers to. The rule
@@ -267,14 +268,14 @@ planner.md says. For this reason, these rules are in the repo and not in the not
 - The user can let the session decide open choices by its own recommendation. The session then tells the user each
   choice and its reason in its reply. In this mode, this bullet wins over the first bullet of this section. It also wins
   over each rule that sends such a choice to the user, for example
-  [the design-gap rule](task-subagent/plan-review.md#the-design-gap-rule). The mode does not cover a rule that says that
-  only the user does an action, for example "Only the user changes a landing order of the overlap rule" (see
-  [Land the work](orchestrator/land-the-work.md#land-the-work)).
+  [the design-gap rule](../task-subagent/plan-review.md#the-design-gap-rule). The mode does not cover a rule that says
+  that only the user does an action, for example "Only the user changes a landing order of the overlap rule" (see
+  [Land the work](../orchestrator/land-the-work.md#land-the-work)).
 
   Some kinds of choice still go to the user first. These kinds are a security gap, a change of scope, a landing order
   across milestones and an extra review loop. They also include a request of the seventh kind of
-  [peer message](../orchestrator.md#the-kinds-of-peer-message), as
-  [the request rule](../orchestrator.md#the-request-rule) gives it, a
+  [peer message](../../orchestrator.md#the-kinds-of-peer-message), as
+  [the request rule](../../orchestrator.md#the-request-rule) gives it, a
   [tool block](tasker-commands.md#the-tool-block-rule) and a read of a file of the data folder outside the
   [orchestrator folder](limits.md#the-orchestrator-folder) of the orchestrator. A run of `tasker abort` and the meaning
   of an unclear answer of the user are also such kinds.
@@ -290,7 +291,8 @@ planner.md says. For this reason, these rules are in the repo and not in the not
   user. In its next reply to the user, it names the dropped work and gives the reason. The reason names the fact that
   the session read.
 - The two bullets before this one do not cover an action that a doc keeps for the user alone. An example is "Only the
-  user changes a landing order of the overlap rule" (see [Land the work](orchestrator/land-the-work.md#land-the-work)).
+  user changes a landing order of the overlap rule" (see
+  [Land the work](../orchestrator/land-the-work.md#land-the-work)).
 - A question of the user about a decision of the session asks for the reasoning. The session answers the question, and
   it does not treat the decision as wrong unless the user says so. On 2026-10-30, a session dropped seven planned edits
   of issue bodies after #536 landed. The user asked why, and the session said that the drop needed a question. The user
@@ -321,7 +323,7 @@ These rules hold for each reply to the user:
   In a reply about the status of an orchestrator, the owned tasks stay in one table. The bullet of
   [A question of the user](#a-question-of-the-user) that starts "When the user asks for the status of an orchestrator"
   says this. In the first-reply text of a question pane, the question has no number. See
-  [The question session](question-pane/question-pane.md#the-question-session).
+  [The question session](../question-pane/question-pane.md#the-question-session).
 
   The reason: the user names an item by its number in an answer, for example "3. yes". The bullet that starts "The list
   numbers from 1 in each reply" says so. The user cannot name an item that only an ordinal word in prose numbers.
@@ -359,8 +361,8 @@ These rules hold for each list of the decisions that the user must make, and for
   [The items of a handoff file](handoff.md#the-items-of-a-handoff-file) gives the rule and the reason for a handoff
   file.
 
-  The first reply of each [question pane](question-pane/question-pane.md#a-question-pane) gives the details of its
-  question within the limit that [The question session](question-pane/question-pane.md#the-question-session) gives.
+  The first reply of each [question pane](../question-pane/question-pane.md#a-question-pane) gives the details of its
+  question within the limit that [The question session](../question-pane/question-pane.md#the-question-session) gives.
 
 - Inside a question, only the proposed steps and the choices of the question are lists. Each of them is a nested list,
   as the bullet that starts "A nested list uses letters" says. The other details of a question are plain sentences or
@@ -505,9 +507,9 @@ For this rule, the user said: "Always us numbered lists, not verbal ordinals."
 A note for later is a text for another session that asks for an action at a later time. A session can read a message as
 a request to act now. The trigger of a note is an event that the reader can test, for example the start of a ticket.
 Words such as "when you reach #635" give no trigger. This section does not cover a peer message of
-[the seven kinds](../orchestrator.md#the-kinds-of-peer-message) or another message with its own rule. Examples are a doc
-notice and a landing order. An orchestrator acts on no note for later from a peer, as
-[A message outside the kinds](../orchestrator.md#a-message-outside-the-kinds) says.
+[the seven kinds](../../orchestrator.md#the-kinds-of-peer-message) or another message with its own rule. Examples are a
+doc notice and a landing order. An orchestrator acts on no note for later from a peer, as
+[A message outside the kinds](../../orchestrator.md#a-message-outside-the-kinds) says.
 
 - A note for later about an issue goes in that issue, as a comment or in the body. The issue keeps the note through a
   handoff. [Before a post](issues.md#before-a-post) says who approves the text. Before the post, the session follows
@@ -527,12 +529,12 @@ user meant a note for later. orchestrator-m22 read it as "now" and sent an item 
 The user can put a whole milestone on hold. The terms of this section:
 
 - A milestone hold is a hold of a whole open milestone on the word of the user. It is none of these holds:
-  [The hold before an install](release.md#the-hold-before-an-install),
-  [the hold rule](orchestrator/land-the-work.md#the-hold-rule),
-  [the parent-hold rule](orchestrator/pick-the-tickets.md#the-parent-hold-rule),
-  [A ticket on hold](orchestrator/pick-the-tickets.md#a-ticket-on-hold).
+  [The hold before an install](../release.md#the-hold-before-an-install),
+  [the hold rule](../orchestrator/land-the-work.md#the-hold-rule),
+  [the parent-hold rule](../orchestrator/pick-the-tickets.md#the-parent-hold-rule),
+  [A ticket on hold](../orchestrator/pick-the-tickets.md#a-ticket-on-hold).
 - A held milestone is a milestone with a milestone hold.
-- The held sessions are the sessions of the slug of a held milestone, as [sessions.md](../sessions.md) defines them:
+- The held sessions are the sessions of the slug of a held milestone, as [sessions.md](../../sessions.md) defines them:
   `planner-<slug>` and `orchestrator-<slug>`.
 - The hold record is the text on GitHub that says that a milestone is held.
 - A skipped message is a message that item 4 of this section stops.
@@ -562,22 +564,23 @@ The rules of a milestone hold:
    record. At the word to start a hold, it tells the user in its own tab to write the record. At the word to end a hold,
    it tells the user in its own tab to remove the record. Up to the removal, it keeps the milestone open and does no
    close, as the held milestone of
-   [The end of an orchestrator](orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) says.
+   [The end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) says.
 
 4. During a milestone hold, a session of another slug sends no message to a held session. This covers each message with
    `SendMessage`, for example these messages:
    - The doc notice of [The notice rule](doc-reads.md#the-notice-rule).
-   - Each other peer message of [The kinds of peer message](../orchestrator.md#the-kinds-of-peer-message).
+   - Each other peer message of [The kinds of peer message](../../orchestrator.md#the-kinds-of-peer-message).
 5. These messages still go to a held session, with no read of item 7 of this section. Item 5 of this section wins over
    item 4 of this section.
    - A message that relays a word of the user.
-   - Each message of [The hold before an install](release.md#the-hold-before-an-install), at its start and at its end.
+   - Each message of [The hold before an install](../release.md#the-hold-before-an-install), at its start and at its
+     end.
    - The end message of item 9 of this section.
 
-   A request of [the request rule](../orchestrator.md#the-request-rule) is not a word of the user. For a held peer, such
-   a request is a skipped message, and the third bullet of item 6 gives its path. The end request of item 9 still goes,
-   as the last bullet says. The user stops an orchestrator as
-   [The steps of the user](../orchestrator.md#the-steps-of-the-user) says.
+   A request of [the request rule](../../orchestrator.md#the-request-rule) is not a word of the user. For a held peer,
+   such a request is a skipped message, and the third bullet of item 6 gives its path. The end request of item 9 still
+   goes, as the last bullet says. The user stops an orchestrator as
+   [The steps of the user](../../orchestrator.md#the-steps-of-the-user) says.
 
 6. The sender handles each skipped message by its kind:
    - A doc notice: the sender does nothing more. Item 9 of this section covers the doc change.
@@ -595,7 +598,7 @@ The rules of a milestone hold:
      sessions missed.
 9. The session that gets the word of the user to end a milestone hold sends one end message to each held session, except
    a held orchestrator of another slug. For that held orchestrator, the end goes as a request of
-   [the request rule](../orchestrator.md#the-request-rule). The orchestrator that got the word is the sending
+   [the request rule](../../orchestrator.md#the-request-rule). The orchestrator that got the word is the sending
    orchestrator, and the held orchestrator is the receiving orchestrator. The held orchestrator asks its own user in its
    own question pane. It ends its hold only on an accept. Then it tells the sending orchestrator the decision, and it
    does the steps of the bullet "A held orchestrator" below. This request is the end message of item 5 of this section
@@ -604,7 +607,7 @@ The rules of a milestone hold:
    - A held orchestrator does the steps of [The re-read rule](doc-reads.md#the-re-read-rule). Its last read covers each
      doc change that it missed. It then sends a task subagent notice to its task subagents in flight.
      [The task subagent notice](doc-reads.md#the-task-subagent-notice) gives its form for the end of a milestone hold.
-     Then the orchestrator reads the board, as [Pick the tickets](orchestrator/pick-the-tickets.md#pick-the-tickets)
+     Then the orchestrator reads the board, as [Pick the tickets](../orchestrator/pick-the-tickets.md#pick-the-tickets)
      says.
    - A held planner does nothing more.
 
@@ -654,30 +657,30 @@ The reason for the content: on 2026-11-14, the first reply of the question pane 
 
 - The goal is the core features of each command. An edge case waits until later. Do not ask the user about each edge
   case. Decide it as "later", and keep the ticket in its scope. The goal of the numbered milestones is parity with
-  [the installed tasker](../orchestrator.md): each command of it, with its core features. A feature that the installed
-  tasker does not have also waits until later, as an edge case does.
+  [the installed tasker](../../orchestrator.md): each command of it, with its core features. A feature that the
+  installed tasker does not have also waits until later, as an edge case does.
 - Two kinds of finding do not wait: a security gap and a bug in the core path. Tell the user about a security gap at
   once. Say when the gap starts, from the code on `origin/main` and from the machine.
-  [Review findings](task-subagent/review-findings.md#review-findings) of review-findings.md defines both terms and gives
-  the steps for a finding of a review. On 2026-11-07, with no measure, planner-m16 told the user that a security gap for
-  three secret files of `pi` starts after #726 lands. A read of `origin/main` for the draft of #814 showed the gap
-  already live for the runs of `claude-code` and `codex`.
+  [Review findings](../task-subagent/review-findings.md#review-findings) of review-findings.md defines both terms and
+  gives the steps for a finding of a review. On 2026-11-07, with no measure, planner-m16 told the user that a security
+  gap for three secret files of `pi` starts after #726 lands. A read of `origin/main` for the draft of #814 showed the
+  gap already live for the runs of `claude-code` and `codex`.
 - Each piece of work that waits becomes an issue in its later milestone, as
-  [The milestone of an issue](issue-subagents.md#the-milestone-of-an-issue) of issue-subagents.md says.
+  [The milestone of an issue](../issue-subagents.md#the-milestone-of-an-issue) of issue-subagents.md says.
   [issues.md](issues.md) gives the steps to file the issue. An edge case that an issue-draft subagent decided as "later"
   with no proposed later issue gets no issue, as
-  [The findings and the edge cases](issue-draft.md#the-findings-and-the-edge-cases) of issue-draft.md says.
+  [The findings and the edge cases](../issue-draft.md#the-findings-and-the-edge-cases) of issue-draft.md says.
 - Containers are out of scope for now. Do not raise or file an edge case that occurs only in a container. An example is
   a process that has the same pid at each start, so that the lock row of a crashed run looks like the lock row of the
   process itself.
 - tasker writes and reads UTF-8 text only. The output code does not write raw bytes.
-- A compare of names folds ASCII letters only, with `asciiFold()` in [`src/ascii-fold.ts`](../../src/ascii-fold.ts). A
-  fold of letters outside ASCII waits, as the first bullet of [Core features first](#core-features-first) says for an
+- A compare of names folds ASCII letters only, with `asciiFold()` in [`src/ascii-fold.ts`](../../../src/ascii-fold.ts).
+  A fold of letters outside ASCII waits, as the first bullet of [Core features first](#core-features-first) says for an
   edge case. On #61 (2026-10-18), the user said: "I am currently the only tasker user and I will use the English
   alphabet. We can introduce i10n concerns later."
-- A collision of derived names is not an issue. Examples are two repo keys or two [issue keys](issue-keys.md) that give
-  the same slug, the same folder or the same task branch. Do not raise such a collision, and do not file an issue for
-  it. When a task subagent reports one, dismiss it with this reason.
+- A collision of derived names is not an issue. Examples are two repo keys or two [issue keys](../issue-keys.md) that
+  give the same slug, the same folder or the same task branch. Do not raise such a collision, and do not file an issue
+  for it. When a task subagent reports one, dismiss it with this reason.
 
 ## Fix the root cause
 
@@ -691,18 +694,18 @@ The reason for the content: on 2026-11-14, the first reply of the question pane 
 - A root cause can be in an outside tool, for example Claude Code, `gh` or GitHub. Then the repo cannot fix that cause.
   The session records the measured fact of the fault in a doc or an issue. A workaround for that fault names the fact.
 - The rule covers each session that the intro of this page covers. It also covers each task subagent, because
-  [The prompt of a task subagent](orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) names this page. It
+  [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) names this page. It
   does not cover the sessions that tasker starts for plan, execute and review.
 - The rule says how a session fixes a fault, not when. [Core features first](#core-features-first) still decides when. A
   fault of an edge case still waits until later. Its issue asks for a fix of the root cause, not for a workaround.
 - Some sessions do not fix a fault themselves, for example an orchestrator or a planner. Such a session files an issue
   or a finding. The issue or the finding asks for a fix of the root cause.
-- The single `tasker retry` of [the verify-failure rule](task-subagent/verify-failures.md#the-verify-failure-rule) stays
-  as it is. It covers a failure that does not come from the code, and the verify-failure rule wins over this rule. The
-  reason: such a failure has no cause in the repo to fix.
-- The `gh run rerun` of step 9 of [the CI wait](task-subagent/ci-wait.md#the-ci-wait) stays as it is. The reason: step 1
-  of [A failed CI run](task-subagent/ci-wait.md#a-failed-ci-run) then files an issue for each failed run, also for a
-  flaky one. So the rerun hides no fault.
+- The single `tasker retry` of [the verify-failure rule](../task-subagent/verify-failures.md#the-verify-failure-rule)
+  stays as it is. It covers a failure that does not come from the code, and the verify-failure rule wins over this rule.
+  The reason: such a failure has no cause in the repo to fix.
+- The `gh run rerun` of step 9 of [the CI wait](../task-subagent/ci-wait.md#the-ci-wait) stays as it is. The reason:
+  step 1 of [A failed CI run](../task-subagent/ci-wait.md#a-failed-ci-run) then files an issue for each failed run, also
+  for a flaky one. So the rerun hides no fault.
 - The reason for this rule: the user said "We need to find the root cause and solve it rather than slap a bandaid on it
   that covers it up."
 
@@ -713,14 +716,14 @@ The reason for the content: on 2026-11-14, the first reply of the question pane 
   as the second choice.
 - In one case, an exception for one more loop drew a new edge case in each of 4 loops. The user replaced all the special
   loop rules with one rule: "up to 5 loops, then report".
-  [Review findings](task-subagent/review-findings.md#review-findings) of review-findings.md holds it.
+  [Review findings](../task-subagent/review-findings.md#review-findings) of review-findings.md holds it.
 - When the orchestrator gives the user the simpler rule as a choice, the orchestrator also tells the task subagent of
   the ticket to wait. The task subagent does not run its next `tasker approve` or `tasker accept` until the user
   decides. The task subagent waits as [the answer-wait rule](limits.md#the-answer-wait-rule) says. Then the orchestrator
   sends the task subagent the decision of the user. The reason: if the user then picks the simpler rule, a landing with
   the patch costs a second ticket. On 2026-10-17, the task subagent of #250 went on, and #250 landed with the patch
   before the user chose the simpler rule. #306 undoes the patch. The task subagent also stops by itself under the case
-  "Two reviews in a row" of [the stop rule](task-subagent/plan-review.md#the-stop-rule).
+  "Two reviews in a row" of [the stop rule](../task-subagent/plan-review.md#the-stop-rule).
 
 ## The tools of a session
 
@@ -730,8 +733,8 @@ The reason for the content: on 2026-11-14, the first reply of the question pane 
   only the purpose that the user named. The session does not widen it to other items. The session stops it when its
   purpose ends, and it tells the user. This rule covers only a watch, a monitor or a scheduled job that the user asks
   for. It does not cover a job that a doc tells the session to schedule, for example a job of
-  [Quota](orchestrator/quota.md#quota). In one case (2026-10-17), the user asked orchestrator-m13 to watch the tasks of
-  M9 and to tell the user when #274 was ready to land. The orchestrator widened the watch to each later ticket of M13
+  [Quota](../orchestrator/quota.md#quota). In one case (2026-10-17), the user asked orchestrator-m13 to watch the tasks
+  of M9 and to tell the user when #274 was ready to land. The orchestrator widened the watch to each later ticket of M13
   and ran it each 30 minutes. On 2026-10-18, the user stopped it and said: "the current use isn't even close to the
   original intent."
 
@@ -747,7 +750,7 @@ The reason for the content: on 2026-11-14, the first reply of the question pane 
 
   Second, the main session does a step that needs a tool that a subagent does not have. If a subagent lacks a tool that
   a step needs, it tells the main session. The main session then does only that step. For example, it creates a
-  scheduled resume job because [Do not use these](orchestrator/quota.md#do-not-use-these) says that a subagent cannot
+  scheduled resume job because [Do not use these](../orchestrator/quota.md#do-not-use-these) says that a subagent cannot
   make a job. A subagent does each other part of a watch, a monitor or a scheduled job that the user asks for.
 
   Third, the main session runs a call that the classifier of auto mode denied to its subagent. It runs the call only on
@@ -772,15 +775,15 @@ The reason for the content: on 2026-11-14, the first reply of the question pane 
   [A question of the user](#a-question-of-the-user) and measures facts for
   [A decision of the user](#a-decision-of-the-user). It follows [Before a post](issues.md#before-a-post) for an issue.
   For an ad hoc draft, the main session starts the issue-draft subagent and the issue-review subagent under the rules of
-  the planner subagent, as [The issue subagents of a planner](planner.md#the-issue-subagents-of-a-planner) says. The ad
-  hoc name, the names and the draft folder of an ad hoc planner hold.
+  the planner subagent, as [The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner) says. The
+  ad hoc name, the names and the draft folder of an ad hoc planner hold.
 
   A subagent of the main session posts a reviewed ad hoc draft under
-  [The post of a draft](planner.md#the-post-of-a-draft), because the main session runs no `gh` command. After the post,
-  the main session gives the user the report of the post. The report gives the issue link, the full path of the draft
-  file and a short summary of each section.
+  [The post of a draft](../planner.md#the-post-of-a-draft), because the main session runs no `gh` command. After the
+  post, the main session gives the user the report of the post. The report gives the issue link, the full path of the
+  draft file and a short summary of each section.
 
-  If the draft waits for a decision under [The escape hatch](planner.md#the-escape-hatch), the main session gives the
+  If the draft waits for a decision under [The escape hatch](../planner.md#the-escape-hatch), the main session gives the
   user the full path of the draft file. It shows a draft of a comment for approval with the full path of the draft file.
   It gives a short summary of each section and each change of the draft.
 
