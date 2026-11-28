@@ -47,9 +47,10 @@ gives the state of the task after its command succeeds.
    [Land the work](land-the-work.md#land-the-work) before you run `tasker execute`. The task goes to `executed`. Run
    each `tasker` command in this step under [the command rules](tasker-commands.md#the-command-rules).
 
-   If `tasker approve` fails, skip the post-approval report, file-list send, execution, verify and review. For an
-   approval, execute or verify fails, follow [the verify-failure rule](verify-failures.md#the-verify-failure-rule). For
-   an execute timeout, follow [The run times](tasker-commands.md#the-run-times). For a possible Codex limit, follow
+   If `tasker approve` fails, run `tasker show <issue>`. If it reports `approved`, follow
+   [the comeback rule](#the-comeback-rule). If the read fails or reports another state, or if `tasker execute` or
+   `tasker verify` fails, follow [the verify-failure rule](verify-failures.md#the-verify-failure-rule). For an execute
+   timeout, follow [The run times](tasker-commands.md#the-run-times). For a possible Codex limit, follow
    [A Codex limit](quota.md#a-codex-limit).
 
    On 2026-11-26, the orchestrator relayed two task-subagent reports. The first said it approved plans v5 and v7 before
@@ -284,16 +285,21 @@ subagent continues ["Run one ticket"](#run-one-ticket) from the state that `task
 `tasker update-branch`, "Land the work" gives the next commands for the states that it names. For another state, for
 example `failed`, the task subagent follows the commands that `tasker show <issue>` prints.
 
-If `tasker show` reports `approved` and a step 5 stop report was sent or the saved output of a successful
-`tasker approve` shows a step 5 stop, require an orchestrator answer that clears the stop or explicit clearance from the
-orchestrator. Do not run `tasker approve` again. Apply [the stop rule](plan-review.md#the-stop-rule) to any partial
-answer. Use the stop rule's unapprove path for an unnecessary edit. After an answer or clearance, follow the stop rule's
-state-read steps before you execute, unapprove or refine. If no stop report was sent and the saved approval output shows
-no stop, follow step 5 from its file-list send, then run `tasker execute` without waiting for a reply. A `tasker show`
+If `tasker show` reports `approved`, use this step 5 recovery path whether the task returned or `tasker approve`
+refused. Do not run `tasker approve` again. Use the saved output of a successful approval or an existing step 5 stop
+report as evidence. Apply [the stop rule](plan-review.md#the-stop-rule) to that evidence and any answer or clearance in
+the prompt. If a stop applies and no report was sent, send the report under
+[Land the work](land-the-work.md#land-the-work) before waiting for an answer. If the report was already sent, wait for
+an answer to it. Keep the task in `approved` while you wait. Apply the stop rule's unapprove path for an unnecessary
+edit. After an answer or clearance, follow the stop rule's state-read steps before you execute, unapprove or refine.
+
+If the saved approval output shows no stop and no earlier stop report remains open, send the plan file list under
+[Land the work](land-the-work.md#land-the-work), then run `tasker execute` without waiting for a reply. A `tasker show`
 hint to run `execute` does not clear a stop. If the approval output is missing but the prompt gives an answer or
-clearance, follow it and the stop rule's state-read steps. When clearance leaves no stop open, send the plan file list
-under ["Land the work"](land-the-work.md#land-the-work) and execute. If the approval output is missing and the prompt
-gives neither an answer nor clearance, report the missing output and wait. Do not execute while this check waits.
+clearance, apply it through the stop rule and use its state-read steps before acting. When clearance leaves no stop
+open, send the plan file list and run `tasker execute`. If neither the approval output nor a stop report is available,
+and the prompt gives no usable answer or clearance, report what is missing and wait. Do not execute while this check
+waits.
 
 At each `tasker update-branch` of this rule that [the same-patch rule](review-findings.md#review-findings) covers, the
 task subagent does each read of that rule that belongs to the update. Examples are the first patch id before the update
