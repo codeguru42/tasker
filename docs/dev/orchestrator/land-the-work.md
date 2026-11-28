@@ -20,9 +20,11 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   every compare note, and each milestone-read result used for the decision, including failed reads and reused results.
   For a failed branch read, the report also names the task and files that remain unknown because the read failed. The
   stop report serves as the file-list send. The task subagent ends the turn in `approved` and follows the answer-wait
-  rule. After the comparison, the orchestrator answers every step 5 stop report, even when it finds no shared file. The
-  answer says that the comparison found no overlap or gives the needed decision for each overlap. If no stop applies,
-  the task subagent sends the list before it runs `tasker execute`.
+  rule. After the orchestrator compares the plan files, it answers every fourth-case stop report, before or after
+  approval. For each overlap and each compare note, the answer gives the needed decision or says that the comparison
+  found no overlap. If the report includes a failed branch read, the answer also addresses the files that remain
+  unknown. The task subagent follows the state-read steps in the stop rule before it acts on the answer. If no stop
+  applies, the task subagent sends the list before it runs `tasker execute`.
 - If the edit of a shared file is not required, the task subagent removes it in a refine. For an approved plan, follow
   step 5 of [Run one ticket](run-one-ticket.md#run-one-ticket), including its unapprove and refine path. If the edit is
   required, [the overlap rule](#the-overlap-rule) says whether the two tickets get a landing order.
