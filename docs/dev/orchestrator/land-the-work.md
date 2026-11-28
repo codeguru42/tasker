@@ -15,16 +15,21 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
 - After `tasker approve <issue>` succeeds, the task subagent reads its stderr and applies the fourth case of
   [the stop rule](plan-review.md#the-stop-rule). After those reads, it sends the orchestrator the full list of files
   that the plan changes. Include each counted task named in the approve warning and all its shared files, including
-  files that the issue names. Send the list even when the stderr has no warning or compare note. If a stop applies, the
-  stop report includes the full plan file list, each counted task's issue key, milestone result and known shared files,
-  every compare note, and each milestone-read result used for the decision, including failed reads and reused results.
-  For a failed branch read, the report also names the task and files that remain unknown because the read failed. The
-  stop report serves as the file-list send. The task subagent ends the turn in `approved` and follows the answer-wait
-  rule. After the orchestrator compares the plan files, it answers every fourth-case stop report, before or after
-  approval. For each overlap and each compare note, the answer gives the needed decision or says that the comparison
-  found no overlap. If the report includes a failed branch read, the answer also addresses the files that remain
-  unknown. The task subagent follows the state-read steps in the stop rule before it acts on the answer. If no stop
-  applies, the task subagent sends the list before it runs `tasker execute`.
+  files that the issue names. Send the list even when the stderr has no warning or compare note. For a fourth-case stop,
+  before or after approval, report the full plan file list, each counted task's issue key, milestone result and known
+  shared files, every compare note, and each milestone-read result used for the decision, including failed reads and
+  reused results. For a failed branch read, name the task and files that remain unknown because the read failed. After
+  approval, the stop report serves as the file-list send. The task subagent ends the turn in `approved` and follows the
+  answer-wait rule. The orchestrator answers every fourth-case stop report. For a pre-approval report, it compares and
+  answers before the task subagent runs `tasker approve`. At each overlap, the orchestrator uses
+  [the overlap rule](#the-overlap-rule) to compare the report's plan files with the latest plan's changed files and the
+  other task's branch diff. It also reads that task's latest plan and uses the files that plan changes. A path named
+  only for context in the other plan does not count as a changed file. For each overlap and each compare note that calls
+  for a stop, the answer gives the needed decision or says that the comparison found no overlap. The answer addresses
+  every compare note that caused the stop. A report can include a compare note that did not cause the stop; omitting an
+  answer to that note does not block progress. If the report includes a failed branch read, the answer also addresses
+  the files that remain unknown. Follow [the stop rule](plan-review.md#the-stop-rule) for the next action after the
+  answer. If no stop applies, the task subagent sends the list before it runs `tasker execute`.
 - If the edit of a shared file is not required, the task subagent removes it in a refine. For an approved plan, follow
   step 5 of [Run one ticket](run-one-ticket.md#run-one-ticket), including its unapprove and refine path. If the edit is
   required, [the overlap rule](#the-overlap-rule) says whether the two tickets get a landing order.
@@ -258,10 +263,11 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
 ### The overlap rule
 
 Several orchestrators can run at the same time, for example one for each milestone. The orchestrator of a ticket does
-the compare at two moments. The first moment is before the ticket starts. The second moment is each time a task subagent
-sends the list of files after `tasker approve`. The orchestrator that does the compare compares the files of the ticket
-with the files of each task in flight, in every milestone and not only in its own. For two tickets of different
-milestones, [the Docs rule](#the-docs-rule) also gives a landing check for a ticket that is ready to land.
+the compare at the routine times and when it receives a fourth-case stop report before approval. The routine times are
+before the ticket starts and each time a task subagent sends the list of files after `tasker approve`. The orchestrator
+that does the compare compares the files of the ticket with the files of each task in flight, in every milestone and not
+only in its own. For two tickets of different milestones, [the Docs rule](#the-docs-rule) also gives a landing check for
+a ticket that is ready to land.
 
 Before the start, the files of the ticket are the files that the shared-file bullet of
 [Pick the tickets](pick-the-tickets.md#pick-the-tickets) counts. After `tasker approve`, the files of the ticket are the
