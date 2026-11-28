@@ -304,9 +304,15 @@ follow the issue description." The fold moved to a neutral module.
 
 ## The stop rule
 
-Each time before the task subagent runs `tasker approve` in step 5 of
-[Run one ticket](run-one-ticket.md#run-one-ticket), the task subagent [stops](../limits.md#the-answer-wait-rule) in each
-of these cases:
+Before the task subagent runs `tasker approve` in step 5 of [Run one ticket](run-one-ticket.md#run-one-ticket), it
+applies the first, second, third, fifth and sixth cases below. It also applies the fourth case to stderr from the last
+successful command that made a plan revision. This includes `tasker plan`, `tasker refine`, `tasker reopen`, and
+`tasker review <issue> "<feedback>"` when the add-work rule makes a revision. It includes `tasker retry` or
+`tasker resume` only when that command makes a revision. A retry that prints only a hint makes no revision. After
+`tasker approve <issue>` succeeds, the task subagent applies the fourth case again to its stderr, including every
+overlap warning and compare note. An approve failure follows the command failure rule.
+
+The task subagent [stops](limits.md#the-answer-wait-rule) in each of these cases:
 
 - The plan has an open question that the issue does not answer. A question about a choice of the implementation is not
   such a question. A choice of the place or words of a doc change is a choice of the implementation.
@@ -316,30 +322,57 @@ of these cases:
   implementation" defines the implementation. A choice of which fact is true needs support from code, a landed decision
   or tracked Markdown. Without that support, it is an unresolved design choice.
 - The plan has a security gap.
-- The plan changes a file that the issue does not name, and another task in progress also changes that file. For
-  example, `tasker refine` prints a warning for such a file (see
-  ["Land the work"](../orchestrator/land-the-work.md#land-the-work)). If the orchestrator already set a landing order
-  for that file, or told the task subagent that the file has no landing order, this case does not apply.
+- The plan changes a file that the issue does not name, and another task in progress also changes that file. The warning
+  can appear after a plan revision or after approval. Apply this case to each task and file pair. If the orchestrator
+  set a landing order for the pair, or answered that there is no fixed order, this case does not apply to that pair. A
+  parked task and the parent of a stacked ticket are also exceptions (see
+  [the stacked-ticket rule](pick-the-tickets.md#the-stacked-ticket-rule) and
+  [the parked-task rule](pick-the-tickets.md#the-defer-rule)). See ["Land the work"](land-the-work.md#land-the-work) for
+  the overlap warning and the landing decision.
 
-  For each task of the overlap warning, the task subagent reads the milestone of its issue with
-  `gh issue view <issue> --json milestone -q '.milestone.title'`. `<issue>` is the number of the issue key on the line
-  of the task in the warning. The task subagent knows the milestone of its own ticket from its prompt (see
-  [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent)). This case does
-  not count a task of another milestone. A task of another milestone is a task whose issue has another milestone than
-  the ticket of the task subagent, and both have a milestone. For such a task,
-  [the Docs rule](../orchestrator/land-the-work.md#the-docs-rule) covers the shared file.
+  For each task named in an overlap warning or a task-specific compare note, the task subagent reads the milestone of
+  its issue with `gh issue view <issue> --json milestone -q '.milestone.title'`. `<issue>` is the number of the issue
+  key on the task line. The task subagent knows its own ticket's milestone from its prompt (see
+  [The prompt of a task subagent](pick-the-tickets.md#the-prompt-of-a-task-subagent)). Count a matching milestone, an
+  empty result, and a failed read. Do not count a task with a different milestone when both tickets have a milestone.
+  For such a task, [the Docs rule](land-the-work.md#the-docs-rule) covers the shared file. A task-specific compare note
+  can appear without a warning entry, so read its milestone too.
 
-  This case still applies to a file when the warning also lists that file for another task that the case counts. For
-  example, the ticket of the task subagent is of "Docs". The warning lists a file for a task of "M19 — Polish" and for a
-  task of "Docs". Then the case applies to that file because of the task of "Docs". If the read prints an empty line,
-  the issue has no milestone. That is an answer, not a failure, and the case counts the task, because such a task is not
-  of another milestone.
+  Judge each task and file pair separately. This case still applies to a file when the warning also lists that file for
+  another task that the case counts. For example, if the task subagent's ticket is in "Docs" and the warning lists the
+  file for tasks in "M19 — Polish" and "Docs", the case applies because of the task in "Docs". A failed read can exit 1
+  with `GraphQL: Could not resolve to an issue or pull request ...`.
 
-  If a read fails, the case counts the task. An example of a failed read is exit code 1 with
-  `GraphQL: Could not resolve to an issue or pull request ...`. The case also counts a task of the same milestone. For
-  the parent of a stacked ticket, [the stacked-ticket rule](../orchestrator/pick-the-tickets.md#the-stacked-ticket-rule)
-  gives the exception. If the plan does not need the edit, the task subagent removes it in a refine of step 4, as "Land
-  the work" says, and does not stop.
+  For a counted task, stop when it shares a needed file that the issue does not name and no exception covers the pair.
+  If the shared edit is unnecessary, remove it in a refine of step 4 without waiting for an answer about that edit.
+  Apply this stop rule to any other overlap or compare note that still calls for a stop.
+
+  Read both forms of compare note, even when no warning appears. The note
+  `note: cannot compare the plan with the other tasks in flight: <error>` covers unknown tasks. Stop if the plan changes
+  any file that the issue does not name. A milestone read for a known task does not clear this note. If the plan changes
+  only files that the issue names, this note does not stop the task.
+
+  The note `note: cannot read the files of the task branch of <issue key>: <error>` names a task. Use that task's
+  milestone result and stop only if the task counts and the failed branch read can affect an unnamed file outside the
+  exceptions above. This note can appear without a warning entry. If the plan changes only files that the issue names,
+  this note does not stop the task.
+
+  Before approval, report a stop before running `tasker approve`. Include the plan files, each counted task and its
+  known shared files, each milestone result, and every compare note. For a failed branch read, report what remains
+  unknown. Follow the existing answer route for a stop before approval.
+
+  After approval, use the file list in the current approve warning. Reuse a milestone result only when the read came
+  after the last plan revision. Even when reusing a result, inspect the current warning's files. If an unnecessary
+  shared edit is the only reason to stop, run `tasker unapprove <issue key>`, then remove it in a step 4 refine and
+  repeat steps 3 to 5. If unapprove fails, stop and report the command and error.
+
+  If a stop applies after approval, follow the answer-wait rule and send the stop report as the plan-file-list message
+  described in ["Land the work"](land-the-work.md#land-the-work). End the turn in `approved`. After an answer, run
+  `tasker show <issue>` and read its `state:` line. If the state is `approved` and the answer keeps the edit, continue
+  to execute. If the state is `approved` and the answer changes or removes the edit, unapprove before refining, then
+  repeat steps 3 to 5. If the state is `awaiting_plan_review`, refine with the answer and repeat steps 3 to 5 without
+  unapproving. If the state is anything else, the read fails, or there is no usable `state:` line, stop and report the
+  state or error. Do not execute or unapprove in that case.
 
 - A claim of the issue is no longer true, or a requirement of the issue is a conflict, and this changes what the ticket
   must do (see [the issue check](#the-issue-check)). This case does not apply when the orchestrator already answered for
