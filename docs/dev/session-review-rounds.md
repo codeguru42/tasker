@@ -5,12 +5,13 @@ its end reads and the close, as
 [The end of an orchestrator](orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) says.
 [The close of a milestone](orchestrator/milestone-close.md) gives the order of the rounds of each session at the end of
 a milestone. The orchestrator runs its rounds first. This page covers only an orchestrator, a planner and a
-[question session](question-pane.md#a-question-pane). A task subagent runs no round, as [Limits](limits.md#limits) says.
+[question session](question-pane/question-pane.md#a-question-pane). A task subagent runs no round, as
+[Limits](limits.md#limits) says.
 
-For a question session, [The rounds before the close](question-pane.md#the-rounds-before-the-close) gives the target of
-the report and the steps of a failure. It also gives the first target of each proposal, what an open finding is, and the
-hold rule of a question session. That subsection also defines the report of each round and the final report. That
-subsection wins over this page.
+For a question session, [The rounds before the close](question-pane/question-pane.md#the-rounds-before-the-close) gives
+the target of the report and the steps of a failure. It also gives the first target of each proposal, what an open
+finding is, and the hold rule of a question session. That subsection also defines the report of each round and the final
+report. That subsection wins over this page.
 
 A round is one full run of `/session-review`. A memory change, a new proposal and new open work that no earlier round
 listed each count as something new. A round can find a lesson that an earlier round missed, or a new fact from the
@@ -21,21 +22,21 @@ ran, and its count of rounds is the count of the rounds that ran. It names no ro
 start. This rule holds for each session that this page covers. The user and the pane owner can then trust the count.
 
 The reason: on 2026-11-21, a question session sent its report after round 1, before round 2 ran, and its report said
-that 2 rounds ran, as [The rounds before the close](question-pane.md#the-rounds-before-the-close) says. On 2026-11-22,
-in the question panes of the questions orchestrator-m31-157 and orchestrator-m31-161, a report of the rounds again named
-rounds that did not run. The user made sure of each count.
+that 2 rounds ran, as [The rounds before the close](question-pane/question-pane.md#the-rounds-before-the-close) says. On
+2026-11-22, in the question panes of the questions orchestrator-m31-157 and orchestrator-m31-161, a report of the rounds
+again named rounds that did not run. The user made sure of each count.
 
 In each round, the session runs each step of `/session-review`. A question session still skips the steps that
-[The rounds before the close](question-pane.md#the-rounds-before-the-close) lets a question session skip. A check in the
-thinking of the session, with no summary to the user, is not a round.
+[The rounds before the close](question-pane/question-pane.md#the-rounds-before-the-close) lets a question session skip.
+A check in the thinking of the session, with no summary to the user, is not a round.
 
 Each round reviews at least the whole transcript since the end of the last round of the session. If no round of the
 session ran before, the round reviews at least the whole transcript since the start of the session. This part of the
 transcript includes the answers of the user to the earlier round. Steps 1 and 7 of
 [the session-review skill](../../.claude/skills/session-review/SKILL.md) name no part of the transcript. This rule gives
 steps 1 and 7 a lower bound and takes nothing away from these steps. For a question session,
-[The rounds before the close](question-pane.md#the-rounds-before-the-close) still wins over this page and names no part
-of the transcript.
+[The rounds before the close](question-pane/question-pane.md#the-rounds-before-the-close) still wins over this page and
+names no part of the transcript.
 
 Each round also reads the list of the summary of the last earlier round of the session. The lower bound of the
 transcript removes no open entry of that list from the summary of the round. A repeat of such an entry is still not a
@@ -56,8 +57,8 @@ Each session that this page covers does these steps for its rounds:
    wait did not end.
 3. Do steps 1 and 2 again until a round finds nothing new. After step 2 ends, start the next round at once, in the same
    turn. Do not wait for a word of the user. For an orchestrator,
-   [The gate of the rounds of an orchestrator](question-pane.md#the-gate-of-the-rounds-of-an-orchestrator) holds the
-   next round and wins over this start at once.
+   [The gate of the rounds of an orchestrator](question-pane/question-pane.md#the-gate-of-the-rounds-of-an-orchestrator)
+   holds the next round and wins over this start at once.
 4. Send the report of the rounds to the target that this page gives for the session.
 
 The user asked for these steps, word for word: "Run a session review round", "Resolve all findings with the user",
@@ -72,8 +73,9 @@ the next review round". This is the reason for the start at once in step 3.
 
 The summary of a round goes on the path that the docs of the session give for the user:
 
-- If the summary holds a waiting decision or a [new open question](question-pane.md#the-rounds-before-the-close), the
-  summary goes on the path for a question to the user.
+- If the summary holds a waiting decision or a
+  [new open question](question-pane/question-pane.md#the-rounds-before-the-close), the summary goes on the path for a
+  question to the user.
 - If the summary holds neither, the summary goes on the path for a report to the user. For an orchestrator, this path is
   a progress report in its own tab, as
   [Reports and questions of a session](working-with-the-user.md#reports-and-questions-of-a-session) says. The `Report:`
@@ -82,18 +84,19 @@ The summary of a round goes on the path that the docs of the session give for th
 - For a question session, both paths are its pane.
 
 This split is a choice of issue #1053, and the user can change the split. For an orchestrator, the rule of
-[Terms](question-pane.md#terms) for the waiting decisions and the open questions of the rounds wins over the split.
+[Terms](question-pane/question-pane.md#terms) for the waiting decisions and the open questions of the rounds wins over
+the split.
 
 The summary of a round comes before the next round. The summary of the last round comes before the report of the rounds.
 For a question session, the report of the rounds is the final report, as
-[The rounds before the close](question-pane.md#the-rounds-before-the-close) says. A failed round needs no summary,
-because the paragraph that starts "If a round or a send of a finding fails" applies to the failed round. If the user
-ends the rounds by the paragraph that starts "The user can end the rounds", no next summary comes.
+[The rounds before the close](question-pane/question-pane.md#the-rounds-before-the-close) says. A failed round needs no
+summary, because the paragraph that starts "If a round or a send of a finding fails" applies to the failed round. If the
+user ends the rounds by the paragraph that starts "The user can end the rounds", no next summary comes.
 
 The summary of a round is not a report of a round of
-[The rounds before the close](question-pane.md#the-rounds-before-the-close). A question session gives the summary of a
-round that finds nothing new in the pane of the question session. The question session sends the pane owner no report of
-that round, as that subsection says.
+[The rounds before the close](question-pane/question-pane.md#the-rounds-before-the-close). A question session gives the
+summary of a round that finds nothing new in the pane of the question session. The question session sends the pane owner
+no report of that round, as that subsection says.
 
 If a round or a send of a finding fails, [the failure rule](limits.md#the-failure-rule) applies to that session, and its
 rounds end. A failed round is not a round that finds nothing new. In the close, the close then stops at this stage.
@@ -109,7 +112,7 @@ something new with no waiting decision. Then the session also starts the next ro
 
 The user can end the rounds before each wait ends, with a word to the session. Then the session runs no next round and
 sends the report of the rounds at once. The report gives each open finding. A close of a question pane by the user keeps
-the rules of [The rounds before the close](question-pane.md#the-rounds-before-the-close).
+the rules of [The rounds before the close](question-pane/question-pane.md#the-rounds-before-the-close).
 
 A hold rule is a rule that holds the end of the rounds until each open question or decision of its scope is settled. A
 hold rule also says whether this open work holds the next round. Each rule that meets this definition is a hold rule,
@@ -120,7 +123,7 @@ the end by the user and over steps 3 and 4 of the list, as far as it says. While
 that finds nothing new does not end them. A word of the user ends such rounds only as the hold rule permits. Steps 1 and
 2 of the list still hold under a hold rule. These places give a hold rule:
 
-- [The rounds before the close](question-pane.md#the-rounds-before-the-close), for a question session
+- [The rounds before the close](question-pane/question-pane.md#the-rounds-before-the-close), for a question session
 
 A finding is handled when it is posted as an issue or added to an open issue. It is also handled when the user decided
 to drop it, or when a [planner subagent](planner-subagent/planner-subagent.md) dropped it, as
@@ -129,7 +132,7 @@ is not a planner sends each finding to the planner as a proposal. That finding s
 A finding that is not handled is open.
 
 A question session first gives each proposal to the user, as
-[The rounds before the close](question-pane.md#the-rounds-before-the-close) says.
+[The rounds before the close](question-pane/question-pane.md#the-rounds-before-the-close) says.
 
 After the rounds, the initial planner gives the report of the rounds to the user in its own tab. An orchestrator gives
 its report of the rounds in the report that the milestone is done, a progress report in its own tab. The report gives
@@ -141,8 +144,8 @@ The report of the rounds of an orchestrator of a set scope is a progress report 
 The rounds of an orchestrator end only after each open question and each waiting decision of the rounds is settled.
 After the last answer, the orchestrator runs one more round, and that round must find nothing new. It runs that round
 also with no work after its earlier rounds. This rule wins over the paragraph that starts "If the rounds of a session
-already ended". An answer that asks for work is work after the rounds. [Terms](question-pane.md#terms) gives the path of
-each such question to the user.
+already ended". An answer that asks for work is work after the rounds. [Terms](question-pane/question-pane.md#terms)
+gives the path of each such question to the user.
 
 If the rounds of a session already ended and the session did no work after them, it runs no new round. It gives the
 report again. The steps that a doc gives after the rounds and before the stop, apart from the run of a ticket, are not

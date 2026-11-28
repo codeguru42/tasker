@@ -131,8 +131,8 @@ that asks a session for a measure, for example the issue check.
 A task subagent [stops](../limits.md#the-answer-wait-rule) at a measure that needs a change of the state of the user.
 Its report gives the question and the fact that the measure tests. The orchestrator does not answer the question, also
 not under [the design-gap rule](#the-design-gap-rule). It asks the question in its own question pane, as
-[Start](../question-pane.md#start) says. The question is a question for the user alone. The orchestrator sends the
-answer of the user to the task subagent with `SendMessage`.
+[Start](../question-pane/question-pane.md#start) says. The question is a question for the user alone. The orchestrator
+sends the answer of the user to the task subagent with `SendMessage`.
 
 For a measure of its own that needs such a change, the orchestrator also asks the question in its question pane. It is a
 question for the user alone. An issue subagent follows [The state of the user](../planner.md#the-state-of-the-user) of

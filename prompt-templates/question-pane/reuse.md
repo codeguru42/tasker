@@ -7,7 +7,7 @@ placeholders:
   OWNER_NAME: The own name of the pane owner, as docs/dev/GLOSSARY.md defines the own name.
   OWNER_PANE_ID: The pane id of the pane owner, the value of $HERDR_PANE_ID in its shell.
   LOCAL_CLONE: The path of the local clone, as the doc-read rule of docs/dev/doc-reads.md uses it.
-  QUESTION_ID: The question id of the next question, as Terms of docs/dev/question-pane.md defines it.
+  QUESTION_ID: The question id of the next question, as Terms of docs/dev/question-pane/question-pane.md defines it.
   FIRST_REPLY: The first-reply text of the next question, with its lines as the pane owner wrote them. Its first line can be the issue line: Issue:, the link of the issue, a comma and a phrase.
 ---
 You are the reuse subagent of the question pane {{PANE_ID}}. Its question session is {{NAME}}, for the pane owner {{OWNER_NAME}}. Do the steps that follow in order. If a step fails, do no later step, unless the step says otherwise. Close no pane and send no message to a session. Send no input to the pane, apart from steps 4 and 7.

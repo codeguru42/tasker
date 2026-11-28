@@ -38,10 +38,10 @@ For the orchestrator of the kind `claude`, the start of the close is the authori
 [The end of an orchestrator](pick-the-tickets.md#the-end-of-an-orchestrator) gives this rule.
 
 The user still gives each approval that only the user gives: new scope, a security decision, a permission prompt and a
-failed operation. [A question pane](../question-pane.md#a-question-pane) holds the start of the close. The state table
-of that section has the rows "A handoff or a close of the milestone is due while a pane is open" and "A handoff or a
-close of the milestone is due while a write subagent runs". These rows win over the rule that the steps of the close
-need no other word of the user.
+failed operation. [A question pane](../question-pane/question-pane.md#a-question-pane) holds the start of the close. The
+state table of that section has the rows "A handoff or a close of the milestone is due while a pane is open" and "A
+handoff or a close of the milestone is due while a write subagent runs". These rows win over the rule that the steps of
+the close need no other word of the user.
 
 Use this order only for the close of a milestone. A handoff, the end of the initial planning and each other stop of a
 session keep their own procedures. During the close, no session starts a new session of a role or a next milestone on

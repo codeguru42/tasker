@@ -13,19 +13,19 @@ planner.md says. For this reason, these rules are in the repo and not in the not
 ## Reports and questions of a session
 
 - For an orchestrator, a rule that says "ask the user" means a question in its own
-  [question pane](question-pane.md#a-question-pane). A rule that says "tell the user" means a report as text in its own
-  tab.
+  [question pane](question-pane/question-pane.md#a-question-pane). A rule that says "tell the user" means a report as
+  text in its own tab.
 - The report of an orchestrator in its own tab is a progress report. A progress report gives the user a fact, needs no
   decision of the user and starts no step of another session. The first line starts with `Report:` and names the topic.
   Then the id follows, in the form `<own name>-<n>`, for example `orchestrator-m31-7`. The id takes the next number of
-  the same counter that gives the question ids of [Terms](question-pane.md#terms). A progress report follows
-  [The form of a reply](#the-form-of-a-reply) and [the issue-link rule](#the-issue-link-rule). The orchestrator writes
-  each link itself. It shows the progress report at the step that the rule of the report gives. A progress report starts
-  no wait. It gets no question pane and no `herdr notification show`. A text that waits for a word of the user is not a
-  progress report. It is an open question, and it goes to the question pane. During a handoff of the orchestrator, each
-  such text of [the stopping-point case](orchestrator/handoff-orchestrator.md#the-stopping-point-case) goes in the tab,
-  as that section says. This rule holds for each kind of orchestrator, `claude` and `pi`. The reports of the close in
-  [The start and the authority](orchestrator/milestone-close.md#the-start-and-the-authority) and
+  the same counter that gives the question ids of [Terms](question-pane/question-pane.md#terms). A progress report
+  follows [The form of a reply](#the-form-of-a-reply) and [the issue-link rule](#the-issue-link-rule). The orchestrator
+  writes each link itself. It shows the progress report at the step that the rule of the report gives. A progress report
+  starts no wait. It gets no question pane and no `herdr notification show`. A text that waits for a word of the user is
+  not a progress report. It is an open question, and it goes to the question pane. During a handoff of the orchestrator,
+  each such text of [the stopping-point case](orchestrator/handoff-orchestrator.md#the-stopping-point-case) goes in the
+  tab, as that section says. This rule holds for each kind of orchestrator, `claude` and `pi`. The reports of the close
+  in [The start and the authority](orchestrator/milestone-close.md#the-start-and-the-authority) and
   [The end of an orchestrator](orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) are progress reports of this
   bullet. The reports of [the hold before an install](release.md#the-hold-before-an-install) are peer messages of
   kind 6.
@@ -112,8 +112,8 @@ planner.md says. For this reason, these rules are in the repo and not in the not
   The hold record of the GitHub milestone M24 stood at the end of its description. Rule 2 of
   [A milestone hold](#a-milestone-hold) puts the hold record at the start. Rule 3 makes the word of the user for the
   hold the approval of the write of the hold record. The operator asked the user whether to move the record. On
-  2026-11-13, in the [question pane](question-pane.md#a-question-pane) question-m24-record, the user said: "yes...this
-  shouldn't even be a question for me to decide."
+  2026-11-13, in the [question pane](question-pane/question-pane.md#a-question-pane) question-m24-record, the user said:
+  "yes...this shouldn't even be a question for me to decide."
 
 - A question can have a clear recommendation, and the only effect of its answer can be a harmless cleanup. Then the
   question is not a question for the user. The session does the cleanup and does not ask the user. In its next reply or
@@ -137,9 +137,10 @@ planner.md says. For this reason, these rules are in the repo and not in the not
   On 2026-11-13, the description of the GitHub milestone M24 held two hold texts. The hold record of rule 2 of
   [A milestone hold](#a-milestone-hold) stood at its start, and an older hold text stood after it. planner-docs named
   the older text as a side fact in item planner-docs-247, and operator-docs then asked the user in the
-  [question pane](question-pane.md#a-question-pane) question-m24-old-record. The user said: "clean up the description."
-  The decision message of the question session also reported an earlier comment of the user. In the words of the
-  question session, a question with a clear recommendation and only a harmless cleanup effect does not go to the user.
+  [question pane](question-pane/question-pane.md#a-question-pane) question-m24-old-record. The user said: "clean up the
+  description." The decision message of the question session also reported an earlier comment of the user. In the words
+  of the question session, a question with a clear recommendation and only a harmless cleanup effect does not go to the
+  user.
 
 - Do not ask with a popup that holds only a short summary. In one case, the user rejected such a popup and wrote "I need
   more context. What is happening?".
@@ -218,7 +219,7 @@ planner.md says. For this reason, these rules are in the repo and not in the not
   The title and the words about the change stand inside the sentence of the mention. They add no sentence to a short
   form of a question or to a limit of sentences. Examples are later questions of
   [The form of a reply](#the-form-of-a-reply) and the first reply of a
-  [question pane](question-pane.md#a-question-pane).
+  [question pane](question-pane/question-pane.md#a-question-pane).
 
   The reason: on 2026-11-15, a session with no role worked as an ad hoc planner. At the report of each draft, the
   session described its draft once, in prose. Later replies gave the open decisions in numbered lists, and they named
@@ -238,7 +239,7 @@ planner.md says. For this reason, these rules are in the repo and not in the not
 
   This bullet covers the session that acts on an answer of the user, also after a pane owner sends the answer. For an
   answer in a question pane, the rules of the pane owner win, in [The answer](items.md#the-answer) and in
-  [The pane owner handles a decision](question-pane.md#the-pane-owner-handles-a-decision).
+  [The pane owner handles a decision](question-pane/question-pane.md#the-pane-owner-handles-a-decision).
 
   A rule of a narrower case also keeps its own steps. An example is the bullet that starts "When the user names a rule".
   The bullet that starts "The list numbers from 1 in each reply" says only which list a short answer refers to. The rule
@@ -320,7 +321,7 @@ These rules hold for each reply to the user:
   In a reply about the status of an orchestrator, the owned tasks stay in one table. The bullet of
   [A question of the user](#a-question-of-the-user) that starts "When the user asks for the status of an orchestrator"
   says this. In the first-reply text of a question pane, the question has no number. See
-  [The question session](question-pane.md#the-question-session).
+  [The question session](question-pane/question-pane.md#the-question-session).
 
   The reason: the user names an item by its number in an answer, for example "3. yes". The bullet that starts "The list
   numbers from 1 in each reply" says so. The user cannot name an item that only an ordinal word in prose numbers.
@@ -358,8 +359,8 @@ These rules hold for each list of the decisions that the user must make, and for
   [The items of a handoff file](handoff.md#the-items-of-a-handoff-file) gives the rule and the reason for a handoff
   file.
 
-  The first reply of each [question pane](question-pane.md#a-question-pane) gives the details of its question within the
-  limit that [The question session](question-pane.md#the-question-session) gives.
+  The first reply of each [question pane](question-pane/question-pane.md#a-question-pane) gives the details of its
+  question within the limit that [The question session](question-pane/question-pane.md#the-question-session) gives.
 
 - Inside a question, only the proposed steps and the choices of the question are lists. Each of them is a nested list,
   as the bullet that starts "A nested list uses letters" says. The other details of a question are plain sentences or

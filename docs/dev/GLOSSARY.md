@@ -53,8 +53,8 @@ result. [planner-subagent/planner-subagent.md](planner-subagent/planner-subagent
 **Prompt template**: A file `prompt-templates/<family>/<name>.md` with front matter and a body. The body is the words of
 one prompt. [prompt-templates.md](prompt-templates.md) gives the rules.
 
-**Question session**: The Claude Code session in a [question pane](question-pane.md#a-question-pane). It has no role and
-no slug, although its name starts with `question-`.
+**Question session**: The Claude Code session in a [question pane](question-pane/question-pane.md#a-question-pane). It
+has no role and no slug, although its name starts with `question-`.
 
 **Scope**: The issues that one orchestrator is responsible for, one milestone or a set of issues that the user names.
 [The start of an orchestrator](../orchestrator.md#the-start-of-an-orchestrator) gives the kinds of a scope. _Avoid_:

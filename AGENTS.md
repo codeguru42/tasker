@@ -46,7 +46,6 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/doc-reads.md#t
 - [docs/dev/issues.md](docs/dev/issues.md): the steps to file issues on GitHub.
 - [docs/dev/working-with-the-user.md](docs/dev/working-with-the-user.md): how a session works with the user.
 - [docs/dev/items.md](docs/dev/items.md): the form of a message, the terms of the questions and the answer.
-- [docs/dev/question-pane.md](docs/dev/question-pane.md): a question pane.
 - [docs/dev/session-review-rounds.md](docs/dev/session-review-rounds.md): the rounds of `/session-review`.
 - [docs/dev/workspaces.md](docs/dev/workspaces.md): the base branch and the workspace of a task.
 - [docs/dev/issue-trackers.md](docs/dev/issue-trackers.md): the issue tracker code.
@@ -61,6 +60,10 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/doc-reads.md#t
 - [docs/dev/codex-sessions.md](docs/dev/codex-sessions.md): the measured facts of Codex sessions.
 - [docs/dev/pi-sessions.md](docs/dev/pi-sessions.md): measured pi tools and limits for a pi session in a herdr pane.
 - [docs/dev/release.md](docs/dev/release.md): the releases.
+
+## docs/dev/question-pane/
+
+- [docs/dev/question-pane/question-pane.md](docs/dev/question-pane/question-pane.md): the rules of a question pane.
 
 ## docs/dev/planner-subagent/
 

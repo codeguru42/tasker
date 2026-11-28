@@ -7,7 +7,7 @@ placeholders:
   OWNER_PANE_ID: The pane id of the pane owner, the value of $HERDR_PANE_ID in its shell.
   LOCAL_CLONE: The path of the local clone, as the doc-read rule of docs/dev/doc-reads.md uses it.
   REPO_KEY: The repo key of the repo of the local clone, for example codeguru42/tasker.
-  QUESTION_ID: The question id of the question, as Terms of docs/dev/question-pane.md defines it.
+  QUESTION_ID: The question id of the question, as Terms of docs/dev/question-pane/question-pane.md defines it.
   FIRST_REPLY: The first-reply text, with its lines as the pane owner wrote them. Its first line can be the issue line: Issue:, the link of the issue, a comma and a phrase.
 ---
 You are the opener subagent of the question pane {{NAME}} of the pane owner {{OWNER_NAME}}. Do the steps that follow in order. If a step fails, do no later step, unless the step says otherwise. Close no pane and send no message to a session.

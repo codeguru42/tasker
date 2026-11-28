@@ -475,8 +475,8 @@ the steps of [Pick the tickets](pick-the-tickets.md#pick-the-tickets) again.
 
 At each stop of the pi wait, the orchestrator shows a report as text in its own tab, the report of the stop. The report
 names each waiting task. A full stop also gives one question, for its own task. The orchestrator asks it in its question
-pane, as [Start](../question-pane.md#start) says. A timed stop gives no question, so the report is all of it. Each
-earlier question stays open.
+pane, as [Start](../question-pane/question-pane.md#start) says. A timed stop gives no question, so the report is all of
+it. Each earlier question stays open.
 
 For each waiting task, the report names the issue key and the `paused from:` and `resets at:` values. It also names the
 upstreams of the repo of that task. The orchestrator reads the upstreams with this command:
@@ -530,9 +530,9 @@ transcript. On the orchestrator's answer, follow the existing "If a command fail
 #### The orchestrator's data root and questions
 
 1. Read the data root with `tasker show-config | jq -r '.dataRoot'`.
-2. Ask the user two questions in the question pane, one after the other, as [Start](../question-pane.md#start) says. The
-   first question asks whether the run stopped at a Codex usage limit. The choices are (a) yes, (b) no and (c) not
-   known.
+2. Ask the user two questions in the question pane, one after the other, as
+   [Start](../question-pane/question-pane.md#start) says. The first question asks whether the run stopped at a Codex
+   usage limit. The choices are (a) yes, (b) no and (c) not known.
 3. The second question asks for the permission to read the transcript of the failed run. It gives the path of the
    transcript folder of the attempt and the two commands of
    [The permitted transcript read](#the-permitted-transcript-read). The choices are (a) yes and (b) no. The question

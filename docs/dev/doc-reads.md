@@ -234,7 +234,7 @@ lists of [the allowed commands](orchestrator/allowed-commands.md).
 
 Only a session of the kind `claude` is covered. The covered sessions are:
 
-- The orchestrator, each planner session and the [question session](question-pane.md#a-question-pane).
+- The orchestrator, each planner session and the [question session](question-pane/question-pane.md#a-question-pane).
 - Each session that works with the user and has no role.
 - A session that runs `/session-review`.
 - The issue subagents (issue-draft, issue-review and issue-post), whatever session starts them.

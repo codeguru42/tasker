@@ -21,8 +21,9 @@ A planner subagent turns one item of planning work into issues. For this work, i
 - A settled question is a question of a result that a rule of the docs or a fact of the code on `origin/main` answers.
   [A settled question](#a-settled-question) gives the rules. A settled answer is its answer, with its reason. On this
   page, a settled answer comes from a rule of the docs or a fact of the code. It is never a word of the user. In
-  [question-pane.md](../question-pane.md) and [handoff-orchestrator.md](../orchestrator/handoff-orchestrator.md), the
-  term "settled answer" means an answer of the user that the pane owner accepted. This page does not change those uses.
+  [question-pane/question-pane.md](../question-pane/question-pane.md) and
+  [handoff-orchestrator.md](../orchestrator/handoff-orchestrator.md), the term "settled answer" means an answer of the
+  user that the pane owner accepted. This page does not change those uses.
 - A kept rule is a rule of the docs that the planner subagent follows. [The kept rules](#the-kept-rules) gives them.
 - On this page, keep N is item N of The kept rules. Change N is item N of [The changed rules](#the-changed-rules). Drop
   N is item N of [The dropped rules](#the-dropped-rules).
@@ -44,9 +45,9 @@ Each send of the docs to the planner of the orchestrator is a planning request. 
 - [The capture and the next step](../orchestrator/quota.md#the-capture-and-the-next-step) of quota.md.
 - The paragraph of [The items of a handoff file](../handoff.md#the-items-of-a-handoff-file) about an old orchestrator.
 - Each relay, request, open finding, accepted proposal and recurrence that a
-  [question pane](../question-pane.md#a-question-pane) sends to the planner of the orchestrator.
+  [question pane](../question-pane/question-pane.md#a-question-pane) sends to the planner of the orchestrator.
 - The planning request of late matches that
-  [The check of the pane owner](../question-pane.md#the-check-of-the-pane-owner) gives.
+  [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner) gives.
 
 For each item of planning work of a planning request, the orchestrator of the kind `claude` starts a planner subagent,
 as [The start](#the-start) says.
@@ -174,7 +175,7 @@ These terms hold for this wait:
   subagent runs. A match that names that proposal file means the joined item, so the item waits for the result of the
   joined planner subagent. After that result, the proposal number is no path.
 - A record file, a report file or a body file of a draft stands for its draft file, as in
-  [The check of the pane owner](../question-pane.md#the-check-of-the-pane-owner).
+  [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner).
 - If a path is a path of its own item, a running planner subagent makes the path busy. It also makes busy each path in
   the folder of the draft files whose file name starts with its name and `-`. An example is `plan-4-terms.md` for
   `plan-4`.
@@ -194,7 +195,7 @@ of a draft names its file in the folder of the draft files. `proposals/<number>.
 path names, and this judgment is open on purpose.
 
 An item that waits for a busy path is still an [item of planning work that waits](#the-proposal-file). So
-[The check of the pane owner](../question-pane.md#the-check-of-the-pane-owner) still finds it.
+[The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner) still finds it.
 
 The orchestrator takes the paths of an item from the words of its proposal file. The proposal file holds these words
 word for word, so the paths stay through a compaction and a handoff. The orchestrator takes the busy paths of a running
@@ -300,7 +301,7 @@ the planning request that belong to the item, word for word, its sender, its dat
 can come from an answer of the user or from a settled answer. Then the file also holds the draft path, the questions and
 the answers, each with its source. The source is the words of the user word for word, or the reason of
 [A settled question](#a-settled-question). The file stands alone, as a
-[question file](../question-pane.md#the-question-file) does.
+[question file](../question-pane/question-pane.md#the-question-file) does.
 
 When fewer than `maxPlannerSubagents` planner subagents run, the orchestrator lists `proposals/`. It starts the planner
 subagent of the next item of planning work that waits, in the order of arrival, lowest number first. It does this at the
@@ -510,10 +511,11 @@ The orchestrator handles a result in this way:
    [A draft that needs the user](#a-draft-that-needs-the-user) says. The intro of
    [orchestrator.md](../../orchestrator.md) gives this form for each report.
 2. Handle each lesson of the result as a lesson of a final report.
-3. Ask each question of the result that is not settled in the own [question pane](../question-pane.md#a-question-pane),
-   as an open question of the orchestrator. For each other question, follow [A settled question](#a-settled-question).
-   Each asked question gets a [question file](../question-pane.md#the-question-file). The text of the question names its
-   kind and the path of its draft file. The question ids follow the order of the result.
+3. Ask each question of the result that is not settled in the own
+   [question pane](../question-pane/question-pane.md#a-question-pane), as an open question of the orchestrator. For each
+   other question, follow [A settled question](#a-settled-question). Each asked question gets a
+   [question file](../question-pane/question-pane.md#the-question-file). The text of the question names its kind and the
+   path of its draft file. The question ids follow the order of the result.
 4. Take each answer of the user and each settled answer as part of an item of planning work. A draft with two or more
    questions and an answer that drops a draft are exceptions, as
    [A draft that needs the user](#a-draft-that-needs-the-user) says.
@@ -542,7 +544,8 @@ of the docs itself. It only chooses among the choices of a draft. The planner su
 under its own rules.
 
 The orchestrator does not ask the user a settled question and starts no question pane for it. A settled question is not
-an open question of the orchestrator in the meaning of [Terms](../question-pane.md#terms) of question-pane.md.
+an open question of the orchestrator in the meaning of [Terms](../question-pane/question-pane.md#terms) of
+question-pane.md.
 
 The settled answer goes to the planner subagent with its reason:
 
@@ -693,16 +696,16 @@ place in the list order.
 The orchestrator handles the questions of one result in these ways:
 
 - It gives the question ids of one result in the order of the numbers of the result. So key 3 of the list order of
-  [Start](../question-pane.md#start) orders the questions of one result that tie on keys 1 and 2 by these numbers. Keys
-  1 and 2 still come first.
+  [Start](../question-pane/question-pane.md#start) orders the questions of one result that tie on keys 1 and 2 by these
+  numbers. Keys 1 and 2 still come first.
 - The text of each question that it gives to the pane names the kind of the question, or the words "remaining findings",
   and the path of the draft file.
 - The path of an answer stays as
-  [The pane owner handles a decision](../question-pane.md#the-pane-owner-handles-a-decision) gives it in its first
-  paragraph. The same holds for two other places. One is the paragraph of
-  [The question session](../question-pane.md#the-question-session) that starts "A question session starts no subagent
-  that plans, drafts, reviews or posts an issue". The other is the sentences that start "A planner subagent is never the
-  sender of a question of a pane".
+  [The pane owner handles a decision](../question-pane/question-pane.md#the-pane-owner-handles-a-decision) gives it in
+  its first paragraph. The same holds for two other places. One is the paragraph of
+  [The question session](../question-pane/question-pane.md#the-question-session) that starts "A question session starts
+  no subagent that plans, drafts, reviews or posts an issue". The other is the sentences that start "A planner subagent
+  is never the sender of a question of a pane".
 - One answer is one item of planning work, except in the two cases that follow. For a draft with two or more questions,
   all the answers of the draft form one item of planning work. A settled answer of the draft joins them. The item has
   one proposal file, and the prompt gives each question with its answer and source. Its planner subagent starts only
@@ -735,7 +738,7 @@ issue for it splits one piece of work in two.
 
 - An item with a match is one of three kinds. The first is an accepted proposal or recurrence with its matches. The
   second is an open finding of a final report with its matches. The third is the planning request of late matches that
-  [The check of the pane owner](../question-pane.md#the-check-of-the-pane-owner) gives.
+  [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner) gives.
 - The change is the part of the item that a match can hold.
 - The match draft is a match that is a draft file. It is in the folder of the draft files that that section defines, or
   it is a draft of the check.

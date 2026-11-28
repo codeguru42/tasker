@@ -147,7 +147,7 @@ handoff file. In both cases, the new orchestrator never gets it.
 
 - The go is the request of the user for a handoff, or the go of the user to the go question. If the go comes in a
   decision message, step 2 starts after the close of its pane, as
-  [Close and continue](../question-pane.md#close-and-continue) says.
+  [Close and continue](../question-pane/question-pane.md#close-and-continue) says.
 - The start of the handoff is the start of step 3 of
   [The steps of the old orchestrator](#the-steps-of-the-old-orchestrator).
 - A subagent of the old orchestrator is a task subagent for a whole ticket or for one task change, a planner subagent, a
@@ -203,11 +203,12 @@ The rules that limit the start of a handoff, of a ticket and of a pane stay:
   [The end of a handoff](../handoff.md#the-end-of-a-handoff) says.
 - While a handoff of the orchestrator is due or runs, no question pane gets an automatic start or a reuse. The question
   that asks the user for the go of a suggested handoff of the orchestrator can get an automatic start, although the
-  handoff is due. It is the only such question, as [Start](../question-pane.md#start) says. A word of the user still
-  starts a pane.
+  handoff is due. It is the only such question, as [Start](../question-pane/question-pane.md#start) says. A word of the
+  user still starts a pane.
 - While a pane is open or a write subagent runs, the orchestrator starts no handoff, as
-  [Close and continue](../question-pane.md#close-and-continue) says. The stopping-point case is the exception for an
-  open pane, with the pane handoff of [The panes and the write subagents](#the-panes-and-the-write-subagents).
+  [Close and continue](../question-pane/question-pane.md#close-and-continue) says. The stopping-point case is the
+  exception for an open pane, with the pane handoff of
+  [The panes and the write subagents](#the-panes-and-the-write-subagents).
 
 ### The wait before the handoff file
 
@@ -403,14 +404,15 @@ new task subagent of that entry follows the comeback rule from `tasker show <iss
 
 Each pane of the old orchestrator that is open before step 3 gets its pane handoff or its usual close before step 3.
 This also holds for a pane that a word of the user starts during step 2. The pane handoff is the handoff of the pane
-that [The pane handoff](../question-pane.md#the-pane-handoff) defines. The stopping-point messages and the pane handoff
-can run at the same time.
+that [The pane handoff](../question-pane/question-pane.md#the-pane-handoff) defines. The stopping-point messages and the
+pane handoff can run at the same time.
 
 The old orchestrator waits for the report of each write subagent of a decision message that it accepts before the pane
 handoff. If such a write subagent ends with no report, the old orchestrator tells the user that the results are not
-known, as [The pane owner handles a decision](../question-pane.md#the-pane-owner-handles-a-decision) gives, and the
-handoff goes on. A task change of such a message for a task after its stopping-point message does not go out. The entry
-gives it with the words of the user, as for an answer. A running write subagent still holds the start of the handoff.
+known, as [The pane owner handles a decision](../question-pane/question-pane.md#the-pane-owner-handles-a-decision)
+gives, and the handoff goes on. A task change of such a message for a task after its stopping-point message does not go
+out. The entry gives it with the words of the user, as for an answer. A running write subagent still holds the start of
+the handoff.
 
 The pane must close before step 3. If the close fails with `pane_not_found`, the pane is gone. If the close fails in
 another way, the old orchestrator tells the user in its tab. It starts the new orchestrator only after the user says
@@ -444,8 +446,8 @@ All failures follow [the failure rule](../limits.md#the-failure-rule). Each fail
 - The delete of a job fails for a task subagent that came to a stopping point. The job stays, as
   [Delete the job](quota.md#delete-the-job) says. If it fires, the rule of
   [The wait and the reports](#the-wait-and-the-reports) applies. The job ends with the session of the old orchestrator.
-- A pane fails. [The pane handoff](../question-pane.md#the-pane-handoff) gives these failures. A failed close other than
-  `pane_not_found` is in [The panes and the write subagents](#the-panes-and-the-write-subagents).
+- A pane fails. [The pane handoff](../question-pane/question-pane.md#the-pane-handoff) gives these failures. A failed
+  close other than `pane_not_found` is in [The panes and the write subagents](#the-panes-and-the-write-subagents).
 - The new orchestrator fails. [The start of the new orchestrator](#the-start-of-the-new-orchestrator) gives these
   failures.
 - A step of the stopping point stops. [The wait and the reports](#the-wait-and-the-reports) gives the steps.
@@ -510,32 +512,33 @@ the handoff file:
   with a question file stays in its question file. A question with no file keeps its full text in the handoff file, as
   [The items of a handoff file](../handoff.md#the-items-of-a-handoff-file) says.
 - The list of the questions with no automatic start. The list gives the question id and the reason of each open question
-  with no automatic start, as [Terms](../question-pane.md#terms) defines it. The reason is the rule that gives the
-  question no automatic start, for example a **No decision** message or a close of the pane with no decision. If a
-  question of the same list in the handoff file of the own start is still open, the list also gives that question. The
-  list gives no text of a question. For a question with no file, the handoff file already holds its full text, and the
-  list adds its reason.
+  with no automatic start, as [Terms](../question-pane/question-pane.md#terms) defines it. The reason is the rule that
+  gives the question no automatic start, for example a **No decision** message or a close of the pane with no decision.
+  If a question of the same list in the handoff file of the own start is still open, the list also gives that question.
+  The list gives no text of a question. For a question with no file, the handoff file already holds its full text, and
+  the list adds its reason.
 
 The handoff file holds no text and no list of the open questions that have a
-[question file](../question-pane.md#the-question-file), apart from two exceptions. The first exception is one list. That
-list holds only the question id and the reason of each question with no automatic start. The second exception is the
-entries of [The open peer requests](#the-open-peer-requests). Each entry of a receiving side gives the question id of
-its question and no text of that question. The entry does not copy the question. Its other items, for example the
-requested change, stay as [The open peer requests](#the-open-peer-requests) lists them. The reason: the question stays
-in its question file through the handoff, as [The orchestrator folder](../limits.md#the-orchestrator-folder) says. The
-handoff file holds no list of the items of planning work that have a
-[proposal file](../planner-subagent/planner-subagent.md#the-proposal-file). It holds the full text of each question with
-no file. It gives no path of the three folders and no path of `drafts/`. The new orchestrator makes these paths itself
-from the data root, the repo key and its own slug. A path of a draft file in the text of a question stays as it is.
+[question file](../question-pane/question-pane.md#the-question-file), apart from two exceptions. The first exception is
+one list. That list holds only the question id and the reason of each question with no automatic start. The second
+exception is the entries of [The open peer requests](#the-open-peer-requests). Each entry of a receiving side gives the
+question id of its question and no text of that question. The entry does not copy the question. Its other items, for
+example the requested change, stay as [The open peer requests](#the-open-peer-requests) lists them. The reason: the
+question stays in its question file through the handoff, as
+[The orchestrator folder](../limits.md#the-orchestrator-folder) says. The handoff file holds no list of the items of
+planning work that have a [proposal file](../planner-subagent/planner-subagent.md#the-proposal-file). It holds the full
+text of each question with no file. It gives no path of the three folders and no path of `drafts/`. The new orchestrator
+makes these paths itself from the data root, the repo key and its own slug. A path of a draft file in the text of a
+question stays as it is.
 
 After the write of its handoff file, the old orchestrator writes no new file in the three folders and gives no new
 question id. A question that reaches it after the write gets no question file. The old orchestrator shows the full text
 of that question as a report in its tab.
 
 A close of a pane by the old orchestrator is not a close by the user with no decision. An example is the close of a pane
-at its pane handoff, as [The pane handoff](../question-pane.md#the-pane-handoff) says. Such a question does not go in
-the list. The mark of no automatic start lives only in the handoff file. No question file and no other record of the
-questions gets the mark.
+at its pane handoff, as [The pane handoff](../question-pane/question-pane.md#the-pane-handoff) says. Such a question
+does not go in the list. The mark of no automatic start lives only in the handoff file. No question file and no other
+record of the questions gets the mark.
 
 The list of the questions with no automatic start follows the time at which a question gets its reason:
 
@@ -546,7 +549,7 @@ The list of the questions with no automatic start follows the time at which a qu
   as a report in its tab. It does the same for a question that reaches it after the write. The new orchestrator does not
   get this mark, and this is a known limit: such a question gets an automatic start again after the handoff.
 - After the close of the old orchestrator, no orchestrator accepts a decision message of that pane, as
-  [Start](../question-pane.md#start) says. Nothing goes in a list, and nobody shows a report.
+  [Start](../question-pane/question-pane.md#start) says. Nothing goes in a list, and nobody shows a report.
 
 ### The task list
 
@@ -581,10 +584,10 @@ to the new task subagent of the same ticket either, as [The request rule](../../
 
 An open request of a sending orchestrator is a request that it sent and for which no decision came back yet. An open
 request of a receiving orchestrator is a request whose decision it did not send yet. A request whose send of the
-decision failed is not open, because the first stop point of [The question file](../question-pane.md#the-question-file)
-counts that failure. The failure rule then applies, and nobody sends the decision a second time. The terms sending
-orchestrator, receiving orchestrator, requested change and matching step are the terms of
-[The request rule](../../orchestrator.md#the-request-rule).
+decision failed is not open, because the first stop point of
+[The question file](../question-pane/question-pane.md#the-question-file) counts that failure. The failure rule then
+applies, and nobody sends the decision a second time. The terms sending orchestrator, receiving orchestrator, requested
+change and matching step are the terms of [The request rule](../../orchestrator.md#the-request-rule).
 
 At the write of the handoff file, the old orchestrator records each request that is still open. It tells no one else.
 
@@ -760,25 +763,28 @@ start yet, its prompt gives the answer. A matching step of an open peer request 
 
 If the entry says "no report", the new task subagent starts from the state that `tasker show <issue>` gives. If the read
 of `tasker status` or of `tasker show <issue>` for an entry fails, the new orchestrator starts no task subagent for that
-entry. It asks the user in its pane whether it starts it, as an open question of [Start](../question-pane.md#start). If
-the start of a new task subagent fails, for example a refused Agent call, the task stays in flight with no task
-subagent. The new orchestrator asks the user in its pane whether it starts it again, in the same way.
+entry. It asks the user in its pane whether it starts it, as an open question of
+[Start](../question-pane/question-pane.md#start). If the start of a new task subagent fails, for example a refused Agent
+call, the task stays in flight with no task subagent. The new orchestrator asks the user in its pane whether it starts
+it again, in the same way.
 
 If the handoff file links a pane handoff file next to a question id, the question of the pane stays open in its question
 file, or in the handoff file for a question with no file. During the handoff, it gets no automatic start. The new
-orchestrator asks the question in its own pane under the rules of [Start](../question-pane.md#start). Before the pane
-start, it reads the pane handoff file. [The pane handoff](../question-pane.md#the-pane-handoff) gives the first-reply
-text. If it cannot read the pane handoff file, it starts the pane with the full text from the question file or the
-handoff file. The first-reply text then says that the talk of the old pane is not known.
+orchestrator asks the question in its own pane under the rules of [Start](../question-pane/question-pane.md#start).
+Before the pane start, it reads the pane handoff file.
+[The pane handoff](../question-pane/question-pane.md#the-pane-handoff) gives the first-reply text. If it cannot read the
+pane handoff file, it starts the pane with the full text from the question file or the handoff file. The first-reply
+text then says that the talk of the old pane is not known.
 
 The new orchestrator gives no automatic start to any open question of the list, as the old orchestrator did. A word of
-the user that names such a question still starts its pane. A [start word](../question-pane.md#terms) for a ticket that
-the question holds also starts its pane, as [Start](../question-pane.md#start) says.
+the user that names such a question still starts its pane. A [start word](../question-pane/question-pane.md#terms) for a
+ticket that the question holds also starts its pane, as [Start](../question-pane/question-pane.md#start) says.
 
 An answer can name the id of a question of the old session, as [The last item id](../handoff.md#the-last-item-id) says.
-Then the new orchestrator takes the question from its [question file](../question-pane.md#the-question-file). A question
-with no file comes from the handoff file. If no question file has that id and the handoff file does not hold it, the
-question is not open. The new orchestrator then tells the user.
+Then the new orchestrator takes the question from its
+[question file](../question-pane/question-pane.md#the-question-file). A question with no file comes from the handoff
+file. If no question file has that id and the handoff file does not hold it, the question is not open. The new
+orchestrator then tells the user.
 
 If the read of the question file fails, the fallback of The orchestrator folder applies. The new orchestrator then tells
 the user that it cannot read the question of that id.
@@ -791,10 +797,11 @@ failed makes no report. The report comes before the first pane start and before 
 orchestrator finds no open question with no automatic start, it makes no report.
 
 The report covers each open question of the list of the questions with no automatic start in the handoff file. It also
-covers each other open question with no automatic start that [The question file](../question-pane.md#the-question-file)
-gives. For each question, the report gives the question id, the question in a few words and the reason. If the question
-holds the start of a ticket, the report names that [held ticket](../question-pane.md#terms). The report also says that a
-word of the user that names the question starts its pane. A start word for the held ticket also starts it.
+covers each other open question with no automatic start that
+[The question file](../question-pane/question-pane.md#the-question-file) gives. For each question, the report gives the
+question id, the question in a few words and the reason. If the question holds the start of a ticket, the report names
+that [held ticket](../question-pane/question-pane.md#terms). The report also says that a word of the user that names the
+question starts its pane. A start word for the held ticket also starts it.
 
 The report is a progress report, as
 [Reports and questions of a session](../working-with-the-user.md#reports-and-questions-of-a-session) says. The report
@@ -813,7 +820,7 @@ The report then names each question whose read failed, with its id. A failed rea
 The reason: on 2026-11-22, the user asked orchestrator-m31 to start a ticket next. An open question held the start of
 that ticket, and that question got no automatic start. The handoff file of that day named the question as a question
 with no automatic start. But no rule told the new orchestrator to tell the user. So the list alone does not fix the
-case. The case also needs this report and the start-word rule of [Start](../question-pane.md#start).
+case. The case also needs this report and the start-word rule of [Start](../question-pane/question-pane.md#start).
 
 The user said: "oh, I didn't know there was an open question about 973". The user also said: "and you didn't open that
 question first after the handoff...".
@@ -842,22 +849,25 @@ The steps are:
    open question has that id, make no change, send nothing for the request, and tell the own user in the own tab. A
    failed or denied list of `questions/` or read of a question file is not a find with no question. Under that failure,
    the fallback of [The orchestrator folder](../limits.md#the-orchestrator-folder) and the rule for a failed list of
-   [The question file](../question-pane.md#the-question-file) apply. Run the find again after the next list that works.
-4. The ask. Ask that question in the own question pane. The usual rules of [Start](../question-pane.md#start) apply.
+   [The question file](../question-pane/question-pane.md#the-question-file) apply. Run the find again after the next
+   list that works.
+4. The ask. Ask that question in the own question pane. The usual rules of
+   [Start](../question-pane/question-pane.md#start) apply.
 5. An entry with a decision needs no find. A missing question file or a failed list of `questions/` stops neither its
    change nor its send.
 6. No pane start. The question of an entry with an accept or a reject gets no automatic start, no reuse and no pane
-   start at a word of the user that names it. This step wins over each of them in [Start](../question-pane.md#start).
-   Such a question is not a question with no automatic start of [Terms](../question-pane.md#terms). So the list of those
-   questions does not hold it, and the report of those questions does not name it. The reason: under the order of the
-   request rule, the pane can close before the send, so the question file stays until the send.
+   start at a word of the user that names it. This step wins over each of them in
+   [Start](../question-pane/question-pane.md#start). Such a question is not a question with no automatic start of
+   [Terms](../question-pane/question-pane.md#terms). So the list of those questions does not hold it, and the report of
+   those questions does not name it. The reason: under the order of the request rule, the pane can close before the
+   send, so the question file stays until the send.
 7. The change. If the entry says that the change is done, do not do it again. Else, after an accept, do the requested
    change. After a reject, change nothing.
 8. The send. Send the decision to the sending orchestrator with `SendMessage`. The stop points and the delete of
-   [The question file](../question-pane.md#the-question-file) apply. For an entry with a decision, delete the question
-   file right after the send. If `questions/` no longer holds the file, no delete runs. A failed send is also a stop
-   point, and [the failure rule](../limits.md#the-failure-rule) applies. The delete follows the calls and the fallback
-   of The orchestrator folder.
+   [The question file](../question-pane/question-pane.md#the-question-file) apply. For an entry with a decision, delete
+   the question file right after the send. If `questions/` no longer holds the file, no delete runs. A failed send is
+   also a stop point, and [the failure rule](../limits.md#the-failure-rule) applies. The delete follows the calls and
+   the fallback of The orchestrator folder.
 
 The old orchestrator tells no peer about its handoff. The new orchestrator tells no peer that it took a request. Each
 message is the request or the answer of the seventh kind of

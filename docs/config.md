@@ -325,7 +325,7 @@ The user starts each orchestrator by hand, as
 starts the new orchestrator. The user starts the initial planner by hand, as
 [The start prompts](dev/planner.md#the-start-prompts) says. The orchestrator starts each planner subagent with the
 `Agent` tool. A planner subagent is not a session of the key `sessions`, so this section names it only for its key
-`planner`. The orchestrator starts each question session, as [Start](dev/question-pane.md#start) says.
+`planner`. The orchestrator starts each question session, as [Start](dev/question-pane/question-pane.md#start) says.
 
 The key `sessions` gives the agent kind of these sessions, the model and the effort of each role, and the highest counts
 of planner subagents and task subagents that run at the same time. It is separate from `assistant`, because `assistant`
@@ -345,10 +345,10 @@ the model and the effort of the planner subagent and of a planner session.
 The planner subagent and a planner session start the draft subagent, the review subagent and the post subagent. The main
 session of an ad hoc draft starts the draft subagent and the review subagent. They draft an issue, review a draft and
 post an approved issue. The orchestrator starts the write subagent to run an approved change of the metadata of an issue
-or of a user-level file, as [the actor table](dev/question-pane.md#the-actor-of-each-write-action) says. The keys
-`issue-draft`, `issue-review` and `issue-post` also set the model and the effort of an issue subagent of a planner
-session. For an ad hoc draft, the keys `issue-draft` and `issue-review` also set them for an issue subagent of the main
-session.
+or of a user-level file, as [the actor table](dev/question-pane/question-pane.md#the-actor-of-each-write-action) says.
+The keys `issue-draft`, `issue-review` and `issue-post` also set the model and the effort of an issue subagent of a
+planner session. For an ad hoc draft, the keys `issue-draft` and `issue-review` also set them for an issue subagent of
+the main session.
 
 The orchestrator starts a task subagent for each ticket and for each task change. Only an orchestrator of the kind
 `claude` reads the key `task`. A read of the tool schema of the Claude Code `Agent` tool gives the parameters `model`
@@ -358,12 +358,13 @@ a native Codex subagent start, and no one measured one. No measure shows that a 
 start.
 
 The orchestrator starts the opener subagent and the reuse subagent of a question pane, as
-[Start](dev/question-pane.md#start) and [Close and continue](dev/question-pane.md#close-and-continue) say. The keys
-`opener` and `reuse` set only these subagents, not the question session of the key `question`. Only an orchestrator of
-the kind `claude` reads `opener` and `reuse`. The reason: no one measured that an orchestrator of another kind, for
-example `pi`, can start these subagents. The parameters `model` and `effort` come from a read of the tool schema of the
-Claude Code `Agent` tool.
-[The model of an opener subagent or a reuse subagent](dev/question-pane.md#the-model-of-an-opener-subagent-or-a-reuse-subagent)
+[Start](dev/question-pane/question-pane.md#start) and
+[Close and continue](dev/question-pane/question-pane.md#close-and-continue) say. The keys `opener` and `reuse` set only
+these subagents, not the question session of the key `question`. Only an orchestrator of the kind `claude` reads
+`opener` and `reuse`. The reason: no one measured that an orchestrator of another kind, for example `pi`, can start
+these subagents. The parameters `model` and `effort` come from a read of the tool schema of the Claude Code `Agent`
+tool.
+[The model of an opener subagent or a reuse subagent](dev/question-pane/question-pane.md#the-model-of-an-opener-subagent-or-a-reuse-subagent)
 gives the steps of the start.
 
 | Key                   | Type                 | Default    | Notes                                                                                                                                            |
@@ -463,8 +464,8 @@ provider of pi does not choose the service that bills the session. The Messages 
 session had no tool that sends or lists messages.
 
 A question pane sends its messages with `herdr pane send-text` and `herdr pane send-keys` for each kind, as
-[question-pane.md](dev/question-pane.md) says. The Messages cell stays "None" for `pi`, because it names the tools of
-the kind. No one measured a send into a pi pane.
+[question-pane/question-pane.md](dev/question-pane/question-pane.md) says. The Messages cell stays "None" for `pi`,
+because it names the tools of the kind. No one measured a send into a pi pane.
 
 A pi session has these limits:
 

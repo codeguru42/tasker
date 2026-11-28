@@ -146,10 +146,10 @@ The orchestrator does all the steps of this section.
   not done. The earlier-blocker offer does not cover such an issue.
 
   For an open issue of this kind, the orchestrator of its milestone asks the user in its question pane, as
-  [Start](../question-pane.md#start) says. If an open question of the orchestrator already asks for these steps, the
-  orchestrator asks nothing. The question asks the user to do the steps, to close the issue and then to answer the
-  question. After the answer, the orchestrator reads the board. If the issue is still open, the orchestrator tells the
-  user that its tickets wait. If the read fails, [the failure rule](../limits.md#the-failure-rule) applies.
+  [Start](../question-pane/question-pane.md#start) says. If an open question of the orchestrator already asks for these
+  steps, the orchestrator asks nothing. The question asks the user to do the steps, to close the issue and then to
+  answer the question. After the answer, the orchestrator reads the board. If the issue is still open, the orchestrator
+  tells the user that its tickets wait. If the read fails, [the failure rule](../limits.md#the-failure-rule) applies.
 
 - The priority rule: among the tickets that can start, the orchestrator starts a ticket with the priority `P0` first.
   Then it starts a ticket with `P1`, then a ticket with no priority, then a ticket with `P2`. The priority of a ticket
@@ -192,7 +192,7 @@ The orchestrator does all the steps of this section.
   [the failure rule](../limits.md#the-failure-rule) applies, and the orchestrator starts no ticket until the read works.
 
   A measure on 2026-11-22, with gh 2.105.0, found no pair of issues of this repo out of the order of creation. The list
-  order of [Start](../question-pane.md#start) also uses the lower issue number after the priority.
+  order of [Start](../question-pane/question-pane.md#start) also uses the lower issue number after the priority.
 
   The rule changes no other rule of this section. The tie breaker is a part of the priority rule, so each rule that wins
   over the priority rule also wins over the tie breaker. A ticket with a priority still waits as
@@ -249,9 +249,9 @@ The orchestrator does all the steps of this section.
   The orchestrator also reads the board after a defer and after the end of a hold of
   [the parent-hold rule](#the-parent-hold-rule). It also reads the board after a stop of a task subagent whose slot it
   frees. It also reads the board after the end of a write subagent that got a link-removal request, as
-  [The read of the board after a removal](../question-pane.md#the-read-of-the-board-after-a-removal) says. At each of
-  these reads and after the read at a landing, the fill rule applies the full priority rule. The bullet "Run at most
-  `maxTaskSubagents` task subagents at the same time" gives it.
+  [The read of the board after a removal](../question-pane/question-pane.md#the-read-of-the-board-after-a-removal) says.
+  At each of these reads and after the read at a landing, the fill rule applies the full priority rule. The bullet "Run
+  at most `maxTaskSubagents` task subagents at the same time" gives it.
 
 - The outside-Todo find: no issue of the scope waits out of sight of the user. The pick cannot start an issue that is
   outside Todo. So the orchestrator lists each such issue and raises it one time.
@@ -1076,13 +1076,13 @@ rule that names a parked task or a postponed ticket still applies, for example t
 parent" of the stacked-ticket rule. The report of a done milestone names each ticket on hold.
 
 A waiting question of a ticket on hold is an open question of the orchestrator about that ticket, as
-[Start](../question-pane.md#start) says. No answer to it reached the orchestrator. Before the report of a done
-milestone, the orchestrator moves each waiting question to a hold comment on its ticket. A hold comment starts with
+[Start](../question-pane/question-pane.md#start) says. No answer to it reached the orchestrator. Before the report of a
+done milestone, the orchestrator moves each waiting question to a hold comment on its ticket. A hold comment starts with
 `## Open question of a ticket on hold`. It gives the question and its choices word for word, as the question gave them,
 and the question id. It says that the orchestrator asks the question again in its pane at the end of the hold.
 
-At the move, the orchestrator deletes the [question file](../question-pane.md#the-question-file) of the question. If the
-delete fails, the rule of The question file for a failed delete applies.
+At the move, the orchestrator deletes the [question file](../question-pane/question-pane.md#the-question-file) of the
+question. If the delete fails, the rule of The question file for a failed delete applies.
 
 The orchestrator posts each hold comment at once, with no approval of the user, as it posts the open-question note of
 [the change-of-scope comment](../task-subagent/plan-review.md#the-change-of-scope-comment). This rule wins over the
@@ -1168,12 +1168,12 @@ no second report of the rounds and no second report that the milestone is done.
 
 The orchestrator runs the rounds of [Session-review rounds](../session-review-rounds.md) first. While a question pane of
 the orchestrator is open or its write subagent runs, no round of the rounds runs, as
-[The gate of the rounds of an orchestrator](../question-pane.md#the-gate-of-the-rounds-of-an-orchestrator) says. Each
-finding of the rounds that needs a decision of the user is an open question of the orchestrator, as
-[Terms](../question-pane.md#terms) says. So each orchestrator, of a milestone scope or of a set scope, opens a question
-pane for each such finding. It sends each proposed issue of the rounds to its planner, as the planner bullet of
-[The prompt of a task subagent](#the-prompt-of-a-task-subagent) says. No orchestrator closes until each finding of its
-rounds is handled, as [Session-review rounds](../session-review-rounds.md) defines a handled finding.
+[The gate of the rounds of an orchestrator](../question-pane/question-pane.md#the-gate-of-the-rounds-of-an-orchestrator)
+says. Each finding of the rounds that needs a decision of the user is an open question of the orchestrator, as
+[Terms](../question-pane/question-pane.md#terms) says. So each orchestrator, of a milestone scope or of a set scope,
+opens a question pane for each such finding. It sends each proposed issue of the rounds to its planner, as the planner
+bullet of [The prompt of a task subagent](#the-prompt-of-a-task-subagent) says. No orchestrator closes until each
+finding of its rounds is handled, as [Session-review rounds](../session-review-rounds.md) defines a handled finding.
 
 The orchestrator starts the end reads only after the result of each planner subagent of the rounds. A question in such a
 result is an open question of the orchestrator, as [The result](../planner-subagent/planner-subagent.md#the-result)
@@ -1267,8 +1267,8 @@ end reads that find no open issue of the set are the authority.
 The own close has these steps:
 
 1. The orchestrator closes its own question pane, if one is open, as
-   [Close and continue](../question-pane.md#close-and-continue) says. The pane splits from the pane of the orchestrator,
-   so it is in the tab of the orchestrator.
+   [Close and continue](../question-pane/question-pane.md#close-and-continue) says. The pane splits from the pane of the
+   orchestrator, so it is in the tab of the orchestrator.
 2. The orchestrator waits until no subagent of it runs and no hold before an install holds it.
 3. The orchestrator runs the checks of [The own-session closure](milestone-close.md#the-own-session-closure). These
    cover `HERDR_TAB_ID`, `HERDR_PANE_ID`, the row of its own name and the count of the panes of its tab.
@@ -1474,10 +1474,10 @@ landing rules still apply.
   files no issue itself. The one exception is the issue of step 1 of
   [A failed CI run](../task-subagent/ci-wait.md#a-failed-ci-run), which the orchestrator files itself. After a failed
   start of a planner subagent, the orchestrator asks the user in its question pane, as
-  [Start](../question-pane.md#start) says. A refused Agent call is a failed start. The question gives the full text of
-  the lesson, the finding, the recurrence or the proposed issue. It has two choices: a new planner subagent for it, or a
-  drop. A progress report starts no step, so a lesson in a report is lost. A question keeps the lesson until the
-  decision of the user.
+  [Start](../question-pane/question-pane.md#start) says. A refused Agent call is a failed start. The question gives the
+  full text of the lesson, the finding, the recurrence or the proposed issue. It has two choices: a new planner subagent
+  for it, or a drop. A progress report starts no step, so a lesson in a report is lost. A question keeps the lesson
+  until the decision of the user.
   [The life of a planner subagent](../planner-subagent/planner-subagent.md#the-life-of-a-planner-subagent) gives the
   wait for a planner subagent. On 2026-10-17 and 2026-10-18, the user asked the Docs orchestrator to delegate each issue
   draft to the planner.

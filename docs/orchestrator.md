@@ -20,9 +20,9 @@ Memory is the files where an assistant keeps notes between sessions. Memory is n
 [orchestrator folder](dev/limits.md#the-orchestrator-folder) are not memory. The docs define these files, and they hold
 no rule, fact or preference that belongs in a doc of the repo.
 
-The orchestrator asks the user each open question in its own question pane, as [question-pane.md](dev/question-pane.md)
-says. It shows each progress report as text in its own tab, as
-[Reports and questions of a session](dev/working-with-the-user.md#reports-and-questions-of-a-session) says.
+The orchestrator asks the user each open question in its own question pane, as
+[question-pane/question-pane.md](dev/question-pane/question-pane.md) says. It shows each progress report as text in its
+own tab, as [Reports and questions of a session](dev/working-with-the-user.md#reports-and-questions-of-a-session) says.
 [Reports and questions of a session](dev/working-with-the-user.md#reports-and-questions-of-a-session) of
 working-with-the-user.md says how "tell the user" or "ask the user" reads. A report or a question to the user that a
 rule of the orchestration pages calls a reply follows the same split: a progress report shows in the tab, and a question
@@ -71,7 +71,8 @@ The orchestration pages are `docs/orchestrator.md` and the pages of this list, "
 sections of its page. The orchestrator uses the list to find the page that a step needs, as
 [The start reads](#the-start-reads) says.
 
-- [docs/dev/question-pane.md](dev/question-pane.md): "A question pane", "The question file" and "The pane handoff".
+- [docs/dev/question-pane/question-pane.md](dev/question-pane/question-pane.md): "A question pane", "The question file"
+  and "The pane handoff".
 - [docs/dev/orchestrator/pick-the-tickets.md](dev/orchestrator/pick-the-tickets.md): "Pick the tickets", the stacking
   rule, the stacked-ticket rule, the parent-hold rule, the link offer, the open-question rule, the defer rule, "A ticket
   on hold", "The end of an orchestrator", "The prompt of a task subagent" and "The start of a task subagent".
@@ -217,7 +218,7 @@ The files of the stopped orchestrator stay in its [orchestrator folder](dev/limi
 end of its start steps, the new orchestrator lists `questions/` and `proposals/`. If one of these folders holds a file,
 the new orchestrator tells the user in its tab. It starts no pane and no planner subagent from those files until the
 word of the user. The word of the user decides what the orchestrator does with the files.
-[Terms](dev/question-pane.md#terms) gives the first free item id of such a start.
+[Terms](dev/question-pane/question-pane.md#terms) gives the first free item id of such a start.
 
 The new orchestrator does not rebuild the tasks in flight, the jobs or the peer messages of the stopped orchestrator.
 The user deals with the result.
@@ -365,7 +366,8 @@ The failed session does none of these steps:
 - The steps for an open peer request of the handoff file. See
   [The steps for the open peer requests](dev/orchestrator/handoff-orchestrator.md#the-steps-for-the-open-peer-requests).
 
-The failed session changes or deletes no handoff file and no [question file](dev/question-pane.md#the-question-file).
+The failed session changes or deletes no handoff file and no
+[question file](dev/question-pane/question-pane.md#the-question-file).
 
 The message gives the path and the way on for these reasons:
 
@@ -400,7 +402,8 @@ session of the start checks does no start duty. The start duties are:
 - The list of `questions/` and `proposals/` at the end of the start steps, as
   [The orchestrator folder](dev/limits.md#the-orchestrator-folder) says. [The start checks](#the-start-checks) gives its
   place.
-- The first free item id from `questions/` at a start with no handoff file, as [Terms](dev/question-pane.md#terms) says.
+- The first free item id from `questions/` at a start with no handoff file, as
+  [Terms](dev/question-pane/question-pane.md#terms) says.
 - The label check of the broken-test ban, as [A failed CI run](dev/task-subagent/ci-wait.md#a-failed-ci-run) says. It
   runs at the start of the session and before each start of a ticket. So it runs before the start of the first ticket.
 - The outside-Todo find of [Pick the tickets](dev/orchestrator/pick-the-tickets.md#pick-the-tickets). It runs after the
@@ -749,16 +752,16 @@ The rules:
   [A milestone hold](dev/working-with-the-user.md#a-milestone-hold) says. The sending orchestrator judges whether a
   request needs a decision of the user. This judgment is open on purpose.
 - Before it sends the request, the sending orchestrator asks its own user in its own question pane, as
-  [Start](dev/question-pane.md#start) says. Before that decision, it sends no request to a peer.
+  [Start](dev/question-pane/question-pane.md#start) says. Before that decision, it sends no request to a peer.
 - After an accept of its own user, the sending orchestrator sends the request with `SendMessage`. The target is the
   orchestrator of the task, found as [The orchestrator of a task](#the-orchestrator-of-a-task) says. For the end of a
   milestone hold, the target is the held orchestrator. If item 4 of
   [A milestone hold](dev/working-with-the-user.md#a-milestone-hold) holds the request back, the request goes to the user
   by the third bullet of item 6, and the sending orchestrator does not send it to the held orchestrator.
 - The receiving orchestrator does not do the requested change. It asks the decision of the user in its own question
-  pane, as [Start](dev/question-pane.md#start) says. The decision in the pane is the decision of the user. The
-  recommendation mode of [A decision of the user](dev/working-with-the-user.md#a-decision-of-the-user) does not cover
-  this question.
+  pane, as [Start](dev/question-pane/question-pane.md#start) says. The decision in the pane is the decision of the user.
+  The recommendation mode of [A decision of the user](dev/working-with-the-user.md#a-decision-of-the-user) does not
+  cover this question.
 - After the answer, the receiving orchestrator does the requested change only if the user accepts it. Then it tells the
   sending orchestrator the decision of the user with `SendMessage`. The sending orchestrator does its own step that
   matches the request, if it has one, only after an accept. An example of such a step is a message to its own task

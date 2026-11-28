@@ -11,7 +11,7 @@ zod facts and the tests.
   commit of a change. On 2026-11-04, about the commit of the key of #756 to `.claude/settings.json`, the user said: "I
   mean that a change to a tracked file requires an issue". A change of a tracked file that the user asks for in a
   question pane goes to the planner of the orchestrator as a request for a new issue, as
-  [The question session](question-pane.md#the-question-session) says.
+  [The question session](question-pane/question-pane.md#the-question-session) says.
 - The consistency rule: each issue change leaves no inconsistency among tracked Markdown files. For this rule, a tracked
   Markdown file is a `.md` file that git tracks in this repo. An inconsistency is a disagreement between two places, for
   example contradictory rules, stale descriptions, different names for one thing, or different counts of one set. A

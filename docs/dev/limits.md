@@ -197,8 +197,8 @@ The terms of this section:
   [The handoff file](handoff.md#the-handoff-file).
 
 An example of an orchestrator folder is `$HOME/.local/share/tasker/codeguru42-tasker/orchestrators/m31/`, as a name of a
-folder, not as the path of a call. [The question file](question-pane.md#the-question-file) gives the files of
-`questions/`. [The proposal file](planner-subagent/planner-subagent.md#the-proposal-file) gives the files of
+folder, not as the path of a call. [The question file](question-pane/question-pane.md#the-question-file) gives the files
+of `questions/`. [The proposal file](planner-subagent/planner-subagent.md#the-proposal-file) gives the files of
 `proposals/`. [The handoff file](handoff.md#the-handoff-file) gives the files of `handoffs/`.
 
 Only an orchestrator of that slug writes in its three folders. In `drafts/`, the writers are the writers that the terms
@@ -258,9 +258,9 @@ The two calls use the data root of the read of the session. If no read of the se
 orchestrator reads it first, as for the three folders.
 
 The orchestrator runs no other call on `drafts/`, except the read-only calls of
-[the check of the pane owner](question-pane.md#the-check-of-the-pane-owner). These calls are no git command and no `cd`
-command, so no ask rule of [Claude Code](orchestrator/setup.md#claude-code) matches them. No one measured them on a file
-under the data root.
+[the check of the pane owner](question-pane/question-pane.md#the-check-of-the-pane-owner). These calls are no git
+command and no `cd` command, so no ask rule of [Claude Code](orchestrator/setup.md#claude-code) matches them. No one
+measured them on a file under the data root.
 
 For the planner subagents, the issue subagents and a question session, none of their calls on `drafts/` is a git command
 or a `cd` command, so no ask rule matches them. No one measured whether Claude Code asks a permission prompt for them or
@@ -272,8 +272,9 @@ A call on the three folders, the read of the data root, a call of the two calls 
 events start the bar" below is the only list of the events. For a failure, [the failure rule](#the-failure-rule)
 applies. A failed read of the data root or a failed `mkdir -p` counts as a failure of the call after it. After a denial,
 the step of the denied call stops, as step 1 of the tool-block rule says. A denied call of
-[the check of the pane owner](question-pane.md#the-check-of-the-pane-owner) stops only that call. This sentence is about
-step 1 of the tool-block rule and does not decide the bar. After a failure or a denial, the fallback holds:
+[the check of the pane owner](question-pane/question-pane.md#the-check-of-the-pane-owner) stops only that call. This
+sentence is about step 1 of the tool-block rule and does not decide the bar. After a failure or a denial, the fallback
+holds:
 
 - The orchestrator runs no later call on the three folders and no later call on `drafts/` until the next word of the
   user. This rule is the bar. One bar covers the three folders and `drafts/`.
@@ -294,9 +295,10 @@ These events start the bar:
 - A failed or denied call on a file of `drafts/`. A denial reaches the orchestrator through the tool-block rule: from an
   issue subagent through its planner subagent, from a planner subagent, or from a question session to its pane owner.
   Another failure reaches it through the result of a planner subagent.
-- A failed or denied Read call of [the check of the pane owner](question-pane.md#the-check-of-the-pane-owner) on a draft
-  file in `drafts/`, or a denied `ls` of `drafts/` in that check. Such an own call of the orchestrator reaches the
-  orchestrator at once.
+- A failed or denied Read call of
+  [the check of the pane owner](question-pane/question-pane.md#the-check-of-the-pane-owner) on a draft file in
+  `drafts/`, or a denied `ls` of `drafts/` in that check. Such an own call of the orchestrator reaches the orchestrator
+  at once.
 
 These events start no bar: a read of a file that does not exist, and a failed or denied size count. The reason for the
 first: it shows no fault of the access to the folder, and
@@ -320,9 +322,9 @@ The bar has three states:
 
 Step 6 of the tool-block rule stays. The orchestrator brings each denial to the user in its question pane, and that pane
 starts with the text from the session. For a denied list of `questions/`, the rule of
-[The question file](question-pane.md#the-question-file) for a failed list wins over the time of step 6. The denial first
-goes to the user in the tab, and its pane waits for the next word of the user. While the bar holds, the write of the
-handoff file of the orchestrator waits for the next word of the user.
+[The question file](question-pane/question-pane.md#the-question-file) for a failed list wins over the time of step 6.
+The denial first goes to the user in the tab, and its pane waits for the next word of the user. While the bar holds, the
+write of the handoff file of the orchestrator waits for the next word of the user.
 
 The end of the start steps is the point after [The start checks](../orchestrator.md#the-start-checks). After a handoff,
 it is also after [The check of the handoff folder](handoff.md#the-check-of-the-handoff-folder). At the end of its start
@@ -336,10 +338,10 @@ question session of a pane of that orchestrator. The exception has these limits:
 
 - The orchestrator makes, lists, reads, writes and deletes files only in its own three folders. Its `mkdir -p` can also
   make the parent folders of the three folders. It also runs the two calls on `drafts/` that this section gives.
-- For [the check of the pane owner](question-pane.md#the-check-of-the-pane-owner), the orchestrator also lists the
-  folder of the draft files with `ls <folder>`. It reads the drafts there with the Read tool. The folder is `drafts/`
-  and the old folder. These calls only read. They are the one read-only exception to the rule of no other call on
-  `drafts/`, and an allowed exception to each other limit of this section on the calls in that folder. The bar of the
+- For [the check of the pane owner](question-pane/question-pane.md#the-check-of-the-pane-owner), the orchestrator also
+  lists the folder of the draft files with `ls <folder>`. It reads the drafts there with the Read tool. The folder is
+  `drafts/` and the old folder. These calls only read. They are the one read-only exception to the rule of no other call
+  on `drafts/`, and an allowed exception to each other limit of this section on the calls in that folder. The bar of the
   fallback stops them in `drafts/` too.
 - The exception covers no other file of the data root and no worktree of tasker.
 - The exception covers no task subagent, no opener subagent, no reuse subagent and no write subagent. It covers the

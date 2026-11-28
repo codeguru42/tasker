@@ -15,7 +15,7 @@ The reader of this page is the orchestrator. It reads the table and the lists of
 - A kind of command is one of K1 to K16 in [The kinds of command](#the-kinds-of-command).
 - The project file is `.claude/settings.json` of the repo.
 - The user file is `$HOME/.claude/settings.json`.
-- A user-level file is a file as [Terms](../question-pane.md#terms) of the question-pane page defines it.
+- A user-level file is a file as [Terms](../question-pane/question-pane.md#terms) of the question-pane page defines it.
 - A denial and a check failure are as [the tool-block rule](../tasker-commands.md#the-tool-block-rule) defines them.
 
 A cell of the table has one of three values:
@@ -140,7 +140,7 @@ gives the steps.
 
 A change of the user file changes the row of each session that reads the file. A request for a permission rule of an
 actor in the user file becomes a request for a new issue. No write subagent starts. See
-[The actor of each write action](../question-pane.md#the-actor-of-each-write-action).
+[The actor of each write action](../question-pane/question-pane.md#the-actor-of-each-write-action).
 
 A change of the project file goes through an issue and [the tracked-change rule](../rules.md#changes). It waits for the
 safe way of #957. The reason, in the words of the user: ".claude/settings.json needs to be reserved for development of

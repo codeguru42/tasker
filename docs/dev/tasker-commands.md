@@ -70,9 +70,9 @@ The rule has two exceptions:
 - An installing orchestrator runs `npm run install:global`, which runs `tasker install-skills`, as
   [the hold before an install](release.md#the-hold-before-an-install) says.
 - The orchestrator runs `tasker model` with a new model or with `--effort` itself, only on the words of the user in a
-  settled decision message of its [question pane](question-pane.md#send-a-decision). This command writes the
-  configuration file of tasker. If the user types such a request in the tab of the orchestrator, the orchestrator does
-  not run the command. It asks the question in its question pane, and it runs the command only after the settled
+  settled decision message of its [question pane](question-pane/question-pane.md#send-a-decision). This command writes
+  the configuration file of tasker. If the user types such a request in the tab of the orchestrator, the orchestrator
+  does not run the command. It asks the question in its question pane, and it runs the command only after the settled
   decision message.
 
 The rule covers only `tasker` commands. The `gh`, `git` and `herdr` commands keep their own rules.
@@ -102,15 +102,15 @@ Each actor of [the table](orchestrator/permissions.md#the-table) follows these s
    the exact call, the exact text of the denial, the folder of the call, the step and the purpose to its starter. In
    these cases, only the denied call stops, not the step:
    - The search of the open issues in [step 6 of `/session-review`](../../.claude/skills/session-review/SKILL.md#steps).
-   - A call of [the check of the pane owner](question-pane.md#the-check-of-the-pane-owner).
+   - A call of [the check of the pane owner](question-pane/question-pane.md#the-check-of-the-pane-owner).
 2. After a check failure, the actor first runs the same call again one time, in the same form. A second check failure is
    a denial of step 1.
 3. A starter that gets the report sends it on to its own starter, up to the orchestrator.
 4. On the word of the user, the actor that got the denial runs the call again one time, in the form of the word. For a
    task subagent, the orchestrator relays the word. For a write subagent, the steps of the paragraph of
-   [the question pane](question-pane.md#the-pane-owner-handles-a-decision) that starts "The commands after the denied
-   call wait" apply. For an issue subagent, the orchestrator relays the word to the planner subagent, and the planner
-   subagent relays it to the issue subagent. A word that names no new form keeps the same form.
+   [the question pane](question-pane/question-pane.md#the-pane-owner-handles-a-decision) that starts "The commands after
+   the denied call wait" apply. For an issue subagent, the orchestrator relays the word to the planner subagent, and the
+   planner subagent relays it to the issue subagent. A word that names no new form keeps the same form.
 5. No third actor runs the denied call. The one exception: the orchestrator runs a call of a task subagent on the word
    of the user, as the paragraph that starts "After a tool block" says, but never a task change. Without a word of the
    user, no actor runs a form of the call.
@@ -227,14 +227,15 @@ them. Then operator-m16 withdrew that guess. The exact call later showed that th
 The classifier of auto mode can deny a `gh` write of a planner subagent. The planner subagent gives the exact command,
 the folder and the exact text of the denial in its result, as
 [The result](planner-subagent/planner-subagent.md#the-result) says. The orchestrator asks in its
-[question pane](question-pane.md#start). It gives the choices of [A denied command](#a-denied-command), with no `!` run.
-If the user chooses a manual run, the user gives the exit code and the output to the question session in the pane. That
-session sends them in its decision message, as [Send a decision](question-pane.md#send-a-decision) says. An issue
-subagent reports through its planner subagent, as [the report chain](orchestrator/permissions.md#the-report-chain) says.
-A subagent of a session with no role reports to its main session instead. The main session gives the user the facts, as
-the paragraph that starts "Third, the main session runs a call" under
-[The tools of a session](working-with-the-user.md#the-tools-of-a-session) says. If the user chooses a manual run on that
-path, the user gives the exit code and the output to the main session, and the main session sends them to its subagent.
+[question pane](question-pane/question-pane.md#start). It gives the choices of [A denied command](#a-denied-command),
+with no `!` run. If the user chooses a manual run, the user gives the exit code and the output to the question session
+in the pane. That session sends them in its decision message, as
+[Send a decision](question-pane/question-pane.md#send-a-decision) says. An issue subagent reports through its planner
+subagent, as [the report chain](orchestrator/permissions.md#the-report-chain) says. A subagent of a session with no role
+reports to its main session instead. The main session gives the user the facts, as the paragraph that starts "Third, the
+main session runs a call" under [The tools of a session](working-with-the-user.md#the-tools-of-a-session) says. If the
+user chooses a manual run on that path, the user gives the exit code and the output to the main session, and the main
+session sends them to its subagent.
 
 The message to the planner subagent gives the output of the command, or says that the command did not run. The output
 goes with the words of the user. If the command ran, the planner subagent goes on with its work. If it did not run, the
@@ -340,9 +341,10 @@ name a list `form.kinds` or a write key. It names no write key of a record with 
 
 ## A denied command
 
-This section covers a [tool block](#the-tool-block-rule) of a call of a [write subagent](question-pane.md#terms), as
-[The pane owner handles a decision](question-pane.md#the-pane-owner-handles-a-decision) says. It also covers each chain
-of the orchestrator: a denied call of the orchestrator and of each actor of
+This section covers a [tool block](#the-tool-block-rule) of a call of a
+[write subagent](question-pane/question-pane.md#terms), as
+[The pane owner handles a decision](question-pane/question-pane.md#the-pane-owner-handles-a-decision) says. It also
+covers each chain of the orchestrator: a denied call of the orchestrator and of each actor of
 [the table](orchestrator/permissions.md#the-table). A denied command of another session stays with the tool-block rule.
 
 The choices that the orchestrator gives hold no `!` run, as the paragraph that starts "No session offers the user a
@@ -351,8 +353,9 @@ choice depends on the actor that got the denial:
 
 - Task subagent: the orchestrator relays the word, and the task subagent runs the call one time, in the form of the
   word. The orchestrator never runs a task change itself, as step 5 of the denial steps says.
-- Write subagent: The steps of the paragraph of [the question pane](question-pane.md#the-pane-owner-handles-a-decision)
-  that starts "The commands after the denied call wait" apply.
+- Write subagent: The steps of the paragraph of
+  [the question pane](question-pane/question-pane.md#the-pane-owner-handles-a-decision) that starts "The commands after
+  the denied call wait" apply.
 - Planner subagent, issue subagent, opener subagent, reuse subagent and question session: the orchestrator gives the
   word to the actor that got the denial, through its starter where
   [the report chain](orchestrator/permissions.md#the-report-chain) says so. The orchestrator never runs that call

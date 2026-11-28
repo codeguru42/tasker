@@ -2,7 +2,7 @@
 
 This page gives the rules of a question pane. The readers of this page are each pane owner and each question session.
 For a step that needs a rule of this page, the orchestrator reads it as a read on need, as
-[The start reads](../orchestrator.md#the-start-reads) says. A question session reads it before its first reply, as
+[The start reads](../../orchestrator.md#the-start-reads) says. A question session reads it before its first reply, as
 [The question session](#the-question-session) says. The reason for this page: on 2026-11-13, the user said "pull out the
 rules for the question pane from the rules for the operator into its own doc".
 
@@ -13,12 +13,12 @@ The orchestrator is the only top-level role of this page.
 ### Terms
 
 A [question pane](#a-question-pane) is a herdr pane that an opener subagent opens next to the pane of its pane owner. It
-holds one [open question](items.md#the-terms-of-the-questions) at a time, even when questions belong to one message or
-concern one action. After a reuse, it holds the next open question.
+holds one [open question](../items.md#the-terms-of-the-questions) at a time, even when questions belong to one message
+or concern one action. After a reuse, it holds the next open question.
 
 The rows of the opener subagent, the reuse subagent and the write subagent in
-[the table](orchestrator/permissions.md#the-table) give the kinds of command of the list of each of them. A read at a
-gap follows [the rules for the lists](orchestrator/allowed-commands.md#the-rules-for-the-lists).
+[the table](../orchestrator/permissions.md#the-table) give the kinds of command of the list of each of them. A read at a
+gap follows [the rules for the lists](../orchestrator/allowed-commands.md#the-rules-for-the-lists).
 
 The pane owner (short form: owner) is the session that starts a question pane. An orchestrator of each kind is a pane
 owner. Each pane owner has at most one open pane.
@@ -28,18 +28,18 @@ sessions are, for example, a task subagent. The orchestrator asks it in its own 
 
 Each waiting decision and each open question of the rounds of the orchestrator is also an open question of the
 orchestrator. An example is a finding of
-[the end of an orchestrator](orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) that needs a decision of the
-user.
+[the end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) that needs a decision of
+the user.
 
 The question id is the name of one open question. The orchestrator gives each question the next free item id of its own
 counter, in the form `orchestrator-<slug>-<n>`. Each progress report of
-[Reports and questions of a session](working-with-the-user.md#reports-and-questions-of-a-session) also takes the next
+[Reports and questions of a session](../working-with-the-user.md#reports-and-questions-of-a-session) also takes the next
 number of that counter. The first free item id of the handoff file carries that counter through a handoff, as
-[The last item id](handoff.md#the-last-item-id) says.
+[The last item id](../handoff.md#the-last-item-id) says.
 
 At a start with no handoff file, the orchestrator reads the highest number at the end of a question id in `questions/`
-of its [orchestrator folder](limits.md#the-orchestrator-folder). The first free item id is 1 more than that number. If
-that folder holds no question file, the first free item id is 1. So a new question file never overwrites an old one.
+of its [orchestrator folder](../limits.md#the-orchestrator-folder). The first free item id is 1 more than that number.
+If that folder holds no question file, the first free item id is 1. So a new question file never overwrites an old one.
 
 If the list of `questions/` fails at such a start, the orchestrator gives item ids as usual. While the bar of the
 fallback holds, it writes no question file, so no id overwrites a file. At the first list that works, the orchestrator
@@ -47,11 +47,11 @@ raises its next item id above the highest number in `questions/`.
 
 After a stop with no handoff, a new item id can still repeat an id of the stopped session. Examples are the id of a
 progress report and the id of a deleted question. The reason: the count reads only the question files.
-[A stop with no handoff](../orchestrator.md#a-stop-with-no-handoff) expects no such stop except the close of a failed
+[A stop with no handoff](../../orchestrator.md#a-stop-with-no-handoff) expects no such stop except the close of a failed
 session, and the next start after that close is a start after a handoff, so this limit covers only a start that the user
 makes outside a handoff.
 
-[The glossary](GLOSSARY.md) defines a question session.
+[The glossary](../GLOSSARY.md) defines a question session.
 
 A [question run](#a-question-pane) is a series of open questions, one at a time, in the order of [Start](#start). Each
 question gets a new question pane or a reuse of the pane before.
@@ -59,7 +59,7 @@ question gets a new question pane or a reuse of the pane before.
 An automatic start is the start of a question pane with no word of the user, as [Start](#start) says.
 
 The pane handoff is a message of the question session that carries its talk with the user to the old orchestrator. It
-belongs to [the stopping-point case](orchestrator/handoff-orchestrator.md#the-stopping-point-case) of a handoff. The
+belongs to [the stopping-point case](../orchestrator/handoff-orchestrator.md#the-stopping-point-case) of a handoff. The
 marker of the pane handoff is the word `PANE-HANDOFF.` right after the header. An example is
 `QUESTION-PANE w1:p2 orchestrator-m31-7 m4: PANE-HANDOFF.`
 
@@ -68,7 +68,7 @@ The check request and the check answer of [The check of the pane owner](#the-che
 
 The pane handoff request is a message of the pane owner, not a word of the user. It goes with the herdr path and the
 header of a message of the pane owner. It has this form:
-`PANE-OWNER <owner name> <question id>: pane handoff. Send the pane handoff of docs/dev/question-pane.md with the marker PANE-HANDOFF. Send no decision message after it.`
+`PANE-OWNER <owner name> <question id>: pane handoff. Send the pane handoff of docs/dev/question-pane/question-pane.md with the marker PANE-HANDOFF. Send no decision message after it.`
 
 The pane handoff file is the file in which the old orchestrator keeps the pane handoff. Its name is
 `pane-handoff-<question id>-<date>-<time>.md`, and it lies in the folder of the handoff file, which is `handoffs/` of
@@ -176,9 +176,9 @@ A [write action](#the-question-session) is an action that the question session s
 these is a write action:
 
 - A write to GitHub, for example to a label, a milestone, the state of an issue, the project board or a pull request
-- A write of a file, apart from the pull of step 1 of [the doc-read rule](doc-reads.md#the-doc-read-rule)
+- A write of a file, apart from the pull of step 1 of [the doc-read rule](../doc-reads.md#the-doc-read-rule)
 - A git write, for example a commit, a branch or a push, apart from `git fetch origin` and the pull of step 1 of
-  [the doc-read rule](doc-reads.md#the-doc-read-rule)
+  [the doc-read rule](../doc-reads.md#the-doc-read-rule)
 - A change of tasker state
 - A `herdr` command, apart from the send of the question session to its owner pane
 - A change of the configuration of Claude Code. A user-level file holds such a change. `.claude/settings.json` of the
@@ -218,7 +218,7 @@ example its description, its hold record or its close. It covers no change of th
 issue.
 
 A move of an issue into the milestone "Future" is not a metadata request. Such a move also removes the blocked-by links
-of the issue, as the "Future" bullet of [The blocked-by links](issue-subagents.md#the-blocked-by-links) says. A
+of the issue, as the "Future" bullet of [The blocked-by links](../issue-subagents.md#the-blocked-by-links) says. A
 blocked-by link is not metadata, so no new metadata request can undo that removal. A request to add the link back goes
 to the planner of the orchestrator as a request.
 
@@ -242,19 +242,19 @@ approve it". The question session judges whether words are a look-first word. Th
 session is not sure, the words count as a look-first word.
 
 A user-level file is one of three files: the configuration file of tasker at the path of
-[Where the file is](../config.md#where-the-file-is), `$HOME/.claude/settings.json` and `$HOME/.claude/CLAUDE.md`. Each
-such file is outside the local clone and outside each worktree. An untracked file of the local clone, for example
+[Where the file is](../../config.md#where-the-file-is), `$HOME/.claude/settings.json` and `$HOME/.claude/CLAUDE.md`.
+Each such file is outside the local clone and outside each worktree. An untracked file of the local clone, for example
 `.claude/settings.local.json`, is not a user-level file. Another file needs a doc change first, for example a skill in
 `$HOME/.claude/skills/`. The user plans a separate repo for agent config. That repo can need a new write area, and this
 waits for a later decision.
 
 For an orchestrator of the kind `claude`, the planner of the orchestrator is a new
-[planner subagent](planner-subagent/planner-subagent.md) for each
-[item of planning work](planner-subagent/planner-subagent.md#the-start). A request, relay, open finding, accepted
+[planner subagent](../planner-subagent/planner-subagent.md) for each
+[item of planning work](../planner-subagent/planner-subagent.md#the-start). A request, relay, open finding, accepted
 proposal or recurrence is such an item. So is the planning request of late matches of
 [The check of the pane owner](#the-check-of-the-pane-owner). On this page, a send to such a planner is the start of a
 planner subagent. After a failed start, the orchestrator asks the user in its question pane, as
-[The start](planner-subagent/planner-subagent.md#the-start) says.
+[The start](../planner-subagent/planner-subagent.md#the-start) says.
 
 An input file is a file under `/tmp/tasker/<slug>/drafts/`, with the slug of the pane owner.
 
@@ -284,7 +284,8 @@ A [write subagent](#the-pane-owner-handles-a-decision) is a subagent of the pane
 write-subagent actions in a row of one settled decision message. An exception covers a decision message that does not
 settle the question. For that message, a write subagent runs the metadata requests and the link-removal requests of the
 message, as [The pane owner handles a decision](#the-pane-owner-handles-a-decision) says. A write subagent writes no
-file other than a user-level file and an input file. It writes no memory note, as [the memory rule](rules.md#docs) says.
+file other than a user-level file and an input file. It writes no memory note, as [the memory rule](../rules.md#docs)
+says.
 
 A context clear is a step that removes the context of the question session. The context is each prompt, each reply and
 each tool output that the session holds.
@@ -307,13 +308,14 @@ the pane owner that it is closed. A pane stays open through each reuse.
 A question with no automatic start is an open question that gets no automatic start by a rule of this page. Examples are
 a question with a **No decision** message and a question whose pane the user closed with no decision.
 [The question file](#the-question-file) gives each such case. The question of a receiving entry with a decision of the
-user, in [The open peer requests](orchestrator/handoff-orchestrator.md#the-open-peer-requests), is not such a question.
+user, in [The open peer requests](../orchestrator/handoff-orchestrator.md#the-open-peer-requests), is not such a
+question.
 
 A held ticket is a ticket of the scope that does not start until the user answers an open question of the orchestrator.
 That open question holds the start of the ticket. One example is a question of
-[the open-question rule](orchestrator/pick-the-tickets.md#the-open-question-rule) that the orchestrator asked in its
+[the open-question rule](../orchestrator/pick-the-tickets.md#the-open-question-rule) that the orchestrator asked in its
 pane. Another example is a question of a hold comment that the orchestrator asks again at the end of a hold, as
-[A ticket on hold](orchestrator/pick-the-tickets.md#a-ticket-on-hold) says. The orchestrator judges whether an open
+[A ticket on hold](../orchestrator/pick-the-tickets.md#a-ticket-on-hold) says. The orchestrator judges whether an open
 question holds the start of a ticket, and this judgment is open on purpose. The issue line of the question file is a
 hint for this judgment, not a test.
 
@@ -329,7 +331,7 @@ an automatic start each time that all of these hold:
 - No pane of this orchestrator is open.
 - No [stop of a run](#terms) holds.
 - No handoff of the orchestrator is due or running, as
-  [The long-running orchestrator](orchestrator/handoff-orchestrator.md#the-long-running-orchestrator) says.
+  [The long-running orchestrator](../orchestrator/handoff-orchestrator.md#the-long-running-orchestrator) says.
 - An open question can get an automatic start.
 
 Each pane owner has at most one open pane. Two orchestrators can each have one open pane. The pane of one orchestrator
@@ -337,22 +339,22 @@ never holds a question of another orchestrator. A pane holds one question at a t
 
 The condition "No handoff of the orchestrator is due or running" holds through the whole handoff. Each open question
 stays open. Its question file stays, and the handoff file holds only a question with no file, as
-[The handoff file of the orchestrator](orchestrator/handoff-orchestrator.md#the-handoff-file-of-the-orchestrator) says.
-A new pane that opens during a handoff can stay open after the close of the old orchestrator. The new orchestrator
+[The handoff file of the orchestrator](../orchestrator/handoff-orchestrator.md#the-handoff-file-of-the-orchestrator)
+says. A new pane that opens during a handoff can stay open after the close of the old orchestrator. The new orchestrator
 accepts a decision message only from the question session of its own open pane, as
 [The pane owner handles a decision](#the-pane-owner-handles-a-decision) says. So no orchestrator then accepts the
-decision of that pane. In [the stopping-point case](orchestrator/handoff-orchestrator.md#the-stopping-point-case), no
+decision of that pane. In [the stopping-point case](../orchestrator/handoff-orchestrator.md#the-stopping-point-case), no
 automatic start and no reuse happens either. A word of the user can still start a pane.
 
 After a handoff, the question of a receiving entry with a decision of the user gets no automatic start, no reuse and no
 pane start at a word of the user.
-[The steps for the open peer requests](orchestrator/handoff-orchestrator.md#the-steps-for-the-open-peer-requests) give
-that rule, and it wins over this section.
+[The steps for the open peer requests](../orchestrator/handoff-orchestrator.md#the-steps-for-the-open-peer-requests)
+give that rule, and it wins over this section.
 
 The question that asks the user for the go of a suggested handoff of the orchestrator can get an automatic start,
 although the handoff is due. It is the only such question. After the go, until the close of its pane, during the wait
 before the start and during the handoff, the condition holds for each question.
-[The suggestion of a handoff](handoff.md#the-suggestion-of-a-handoff) says how the suggestion works.
+[The suggestion of a handoff](../handoff.md#the-suggestion-of-a-handoff) says how the suggestion works.
 
 On 2026-11-15, operator-m16 reported this case. It came from a handoff of operator-m16. The old operator opened and
 reused question panes for about ten questions during the wait of step 1 of its handoff. The handoff took a long time.
@@ -379,7 +381,7 @@ three keys, and a key breaks the tie of the key before it:
 1. The priority: `P0`, `P1`, none, then `P2`. The priority is the value of the field `Priority` of the issue on the
    project board. The orchestrator reads it with
    `gh project item-list 3 --owner codeguru42 --limit 1000 --format json --jq '.items[] | select(.content.type == "Issue" and .priority != null) | "\(.content.number) \(.priority)"'`.
-   If the read fails, [the failure rule](limits.md#the-failure-rule) applies, and each question counts as a question
+   If the read fails, [the failure rule](../limits.md#the-failure-rule) applies, and each question counts as a question
    with no priority.
 2. The issue number: the lower number first. A question with no issue comes last within its priority.
 3. The arrival: the earlier first. In one message, the lower question number of the asking session comes first.
@@ -392,8 +394,8 @@ orders the questions by the number at the end of the question id. It compares th
 
 The orchestrator gives the question ids in the arrival order of key 3. This holds for both parts of key 3. The earlier
 question comes first. In one message, the lower question number of the asking session comes first. For the questions of
-one result of a [planner subagent](planner-subagent/planner-subagent.md#a-draft-that-needs-the-user), the orchestrator
-gives the question ids in the order of the numbers of the result, as that section says.
+one result of a [planner subagent](../planner-subagent/planner-subagent.md#a-draft-that-needs-the-user), the
+orchestrator gives the question ids in the order of the numbers of the result, as that section says.
 
 A word of the user that names an open question starts the pane of that question first. An open question that arrives
 later takes its place in the list order, so it can come before an older open question. This holds before, during and
@@ -431,10 +433,10 @@ pane either. The text then says so.
 
 The pane start follows each rule and each gate of this section for a word of the user that names an open question.
 Examples are the limit of one open pane, the bar of the fallback of
-[The orchestrator folder](limits.md#the-orchestrator-folder) and [the failure rule](limits.md#the-failure-rule). The
-start word adds no exception to them. If a pane is open, the orchestrator starts nothing, as this section says. The text
-then says that a word of the user that names the question after the close of the pane starts its pane. If the open pane
-holds that question, the text says so.
+[The orchestrator folder](../limits.md#the-orchestrator-folder) and [the failure rule](../limits.md#the-failure-rule).
+The start word adds no exception to them. If a pane is open, the orchestrator starts nothing, as this section says. The
+text then says that a word of the user that names the question after the close of the pane starts its pane. If the open
+pane holds that question, the text says so.
 
 During a handoff of the orchestrator, the start word still counts as a word of the user that names the question. The
 text follows the state of the handoff:
@@ -442,24 +444,25 @@ text follows the state of the handoff:
 - A handoff is due and did not start yet. While a pane is open, the orchestrator starts no handoff, as
   [Close and continue](#close-and-continue) and the [State table](#state-table) say. So the handoff waits for the close
   of the pane of the start word. In
-  [the stopping-point case](orchestrator/handoff-orchestrator.md#the-stopping-point-case), the pane first gets its pane
-  handoff or its usual close. After the close of the pane, the wait of step 2 runs, and then the handoff starts. The
-  text says that a handoff is due and that it waits for the close of the pane. The text names no risk.
+  [the stopping-point case](../orchestrator/handoff-orchestrator.md#the-stopping-point-case), the pane first gets its
+  pane handoff or its usual close. After the close of the pane, the wait of step 2 runs, and then the handoff starts.
+  The text says that a handoff is due and that it waits for the close of the pane. The text names no risk.
 - A handoff runs. The text says that a handoff runs. It names the risk of a pane that opens during a handoff. After the
   close of the old orchestrator, no orchestrator accepts the decision of that pane.
 
 The text about a start word is a progress report, as
-[Reports and questions of a session](working-with-the-user.md#reports-and-questions-of-a-session) says. It is not an
-open question. The start word changes no gate of [Pick the tickets](orchestrator/pick-the-tickets.md#pick-the-tickets).
-If a rule of that page stops the start, the ticket does not start.
+[Reports and questions of a session](../working-with-the-user.md#reports-and-questions-of-a-session) says. It is not an
+open question. The start word changes no gate of
+[Pick the tickets](../orchestrator/pick-the-tickets.md#pick-the-tickets). If a rule of that page stops the start, the
+ticket does not start.
 
 If the list of the open questions or the read of a question file fails at a start word, the orchestrator tells the user
 at once. The text says that the read of the open questions for that ticket failed. The fallback of
-[The orchestrator folder](limits.md#the-orchestrator-folder) applies, and the orchestrator uses the open questions of
+[The orchestrator folder](../limits.md#the-orchestrator-folder) applies, and the orchestrator uses the open questions of
 its session. The failure does not count as a case in which no open question holds the start.
 
 The reason for the rules of a start word is in
-[The report of the questions with no automatic start](orchestrator/handoff-orchestrator.md#the-report-of-the-questions-with-no-automatic-start).
+[The report of the questions with no automatic start](../orchestrator/handoff-orchestrator.md#the-report-of-the-questions-with-no-automatic-start).
 
 A reuse for the next open question is an automatic start of the pane of that question. Each rule of this section for a
 pane start or an automatic start holds for it. The new pane, the opener subagent and the condition "No pane of this
@@ -470,7 +473,7 @@ close, the orchestrator reads this page again.
 
 At each pane start and each reuse, the orchestrator runs `herdr notification show` with `--sound request`. The text
 names the orchestrator and the question id. If the command fails, the orchestrator follows
-[the failure rule](limits.md#the-failure-rule) and leaves the pane open.
+[the failure rule](../limits.md#the-failure-rule) and leaves the pane open.
 
 For each pane, the orchestrator starts an opener subagent with the opener prompt of [The prompts](#the-prompts). The
 opener subagent opens the question pane next to the pane of the orchestrator, in the local clone, a folder that Claude
@@ -481,12 +484,12 @@ orchestrator tells the user in its tab and stops the run until the user speaks. 
 until the user tells the orchestrator that it is closed.
 
 No one measured that a pi orchestrator can start an opener subagent, a reuse subagent or a write subagent. See
-[`sessions`](../config.md#sessions). If a subagent cannot start, the orchestrator follows
-[the failure rule](limits.md#the-failure-rule). The pane stays unstarted, and the run stops until the user speaks. For a
-write subagent, the action does not run.
+[`sessions`](../../config.md#sessions). If a subagent cannot start, the orchestrator follows
+[the failure rule](../limits.md#the-failure-rule). The pane stays unstarted, and the run stops until the user speaks.
+For a write subagent, the action does not run.
 
 The pane name starts with `question-` and is unique. See the
-[`agent_name_taken` fact](../sessions.md#the-facts-of-a-herdr-start).
+[`agent_name_taken` fact](../../sessions.md#the-facts-of-a-herdr-start).
 
 If the report of the opener subagent says that no pane opened, the orchestrator tells the user the command and the error
 in its tab. The orchestrator stops the run.
@@ -499,18 +502,18 @@ The orchestrator leaves the pane open and stops the run until the user speaks.
 
 An orchestrator of the kind `claude` does these steps at each start of an opener subagent or a reuse subagent:
 
-1. Run `tasker show-config --repo <repo key>`. See [`sessions`](../config.md#sessions).
+1. Run `tasker show-config --repo <repo key>`. See [`sessions`](../../config.md#sessions).
 2. For an opener subagent, read the entry `.sessions.models.opener`. For a reuse subagent, read
    `.sessions.models.reuse`.
-3. If the read fails, follow [the failure rule](limits.md#the-failure-rule). Then pass no `model` and no `effort`, and
-   start the subagent.
+3. If the read fails, follow [the failure rule](../limits.md#the-failure-rule). Then pass no `model` and no `effort`,
+   and start the subagent.
 4. If the read gives no entry, pass no `model` and no `effort`.
 5. If the read gives an entry, pass the `effort` of the entry.
-6. Pass the `model` that [The model of the start](planner-subagent/planner-subagent.md#the-model-of-the-start) gives for
-   the `model` of the entry. If the map gives no model, pass no `model`.
+6. Pass the `model` that [The model of the start](../planner-subagent/planner-subagent.md#the-model-of-the-start) gives
+   for the `model` of the entry. If the map gives no model, pass no `model`.
 7. Pass the subagent type `general-purpose`. Never pass the type `fork`.
 
-An orchestrator of another kind reads no entry `opener` or `reuse`, as [`sessions`](../config.md#sessions) says.
+An orchestrator of another kind reads no entry `opener` or `reuse`, as [`sessions`](../../config.md#sessions) says.
 
 A fork ignores `model` and `effort`. This fact comes from a read of the tool schema of the `Agent` tool on 2026-11-22.
 No one read the version of Claude Code at that read.
@@ -535,7 +538,7 @@ session. A reuse keeps the model and the effort of the question session.
 ### The question file
 
 A question file is the file `questions/<question id>.md` in the
-[orchestrator folder](limits.md#the-orchestrator-folder), for example `questions/orchestrator-m31-161.md`. Each open
+[orchestrator folder](../limits.md#the-orchestrator-folder), for example `questions/orchestrator-m31-161.md`. Each open
 question of the orchestrator gets its own question file. The orchestrator folder gives the reads, the calls and the
 fallback for this folder.
 
@@ -544,7 +547,7 @@ Each of these kinds of open question gets a question file:
 - A question of the orchestrator itself
 - A question of a task subagent
 - A question in the result of a planner subagent
-- A question of a peer request of [The request rule](../orchestrator.md#the-request-rule)
+- A question of a peer request of [The request rule](../../orchestrator.md#the-request-rule)
 - A question that arrives while a pane is open
 - A question that arrives during a handoff, before the write of the handoff file
 
@@ -577,7 +580,7 @@ issue outside a code span and outside a code block. A mention is the issue key. 
 repo, for example `#1048`, and the full key for an issue of another repo, for example `owner/repo#12`.
 
 Each mention must pass two points. First, the mention is a markdown link in the form of the
-[issue-link rule](working-with-the-user.md#the-issue-link-rule). Second, the first mention of each issue in the text
+[issue-link rule](../working-with-the-user.md#the-issue-link-rule). Second, the first mention of each issue in the text
 gives a few words of the content of the issue next to its link. The orchestrator chooses these words, and this choice is
 open on purpose. The words stand in the sentence of the mention, so they add no sentence to the limit of five sentences
 of [The question session](#the-question-session).
@@ -609,9 +612,9 @@ judgment is open on purpose.
 A local name passes the check and stays as it is if the text defines it near its use. The definition stands in the
 sentence of the name, for example in parentheses, or in the sentence right before it. For a name in the sentence of the
 question, the definition stands in that sentence. A name also passes if an earlier text in the same pane defined it for
-the user, as the bullet of [A decision of the user](working-with-the-user.md#a-decision-of-the-user) that starts "Define
-each term" says. Only a local name with no such definition gets its content in place of the name. The orchestrator
-judges whether a definition is enough, and this judgment is open on purpose.
+the user, as the bullet of [A decision of the user](../working-with-the-user.md#a-decision-of-the-user) that starts
+"Define each term" says. Only a local name with no such definition gets its content in place of the name. The
+orchestrator judges whether a definition is enough, and this judgment is open on purpose.
 
 The check also finds each mention of an issue outside a code span and outside a code block, as the link check does. The
 first mention of each issue gives the current state of the issue. If the text has an issue line, the issue line is the
@@ -676,8 +679,8 @@ A question stops being open at one of these points:
   the [State table](#state-table) says.
 - For a question of the orchestrator itself, the orchestrator accepts a decision message that settles the question.
 - After a handoff, the new orchestrator sends the decision of a receiving entry with a decision of the user, as
-  [The steps for the open peer requests](orchestrator/handoff-orchestrator.md#the-steps-for-the-open-peer-requests) say.
-  A failed send is also such a point.
+  [The steps for the open peer requests](../orchestrator/handoff-orchestrator.md#the-steps-for-the-open-peer-requests)
+  say. A failed send is also such a point.
 - An answer of the user in the tab of the orchestrator settles the question.
 - A word of the user ends or drops the question.
 - The question no longer applies, for example because its sender takes it back, or its ticket landed or was dropped.
@@ -692,18 +695,18 @@ of the file, and it does not count that file as an open question in its session.
 
 A question with no file is a question that the orchestrator keeps in its session under the fallback. Its pane starts
 with the text from the session. At a handoff, the handoff file holds the full text of each such question, as
-[The items of a handoff file](handoff.md#the-items-of-a-handoff-file) says. The old orchestrator writes no question file
-for a question that reaches it after the write of its handoff file.
-[The handoff file of the orchestrator](orchestrator/handoff-orchestrator.md#the-handoff-file-of-the-orchestrator) gives
-this rule. [A ticket on hold](orchestrator/pick-the-tickets.md#a-ticket-on-hold) gives the delete of a question file at
-a hold.
+[The items of a handoff file](../handoff.md#the-items-of-a-handoff-file) says. The old orchestrator writes no question
+file for a question that reaches it after the write of its handoff file.
+[The handoff file of the orchestrator](../orchestrator/handoff-orchestrator.md#the-handoff-file-of-the-orchestrator)
+gives this rule. [A ticket on hold](../orchestrator/pick-the-tickets.md#a-ticket-on-hold) gives the delete of a question
+file at a hold.
 
 After a compaction of the context of the orchestrator or after a handoff, these known limits hold:
 
 - A question that got a **No decision** message or a close with no decision can get an automatic start again. After a
   compaction of the context, this limit stays, because the question file holds no mark of that rule. After a handoff,
   the list of the questions with no automatic start in
-  [The handoff file of the orchestrator](orchestrator/handoff-orchestrator.md#the-handoff-file-of-the-orchestrator)
+  [The handoff file of the orchestrator](../orchestrator/handoff-orchestrator.md#the-handoff-file-of-the-orchestrator)
   keeps the rule. The limit stays for a question that gets its reason after the write of the handoff file.
 - A question whose delete failed can get a pane again.
 - A detail of a question that went to the tab of the orchestrator is lost.
@@ -719,7 +722,7 @@ gives the question session its own name, the name of the pane owner, the pane id
 It also gives the full question. For a question of a task subagent, the first reply names the ticket and the session
 that asks.
 
-The row of a question session in [the table](orchestrator/permissions.md#the-table) gives its kinds of command.
+The row of a question session in [the table](../orchestrator/permissions.md#the-table) gives its kinds of command.
 
 The pane owner gives all offered choices and costs, the recommendation of the sender, and each draft or report path
 named by the question. For a question of the result of a planner subagent, it also gives the kind of the question.
@@ -728,15 +731,15 @@ The pane owner gives relevant earlier decisions, each marked as a decision so fa
 reading as a guess.
 
 The pane owner prepares first-reply text that follows
-[The form of a reply](working-with-the-user.md#the-form-of-a-reply) and the
-[issue-link rule](working-with-the-user.md#the-issue-link-rule). It attributes facts and measures of the question to the
-sender. The text holds the question, the choices and costs, the recommendation, the paths and the decisions so far. It
-also follows the bullet of [A decision of the user](working-with-the-user.md#a-decision-of-the-user) that starts "Define
-each term". For a question about a [planned edit](#terms), the text also holds the shown edit, as
+[The form of a reply](../working-with-the-user.md#the-form-of-a-reply) and the
+[issue-link rule](../working-with-the-user.md#the-issue-link-rule). It attributes facts and measures of the question to
+the sender. The text holds the question, the choices and costs, the recommendation, the paths and the decisions so far.
+It also follows the bullet of [A decision of the user](../working-with-the-user.md#a-decision-of-the-user) that starts
+"Define each term". For a question about a [planned edit](#terms), the text also holds the shown edit, as
 [The shown edit](#the-shown-edit) says.
 
 The first-reply text gives its one question with no number. For the first-reply text, this paragraph wins over each rule
-of [The form of a reply](working-with-the-user.md#the-form-of-a-reply) that numbers or lists the open questions.
+of [The form of a reply](../working-with-the-user.md#the-form-of-a-reply) that numbers or lists the open questions.
 Examples are the bullets that start "A reply gives all open questions in one numbered list", "The list holds each
 question that is still open", "Each question has its own number" and "The list numbers from 1", and the number "1." of
 the example of that section. For each other rule of that section, the question of the first-reply text counts as
@@ -746,7 +749,7 @@ numbered."
 If the question has an issue of the question, the first line of the first-reply text is the issue line. The issue of the
 question is the one issue that the question is about. Examples are the issue whose draft the question asks about and the
 ticket of the task subagent that asks. The issue line has this form: the word `Issue:`, one space, the link of the issue
-as the [issue-link rule](working-with-the-user.md#the-issue-link-rule) gives it, a comma and a phrase of at most 10
+as the [issue-link rule](../working-with-the-user.md#the-issue-link-rule) gives it, a comma and a phrase of at most 10
 words that says what the issue is about. An example is
 `Issue: [#988](https://github.com/codeguru42/tasker/issues/988), show the commands in the first reply`. The phrase holds
 no sentence, so the issue line does not count in the limit of the paragraph that starts "The other details of the
@@ -772,7 +775,7 @@ After its phrase, the issue line also gives a comma and then the state of its is
 [The question file](#the-question-file) says.
 
 The other details of the first-reply text have a limit: at most five sentences.
-[The form of a reply](working-with-the-user.md#the-form-of-a-reply) gives examples of them, in its bullet that starts
+[The form of a reply](../working-with-the-user.md#the-form-of-a-reply) gives examples of them, in its bullet that starts
 "Inside a question, only". The question, its proposed steps, its choices, the paths and the decisions so far do not
 count. If what a choice does, its cost or the recommendation stands in the question of the choice, it does not count. A
 code block counts as one sentence. Next to each fact that no one measured, the first-reply text still says that no one
@@ -791,9 +794,9 @@ the definitions and this order past five sentences. The pane owner judges how sh
 open on purpose.
 
 For the first-reply text, this limit wins over each rule that asks for more details in a question. An example is the
-bullet of [The form of a reply](working-with-the-user.md#the-form-of-a-reply) that starts "Question 1 of the list".
+bullet of [The form of a reply](../working-with-the-user.md#the-form-of-a-reply) that starts "Question 1 of the list".
 Another example is the words "The session gives the command and the result" of
-[A decision of the user](working-with-the-user.md#a-decision-of-the-user). This limit does not win over the bullet of
+[A decision of the user](../working-with-the-user.md#a-decision-of-the-user). This limit does not win over the bullet of
 that section that starts "Define each term".
 
 If a detail of the question does not fit in this limit, the first-reply text names where the user can read it. A path of
@@ -802,14 +805,14 @@ path. A sentence that names such a place does not count.
 
 For a measure that changes the state of the user, the first-reply text gives the command and its undo step, as
 [The commands in the first reply](#the-commands-in-the-first-reply) says. It also gives each other part of such a
-question that [The state of the user](task-subagent/plan-review.md#the-state-of-the-user) asks for. An example is what
-the command and the undo step each change. These parts do not count in the limit. The question session needs them for
-its decision message, as [Send a decision](#send-a-decision) says.
+question that [The state of the user](../task-subagent/plan-review.md#the-state-of-the-user) asks for. An example is
+what the command and the undo step each change. These parts do not count in the limit. The question session needs them
+for its decision message, as [Send a decision](#send-a-decision) says.
 
 The reason: on 2026-11-13, the user said, as operator-docs relayed it: "details sent to the question pane need to be
 shorter, like 5 sentences max". On that day, operator-docs reported a paragraph each for what happened, the problem and
 the facts in the first replies of the question panes. These words narrow the earlier words of the user on the details in
-the question pane, in [The form of a reply](working-with-the-user.md#the-form-of-a-reply).
+the question pane, in [The form of a reply](../working-with-the-user.md#the-form-of-a-reply).
 
 The first replies of question-769-bullet and question-910-marker on 2026-11-13 gave no definition of some terms, for
 example "old path" and "marker word". The user asked what some of them meant. In question-910-marker, the user also gave
@@ -817,7 +820,7 @@ the order of the steps of a test back to the session and asked whether it was ri
 that the definitions and the order of the steps stay past five sentences, as operator-docs relayed it. The words of the
 user were: "keep it short as possible but going over 5 sentences is allowed".
 
-[The start of a herdr session](../sessions.md#the-start-of-a-herdr-session) holds the measured fact that herdr 0.9.3
+[The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) holds the measured fact that herdr 0.9.3
 refuses a prompt with a newline. So the opener subagent and the reuse subagent put the word `LINE-BREAK` in place of
 each newline of the first-reply text. Step 3 of the opener prompt and step 6 of the reuse prompt of
 [The prompts](#the-prompts) give this step. Each has one space on each side of the word. The question session puts each
@@ -833,15 +836,16 @@ do something about the text you send to the question pane. It needs to be format
 questions are formatted here." On that day, operator-docs saw that the first replies of the question panes showed as one
 block of text, with no list and no paragraph.
 
-Before its first reply, the question session does step 1 of [the doc-read rule](doc-reads.md#the-doc-read-rule). Then it
-reads `docs/dev/doc-reads.md`, before its other start reads. Then it reads `AGENTS.md`, `docs/dev/question-pane.md`,
-[working with the user](working-with-the-user.md) and [the rules](rules.md), as the doc-read rule says. Each start read
-is a complete read of its file, from line 1 to the end, as
-[step 2](doc-reads.md#step-2-read-each-doc-with-the-read-tool) of the doc-read rule says. Step 1 and these reads are its
-start reads, and the session prompt gives them. The second reply gives the command and its output for each case of step
-1 that the doc-read rule gives to the user. For a wrong branch, the second reply also says that the rules are unread.
-The session then sends no decision and no write action. The existing `AGENTS.md` rule for a user-facing session with no
-role still applies, and this rule adds these docs to it. The rules of these docs change no word of the first-reply text.
+Before its first reply, the question session does step 1 of [the doc-read rule](../doc-reads.md#the-doc-read-rule). Then
+it reads `docs/dev/doc-reads.md`, before its other start reads. Then it reads `AGENTS.md`,
+`docs/dev/question-pane/question-pane.md`, [working with the user](../working-with-the-user.md) and
+[the rules](../rules.md), as the doc-read rule says. Each start read is a complete read of its file, from line 1 to the
+end, as [step 2](../doc-reads.md#step-2-read-each-doc-with-the-read-tool) of the doc-read rule says. Step 1 and these
+reads are its start reads, and the session prompt gives them. The second reply gives the command and its output for each
+case of step 1 that the doc-read rule gives to the user. For a wrong branch, the second reply also says that the rules
+are unread. The session then sends no decision and no write action. The existing `AGENTS.md` rule for a user-facing
+session with no role still applies, and this rule adds these docs to it. The rules of these docs change no word of the
+first-reply text.
 
 Before its start reads, the question session shows the start line, word for word: "I read my rules first, and then I
 show the question." The start line tells the user that the question follows. In the rules of this page, the start line
@@ -864,11 +868,11 @@ question sessions each showed an extra line before their first reply after such 
 [Measured facts](#measured-facts) gives. The question session judges whether a note of Claude Code asks for a status.
 This judgment is open on purpose, because the words of the note can change in a later version of Claude Code.
 
-The question session follows the general user-facing, simple-English, [memory](rules.md#docs), and
-[doc-read](doc-reads.md#the-doc-read-rule) rules from its start.
+The question session follows the general user-facing, simple-English, [memory](../rules.md#docs), and
+[doc-read](../doc-reads.md#the-doc-read-rule) rules from its start.
 
 After the first reply, the question session can read drafts and reports, use read-only commands other than `herdr`
-commands, and run step 1 of [the doc-read rule](doc-reads.md#the-doc-read-rule) in place of `git fetch origin`. For a
+commands, and run step 1 of [the doc-read rule](../doc-reads.md#the-doc-read-rule) in place of `git fetch origin`. For a
 failed step 1, the doc-read rule gives the next step.
 
 After its first reply, the question session follows these rules. Each item names the home of the rule:
@@ -1036,9 +1040,9 @@ The code block of the block form counts as one sentence. If the edit is long, or
 the first-reply text gives only the path form. The pane owner judges whether an edit is long. This judgment is open on
 purpose.
 
-The shown edit follows the rules of [The form of a reply](working-with-the-user.md#the-form-of-a-reply). It is a detail
-of the question and not a list. It stands with the other details of the question, before the proposed steps and the
-choices.
+The shown edit follows the rules of [The form of a reply](../working-with-the-user.md#the-form-of-a-reply). It is a
+detail of the question and not a list. It stands with the other details of the question, before the proposed steps and
+the choices.
 
 The old text and the new text stay word for word in the pane. The pane changes some words and lines on the way to the
 user. If the old text or the new text holds one of these, the first-reply text gives only the path form:
@@ -1069,23 +1073,23 @@ This subsection gives the rules of the opener prompt, the reuse prompt and the s
 opener prompt is the prompt of the opener subagent. The reuse prompt is the prompt of the reuse subagent. The session
 prompt is the prompt of the question session. These files hold the words of the three prompts:
 
-- [`prompt-templates/question-pane/opener.md`](../../prompt-templates/question-pane/opener.md): the opener prompt.
-- [`prompt-templates/question-pane/reuse.md`](../../prompt-templates/question-pane/reuse.md): the reuse prompt.
-- [`prompt-templates/question-pane/session.md`](../../prompt-templates/question-pane/session.md): the session prompt.
+- [`prompt-templates/question-pane/opener.md`](../../../prompt-templates/question-pane/opener.md): the opener prompt.
+- [`prompt-templates/question-pane/reuse.md`](../../../prompt-templates/question-pane/reuse.md): the reuse prompt.
+- [`prompt-templates/question-pane/session.md`](../../../prompt-templates/question-pane/session.md): the session prompt.
 
-[The prompt templates](prompt-templates.md) gives the form of each file. The `placeholders` list of each file gives the
-meaning of each value.
+[The prompt templates](../prompt-templates.md) gives the form of each file. The `placeholders` list of each file gives
+the meaning of each value.
 
-The pane owner reads the opener file or the reuse file as [the doc-read rule](doc-reads.md#the-doc-read-rule) says, at
-the step that sends the prompt. It takes the body, puts a value in place of each placeholder and gives the result as the
-prompt of the subagent. It fills `{{FIRST_REPLY}}` last, because the first-reply text can hold text such as `{{NAME}}`.
-It adds no other words. The pane owner does not write or fill the session prompt. No herdr output of a reuse goes into
-the context of the pane owner, apart from the report of the reuse subagent.
+The pane owner reads the opener file or the reuse file as [the doc-read rule](../doc-reads.md#the-doc-read-rule) says,
+at the step that sends the prompt. It takes the body, puts a value in place of each placeholder and gives the result as
+the prompt of the subagent. It fills `{{FIRST_REPLY}}` last, because the first-reply text can hold text such as
+`{{NAME}}`. It adds no other words. The pane owner does not write or fill the session prompt. No herdr output of a reuse
+goes into the context of the pane owner, apart from the report of the reuse subagent.
 
 The values of the prompts have these homes:
 
-- The own name: [docs/dev/GLOSSARY.md](GLOSSARY.md).
-- The local clone: [the doc-read rule](doc-reads.md#the-doc-read-rule).
+- The own name: [docs/dev/GLOSSARY.md](../GLOSSARY.md).
+- The local clone: [the doc-read rule](../doc-reads.md#the-doc-read-rule).
 - The question id: [Terms](#terms).
 - The issue line of the first reply: [The question session](#the-question-session).
 
@@ -1095,11 +1099,12 @@ keeps it. Step 7 of the reuse prompt keeps each single quote. The send command t
 a shell.
 
 The three files are the only place of the words of the three prompts. The rules of "A question pane" stay the home of
-each rule that the files state. Step 3 of [The start of a herdr session](../sessions.md#the-start-of-a-herdr-session),
-[the seam of an agent kind](../config.md#the-seam-of-an-agent-kind), [`sessions`](../config.md#sessions),
-[the doc-read rule](doc-reads.md#the-doc-read-rule) and `AGENTS.md` are also such homes. An issue that changes such a
+each rule that the files state. Step 3 of
+[The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session),
+[the seam of an agent kind](../../config.md#the-seam-of-an-agent-kind), [`sessions`](../../config.md#sessions),
+[the doc-read rule](../doc-reads.md#the-doc-read-rule) and `AGENTS.md` are also such homes. An issue that changes such a
 rule also changes the file that states it. The files are the exception that
-[The family issues](prompt-templates.md#the-family-issues) gives to [the one-home rule](rules.md#code).
+[The family issues](../prompt-templates.md#the-family-issues) gives to [the one-home rule](../rules.md#code).
 
 The body of `session.md` is a short exception. It holds only the values, the first-reply rule, the start steps and a
 pointer. The rules for the time after the first reply have their homes in the sections that the list of
@@ -1112,8 +1117,8 @@ awk 'n>1; n<2 && /^---$/ {n++}' prompt-templates/question-pane/session.md | wc -
 ```
 
 The question session runs with the model and the effort of the entry `sessions.models.question` of
-[`sessions`](../config.md#sessions). If `sessions.models` has no entry `question`, the rule of that section for a role
-with no entry applies.
+[`sessions`](../../config.md#sessions). If `sessions.models` has no entry `question`, the rule of that section for a
+role with no entry applies.
 
 The reason: on 2026-11-13, operator-docs wrote the prompt of the question session in its own words at each pane start,
 and the words differed. The user said: "File an issue to make it a tracked doc rather than embedded in the operator
@@ -1152,10 +1157,11 @@ open.
 
 Then the session asks one confirm question. The confirm question gives the planned decision as the reading of the
 session, marked as a guess. It gives each other guess of the same message as a numbered reading. It asks one question
-for the whole set: "Is this your final decision?". [The form of a reply](working-with-the-user.md#the-form-of-a-reply)
-and the bullet "Define each term" of [A decision of the user](working-with-the-user.md#a-decision-of-the-user) apply to
-it. For the confirm question, this paragraph wins over each rule of The form of a reply that asks for a list of choices,
-for what a choice does or for a recommendation. The confirm question lists no choices and holds no other question.
+for the whole set: "Is this your final decision?".
+[The form of a reply](../working-with-the-user.md#the-form-of-a-reply) and the bullet "Define each term" of
+[A decision of the user](../working-with-the-user.md#a-decision-of-the-user) apply to it. For the confirm question, this
+paragraph wins over each rule of The form of a reply that asks for a list of choices, for what a choice does or for a
+recommendation. The confirm question lists no choices and holds no other question.
 
 After a yes, or after words that accept the decision, the question session sends the decision message. A reply about the
 decision or the shown choices is more words, for example a reason, a condition or a question about a choice. After a no,
@@ -1202,8 +1208,8 @@ The decision message goes to the pane owner with the herdr path. It first gives 
 `QUESTION-PANE <own pane id> <question id> m<n>:` of [Terms](#terms), with its message number. It then gives the
 decision and the user's settling words verbatim, each requested draft change, and each doc proposal. It also gives each
 word of the user that closes the pane, ends the run or adds an issue to a set (a set scope, as the term Scope of
-[the glossary](GLOSSARY.md) and [The scope](../orchestrator.md#the-scope) define it), word for word, also after the
-close request.
+[the glossary](../GLOSSARY.md) and [The scope](../../orchestrator.md#the-scope) define it), word for word, also after
+the close request.
 
 A doc proposal is a part of a decision message or of a **No decision** message. It covers one rule, fact or preference
 that the user stated for a tracked doc of the repo. It gives each word of the user that supports it, word for word. It
@@ -1270,7 +1276,7 @@ A metadata request or a link-removal request with no look-first word is an excep
 paragraph that starts "A metadata request goes to the pane owner" gives the message of a metadata request. The paragraph
 that starts "A [link-removal request](#terms) goes to the pane owner" gives the message of a link-removal request.
 
-Each command of a write action is a [plain call](issues.md#the-reads-before-the-write). Each command names its target
+Each command of a write action is a [plain call](../issues.md#the-reads-before-the-write). Each command names its target
 itself, for example with `git -C <folder>` or `gh -R <repo>`. If a command takes a file as input, for example with
 `--body-file`, the command names a new path under `/tmp/tasker/<slug>/drafts/`. The slug is the slug of the pane owner.
 The message that gives the approval word then gives the text of the file verbatim, as
@@ -1312,7 +1318,7 @@ no input file.
 
 A [metadata request](#terms) goes to the pane owner at the time of sending of a request for a new issue. This also holds
 for a message of the kind **No decision**. The decision message gives the words of the user word for word. It gives the
-exact command of each change, in the order of the words, as a [plain call](issues.md#the-reads-before-the-write) that
+exact command of each change, in the order of the words, as a [plain call](../issues.md#the-reads-before-the-write) that
 names its target itself. With no look-first word, the message gives no undo step and no text of an input file, because
 the command takes no input file. A later decision message of the same question gives only the metadata requests that no
 earlier message gave.
@@ -1337,10 +1343,10 @@ look-first word is a choice of issue #997, not the words of the user.
 
 A [link-removal request](#terms) goes to the pane owner in the form of a metadata request. The decision message gives
 the words of the user word for word. It gives the exact command of each removal, in the order of the words, as a
-[plain call](issues.md#the-reads-before-the-write) that names its target itself. This also holds for a message that does
-not settle the question and for a message of the kind **No decision**. A later decision message of the same question
-gives only the removals that no earlier message gave. A link-removal request needs no direct pick, it ends no open
-discussion, and it does not close the pane.
+[plain call](../issues.md#the-reads-before-the-write) that names its target itself. This also holds for a message that
+does not settle the question and for a message of the kind **No decision**. A later decision message of the same
+question gives only the removals that no earlier message gave. A link-removal request needs no direct pick, it ends no
+open discussion, and it does not close the pane.
 
 The command of one removal is `gh issue edit <blocked number> -R <repo> --remove-blocked-by <blocker number>`. The undo
 step is `gh issue edit <blocked number> -R <repo> --add-blocked-by <blocker number>`. The question session shows the
@@ -1380,10 +1386,10 @@ removal of a blocked-by link from a question pane goes to the write subagent, as
 
 For a comment on an issue, an add of a blocked-by link and a change of the field `Priority`, the question session sends
 a request, in the form of a request for a new issue. When it first shows the text to the user, it reads the title and
-the body, as [Before a post](issues.md#before-a-post) gives the read. It keeps that read as the start hash. It shows in
-full the text that the user approves, as [The commands in the first reply](#the-commands-in-the-first-reply) says. The
-message gives the exact text that the user approved and the start hash of that read. The question session follows
-[the self-check rule](rules.md#docs) of rules.md over the text that it shows, with no file.
+the body, as [Before a post](../issues.md#before-a-post) gives the read. It keeps that read as the start hash. It shows
+in full the text that the user approves, as [The commands in the first reply](#the-commands-in-the-first-reply) says.
+The message gives the exact text that the user approved and the start hash of that read. The question session follows
+[the self-check rule](../rules.md#docs) of rules.md over the text that it shows, with no file.
 
 These rules cover only a change or a comment that the message did not propose. A requested change of the draft of the
 sender stays with the sender.
@@ -1425,10 +1431,10 @@ subagent goes back to that task subagent with the message path that the orchestr
 task subagent has no pane, so the herdr path does not reach it. A question of a session that tasker starts goes back
 through the task subagent of its task. A planner subagent is never the sender of a question of a pane. Its questions
 come in its result, and the orchestrator asks them as its own open questions. See
-[The result](planner-subagent/planner-subagent.md#the-result). Each such message starts `From the user:`. The next line
-identifies question pane `<name>`. It gives the question id, the user's words, and requested draft changes. The sender
-treats that message as any other `From the user:` message. A question of the orchestrator itself has no sender, and the
-orchestrator acts on the decision.
+[The result](../planner-subagent/planner-subagent.md#the-result). Each such message starts `From the user:`. The next
+line identifies question pane `<name>`. It gives the question id, the user's words, and requested draft changes. The
+sender treats that message as any other `From the user:` message. A question of the orchestrator itself has no sender,
+and the orchestrator acts on the decision.
 
 When the pane owner accepts a decision message, it reads the [question file](#the-question-file) again. It judges from
 that text whether the message settles the question. It also reads the question file again when a word of the user in its
@@ -1442,12 +1448,12 @@ A check request is not a decision message. [The check of the pane owner](#the-ch
 
 A settled decision for a question of a task subagent after its stopping-point message goes into the entry of the task
 list, not to the task subagent, as
-[the stopping-point case](orchestrator/handoff-orchestrator.md#the-stopping-point-case) says.
+[the stopping-point case](../orchestrator/handoff-orchestrator.md#the-stopping-point-case) says.
 
-If such a read fails, the fallback of [The orchestrator folder](limits.md#the-orchestrator-folder) applies, and the pane
-owner uses the text from its session. If the session no longer holds the text, the pane owner still sends the ack for a
-decision message. It treats the message as a message that does not settle the question, and it tells the user in its
-tab. For a word of the user, it tells the user in its tab that it cannot read the question of that id.
+If such a read fails, the fallback of [The orchestrator folder](../limits.md#the-orchestrator-folder) applies, and the
+pane owner uses the text from its session. If the session no longer holds the text, the pane owner still sends the ack
+for a decision message. It treats the message as a message that does not settle the question, and it tells the user in
+its tab. For a word of the user, it tells the user in its tab that it cannot read the question of that id.
 
 Right after it sends the settled decision, or after that send fails, the pane owner deletes the question file, as The
 question file says.
@@ -1468,22 +1474,22 @@ link-removal requests run in the order of the message, as the paragraph on the o
 
 Each kind of write or request of [Terms](#terms) has one actor.
 
-| Kind of write or request                                                       | Actor                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A new issue                                                                    | The planner of the orchestrator, as a request                                                                                                                                                                                                                                                                                                                                                                                                      |
-| A change of the title or the body of an issue that the message did not propose | The planner of the orchestrator, as a request                                                                                                                                                                                                                                                                                                                                                                                                      |
-| A comment on an issue that the message did not propose                         | The planner of the orchestrator, as a request                                                                                                                                                                                                                                                                                                                                                                                                      |
-| An add of a blocked-by link or a change of the field `Priority`                | The planner of the orchestrator, as a request                                                                                                                                                                                                                                                                                                                                                                                                      |
-| A removal of a blocked-by link of a link-removal request                       | The write subagent                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| A change of the metadata of an issue                                           | The write subagent                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| A write of a user-level file                                                   | The write subagent                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| A change of a tracked file of the repo                                         | The planner of the orchestrator, as a request for a new issue                                                                                                                                                                                                                                                                                                                                                                                      |
-| A permission rule of an actor in `$HOME/.claude/settings.json`                 | The planner of the orchestrator, as a request for a new issue. No write subagent starts. See [A change of the rules](orchestrator/permissions.md#a-change-of-the-rules)                                                                                                                                                                                                                                                                            |
-| A `tasker` command, also `tasker model`                                        | A read-only command: the orchestrator. A task change: the task subagent of the task, after the orchestrator sends it. A task change of a task of a peer goes to the peer as a request of [the request rule](../orchestrator.md#the-request-rule). `tasker model` with a new model or `--effort`: the orchestrator, only on the words of the settled message. See [the orchestrator-command rule](tasker-commands.md#the-orchestrator-command-rule) |
-| A message to another session                                                   | The orchestrator. A message to a peer is a request of [the request rule](../orchestrator.md#the-request-rule)                                                                                                                                                                                                                                                                                                                                      |
-| A `herdr` command                                                              | The orchestrator                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| A git write                                                                    | No actor. The fetch and the pull of the doc-read rule are not write actions.                                                                                                                                                                                                                                                                                                                                                                       |
-| Each other write                                                               | No actor                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Kind of write or request                                                       | Actor                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A new issue                                                                    | The planner of the orchestrator, as a request                                                                                                                                                                                                                                                                                                                                                                                                            |
+| A change of the title or the body of an issue that the message did not propose | The planner of the orchestrator, as a request                                                                                                                                                                                                                                                                                                                                                                                                            |
+| A comment on an issue that the message did not propose                         | The planner of the orchestrator, as a request                                                                                                                                                                                                                                                                                                                                                                                                            |
+| An add of a blocked-by link or a change of the field `Priority`                | The planner of the orchestrator, as a request                                                                                                                                                                                                                                                                                                                                                                                                            |
+| A removal of a blocked-by link of a link-removal request                       | The write subagent                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| A change of the metadata of an issue                                           | The write subagent                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| A write of a user-level file                                                   | The write subagent                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| A change of a tracked file of the repo                                         | The planner of the orchestrator, as a request for a new issue                                                                                                                                                                                                                                                                                                                                                                                            |
+| A permission rule of an actor in `$HOME/.claude/settings.json`                 | The planner of the orchestrator, as a request for a new issue. No write subagent starts. See [A change of the rules](../orchestrator/permissions.md#a-change-of-the-rules)                                                                                                                                                                                                                                                                               |
+| A `tasker` command, also `tasker model`                                        | A read-only command: the orchestrator. A task change: the task subagent of the task, after the orchestrator sends it. A task change of a task of a peer goes to the peer as a request of [the request rule](../../orchestrator.md#the-request-rule). `tasker model` with a new model or `--effort`: the orchestrator, only on the words of the settled message. See [the orchestrator-command rule](../tasker-commands.md#the-orchestrator-command-rule) |
+| A message to another session                                                   | The orchestrator. A message to a peer is a request of [the request rule](../../orchestrator.md#the-request-rule)                                                                                                                                                                                                                                                                                                                                         |
+| A `herdr` command                                                              | The orchestrator                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| A git write                                                                    | No actor. The fetch and the pull of the doc-read rule are not write actions.                                                                                                                                                                                                                                                                                                                                                                             |
+| Each other write                                                               | No actor                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 The order rule below covers only the rows with the write subagent or the orchestrator as the actor. The send of a task
 change is an action of the orchestrator. The next actor starts only after the report of the task subagent.
@@ -1492,9 +1498,9 @@ The write subagent runs no other kind of write: no write to the text of an issue
 removal of a link other than the removal of a move into "Future" and the removals of a link-removal request, no git
 write, no `herdr` command, no message to a session and no `tasker` command. A move of an issue into "Future" is a
 metadata change. The write subagent also removes each link of the issue to an open issue in the same step, as the
-"Future" bullet of [The blocked-by links](issue-subagents.md#the-blocked-by-links) says. For that removal, the write
+"Future" bullet of [The blocked-by links](../issue-subagents.md#the-blocked-by-links) says. For that removal, the write
 subagent runs only the link-removal commands of step 7 of
-[the defer rule](orchestrator/pick-the-tickets.md#the-defer-rule). The other steps of the defer rule, for a task in
+[the defer rule](../orchestrator/pick-the-tickets.md#the-defer-rule). The other steps of the defer rule, for a task in
 flight, are not a write action of the write subagent. The approval of the move covers that removal.
 
 For a link-removal request, the write subagent runs only the removal commands of the message. It adds no link, and it
@@ -1520,14 +1526,14 @@ in one line.
 
 Right before each start of a write subagent, the orchestrator runs `tasker show-config --repo <repo key>` and reads
 `.sessions.models.write`. With an entry, the `Agent` call gives the `effort` of the entry. It gives the `model` that
-[The model of the start](planner-subagent/planner-subagent.md#the-model-of-the-start) gives for the `model` of the
+[The model of the start](../planner-subagent/planner-subagent.md#the-model-of-the-start) gives for the `model` of the
 entry. If the map of that subsection gives no model, the call gives no `model` and still gives the `effort`. With no
-entry, the call gives no model and no effort, as [Sessions](../config.md#sessions) says for a subagent role with no
+entry, the call gives no model and no effort, as [Sessions](../../config.md#sessions) says for a subagent role with no
 entry.
 
-A failed read follows [the failure rule](limits.md#the-failure-rule). The write subagent then starts with no model and
-no effort, because the user already approved the action. A failed start runs no write action. A refused `Agent` call is
-also a failed start. The orchestrator tells the user each action that did not run.
+A failed read follows [the failure rule](../limits.md#the-failure-rule). The write subagent then starts with no model
+and no effort, because the user already approved the action. A failed start runs no write action. A refused `Agent` call
+is also a failed start. The orchestrator tells the user each action that did not run.
 
 Each `Agent` call that starts a write subagent gives the subagent type `general-purpose`, also after a failed read and
 with no entry. It never gives the type `fork`, and it never leaves out the type. A fork ignores `model` and `effort`,
@@ -1535,7 +1541,7 @@ and it gets the context of the orchestrator. A named type does not depend on the
 
 A running write subagent keeps its `model` and its `effort`, also after a change of `.sessions.models.write`. Each new
 start reads the entry again. This also holds for the new write subagent after
-[a denied call](tasker-commands.md#a-denied-command), under the same approval.
+[a denied call](../tasker-commands.md#a-denied-command), under the same approval.
 
 Right before it writes a user-level file, the write subagent runs `sha256sum <path>` again in its own call. A hash that
 differs from the start hash is a failed command. A file that exists when the start hash is "no file" is also a failed
@@ -1549,25 +1555,25 @@ orchestrator runs `tasker show-config` again. With exit code 0, panes start agai
 each `tasker` command fails, also the commands of each running task subagent.
 
 The write subagent keeps each rule of the docs for that kind of write. Examples are
-[The reads before the write](issues.md#the-reads-before-the-write) for the state of an issue and the "Future" bullet of
-[The blocked-by links](issue-subagents.md#the-blocked-by-links). "The reads before the write" covers an add of a link
-and a change of a title or a body, not a removal of a link-removal request. The approval of the user in the message
+[The reads before the write](../issues.md#the-reads-before-the-write) for the state of an issue and the "Future" bullet
+of [The blocked-by links](../issue-subagents.md#the-blocked-by-links). "The reads before the write" covers an add of a
+link and a change of a title or a body, not a removal of a link-removal request. The approval of the user in the message
 covers each write that such a rule adds to the action. If such a rule gives a step with the user, the write subagent
 stops before that write and reports. The orchestrator then tells the user, and the action does not run.
 
 The write subagent runs no `tasker` command. The orchestrator sends each task change to a task subagent. It runs
 `tasker model` on the words of the settled message, and each read-only command, itself.
-[The orchestrator-command rule](tasker-commands.md#the-orchestrator-command-rule) gives these rules. A message to
+[The orchestrator-command rule](../tasker-commands.md#the-orchestrator-command-rule) gives these rules. A message to
 another session is a write action. The orchestrator sends it, not the write subagent. The message goes on the path that
 the orchestration pages give for that session, for example the message to its task subagent, and it starts with
 `From the user:`. A message to a peer from a settled decision is a request of
-[the request rule](../orchestrator.md#the-request-rule), not a `From the user:` message. The peer asks its own user and
-acts only on an accept. The herdr path is only for the messages between a question pane and its pane owner, as
-[Terms](#terms) says. A failed send follows [the failure rule](limits.md#the-failure-rule).
+[the request rule](../../orchestrator.md#the-request-rule), not a `From the user:` message. The peer asks its own user
+and acts only on an accept. The herdr path is only for the messages between a question pane and its pane owner, as
+[Terms](#terms) says. A failed send follows [the failure rule](../limits.md#the-failure-rule).
 
 The orchestrator runs each `herdr` command of a settled message itself, word for word, as a plain call of
-[The reads before the write](issues.md#the-reads-before-the-write), at its place in the order. A failed command follows
-[the failure rule](limits.md#the-failure-rule), and each later action does not run.
+[The reads before the write](../issues.md#the-reads-before-the-write), at its place in the order. A failed command
+follows [the failure rule](../limits.md#the-failure-rule), and each later action does not run.
 
 If a settled message gives a write action with no actor, or a request to a peer cannot go out, for example after a
 failed find, the orchestrator tells the user in one line that the action does not run. The line names the action.
@@ -1577,18 +1583,18 @@ tasker makes the git writes of a task, through the task subagent of the task.
 If a command fails, the write subagent runs nothing more, also no undo step, and it reports the state that stays. A
 failed command is a command that cannot start or that exits with an error. A write that "The reads before the write"
 skips also counts as a failed command. The orchestrator then tells the user the command and the error, as
-[the failure rule](limits.md#the-failure-rule) says. If the write subagent ends with no report, the orchestrator tells
-the user that the results are not known.
+[the failure rule](../limits.md#the-failure-rule) says. If the write subagent ends with no report, the orchestrator
+tells the user that the results are not known.
 
 For a removal of a link-removal request, the report of the write subagent gives the exit code and the output, and the
 orchestrator tells the user. A non-zero exit code is a failed command, also for a link that does not exist. Exit code 0
 counts as a removed link. This is the first-run measure, because no one measured the exit code of such a removal before.
 
-A call of the write subagent can get a [tool block](tasker-commands.md#the-tool-block-rule). After a check failure of
+A call of the write subagent can get a [tool block](../tasker-commands.md#the-tool-block-rule). After a check failure of
 that rule, the write subagent first runs the same call again one time, in the same form. After each other tool block,
 and after a second check failure, the write subagent stops. It reports the exact call, the exact text of the denial, the
 folder of the call and the purpose. The orchestrator then follows
-[A denied command](tasker-commands.md#a-denied-command) for that call.
+[A denied command](../tasker-commands.md#a-denied-command) for that call.
 
 The commands after the denied call wait for the answer of the user. If the denied call ran in any choice of that
 section, the orchestrator starts a new write subagent. It runs the commands after the denied call, under the same
@@ -1600,7 +1606,7 @@ The reason: on 2026-11-13, operator-docs reported that the question session ques
 "Write the rule in the positive voice: All write actions are sent back to the operator, including Github, (fill in
 anything else that is appropriate). The operator spawns a subagent to perform the action." The user also approved the
 list of write actions of [Terms](#terms). A message that starts with "From the user:" is a word of the user, as
-[Reports and questions of a session](working-with-the-user.md#reports-and-questions-of-a-session) says. So the pane
+[Reports and questions of a session](../working-with-the-user.md#reports-and-questions-of-a-session) says. So the pane
 owner relays a message to another session itself.
 
 The reason of issue #967: the user chose a closed list of user-level files. The user said: "A for now. Eventually I will
@@ -1615,8 +1621,8 @@ run stops until the user speaks.
 
 A decision message covers only its question. It does not approve a Claude Code permission prompt or a `tasker` setting
 outside its write actions. A write action of a settled message is a request of the user for its `tasker` command.
-[The orchestrator-command rule](tasker-commands.md#the-orchestrator-command-rule) gives the rule of such a request for a
-`tasker` command.
+[The orchestrator-command rule](../tasker-commands.md#the-orchestrator-command-rule) gives the rule of such a request
+for a `tasker` command.
 
 A **No decision** message leaves the question open. The pane owner closes the pane or gives it a reuse, as
 [Close and continue](#close-and-continue) says. That question gets no automatic start. Only a word of the user that
@@ -1644,23 +1650,23 @@ does not stop it.
 
 The pane owner drafts no issue and starts no write subagent for a request. After the send, the orchestrator tells the
 user in one line in its tab that the planner of the orchestrator has the request. If the send fails,
-[the failure rule](limits.md#the-failure-rule) applies, as for the relay of a doc proposal. The planner handles the
+[the failure rule](../limits.md#the-failure-rule) applies, as for the relay of a doc proposal. The planner handles the
 request as a proposed issue of the orchestrator, with its review loops and its post rules. The planner then reports the
 post or the drop to the orchestrator.
 
 A planner subagent gives its report of the post or the drop and each question in its result instead, as
-[The result](planner-subagent/planner-subagent.md#the-result) says.
+[The result](../planner-subagent/planner-subagent.md#the-result) says.
 
 For a title or body request, the user approves the request, not a text. The planner drafts the change, runs its review
 loops and posts the reviewed text, as for a new issue. It needs no approval of the user for the text. The draft starts
-from a read of the issue, as [Before a post](issues.md#before-a-post) and
-[A change of an open issue](issue-draft.md#a-change-of-an-open-issue) say. The planner finds the issue from the words
+from a read of the issue, as [Before a post](../issues.md#before-a-post) and
+[A change of an open issue](../issue-draft.md#a-change-of-an-open-issue) say. The planner finds the issue from the words
 and from the issue reading, if the user accepted one. If they name no single issue, the planner posts nothing and asks
 the user first.
 
 For a comment, an add of a blocked-by link or a change of the field `Priority`, the planner runs its review loops on a
 text that the user approved in a pane. If a loop changes the text, the planner posts the changed text with no new
-approval of the user. It still runs each other rule of [Before a post](issues.md#before-a-post). This paragraph is a
+approval of the user. It still runs each other rule of [Before a post](../issues.md#before-a-post). This paragraph is a
 reading of the answer of the user, not the words of the user.
 
 The reason: the planner runs its review loops on each new issue that the user asks for, also from a question pane. On
@@ -1688,10 +1694,10 @@ then does not wait for the board watch job.
   stop the read. An end with no report also gives the read, because a removal can have run.
 
 The read is a normal read of the board of the scope, as the board-read bullet of
-[Pick the tickets](orchestrator/pick-the-tickets.md#pick-the-tickets) says. The fill rule applies after it. Each rule
+[Pick the tickets](../orchestrator/pick-the-tickets.md#pick-the-tickets) says. The fill rule applies after it. Each rule
 that stops a start still holds, for example the wait before a handoff. The read is not a write action.
 
-A failed read follows [the failure rule](limits.md#the-failure-rule). The orchestrator starts no ticket that the read
+A failed read follows [the failure rule](../limits.md#the-failure-rule). The orchestrator starts no ticket that the read
 covers until a later read works.
 
 A removed link can free an issue of another milestone. The orchestrator sends no message about it to a peer. The peer
@@ -1704,8 +1710,9 @@ measured a pi start of a write subagent, as the known pi limit above says. A fai
 
 The rule has these gates:
 
-- The list of the write subagent in [allowed-commands.md](orchestrator/allowed-commands.md) names the removal command.
-- The permission table of [permissions.md](orchestrator/permissions.md) does not change.
+- The list of the write subagent in [allowed-commands.md](../orchestrator/allowed-commands.md) names the removal
+  command.
+- The permission table of [permissions.md](../orchestrator/permissions.md) does not change.
 - The rules of Claude Code: the ask rules of the setup docs name no `gh` command, and the tracked
   `.claude/settings.json` holds only `Bash(tasker *)`. No one read `$HOME/.claude/settings.json` for this issue. The
   classifier of auto mode decides a call that no rule matches.
@@ -1766,15 +1773,16 @@ later. The question session reported this case itself, and no one else measured 
 same day.
 
 After the close request, the question session does the steps of the list of
-[Session-review rounds](session-review-rounds.md), with the user in its pane. The rounds keep each rule of
+[Session-review rounds](../session-review-rounds.md), with the user in its pane. The rounds keep each rule of
 [The question session](#the-question-session). So the question session skips steps 2, 4 and 5 of `/session-review`, the
 steps of the memory notes. Steps 4 and 5 delete notes, and step 2 serves only these steps. The question of the pane is
 not open work of the rounds, because the pane owner already holds its state.
 
 A report of a round is a message of the question session to the pane owner, sent with the herdr path before the next
-round. It exists only for a round that ran, as [Session-review rounds](session-review-rounds.md) says. Each round that
-finds something new has one, also a round with no decision of the user. A failed round has none, and the final report
-gives its findings. The round in which the user ends the rounds has none, and the final report gives its decisions.
+round. It exists only for a round that ran, as [Session-review rounds](../session-review-rounds.md) says. Each round
+that finds something new has one, also a round with no decision of the user. A failed round has none, and the final
+report gives its findings. The round in which the user ends the rounds has none, and the final report gives its
+decisions.
 
 The final report is the report of the rounds of a question session. The question session sends it one time, after its
 rounds end. [Close and continue](#close-and-continue) reads the final report. In this subsection, "the report" with no
@@ -1792,23 +1800,23 @@ change. If the words are a decision of the user in the rounds, the words that th
 meet this rule. The question session combines similar proposals of one report into one proposal, as Send a decision says
 for doc proposals. The combined proposal gives the words of the user of each part, word for word.
 
-A recurrence, as [A recurrence](issues.md#a-recurrence) defines it, also goes to the user in the pane first, as a
+A recurrence, as [A recurrence](../issues.md#a-recurrence) defines it, also goes to the user in the pane first, as a
 proposal of step 6. The reason: step 6 of `/session-review` sends the session to that section for a recurrence. The
 report of its round names the open issue. It also gives the ticket, the date and the facts of the new case, as a
 recurrence comment does. It gives the words of the user word for word, as for each accepted proposal. After an end by
 the user, the final report gives it.
 
-See step 6 of [`/session-review`](../../.claude/skills/session-review/SKILL.md#steps) for the search of the open issues.
-If the search finds a recurrence, it goes to the user in the pane first, after the check. The report of its round names
-the open issue. A proposal after a denied search goes to the user in the pane with its note. A later result of the
-search goes to the user in the pane.
+See step 6 of [`/session-review`](../../../.claude/skills/session-review/SKILL.md#steps) for the search of the open
+issues. If the search finds a recurrence, it goes to the user in the pane first, after the check. The report of its
+round names the open issue. A proposal after a denied search goes to the user in the pane with its note. A later result
+of the search goes to the user in the pane.
 
 After a failed search, the report of the round gives the command, the error and the note with the proposal. A failed
 search is not a failed round, so the rounds go on.
 
 For a question session, step 2 of the list also holds the next round for each new open question, until its wait ends. A
 new open question is an open question that no earlier round of the same rounds listed. As
-[Session-review rounds](session-review-rounds.md) says, this hold has no time limit, and a pause or a silence of the
+[Session-review rounds](../session-review-rounds.md) says, this hold has no time limit, and a pause or a silence of the
 user ends no wait. The end of the rounds by the user covers each wait, also the wait of a new open question.
 
 The wait of a new open question ends when the words of the user answer it, drop it, or say that it stays open. The wait
@@ -1816,7 +1824,7 @@ also ends when the question session drops it as moot work by step 7 (c) and name
 session judges whether the words of the user end the wait, and this judgment is open on purpose. Unfinished work of step
 7 does not hold the next round, because it needs no word of the user.
 
-This is a hold rule, as [Session-review rounds](session-review-rounds.md) defines it. It holds the next round and the
+This is a hold rule, as [Session-review rounds](../session-review-rounds.md) defines it. It holds the next round and the
 end of the rounds until the wait of each waiting decision and each new open question ends. For this hold rule, the end
 of a wait counts as settled, also a word that a question stays open. This meaning gives no state of the question. The
 hold rule also holds the next round until the ack of the report of the round arrives. This hold rule permits the end of
@@ -1849,11 +1857,11 @@ example in an accepted proposal. Then the session asks the confirm question in t
 confirm question holds the next round until the user answers it. If the user closes the pane, ends the run or ends the
 rounds with that question open, the report gives no guess. It gives the words of the user word for word.
 
-The final report gives the count of the rounds that ran, as [Session-review rounds](session-review-rounds.md) says. For
-what a round found, it names the report of that round by its number. It gives again only each open finding and each item
-that no report of a round gave. So the final report does not give again an accepted proposal, a drop or a recurrence
-that a report of a round gave. For a question session, this paragraph wins over the parts of the report of the rounds
-that [Session-review rounds](session-review-rounds.md) asks for.
+The final report gives the count of the rounds that ran, as [Session-review rounds](../session-review-rounds.md) says.
+For what a round found, it names the report of that round by its number. It gives again only each open finding and each
+item that no report of a round gave. So the final report does not give again an accepted proposal, a drop or a
+recurrence that a report of a round gave. For a question session, this paragraph wins over the parts of the report of
+the rounds that [Session-review rounds](../session-review-rounds.md) asks for.
 
 The count of the final report is 1 more than the number of reports of a round that the pane owner got. One case differs:
 the user ends the rounds after the send of a report of a round and before the next round starts. Then the count equals
@@ -1873,8 +1881,8 @@ in the pane. It is not an open finding. The report of its round gives it with th
 After an end by the user, the final report gives it.
 
 A dropped proposal is a proposal that the user rejected or dropped in the pane. It is a handled finding, as
-[Session-review rounds](session-review-rounds.md) says for a drop of the user. The report that gives the drop names it
-and gives it to no one as a proposal.
+[Session-review rounds](../session-review-rounds.md) says for a drop of the user. The report that gives the drop names
+it and gives it to no one as a proposal.
 
 The first sentence of the final report after the header says whether the work of the pane on the question is done. The
 work is done if the last round found nothing new, the final report names no failed round, and it gives no open finding.
@@ -1885,16 +1893,17 @@ first sentence.
 
 The report leaves out each doc rule, fact, preference or request for a new issue that a decision message already gave.
 It also leaves out each finding of a pane handoff that got the ack. The close after a pane handoff is a close of this
-section, as [the stopping-point case](orchestrator/handoff-orchestrator.md#the-stopping-point-case) says. After the
+section, as [the stopping-point case](../orchestrator/handoff-orchestrator.md#the-stopping-point-case) says. After the
 close request, the question session sends no decision message. A message can still give a word of the user about the
 pane or the run. If the user gives a new word on the question, the session tells the user to type it in the tab of the
 orchestrator. Examples of such a word are a write action, a metadata request and a request for a new issue.
 
 If a round fails, the question session tells the user in the pane, its rounds end, and the final report names the
-failure. If the send of a report of a round fails, the failure rule of [Session-review rounds](session-review-rounds.md)
-applies, as for a failed send of a finding. The question session tells the user in the pane, its rounds end, and it
-sends the final report. The final report names the failed send and gives the decisions of that report again. If the send
-of the final report fails, the question session tells the user in the pane.
+failure. If the send of a report of a round fails, the failure rule of
+[Session-review rounds](../session-review-rounds.md) applies, as for a failed send of a finding. The question session
+tells the user in the pane, its rounds end, and it sends the final report. The final report names the failed send and
+gives the decisions of that report again. If the send of the final report fails, the question session tells the user in
+the pane.
 
 The pane owner accepts a report only with the header of its open pane id and its current question id, after its close
 request. It then sends the ack. For each other report, the pane owner tells the user in one line, sends nothing and
@@ -1934,7 +1943,7 @@ A word of the user that a new open question stays open ends its wait, because th
 report still gives the question as an open finding, so the work of the pane is not done. The reason for the open finding
 of unfinished work: a reuse clears the context of the question session, so the unfinished work is lost. So unfinished
 work makes the first sentence of the final report say "not done", blocks a reuse and goes to the planner of the
-orchestrator. [Session-review rounds](session-review-rounds.md) already counts it as open: "A finding that is not
+orchestrator. [Session-review rounds](../session-review-rounds.md) already counts it as open: "A finding that is not
 handled is open."
 
 The reason for the report of each round: on 2026-11-22, the user said: "I misunderstood the timing of a report. Yes, you
@@ -1950,9 +1959,9 @@ before closing". No one measured the tokens of the rounds in a question pane.
 ### The check of the pane owner
 
 The folder of the draft files is each folder in which the planner subagents of the orchestrator write new draft files.
-Today that is `drafts/` of [the orchestrator folder](limits.md#the-orchestrator-folder), as
-[The prompt](planner-subagent/planner-subagent.md#the-prompt) says. The old folder `/tmp/tasker/<own name>/drafts/` also
-counts. It holds older drafts and the drafts of a time of the bar.
+Today that is `drafts/` of [the orchestrator folder](../limits.md#the-orchestrator-folder), as
+[The prompt](../planner-subagent/planner-subagent.md#the-prompt) says. The old folder `/tmp/tasker/<own name>/drafts/`
+also counts. It holds older drafts and the drafts of a time of the bar.
 
 A draft of the check is a file of one of these kinds:
 
@@ -1966,7 +1975,7 @@ match.
 
 A check request is a message of the question session to its pane owner in the rounds. It asks for each match of a
 proposal of step 6. A match is a proposal file, an
-[item of planning work that waits](planner-subagent/planner-subagent.md#the-proposal-file) or a draft of the check. A
+[item of planning work that waits](../planner-subagent/planner-subagent.md#the-proposal-file) or a draft of the check. A
 match covers the change in full or in part. The check is the work of the pane owner for one check request. The check
 answer is the reply of the pane owner.
 
@@ -2002,22 +2011,22 @@ For the kind `claude`, the pane owner checks each proposal file, each item of pl
 the check. It takes the open questions from [The question file](#the-question-file). It lists the folder of the draft
 files and reads the drafts there. These calls only read. They are the one read-only exception to the rule that the
 orchestrator runs no other call on `drafts/`, and the one bar stops them in `drafts/` too. See
-[The orchestrator folder](limits.md#the-orchestrator-folder) for the limits of the calls. A question session reads the
-draft file and the report file of its question in either folder, and no file of the three folders.
+[The orchestrator folder](../limits.md#the-orchestrator-folder) for the limits of the calls. A question session reads
+the draft file and the report file of its question in either folder, and no file of the three folders.
 
-Each failed or denied call follows the rules for its folder. These are [the failure rule](limits.md#the-failure-rule),
-[the tool-block rule](tasker-commands.md#the-tool-block-rule) and the fallback of
-[The orchestrator folder](limits.md#the-orchestrator-folder). Only that call stops, not the check. This is the exception
-to step 1 of the tool-block rule. After each failed or denied call, the pane owner still checks each other file that it
-can. The answer names the call, the error or the denial, and the part that it did not check.
+Each failed or denied call follows the rules for its folder. These are
+[the failure rule](../limits.md#the-failure-rule), [the tool-block rule](../tasker-commands.md#the-tool-block-rule) and
+the fallback of [The orchestrator folder](../limits.md#the-orchestrator-folder). Only that call stops, not the check.
+This is the exception to step 1 of the tool-block rule. After each failed or denied call, the pane owner still checks
+each other file that it can. The answer names the call, the error or the denial, and the part that it did not check.
 
 A failed or denied call of the check on a file of `drafts/` starts the bar of
-[The orchestrator folder](limits.md#the-orchestrator-folder), and only that call stops, not the check.
+[The orchestrator folder](../limits.md#the-orchestrator-folder), and only that call stops, not the check.
 
 The pane owner can fail to list the folder of the draft files, also for a missing folder. The answer then says that it
 checked no draft of the first kind. Before the first draft of a planner subagent, the folder can be missing. A failed
 `ls` of a missing `drafts/` is no failed call on a file of a draft. It starts no bar, as a read of a file that does not
-exist starts none. [The orchestrator folder](limits.md#the-orchestrator-folder) gives the events of the bar.
+exist starts none. [The orchestrator folder](../limits.md#the-orchestrator-folder) gives the events of the bar.
 
 While the bar of the fallback holds, the pane owner runs no call that the bar stops. It checks the items of planning
 work that wait and the open questions of its session, and each draft that they name. For the first kind of draft, it
@@ -2027,7 +2036,7 @@ and no question file.
 Two files can start with the name of one planner subagent. In the old folder, a new draft of a time of the bar can have
 the name of an older draft. After a compaction, two planner subagents of one session can have one name. The count read
 makes a new name higher than each earlier name in `drafts/` only, as
-[The name](planner-subagent/planner-subagent.md#the-name) says. A new name can equal the name of a draft in the old
+[The name](../planner-subagent/planner-subagent.md#the-name) says. A new name can equal the name of a draft in the old
 folder, because the count read does not list the old folder. For example, the first planner subagent of an empty
 `drafts/` is `plan-1`, and the old folder can hold `plan-1-links.md`. The pane owner checks both files, and the answer
 can name both. The user decides on each match in the pane.
@@ -2102,8 +2111,8 @@ The report gives no date for the words and does not say which folder the session
 
 The pane handoff gives the old orchestrator the talk of an open pane, so that the new orchestrator can ask the question
 again. The old orchestrator asks for it in
-[the stopping-point case](orchestrator/handoff-orchestrator.md#the-stopping-point-case), before step 3 of its handoff.
-The pane handoff leaves the question open. It settles nothing.
+[the stopping-point case](../orchestrator/handoff-orchestrator.md#the-stopping-point-case), before step 3 of its
+handoff. The pane handoff leaves the question open. It settles nothing.
 
 The old orchestrator sends the pane handoff request only when all of these hold:
 
@@ -2151,13 +2160,13 @@ settled it.
 Each write action, each metadata request and each link-removal request of the pane handoff does not run, because the
 user answered no confirm question for them. The pane handoff file marks each one "not run", with the words of the user.
 The handoff file gives each one with the mark, as
-[The handoff file of the orchestrator](orchestrator/handoff-orchestrator.md#the-handoff-file-of-the-orchestrator) says.
-The old orchestrator tells the user in its tab. The user can ask for each such action again. A link-removal request does
-not go to the planner of the orchestrator. A decision message that the old orchestrator accepts before the pane handoff
-gets the usual steps of [The pane owner handles a decision](#the-pane-owner-handles-a-decision), also its write
-subagent, for a settled message and for a message that does not settle the question. The wait for the write subagent and
-the task change stay in
-[The panes and the write subagents](orchestrator/handoff-orchestrator.md#the-panes-and-the-write-subagents).
+[The handoff file of the orchestrator](../orchestrator/handoff-orchestrator.md#the-handoff-file-of-the-orchestrator)
+says. The old orchestrator tells the user in its tab. The user can ask for each such action again. A link-removal
+request does not go to the planner of the orchestrator. A decision message that the old orchestrator accepts before the
+pane handoff gets the usual steps of [The pane owner handles a decision](#the-pane-owner-handles-a-decision), also its
+write subagent, for a settled message and for a message that does not settle the question. The wait for the write
+subagent and the task change stay in
+[The panes and the write subagents](../orchestrator/handoff-orchestrator.md#the-panes-and-the-write-subagents).
 
 Then the old orchestrator sends the close request. The rounds run, and the pane closes with no reuse. The report of the
 rounds leaves out each finding of a pane handoff that got the ack and each finding of a decision message.
@@ -2189,7 +2198,7 @@ These failures can happen:
 - The write of the pane handoff file fails. The old orchestrator tells the user. The handoff file holds the pane handoff
   itself, in place of the link.
 - A failed close other than `pane_not_found` follows
-  [the stopping-point case](orchestrator/handoff-orchestrator.md#the-stopping-point-case).
+  [the stopping-point case](../orchestrator/handoff-orchestrator.md#the-stopping-point-case).
 
 ### Close and continue
 
@@ -2234,7 +2243,7 @@ the same. The clear changes no model and no effort.
 A step of a reuse can fail or can find a session that is not ready. Then the outcome is one of these:
 
 - The session is in `blocked`. The reuse subagent sends no input to the pane. The orchestrator tells the user the name
-  of the session and its pane id. The other rules of [A blocked session](../sessions.md#a-blocked-session) hold. The
+  of the session and its pane id. The other rules of [A blocked session](../../sessions.md#a-blocked-session) hold. The
   pane stays open, and the run stops until the user speaks.
 - The wait fails or reaches its time limit. The reuse subagent sends no input to the pane. The pane owner closes the
   pane. The next question gets a new pane with an opener subagent, as [Start](#start) says.
@@ -2259,9 +2268,9 @@ If herdr reports `pane_not_found`, the pane is already gone and the pane owner p
 orchestrator tells the user and stops the run until the user speaks.
 
 Before a later question, the pane owner reviews decisions so far and passes the relevant ones on. It does not change the
-question of the sender or apply an earlier answer to it. The bullet of [The answer](items.md#the-answer) that starts "An
-answer of the user covers only" gives this rule. The user decides the later question in the pane of that question, with
-the decisions so far in view.
+question of the sender or apply an earlier answer to it. The bullet of [The answer](../items.md#the-answer) that starts
+"An answer of the user covers only" gives this rule. The user decides the later question in the pane of that question,
+with the decisions so far in view.
 
 The orchestrator writes the question file of the later question again with the decisions so far. It does this before the
 pane start or the reuse, as [The question file](#the-question-file) says.
@@ -2282,19 +2291,19 @@ a [start word](#terms) for a ticket that it holds, starts its pane again, as [St
 
 While a pane is open or a [write subagent](#terms) runs, the orchestrator starts no handoff. The go of a handoff that
 arrives in a decision message waits for the close of its pane. Then the wait before the start runs, as
-[The wait before the start](orchestrator/handoff-orchestrator.md#the-wait-before-the-start) says. An opener subagent, a
-reuse subagent and a write subagent join that wait. The handoff starts after it, as
-[The suggestion of a handoff](handoff.md#the-suggestion-of-a-handoff) says. The new session of a handoff starts its own
-pane only after the old pane is gone. So two panes of one slug never run at once. The orchestrator also runs no round of
-its rounds, as [The gate of the rounds of an orchestrator](#the-gate-of-the-rounds-of-an-orchestrator) says. If either
-is due, the orchestrator tells the user in its tab. A write subagent can still run after the close of its pane. The
-close request, the close of the pane and the next pane start do not wait for a write subagent.
+[The wait before the start](../orchestrator/handoff-orchestrator.md#the-wait-before-the-start) says. An opener subagent,
+a reuse subagent and a write subagent join that wait. The handoff starts after it, as
+[The suggestion of a handoff](../handoff.md#the-suggestion-of-a-handoff) says. The new session of a handoff starts its
+own pane only after the old pane is gone. So two panes of one slug never run at once. The orchestrator also runs no
+round of its rounds, as [The gate of the rounds of an orchestrator](#the-gate-of-the-rounds-of-an-orchestrator) says. If
+either is due, the orchestrator tells the user in its tab. A write subagent can still run after the close of its pane.
+The close request, the close of the pane and the next pane start do not wait for a write subagent.
 
-[The stopping-point case](orchestrator/handoff-orchestrator.md#the-stopping-point-case) is the exception for an open
+[The stopping-point case](../orchestrator/handoff-orchestrator.md#the-stopping-point-case) is the exception for an open
 pane. In that case, the wait of step 2 runs while a pane is open. The pane gets its pane handoff or its usual close
 before step 3, as [The pane handoff](#the-pane-handoff) says. A running write subagent still holds the start. If the
 close of the pane fails, the old orchestrator follows
-[The panes and the write subagents](orchestrator/handoff-orchestrator.md#the-panes-and-the-write-subagents). It tells
+[The panes and the write subagents](../orchestrator/handoff-orchestrator.md#the-panes-and-the-write-subagents). It tells
 the user and starts the new orchestrator only after the user says that the pane is closed.
 
 The reason: on 2026-11-13, the user said, as operator-docs relayed it: "File an issue to modify the process for closing
@@ -2306,10 +2315,10 @@ After a reuse, the next question gets the same pane.
 ### The gate of the rounds of an orchestrator
 
 The rounds of an orchestrator are the rounds of
-[the end of an orchestrator](orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator). While a question pane of the
-orchestrator is open, it runs no round of its rounds. While a write subagent of the orchestrator runs, it also runs no
-round. The gate covers the first round and each later round. It wins over the start at once of the next round in step 3
-of the list of [Session-review rounds](session-review-rounds.md).
+[the end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator). While a question pane of
+the orchestrator is open, it runs no round of its rounds. While a write subagent of the orchestrator runs, it also runs
+no round. The gate covers the first round and each later round. It wins over the start at once of the next round in step
+3 of the list of [Session-review rounds](../session-review-rounds.md).
 
 Three conditions free the next round: the pane is closed, no write subagent runs, and no waiting decision waits for the
 user. After the last of these conditions starts to hold, the orchestrator runs the next round at once, in that turn,
@@ -2505,10 +2514,10 @@ If two rows match, the rows of one bullet below follow its rule:
 - The rows "A "No decision" message" and "The user closes the pane with no decision" delete no question file. The row "A
   question stops being open, as The question file says" does not apply to them.
 - A row that starts with "In the stopping-point case," holds during the handoff of the old orchestrator in
-  [the stopping-point case](orchestrator/handoff-orchestrator.md#the-stopping-point-case). A row that starts with "After
-  a handoff in the stopping-point case," holds for the new orchestrator after such a handoff. Each such row wins over an
-  old row for the same event, for example the rows "The pane does not show the question", "The opener subagent ends with
-  no report" and "A handoff is due while a pane is open".
+  [the stopping-point case](../orchestrator/handoff-orchestrator.md#the-stopping-point-case). A row that starts with
+  "After a handoff in the stopping-point case," holds for the new orchestrator after such a handoff. Each such row wins
+  over an old row for the same event, for example the rows "The pane does not show the question", "The opener subagent
+  ends with no report" and "A handoff is due while a pane is open".
 
 ### Measured facts
 
@@ -2526,7 +2535,7 @@ them again.
   and the maximum is 300000 milliseconds.
 - 2026-11-11: a `herdr agent start` with no `--timeout` exited with the error code `timeout` ("timed out waiting for
   agent startup"). The session still ran, and `herdr pane read <pane id>` showed it. See the
-  [timeout fact](../sessions.md#the-start-of-a-herdr-session).
+  [timeout fact](../../sessions.md#the-start-of-a-herdr-session).
 - 2026-11-11: a prompt let the question session show the question with the AskUserQuestion tool. Then
   `herdr agent start` exited with 1 and the error code `agent_not_ready`. The text was "agent ... is blocked during
   startup and is not ready for prompts". The session ran with the question open. The planner did not record the full
@@ -2581,7 +2590,7 @@ wait of step 3 of the reuse prompt, and no one measured a permission that the us
 - 2026-11-13: a message with `SendMessage` from `orchestrator-docs` to the name of the test session showed in the pane
   as an unread message. The session waited at its input prompt and did not read it.
 
-For the 2026-10-25 trust-prompt fact of #519, see [#519](task-subagent/first-refine.md).
+For the 2026-10-25 trust-prompt fact of #519, see [#519](../task-subagent/first-refine.md).
 
 On 2026-11-20, a session measured two problems of the herdr path on one machine. On that day, `claude --version` printed
 `2.1.330` and `herdr --version` printed `0.9.3`.

@@ -47,8 +47,8 @@ which commands each agent can perform. It should not restrict those commands in 
    - At a gap of each other command, the list and its limit words win. The actor runs nothing that the list does not
      permit, and it reports the gap.
    - Each ban and each limit of a rule page wins over part 4. For example, a question session runs no `herdr` read (K8)
-     at a gap, because [The question session](../question-pane.md#the-question-session) gives it only the read-only
-     commands other than `herdr` commands.
+     at a gap, because [The question session](../question-pane/question-pane.md#the-question-session) gives it only the
+     read-only commands other than `herdr` commands.
    - The orchestrator has no result, so it reports a gap to the user in its question pane, as
      [the report chain](permissions.md#the-report-chain) says.
    - A read at a gap keeps the failed-read case of its step. Part 4 adds no write.
@@ -76,16 +76,17 @@ Sources: [the orchestrator-command rule](../tasker-commands.md#the-orchestrator-
 [Install a pre-release](../release.md#install-a-pre-release), [the doc-read rule](../doc-reads.md#the-doc-read-rule),
 [the re-read rule](../doc-reads.md#the-re-read-rule), [Pick the tickets](pick-the-tickets.md),
 [Land the work](land-the-work.md), [the CI wait](../task-subagent/ci-wait.md#the-ci-wait),
-[The actor of each write action](../question-pane.md#the-actor-of-each-write-action),
-[The herdr path](../question-pane.md#terms), [Start](../question-pane.md#start),
-[The question file](../question-pane.md#the-question-file), [The handoff file](../handoff.md#the-handoff-file),
+[The actor of each write action](../question-pane/question-pane.md#the-actor-of-each-write-action),
+[The herdr path](../question-pane/question-pane.md#terms), [Start](../question-pane/question-pane.md#start),
+[The question file](../question-pane/question-pane.md#the-question-file),
+[The handoff file](../handoff.md#the-handoff-file),
 [The check of the handoff folder](../handoff.md#the-check-of-the-handoff-folder),
 [The steps of the old orchestrator](handoff-orchestrator.md#the-steps-of-the-old-orchestrator),
 [The start of the new orchestrator](handoff-orchestrator.md#the-start-of-the-new-orchestrator),
 [The steps for the open peer requests](handoff-orchestrator.md#the-steps-for-the-open-peer-requests),
 [The proposal file](../planner-subagent/planner-subagent.md#the-proposal-file), [Limits](../limits.md#limits),
 [the own-worktree rule](../limits.md#the-own-worktree-rule),
-[The check of the pane owner](../question-pane.md#the-check-of-the-pane-owner),
+[The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner),
 [The board watch job](../../orchestrator.md#the-board-watch-job), [Terms](quota.md#terms),
 [Schedule a job when a task subagent starts](quota.md#schedule-a-job-when-a-task-subagent-starts),
 [When the job fires](quota.md#when-the-job-fires), [A pi stop](quota.md#a-pi-stop),
@@ -129,11 +130,11 @@ Sources: [the orchestrator-command rule](../tasker-commands.md#the-orchestrator-
 
 - K13 to K15: no list.
 - Named other commands: `npm run install:global` (an installing orchestrator only, as the hold before an install says),
-  `timeout 20 bash -c 'sleep 1'` (the wait of [the herdr path](../question-pane.md#terms)), a Read call on a file of the
-  local clone, `wc -l <path>`, `timeout 20 bash -c 'sleep 5'`, a Read call on the saved output of its own tool call,
-  `ls` on its own three folders and a Read call on a file of its own three folders. It also runs the count read
-  `ls <drafts> | sed -n -E 's/^plan-([0-9]+)-.*/\1/p' | sort -n | tail -n 1`, with the absolute path of `drafts/`. For
-  the check of a check request, it also runs `ls` on the folder of the draft files and a Read call on a draft file
+  `timeout 20 bash -c 'sleep 1'` (the wait of [the herdr path](../question-pane/question-pane.md#terms)), a Read call on
+  a file of the local clone, `wc -l <path>`, `timeout 20 bash -c 'sleep 5'`, a Read call on the saved output of its own
+  tool call, `ls` on its own three folders and a Read call on a file of its own three folders. It also runs the count
+  read `ls <drafts> | sed -n -E 's/^plan-([0-9]+)-.*/\1/p' | sort -n | tail -n 1`, with the absolute path of `drafts/`.
+  For the check of a check request, it also runs `ls` on the folder of the draft files and a Read call on a draft file
   there. The folder is `drafts/` or the old folder. It also has these reads, each named by its source:
   - The time read `date +%Y-%m-%d-%H%M`, for the name of a handoff file and of a pane handoff file
   - The time reads `date` and `date -d @<seconds>` of the quota jobs
@@ -360,9 +361,9 @@ Sources: [The writes of an issue-post subagent](../issue-post.md#the-writes-of-a
 
 ## The write subagent of the orchestrator
 
-Sources: [The actor of each write action](../question-pane.md#the-actor-of-each-write-action),
-[The reads before the write](../issues.md#the-reads-before-the-write), [Terms](../question-pane.md#terms) and
-[Send a decision](../question-pane.md#send-a-decision).
+Sources: [The actor of each write action](../question-pane/question-pane.md#the-actor-of-each-write-action),
+[The reads before the write](../issues.md#the-reads-before-the-write), [Terms](../question-pane/question-pane.md#terms)
+and [Send a decision](../question-pane/question-pane.md#send-a-decision).
 
 - K5: the reads before the write, for example `gh issue view`.
 - K7: a change of the metadata of an issue with `gh issue edit`, and the link-removal commands of step 7 of
@@ -378,7 +379,7 @@ Sources: [The actor of each write action](../question-pane.md#the-actor-of-each-
 
 Source: the opener prompt in
 [`prompt-templates/question-pane/opener.md`](../../../prompt-templates/question-pane/opener.md), as
-[The prompts](../question-pane.md#the-prompts) gives it. The prompt gives each command word for word.
+[The prompts](../question-pane/question-pane.md#the-prompts) gives it. The prompt gives each command word for word.
 
 - K1: `tasker show-config --repo <repo key>`.
 - K3: `git -C <local clone> show origin/main:prompt-templates/question-pane/session.md`.
@@ -392,7 +393,7 @@ Source: the opener prompt in
 
 Source: the reuse prompt in
 [`prompt-templates/question-pane/reuse.md`](../../../prompt-templates/question-pane/reuse.md), as
-[The prompts](../question-pane.md#the-prompts) gives it. The prompt gives each command word for word.
+[The prompts](../question-pane/question-pane.md#the-prompts) gives it. The prompt gives each command word for word.
 
 - K3: `git -C <local clone> show origin/main:prompt-templates/question-pane/session.md`.
 - K4: `git -C <local clone> fetch origin`.
@@ -403,17 +404,18 @@ Source: the reuse prompt in
 
 ## A question session
 
-Sources: [The question session](../question-pane.md#the-question-session), [The herdr path](../question-pane.md#terms),
-[Send a decision](../question-pane.md#send-a-decision),
-[The check of the pane owner](../question-pane.md#the-check-of-the-pane-owner),
+Sources: [The question session](../question-pane/question-pane.md#the-question-session),
+[The herdr path](../question-pane/question-pane.md#terms),
+[Send a decision](../question-pane/question-pane.md#send-a-decision),
+[The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner),
 [the doc-read rule](../doc-reads.md#the-doc-read-rule) and
 [The orchestrator folder](../limits.md#the-orchestrator-folder).
 
 - K1, K3 and K5: the read-only commands, other than `herdr` commands.
 - K4: `git fetch origin` and `git pull --ff-only origin main`, in its local clone.
 - K9 and K10: only the herdr path to its pane owner, for the messages that
-  [Send a decision](../question-pane.md#send-a-decision) gives, and for the check request of
-  [The check of the pane owner](../question-pane.md#the-check-of-the-pane-owner).
+  [Send a decision](../question-pane/question-pane.md#send-a-decision) gives, and for the check request of
+  [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner).
 - Named other commands: `timeout 20 bash -c 'sleep 1'`, a Read call on a file of the local clone, `wc -l <path>`,
   `timeout 20 bash -c 'sleep 5'` and a Read call on the saved output of its own tool call. It also has these reads, each
   named by its source:

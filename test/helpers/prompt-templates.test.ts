@@ -183,7 +183,7 @@ describe("sessionReadProblems", () => {
   });
 
   it("reports a body that does not read the session file", () => {
-    const text = "2. Run git -C {{LOCAL_CLONE}} show origin/main:docs/dev/question-pane.md.";
+    const text = "2. Run git -C {{LOCAL_CLONE}} show origin/main:docs/dev/question-pane/question-pane.md.";
     expect(sessionReadProblems(questionPaneFile(["LOCAL_CLONE"], text))).toContain(
       "the body does not read prompt-templates/question-pane/session.md",
     );

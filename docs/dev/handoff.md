@@ -7,12 +7,12 @@ can be a session of any role. The role page of the orchestrator is
 ## The suggestion of a handoff
 
 A suggestion of a handoff of an orchestrator is a question in the pane of the orchestrator, as
-[Start](question-pane.md#start) says. An orchestrator asks it in its own pane. The go of the user comes in the decision
-message of the go question. The orchestrator accepts the decision message with the go of the user and sends the ack.
-Then the rounds before the close run, and the pane closes, as [Close and continue](question-pane.md#close-and-continue)
-says. Then the wait of step 2 of the steps of the old orchestrator runs, and the handoff starts after it. The user can
-also ask the old session for a handoff at any time. A request of the user for a handoff needs no go question, and no
-pane holds it.
+[Start](question-pane/question-pane.md#start) says. An orchestrator asks it in its own pane. The go of the user comes in
+the decision message of the go question. The orchestrator accepts the decision message with the go of the user and sends
+the ack. Then the rounds before the close run, and the pane closes, as
+[Close and continue](question-pane/question-pane.md#close-and-continue) says. Then the wait of step 2 of the steps of
+the old orchestrator runs, and the handoff starts after it. The user can also ask the old session for a handoff at any
+time. A request of the user for a handoff needs no go question, and no pane holds it.
 
 For an orchestrator, the go is the word of the user that starts a handoff: the go in the decision message of the go
 question, or a request of the user for a handoff. Step 1 of the steps of the old orchestrator holds from the go, also
@@ -141,7 +141,7 @@ exception to the measured facts, because its entries give the facts of the stopp
 
 The reason: the old session puts the full text of each open question in the file, because the new session has no other
 source for it. For an orchestrator, this reason does not hold for a question with a
-[question file](question-pane.md#the-question-file), because the new orchestrator reads that file.
+[question file](question-pane/question-pane.md#the-question-file), because the new orchestrator reads that file.
 
 The old session puts no rule in the handoff file. The rules stay in the docs, and the prompt points to them.
 
@@ -168,7 +168,7 @@ turn of the new session.
 The handoff file and the prompt for the new session name the first free item id. The item id is the id of a message, in
 the form that [The form of a message](items.md#the-form-of-a-message) gives. The first free item id is the number after
 the last item id that the old session used. For an orchestrator, the count also covers each question of
-[Terms](question-pane.md#terms) and each progress report of
+[Terms](question-pane/question-pane.md#terms) and each progress report of
 [Reports and questions of a session](working-with-the-user.md#reports-and-questions-of-a-session). So the first free
 item id of an orchestrator is the number after the last id of a question or a progress report. An example is "Your first
 item id is planner-docs-6." The new session counts its item ids from that id. When an answer names an id of the old

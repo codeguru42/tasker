@@ -6,9 +6,9 @@ This page gives the form of a message, the terms of the questions to the user an
 
 - The first line is one sentence that names the sender and the topic.
 - Then the id follows, in the form `<own name>-<n>`. A progress report and a question of a question pane each have an
-  id. The number `<n>` is the next number of the counter of the orchestrator, as [Terms](question-pane.md#terms) says.
-  After a handoff, the count goes on from the first free id of the handoff file, as
-  [The last item id](handoff.md#the-last-item-id) says.
+  id. The number `<n>` is the next number of the counter of the orchestrator, as
+  [Terms](question-pane/question-pane.md#terms) says. After a handoff, the count goes on from the first free id of the
+  handoff file, as [The last item id](handoff.md#the-last-item-id) says.
 - Then the text follows the rules of [A decision of the user](working-with-the-user.md#a-decision-of-the-user) and
   [The form of a reply](working-with-the-user.md#the-form-of-a-reply).
 - The text of a message also gives the content of each issue that it names. The content stands next to the plain key, at
@@ -58,7 +58,7 @@ This page uses these terms for the questions to the user.
 ## The answer
 
 - The pane owner sends each settled answer to the session that asks, in the message of
-  [The pane owner handles a decision](question-pane.md#the-pane-owner-handles-a-decision).
+  [The pane owner handles a decision](question-pane/question-pane.md#the-pane-owner-handles-a-decision).
 - The sender continues its other work and does not wait in a loop. The answer starts the sender again, as
   [the answer-wait rule](limits.md#the-answer-wait-rule) says for a task subagent. A partial answer also starts the
   sender again. The sender acts only on the answered questions. For the open questions, the sender continues its other
@@ -78,7 +78,7 @@ This page uses these terms for the questions to the user.
 
 - If the pane owner judges that the words do not fully settle the question, the question stays open. The pane owner
   tells the question session what stays open, as
-  [The pane owner handles a decision](question-pane.md#the-pane-owner-handles-a-decision) says.
+  [The pane owner handles a decision](question-pane/question-pane.md#the-pane-owner-handles-a-decision) says.
 - If the user says that the sender decides, the words of the user with that decision are the answer of the question. If
   the reply of the user picks a choice or fully settles the question, the reply is the answer of the question. In each
   case, the question becomes an answered question, and the send goes through the pane owner, as the first bullet of this

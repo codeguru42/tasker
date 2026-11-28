@@ -168,8 +168,8 @@ These rules stay for their own cases:
 - The recurrence comment of [A recurrence](issues.md#a-recurrence). It records a new case, not wrong text.
 - The bullet "A comment on an issue" of [The rules for the user alone](#the-rules-for-the-user-alone). The rule makes no
   comment, so this limit does not stop the change of the body.
-- The paragraph of [question-pane.md](question-pane.md) that starts "For a title or body request". A request of the user
-  in a question pane keeps that path.
+- The paragraph of [question-pane/question-pane.md](question-pane/question-pane.md) that starts "For a title or body
+  request". A request of the user in a question pane keeps that path.
 - The bullet of [What goes in a ticket](#what-goes-in-a-ticket) that starts "If the user states a design fact".
 - Item 2 of the missed-finding rule of [review-findings.md](task-subagent/review-findings.md). The orchestrator is not a
   planner, so it keeps this rule.
