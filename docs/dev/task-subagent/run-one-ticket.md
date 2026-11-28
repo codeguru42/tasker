@@ -40,10 +40,8 @@ gives the state of the task after its command succeeds.
    `tasker approve`, do the fact test and the issue check before it.
 5. Run `tasker approve <issue>`. Use its exit status to decide if approval succeeded. If it succeeds, the task goes to
    `approved`. Read stderr and apply the fourth case of [the stop rule](plan-review.md#the-stop-rule) to every overlap
-   warning and compare note. Reuse a milestone result only if the read came after the last command that made a plan
-   revision. Even when you reuse a result, inspect the current warning's files. Follow the stop rule's unapprove path
-   before its answer-wait path. If a stop applies, send the report under
-   [Land the work](land-the-work.md#land-the-work), end the turn in `approved`, and follow
+   warning and compare note. Follow the stop rule's unapprove path before its answer-wait path. If a stop applies, send
+   the report under [Land the work](land-the-work.md#land-the-work), end the turn in `approved`, and follow
    [the answer-wait rule](limits.md#the-answer-wait-rule). After an answer, use the state-read steps in the stop rule
    before you execute, unapprove or refine. If no stop applies, send the plan file list under
    [Land the work](land-the-work.md#land-the-work) before you run `tasker execute`. The task goes to `executed`. Run
@@ -286,12 +284,16 @@ subagent continues ["Run one ticket"](#run-one-ticket) from the state that `task
 `tasker update-branch`, "Land the work" gives the next commands for the states that it names. For another state, for
 example `failed`, the task subagent follows the commands that `tasker show <issue>` prints.
 
-If `tasker show` reports `approved`, require an orchestrator answer that clears every step 5 stop or an explicit
-statement from the orchestrator that no step 5 stop is open. Apply [the stop rule](plan-review.md#the-stop-rule) to any
-partial answer. A `tasker show` hint to run `execute` does not clear a stop. If the prompt has neither a complete answer
-nor explicit clearance, repeat the step 5 reads using the successful approval output and any stop report. Do not run
-`tasker approve` again. If the approval output is unavailable, report that it is missing and wait for the orchestrator
-to resolve the stop or say that none is open. Do not execute while this check waits.
+If `tasker show` reports `approved` and a step 5 stop report was sent or the saved output of a successful
+`tasker approve` shows a step 5 stop, require an orchestrator answer that clears the stop or explicit clearance from the
+orchestrator. Do not run `tasker approve` again. Apply [the stop rule](plan-review.md#the-stop-rule) to any partial
+answer. Use the stop rule's unapprove path for an unnecessary edit. After an answer or clearance, follow the stop rule's
+state-read steps before you execute, unapprove or refine. If no stop report was sent and the saved approval output shows
+no stop, follow step 5 from its file-list send, then run `tasker execute` without waiting for a reply. A `tasker show`
+hint to run `execute` does not clear a stop. If the approval output is missing but the prompt gives an answer or
+clearance, follow it and the stop rule's state-read steps. When clearance leaves no stop open, send the plan file list
+under ["Land the work"](land-the-work.md#land-the-work) and execute. If the approval output is missing and the prompt
+gives neither an answer nor clearance, report the missing output and wait. Do not execute while this check waits.
 
 At each `tasker update-branch` of this rule that [the same-patch rule](review-findings.md#review-findings) covers, the
 task subagent does each read of that rule that belongs to the update. Examples are the first patch id before the update
