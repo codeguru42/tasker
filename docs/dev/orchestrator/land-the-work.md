@@ -27,11 +27,11 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   compares with the other tasks in flight under that rule. If the overlap rule already read a task's plan because its
   branch diff was empty, the orchestrator reuses that result. Otherwise, it reads that task's latest plan once. A path
   named only for context in the other plan does not count as a changed file. For each overlap and each compare note that
-  calls for a stop, the answer gives the needed decision or says that the comparison found no overlap. The answer
-  addresses every compare note that caused the stop. A report can include a compare note that did not cause the stop;
-  omitting an answer to that note does not block progress. If the report includes a failed branch read, the answer also
-  addresses the files that remain unknown. Follow [the stop rule](../task-subagent/plan-review.md#the-stop-rule) for the
-  next action after the answer. If no stop applies, the task subagent sends the list before it runs `tasker execute`.
+  calls for a stop, the answer gives the needed decision or says that the comparison found no overlap. A report can
+  include a compare note that did not cause the stop; omitting an answer to that note does not block progress. If the
+  report includes a failed branch read, the answer also addresses the files that remain unknown. Follow
+  [the stop rule](../task-subagent/plan-review.md#the-stop-rule) for the next action after the answer. If no stop
+  applies, the task subagent sends the list before it runs `tasker execute`.
 - If the edit of a shared file is not required, the task subagent removes it in a refine. For an approved plan, follow
   step 5 of [Run one ticket](../task-subagent/run-one-ticket.md#run-one-ticket), including its unapprove and refine
   path. If the edit is required, [the overlap rule](#the-overlap-rule) says whether the two tickets get a landing order.
