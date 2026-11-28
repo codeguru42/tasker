@@ -63,13 +63,13 @@ describe("prompt template subagents/task", () => {
       "AGENTS.md",
       "docs/orchestrator.md",
       "docs/sessions.md",
-      "docs/dev/GLOSSARY.md",
-      "docs/dev/rules.md",
+      "docs/dev/shared/GLOSSARY.md",
+      "docs/dev/shared/rules.md",
       "docs/dev/task-subagent/first-refine.md",
       "docs/dev/task-subagent/rebase-conflicts.md",
-      "docs/dev/working-with-the-user.md",
+      "docs/dev/shared/working-with-the-user.md",
       '"The pages"',
-      "docs/dev/handoff.md",
+      "docs/dev/shared/handoff.md",
       "docs/dev/orchestrator/handoff-orchestrator.md",
     ]) {
       expect(filled).toContain(path);
