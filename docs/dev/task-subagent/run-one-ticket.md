@@ -38,12 +38,48 @@ gives the state of the task after its command succeeds.
    `awaiting_plan_review` again. Then do steps 3 and 4 again until the plan needs no changes. Put the answers to the
    plan questions in the feedback text. `tasker plan` takes no feedback. If no refine runs before the first
    `tasker approve`, do the fact test and the issue check before it.
-5. Run `tasker approve`. The task goes to `approved`. Run `tasker execute`. The task goes to `executed`. If you have no
-   job, send [the run-start report](../orchestrator/quota.md#when-there-is-no-reset-time-yet) to the orchestrator. Send
-   it before you run `tasker verify`. Run `tasker verify`. If the verify commands pass, the task goes to
-   `awaiting_work_review`. If they fail, follow [the verify-failure rule](verify-failures.md#the-verify-failure-rule).
-   Run `tasker review`. When the review has findings, the task goes to `reviewed`. When it has none, the task stays in
-   `awaiting_work_review`. If the review has no findings, go to step 9.
+5. Run `tasker approve <issue>`. Use its exit status to decide if approval succeeded. If it succeeds, the task goes to
+   `approved`. Read stderr for every overlap warning and compare note. Use the file list in the current approval
+   warning. Apply the fourth case of [the stop rule](plan-review.md#the-stop-rule) to that output. Reuse a milestone
+   result only if the read came after the last command that made a plan revision. Even when you reuse a result, inspect
+   the current warning's files. Run each `tasker` command in this step under
+   [the command rules](tasker-commands.md#the-command-rules).
+
+   If a stop applies, use [the answer-wait rule](limits.md#the-answer-wait-rule). Send the full plan file list, each
+   counted task's issue key, milestone result and known shared files, every compare note, and every milestone-read
+   result used for the decision, including failed reads and reused results. For a failed branch read, say what remains
+   unknown. This stop report serves as the file-list send in [Land the work](land-the-work.md#land-the-work). End the
+   turn in `approved`. Do not run `tasker execute` while the answer waits. After an answer, follow the state-read steps
+   in [the stop rule](plan-review.md#the-stop-rule) before you execute, unapprove or refine.
+
+   If no stop applies, send the full plan file list after the reads and before `tasker execute`, as
+   [Land the work](land-the-work.md#land-the-work) says. Include each counted task in the approval warning and all its
+   shared files, including files that the issue names. Send the list even when stderr has no warning or compare note.
+   Then run `tasker execute`. The task goes to `executed`.
+
+   If only an unnecessary shared edit causes a stop, run `tasker unapprove <issue key>`. If it succeeds, refine the plan
+   in step 4 to remove the edit, then repeat steps 3 to 5. Do not wait for an answer about that edit. If unapprove
+   fails, stop and report the command and error. If approve fails, follow
+   [the command-failure rule](verify-failures.md#verify-failure-rule), even if stderr has a warning. Do not send the
+   post-approval file list or stop report. If execute fails after it starts, follow the command-failure rule in
+   [Verify failures](verify-failures.md#verify-failure-rule). For an execute timeout, run `tasker retry <issue>` one
+   time. If the retry also times out, stop. Otherwise, run `tasker show <issue>` and follow its commands, as
+   [the run-times rule](tasker-commands.md#the-run-times) says. A possible Codex limit follows
+   [the quota rule](quota.md#a-codex-limit).
+
+   On 2026-11-26, the orchestrator relayed two task-subagent reports. The first said it approved plans v5 and v7 before
+   it read the milestones of two tasks in the warning. Both tasks were in `M31 — Orchestrator`, and the report came
+   late. The second said it sent its plan file list late after approval. This session did not measure these reports
+   again. The source issue records them: [#1076](https://github.com/codeguru42/tasker/issues/1076),
+   [#1023](https://github.com/codeguru42/tasker/issues/1023), [#947](https://github.com/codeguru42/tasker/issues/947),
+   and [#1053](https://github.com/codeguru42/tasker/issues/1053).
+
+   If you have no job, send [the run-start report](quota.md#when-there-is-no-reset-time-yet) to the orchestrator before
+   you run `tasker verify`. Run `tasker verify`. If the verify commands pass, the task goes to `awaiting_work_review`.
+   If they fail, follow [the verify-failure rule](verify-failures.md#the-verify-failure-rule). Run `tasker review`. When
+   the review has findings, the task goes to `reviewed`. When it has none, the task stays in `awaiting_work_review`. If
+   the review has no findings, go to step 9.
+
 6. Read the findings with `tasker show-review`. Decide for each finding if it is real. Then do
    [the quote check](plan-review.md#the-quote-check).
 7. Dismiss each finding that is not real, with a reason: `tasker dismiss-review <issue> --finding N "<reason>"`. The
