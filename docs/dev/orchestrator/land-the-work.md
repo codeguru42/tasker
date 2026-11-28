@@ -12,10 +12,17 @@ subagent does the steps of ..." to "If the orchestrator changes the landing orde
 [the stuck-task rule](#the-stuck-task-rule). These bullets include the start-state bullet ("The start state is ..."),
 the bullet "To wait" and the bullet "Only the user changes a landing order of the overlap rule".
 
-- After `tasker approve`, each task subagent sends the orchestrator the list of files that the plan changes.
-  `tasker refine` and `tasker approve` also print a warning when another task in progress changes the same file.
-- If the edit of a shared file is not required, the task subagent removes it in a refine. If it is required,
-  [the overlap rule](#the-overlap-rule) says whether the two tickets get a landing order.
+- After `tasker approve <issue>` succeeds, the task subagent reads its stderr and applies the fourth case of
+  [the stop rule](plan-review.md#the-stop-rule). After those reads, it sends the orchestrator the full list of files
+  that the plan changes. Include each counted task named in the approve warning and all its shared files, including
+  files that the issue names. Send the list even when the stderr has no warning or compare note. If a stop applies, the
+  stop report includes the full plan file list, each counted task's issue key, milestone result and known shared files,
+  every compare note, and each milestone-read result used for the decision, including failed reads and reused results.
+  The stop report serves as the file-list send. The task subagent ends the turn in `approved` and follows the
+  answer-wait rule. If no stop applies, the task subagent sends the list before it runs `tasker execute`.
+- If the edit of a shared file is not required, the task subagent removes it in a refine. For an approved plan, follow
+  step 5 of [Run one ticket](run-one-ticket.md#run-one-ticket), including its unapprove and refine path. If the edit is
+  required, [the overlap rule](#the-overlap-rule) says whether the two tickets get a landing order.
 - When the orchestrator sets the landing order, it tells the later task subagent which ticket must land first. The
   earlier ticket is the ticket that must land first. The later task subagent is the task subagent of the ticket that
   lands after it. The earlier task subagent is the task subagent of the earlier ticket.
