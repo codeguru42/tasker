@@ -350,7 +350,10 @@ The task subagent [stops](limits.md#the-answer-wait-rule) in each of these cases
   Read both forms of compare note, even when no warning appears. The note
   `note: cannot compare the plan with the other tasks in flight: <error>` covers unknown tasks. Stop if the plan changes
   any file that the issue does not name. A milestone read for a known task does not clear this note. If the plan changes
-  only files that the issue names, this note does not stop the task.
+  only files that the issue names, this note does not stop the task. If the orchestrator already answered for this note
+  and the same plan file list, the note gives no new stop. Keep that answer through later revisions with the same file
+  list. The answer stops applying at the first revision that adds, removes or renames a plan file. Consider any new
+  overlap on its own.
 
   The note `note: cannot read the files of the task branch of <issue key>: <error>` names a task. Use that task's
   milestone result and stop only if the task counts and the failed branch read can affect an unnamed file outside the
@@ -363,16 +366,21 @@ The task subagent [stops](limits.md#the-answer-wait-rule) in each of these cases
 
   After approval, use the file list in the current approve warning. Reuse a milestone result only when the read came
   after the last plan revision. Even when reusing a result, inspect the current warning's files. If an unnecessary
-  shared edit is the only reason to stop, run `tasker unapprove <issue key>`, then remove it in a step 4 refine and
-  repeat steps 3 to 5. If unapprove fails, stop and report the command and error.
+  shared edit appears in the warning, run `tasker unapprove <issue key>` before waiting for an answer. If it succeeds,
+  remove the edit in a step 4 refine and repeat steps 3 to 5. Keep any other overlap that still needs an answer open. If
+  unapprove fails, stop and report the command and error.
 
   If a stop applies after approval, follow the answer-wait rule and send the stop report as the plan-file-list message
   described in ["Land the work"](land-the-work.md#land-the-work). End the turn in `approved`. After an answer, run
-  `tasker show <issue>` and read its `state:` line. If the state is `approved` and the answer keeps the edit, continue
-  to execute. If the state is `approved` and the answer changes or removes the edit, unapprove before refining, then
-  repeat steps 3 to 5. If the state is `awaiting_plan_review`, refine with the answer and repeat steps 3 to 5 without
-  unapproving. If the state is anything else, the read fails, or there is no usable `state:` line, stop and report the
-  state or error. Do not execute or unapprove in that case.
+  `tasker show <issue>` first and read its `state:` line. If the state is `approved` and the answer keeps the edit,
+  account for every counted task and file pair in the stop report before executing. An existing decision or exception
+  covers its own pair. An answer for one pair does not clear another pair that shares the same file. If only some pairs
+  have answers, keep those answers and stop again. Report each pair that still needs an answer. An answer to a compare
+  note that caused the stop is also required; an explicit answer that the comparison found no overlap clears that note.
+  If the state is `approved` and the answer changes or removes the edit, unapprove before refining, then repeat steps 3
+  to 5. If the state is `awaiting_plan_review`, refine with the answer and repeat steps 3 to 5 without unapproving. If
+  the state is anything else, the read fails, or there is no usable `state:` line, stop and report the state or error.
+  Do not execute or unapprove in that case.
 
 - A claim of the issue is no longer true, or a requirement of the issue is a conflict, and this changes what the ticket
   must do (see [the issue check](#the-issue-check)). This case does not apply when the orchestrator already answered for
