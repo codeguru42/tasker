@@ -1,3 +1,4 @@
+import { statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
 import { readPromptTemplate } from "../../../src/prompts/template-file.js";
@@ -25,6 +26,17 @@ const sample = {
 describe("prompt-templates/question-pane/session.md", () => {
   it("has no problem after a fill", () => {
     expect(problems(sample)).toEqual([]);
+  });
+
+  it("reads the relocated question-pane rules", () => {
+    const expectedPath = "docs/dev/question-pane/question-pane.md";
+    const promptBody = body();
+    const startReadPath = promptBody.split("Then read AGENTS.md, ")[1]?.split(", docs/dev/working-with-the-user.md")[0];
+    const rulesPath = (/In ([^,]+), the section The question session/.exec(promptBody))?.[1];
+
+    expect(startReadPath).toBe(expectedPath);
+    expect(rulesPath).toBe(expectedPath);
+    expect(statSync(packagePath(expectedPath), { throwIfNoEntry: false })?.isFile()).toBe(true);
   });
 
   it("reads all of docs/dev/doc-reads.md after a pull that worked", () => {
