@@ -652,10 +652,11 @@ compare for the orchestrator.
   a listed file is a plan file, the task subagent still runs `tasker update-branch` before the refine, as that sentence
   says. If the update from `executed` reports a rebase conflict, the task subagent follows
   [the rebase-conflict procedure](rebase-conflicts.md#procedure). If another command of this exception fails, the task
-  subagent [stops](limits.md#the-answer-wait-rule) and reports the error. The update from `executed` does not take the
-  place of the update after the parent lands, which [Land the work](land-the-work.md#land-the-work) gives. This order
-  has a cost: the parent can move again after the update. Then each later update of the task can cost a review loop, as
-  [Review findings](review-findings.md#review-findings) says. On #460 (2026-10-25), this order saved the refines.
+  subagent [stops](../limits.md#the-answer-wait-rule) and reports the error. The update from `executed` does not take
+  the place of the update after the parent lands, which [Land the work](../orchestrator/land-the-work.md#land-the-work)
+  gives. This order has a cost: the parent can move again after the update. Then each later update of the task can cost
+  a review loop, as [Review findings](review-findings.md#review-findings) says. On #460 (2026-10-25), this order saved
+  the refines.
 - A docs ticket with a stacked parent can need one spare review loop. After the parent lands, `tasker update-branch`
   moves the task onto `main`. If the changed lines change in the move, for example in a rebase conflict, the review
   after the move counts as a loop ([Review findings](review-findings.md#review-findings)).

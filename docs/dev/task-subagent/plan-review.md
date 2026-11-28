@@ -312,7 +312,7 @@ successful command that made a plan revision. This includes `tasker plan`, `task
 `tasker approve <issue>` succeeds, the task subagent applies the fourth case again to its stderr, including every
 overlap warning and compare note. An approve failure follows the command failure rule.
 
-The task subagent [stops](limits.md#the-answer-wait-rule) in each of these cases:
+The task subagent [stops](../limits.md#the-answer-wait-rule) in each of these cases:
 
 - The plan has an open question that the issue does not answer. A question about a choice of the implementation is not
   such a question. A choice of the place or words of a doc change is a choice of the implementation.
@@ -326,17 +326,17 @@ The task subagent [stops](limits.md#the-answer-wait-rule) in each of these cases
   can appear after a plan revision or after approval. Apply this case to each task and file pair. If the orchestrator
   set a landing order for the pair, or answered that there is no fixed order, this case does not apply to that pair. A
   parked task and the parent of a stacked ticket are also exceptions (see
-  [the stacked-ticket rule](pick-the-tickets.md#the-stacked-ticket-rule) and
-  [the parked-task rule](pick-the-tickets.md#the-defer-rule)). See ["Land the work"](land-the-work.md#land-the-work) for
-  the overlap warning and the landing decision.
+  [the stacked-ticket rule](../orchestrator/pick-the-tickets.md#the-stacked-ticket-rule) and
+  [the parked-task rule](../orchestrator/pick-the-tickets.md#the-defer-rule)). See
+  ["Land the work"](../orchestrator/land-the-work.md#land-the-work) for the overlap warning and the landing decision.
 
   For each task named in an overlap warning or a task-specific compare note, the task subagent reads the milestone of
   its issue with `gh issue view <issue> --json milestone -q '.milestone.title'`. `<issue>` is the number of the issue
   key on the task line. The task subagent knows its own ticket's milestone from its prompt (see
-  [The prompt of a task subagent](pick-the-tickets.md#the-prompt-of-a-task-subagent)). Count a matching milestone, an
-  empty result, and a failed read. Do not count a task with a different milestone when both tickets have a milestone.
-  For such a task, [the Docs rule](land-the-work.md#the-docs-rule) covers the shared file. A task-specific compare note
-  can appear without a warning entry, so read its milestone too.
+  [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent)). Count a matching
+  milestone, an empty result, and a failed read. Do not count a task with a different milestone when both tickets have a
+  milestone. For such a task, [the Docs rule](../orchestrator/land-the-work.md#the-docs-rule) covers the shared file. A
+  task-specific compare note can appear without a warning entry, so read its milestone too.
 
   Judge each task and file pair separately. This case still applies to a file when the warning also lists that file for
   another task that the case counts. For example, if the task subagent's ticket is in "Docs" and the warning lists the
@@ -363,7 +363,8 @@ The task subagent [stops](limits.md#the-answer-wait-rule) in each of these cases
   this note does not stop the task.
 
   Before approval, report a stop before running `tasker approve`. For the report fields and the rule for compare notes
-  that did not cause the stop, follow the first bullet of ["Land the work"](land-the-work.md#land-the-work).
+  that did not cause the stop, follow the first bullet of
+  ["Land the work"](../orchestrator/land-the-work.md#land-the-work).
 
   After approval, use the file list in the current approve warning. Reuse a milestone result only when the read came
   after the last plan revision. Even when reusing a result, inspect the current warning's files. If an unnecessary
@@ -372,11 +373,11 @@ The task subagent [stops](limits.md#the-answer-wait-rule) in each of these cases
   unapprove fails, stop and report the command and error.
 
   If a stop applies after approval, follow the answer-wait rule and send the stop report as the plan-file-list message
-  described in the first bullet of ["Land the work"](land-the-work.md#land-the-work). End the turn in `approved`. If an
-  answer before or after approval omits a compare note that caused the stop, keep answers for the other notes, report
-  each unanswered note under the first bullet of ["Land the work"](land-the-work.md#land-the-work), and stop again under
-  the answer-wait rule. Before approval, keep the plan unchanged and run neither `tasker approve` nor `tasker refine`
-  while waiting.
+  described in the first bullet of ["Land the work"](../orchestrator/land-the-work.md#land-the-work). End the turn in
+  `approved`. If an answer before or after approval omits a compare note that caused the stop, keep answers for the
+  other notes, report each unanswered note under the first bullet of
+  ["Land the work"](../orchestrator/land-the-work.md#land-the-work), and stop again under the answer-wait rule. Before
+  approval, keep the plan unchanged and run neither `tasker approve` nor `tasker refine` while waiting.
 
   After a pre-approval answer, if it clears the stop and requests no plan change, continue to `tasker approve` once the
   other applicable checks pass. If it changes the plan, run `tasker show <issue>` and read its `state:` line. When the
@@ -387,11 +388,11 @@ The task subagent [stops](limits.md#the-answer-wait-rule) in each of these cases
   and the answer keeps the edit, account for every counted task and file pair in the stop report before executing. An
   existing decision or exception covers its own pair. An answer for one pair does not clear another pair that shares the
   same file. If only some pairs have answers, keep those answers and stop again. Report each pair that still needs an
-  answer. Follow the first bullet of ["Land the work"](land-the-work.md#land-the-work) for which compare notes need
-  answers. If the state is `approved` and the answer changes or removes the edit, unapprove before refining, then repeat
-  steps 3 to 5. If the state is `awaiting_plan_review`, refine with the answer and repeat steps 3 to 5 without
-  unapproving. If the state is anything else, the read fails, or there is no usable `state:` line, stop and report the
-  state or error. Do not execute or unapprove in that case.
+  answer. Follow the first bullet of ["Land the work"](../orchestrator/land-the-work.md#land-the-work) for which compare
+  notes need answers. If the state is `approved` and the answer changes or removes the edit, unapprove before refining,
+  then repeat steps 3 to 5. If the state is `awaiting_plan_review`, refine with the answer and repeat steps 3 to 5
+  without unapproving. If the state is anything else, the read fails, or there is no usable `state:` line, stop and
+  report the state or error. Do not execute or unapprove in that case.
 
 - A claim of the issue is no longer true, or a requirement of the issue is a conflict, and this changes what the ticket
   must do (see [the issue check](#the-issue-check)). This case does not apply when the orchestrator already answered for
@@ -409,13 +410,13 @@ In each case, the task subagent reports the case. The design-gap rule says who a
 fourth case (a shared file), "Land the work" gives the steps. For the fifth case (a false claim or a conflict), the
 orchestrator asks the user, because only the user changes the scope of a ticket. If the user changes the scope, the
 orchestrator posts [a change-of-scope comment](#the-change-of-scope-comment) and sends its link to the task subagent in
-the answer. The bullet of [Land the work](land-the-work.md#land-the-work) about the state read covers that answer. The
-task subagent follows the steps of the section "The change-of-scope comment". For the sixth case (two reviews with a new
-edge case each), the orchestrator does one of two things. It gives the user the simpler rule as the first choice, as
-[Simplify over special rules](working-with-the-user.md#simplify-over-special-rules) says, and it sends the decision of
-the user to the task subagent. Or it finds that the two reviews are no such case, and it tells the task subagent to go
-on. For the sixth case, after the answer, the task subagent puts the answer in the feedback text of the refine of
-step 4. Then the task subagent continues with step 4 and runs `tasker approve` in step 5. An answer before
+the answer. The bullet of [Land the work](../orchestrator/land-the-work.md#land-the-work) about the state read covers
+that answer. The task subagent follows the steps of the section "The change-of-scope comment". For the sixth case (two
+reviews with a new edge case each), the orchestrator does one of two things. It gives the user the simpler rule as the
+first choice, as [Simplify over special rules](../working-with-the-user.md#simplify-over-special-rules) says, and it
+sends the decision of the user to the task subagent. Or it finds that the two reviews are no such case, and it tells the
+task subagent to go on. For the sixth case, after the answer, the task subagent puts the answer in the feedback text of
+the refine of step 4. Then the task subagent continues with step 4 and runs `tasker approve` in step 5. An answer before
 `tasker approve` costs no review loop, but a later answer costs one or more review loops. The quote check and the
 security report of ["Review findings"](review-findings.md#review-findings) give more cases that stop before
 `tasker approve`.

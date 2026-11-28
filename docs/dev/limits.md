@@ -39,11 +39,12 @@ give the kinds of command of the list of each of them. A read at a gap follows
 - The task subagent uses only the issue, the files of the repo, its own tests on the local machine and the answers of
   the orchestrator as sources. If the issue does not give a detail that the work needs, the task subagent asks the
   orchestrator. Then the task subagent waits for the answer, as [the answer-wait rule](#the-answer-wait-rule) says.
-  Before `tasker approve`, [the stop rule](plan-review.md#the-stop-rule) and
-  [the design-gap rule](plan-review.md#the-design-gap-rule) give the steps and say who answers. After `tasker approve`,
-  a stop under the fourth case of the stop rule follows [Land the work](land-the-work.md#land-the-work). The missing-
-  detail rule above still applies. The orchestrator asks the user when a missing detail needs the user's answer. When
-  the task subagent asks the orchestrator a question, the task subagent gives the options, with its suggestion for each.
+  Before `tasker approve`, [the stop rule](task-subagent/plan-review.md#the-stop-rule) and
+  [the design-gap rule](task-subagent/plan-review.md#the-design-gap-rule) give the steps and say who answers. After
+  `tasker approve`, a stop under the fourth case of the stop rule follows
+  [Land the work](orchestrator/land-the-work.md#land-the-work). The missing- detail rule above still applies. The
+  orchestrator asks the user when a missing detail needs the user's answer. When the task subagent asks the orchestrator
+  a question, the task subagent gives the options, with its suggestion for each.
 - The task subagent changes only its own issue. On GitHub issues, labels and the project board, the comment of step 11
   of ["Run one ticket"](task-subagent/run-one-ticket.md#run-one-ticket) is the only write of the task subagent. The task
   subagent does not edit an issue body, a label or the project board. This rule does not cover the git commands and the

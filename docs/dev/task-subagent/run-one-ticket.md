@@ -41,16 +41,17 @@ gives the state of the task after its command succeeds.
 5. Run `tasker approve <issue>`. Use its exit status to decide if approval succeeded. If it succeeds, the task goes to
    `approved`. Read stderr and apply the fourth case of [the stop rule](plan-review.md#the-stop-rule) to every overlap
    warning and compare note. Follow the stop rule's unapprove path before its answer-wait path. If a stop applies, send
-   the report under [Land the work](land-the-work.md#land-the-work), end the turn in `approved`, and follow
-   [the answer-wait rule](limits.md#the-answer-wait-rule). After an answer, use the state-read steps in the stop rule
-   before you execute, unapprove or refine. If no stop applies, send the plan file list under
-   [Land the work](land-the-work.md#land-the-work) before you run `tasker execute`. The task goes to `executed`.
+   the report under [Land the work](../orchestrator/land-the-work.md#land-the-work), end the turn in `approved`, and
+   follow [the answer-wait rule](../limits.md#the-answer-wait-rule). After an answer, use the state-read steps in the
+   stop rule before you execute, unapprove or refine. If no stop applies, send the plan file list under
+   [Land the work](../orchestrator/land-the-work.md#land-the-work) before you run `tasker execute`. The task goes to
+   `executed`.
 
    If `tasker approve` fails, run `tasker show <issue>`. If it reports `approved`, follow
    [the comeback rule](#the-comeback-rule). If the read fails or reports another state, or if `tasker execute` or
    `tasker verify` fails, follow [the verify-failure rule](verify-failures.md#the-verify-failure-rule). For an execute
-   timeout, follow [The run times](tasker-commands.md#the-run-times). For a possible Codex limit, follow
-   [A Codex limit](quota.md#a-codex-limit).
+   timeout, follow [The run times](../tasker-commands.md#the-run-times). For a possible Codex limit, follow
+   [A Codex limit](../orchestrator/quota.md#a-codex-limit).
 
    On 2026-11-26, the orchestrator relayed two task-subagent reports. The first said it approved plans v5 and v7 before
    it read the milestones of two tasks in the warning. Both tasks were in `M31 — Orchestrator`, and the report came
@@ -59,11 +60,11 @@ gives the state of the task after its command succeeds.
    [#1023](https://github.com/codeguru42/tasker/issues/1023), [#947](https://github.com/codeguru42/tasker/issues/947),
    and [#1053](https://github.com/codeguru42/tasker/issues/1053).
 
-   If you have no job, send [the run-start report](quota.md#when-there-is-no-reset-time-yet) to the orchestrator before
-   you run `tasker verify`. Run `tasker verify`. If the verify commands pass, the task goes to `awaiting_work_review`.
-   If they fail, follow the verify-failure rule above. Run `tasker review`. When the review has findings, the task goes
-   to `reviewed`. When it has none, the task stays in `awaiting_work_review`. If the review has no findings, go to
-   step 9.
+   If you have no job, send [the run-start report](../orchestrator/quota.md#when-there-is-no-reset-time-yet) to the
+   orchestrator before you run `tasker verify`. Run `tasker verify`. If the verify commands pass, the task goes to
+   `awaiting_work_review`. If they fail, follow the verify-failure rule above. Run `tasker review`. When the review has
+   findings, the task goes to `reviewed`. When it has none, the task stays in `awaiting_work_review`. If the review has
+   no findings, go to step 9.
 
 6. Read the findings with `tasker show-review`. Decide for each finding if it is real. Then do
    [the quote check](plan-review.md#the-quote-check).
@@ -288,17 +289,18 @@ If `tasker show` reports `approved`, use this step 5 recovery path whether the t
 refused. Do not run `tasker approve` again. Use the saved output of a successful approval or an existing step 5 stop
 report as evidence. Apply [the stop rule](plan-review.md#the-stop-rule) to that evidence and any answer or clearance in
 the prompt. If a stop applies and no report was sent, send the report under
-[Land the work](land-the-work.md#land-the-work) before waiting for an answer. If the report was already sent, wait for
-an answer to it. Keep the task in `approved` while you wait. Apply the stop rule's unapprove path for an unnecessary
-edit. After an answer or clearance, follow the stop rule's state-read steps before you execute, unapprove or refine.
+[Land the work](../orchestrator/land-the-work.md#land-the-work) before waiting for an answer. If the report was already
+sent, wait for an answer to it. Keep the task in `approved` while you wait. Apply the stop rule's unapprove path for an
+unnecessary edit. After an answer or clearance, follow the stop rule's state-read steps before you execute, unapprove or
+refine.
 
 If the saved approval output shows no stop and no earlier stop report remains open, send the plan file list under
-[Land the work](land-the-work.md#land-the-work), then run `tasker execute` without waiting for a reply. A `tasker show`
-hint to run `execute` does not clear a stop. If the approval output is missing but the prompt gives an answer or
-clearance, apply it through the stop rule and use its state-read steps before acting. When clearance leaves no stop
-open, send the plan file list and run `tasker execute`. If neither the approval output nor a stop report is available,
-and the prompt gives no usable answer or clearance, report what is missing and wait. Do not execute while this check
-waits.
+[Land the work](../orchestrator/land-the-work.md#land-the-work), then run `tasker execute` without waiting for a reply.
+A `tasker show` hint to run `execute` does not clear a stop. If the approval output is missing but the prompt gives an
+answer or clearance, apply it through the stop rule and use its state-read steps before acting. When clearance leaves no
+stop open, send the plan file list and run `tasker execute`. If neither the approval output nor a stop report is
+available, and the prompt gives no usable answer or clearance, report what is missing and wait. Do not execute while
+this check waits.
 
 At each `tasker update-branch` of this rule that [the same-patch rule](review-findings.md#review-findings) covers, the
 task subagent does each read of that rule that belongs to the update. Examples are the first patch id before the update
