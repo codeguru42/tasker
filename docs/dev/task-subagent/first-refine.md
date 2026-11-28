@@ -645,16 +645,16 @@ compare for the orchestrator.
   `cleanup_failed` or `finished`, the exception applies. Then the task subagent lists each file that the parent changed
   since the merge base, with `git diff --name-only tasker/<task branch>...tasker/<parent branch>`. A rewrite of the
   parent adds more files to this list. The plan files are the files that the last `tasker show-plan` changes, links to
-  or quotes. If no listed file is a plan file, the task subagent runs `tasker approve` and `tasker execute`, after the
-  plan review of [step 3 of "Run one ticket"](run-one-ticket.md#run-one-ticket). In this case, an exit 1 of the check
-  before `tasker execute` does not stop the execute. Then the task subagent runs `tasker update-branch` from `executed`.
-  On #460 (2026-10-25), the task stayed in `executed` after this update. If a listed file is a plan file, the task
-  subagent still runs `tasker update-branch` before the refine, as that sentence says. If the update from `executed`
-  reports a rebase conflict, the task subagent follows [the rebase-conflict procedure](rebase-conflicts.md#procedure).
-  If another command of this exception fails, the task subagent [stops](../limits.md#the-answer-wait-rule) and reports
-  the error. The update from `executed` does not take the place of the update after the parent lands, which
-  [Land the work](../orchestrator/land-the-work.md#land-the-work) gives. This order has a cost: the parent can move
-  again after the update. Then each later update of the task can cost a review loop, as
+  or quotes. If no listed file is a plan file, the task subagent follows
+  [step 5 of "Run one ticket"](run-one-ticket.md#run-one-ticket) through `tasker execute`, after the plan review of
+  step 3. In this case, an exit 1 of the check before `tasker execute` does not stop the execute. Then the task subagent
+  runs `tasker update-branch` from `executed`. On #460 (2026-10-25), the task stayed in `executed` after this update. If
+  a listed file is a plan file, the task subagent still runs `tasker update-branch` before the refine, as that sentence
+  says. If the update from `executed` reports a rebase conflict, the task subagent follows
+  [the rebase-conflict procedure](rebase-conflicts.md#procedure). If another command of this exception fails, the task
+  subagent [stops](limits.md#the-answer-wait-rule) and reports the error. The update from `executed` does not take the
+  place of the update after the parent lands, which [Land the work](land-the-work.md#land-the-work) gives. This order
+  has a cost: the parent can move again after the update. Then each later update of the task can cost a review loop, as
   [Review findings](review-findings.md#review-findings) says. On #460 (2026-10-25), this order saved the refines.
 - A docs ticket with a stacked parent can need one spare review loop. After the parent lands, `tasker update-branch`
   moves the task onto `main`. If the changed lines change in the move, for example in a rebase conflict, the review
