@@ -63,7 +63,7 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/doc-reads.md#t
 
 ## docs/dev/question-pane/
 
-- [docs/dev/question-pane/question-pane.md](docs/dev/question-pane/question-pane.md): the rules of a question pane.
+- [docs/dev/question-pane/question-pane.md](docs/dev/question-pane/question-pane.md): a question pane.
 
 ## docs/dev/planner-subagent/
 
