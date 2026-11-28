@@ -372,11 +372,16 @@ The task subagent [stops](limits.md#the-answer-wait-rule) in each of these cases
   unapprove fails, stop and report the command and error.
 
   If a stop applies after approval, follow the answer-wait rule and send the stop report as the plan-file-list message
-  described in the first bullet of ["Land the work"](land-the-work.md#land-the-work). End the turn in `approved`. After
-  a pre-approval answer, if it clears the stop and requests no plan change, continue to `tasker approve` once the other
-  applicable checks pass. If it changes the plan, run `tasker show <issue>` and read its `state:` line. When the state
-  is `awaiting_plan_review`, use step 4 to refine. If the state read fails or gives another state, stop and report the
-  error or state.
+  described in the first bullet of ["Land the work"](land-the-work.md#land-the-work). End the turn in `approved`. If an
+  answer before or after approval omits a compare note that caused the stop, keep answers for the other notes, report
+  each unanswered note under the first bullet of ["Land the work"](land-the-work.md#land-the-work), and stop again under
+  the answer-wait rule. Before approval, keep the plan unchanged and run neither `tasker approve` nor `tasker refine`
+  while waiting.
+
+  After a pre-approval answer, if it clears the stop and requests no plan change, continue to `tasker approve` once the
+  other applicable checks pass. If it changes the plan, run `tasker show <issue>` and read its `state:` line. When the
+  state is `awaiting_plan_review`, use step 4 to refine. If the state read fails or gives another state, stop and report
+  the error or state.
 
   After a post-approval answer, run `tasker show <issue>` first and read its `state:` line. If the state is `approved`
   and the answer keeps the edit, account for every counted task and file pair in the stop report before executing. An
