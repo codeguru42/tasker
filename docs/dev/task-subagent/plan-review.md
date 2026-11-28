@@ -368,9 +368,9 @@ The task subagent [stops](../limits.md#the-answer-wait-rule) in each of these ca
 
   After approval, use the file list in the current approve warning. Reuse a milestone result only when the read came
   after the last plan revision. Even when reusing a result, inspect the current warning's files. If an unnecessary
-  shared edit appears in the warning, run `tasker unapprove <issue key>` before waiting for an answer. If it succeeds,
-  remove the edit in a step 4 refine and repeat steps 3 to 5. Keep any other overlap that still needs an answer open. If
-  unapprove fails, stop and report the command and error.
+  shared edit that the fourth case counts appears in the warning, run `tasker unapprove <issue key>` before waiting for
+  an answer. If it succeeds, remove the edit in a step 4 refine and repeat steps 3 to 5. Keep any other overlap that
+  still needs an answer open. If unapprove fails, stop and report the command and error.
 
   If a stop applies after approval, follow the answer-wait rule and send the stop report as the plan-file-list message
   described in the first bullet of ["Land the work"](../orchestrator/land-the-work.md#land-the-work). End the turn in
