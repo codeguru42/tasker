@@ -387,12 +387,11 @@ The task subagent [stops](limits.md#the-answer-wait-rule) in each of these cases
   and the answer keeps the edit, account for every counted task and file pair in the stop report before executing. An
   existing decision or exception covers its own pair. An answer for one pair does not clear another pair that shares the
   same file. If only some pairs have answers, keep those answers and stop again. Report each pair that still needs an
-  answer. If the answer omits an overlap, keep that pair open and stop again. Follow the first bullet of
-  ["Land the work"](land-the-work.md#land-the-work) for which compare notes need answers. If the state is `approved` and
-  the answer changes or removes the edit, unapprove before refining, then repeat steps 3 to 5. If the state is
-  `awaiting_plan_review`, refine with the answer and repeat steps 3 to 5 without unapproving. If the state is anything
-  else, the read fails, or there is no usable `state:` line, stop and report the state or error. Do not execute or
-  unapprove in that case.
+  answer. Follow the first bullet of ["Land the work"](land-the-work.md#land-the-work) for which compare notes need
+  answers. If the state is `approved` and the answer changes or removes the edit, unapprove before refining, then repeat
+  steps 3 to 5. If the state is `awaiting_plan_review`, refine with the answer and repeat steps 3 to 5 without
+  unapproving. If the state is anything else, the read fails, or there is no usable `state:` line, stop and report the
+  state or error. Do not execute or unapprove in that case.
 
 - A claim of the issue is no longer true, or a requirement of the issue is a conflict, and this changes what the ticket
   must do (see [the issue check](#the-issue-check)). This case does not apply when the orchestrator already answered for
