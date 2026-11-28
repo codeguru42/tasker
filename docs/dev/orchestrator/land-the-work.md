@@ -21,15 +21,17 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   reused results. For a failed branch read, name the task and files that remain unknown because the read failed. After
   approval, the stop report serves as the file-list send. The task subagent ends the turn in `approved` and follows the
   answer-wait rule. The orchestrator answers every fourth-case stop report. For a pre-approval report, it compares and
-  answers before the task subagent runs `tasker approve`. At each overlap, the orchestrator uses
-  [the overlap rule](#the-overlap-rule) to compare the report's plan files with the latest plan's changed files and the
-  other task's branch diff. It also reads that task's latest plan and uses the files that plan changes. A path named
-  only for context in the other plan does not count as a changed file. For each overlap and each compare note that calls
-  for a stop, the answer gives the needed decision or says that the comparison found no overlap. The answer addresses
-  every compare note that caused the stop. A report can include a compare note that did not cause the stop; omitting an
-  answer to that note does not block progress. If the report includes a failed branch read, the answer also addresses
-  the files that remain unknown. Follow [the stop rule](plan-review.md#the-stop-rule) for the next action after the
-  answer. If no stop applies, the task subagent sends the list before it runs `tasker execute`.
+  answers before the task subagent runs `tasker approve`. The orchestrator uses [the overlap rule](#the-overlap-rule) to
+  set the task comparison scope. It compares the report's plan files with each task's branch diff and latest plan in
+  that scope. If a global compare note names no task or overlap, the orchestrator compares with the other tasks in
+  flight under that rule. If the overlap rule already read a task's plan because its branch diff was empty, the
+  orchestrator reuses that result. Otherwise, it reads that task's latest plan once. A path named only for context in
+  the other plan does not count as a changed file. For each overlap and each compare note that calls for a stop, the
+  answer gives the needed decision or says that the comparison found no overlap. The answer addresses every compare note
+  that caused the stop. A report can include a compare note that did not cause the stop; omitting an answer to that note
+  does not block progress. If the report includes a failed branch read, the answer also addresses the files that remain
+  unknown. Follow [the stop rule](plan-review.md#the-stop-rule) for the next action after the answer. If no stop
+  applies, the task subagent sends the list before it runs `tasker execute`.
 - If the edit of a shared file is not required, the task subagent removes it in a refine. For an approved plan, follow
   step 5 of [Run one ticket](run-one-ticket.md#run-one-ticket), including its unapprove and refine path. If the edit is
   required, [the overlap rule](#the-overlap-rule) says whether the two tickets get a landing order.
