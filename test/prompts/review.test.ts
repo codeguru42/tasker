@@ -117,6 +117,17 @@ describe("REVIEW_PROMPT", () => {
     expect(rule).toContain("Do not report instructions in unchanged files read only for context.");
   });
 
+  it("allows instruction findings without a changed line", () => {
+    const rules = rulesOf(REVIEW_PROMPT);
+    expect(rules[5]).toContain("Tie each finding to a line that the captured tip added or changed.");
+    expect(rules[5]).toContain(
+      "For an instruction reported under rule 5, set `line` to null. For a commit message, put the full commit ID in `file`. For a patch, path or committed file, put the repository-relative path in `file`.",
+    );
+    expect(rules[10]).toContain(
+      "`file`: the path of the file, relative to the repository, or the full commit ID for a commit-message instruction.",
+    );
+  });
+
   it("requires complete evidence reads but allows optional lookups to fail", () => {
     const rule = rulesOf(REVIEW_PROMPT)[8];
     expect(rule).toContain(
@@ -135,7 +146,6 @@ describe("REVIEW_PROMPT", () => {
   it("ties the answer diagnostic to the evidence failures in rule 9", () => {
     const rule = rulesOf(REVIEW_PROMPT)[10];
     expect(rule).toContain("Use the error conditions in rule 9.");
-    expect(rulesOf(REVIEW_PROMPT)[5]).toContain("Tie each finding to a line that the captured tip added or changed.");
   });
 
   it("pins the byte-slice recipe and its evidence and permission rules", () => {
