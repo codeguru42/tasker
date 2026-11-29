@@ -66,7 +66,7 @@ export function createWorkspaceReviewReader(
     try {
       const output = await entry.promise;
       assertNotAborted(signal);
-      return { entry, output };
+      return output;
     } catch (error) {
       if (lastOutput === entry) lastOutput = undefined;
       throw error;
@@ -111,41 +111,36 @@ export function createWorkspaceReviewReader(
     const path = request.operation === "show" || request.operation === "file" ? (request.path ?? null) : null;
     const key = JSON.stringify([request.operation, revision, path]);
 
-    let cached: Awaited<ReturnType<typeof readOutput>> | undefined;
-    try {
-      switch (request.operation) {
-        case "log":
-          cached = await readOutput(key, async () => (await readCommitList(signal)).ordered.join("\n"), signal);
-          break;
-        case "diff":
-          cached = await readOutput(key, () => reviewDiff({ worktree, range, env, signal }), signal);
-          break;
-        case "show":
-          cached = await readOutput(
-            key,
-            async () => {
-              const commits = await readCommitList(signal);
-              if (!commits.membership.has(request.revision)) {
-                throw new Error("the commit is outside the pinned review range");
-              }
-              return reviewCommit({ worktree, revision: request.revision, path: request.path, env, signal });
-            },
-            signal,
-          );
-          break;
-        case "file":
-          cached = await readOutput(
-            key,
-            () => reviewFile({ worktree, tipRevision: range.tipRevision, path: request.path, env, signal }),
-            signal,
-          );
-          break;
-      }
-      return page(cached.output, request.offset ?? 0);
-    } catch (error) {
-      if (cached !== undefined && lastOutput === cached.entry) lastOutput = undefined;
-      throw error;
+    let output: string;
+    switch (request.operation) {
+      case "log":
+        output = await readOutput(key, async () => (await readCommitList(signal)).ordered.join("\n"), signal);
+        break;
+      case "diff":
+        output = await readOutput(key, () => reviewDiff({ worktree, range, env, signal }), signal);
+        break;
+      case "show":
+        output = await readOutput(
+          key,
+          async () => {
+            const commits = await readCommitList(signal);
+            if (!commits.membership.has(request.revision)) {
+              throw new Error("the commit is outside the pinned review range");
+            }
+            return reviewCommit({ worktree, revision: request.revision, path: request.path, env, signal });
+          },
+          signal,
+        );
+        break;
+      case "file":
+        output = await readOutput(
+          key,
+          () => reviewFile({ worktree, tipRevision: range.tipRevision, path: request.path, env, signal }),
+          signal,
+        );
+        break;
     }
+    return page(output, request.offset ?? 0);
   };
 }
 
