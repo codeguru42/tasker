@@ -14,13 +14,10 @@ const findingSchema = z.strictObject({
   failure_scenario: text,
 });
 
-const reviewAnswerSchema = z
-  .strictObject({ findings: z.array(findingSchema), error: z.string().trim().min(1).nullable() })
-  .superRefine((answer, context) => {
-    if (answer.error !== null && answer.findings.length > 0) {
-      context.addIssue({ code: "custom", path: ["error"], message: "cannot be combined with findings" });
-    }
-  });
+const reviewAnswerSchema = z.strictObject({
+  findings: z.array(findingSchema),
+  error: z.string().trim().min(1).nullable(),
+});
 
 export type Finding = z.infer<typeof findingSchema>;
 export type ReviewAnswer = z.infer<typeof reviewAnswerSchema>;
@@ -47,5 +44,8 @@ export function checkReviewAnswer(output: unknown): ReviewCheck {
     return { ...finding, file };
   });
   if (problems.length > 0) return { ok: false, problems };
+  if (parsed.data.error !== null && findings.length > 0) {
+    return { ok: false, problems: ["error: cannot be combined with findings"] };
+  }
   return { ok: true, answer: { findings, error: parsed.data.error } };
 }
