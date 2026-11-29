@@ -4,7 +4,7 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { errnoCode } from "../../errno.js";
 import { isDeniedPath, isInside, realPathWithMissingParents } from "../../real-path.js";
-import { realDeniedWriteEntry, type GuardLimits, type GuardTool } from "./guard-limits.js";
+import { realDeniedWriteEntry, type GuardLimits, type GuardTool, validReviewToolList } from "./guard-limits.js";
 import { invalidDeniedCommandEntries } from "./denied-command-entry.js";
 import { checkBashCommand } from "./bash-command-check.js";
 import { createBashToolDefinition } from "@earendil-works/pi-coding-agent";
@@ -443,23 +443,9 @@ function validateLimits(value: unknown): GuardLimits {
       }
       const reviewTool = record.tools.find((tool) => tool.name === PI_REVIEW_GIT_TOOL_NAME);
       if (Object.hasOwn(record, REVIEW_RANGE_FIELD)) {
-        if (
-          reviewTool?.path !== fileURLToPath(new URL("./guard-extension.js", import.meta.url)) ||
-          reviewTool.source !== "cli" ||
-          record.tools.some(
-            (tool) => !["read", "grep", "find", "ls", "submit_answer", PI_REVIEW_GIT_TOOL_NAME].includes(tool.name),
-          )
-        ) {
+        const extensionPath = fileURLToPath(new URL("./guard-extension.js", import.meta.url));
+        if (!validReviewToolList(record.tools, extensionPath)) {
           invalid.add("tools");
-        }
-        for (const name of ["read", "grep", "find", "ls"]) {
-          if (
-            !record.tools.some(
-              (tool) => tool.name === name && tool.path === `builtin:${name}` && tool.source === "builtin",
-            )
-          ) {
-            invalid.add("tools");
-          }
         }
       } else if (reviewTool !== undefined) {
         invalid.add(REVIEW_RANGE_FIELD);

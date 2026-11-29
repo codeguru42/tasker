@@ -1,5 +1,5 @@
 import { writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { isSet } from "../../config/path.js";
 import { realPathWithMissingParents } from "../../real-path.js";
 import { piSkillFolders } from "./skill-folders.js";
@@ -10,6 +10,7 @@ import type { ReviewRange } from "../../vcs/provider.js";
 import { validReviewRange } from "../../vcs/review-read.js";
 import { guardExtensionPath } from "./guard-start.js";
 import { PI_REVIEW_GIT_TOOL_NAME } from "./review-git-name.js";
+import { PI_ANSWER_TOOL_NAME } from "./answer-tool.js";
 
 export { PI_REVIEW_GIT_TOOL_NAME } from "./review-git-name.js";
 
@@ -44,6 +45,30 @@ export interface GuardLimits {
 
 export function builtInTool(name: string): GuardTool {
   return { name, path: `builtin:${name}`, source: "builtin" };
+}
+
+const REVIEW_READ_TOOL_NAMES = ["read", "grep", "find", "ls"] as const;
+
+export function validReviewToolList(tools: readonly GuardTool[], reviewToolPath = guardExtensionPath): boolean {
+  const byName = new Map(tools.map((tool) => [tool.name, tool]));
+  if (byName.size !== tools.length) return false;
+  if (
+    tools.some((tool) => ![...REVIEW_READ_TOOL_NAMES, PI_ANSWER_TOOL_NAME, PI_REVIEW_GIT_TOOL_NAME].includes(tool.name))
+  ) {
+    return false;
+  }
+  if (
+    !REVIEW_READ_TOOL_NAMES.every((name) => {
+      const expected = builtInTool(name);
+      const actual = byName.get(name);
+      return actual?.path === expected.path && actual.source === expected.source;
+    })
+  )
+    return false;
+  const reviewTool = byName.get(PI_REVIEW_GIT_TOOL_NAME);
+  if (reviewTool?.path !== reviewToolPath || reviewTool.source !== "cli") return false;
+  const answerTool = byName.get(PI_ANSWER_TOOL_NAME);
+  return answerTool === undefined || (answerTool.source === "cli" && isAbsolute(answerTool.path));
 }
 
 // Resolves the base of a denied write entry through links. A /** suffix stays.
@@ -112,22 +137,7 @@ function validateReviewTools(input: RunInput, tools: readonly GuardTool[]): void
   }
   if (input.access !== "read-only") throw new Error("the review Git tool requires read-only access");
   if (!validReviewRange(input.reviewRange)) throw new Error("the pinned review range is invalid");
-  if (
-    reviewTool?.path !== guardExtensionPath ||
-    reviewTool.source !== "cli" ||
-    tools.some((tool) => !["read", "grep", "find", "ls", "submit_answer", PI_REVIEW_GIT_TOOL_NAME].includes(tool.name))
-  ) {
-    throw new Error("the review Git tool does not match its trusted source");
-  }
-  for (const name of ["read", "grep", "find", "ls"]) {
-    if (!tools.some((tool) => tool.name === name && tool.path === `builtin:${name}` && tool.source === "builtin")) {
-      throw new Error("the review Git tool needs the read-only built-in tools");
-    }
-  }
-  const answerTool = tools.find((tool) => tool.name === "submit_answer");
-  if (answerTool !== undefined && (answerTool.source !== "cli" || !answerTool.path.startsWith("/"))) {
-    throw new Error("the review answer tool does not match its trusted source");
-  }
+  if (!validReviewToolList(tools)) throw new Error("the review tools do not match their trusted sources");
 }
 
 export function writeGuardLimits(input: RunInput, limits: GuardLimits): string {
