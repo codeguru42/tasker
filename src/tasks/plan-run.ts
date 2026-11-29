@@ -70,6 +70,20 @@ export interface PlanModeAnswerRequest<A, R> {
   record: (answer: A, times: { startedAt: string; endedAt: string }) => R | { exitCode: number };
 }
 
+function failRefusedAnswer(
+  store: TaskStore,
+  task: Task,
+  io: Io,
+  refused: string,
+  problems: string[],
+): { exitCode: number } {
+  const message = [
+    `the assistant returned ${refused} that tasker refuses:`,
+    ...problems.map((problem) => `  - ${problem}`),
+  ].join("\n");
+  return failRun(store, task, io, message);
+}
+
 // Runs the assistant in plan mode, writes its events to the transcript and checks its answer. The caller holds the
 // task lock. A failure moves the task to failed through failRun, so a result with exitCode already printed its message.
 export async function runPlanModeAnswer<A, R>(request: PlanModeAnswerRequest<A, R>): Promise<R | { exitCode: number }> {
@@ -132,14 +146,7 @@ export async function runPlanModeAnswer<A, R>(request: PlanModeAnswerRequest<A, 
     if (answerFailure !== undefined) {
       const checked = check(result.outcome.structuredOutput);
       if (!checked.ok) {
-        return failRun(
-          store,
-          task,
-          io,
-          [`the assistant returned ${refused} that tasker refuses:`, ...checked.problems.map((p) => `  - ${p}`)].join(
-            "\n",
-          ),
-        );
+        return failRefusedAnswer(store, task, io, refused, checked.problems);
       }
       earlyAnswer = checked.answer;
       const failure = answerFailure(checked.answer);
@@ -149,14 +156,7 @@ export async function runPlanModeAnswer<A, R>(request: PlanModeAnswerRequest<A, 
     const checked =
       earlyAnswer === undefined ? check(result.outcome.structuredOutput) : { ok: true as const, answer: earlyAnswer };
     if (!checked.ok) {
-      return failRun(
-        store,
-        task,
-        io,
-        [`the assistant returned ${refused} that tasker refuses:`, ...checked.problems.map((p) => `  - ${p}`)].join(
-          "\n",
-        ),
-      );
+      return failRefusedAnswer(store, task, io, refused, checked.problems);
     }
     return record(checked.answer, { startedAt, endedAt });
   } catch (error) {
