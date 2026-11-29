@@ -9,7 +9,9 @@ import { thrownBy } from "../../helpers/errors.js";
 import { useFakePiExtension, type FakePiTool } from "../../helpers/fake-pi-extension.js";
 import { useTempDir } from "../../helpers/temp.js";
 import { runGit } from "../../../src/vcs/git/run.js";
-import { gitOutput, gitRecorderEnv, makeGitOrigin } from "../../helpers/git.js";
+import { gitOutput, gitRecorderEnv, makeGitOrigin, writeFakeGit } from "../../helpers/git.js";
+import { logLine, readArgLog, realCommandPath } from "../../helpers/fake-commands.js";
+import { shellQuote } from "../../../src/shell-quote.js";
 import type { GuardLimits } from "../../../src/assistant/pi/guard-limits.js";
 import guardExtension from "../../../src/assistant/pi/guard-extension.js";
 import { guardExtensionPath } from "../../../src/assistant/pi/guard-start.js";
@@ -139,7 +141,7 @@ function reviewPayload(value: unknown): Record<string, unknown> {
   throw new Error("review Git tool returned no structured result");
 }
 
-async function reviewGitFixture(recordGit = false) {
+async function reviewGitFixture(recordGit = false, options: { largeDiff?: boolean; additionalCommits?: number } = {}) {
   const origin = await makeGitOrigin();
   onTestFinished(() => origin.remove());
   const checkout = join(origin.dir, "checkout");
@@ -155,9 +157,17 @@ async function reviewGitFixture(recordGit = false) {
   fs.writeFileSync(join(worktree, "files/literal-extra.txt"), "a different path\n");
   fs.writeFileSync(join(worktree, "empty.txt"), "");
   fs.writeFileSync(join(worktree, "large.txt"), largeText);
+  if (options.largeDiff) fs.writeFileSync(join(worktree, "large-diff.txt"), "A".repeat(986_000));
   await runGit(["add", "-A"], { cwd: worktree, env: origin.env });
   await runGit(["commit", "-m", "review fixture commit"], { cwd: worktree, env: origin.env });
-  const tipRevision = await gitOutput({ cwd: worktree }, origin.env, "rev-parse", "HEAD");
+  const commitRevisions = [await gitOutput({ cwd: worktree }, origin.env, "rev-parse", "HEAD")];
+  for (let index = 0; index < (options.additionalCommits ?? 0); index += 1) {
+    fs.writeFileSync(join(worktree, `sequence-${index}.txt`), `sequence commit ${index}\n`);
+    await runGit(["add", "-A"], { cwd: worktree, env: origin.env });
+    await runGit(["commit", "-m", `sequence commit ${index}`], { cwd: worktree, env: origin.env });
+    commitRevisions.push(await gitOutput({ cwd: worktree }, origin.env, "rev-parse", "HEAD"));
+  }
+  const tipRevision = commitRevisions.at(-1)!;
   const reviewRange = { baseRevision, tipRevision };
   const baseTools = ["read", "grep", "find", "ls"].map((name) => tool(name, `builtin:${name}`, "builtin"));
   const limits = {
@@ -167,15 +177,16 @@ async function reviewGitFixture(recordGit = false) {
     tools: [...baseTools.map(limitTool), REVIEW_GIT_LIMIT_TOOL],
   };
   const recorder = recordGit ? gitRecorderEnv(origin.dir, origin.env) : undefined;
-  const previousPath = process.env.PATH;
-  if (recorder !== undefined) process.env.PATH = recorder.env.PATH;
-  let fake: ReturnType<typeof useFakePiExtension>;
-  try {
-    fake = invokeGuard(limitsArgs(writeLimits(limits)), baseTools);
-  } finally {
-    if (previousPath === undefined) delete process.env.PATH;
-    else process.env.PATH = previousPath;
+  const realGit = realCommandPath("git");
+  if (recorder !== undefined) {
+    const previousPath = process.env.PATH;
+    process.env.PATH = recorder.env.PATH;
+    onTestFinished(() => {
+      if (previousPath === undefined) delete process.env.PATH;
+      else process.env.PATH = previousPath;
+    });
   }
+  const fake = invokeGuard(limitsArgs(writeLimits(limits)), baseTools);
   return {
     fake,
     limits,
@@ -188,6 +199,8 @@ async function reviewGitFixture(recordGit = false) {
     largeText,
     baseTools,
     recorder,
+    commitRevisions,
+    realGit,
   };
 }
 
@@ -583,6 +596,134 @@ describe("guard extension review Git registration", () => {
     const emptyLog = reviewPayload(await callTool(emptyFake, "review_git", { operation: "log" }, worktree));
     expect(emptyLog.output).toBe("");
     expect(emptyLog.end).toBe(true);
+  });
+
+  it("reads an ASCII diff of about one MiB across 64 pages with one Git diff", async () => {
+    const fixture = await reviewGitFixture(true, { largeDiff: true });
+    const diffArgs = [
+      "diff",
+      "--no-color",
+      "--no-ext-diff",
+      "--no-textconv",
+      "--no-renames",
+      `${fixture.reviewRange.baseRevision}...${fixture.reviewRange.tipRevision}`,
+      "--",
+    ];
+    const expected = await runGit(diffArgs, { cwd: fixture.worktree, env: fixture.origin.env });
+    expect(Array.from(expected).every((character) => character.charCodeAt(0) < 128)).toBe(true);
+    expect(expected.length).toBeGreaterThan(16_384 * 63);
+    expect(Math.ceil(expected.length / 16_384)).toBe(64);
+
+    let output = "";
+    let offset = 0;
+    let pages = 0;
+    for (;;) {
+      const page = reviewPayload(
+        await callTool(fixture.fake, "review_git", { operation: "diff", offset }, fixture.worktree),
+      );
+      expect(page.error).toBeUndefined();
+      output += page.output as string;
+      pages += 1;
+      if (typeof page.nextOffset !== "number") {
+        expect(page.end).toBe(true);
+        break;
+      }
+      offset = page.nextOffset;
+    }
+
+    expect(pages).toBe(64);
+    expect(output).toBe(expected);
+    expect(readArgLog(fixture.recorder!.log).filter(([command]) => command === "diff")).toHaveLength(1);
+  });
+
+  it("shares one commit list across a log and several distinct patches", async () => {
+    const fixture = await reviewGitFixture(true, { additionalCommits: 2 });
+    const log = reviewPayload(await callTool(fixture.fake, "review_git", { operation: "log" }, fixture.worktree));
+    expect(log.output).toBe(fixture.commitRevisions.join("\n"));
+
+    for (const revision of fixture.commitRevisions.slice(-2)) {
+      const patch = reviewPayload(
+        await callTool(fixture.fake, "review_git", { operation: "show", revision }, fixture.worktree),
+      );
+      expect(patch.output).toContain(revision);
+    }
+
+    const calls = readArgLog(fixture.recorder!.log);
+    expect(calls.filter(([command]) => command === "log")).toHaveLength(1);
+    expect(calls.filter(([command]) => command === "show")).toHaveLength(2);
+  });
+
+  it("loads the commit list when show is the first request", async () => {
+    const fixture = await reviewGitFixture(true, { additionalCommits: 1 });
+    const revision = fixture.commitRevisions.at(-1)!;
+    const patch = reviewPayload(
+      await callTool(fixture.fake, "review_git", { operation: "show", revision }, fixture.worktree),
+    );
+    expect(patch.output).toContain(revision);
+    const log = reviewPayload(await callTool(fixture.fake, "review_git", { operation: "log" }, fixture.worktree));
+    expect(log.output).toBe(fixture.commitRevisions.join("\n"));
+
+    const calls = readArgLog(fixture.recorder!.log);
+    expect(calls.filter(([command]) => command === "log")).toHaveLength(1);
+    expect(calls.filter(([command]) => command === "show")).toHaveLength(1);
+  });
+
+  it("keeps an empty commit list for the captured empty range", async () => {
+    const fixture = await reviewGitFixture(true);
+    const emptyRangeLimits = {
+      ...fixture.limits,
+      reviewRange: { baseRevision: fixture.tipRevision, tipRevision: fixture.tipRevision },
+    };
+    const emptyFake = invokeGuard(limitsArgs(writeLimits(emptyRangeLimits)), fixture.baseTools);
+
+    const log = reviewPayload(await callTool(emptyFake, "review_git", { operation: "log" }, fixture.worktree));
+    expect(log).toMatchObject({ output: "", end: true });
+    const rejectedShow = await callTool(
+      emptyFake,
+      "review_git",
+      { operation: "show", revision: fixture.tipRevision },
+      fixture.worktree,
+    );
+    expect(rejectedShow).toMatchObject({ isError: true });
+    const calls = readArgLog(fixture.recorder!.log);
+    expect(calls.filter(([command]) => command === "log")).toHaveLength(1);
+    expect(calls.filter(([command]) => command === "show")).toHaveLength(0);
+  });
+
+  it("replaces the last cached output after a different read", async () => {
+    const fixture = await reviewGitFixture(true);
+    const firstDiff = reviewPayload(
+      await callTool(fixture.fake, "review_git", { operation: "diff", offset: 0 }, fixture.worktree),
+    );
+    expect(firstDiff.output).toBeTypeOf("string");
+    await callTool(fixture.fake, "review_git", { operation: "log" }, fixture.worktree);
+    await callTool(fixture.fake, "review_git", { operation: "diff", offset: 0 }, fixture.worktree);
+
+    const calls = readArgLog(fixture.recorder!.log);
+    expect(calls.filter(([command]) => command === "diff")).toHaveLength(2);
+    expect(calls.filter(([command]) => command === "log")).toHaveLength(1);
+  });
+
+  it("retries a read after its Git command fails", async () => {
+    const fixture = await reviewGitFixture(true);
+    const marker = join(fixture.origin.dir, "failed-first-diff");
+    writeFakeGit(
+      join(fixture.origin.dir, "gitbin"),
+      [
+        logLine(fixture.recorder!.log),
+        `if [ "$1" = diff ] && [ ! -e ${shellQuote(marker)} ]; then`,
+        `  : > ${shellQuote(marker)}`,
+        "  exit 42",
+        "fi",
+        `exec ${shellQuote(fixture.realGit)} "$@"`,
+      ].join("\n"),
+    );
+
+    const first = await callTool(fixture.fake, "review_git", { operation: "diff" }, fixture.worktree);
+    expect(first).toMatchObject({ isError: true });
+    const retry = reviewPayload(await callTool(fixture.fake, "review_git", { operation: "diff" }, fixture.worktree));
+    expect(retry.output).toContain("the literal path result");
+    expect(readArgLog(fixture.recorder!.log).filter(([command]) => command === "diff")).toHaveLength(2);
   });
 
   it("returns tool errors for invalid input, paths, revisions, and Git failures", async () => {
