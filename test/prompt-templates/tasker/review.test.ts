@@ -6,7 +6,8 @@ describe('review', () => {
     expect(
       promptFileProblems('review', {
   EARLIER_REVIEWS: "sample",
-  BRANCH_COMMITS: "sample",
+  BASE_REVISION: "a".repeat(40),
+  TIP_REVISION: "b".repeat(40),
       }),
     ).toEqual([]);
   });

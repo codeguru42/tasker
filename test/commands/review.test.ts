@@ -1,4 +1,5 @@
-import { existsSync, renameSync } from "node:fs";
+import { existsSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { review } from "../../src/commands/review.js";
 import { planRevisionPath, planTranscriptPath, reviewTranscriptPath } from "../../src/store/layout.js";
@@ -41,7 +42,6 @@ import {
   reviewSessionRows,
 } from "../helpers/store.js";
 import {
-  useLocalBase,
   expectCommandRefused,
   expectNoAssistantRun,
   taskBranchTipOf,
@@ -53,6 +53,7 @@ import {
 import { wrongStateError } from "../helpers/state-commands.js";
 import { refinedLine } from "../helpers/command-output.js";
 import { moveBranch, moveOrigin, pushBranch, pushMessageExpected } from "../helpers/remote-push.js";
+import { commitInWorktree, gitOutput } from "../helpers/git.js";
 
 const KEY = "codeguru42/tasker#5";
 
@@ -118,7 +119,7 @@ describe("review", () => {
     expect(eventDataOf(work.dataRoot, KEY, "sandbox_cleanup")).toEqual([{ removed: [".bashrc"] }]);
   });
 
-  it("runs a new session with the review model and gives the earlier reviews and the commits on stdin", async () => {
+  it("runs a new session with the review model and gives the captured range and earlier reviews on stdin", async () => {
     const work = await useReviewFixture({ stream: answerStream(validReviewAnswer()) }, { repo: splitRoleModelsRepo() });
 
     const result = await runReview();
@@ -130,19 +131,63 @@ describe("review", () => {
     expect(rows[0]).toMatchObject({ review_number: 1, model: "opus", session_id: argAfter(call.argv, "--session-id") });
     expect(call.argv).not.toContain("--resume");
     expect(argAfter(call.argv, "--model")).toBe("opus");
-    const commits = /<branch-commits>([\s\S]*)<\/branch-commits>/.exec(call.stdin)?.[1];
-    expect(commits).toContain("work.txt");
+    expect(call.stdin).toMatch(/<base-revision>[0-9a-f]{40}<\/base-revision>/);
+    expect(call.stdin).toMatch(/<tip-revision>[0-9a-f]{40}<\/tip-revision>/);
+    expect(call.stdin).not.toContain("<branch-commits>");
+    expect(call.stdin).toContain("git --no-pager --no-optional-locks diff");
     expect(call.stdin).toContain("<earlier-reviews>No earlier review.</earlier-reviews>");
   });
 
-  it("gives the commits of a task with a local base", async () => {
+  it("does not include dirty worktree files in the review prompt", async () => {
     const work = await useReviewFixture({ stream: answerStream(validReviewAnswer()) });
-    await useLocalBase(work, "refs/remotes/origin/main");
+    writeFileSync(join(work.task.worktreePath!, "dirty-marker.txt"), "dirty marker content");
 
     await runReview();
 
-    const commits = /<branch-commits>([\s\S]*)<\/branch-commits>/.exec(work.claude.calls()[0].stdin)?.[1];
-    expect(commits).toContain("work.txt");
+    const stdin = work.claude.calls()[0].stdin;
+    expect(stdin).not.toContain("dirty-marker.txt");
+    expect(stdin).not.toContain("dirty marker content");
+    expect(stdin).not.toContain("<branch-commits>");
+  });
+
+  it("keeps prompt size fixed for a large patch and a long commit message", async () => {
+    const small = await useReviewFixture({ stream: answerStream(validReviewAnswer()) });
+    withDataRootStore(small.dataRoot, (store) => seedReview(store, small.task.id, {}, "awaiting_work_review"));
+    await runReview();
+    const smallPrompt = small.claude.calls()[0].stdin;
+
+    const large = await useReviewFixture({ stream: answerStream(validReviewAnswer()) });
+    withDataRootStore(large.dataRoot, (store) => seedReview(store, large.task.id, {}, "awaiting_work_review"));
+    const hugePatch = `large-patch-marker\n${"x".repeat(1_048_600)}`;
+    const longMessage = `long-message-marker ${"m".repeat(1_048_600)}`;
+    await commitInWorktree(large.task.worktreePath!, large.env, {
+      file: "large.txt",
+      content: hugePatch,
+      message: longMessage,
+    });
+    await runReview();
+    const largePrompt = large.claude.calls()[0].stdin;
+
+    expect(hugePatch.length).toBeGreaterThan(1_048_576);
+    expect(longMessage.length).toBeGreaterThan(1_048_576);
+    expect(largePrompt.length).toBe(smallPrompt.length);
+    expect(largePrompt).not.toContain("large-patch-marker");
+    expect(largePrompt).not.toContain("long-message-marker");
+    expect(largePrompt).toContain("Review 1");
+  });
+
+  it("reviews an empty pinned range with a null error", async () => {
+    const work = await useReviewFixture({ stream: answerStream(validReviewAnswer({ findings: [], error: null })) });
+    const base = await gitOutput({ gitDir: work.clone }, work.env, "rev-parse", "refs/remotes/origin/main");
+    await gitOutput({ gitDir: work.clone }, work.env, "update-ref", `refs/heads/${String(work.task.branch)}`, base);
+
+    const result = await runReview();
+
+    expect(result.code).toBe(0);
+    expect(work.claude.calls()[0].stdin).toContain(`<base-revision>${base}</base-revision>`);
+    expect(work.claude.calls()[0].stdin).toContain(`<tip-revision>${base}</tip-revision>`);
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("awaiting_work_review");
+    expect(reviewsOf(work.dataRoot, work.task.id)).toMatchObject([{ findings: [] }]);
   });
 
   it("moves the task back to awaiting_work_review when the review has no findings", async () => {
