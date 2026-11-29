@@ -36,6 +36,11 @@ function runBwrap(args: string[], cwd: string, env: NodeJS.ProcessEnv) {
   return result;
 }
 
+function expectBlockedPush(result: { status: number | null; stderr: string }, remoteRef: string | undefined): void {
+  expect(result.status).not.toBe(0);
+  expect(remoteRef).toBeUndefined();
+}
+
 async function freePort(): Promise<number> {
   const server = createServer();
   await new Promise<void>((resolve, reject) => {
@@ -66,6 +71,12 @@ async function waitForPort(port: number): Promise<void> {
 }
 
 describe("native review confinement probes", () => {
+  it("does not treat a Bubblewrap startup error as a blocked Git push", () => {
+    expect(() =>
+      expectBlockedPush({ status: 1, stderr: "bwrap: Creating user namespace: Operation not permitted\n" }, undefined),
+    ).toThrow();
+  });
+
   it.skipIf(process.platform !== "linux" || !bwrapWorks)(
     "keeps linked-worktree and shared Git writes out while reads and the positive write control work",
     async () => {
@@ -156,8 +167,7 @@ describe("native review confinement probes", () => {
         checkout,
         { ...origin.env, GIT_OPTIONAL_LOCKS: "0" },
       );
-      expect(denied.status).not.toBe(0);
-      expect(await origin.branchHead("native-negative")).toBeUndefined();
+      expectBlockedPush(denied, await origin.branchHead("native-negative"));
     },
   );
 });
