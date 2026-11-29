@@ -38,7 +38,19 @@ function runBwrap(args: string[], cwd: string, env: NodeJS.ProcessEnv) {
 
 function expectBlockedPush(result: { status: number | null; stderr: string }, remoteRef: string | undefined): void {
   expect(result.status).not.toBe(0);
+  expect(result.stderr).toMatch(/fatal: unable to connect|connection refused|network is unreachable|no route to host/i);
   expect(remoteRef).toBeUndefined();
+}
+
+function networkNamespaceStartup() {
+  if (process.platform !== "linux") return "Bubblewrap network namespaces are only available on Linux";
+  if (!bwrapWorks) return "Bubblewrap cannot start on this host";
+  const result = spawnSync("bwrap", ["--ro-bind", "/", "/", "--dev", "/dev", "--unshare-net", "--", "true"], {
+    encoding: "utf8",
+  });
+  if (result.error !== undefined) return `Bubblewrap network namespace probe failed: ${result.error.message}`;
+  if (result.status !== 0) return `Bubblewrap network namespace is unavailable: ${result.stderr.trim()}`;
+  return undefined;
 }
 
 async function freePort(): Promise<number> {
@@ -117,57 +129,64 @@ describe("native review confinement probes", () => {
     },
   );
 
-  it.skipIf(process.platform !== "linux" || !bwrapWorks)(
-    "uses a positive loopback push control and blocks the same push in the native closed-network sandbox",
-    async () => {
-      const origin = await makeGitOrigin();
-      onTestFinished(() => origin.remove());
-      const checkout = join(origin.dir, "push-client");
-      await runGit(["clone", origin.path, checkout], { cwd: origin.dir, env: origin.env });
-      const port = await freePort();
-      let daemonError = "";
-      const daemon = spawn(
-        "git",
-        [
-          "daemon",
-          "--reuseaddr",
-          "--export-all",
-          "--enable=receive-pack",
-          "--listen=127.0.0.1",
-          `--port=${port}`,
-          origin.path,
-        ],
-        { cwd: origin.dir, env: origin.env, stdio: ["ignore", "ignore", "pipe"] },
-      );
-      daemon.stderr?.setEncoding("utf8").on("data", (text: string) => (daemonError += text));
-      onTestFinished(() => {
-        daemon.kill("SIGTERM");
-      });
-      try {
-        await waitForPort(port);
-      } catch (error) {
-        throw new Error(`${error instanceof Error ? error.message : String(error)}: ${daemonError}`, { cause: error });
-      }
-      const remote = `git://127.0.0.1:${port}${origin.path}`;
-      await runGit(["remote", "set-url", "origin", remote], { cwd: checkout, env: origin.env });
-      writeFileSync(join(checkout, "positive.txt"), "positive\n");
-      await runGit(["add", "positive.txt"], { cwd: checkout, env: origin.env });
-      await runGit(["commit", "-m", "positive loopback push"], { cwd: checkout, env: origin.env });
-      await runGit(["push", "origin", "HEAD:refs/heads/native-positive"], { cwd: checkout, env: origin.env });
-      expect(await origin.branchHead("native-positive")).toMatch(/^[0-9a-f]{40}$/);
+  it("uses a positive loopback push control and blocks the same push in the native closed-network sandbox", async (context) => {
+    const startup = networkNamespaceStartup();
+    if (startup !== undefined) context.skip(startup);
+    const origin = await makeGitOrigin();
+    onTestFinished(() => origin.remove());
+    const checkout = join(origin.dir, "push-client");
+    await runGit(["clone", origin.path, checkout], { cwd: origin.dir, env: origin.env });
+    const port = await freePort();
+    let daemonError = "";
+    const daemon = spawn(
+      "git",
+      [
+        "daemon",
+        "--reuseaddr",
+        "--export-all",
+        "--enable=receive-pack",
+        "--listen=127.0.0.1",
+        `--port=${port}`,
+        origin.path,
+      ],
+      { cwd: origin.dir, env: origin.env, stdio: ["ignore", "ignore", "pipe"] },
+    );
+    daemon.stderr?.setEncoding("utf8").on("data", (text: string) => (daemonError += text));
+    onTestFinished(() => {
+      daemon.kill("SIGTERM");
+    });
+    try {
+      await waitForPort(port);
+    } catch (error) {
+      throw new Error(`${error instanceof Error ? error.message : String(error)}: ${daemonError}`, { cause: error });
+    }
+    const remote = `git://127.0.0.1:${port}${origin.path}`;
+    await runGit(["remote", "set-url", "origin", remote], { cwd: checkout, env: origin.env });
+    writeFileSync(join(checkout, "positive.txt"), "positive\n");
+    await runGit(["add", "positive.txt"], { cwd: checkout, env: origin.env });
+    await runGit(["commit", "-m", "positive loopback push"], { cwd: checkout, env: origin.env });
+    const positiveCommit = (await runGit(["rev-parse", "HEAD"], { cwd: checkout, env: origin.env })).trim();
+    const positive = runBwrap(
+      bwrap(["git", "-c", "core.hooksPath=/dev/null", "push", "origin", "HEAD:refs/heads/native-positive"], {
+        writable: [checkout],
+      }),
+      checkout,
+      { ...origin.env, GIT_OPTIONAL_LOCKS: "0", LC_ALL: "C" },
+    );
+    expect(positive.status).toBe(0);
+    expect(await origin.branchHead("native-positive")).toBe(positiveCommit);
 
-      writeFileSync(join(checkout, "negative.txt"), "negative\n");
-      await runGit(["add", "negative.txt"], { cwd: checkout, env: origin.env });
-      await runGit(["commit", "-m", "closed network push"], { cwd: checkout, env: origin.env });
-      const denied = runBwrap(
-        bwrap(["git", "-c", "core.hooksPath=/dev/null", "push", "origin", "HEAD:refs/heads/native-negative"], {
-          writable: [checkout],
-          network: false,
-        }),
-        checkout,
-        { ...origin.env, GIT_OPTIONAL_LOCKS: "0" },
-      );
-      expectBlockedPush(denied, await origin.branchHead("native-negative"));
-    },
-  );
+    writeFileSync(join(checkout, "negative.txt"), "negative\n");
+    await runGit(["add", "negative.txt"], { cwd: checkout, env: origin.env });
+    await runGit(["commit", "-m", "closed network push"], { cwd: checkout, env: origin.env });
+    const denied = runBwrap(
+      bwrap(["git", "-c", "core.hooksPath=/dev/null", "push", "origin", "HEAD:refs/heads/native-negative"], {
+        writable: [checkout],
+        network: false,
+      }),
+      checkout,
+      { ...origin.env, GIT_OPTIONAL_LOCKS: "0", LC_ALL: "C" },
+    );
+    expectBlockedPush(denied, await origin.branchHead("native-negative"));
+  });
 });
