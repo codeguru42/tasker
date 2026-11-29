@@ -734,9 +734,11 @@ The pane owner prepares first-reply text that follows
 [The form of a reply](../working-with-the-user.md#the-form-of-a-reply) and the
 [issue-link rule](../working-with-the-user.md#the-issue-link-rule). It attributes facts and measures of the question to
 the sender. The text holds the question, the choices and costs, the recommendation, the paths and the decisions so far.
-It also follows the bullet of [A decision of the user](../working-with-the-user.md#a-decision-of-the-user) that starts
-"Define each term". For a question about a [planned edit](#terms), the text also holds the shown edit, as
-[The shown edit](#the-shown-edit) says.
+For every question, the pane owner also states the problem in a few words. The problem says what can go wrong or what
+risk remains without a decision. The pane owner chooses the words and their length. The problem stays in the first reply
+for the first question and each reuse. It also follows the bullet of
+[A decision of the user](../working-with-the-user.md#a-decision-of-the-user) that starts "Define each term". For a
+question about a [planned edit](#terms), the text also holds the shown edit, as [The shown edit](#the-shown-edit) says.
 
 The first-reply text gives its one question with no number. For the first-reply text, this paragraph wins over each rule
 of [The form of a reply](../working-with-the-user.md#the-form-of-a-reply) that numbers or lists the open questions.
@@ -783,19 +785,22 @@ measured it, in the sentence of the fact.
 
 A definition of a term in the sentence of the term, for example in parentheses, does not count in the limit. The
 first-reply text also gives the order of the steps that the question rests on, for example the steps of a test. These
-are steps of the sender, not the proposed steps of the question. A definition that needs its own sentence and the order
-of these steps count in the limit. The pane owner judges which steps the question rests on, which definition needs its
-own sentence and which details fit in the limit. This judgment is open on purpose.
+are steps of the sender, not the proposed steps of the question. A definition that needs its own sentence, the order of
+these steps and the problem count in the limit. A separate sentence for the problem counts as one sentence. If the
+problem shares the question sentence or another detail's sentence, it adds no sentence. The sentence still follows the
+counting rule that applies to the sentence it shares. The pane owner judges which steps the question rests on, which
+definition needs its own sentence and which details fit in the limit. This judgment is open on purpose.
 
-If the limit has no room for each detail, the definitions and this order stay, and other details go out. If the
-definitions and this order alone need more than five sentences, the first-reply text gives them all. It then gives no
-other detail that counts in the limit. In each case, the first-reply text keeps each detail as short as possible, also
-the definitions and this order past five sentences. The pane owner judges how short each detail is, and this judgment is
-open on purpose.
+If the limit has no room for each detail, the problem, definitions and this order stay, and other details go out. If the
+problem, definitions and this order alone need more than five sentences, the first-reply text gives them all. It then
+gives no other detail that counts in the limit. In each case, the first-reply text keeps each detail as short as
+possible, including the problem, definitions and this order past five sentences. The pane owner judges how short each
+detail is, and this judgment is open on purpose.
 
-For the first-reply text, this limit wins over each rule that asks for more details in a question. An example is the
-bullet of [The form of a reply](../working-with-the-user.md#the-form-of-a-reply) that starts "Question 1 of the list".
-Another example is the words "The session gives the command and the result" of
+For the first-reply text, this limit wins over each rule that asks for more ordinary details in a question. The problem
+has the same protection as the definitions and this order. An example is the bullet of
+[The form of a reply](../working-with-the-user.md#the-form-of-a-reply) that starts "Question 1 of the list". Another
+example is the words "The session gives the command and the result" of
 [A decision of the user](../working-with-the-user.md#a-decision-of-the-user). This limit does not win over the bullet of
 that section that starts "Define each term".
 
@@ -819,6 +824,11 @@ example "old path" and "marker word". The user asked what some of them meant. In
 the order of the steps of a test back to the session and asked whether it was right. On the same day, the user chose
 that the definitions and the order of the steps stay past five sentences, as operator-docs relayed it. The words of the
 user were: "keep it short as possible but going over 5 sentences is allowed".
+
+On 2026-11-24, the first reply of `orchestrator-m31-335` used "requirement 23", "planning request" and "match" without
+definitions. Requirement 23 belonged to an issue draft that no one posted, so no ticket holds it. The reply omitted the
+risk that two planner subagents write to the same draft file. The user answered, "I don't understand the question.
+Provide more context." [#1085](https://github.com/codeguru42/tasker/issues/1085)
 
 [The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) holds the measured fact that herdr 0.9.3
 refuses a prompt with a newline. So the opener subagent and the reuse subagent put the word `LINE-BREAK` in place of
