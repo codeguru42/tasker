@@ -23,9 +23,10 @@ The prompt holds the captured full commit IDs of the base and task branch tip, a
 does not hold the patch or commit messages, so their size does not increase the prompt size. Git reads use the IDs to
 select the commits, their net diff, their messages and patches, and committed files at the captured tip. Ordinary file
 tools can also read worktree files, including uncommitted changes. The reviewer uses the captured tree for evidence and
-line numbers. For a large result, use the prompt's Bash recipe to read successive byte slices of the same Git read until
-a short or empty page succeeds. Each earlier review shows its findings with their status, and the user feedback of each
-plan revision that followed it.
+line numbers for ordinary findings. An instruction finding can use the full commit ID for a commit message or the
+repository-relative path for a patch, path or committed file. Such a finding has no line number. For a large result, use
+the prompt's Bash recipe to read successive byte slices of the same Git read until a short or empty page succeeds. Each
+earlier review shows its findings with their status, and the user feedback of each plan revision that followed it.
 
 The findings wait in `reviewed`, because the user reads them first. The command records the captured tip as the revision
 of the review, because the findings describe that tree. The task branch name can move during the run without changing
@@ -41,8 +42,10 @@ Before the run and after it, the command reads the tip of the task branch on the
 On success, the command prints these lines on stdout:
 
 - `reviewed <issue key>: review <N>, <count>`. The count is `no findings`, `1 finding` or `<n> findings`.
-- The findings. Each finding has three lines: `- [<position>] <file>:<line> (<category>): <summary>`,
-  `failure scenario: <text>` and `status: open`. With no findings, the line is `no findings`.
+- The findings. Each finding has three lines: `- [<position>] <file>[:<line>] (<category>): <summary>`,
+  `failure scenario: <text>` and `status: open`. The `:<line>` suffix appears only when the finding has a line number.
+  An instruction finding with no line number shows its commit ID or path without that suffix. With no findings, the line
+  is `no findings`.
 - `prompt: <path>`, the archived prompt.
 - `transcript: <path>`, the file `transcripts/review-<N>.jsonl`.
 
