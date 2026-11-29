@@ -16,7 +16,7 @@ import {
 
 const path = packagePath("prompt-templates/planner/issue-review.md");
 
-const RULE_DOCS = "docs/dev/issue-subagents.md\ndocs/dev/issue-review.md";
+const RULE_DOCS = "docs/dev/issue-subagents.md\ndocs/dev/issue-review.md\ndocs/dev/issue-text.md";
 const BANS_FIXTURE = "The issue-review subagent keeps these bans:\n\n- Ban one.\n- Ban two.";
 
 const sample = {
@@ -61,7 +61,13 @@ describe("prompt-templates/planner/issue-review.md", () => {
 
   it("names only the two rule documents in a filled prompt, apart from the bans", () => {
     const filled = fillPlannerTemplate("issue-review", { ...sample, REVIEW_BANS: "none" });
-    expect(docPaths(filled)).toEqual(["docs/dev/issue-subagents.md", "docs/dev/issue-review.md"]);
+    expect(docPaths(filled)).toEqual(["docs/dev/issue-subagents.md", "docs/dev/issue-review.md", "docs/dev/issue-text.md"]);
+  });
+
+  it("reads each listed rule document after the start steps", () => {
+    expect(plannerTemplateBody("issue-review")).toContain(
+      "After a pull that passed, read each rule document listed above with the Read tool, in pieces to the end. Read no other document at your start.",
+    );
   });
 
   it("shares no 8-word run with docs/dev/planner-subagent/planner-subagent.md", () => {

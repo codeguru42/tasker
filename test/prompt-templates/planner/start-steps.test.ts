@@ -3,6 +3,11 @@ import { startBlock } from "../../helpers/doc-text.js";
 import { PLANNER_WAIT, plannerTemplateBody, START_LINE } from "../../helpers/planner-prompts.js";
 
 const names = ["issue-draft", "issue-review", "issue-post"];
+const readLines: Record<string, string> = {
+  "issue-draft": "After a pull that passed, read each rule document listed above with the Read tool, in pieces to the end. Read no other document at your start.",
+  "issue-review": "After a pull that passed, read each rule document listed above with the Read tool, in pieces to the end. Read no other document at your start.",
+  "issue-post": "After a pull that passed, read the two rule documents with the Read tool, in pieces to the end. Read no other document at your start.",
+};
 
 function block(name: string): string | undefined {
   return startBlock(plannerTemplateBody(name));
@@ -21,7 +26,9 @@ describe("the start steps of the issue prompt templates", () => {
   it("has the same start block in the three templates", () => {
     const blocks = names.map(block);
     expect(blocks[0]).toBeDefined();
-    expect(blocks[1]).toBe(blocks[0]);
-    expect(blocks[2]).toBe(blocks[0]);
+    const common = blocks.map((found) => found?.slice(0, found.lastIndexOf("\nAfter a pull that passed")));
+    expect(common[1]).toBe(common[0]);
+    expect(common[2]).toBe(common[0]);
+    for (const [index, name] of names.entries()) expect(blocks[index]).toContain(readLines[name]);
   });
 });
