@@ -218,14 +218,11 @@ async function reviewGitFixture(
   };
   const recorder = recordGit ? gitRecorderEnv(origin.dir, origin.env) : undefined;
   const realGit = realCommandPath("git");
-  if (recorder !== undefined) {
-    const previousPath = process.env.PATH;
-    process.env.PATH = recorder.env.PATH;
-    onTestFinished(() => {
-      if (previousPath === undefined) delete process.env.PATH;
-      else process.env.PATH = previousPath;
-    });
-  }
+  useProcessEnv({
+    GIT_CONFIG_GLOBAL: origin.env.GIT_CONFIG_GLOBAL,
+    GIT_CONFIG_NOSYSTEM: origin.env.GIT_CONFIG_NOSYSTEM,
+    ...(recorder === undefined ? {} : { PATH: recorder.env.PATH }),
+  });
   const fake = invokeGuard(limitsArgs(writeLimits(limits)), baseTools);
   return {
     fake,
@@ -667,11 +664,11 @@ describe("guard extension review Git registration", () => {
   });
 
   it("matches isolated patch output when ambient Git config disables path prefixes", async () => {
-    const fixture = await reviewGitFixture();
     const configPath = join(process.cwd(), `.review-git-config-${process.pid}`);
     fs.writeFileSync(configPath, "[diff]\n\tnoprefix = true\n");
     onTestFinished(() => fs.rmSync(configPath, { force: true }));
     useProcessEnv({ GIT_CONFIG_GLOBAL: configPath, GIT_CONFIG_NOSYSTEM: "1" });
+    const fixture = await reviewGitFixture();
 
     const expected = await runGit(
       [
@@ -689,17 +686,24 @@ describe("guard extension review Git registration", () => {
       ],
       { cwd: fixture.worktree, env: fixture.origin.env, noReplaceObjects: true },
     );
-    const patch = reviewPayload(
-      await callTool(
-        fixture.fake,
-        "review_git",
-        { operation: "show", revision: fixture.tipRevision },
-        fixture.worktree,
-      ),
-    );
+    let patchOutput = "";
+    let offset = 0;
+    for (;;) {
+      const page = reviewPayload(
+        await callTool(
+          fixture.fake,
+          "review_git",
+          { operation: "show", revision: fixture.tipRevision, offset },
+          fixture.worktree,
+        ),
+      );
+      patchOutput += page.output as string;
+      if (typeof page.nextOffset !== "number") break;
+      offset = page.nextOffset;
+    }
 
     expect(expected).toContain("diff --git a/files/literal*.txt b/files/literal*.txt");
-    expect(patch.output).toBe(expected);
+    expect(patchOutput).toBe(expected);
   });
 
   it.skipIf(process.platform === "win32")("reads a committed path that contains a literal backslash", async () => {
