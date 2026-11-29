@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { thrownBy } from "../../helpers/errors.js";
 import { useFakePiExtension, type FakePiTool } from "../../helpers/fake-pi-extension.js";
-import { useTempDir } from "../../helpers/temp.js";
+import { useProcessEnv, useTempDir } from "../../helpers/temp.js";
 import { runGit } from "../../../src/vcs/git/run.js";
 import { gitOutput, gitRecorderEnv, makeGitOrigin, writeFakeGit } from "../../helpers/git.js";
 import { logLine, readArgLog, realCommandPath } from "../../helpers/fake-commands.js";
@@ -664,6 +664,42 @@ describe("guard extension review Git registration", () => {
     const emptyLog = reviewPayload(await callTool(emptyFake, "review_git", { operation: "log" }, worktree));
     expect(emptyLog.output).toBe("");
     expect(emptyLog.end).toBe(true);
+  });
+
+  it("matches isolated patch output when ambient Git config disables path prefixes", async () => {
+    const fixture = await reviewGitFixture();
+    const configPath = join(process.cwd(), `.review-git-config-${process.pid}`);
+    fs.writeFileSync(configPath, "[diff]\n\tnoprefix = true\n");
+    onTestFinished(() => fs.rmSync(configPath, { force: true }));
+    useProcessEnv({ GIT_CONFIG_GLOBAL: configPath, GIT_CONFIG_NOSYSTEM: "1" });
+
+    const expected = await runGit(
+      [
+        "show",
+        "-c",
+        "--no-color",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-show-signature",
+        "--no-renames",
+        "--patch",
+        "--format=commit %H%n%n%B",
+        fixture.tipRevision,
+        "--",
+      ],
+      { cwd: fixture.worktree, env: fixture.origin.env, noReplaceObjects: true },
+    );
+    const patch = reviewPayload(
+      await callTool(
+        fixture.fake,
+        "review_git",
+        { operation: "show", revision: fixture.tipRevision },
+        fixture.worktree,
+      ),
+    );
+
+    expect(expected).toContain("diff --git a/files/literal*.txt b/files/literal*.txt");
+    expect(patch.output).toBe(expected);
   });
 
   it.skipIf(process.platform === "win32")("reads a committed path that contains a literal backslash", async () => {
