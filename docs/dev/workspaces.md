@@ -177,8 +177,10 @@ the task branch shape.
 
 ## Diff and changes
 
-This part reads what a task changed against its base, and what is not committed yet. tasker reads the commits itself,
-because some assistants have no shell in planning.
+This part reads what a task changed against its base, and what is not committed yet. During planning, tasker reads the
+task branch commits and puts them in the refine prompt. This lets a plan provider with no shell, such as pi, read them.
+During review, tasker captures the full base and tip IDs. The review session reads the pinned committed range. These
+reads exclude staged, unstaged and untracked worktree changes.
 
 The order in each function is: the input checks, then the worktree guard, then the ref reads, then git. A function that
 takes a worktree path throws the errors of the guard. [The guard text](#the-worktree-guard) gives the reasons. Apart
