@@ -56,12 +56,12 @@ export function reviewCommit(o: {
   return runGit(
     [
       "show",
+      "-c",
       "--no-color",
       "--no-ext-diff",
       "--no-textconv",
       "--no-show-signature",
       "--no-renames",
-      "--diff-merges=combined",
       "--patch",
       "--format=commit %H%n%n%B",
       o.revision,

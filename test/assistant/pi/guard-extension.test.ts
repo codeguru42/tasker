@@ -749,14 +749,17 @@ describe("guard extension review Git registration", () => {
         await callTool(fixture.fake, "review_git", { operation: "show", revision }, fixture.worktree),
       );
       expect(patch.output).toContain(revision);
-      expect(patch.output).toContain("diff --git");
       expect(patch.output).toContain("commit ");
       const calls = readArgLog(fixture.recorder!.log).filter(([command]) => command === "show");
       expect(calls.at(-1)).toContain("-c");
-      expect(calls.at(-1)).not.toContain("--diff-merges=combined");
       if (revision === fixture.commitRevisions.at(-1)) {
+        expect(patch.output).toContain("diff --combined");
+        expect(patch.output).toContain("- first parent");
+        expect(patch.output).toContain("-side parent");
         expect(patch.output).toContain("resolved value");
-        expect(patch.output).toContain("commit merge resolution");
+        expect(patch.output).toContain("merge resolution");
+      } else {
+        expect(patch.output).toContain("diff --git");
       }
     }
   });
