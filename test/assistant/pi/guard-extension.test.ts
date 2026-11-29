@@ -160,7 +160,13 @@ function reviewPayload(value: unknown): Record<string, unknown> {
 
 async function reviewGitFixture(
   recordGit = false,
-  options: { largeDiff?: boolean; additionalCommits?: number; backslashPath?: boolean; mergeResolution?: boolean } = {},
+  options: {
+    largeDiff?: boolean;
+    unicodeDiff?: boolean;
+    additionalCommits?: number;
+    backslashPath?: boolean;
+    mergeResolution?: boolean;
+  } = {},
 ) {
   const origin = await makeGitOrigin();
   onTestFinished(() => origin.remove());
@@ -180,6 +186,7 @@ async function reviewGitFixture(
   fs.writeFileSync(join(worktree, "empty.txt"), "");
   fs.writeFileSync(join(worktree, "large.txt"), largeText);
   if (options.largeDiff) fs.writeFileSync(join(worktree, "large-diff.txt"), "A".repeat(986_000));
+  if (options.unicodeDiff) fs.writeFileSync(join(worktree, "unicode.txt"), "before 😀 after\n");
   if (options.backslashPath) fs.writeFileSync(join(worktree, backslashPath), backslashText);
   await runGit(["add", "-A"], { cwd: worktree, env: origin.env });
   await runGit(["commit", "-m", "review fixture commit"], { cwd: worktree, env: origin.env });
@@ -771,6 +778,52 @@ describe("guard extension review Git registration", () => {
 
     expect(pages).toBe(64);
     expect(output).toBe(expected);
+    expect(recordedGitCalls(fixture.recorder!.log, "diff")).toHaveLength(1);
+  });
+
+  it("keeps the cached diff after past-end and split-character offsets", async () => {
+    const fixture = await reviewGitFixture(true, { unicodeDiff: true });
+    const diffArgs = [
+      "diff",
+      "--no-color",
+      "--no-ext-diff",
+      "--no-textconv",
+      "--no-renames",
+      `${fixture.reviewRange.baseRevision}...${fixture.reviewRange.tipRevision}`,
+      "--",
+    ];
+    const expected = await runGit(diffArgs, {
+      cwd: fixture.worktree,
+      env: fixture.origin.env,
+      noReplaceObjects: true,
+    });
+    const splitAt = expected.indexOf("😀");
+    expect(splitAt).toBeGreaterThan(0);
+    if (splitAt < 0) return;
+
+    const pastEnd = await callTool(
+      fixture.fake,
+      "review_git",
+      { operation: "diff", offset: expected.length + 1 },
+      fixture.worktree,
+    );
+    expect(JSON.stringify(pastEnd)).toContain("the review Git offset is past the end of the output");
+    const validAfterPastEnd = reviewPayload(
+      await callTool(fixture.fake, "review_git", { operation: "diff", offset: 0 }, fixture.worktree),
+    );
+    expect(validAfterPastEnd.output).toBe(expected.slice(0, 16_384));
+
+    const splitCharacter = await callTool(
+      fixture.fake,
+      "review_git",
+      { operation: "diff", offset: splitAt + 1 },
+      fixture.worktree,
+    );
+    expect(JSON.stringify(splitCharacter)).toContain("the review Git offset splits a character");
+    const validAfterSplit = reviewPayload(
+      await callTool(fixture.fake, "review_git", { operation: "diff", offset: 0 }, fixture.worktree),
+    );
+    expect(validAfterSplit.output).toBe(expected.slice(0, 16_384));
     expect(recordedGitCalls(fixture.recorder!.log, "diff")).toHaveLength(1);
   });
 
