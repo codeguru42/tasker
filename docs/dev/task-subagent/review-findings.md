@@ -6,6 +6,7 @@ The readers of this page are the task subagent of a ticket, and the orchestrator
 ## Review findings
 
 - One loop is one `tasker review` and the work on its findings. The task subagent runs at most 5 review loops.
+- A review that fails because the assistant cannot complete a diff read does not count as a findings loop.
 - The same-patch rule: this rule covers a task in `awaiting_work_review` when the task subagent of the ticket runs
   `tasker update-branch`. It also covers a task in `failed` after each failed `tasker merge`. It covers the
   `tasker update-branch` that step 9 of ["Run one ticket"](run-one-ticket.md#run-one-ticket) runs because the base
