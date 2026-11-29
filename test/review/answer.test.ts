@@ -100,6 +100,18 @@ describe("checkReviewAnswer: the schema", () => {
     expect(problemsOf({ findings: [] })).toEqual(["error: Invalid input: expected string, received undefined"]);
   });
 
+  it("reports only the blank error problem before checking the finding conflict", () => {
+    expect(problemsOf({ findings: [reviewFinding()], error: "   " })).toEqual([
+      "error: Too small: expected string to have >=1 characters",
+    ]);
+  });
+
+  it("reports the conflict for a valid diagnostic with a finding", () => {
+    expect(problemsOf({ findings: [reviewFinding()], error: "The reviewer could not read the diff." })).toEqual([
+      "error: cannot be combined with findings",
+    ]);
+  });
+
   it.each([0, -1])("gives a problem for a line of %i", (line) => {
     expect(problemsOf(answerOf(reviewFinding({ line })))).toEqual([
       "findings.0.line: Too small: expected number to be >=1",
