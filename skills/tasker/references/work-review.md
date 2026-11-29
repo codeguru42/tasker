@@ -10,8 +10,10 @@ gives the states.
 
 Reviews the committed work of a task in the state `awaiting_work_review` in a new session of the assistant, and records
 the findings: `tasker review <issue>`. With feedback, the command has [another form](#the-feedback-form). The task goes
-through `reviewing` to `reviewed`. When every Git read succeeds and the answer has no findings, the task goes back to
-`awaiting_work_review`. This includes a successful empty commit list.
+through `reviewing` to `reviewed`. When all required evidence reads succeed and the answer has no findings, the task
+goes back to `awaiting_work_review`. The required reads are the commit list, net diff and patch for each listed commit.
+A successful empty commit list is complete. A failed optional file lookup, such as checking whether a removed module is
+absent, does not make the review fail; the reviewer can continue with valid findings.
 
 Each review runs in a new session with the model of the review role. The review is an independent pass, and the
 conversation of the plan does not bias it. The assistant runs in plan mode in the worktree of the task. The time limit
@@ -70,9 +72,11 @@ pause are the exceptions. The shared unexpected error belongs to this group:
   `reviewing timed out after <n> min`.
 - The answer is not valid. The error is `the assistant returned findings that tasker refuses:`, then one line for each
   problem.
-- The reviewer cannot complete a Git read. The error starts with
+- The reviewer cannot complete a required read (the commit list, net diff or patch for a listed commit) after trying
+  smaller parts, or an output page remains unread. The error starts with
   `reviewing failed: the reviewer could not get the diff`, followed by the read diagnostic. The run keeps its session,
-  transcript and usage event, but writes no review event or row. A failed read does not count as a findings loop.
+  transcript and usage event, but writes no review event or row. A failed read does not count as a findings loop. A
+  failed optional file lookup does not cause this error and can leave valid findings in the answer.
 - The tip of the branch moved, or the remote cannot be read after the run. The error is the push error of
   [`tasker plan`](plan.md#tasker-plan) or `cannot read the remote after the run: <error>`.
 
