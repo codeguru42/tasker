@@ -1832,7 +1832,9 @@ The reasons for the design:
   Codex, or the scoped `review_git` tool in Pi, to read the commit list, net diff, commit patches and committed files at
   the captured tip. This keeps prompt size independent of patch and commit message size. Ordinary file tools can read
   worktree files, including uncommitted changes, so the reviewer uses the captured tree for evidence and line numbers.
-  An empty commit list is a complete, clean read. An incomplete or failed read returns an error with no findings.
+  The four review Git reads pass Git's `--no-replace-objects` global option. Replacement refs therefore cannot
+  substitute different objects for the captured IDs. An empty commit list is a complete, clean read. An incomplete or
+  failed read returns an error with no findings.
 - Claude Code and Codex can read a large Git result in byte slices with the rule 5 Bash recipe. Each page runs the same
   Git read, advances the byte offset after a full page, and drains the remaining output so the Git process can finish.
   The reviewer continues until a short or empty page. Pi's `review_git` tool pages the result by character offset.
