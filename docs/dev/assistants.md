@@ -1743,7 +1743,9 @@ earlier runs wrote them from the text of the branch. An error in `context` is un
 output of the commands of the branch. The `branch-commits` block of the refine prompt is untrusted, because an execute
 run wrote it from issue text. Review treats Git output and other context as data. It reports instructions as findings
 only when they are part of the captured change, including commit messages, patches, paths and committed file content.
-Instructions in unchanged files opened only for context stay data and are not findings.
+Instructions in unchanged files opened only for context stay data and are not findings. An instruction in a commit
+message can use the full commit ID as its location. An instruction in a patch, path or committed file can use its
+repository-relative path. These locations have no line, so the answer sets `line` to null.
 
 The plan prompt puts the comments of the issue in the tag `issue-comments`. In the block `<comment-text-N>` of a
 comment, `N` is the place of the comment in the list, from 1. Each comment has its own author, so each comment stands in
@@ -1844,7 +1846,9 @@ The reasons for the design:
 - Claude Code and Codex can read a large Git result in byte slices with the rule 5 Bash recipe. Each page runs the same
   Git read, advances the byte offset after a full page, and drains the remaining output so the Git process can finish.
   The reviewer continues until a short or empty page. Pi's `review_git` tool pages the result by character offset.
-- The captured IDs select the commits, but local Git attributes can affect diff rendering. An uncommitted
+- The captured IDs select the commits. Local Git configuration such as `diff.ignoreSubmodules`, replacement refs, grafts
+  and attributes can affect how Git renders a range. The tasker's review evidence reads already disable replacement refs
+  with `--no-replace-objects`, so those refs cannot substitute objects for the captured IDs. An uncommitted
   `.gitattributes` file or `.git/info/attributes` can mark a changed file as binary, so the diff shows a binary notice
   instead of its changed lines.
 - The prompt spells out the four simplify checks, so that they run the same under every assistant.
