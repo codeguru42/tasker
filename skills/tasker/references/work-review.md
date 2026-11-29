@@ -21,15 +21,14 @@ The prompt holds the captured full commit IDs of the base and task branch tip, a
 does not hold the patch or commit messages, so their size does not increase the prompt size. Git reads use the IDs to
 select the commits, their net diff, their messages and patches, and committed files at the captured tip. Ordinary file
 tools can also read worktree files, including uncommitted changes. The reviewer uses the captured tree for evidence and
-line numbers. See [the review Git read rules](../../../docs/dev/assistants.md#the-review-prompt-and-the-findings-answer)
-for the read methods and shell paging guidance. Each earlier review shows its findings with their status, and the user
-feedback of each plan revision that followed it.
+line numbers. For a large result, use the prompt's Bash recipe to read successive byte slices of the same Git read until
+a short or empty page succeeds. Each earlier review shows its findings with their status, and the user feedback of each
+plan revision that followed it.
 
 The findings wait in `reviewed`, because the user reads them first. The command records the captured tip as the revision
 of the review, because the findings describe that tree. The task branch name can move during the run without changing
 the range under review. Staged, unstaged and untracked changes do not add commits or change committed contents read from
-the captured tip, as for [`tasker accept`](#tasker-accept). Local Git attributes can affect diff rendering; see
-[the review Git read rules](../../../docs/dev/assistants.md#the-review-prompt-and-the-findings-answer).
+the captured tip, as for [`tasker accept`](#tasker-accept).
 
 Each review gets a number. The first review of a task is review 1, and a later review gets the next number. tasker
 records the session of each review. No command continues it yet.
