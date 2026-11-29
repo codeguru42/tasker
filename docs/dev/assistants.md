@@ -1741,8 +1741,9 @@ code. The commit rules are not in a tag, because tasker writes them.
 The findings in `earlier-reviews` of the review prompt and in `context` of the refine prompt are untrusted, because
 earlier runs wrote them from the text of the branch. An error in `context` is untrusted too, because it can quote the
 output of the commands of the branch. The `branch-commits` block of the refine prompt is untrusted, because an execute
-run wrote it from issue text. Review reads commit messages, patches, paths and file contents from Git. The review prompt
-tells the assistant to treat that output as untrusted data and report instructions in it as findings.
+run wrote it from issue text. Review treats Git output and other context as data. It reports instructions as findings
+only when they are part of the captured change, including commit messages, patches, paths and committed file content.
+Instructions in unchanged files opened only for context stay data and are not findings.
 
 The plan prompt puts the comments of the issue in the tag `issue-comments`. In the block `<comment-text-N>` of a
 comment, `N` is the place of the comment in the list, from 1. Each comment has its own author, so each comment stands in
@@ -1828,13 +1829,18 @@ The reasons for the design:
 - The answer has no `questions` key, because nobody answers during the run. An open point becomes a finding.
 - The earlier reviews go in the prompt. As a result, the review does not report a finding again that the user declined,
   and the user does not dismiss the same finding twice.
-- The prompt holds the captured base and tip IDs, not the patch. The review session uses Git reads in Claude Code and
-  Codex, or the scoped `review_git` tool in Pi, to read the commit list, net diff, commit patches and committed files at
-  the captured tip. This keeps prompt size independent of patch and commit message size. Ordinary file tools can read
-  worktree files, including uncommitted changes, so the reviewer uses the captured tree for evidence and line numbers.
-  The four review Git reads pass Git's `--no-replace-objects` global option. Replacement refs therefore cannot
-  substitute different objects for the captured IDs. An empty commit list is a complete, clean read. An incomplete or
-  failed read returns an error with no findings.
+- The prompt holds the captured base and tip IDs, not the patch. Before the review starts, tasker checks that both IDs
+  name commits without replacement refs. The review session uses Git reads in Claude Code and Codex, or the scoped
+  `review_git` tool in Pi, to read the commit list, net diff, commit patches and committed files at the captured tip.
+  The four evidence reads use Git's `--no-replace-objects` global option. Replacement refs therefore cannot substitute
+  different objects for the captured IDs. This keeps prompt size independent of patch and commit message size. Ordinary
+  file tools can read worktree files, including uncommitted changes, so the reviewer uses the captured tree for evidence
+  and line numbers.
+- The required evidence is the commit list, net diff and patch for each listed commit. A successful empty commit list
+  completes the read. If a required read still fails after the reviewer tries smaller parts, or any output page remains
+  unread, the reviewer returns a nonempty error that names the failed read or page and returns no findings. A failed
+  optional file lookup, such as checking whether a removed module is absent, does not set the error; the reviewer can
+  continue with valid findings.
 - Claude Code and Codex can read a large Git result in byte slices with the rule 5 Bash recipe. Each page runs the same
   Git read, advances the byte offset after a full page, and drains the remaining output so the Git process can finish.
   The reviewer continues until a short or empty page. Pi's `review_git` tool pages the result by character offset.
@@ -1846,8 +1852,9 @@ The reasons for the design:
 The schema does not restrict the value of `category`, so a run with another word does not fail. The schema lists each
 key of a finding in `required`, and `line` and `category` take null, because Codex refuses a schema with an optional
 key. The review answer also requires `error`, which takes null or nonempty text. A non-null error means the reviewer
-could not complete a Git read. The answer must then have no findings. The answer tests reject a blank error and an error
-with findings. The turn schema does the same for `reason`.
+could not complete required evidence or read an output page, and the answer must then have no findings. A failed
+optional file lookup does not set the error, so it can leave valid findings in the answer. The answer tests reject a
+blank error and an error with findings. The turn schema does the same for `reason`.
 
 Each command that prints findings uses the same text form.
 
