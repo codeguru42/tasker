@@ -48,10 +48,6 @@ export function createWorkspaceReviewReader(
     if (entry?.key !== key) {
       entry = { key, promise: Promise.resolve().then(read) };
       lastOutput = entry;
-      const pending = entry;
-      pending.promise.catch(() => {
-        if (lastOutput === pending) lastOutput = undefined;
-      });
     }
     try {
       const output = await entry.promise;
@@ -74,10 +70,6 @@ export function createWorkspaceReviewReader(
         })),
       };
       commitList = entry;
-      const pending = entry;
-      pending.promise.catch(() => {
-        if (commitList === pending) commitList = undefined;
-      });
     }
     try {
       const result = await entry.promise;

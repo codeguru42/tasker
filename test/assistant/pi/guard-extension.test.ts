@@ -989,14 +989,14 @@ describe("guard extension review Git registration", () => {
     expect(calls.filter((args) => args.includes("log"))).toHaveLength(1);
   });
 
-  it("retries a read after its Git command fails", async () => {
+  it.each(["diff", "log"] as const)("retries a %s read after its Git command fails", async (command) => {
     const fixture = await reviewGitFixture(true);
-    const marker = join(fixture.origin.dir, "failed-first-diff");
+    const marker = join(fixture.origin.dir, `failed-first-${command}`);
     writeFakeGit(
       join(fixture.origin.dir, "gitbin"),
       [
         logLine(fixture.recorder!.log),
-        `is_diff=0\nfor arg do [ "$arg" = diff ] && is_diff=1; done\nif [ "$is_diff" = 1 ] && [ ! -e ${shellQuote(marker)} ]; then`,
+        `is_target=0\nfor arg do [ "$arg" = ${command} ] && is_target=1; done\nif [ "$is_target" = 1 ] && [ ! -e ${shellQuote(marker)} ]; then`,
         `  : > ${shellQuote(marker)}`,
         "  exit 42",
         "fi",
@@ -1004,11 +1004,16 @@ describe("guard extension review Git registration", () => {
       ].join("\n"),
     );
 
-    const first = await callTool(fixture.fake, "review_git", { operation: "diff" }, fixture.worktree);
+    const first = await callTool(fixture.fake, "review_git", { operation: command }, fixture.worktree);
     expect(first).toMatchObject({ isError: true });
-    const retry = reviewPayload(await callTool(fixture.fake, "review_git", { operation: "diff" }, fixture.worktree));
-    expect(retry.output).toContain("the literal path result");
-    expect(recordedGitCalls(fixture.recorder!.log, "diff")).toHaveLength(2);
+    const retry = reviewPayload(await callTool(fixture.fake, "review_git", { operation: command }, fixture.worktree));
+    const expectedOutput = command === "log" ? fixture.commitRevisions.join("\n") : "the literal path result";
+    if (command === "log") expect(retry.output).toBe(expectedOutput);
+    else expect(retry.output).toContain(expectedOutput);
+
+    const reused = reviewPayload(await callTool(fixture.fake, "review_git", { operation: command }, fixture.worktree));
+    expect(reused.output).toBe(retry.output);
+    expect(recordedGitCalls(fixture.recorder!.log, command)).toHaveLength(2);
   });
 
   it("returns tool errors for invalid input, paths, revisions, and Git failures", async () => {
