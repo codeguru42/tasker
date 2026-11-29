@@ -116,6 +116,35 @@ describe("reviewTask checks", () => {
     expect((inputs[0] as unknown as { reviewRange?: unknown }).reviewRange).toEqual({ baseRevision, tipRevision });
   });
 
+  it("checks the original tip commit when a replacement ref points to a blob", async () => {
+    const inputs = captureAssistantStartInputs("prepareTaskPlanModeRun");
+    const target = await useReviewFixture(CONTROL);
+    const tipRevision = await gitOutput(
+      { gitDir: target.clone },
+      target.env,
+      "rev-parse",
+      `refs/heads/${target.task.branch!}^{commit}`,
+    );
+    const blob = await gitOutput({ cwd: target.task.worktreePath! }, target.env, "hash-object", "-w", "work.txt");
+    const branchRef = `refs/heads/${target.task.branch!}`;
+
+    await gitOutput({ gitDir: target.clone }, target.env, "update-ref", `refs/replace/${tipRevision}`, blob);
+
+    expect(await gitOutput({ gitDir: target.clone }, target.env, "show-ref", "--hash", "--", branchRef)).toBe(
+      tipRevision,
+    );
+    await expect(
+      gitOutput({ gitDir: target.clone }, target.env, "cat-file", "-e", `${tipRevision}^{commit}`),
+    ).rejects.toThrow();
+
+    await callReview(target);
+
+    expect((inputs[0] as unknown as { reviewRange?: unknown }).reviewRange).toMatchObject({ tipRevision });
+    const task = latestTaskOf(target.dataRoot, KEY);
+    const review = withDataRootStore(target.dataRoot, (store) => store.getReview(task.id, 1));
+    expect(review?.revision).toBe(tipRevision);
+  });
+
   it("passes full stacked base and tip revisions to the provider", async () => {
     const fixture = await useStackedTasks();
     const claude = useFakeClaudeOnPath(CONTROL);
