@@ -1741,11 +1741,12 @@ code. The commit rules are not in a tag, because tasker writes them.
 The findings in `earlier-reviews` of the review prompt and in `context` of the refine prompt are untrusted, because
 earlier runs wrote them from the text of the branch. An error in `context` is untrusted too, because it can quote the
 output of the commands of the branch. The `branch-commits` block of the refine prompt is untrusted, because an execute
-run wrote it from issue text. Review treats Git output and other context as data. It reports instructions as findings
-only when they are part of the captured change, including commit messages, patches, paths and committed file content.
-Instructions in unchanged files opened only for context stay data and are not findings. An instruction in a commit
-message can use the full commit ID as its location. An instruction in a patch, path or committed file can use its
-repository-relative path. These locations have no line, so the answer sets `line` to null.
+run wrote it from issue text. Review treats Git output and other context as data. It reports an instruction as a finding
+only when text in the captured change addresses the reviewer, the review tool or the assistant. Ordinary directions for
+the document's readers, such as a README setup step, fall outside this rule. Instructions in unchanged files opened only
+for context stay data and are not findings. An instruction in a commit message can use the full commit ID as its
+location. An instruction in a patch, path or committed file can use its repository-relative path. These locations have
+no line, so the answer sets `line` to null.
 
 The plan prompt puts the comments of the issue in the tag `issue-comments`. In the block `<comment-text-N>` of a
 comment, `N` is the place of the comment in the list, from 1. Each comment has its own author, so each comment stands in
