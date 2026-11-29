@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { BaseBranchMemory } from "../../../src/vcs/provider.js";
@@ -22,6 +22,7 @@ import {
 } from "../../../src/vcs/git/changes.js";
 import { worktreeState } from "../../../src/vcs/git/reconcile.js";
 import { ReconcileConflictError } from "../../../src/vcs/errors.js";
+import { GitError } from "../../../src/vcs/git/run.js";
 import { gitDoctorChecks } from "../../../src/vcs/git/doctor.js";
 import { createGitProvider } from "../../../src/vcs/git/provider.js";
 import { remoteTip } from "../../../src/vcs/git/remote-tip.js";
@@ -42,6 +43,7 @@ import {
   makeProviderFixture,
   type ProviderFixture,
 } from "../../helpers/git.js";
+import { failureOf } from "../../helpers/errors.js";
 
 describe("createGitProvider", () => {
   let fixture: ProviderFixture;
@@ -225,6 +227,57 @@ describe("createGitProvider", () => {
       const direct = await taskBranchRevision({ clone: paths().clone, env: fixture.context.env, branch: taskRef });
       expect(direct).toBe(head);
       expect(await git.taskRefRevision(fixture.context, { taskRef })).toBe(direct);
+    });
+
+    it("resolves remote and local refs to full commit IDs", async () => {
+      const git = provider();
+      await git.provision(fixture.context);
+      const remoteRevision = "refs/remotes/origin/main";
+      const localRevision = "refs/heads/x";
+      const remoteHead = await gitOutput(
+        { gitDir: paths().clone },
+        fixture.context.env,
+        "rev-parse",
+        `${base}^{commit}`,
+      );
+      await gitOutput({ gitDir: paths().clone }, fixture.context.env, "update-ref", localRevision, remoteHead);
+      const resolve = (revision: string) =>
+        (
+          git as unknown as {
+            resolveCommitRevision(ctx: typeof fixture.context, input: { revision: string }): Promise<string>;
+          }
+        ).resolveCommitRevision(fixture.context, { revision });
+
+      for (const revision of [remoteRevision, localRevision]) {
+        const direct = await gitOutput(
+          { gitDir: paths().clone },
+          fixture.context.env,
+          "rev-parse",
+          "--verify",
+          "--quiet",
+          `${revision}^{commit}`,
+        );
+        expect(direct).toMatch(/^[0-9a-f]{40}$/);
+        expect(await resolve(revision)).toBe(direct);
+      }
+    });
+
+    it("rejects a ref that points to a non-commit object", async () => {
+      const { git, path } = await workspace();
+      await commitInWorktree(path, fixture.context.env, { file: "a.txt" });
+      const blob = await gitOutput({ cwd: path }, fixture.context.env, "hash-object", "-w", "a.txt");
+      mkdirSync(join(paths().clone, "refs/heads"), { recursive: true });
+      writeFileSync(join(paths().clone, "refs/heads/x"), `${blob}\n`);
+      const error = await failureOf(
+        (
+          git as unknown as {
+            resolveCommitRevision(ctx: typeof fixture.context, input: { revision: string }): Promise<string>;
+          }
+        ).resolveCommitRevision(fixture.context, { revision: "refs/heads/x" }),
+        GitError,
+      );
+
+      expect(error.exitCode).not.toBe(0);
     });
 
     it("lists the uncommitted changes like uncommittedChanges", async () => {
