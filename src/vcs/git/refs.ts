@@ -70,6 +70,10 @@ export async function resolveCommitRevision(o: {
   revision: string;
 }): Promise<string> {
   const revision = await resolveRevision({ ...o, value: o.revision });
-  await runGit(["cat-file", "-e", `${revision}^{commit}`], { gitDir: o.clone, env: o.env });
+  await runGit(["cat-file", "-e", `${revision}^{commit}`], {
+    gitDir: o.clone,
+    env: o.env,
+    noReplaceObjects: true,
+  });
   return revision;
 }
