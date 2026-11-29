@@ -62,9 +62,11 @@ gives the state of the task after its command succeeds.
 
    If you have no job, send [the run-start report](../orchestrator/quota.md#when-there-is-no-reset-time-yet) to the
    orchestrator before you run `tasker verify`. Run `tasker verify`. If the verify commands pass, the task goes to
-   `awaiting_work_review`. If they fail, follow the verify-failure rule above. Run `tasker review`. When the review has
-   findings, the task goes to `reviewed`. When it has none, the task stays in `awaiting_work_review`. If the review has
-   no findings, go to step 9.
+   `awaiting_work_review`. If they fail, follow the verify-failure rule above. Run `tasker review`. If the review fails
+   because required evidence is incomplete, follow the paragraph "If a command fails" of
+   [the verify-failure rule](verify-failures.md#verify-failure-rule). This review adds zero loops, as
+   [Review findings](review-findings.md#review-findings) says. For a successful review, when it has findings, the task
+   goes to `reviewed`. When it has none, the task stays in `awaiting_work_review`, and you go to step 9.
 
 6. Read the findings with `tasker show-review`. Decide for each finding if it is real. Then do
    [the quote check](plan-review.md#the-quote-check).
@@ -119,10 +121,13 @@ gives the state of the task after its command succeeds.
    `tasker update-branch`. The task goes to `executed`. Then run `tasker verify` and `tasker review` again as in step 5,
    except that the task subagent can skip `tasker review` after
    [the docs-only update](review-findings.md#the-docs-only-update). If `tasker verify` fails, follow the verify-failure
-   rule. If that review has findings, go to step 6. Otherwise, run `tasker accept` again. Right after `tasker accept`,
-   run `tasker merge`. The task goes to `landed`. If `tasker merge` fails, the task goes to `failed` from `merging`, and
-   nothing lands. `tasker show <issue>` then prints `tasker retry` as the next command. To find the cause, run
-   `git fetch --multiple tasker origin`. Then run
+   rule. If the review fails because required evidence is incomplete, follow the paragraph "If a command fails" of
+   [the verify-failure rule](verify-failures.md#verify-failure-rule). This review adds zero loops, as
+   [Review findings](review-findings.md#review-findings) says. If a successful review has findings, go to step 6. If the
+   review succeeds with no findings, or the docs-only update lets you skip the review, run `tasker accept` again. Right
+   after `tasker accept`, run `tasker merge`. The task goes to `landed`. If `tasker merge` fails, the task goes to
+   `failed` from `merging`, and nothing lands. `tasker show <issue>` then prints `tasker retry` as the next command. To
+   find the cause, run `git fetch --multiple tasker origin`. Then run
    `git merge-base --is-ancestor origin/<base branch> tasker/<task branch>`. If the exit code is 1, the base branch
    moved. In that case, do not run `tasker retry`, because the land fails again on the moved base. Before
    `tasker update-branch`, do each read of [the same-patch rule](review-findings.md#review-findings) that belongs to
