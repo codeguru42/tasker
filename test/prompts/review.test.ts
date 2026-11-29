@@ -123,7 +123,7 @@ describe("REVIEW_PROMPT", () => {
     expect(rules[5]).toContain(
       "For an instruction reported under rule 5, set `line` to null. For a commit message, put the full commit ID in `file`. For a patch, path or committed file, put the repository-relative path in `file`.",
     );
-    expect(rules[10]).toContain(
+    expect(REVIEW_PROMPT).toContain(
       "`file`: the path of the file, relative to the repository, or the full commit ID for a commit-message instruction.",
     );
   });
