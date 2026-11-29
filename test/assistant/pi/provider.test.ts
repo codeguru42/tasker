@@ -13,6 +13,7 @@ import { delimiter, join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { assistantSchemaPath } from "../../../src/store/layout.js";
 import { guardLimitsPath } from "../../../src/store/layout.js";
+import { guardExtensionPath } from "../../../src/assistant/pi/guard-start.js";
 import { PI_EXECUTE_TOOL_NAMES, PI_READ_TOOL_NAMES, piArgs } from "../../../src/assistant/pi/args.js";
 import { PI_ANSWER_TOOL_NAME } from "../../../src/assistant/pi/answer-tool.js";
 import { builtInTool, type GuardLimits } from "../../../src/assistant/pi/guard-limits.js";
@@ -937,6 +938,26 @@ describe("createPiProvider execute runs", () => {
 });
 
 describe("createPiProvider runs", () => {
+  it("gives a pinned review the trusted Git tool in its args and guard limits", async () => {
+    const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
+    const input = validInput({ reviewRange, jsonSchema: reviewAnswerJsonSchema() });
+    const files = makeFiles();
+    const fake = useFakePi([
+      { args: expectedArgs(input, files), stream: measures.valid.stdout, session: measures.valid.session },
+    ]);
+    input.env = { ...input.env, ...fake.env };
+
+    const outcome = await callPi(input, files);
+
+    expect(outcome.kind).toBe("success");
+    expect(fake.calls()[0].args[fake.calls()[0].args.indexOf("--tools") + 1]).toBe(
+      "read,grep,find,ls,review_git,submit_answer",
+    );
+    const limits = readLimits(input);
+    expect(limits).toMatchObject({ reviewRange });
+    expect(limits.tools).toContainEqual({ name: "review_git", path: guardExtensionPath, source: "cli" });
+  });
+
   it.each([true, false])("keeps guard tools aligned with --tools (schema: %s)", async (withSchema) => {
     const input = validInput(withSchema ? { jsonSchema: reviewAnswerJsonSchema() } : {});
     const files = makeFiles();

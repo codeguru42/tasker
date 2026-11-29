@@ -8,6 +8,8 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { thrownBy } from "../../helpers/errors.js";
 import { useFakePiExtension, type FakePiTool } from "../../helpers/fake-pi-extension.js";
 import { useTempDir } from "../../helpers/temp.js";
+import { runGit } from "../../../src/vcs/git/run.js";
+import { gitOutput, makeGitOrigin } from "../../helpers/git.js";
 import type { GuardLimits } from "../../../src/assistant/pi/guard-limits.js";
 import guardExtension from "../../../src/assistant/pi/guard-extension.js";
 import { guardExtensionPath } from "../../../src/assistant/pi/guard-start.js";
@@ -116,6 +118,56 @@ function beforeAgentStart(fake: ReturnType<typeof useFakePiExtension>, event: un
 
 function skillEvent(filePaths: string[]) {
   return { systemPromptOptions: { skills: filePaths.map((filePath) => ({ filePath })) } };
+}
+
+const REVIEW_GIT_LIMIT_TOOL = { name: "review_git", path: guardExtensionPath, source: "cli" };
+
+function reviewPayload(value: unknown): Record<string, unknown> {
+  if (typeof value === "object" && value !== null && "content" in value && Array.isArray(value.content)) {
+    const block = value.content.find(
+      (item): item is { type: "text"; text: string } =>
+        typeof item === "object" &&
+        item !== null &&
+        "type" in item &&
+        item.type === "text" &&
+        "text" in item &&
+        typeof item.text === "string",
+    );
+    if (block !== undefined) return JSON.parse(block.text) as Record<string, unknown>;
+  }
+  if (typeof value === "object" && value !== null) return value as Record<string, unknown>;
+  throw new Error("review Git tool returned no structured result");
+}
+
+async function reviewGitFixture() {
+  const origin = await makeGitOrigin();
+  onTestFinished(() => origin.remove());
+  const checkout = join(origin.dir, "checkout");
+  const worktree = join(origin.dir, "linked-worktree");
+  await runGit(["clone", origin.path, checkout], { cwd: origin.dir, env: origin.env });
+  await runGit(["worktree", "add", "-b", "review-task", worktree], { cwd: checkout, env: origin.env });
+  const baseRevision = (await origin.branchHead("main"))!;
+  const literalPath = "files/literal*.txt";
+  const literalText = "the literal path result\n";
+  const largeText = "0123456789".repeat(6000);
+  fs.mkdirSync(join(worktree, "files"));
+  fs.writeFileSync(join(worktree, literalPath), literalText);
+  fs.writeFileSync(join(worktree, "files/literal-extra.txt"), "a different path\n");
+  fs.writeFileSync(join(worktree, "empty.txt"), "");
+  fs.writeFileSync(join(worktree, "large.txt"), largeText);
+  await runGit(["add", "-A"], { cwd: worktree, env: origin.env });
+  await runGit(["commit", "-m", "review fixture commit"], { cwd: worktree, env: origin.env });
+  const tipRevision = await gitOutput({ cwd: worktree }, origin.env, "rev-parse", "HEAD");
+  const reviewRange = { baseRevision, tipRevision };
+  const baseTools = ["read", "grep", "find", "ls"].map((name) => tool(name, `builtin:${name}`, "builtin"));
+  const limits = {
+    ...validLimits(),
+    cwd: worktree,
+    reviewRange,
+    tools: [...baseTools.map(limitTool), REVIEW_GIT_LIMIT_TOOL],
+  };
+  const fake = invokeGuard(limitsArgs(writeLimits(limits)), baseTools);
+  return { fake, limits, worktree, origin, reviewRange, tipRevision, literalPath, literalText, largeText, baseTools };
 }
 
 function expectFileBlock(value: unknown, privatePath?: string): void {
@@ -431,6 +483,106 @@ describe("guard extension Bash registration", () => {
     await expect(fake.callTool("bash", { command: "git status" }, { cwd: worktree })).rejects.toThrow(
       'tasker blocked this command: it runs "git push"',
     );
+  });
+});
+
+describe("guard extension review Git registration", () => {
+  it("registers a scoped read tool for a pinned range and reads only the linked worktree commits", async () => {
+    const fixture = await reviewGitFixture();
+    const { fake, tipRevision, literalPath, literalText, largeText, worktree } = fixture;
+    const names = fake.pi.getAllTools().map(({ name }) => name);
+    expect(names).toContain("review_git");
+    expect(names).not.toContain("bash");
+    expect(names).not.toContain("edit");
+    expect(names).not.toContain("write");
+
+    const log = reviewPayload(await callTool(fake, "review_git", { operation: "log" }, worktree));
+    expect(log.output).toContain(tipRevision);
+    const diff = reviewPayload(await callTool(fake, "review_git", { operation: "diff" }, worktree));
+    expect(diff.output).toContain("the literal path result");
+    const show = reviewPayload(
+      await callTool(fake, "review_git", { operation: "show", revision: tipRevision, path: literalPath }, worktree),
+    );
+    expect(show.output).toContain("the literal path result");
+    expect(show.output).not.toContain("a different path");
+
+    const literalFile = reviewPayload(
+      await callTool(fake, "review_git", { operation: "file", path: literalPath }, worktree),
+    );
+    expect(literalFile.output).toBe(literalText);
+    const emptyFile = reviewPayload(
+      await callTool(fake, "review_git", { operation: "file", path: "empty.txt" }, worktree),
+    );
+    expect(emptyFile.output).toBe("");
+
+    const firstPage = reviewPayload(
+      await callTool(fake, "review_git", { operation: "file", path: "large.txt", offset: 0 }, worktree),
+    );
+    expect(firstPage.output).toBeTypeOf("string");
+    expect((firstPage.output as string).length).toBeLessThan(largeText.length);
+    expect(firstPage.nextOffset).toBeTypeOf("number");
+    const secondPage = reviewPayload(
+      await callTool(
+        fake,
+        "review_git",
+        { operation: "file", path: "large.txt", offset: firstPage.nextOffset },
+        worktree,
+      ),
+    );
+    expect((firstPage.output as string) + (secondPage.output as string)).toBe(largeText);
+    expect(secondPage.end).toBe(true);
+
+    const emptyRange = {
+      ...fixture.limits,
+      reviewRange: { baseRevision: tipRevision, tipRevision },
+    };
+    const emptyFake = invokeGuard(limitsArgs(writeLimits(emptyRange)), fixture.baseTools);
+    const emptyLog = reviewPayload(await callTool(emptyFake, "review_git", { operation: "log" }, worktree));
+    expect(emptyLog.output).toBe("");
+    expect(emptyLog.end).toBe(true);
+  });
+
+  it("returns tool errors for invalid input, paths, revisions, and Git failures", async () => {
+    const { fake, tipRevision, worktree } = await reviewGitFixture();
+    const requests = [
+      { operation: "shell", command: "git push" },
+      { operation: "log", command: "git log" },
+      { operation: "file", path: "../outside" },
+      { operation: "show", revision: "f".repeat(40) },
+      { operation: "file", path: "missing.txt" },
+    ];
+    for (const request of requests) {
+      const result = await callTool(fake, "review_git", request, worktree);
+      expect(result).toMatchObject({ isError: true });
+    }
+    expect(tipRevision).toMatch(/^[0-9a-f]{40}$/u);
+    for (const name of ["bash", "edit", "write"]) {
+      expectBlock(await callTool(fake, name, { command: "git push", path: "file.txt" }, worktree), "limits");
+    }
+  });
+
+  it("rejects a malformed range and a tool entry with a mismatched trusted source", async () => {
+    const fixture = await reviewGitFixture();
+    const malformedRange = {
+      ...fixture.limits,
+      reviewRange: { baseRevision: "bad", tipRevision: fixture.tipRevision },
+    };
+    const wrongSource = {
+      ...fixture.limits,
+      tools: fixture.limits.tools.map((entry) =>
+        entry.name === "review_git" ? { ...entry, path: "/tmp/replaced-review-tool.js" } : entry,
+      ),
+    };
+
+    expect(extensionError(limitsArgs(writeLimits(malformedRange)))).toContain("reviewRange");
+    expect(extensionError(limitsArgs(writeLimits(wrongSource)))).toContain("tools");
+  });
+
+  it("blocks a registered review tool after its source changes", async () => {
+    const { fake, worktree } = await reviewGitFixture();
+    fake.pi.registerTool(tool("review_git", "/tmp/replaced-review-tool.js", "cli"));
+
+    expectBlock(await callTool(fake, "review_git", { operation: "log" }, worktree), "source");
   });
 });
 

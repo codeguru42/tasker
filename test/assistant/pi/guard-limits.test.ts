@@ -130,6 +130,16 @@ describe("guardLimits", () => {
     ).toEqual(["/secret"]);
   });
 
+  it("keeps the pinned range in the read-only guard limits", () => {
+    const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
+    const limits = makeLimits({ ...runInput(), reviewRange }, [
+      ...["read", "grep", "find", "ls"].map(makeBuiltInTool),
+      { name: "review_git", path: guardExtensionPath, source: "cli" },
+    ]);
+
+    expect(limits).toMatchObject({ reviewRange });
+  });
+
   it("sets the sandbox field to null for a read-only run", () => {
     expect(makeLimits(runInput(), tools).sandbox).toBeNull();
   });

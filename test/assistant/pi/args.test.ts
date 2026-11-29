@@ -124,4 +124,12 @@ describe("piArgs", () => {
     expect(args).toContain("read,grep,find,ls");
     expect(args).not.toContain("read,bash,edit,write,grep,find,ls");
   });
+
+  it("adds the scoped Git tool only when a review range is pinned", () => {
+    const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
+    const args = callPiArgs(runInput({ reviewRange }), files, "/limits", "/schema");
+
+    expect(args).toContain("read,grep,find,ls,review_git,submit_answer");
+    expect(callPiArgs(runInput(), files, "/limits", "/schema")).toContain("read,grep,find,ls,submit_answer");
+  });
 });
