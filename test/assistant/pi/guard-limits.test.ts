@@ -140,6 +140,46 @@ describe("guardLimits", () => {
     expect(limits).toMatchObject({ reviewRange });
   });
 
+  it("accepts only the independent review tool list", () => {
+    const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
+    const reviewTools = [
+      ...["read", "grep", "find", "ls"].map(makeBuiltInTool),
+      { name: "submit_answer", path: "/pi/answer-tool.js", source: "cli" },
+      { name: "review_git", path: guardExtensionPath, source: "cli" },
+    ];
+
+    expect(makeLimits({ ...runInput(), reviewRange }, reviewTools).tools).toEqual(reviewTools);
+  });
+
+  it.each([
+    { name: "submit_answer", path: "/pi/answer-tool.js", source: "builtin" },
+    { name: "submit_answer", path: "relative/answer-tool.js", source: "cli" },
+  ])("rejects submit_answer with an untrusted source or path", (answerTool) => {
+    const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
+    const reviewTools = [
+      ...["read", "grep", "find", "ls"].map(makeBuiltInTool),
+      answerTool,
+      { name: "review_git", path: guardExtensionPath, source: "cli" },
+    ];
+
+    expect(() => makeLimits({ ...runInput(), reviewRange }, reviewTools)).toThrow();
+  });
+
+  it.each([
+    ["duplicate", [{ name: "read", path: "builtin:read", source: "builtin" }]],
+    ["extra", [{ name: "extra", path: "/pi/extra.js", source: "cli" }]],
+  ])("rejects a %s review tool", (_kind, extraTools) => {
+    const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
+    const reviewTools = [
+      ...["read", "grep", "find", "ls"].map(makeBuiltInTool),
+      { name: "submit_answer", path: "/pi/answer-tool.js", source: "cli" },
+      { name: "review_git", path: guardExtensionPath, source: "cli" },
+      ...extraTools,
+    ];
+
+    expect(() => makeLimits({ ...runInput(), reviewRange }, reviewTools)).toThrow();
+  });
+
   it("rejects the review Git tool for a workspace-write run", () => {
     const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
     const reviewTools = [

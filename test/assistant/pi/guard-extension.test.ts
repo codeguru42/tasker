@@ -124,6 +124,18 @@ function skillEvent(filePaths: string[]) {
 
 const REVIEW_GIT_LIMIT_TOOL = { name: "review_git", path: guardExtensionPath, source: "cli" };
 
+function validReviewLimits(): GuardLimits {
+  return {
+    ...validLimits(),
+    reviewRange: { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) },
+    tools: [
+      ...["read", "grep", "find", "ls"].map((name) => ({ name, path: `builtin:${name}`, source: "builtin" })),
+      { name: "submit_answer", path: "/pi/answer-tool.js", source: "cli" },
+      { name: "review_git", path: guardExtensionPath, source: "cli" },
+    ],
+  };
+}
+
 function reviewPayload(value: unknown): Record<string, unknown> {
   if (typeof value === "object" && value !== null && "content" in value && Array.isArray(value.content)) {
     const block = value.content.find(
@@ -236,6 +248,32 @@ function limitsArgs(path: string): string[] {
 }
 
 describe("guard extension limits validation", () => {
+  it("accepts the independent review tool list", () => {
+    const fake = invokeGuard(limitsArgs(writeLimits(validReviewLimits())));
+
+    expect(fake.pi.getAllTools().map(({ name }) => name)).toContain("review_git");
+  });
+
+  it.each([
+    { name: "submit_answer", path: "/pi/answer-tool.js", source: "builtin" },
+    { name: "submit_answer", path: "relative/answer-tool.js", source: "cli" },
+  ])("rejects submit_answer with an untrusted source or path", (answerTool) => {
+    const limits = validReviewLimits();
+    limits.tools = limits.tools.map((entry) => (entry.name === "submit_answer" ? answerTool : entry));
+
+    expect(extensionError(limitsArgs(writeLimits(limits)))).toContain("tools");
+  });
+
+  it.each([
+    ["duplicate", { name: "read", path: "builtin:read", source: "builtin" }],
+    ["extra", { name: "extra", path: "/pi/extra.js", source: "cli" }],
+  ])("rejects a %s review tool", (_kind, extraTool) => {
+    const limits = validReviewLimits();
+    limits.tools = [...limits.tools, extraTool];
+
+    expect(extensionError(limitsArgs(writeLimits(limits)))).toContain("tools");
+  });
+
   it("accepts permitted denied command entries when bash is enabled", () => {
     const limits = {
       ...validLimits(),
