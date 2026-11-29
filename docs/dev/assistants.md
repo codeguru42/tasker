@@ -67,35 +67,43 @@ to parse.
 Each role gets these limits. [The assistant surface](version-control.md#assistant-surface) gives the entries of the
 surface.
 
-| Role         | `access`          | `deniedCommands`                        | `deniedEditPaths`                                     |
-| ------------ | ----------------- | --------------------------------------- | ----------------------------------------------------- |
-| plan, review | `read-only`       | the entries of the surface, and `herdr` | `[]`                                                  |
-| execute      | `workspace-write` | the entries of the surface              | `<worktree>/.git`, `<worktree>/.git/**`, `<clone>/**` |
+| Role    | `access`          | `deniedCommands`                        | `deniedEditPaths`                                     |
+| ------- | ----------------- | --------------------------------------- | ----------------------------------------------------- |
+| plan    | `read-only`       | the entries of the surface, and `herdr` | `[]`                                                  |
+| review  | `read-only`       | the entries of the surface, and `herdr` | `[]`                                                  |
+| execute | `workspace-write` | the entries of the surface              | `<worktree>/.git`, `<worktree>/.git/**`, `<clone>/**` |
 
 `<clone>` is `sandbox.sharedFolder`.
 
+Review also carries the captured base and tip revisions to its provider. The provider uses them to limit repository
+reads to the committed range. Plan runs have no review range.
+
 ## The limits of each role
 
-A task runs the assistant in one of three roles: plan, execute or review. The plan and review roles share one set of
-limits and differ only in their model. The execute role has its own limits, because it does more steps than the other
-two.
+A task runs the assistant in one of three roles: plan, execute or review. Plan and review use read-only access. Review
+also has a captured revision range and provider-specific limits on its tools and network. Execute has write access.
 
 The rows of the plan, execute and review sessions in [the table](orchestrator/permissions.md#the-table) follow these
 limits.
 
 ### The plan and review roles
 
-These roles run in the plan mode. Their shell runs in the sandbox of [the execute role](#the-execute-role), with the
-same write paths and the same read deny list. Under `claude-code`, their shell also gets two deny rules: one blocks
-`git push`, and one blocks each `herdr` command. Under `codex`, the run gets no deny rule (see
-[The codex provider](#the-codex-provider)). The deadline is the plan deadline of the configuration.
+The plan and review roles run in plan mode. Plan shell limits follow the execute sandbox write paths and read deny list.
+Under `claude-code`, the plan shell also gets deny rules for `git push` and `herdr`. Under `codex`, these roles get no
+command deny rule. Their deadline is the plan deadline of the configuration.
 
-Under `pi`, the run has no shell and no sandbox. The guard of tasker keeps the read tools away from the read deny list
-(see [The pi provider](#the-pi-provider)).
+Review uses stricter provider limits than plan. Claude Code and Codex close shell networking for review. Claude Code
+also denies writes to the worktree and shared Git folder. Pi gives review a scoped `review_git` tool and no shell.
 
-The plan mode blocks `Edit` and `Write`, but it does not block a shell command that writes. A host test on `claude`
-2.1.300 showed this. The sandbox keeps the writes of the shell in the write paths of the sandbox. The provider refuses
-these roles in the same cases as the execute role (see [Sandbox](#sandbox)).
+Under `pi`, the plan run has no shell and no sandbox. The review run also has no shell or sandbox, but it gets the
+scoped `review_git` tool for the captured range. The guard applies the read deny list to file tools and checks the
+review tool against the trusted limits file (see [The pi provider](#the-pi-provider)).
+
+Plan mode blocks Claude Code `Edit` and `Write`, but it does not block a shell write. A host test on Claude Code 2.1.300
+showed this. The plan sandbox limits shell writes to its allowed paths. Review also blocks shell writes to the worktree
+and shared Git folder with explicit sandbox denies. Provider tests check both deny paths. A native Linux bwrap probe
+showed that writes to both paths fail while a positive allowed-path write succeeds. The provider refuses these roles in
+the same cases as the execute role (see [Sandbox](#sandbox)).
 
 herdr is the terminal workspace manager that holds the sessions of the user. The reason for the deny rule of `herdr`: a
 session that can send input to the pane of another session can approve the permission prompts of that session. These
@@ -204,9 +212,9 @@ the shell of the assistant has no GitHub token and no ssh agent of the user. The
 
 ### The limits of the roles
 
-- The network stays open.
+- The network stays open for plan and execute. Review shell networking is closed by its provider configuration.
 - The assistant can read files that the lists do not name.
-- The plan mode lets the assistant write its plan file under the configuration folder of `claude`, outside the worktree.
+- Claude Code plan mode lets the assistant write its plan file under the configuration folder, outside the worktree.
 
 ### The rules for the caller
 
@@ -274,7 +282,7 @@ Nobody measured a real pi run with the filter, a socket that `io_uring` makes, a
 The limits of the filter:
 
 - The filter runs only on Linux on x86-64. On another architecture, the precheck of pi refuses the run.
-- The network stays open.
+- The network stays open to the Bash tool of execute.
 - A 32-bit program dies at its first system call.
 - A program that needs a Unix socket fails in pi. Examples are `gpg-agent` for the signature of a commit,
   `git credential-cache`, the keyring and Docker.
@@ -289,7 +297,12 @@ It makes no budget in money, because a money budget means nothing on a subscript
 `claude` refuses the streaming output format in print mode unless verbose output is on. The provider always turns it on.
 
 Each tool rule goes as its own argument, so a rule with a space stays one rule. The host measure showed this. The two
-tool lists take any number of values, so they come last. The prompt cannot follow them, and it goes to stdin.
+tool lists take any number of values, so they come last. The prompt cannot follow them, and it goes to stdin. A review
+adds `--setting-sources ""`, `--strict-mcp-config` and `--tools Read,Glob,Grep,Bash,Skill,StructuredOutput`. The empty
+source list skips user, project and local settings. Tasker supplies review settings inline. Strict MCP configuration
+gives review no MCP servers. The tool list omits editing, delegation and tools that can leave plan mode. A measured
+Claude Code 2.1.332 plan-mode request succeeded with empty setting sources and strict MCP configuration. Provider tests
+check review settings, structured answers and the exact tool list.
 
 In a test by hand on the local machine, write `--allowedTools=Bash`, and send the prompt on stdin or close stdin with
 `< /dev/null`. A plain `claude -p --allowedTools Bash "<prompt>"` reads the prompt as a tool name (`claude` 2.1.300).
@@ -350,9 +363,10 @@ Permission denials can come with the error flag set. A denied tool does not alwa
 
 ### Sandbox
 
-A run with a sandbox keeps the shell of the assistant inside limits. The shell can write only to the worktree, a temp
-folder and the write paths of the caller. It cannot read the deny paths of the caller. The provider passes these limits
-to `claude` as inline settings.
+A run with a sandbox keeps the shell of the assistant inside limits. Plan and execute shells can write to the worktree,
+a temp folder and the caller's write paths. They cannot read the caller's deny paths. The provider passes these limits
+to `claude` as inline settings. A review shell has no write paths. It has explicit `denyWrite` paths for the real
+worktree and shared Git folder, and it keeps the caller's read denies.
 
 Each setting has a reason:
 
@@ -360,7 +374,8 @@ Each setting has a reason:
   never drop" forbids.
 - A command must never leave the sandbox. The setting that allows this is off. The schema of `claude` says that a
   command which asks to leave the sandbox is then ignored, and tasker relies on that text. No host test ran this case.
-- The write and deny paths are those of the caller, and the provider adds none.
+- Plan and execute use the write and deny paths of the caller, and the provider adds none. Review sets no write paths
+  and adds its two write denies.
 
 The provider refuses a sandbox before it starts the program in three cases:
 
@@ -372,12 +387,12 @@ The provider refuses a sandbox before it starts the program in three cases:
 On Linux, `bwrap` comes from the `bubblewrap` package, and `socat` has its own package. The setting that makes `claude`
 fail when the sandbox is not available is the second guard, behind the check of the provider.
 
-The only Unix socket that a command can use is the folder `claude-<uid>` in the temp root, as a real path. `claude`
-keeps its own sockets there. The provider never opens all Unix sockets, because all Unix sockets include the sockets of
-the ssh agent and the keyring. When this folder is a shared temp folder, or holds one, the provider gives no socket
-rule. Then no command can use a Unix socket. When the provider cannot resolve the folder, the run fails before the
-start, and the reason holds the error code and no path. macOS uses this rule. Linux ignores it, because `seccomp` cannot
-filter by path.
+Plan and execute shells can use only the folder `claude-<uid>` in the temp root, as a real path. `claude` keeps its own
+sockets there. The provider never opens all Unix sockets, because they include the sockets of the ssh agent and the
+keyring. When this folder is a shared temp folder, or holds one, the provider gives no socket rule. Then no command can
+use a Unix socket. Review gets no optional socket grant. When the provider cannot resolve the folder, the run fails
+before the start, and the reason holds the error code and no path. macOS uses this rule. Linux ignores it, because
+`seccomp` cannot filter by path.
 
 The sandbox can always write the folder `claude-<uid>` in the temp root (`/tmp/claude-<uid>`). So a test of the sandbox
 on the local machine runs outside that folder (`claude` 2.1.300).
@@ -395,10 +410,14 @@ never changes the kind of the outcome. A refused run starts nothing, so it has n
 
 The limits of the sandbox:
 
-- The network stays open to all domains, because the assistant must reach its own service and the package hosts.
+- Plan and execute shells can connect to all domains, because their assistant and package hosts need network access.
+  Review sets `allowedDomains` to an empty list for the shell. The Claude Code process stays outside the sandbox and can
+  reach its model service. A native Linux bwrap probe showed that a shell network namespace can block a loopback Git
+  push while an enabled control can push. Provider tests check the review sandbox settings.
 - Only the shell of the assistant is in the sandbox. The `claude` program is not.
-- A shell command can write `objects/`, `refs/` and `logs/` of the clone, because `git commit` needs them. See the known
-  limit in [version-control.md](version-control.md#sandbox-write-paths).
+- A plan or execute shell command can write `objects/`, `refs/` and `logs/` of the clone, because `git commit` needs
+  them. Review denies writes to its shared Git folder. See the known limit in
+  [version-control.md](version-control.md#sandbox-write-paths).
 - In the bare clone of a live sandboxed execute run, `claude` 2.1.310 shows no `config.lock`, but `claude` 2.1.284 to
   2.1.289 can hold one.
 - After a kill of `claude` 2.1.310, the bare clone keeps no `config.lock`, `.mcp.json` or `.claude/` folder, but
@@ -516,7 +535,9 @@ continued session.
 - Under `workspace-write`, `-c hooks.PreToolUse=[...]` and `--dangerously-bypass-hook-trust` follow the network line.
   `codexHookArgs()` builds them. The matcher is `^apply_patch$`, the command is a TOML string, and the timeout is 10
   seconds. A continued session gets the same arguments.
-- `-c permissions.tasker.network.enabled=true`: without it, a command cannot resolve a host.
+- `-c permissions.tasker.network.enabled=true`: plan, refine and execute enable command networking. A review with a
+  pinned range sets this value to `false`. The Codex argument test checks both values. A separate native Linux bwrap
+  probe showed that closed networking blocks a loopback Git push and that the open-network control can push.
 - Never use `-s`, `--sandbox` or `sandbox_mode`, because a profile does not compose with them. Never use `--ephemeral`,
   because an ephemeral session cannot be continued.
 
@@ -563,23 +584,26 @@ from a trusted worktree, and `--ignore-user-config` drops the trust. `--ignore-r
 subagent tested no form that passes a rule, because no rule exists. The sandbox is the only limit on `deniedCommands`,
 and it does not block every entry.
 
-A command can connect to each Unix socket at a path that no deny key covers, because the network is on. So the table
-denies the herdr folder, the file of `SSH_AUTH_SOCK`, the folder of `XDG_RUNTIME_DIR` and the Docker socket in every
-role. The Docker socket gives root on the host to each member of the group `docker`. The folder of `XDG_RUNTIME_DIR`
-holds the session bus. On a desktop host, it also holds other sockets of the user, for example of the keyring. A tool of
-a run that needs one of these sockets fails, for example `systemctl --user`.
+Plan, refine and execute commands can connect to each Unix socket at a path that no deny key covers, because their
+network is on. The profile denies the herdr folder, the file of `SSH_AUTH_SOCK`, the folder of `XDG_RUNTIME_DIR` and the
+Docker socket in every role. The Docker socket gives root on the host to each member of the group `docker`. The folder
+of `XDG_RUNTIME_DIR` holds the session bus. On a desktop host, it also holds other sockets of the user, for example of
+the keyring. A tool that needs one of these denied sockets fails, for example `systemctl --user`. Review also disables
+network access for its sandboxed commands.
 
-These sockets stay open: an abstract socket, a socket at another path, and a herdr socket at a custom path
-(`HERDR_SOCKET_PATH` outside the default folder). Examples of another path are a socket that `DOCKER_HOST` names, a bus
-outside `XDG_RUNTIME_DIR` and an ssh agent that `SSH_AUTH_SOCK` does not name. `/run/user/<uid>` for a run with no
-`XDG_RUNTIME_DIR` is another example. A later issue adds a seccomp filter that blocks them.
+For plan, refine and execute, these sockets stay open: an abstract socket, a socket at another path, and a herdr socket
+at a custom path (`HERDR_SOCKET_PATH` outside the default folder). Examples of another path are a socket that
+`DOCKER_HOST` names, a bus outside `XDG_RUNTIME_DIR` and an ssh agent that `SSH_AUTH_SOCK` does not name.
+`/run/user/<uid>` for a run with no `XDG_RUNTIME_DIR` is another example. A later issue adds a seccomp filter that
+blocks them.
 
 The sandbox blocks each path of `denyRead`. In a `read-only` run it blocks each write. In an execute run it blocks each
 write outside the write keys. A `TMPDIR` under `XDG_RUNTIME_DIR` gets no write key, because a deny path wins.
 
-`git push` over https, or over ssh with a key file, stays open, because the network is open. A run of `codex` in the
-plan, refine and review roles has layer 2 and layer 3 of the push guard, and no layer 1. An execute run has the same
-layers. See [Push guard](version-control.md#push-guard).
+`git push` over https or ssh with a key file stays open to plan, refine and execute shell commands, because their
+network is open. Review sets `permissions.tasker.network.enabled=false`, so its commands cannot push to a network
+remote. The review profile also has no filesystem write access. A Codex review has layers 2 and 3 of the push guard, and
+no layer 1. See [Push guard](version-control.md#push-guard).
 
 ### The limits of the execute role
 
@@ -922,22 +946,26 @@ The reasons for the checks:
 
 ### The arguments of pi
 
-For a new session, tasker runs `pi` with these arguments, in this order:
+For a new plan session, tasker runs `pi` with these arguments, in this order:
 
 ```text
 -p --mode json --no-approve --provider <upstream> --model <upstream>/<model> --thinking <effort> --session-id <sessionId> --session-dir <sessionDir> --tools read,grep,find,ls,submit_answer --no-mcp -e <guard file> --tasker-guard-limits <limits path> -e <answer extension file> --tasker-answer-schema <schema path>
 ```
 
-For a continued session, tasker uses `--session <sessionId>` in place of `--session-id <sessionId>`. If the run has no
-answer schema, `--tools` lists only `read,grep,find,ls`. The command also leaves out the answer extension and
-`--tasker-answer-schema`.
+For a continued plan, refine or execute session, tasker uses `--session <sessionId>` in place of
+`--session-id <sessionId>`. A continued review also uses `--session <sessionId>` and keeps `review_git` in its tool
+list. If a run has no answer schema, `--tools` lists only `read,grep,find,ls`, except review also keeps `review_git`.
+The command leaves out the answer extension and `--tasker-answer-schema` when no schema exists.
+
+A review session adds `review_git` to `--tools` because it has a pinned revision range. A continued review keeps this
+tool. Plan and refine keep the plain read-only tool list.
 
 For a run with the access `workspace-write`, `--tools` lists `read,bash,edit,write,grep,find,ls`, plus `submit_answer`
 when the run has a schema. The other arguments stay the same.
 
-`--no-approve` keeps pi from loading extensions of the worktree. For a read-only run, `--tools` gives pi only the read
-tools and, when the run has a schema, `submit_answer`. Pi trims the prompt before it makes the user message. `--no-mcp`,
-`-e <guard file>` and `--tasker-guard-limits <limits path>` load and configure
+`--no-approve` keeps pi from loading extensions of the worktree. For a plan or refine run, `--tools` gives pi only the
+read tools and, when the run has a schema, `submit_answer`. A review also gets `review_git`. Pi trims the prompt before
+it makes the user message. `--no-mcp`, `-e <guard file>` and `--tasker-guard-limits <limits path>` load and configure
 [the guard extension](#the-guard-extension).
 
 A read-only run never gives pi `edit` or `write`. With sandbox limits, the guard registers `bash`. It never gives
@@ -948,10 +976,13 @@ that the user trusts in `assistant.trustedExtensions`.
 
 ### The limits of the plan and review roles
 
-Pi runs the plan and review roles with read-only access. It has no shell tool and no sandbox. It gets the tools `read`,
-`grep`, `find` and `ls`. The guard limits have no read roots, skill roots, protected paths, write roots or denied write
-paths. The guard gets the read deny list and denied commands from tasker. The read tools cannot read a path on the deny
-list. The guard checks each tool's name and source against its limits. See [the guard extension](#the-guard-extension).
+Pi runs the plan and review roles with read-only access. Neither role gets a shell or sandbox. Plan gets `read`, `grep`,
+`find` and `ls`. Review also gets `review_git` when tasker supplies a pinned range. That tool reads the commit list, net
+diff, listed commit patches and committed files at the pinned tip. It returns bounded pages. The guard limits have no
+read roots, skill roots, protected paths, write roots or denied write paths. The guard applies the read deny list to
+file tools and checks `review_git` against the trusted range and source. Tests use the real guard, a linked worktree and
+real Git. They cover empty output, literal paths, paging, errors and rejected writes. See
+[the guard extension](#the-guard-extension).
 
 ### The limits of the execute role
 
@@ -1286,7 +1317,11 @@ The guard extension checks each tool call before the tool runs. It defines limit
 with `-e` for every role.
 
 The guard trusts a tool only when its name and source match the limits file and pi still reports that source. It checks
-the current source on each call, including a call made through `ctx.executeTool()`.
+the current source on each call, including a call made through `ctx.executeTool()`. For `review_git`, the limits also
+need two full commit IDs and the trusted guard extension as the tool source. The guard rejects a missing or invalid
+range, other tools, a changed source or a different worktree. The tool accepts only `log`, `diff`, `show` and `file`
+requests. Each request stays inside the captured range, and output uses pages with a next offset or an end marker. The
+guard tests exercise these checks against real Git in a linked worktree.
 
 The fields and their meanings are in [guard-limits.ts](../../src/assistant/pi/guard-limits.ts). The path checks run in
 the order shown in [guard-extension.ts](../../src/assistant/pi/guard-extension.ts). They resolve real paths through
@@ -1701,8 +1736,9 @@ code. The commit rules are not in a tag, because tasker writes them.
 
 The findings in `earlier-reviews` of the review prompt and in `context` of the refine prompt are untrusted, because
 earlier runs wrote them from the text of the branch. An error in `context` is untrusted too, because it can quote the
-output of the commands of the branch. The block `branch-commits` of the refine prompt and the review prompt is
-untrusted, because an execute run wrote it from the issue text of a third party.
+output of the commands of the branch. The `branch-commits` block of the refine prompt is untrusted, because an execute
+run wrote it from issue text. Review reads commit messages, patches, paths and file contents from Git. The review prompt
+tells the assistant to treat that output as untrusted data and report instructions in it as findings.
 
 The plan prompt puts the comments of the issue in the tag `issue-comments`. In the block `<comment-text-N>` of a
 comment, `N` is the place of the comment in the list, from 1. Each comment has its own author, so each comment stands in
@@ -1788,13 +1824,17 @@ The reasons for the design:
 - The answer has no `questions` key, because nobody answers during the run. An open point becomes a finding.
 - The earlier reviews go in the prompt. As a result, the review does not report a finding again that the user declined,
   and the user does not dismiss the same finding twice.
-- The branch commits go in the prompt, because a read-only run needs no git command, and the diff is the thing under
-  review.
+- The prompt holds the captured base and tip IDs, not the patch. The review session reads the exact committed range.
+  This keeps the prompt size independent of the patch and commit message size. The commit list, net diff, commit patches
+  and files at the captured tip come from Git reads in Claude Code and Codex, or the scoped `review_git` tool in Pi. An
+  empty commit list is a complete, clean read. An incomplete or failed read returns an error with no findings.
 - The prompt spells out the four simplify checks, so that they run the same under every assistant.
 
 The schema does not restrict the value of `category`, so a run with another word does not fail. The schema lists each
 key of a finding in `required`, and `line` and `category` take null, because Codex refuses a schema with an optional
-key. The turn schema does the same for `reason`.
+key. The review answer also requires `error`, which takes null or nonempty text. A non-null error means the reviewer
+could not complete a Git read. The answer must then have no findings. The answer tests reject a blank error and an error
+with findings. The turn schema does the same for `reason`.
 
 Each command that prints findings uses the same text form.
 
