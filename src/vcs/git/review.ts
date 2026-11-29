@@ -21,7 +21,7 @@ export async function reviewCommits(o: {
       `${o.range.baseRevision}..${o.range.tipRevision}`,
       "--",
     ],
-    { cwd: o.worktree, env: readOptions(o.env), signal: o.signal },
+    { cwd: o.worktree, env: readOptions(o.env), signal: o.signal, noReplaceObjects: true },
   );
   return output === "" ? [] : output.trimEnd().split("\n");
 }
@@ -42,7 +42,7 @@ export function reviewDiff(o: {
       `${o.range.baseRevision}...${o.range.tipRevision}`,
       "--",
     ],
-    { cwd: o.worktree, env: readOptions(o.env), signal: o.signal },
+    { cwd: o.worktree, env: readOptions(o.env), signal: o.signal, noReplaceObjects: true },
   );
 }
 
@@ -68,7 +68,7 @@ export function reviewCommit(o: {
       "--",
       ...(o.path === undefined ? [] : [`:(literal)${o.path}`]),
     ],
-    { cwd: o.worktree, env: readOptions(o.env), signal: o.signal },
+    { cwd: o.worktree, env: readOptions(o.env), signal: o.signal, noReplaceObjects: true },
   );
 }
 
@@ -79,5 +79,10 @@ export function reviewFile(o: {
   env: NodeJS.ProcessEnv;
   signal?: AbortSignal;
 }): Promise<string> {
-  return runGit(["show", `${o.tipRevision}:${o.path}`], { cwd: o.worktree, env: readOptions(o.env), signal: o.signal });
+  return runGit(["show", `${o.tipRevision}:${o.path}`], {
+    cwd: o.worktree,
+    env: readOptions(o.env),
+    signal: o.signal,
+    noReplaceObjects: true,
+  });
 }

@@ -20,7 +20,7 @@ import {
 // variables, such as GIT_CONFIG_GLOBAL, reach git unchanged.
 export type GitLocation = { cwd: string } | { gitDir: string };
 // signal stops git with SIGTERM and rejects with an AbortError. An ssh child of git can keep running.
-export type RunGitOptions = GitLocation & { env: NodeJS.ProcessEnv; signal?: AbortSignal };
+export type RunGitOptions = GitLocation & { env: NodeJS.ProcessEnv; signal?: AbortSignal; noReplaceObjects?: boolean };
 
 export class GitError extends ChildCommandError {
   constructor(message: string, subcommand: string, stdout: string, stderr: string, exitCode: number | null) {
@@ -130,14 +130,15 @@ export function runGit(args: readonly string[], options: RunGitOptions): Promise
   }
   const location: Location =
     "gitDir" in options ? { kind: "gitDir", path: options.gitDir } : { kind: "cwd", path: options.cwd };
+  const gitArgs = options.noReplaceObjects ? ["--no-replace-objects", ...args] : [...args];
   if (!isFolder(location.path)) {
     return Promise.reject(folderError(location));
   }
   if (location.kind === "cwd") {
-    return spawnGit([...args], subcommand, location, childEnv(options.env), options.signal);
+    return spawnGit(gitArgs, subcommand, location, childEnv(options.env), options.signal);
   }
   return spawnGit(
-    ["--bare", "--git-dir", location.path, ...args],
+    ["--bare", "--git-dir", location.path, ...gitArgs],
     subcommand,
     location,
     childEnv(options.env),

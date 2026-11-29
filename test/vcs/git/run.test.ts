@@ -249,6 +249,24 @@ describe("runGit keeps git from asking questions", () => {
   const batch = "prompt=0\nssh-command=ssh -o BatchMode=yes\nssh unset\n";
   const ownSsh = "prompt=0\nssh-command unset\nssh=/opt/bin/my-ssh\n";
 
+  it.each(["cwd", "gitDir"] as const)(
+    "puts the replacement-ref flag before the subcommand in %s mode",
+    async (mode) => {
+      writeFakeGit(bin, 'echo "$*"');
+      if (mode === "cwd") {
+        expect(await runGit(["version"], { cwd: dir, env, noReplaceObjects: true })).toBe(
+          "--no-replace-objects version\n",
+        );
+        return;
+      }
+      const gitDir = join(dir, "bare.git");
+      mkdirSync(gitDir);
+      expect(await runGit(["version"], { gitDir, env, noReplaceObjects: true })).toBe(
+        `--bare --git-dir ${gitDir} --no-replace-objects version\n`,
+      );
+    },
+  );
+
   it("sets GIT_TERMINAL_PROMPT to 0 and runs ssh in batch mode", async () => {
     writeFakeGit(bin, envScript);
     const out = await runGit(["version"], { cwd: dir, env });

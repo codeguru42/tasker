@@ -124,6 +124,10 @@ function skillEvent(filePaths: string[]) {
 
 const REVIEW_GIT_LIMIT_TOOL = { name: "review_git", path: guardExtensionPath, source: "cli" };
 
+function recordedGitCalls(logPath: string, command: string): string[][] {
+  return readArgLog(logPath).filter((args) => args.includes(command));
+}
+
 function validReviewLimits(): GuardLimits {
   return {
     ...validLimits(),
@@ -698,7 +702,11 @@ describe("guard extension review Git registration", () => {
       `${fixture.reviewRange.baseRevision}...${fixture.reviewRange.tipRevision}`,
       "--",
     ];
-    const expected = await runGit(diffArgs, { cwd: fixture.worktree, env: fixture.origin.env });
+    const expected = await runGit(diffArgs, {
+      cwd: fixture.worktree,
+      env: fixture.origin.env,
+      noReplaceObjects: true,
+    });
     expect(Array.from(expected).every((character) => character.charCodeAt(0) < 128)).toBe(true);
     expect(expected.length).toBeGreaterThan(16_384 * 63);
     expect(Math.ceil(expected.length / 16_384)).toBe(64);
@@ -722,7 +730,7 @@ describe("guard extension review Git registration", () => {
 
     expect(pages).toBe(64);
     expect(output).toBe(expected);
-    expect(readArgLog(fixture.recorder!.log).filter(([command]) => command === "diff")).toHaveLength(1);
+    expect(recordedGitCalls(fixture.recorder!.log, "diff")).toHaveLength(1);
   });
 
   it("shares one commit list across a log and several distinct patches", async () => {
@@ -738,8 +746,8 @@ describe("guard extension review Git registration", () => {
     }
 
     const calls = readArgLog(fixture.recorder!.log);
-    expect(calls.filter(([command]) => command === "log")).toHaveLength(1);
-    expect(calls.filter(([command]) => command === "show")).toHaveLength(2);
+    expect(calls.filter((args) => args.includes("log"))).toHaveLength(1);
+    expect(calls.filter((args) => args.includes("show"))).toHaveLength(2);
   });
 
   it("reads ordinary and combined commit patches with show -c", async () => {
@@ -750,7 +758,7 @@ describe("guard extension review Git registration", () => {
       );
       expect(patch.output).toContain(revision);
       expect(patch.output).toContain("commit ");
-      const calls = readArgLog(fixture.recorder!.log).filter(([command]) => command === "show");
+      const calls = recordedGitCalls(fixture.recorder!.log, "show");
       expect(calls.at(-1)).toContain("-c");
       if (revision === fixture.commitRevisions.at(-1)) {
         expect(patch.output).toContain("diff --combined");
@@ -769,15 +777,17 @@ describe("guard extension review Git registration", () => {
     const { worktree, origin, reviewRange, tipRevision, literalPath } = fixture;
     const read = (args: string[]) => runGit(args, { cwd: worktree, env: origin.env });
     const original = {
-      log: await read([
-        "log",
-        "--reverse",
-        "--no-show-signature",
-        "--no-patch",
-        "--format=%H",
-        `${reviewRange.baseRevision}..${tipRevision}`,
-        "--",
-      ]),
+      log: (
+        await read([
+          "log",
+          "--reverse",
+          "--no-show-signature",
+          "--no-patch",
+          "--format=%H",
+          `${reviewRange.baseRevision}..${tipRevision}`,
+          "--",
+        ])
+      ).trimEnd(),
       diff: await read([
         "diff",
         "--no-color",
@@ -812,15 +822,26 @@ describe("guard extension review Git registration", () => {
     expect(await read(["show", `${tipRevision}:${literalPath}`])).toBe("replacement object content\n");
 
     const freshFake = invokeGuard(limitsArgs(writeLimits(fixture.limits)), fixture.baseTools);
-    const log = reviewPayload(await callTool(freshFake, "review_git", { operation: "log" }, worktree)).output;
-    const diff = reviewPayload(await callTool(freshFake, "review_git", { operation: "diff" }, worktree)).output;
-    const patch = reviewPayload(
-      await callTool(freshFake, "review_git", { operation: "show", revision: tipRevision }, worktree),
-    ).output;
+    const readPaged = async (input: Record<string, unknown>) => {
+      let output = "";
+      let offset = 0;
+      for (;;) {
+        const page = reviewPayload(await callTool(freshFake, "review_git", { ...input, offset }, worktree));
+        output += page.output as string;
+        if (typeof page.nextOffset !== "number") return output;
+        offset = page.nextOffset;
+      }
+    };
+    const log = (await readPaged({ operation: "log" })).trimEnd();
+    const diff = await readPaged({ operation: "diff" });
+    const patch = await readPaged({ operation: "show", revision: tipRevision });
     const file = reviewPayload(
       await callTool(freshFake, "review_git", { operation: "file", path: literalPath }, worktree),
     ).output;
-    expect({ log, diff, patch, file }).toEqual(original);
+    expect(log).toBe(original.log);
+    expect(diff).toBe(original.diff);
+    expect(patch).toBe(original.patch);
+    expect(file).toBe(original.file);
   });
 
   it("loads the commit list when show is the first request", async () => {
@@ -834,8 +855,8 @@ describe("guard extension review Git registration", () => {
     expect(log.output).toBe(fixture.commitRevisions.join("\n"));
 
     const calls = readArgLog(fixture.recorder!.log);
-    expect(calls.filter(([command]) => command === "log")).toHaveLength(1);
-    expect(calls.filter(([command]) => command === "show")).toHaveLength(1);
+    expect(calls.filter((args) => args.includes("log"))).toHaveLength(1);
+    expect(calls.filter((args) => args.includes("show"))).toHaveLength(1);
   });
 
   it("keeps an empty commit list for the captured empty range", async () => {
@@ -856,8 +877,8 @@ describe("guard extension review Git registration", () => {
     );
     expect(rejectedShow).toMatchObject({ isError: true });
     const calls = readArgLog(fixture.recorder!.log);
-    expect(calls.filter(([command]) => command === "log")).toHaveLength(1);
-    expect(calls.filter(([command]) => command === "show")).toHaveLength(0);
+    expect(calls.filter((args) => args.includes("log"))).toHaveLength(1);
+    expect(calls.filter((args) => args.includes("show"))).toHaveLength(0);
   });
 
   it("replaces the last cached output after a different read", async () => {
@@ -870,8 +891,8 @@ describe("guard extension review Git registration", () => {
     await callTool(fixture.fake, "review_git", { operation: "diff", offset: 0 }, fixture.worktree);
 
     const calls = readArgLog(fixture.recorder!.log);
-    expect(calls.filter(([command]) => command === "diff")).toHaveLength(2);
-    expect(calls.filter(([command]) => command === "log")).toHaveLength(1);
+    expect(calls.filter((args) => args.includes("diff"))).toHaveLength(2);
+    expect(calls.filter((args) => args.includes("log"))).toHaveLength(1);
   });
 
   it("retries a read after its Git command fails", async () => {
@@ -881,7 +902,7 @@ describe("guard extension review Git registration", () => {
       join(fixture.origin.dir, "gitbin"),
       [
         logLine(fixture.recorder!.log),
-        `if [ "$1" = diff ] && [ ! -e ${shellQuote(marker)} ]; then`,
+        `is_diff=0\nfor arg do [ "$arg" = diff ] && is_diff=1; done\nif [ "$is_diff" = 1 ] && [ ! -e ${shellQuote(marker)} ]; then`,
         `  : > ${shellQuote(marker)}`,
         "  exit 42",
         "fi",
@@ -893,7 +914,7 @@ describe("guard extension review Git registration", () => {
     expect(first).toMatchObject({ isError: true });
     const retry = reviewPayload(await callTool(fixture.fake, "review_git", { operation: "diff" }, fixture.worktree));
     expect(retry.output).toContain("the literal path result");
-    expect(readArgLog(fixture.recorder!.log).filter(([command]) => command === "diff")).toHaveLength(2);
+    expect(recordedGitCalls(fixture.recorder!.log, "diff")).toHaveLength(2);
   });
 
   it("returns tool errors for invalid input, paths, revisions, and Git failures", async () => {

@@ -136,7 +136,7 @@ describe("review", () => {
     expect(call.stdin).toMatch(/<base-revision>[0-9a-f]{40}<\/base-revision>/);
     expect(call.stdin).toMatch(/<tip-revision>[0-9a-f]{40}<\/tip-revision>/);
     expect(call.stdin).not.toContain("<branch-commits>");
-    expect(call.stdin).toContain("git --no-pager --no-optional-locks diff");
+    expect(call.stdin).toContain("git --no-pager --no-optional-locks --no-replace-objects diff");
     expect(call.stdin).toContain("<earlier-reviews>No earlier review.</earlier-reviews>");
   });
 
@@ -205,7 +205,7 @@ describe("review", () => {
     if (base === undefined || tip === undefined) return;
 
     const pageSize = 4096;
-    const gitRead = `git --no-pager --no-optional-locks diff --no-color --no-ext-diff --no-textconv --no-renames ${base}...${tip} --`;
+    const gitRead = `git --no-pager --no-optional-locks --no-replace-objects diff --no-color --no-ext-diff --no-textconv --no-renames ${base}...${tip} --`;
     const runRecipe = (read: string, offset: number) => {
       const command = recipe
         .replace("<one Git read from rule 5>", read)
@@ -222,6 +222,7 @@ describe("review", () => {
       [
         "--no-pager",
         "--no-optional-locks",
+        "--no-replace-objects",
         "diff",
         "--no-color",
         "--no-ext-diff",
@@ -284,7 +285,7 @@ describe("review", () => {
     await runReview();
 
     const prompt = work.claude.calls()[0].stdin;
-    const command = /git --no-pager --no-optional-locks show [^\n]* COMMIT --/u.exec(prompt)?.[0];
+    const command = /git --no-pager --no-optional-locks --no-replace-objects show [^\n]* COMMIT --/u.exec(prompt)?.[0];
     expect(command).toBeDefined();
     if (command === undefined) return;
     expect(command).toContain("show -c ");
@@ -328,10 +329,10 @@ describe("review", () => {
 
     const commandOf = (pattern: RegExp) => pattern.exec(prompt)?.[0];
     const templates = {
-      log: commandOf(/git --no-pager --no-optional-locks log --reverse[^`\n]*/u),
-      diff: commandOf(/git --no-pager --no-optional-locks diff --no-color[^`\n]*/u),
-      patch: commandOf(/git --no-pager --no-optional-locks show -c[^`\n]* COMMIT --/u),
-      file: commandOf(/git --no-pager --no-optional-locks show 'TIP:path\/to\/file'/u),
+      log: commandOf(/git --no-pager --no-optional-locks --no-replace-objects log --reverse[^`\n]*/u),
+      diff: commandOf(/git --no-pager --no-optional-locks --no-replace-objects diff --no-color[^`\n]*/u),
+      patch: commandOf(/git --no-pager --no-optional-locks --no-replace-objects show -c[^`\n]* COMMIT --/u),
+      file: commandOf(/git --no-pager --no-optional-locks --no-replace-objects show 'TIP:path\/to\/file'/u),
     };
     expect(templates.log).toBeDefined();
     expect(templates.diff).toBeDefined();
