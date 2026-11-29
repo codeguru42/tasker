@@ -10,18 +10,22 @@ gives the states.
 
 Reviews the committed work of a task in the state `awaiting_work_review` in a new session of the assistant, and records
 the findings: `tasker review <issue>`. With feedback, the command has [another form](#the-feedback-form). The task goes
-through `reviewing` to `reviewed`. When the review has no findings, the task goes back to `awaiting_work_review`.
+through `reviewing` to `reviewed`. When every Git read succeeds and the answer has no findings, the task goes back to
+`awaiting_work_review`. This includes a successful empty commit list.
 
 Each review runs in a new session with the model of the review role. The review is an independent pass, and the
 conversation of the plan does not bias it. The assistant runs in plan mode in the worktree of the task. The time limit
 is the value of `planTimeoutMin`.
 
-The prompt holds the commits of the task branch and the text of the earlier reviews. Each earlier review shows its
-findings with their status, and the user feedback of each plan revision that followed it.
+The prompt holds the captured full commit IDs of the base and task branch tip, and the text of the earlier reviews. It
+does not hold the patch or commit messages, so their size does not increase the prompt size. The review session reads
+the commits between those IDs, their net diff and their messages and patches. It can also read committed files from the
+captured tip. Each earlier review shows its findings with their status, and the user feedback of each plan revision that
+followed it.
 
-The findings wait in `reviewed`, because the user reads them first. The command records the tip of the task branch as
-the revision of the review, because the findings describe one tree. An uncommitted change or a commit that is not on the
-task branch does not count, as for [`tasker accept`](#tasker-accept).
+The findings wait in `reviewed`, because the user reads them first. The command records the captured tip as the revision
+of the review, because the findings describe that tree. The task branch name can move during the run without changing
+the range under review. Staged, unstaged and untracked changes do not count, as for [`tasker accept`](#tasker-accept).
 
 Each review gets a number. The first review of a task is review 1, and a later review gets the next number. tasker
 records the session of each review. No command continues it yet.
@@ -49,9 +53,10 @@ of no task, of [the wrong state](../SKILL.md#shared-errors) and of the task lock
   [`tasker update-branch`](keeping-current.md#errors).
 - The task has no worktree, no branch or no base revision. The error is `the task of <issue key> has no worktree`,
   `the task of <issue key> has no branch` or `the task of <issue key> has no base revision`.
-- The clone has no such task branch, or git cannot read the tip of the branch. The error is
+- The clone has no such task branch, or the task tip does not name a readable commit. The error is
   `cannot resolve the task branch: <branch>` or the error of git.
-- The commits of the branch cannot be read. The error is the error of git.
+- The base ref is missing or does not name a readable commit. A missing ref gives
+  `cannot resolve the revision: <base ref>`. Other Git errors pass through.
 - The remote cannot be read before the run. The error is `cannot read the remote before the run: <error>`.
 - The prompt cannot be archived. A prompt that tasker archived before the failure stays in the prompt archive.
 
@@ -62,6 +67,9 @@ pause are the exceptions. The shared unexpected error belongs to this group:
   `reviewing timed out after <n> min`.
 - The answer is not valid. The error is `the assistant returned findings that tasker refuses:`, then one line for each
   problem.
+- The reviewer cannot complete a Git read. The error starts with
+  `reviewing failed: the reviewer could not get the diff`, followed by the read diagnostic. The run keeps its session,
+  transcript and usage event, but writes no review event or row. A failed read does not count as a findings loop.
 - The tip of the branch moved, or the remote cannot be read after the run. The error is the push error of
   [`tasker plan`](plan.md#tasker-plan) or `cannot read the remote after the run: <error>`.
 
