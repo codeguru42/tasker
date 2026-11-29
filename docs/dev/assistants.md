@@ -75,8 +75,8 @@ surface.
 
 `<clone>` is `sandbox.sharedFolder`.
 
-Review also carries the captured base and tip revisions to its provider. The provider uses them to limit repository
-reads to the committed range. Plan runs have no review range.
+Review also carries the captured base and tip revisions to its provider. Git reads use these IDs to select the commits
+and committed file contents for review. Plan runs have no review range.
 
 ## The limits of each role
 
@@ -94,10 +94,12 @@ command deny rule. Their deadline is the plan deadline of the configuration.
 
 Review uses stricter provider limits than plan. Claude Code and Codex close shell networking for review. Claude Code
 also denies writes to the worktree and shared Git folder. Pi gives review a scoped `review_git` tool and no shell.
+Claude Code and Codex can still use their ordinary file tools to read worktree files.
 
 Under `pi`, the plan run has no shell and no sandbox. The review run also has no shell or sandbox, but it gets the
 scoped `review_git` tool for the captured range. The guard applies the read deny list to file tools and checks the
-review tool against the trusted limits file (see [The pi provider](#the-pi-provider)).
+review tool against the trusted limits file (see [The pi provider](#the-pi-provider)). Pi's ordinary `read`, `grep`,
+`find` and `ls` tools can read worktree files.
 
 Plan mode blocks Claude Code `Edit` and `Write`, but it does not block a shell write. A host test on Claude Code 2.1.300
 showed this. The plan sandbox limits shell writes to its allowed paths. Review also blocks shell writes to the worktree
@@ -980,8 +982,8 @@ Pi runs the plan and review roles with read-only access. Neither role gets a she
 `find` and `ls`. Review also gets `review_git` when tasker supplies a pinned range. That tool reads the commit list, net
 diff, listed commit patches and committed files at the pinned tip. It returns bounded pages. The guard limits have no
 read roots, skill roots, protected paths, write roots or denied write paths. The guard applies the read deny list to
-file tools and checks `review_git` against the trusted range and source. Tests use the real guard, a linked worktree and
-real Git. They cover empty output, literal paths, paging, errors and rejected writes. See
+ordinary file tools. It checks the review tool list against the trusted range and source. Tests use the real guard, a
+linked worktree and real Git. They cover empty output, literal paths, paging, errors and rejected writes. See
 [the guard extension](#the-guard-extension).
 
 ### The limits of the execute role
@@ -1318,10 +1320,12 @@ with `-e` for every role.
 
 The guard trusts a tool only when its name and source match the limits file and pi still reports that source. It checks
 the current source on each call, including a call made through `ctx.executeTool()`. For `review_git`, the limits also
-need two full commit IDs and the trusted guard extension as the tool source. The guard rejects a missing or invalid
-range, other tools, a changed source or a different worktree. The tool accepts only `log`, `diff`, `show` and `file`
-requests. Each request stays inside the captured range, and output uses pages with a next offset or an end marker. The
-guard tests exercise these checks against real Git in a linked worktree.
+need two full commit IDs and the trusted guard extension as the tool source. The shared review tool check requires the
+built-in `read`, `grep`, `find` and `ls` tools, and rejects duplicate or extra tools. If `submit_answer` is present, it
+must have a CLI source and an absolute path. The guard rejects a missing or invalid range, a changed source or a
+different worktree. The tool accepts only `log`, `diff`, `show` and `file` requests. Each request stays inside the
+captured range, and output uses pages with a next offset or an end marker. The guard tests exercise these checks against
+real Git in a linked worktree.
 
 The fields and their meanings are in [guard-limits.ts](../../src/assistant/pi/guard-limits.ts). The path checks run in
 the order shown in [guard-extension.ts](../../src/assistant/pi/guard-extension.ts). They resolve real paths through
@@ -1824,10 +1828,17 @@ The reasons for the design:
 - The answer has no `questions` key, because nobody answers during the run. An open point becomes a finding.
 - The earlier reviews go in the prompt. As a result, the review does not report a finding again that the user declined,
   and the user does not dismiss the same finding twice.
-- The prompt holds the captured base and tip IDs, not the patch. The review session reads the exact committed range.
-  This keeps the prompt size independent of the patch and commit message size. The commit list, net diff, commit patches
-  and files at the captured tip come from Git reads in Claude Code and Codex, or the scoped `review_git` tool in Pi. An
-  empty commit list is a complete, clean read. An incomplete or failed read returns an error with no findings.
+- The prompt holds the captured base and tip IDs, not the patch. The review session uses Git reads in Claude Code and
+  Codex, or the scoped `review_git` tool in Pi, to read the commit list, net diff, commit patches and committed files at
+  the captured tip. This keeps prompt size independent of patch and commit message size. Ordinary file tools can read
+  worktree files, including uncommitted changes, so the reviewer uses the captured tree for evidence and line numbers.
+  An empty commit list is a complete, clean read. An incomplete or failed read returns an error with no findings.
+- Claude Code and Codex can read a large Git result in byte slices with the rule 5 Bash recipe. Each page runs the same
+  Git read, advances the byte offset after a full page, and drains the remaining output so the Git process can finish.
+  The reviewer continues until a short or empty page. Pi's `review_git` tool pages the result by character offset.
+- The captured IDs select the commits, but local Git attributes can affect diff rendering. An uncommitted
+  `.gitattributes` file or `.git/info/attributes` can mark a changed file as binary, so the diff shows a binary notice
+  instead of its changed lines.
 - The prompt spells out the four simplify checks, so that they run the same under every assistant.
 
 The schema does not restrict the value of `category`, so a run with another word does not fail. The schema lists each
