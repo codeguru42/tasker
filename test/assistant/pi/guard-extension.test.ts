@@ -141,7 +141,10 @@ function reviewPayload(value: unknown): Record<string, unknown> {
   throw new Error("review Git tool returned no structured result");
 }
 
-async function reviewGitFixture(recordGit = false, options: { largeDiff?: boolean; additionalCommits?: number } = {}) {
+async function reviewGitFixture(
+  recordGit = false,
+  options: { largeDiff?: boolean; additionalCommits?: number; backslashPath?: boolean } = {},
+) {
   const origin = await makeGitOrigin();
   onTestFinished(() => origin.remove());
   const checkout = join(origin.dir, "checkout");
@@ -151,6 +154,8 @@ async function reviewGitFixture(recordGit = false, options: { largeDiff?: boolea
   const baseRevision = (await origin.branchHead("main"))!;
   const literalPath = "files/literal*.txt";
   const literalText = "the literal path result\n";
+  const backslashPath = "report\\draft.txt";
+  const backslashText = "literal backslash path content\n";
   const largeText = "0123456789".repeat(6000);
   fs.mkdirSync(join(worktree, "files"));
   fs.writeFileSync(join(worktree, literalPath), literalText);
@@ -158,6 +163,7 @@ async function reviewGitFixture(recordGit = false, options: { largeDiff?: boolea
   fs.writeFileSync(join(worktree, "empty.txt"), "");
   fs.writeFileSync(join(worktree, "large.txt"), largeText);
   if (options.largeDiff) fs.writeFileSync(join(worktree, "large-diff.txt"), "A".repeat(986_000));
+  if (options.backslashPath) fs.writeFileSync(join(worktree, backslashPath), backslashText);
   await runGit(["add", "-A"], { cwd: worktree, env: origin.env });
   await runGit(["commit", "-m", "review fixture commit"], { cwd: worktree, env: origin.env });
   const commitRevisions = [await gitOutput({ cwd: worktree }, origin.env, "rev-parse", "HEAD")];
@@ -196,6 +202,8 @@ async function reviewGitFixture(recordGit = false, options: { largeDiff?: boolea
     tipRevision,
     literalPath,
     literalText,
+    backslashPath,
+    backslashText,
     largeText,
     baseTools,
     recorder,
@@ -596,6 +604,31 @@ describe("guard extension review Git registration", () => {
     const emptyLog = reviewPayload(await callTool(emptyFake, "review_git", { operation: "log" }, worktree));
     expect(emptyLog.output).toBe("");
     expect(emptyLog.end).toBe(true);
+  });
+
+  it.skipIf(process.platform === "win32")("reads a committed path that contains a literal backslash", async () => {
+    const fixture = await reviewGitFixture(false, { backslashPath: true });
+    const file = reviewPayload(
+      await callTool(fixture.fake, "review_git", { operation: "file", path: fixture.backslashPath }, fixture.worktree),
+    );
+
+    expect(file.output).toBe(fixture.backslashText);
+  });
+
+  it.skipIf(process.platform === "win32")("uses a literal backslash path filter for a commit patch", async () => {
+    const fixture = await reviewGitFixture(false, { backslashPath: true });
+    const patch = reviewPayload(
+      await callTool(
+        fixture.fake,
+        "review_git",
+        { operation: "show", revision: fixture.tipRevision, path: fixture.backslashPath },
+        fixture.worktree,
+      ),
+    );
+
+    expect(patch.output).toContain(`diff --git a/${fixture.backslashPath} b/${fixture.backslashPath}`);
+    expect(patch.output).toContain(`+${fixture.backslashText.trimEnd()}`);
+    expect(patch.output).not.toContain(fixture.literalText);
   });
 
   it("reads an ASCII diff of about one MiB across 64 pages with one Git diff", async () => {
