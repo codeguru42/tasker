@@ -122,7 +122,7 @@ export function useFakePiExtension(
 
     const tool = tools.get(name);
     if (!tool) throw new Error(`fake pi: unknown tool ${name}`);
-    if (name === "submit_answer") {
+    if (name === "submit_answer" || name === "review_git") {
       const execute = tool.execute.bind(tool);
       return Reflect.apply(execute, undefined, ["fake-tool-call", event.input, undefined, undefined, eventContext]);
     }

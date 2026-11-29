@@ -21,6 +21,7 @@ import { piFolderRefusal } from "./pi-folders.js";
 import { trustedExtensionRefusal } from "./trusted-extension-paths.js";
 import { runSandboxPrecheck } from "./sandbox-precheck.js";
 import { builtInTool, guardLimits, writeGuardLimits, type PiSandboxLimits } from "./guard-limits.js";
+import { PI_REVIEW_GIT_TOOL_NAME } from "./review-git-name.js";
 import { PI_EXECUTE_TOOL_NAMES, PI_READ_TOOL_NAMES } from "./args.js";
 import { PI_ANSWER_TOOL_NAME } from "./answer-tool.js";
 import { piNotInstalled, piProgram } from "./program.js";
@@ -189,12 +190,18 @@ export function createPiProvider(
       }
 
       const execute = input.access === "workspace-write";
+      if (execute && input.reviewRange !== undefined) {
+        return failed(input, "a pinned review range needs read-only access");
+      }
       const schemaPath =
         input.jsonSchema === undefined ? undefined : assistantSchemaPath(input.sessionDir, input.sessionId);
       let limitsPath = guardLimitsPath(input.sessionDir, input.sessionId);
       if (!execute) {
         try {
           const tools = PI_READ_TOOL_NAMES.map(builtInTool);
+          if (input.reviewRange !== undefined) {
+            tools.push({ name: PI_REVIEW_GIT_TOOL_NAME, path: guardExtensionPath, source: "cli" });
+          }
           if (schemaPath !== undefined) {
             tools.push({ name: PI_ANSWER_TOOL_NAME, path: files.answerFile, source: "cli" });
           }

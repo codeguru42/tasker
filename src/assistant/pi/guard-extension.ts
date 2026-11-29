@@ -9,6 +9,9 @@ import { invalidDeniedCommandEntries } from "./denied-command-entry.js";
 import { checkBashCommand } from "./bash-command-check.js";
 import { createBashToolDefinition } from "@earendil-works/pi-coding-agent";
 import { createBashOperations } from "./bash-operations.js";
+import { validReviewRange } from "../../vcs/review-read.js";
+import { reviewGitTool } from "./review-git-tool.js";
+import { PI_REVIEW_GIT_TOOL_NAME } from "./review-git-name.js";
 
 const LIMITS_FLAG = "--tasker-guard-limits";
 const LIMITS_FIELD_NAMES = [
@@ -24,6 +27,7 @@ const LIMITS_FIELD_NAMES = [
   "deniedCommands",
   "sandbox",
 ] as const;
+const REVIEW_RANGE_FIELD = "reviewRange";
 const FILE_TOOLS = {
   read: { field: "path", noPath: "Not permitted", kind: "read" },
   grep: { field: "path", noPath: "The worktree (.)", kind: "read" },
@@ -103,6 +107,9 @@ export default function guardExtension(pi: PiApi): void {
     throw new Error("tasker could not parse the pi guard limits");
   }
   state.limits = validateLimits(value);
+  if (state.limits.reviewRange !== undefined) {
+    pi.registerTool(reviewGitTool(state.limits.cwd, state.limits.reviewRange, process.env));
+  }
   if (state.limits.sandbox !== null) {
     const bash = createBashToolDefinition(state.limits.cwd, {
       operations: createBashOperations(state.limits.sandbox, state.limits.deniedCommands),
@@ -141,6 +148,18 @@ function checkToolCall(
   }
   if (event.toolName === "powershell") {
     return blocked("the guard has no command test for shell tools");
+  }
+  if (event.toolName === PI_REVIEW_GIT_TOOL_NAME) {
+    if (limits.reviewRange === undefined) return blocked("the review Git tool has no pinned range");
+    if (typeof context.cwd !== "string") return blocked("the review Git tool has no valid worktree path");
+    try {
+      if (realPathWithMissingParents(context.cwd) !== realPathWithMissingParents(limits.cwd)) {
+        return blocked("the review Git tool worktree does not match the guard limits");
+      }
+    } catch (error) {
+      return pathResolutionBlock(error);
+    }
+    return undefined;
   }
   const fileRule = Object.hasOwn(FILE_TOOLS, event.toolName)
     ? FILE_TOOLS[event.toolName as keyof typeof FILE_TOOLS]
@@ -402,6 +421,9 @@ function validateLimits(value: unknown): GuardLimits {
     if (!absolutePathList(record.writeRoots)) invalid.add("writeRoots");
     if (!denyWriteList(record.denyWrite)) invalid.add("denyWrite");
     if (!validSandbox(record.sandbox)) invalid.add("sandbox");
+    if (Object.hasOwn(record, REVIEW_RANGE_FIELD) && !validReviewRange(record.reviewRange)) {
+      invalid.add(REVIEW_RANGE_FIELD);
+    }
     if (!nonEmptyStringList(record.deniedCommands)) {
       invalid.add("deniedCommands");
     } else if (
@@ -419,6 +441,29 @@ function validateLimits(value: unknown): GuardLimits {
           invalid.add("tools");
         }
       }
+      const reviewTool = record.tools.find((tool) => tool.name === PI_REVIEW_GIT_TOOL_NAME);
+      if (Object.hasOwn(record, REVIEW_RANGE_FIELD)) {
+        if (
+          reviewTool?.path !== fileURLToPath(new URL("./guard-extension.js", import.meta.url)) ||
+          reviewTool.source !== "cli" ||
+          record.tools.some(
+            (tool) => !["read", "grep", "find", "ls", "submit_answer", PI_REVIEW_GIT_TOOL_NAME].includes(tool.name),
+          )
+        ) {
+          invalid.add("tools");
+        }
+        for (const name of ["read", "grep", "find", "ls"]) {
+          if (
+            !record.tools.some(
+              (tool) => tool.name === name && tool.path === `builtin:${name}` && tool.source === "builtin",
+            )
+          ) {
+            invalid.add("tools");
+          }
+        }
+      } else if (reviewTool !== undefined) {
+        invalid.add(REVIEW_RANGE_FIELD);
+      }
     }
     for (const name of LIMITS_FIELD_NAMES) {
       if (!Object.hasOwn(record, name)) invalid.add(name);
@@ -426,7 +471,7 @@ function validateLimits(value: unknown): GuardLimits {
   }
 
   if (invalid.size > 0) {
-    const names = LIMITS_FIELD_NAMES.filter((name) => invalid.has(name));
+    const names = [...LIMITS_FIELD_NAMES, REVIEW_RANGE_FIELD].filter((name) => invalid.has(name));
     throw new Error(`invalid pi guard limits fields: ${names.join(", ")}`);
   }
   return value as GuardLimits;

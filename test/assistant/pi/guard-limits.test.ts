@@ -140,6 +140,18 @@ describe("guardLimits", () => {
     expect(limits).toMatchObject({ reviewRange });
   });
 
+  it("rejects the review Git tool for a workspace-write run", () => {
+    const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
+    const reviewTools = [
+      ...["read", "grep", "find", "ls"].map(makeBuiltInTool),
+      { name: "review_git", path: guardExtensionPath, source: "cli" },
+    ];
+
+    expect(() => makeLimits({ ...runInput("workspace-write"), reviewRange }, reviewTools)).toThrow(
+      "the review Git tool requires read-only access",
+    );
+  });
+
   it("sets the sandbox field to null for a read-only run", () => {
     expect(makeLimits(runInput(), tools).sandbox).toBeNull();
   });

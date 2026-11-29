@@ -521,16 +521,16 @@ describe("guard extension review Git registration", () => {
     expect(firstPage.output).toBeTypeOf("string");
     expect((firstPage.output as string).length).toBeLessThan(largeText.length);
     expect(firstPage.nextOffset).toBeTypeOf("number");
-    const secondPage = reviewPayload(
-      await callTool(
-        fake,
-        "review_git",
-        { operation: "file", path: "large.txt", offset: firstPage.nextOffset },
-        worktree,
-      ),
-    );
-    expect((firstPage.output as string) + (secondPage.output as string)).toBe(largeText);
-    expect(secondPage.end).toBe(true);
+    let pagedOutput = firstPage.output as string;
+    let page = firstPage;
+    while (typeof page.nextOffset === "number") {
+      page = reviewPayload(
+        await callTool(fake, "review_git", { operation: "file", path: "large.txt", offset: page.nextOffset }, worktree),
+      );
+      pagedOutput += page.output as string;
+    }
+    expect(pagedOutput).toBe(largeText);
+    expect(page.end).toBe(true);
 
     const emptyRange = {
       ...fixture.limits,
@@ -555,6 +555,7 @@ describe("guard extension review Git registration", () => {
       const result = await callTool(fake, "review_git", request, worktree);
       expect(result).toMatchObject({ isError: true });
     }
+    expectBlock(await callTool(fake, "review_git", { operation: "log" }, "/other/worktree"), "worktree");
     expect(tipRevision).toMatch(/^[0-9a-f]{40}$/u);
     for (const name of ["bash", "edit", "write"]) {
       expectBlock(await callTool(fake, name, { command: "git push", path: "file.txt" }, worktree), "limits");
