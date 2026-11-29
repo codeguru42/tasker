@@ -18,14 +18,18 @@ conversation of the plan does not bias it. The assistant runs in plan mode in th
 is the value of `planTimeoutMin`.
 
 The prompt holds the captured full commit IDs of the base and task branch tip, and the text of the earlier reviews. It
-does not hold the patch or commit messages, so their size does not increase the prompt size. The review session reads
-the commits between those IDs, their net diff and their messages and patches. It can also read committed files from the
-captured tip. Each earlier review shows its findings with their status, and the user feedback of each plan revision that
-followed it.
+does not hold the patch or commit messages, so their size does not increase the prompt size. Git reads use the IDs to
+select the commits, their net diff, their messages and patches, and committed files at the captured tip. Ordinary file
+tools can also read worktree files, including uncommitted changes. The reviewer uses the captured tree for evidence and
+line numbers. See [the review Git read rules](../../../docs/dev/assistants.md#the-review-prompt-and-the-findings-answer)
+for the read methods and shell paging guidance. Each earlier review shows its findings with their status, and the user
+feedback of each plan revision that followed it.
 
 The findings wait in `reviewed`, because the user reads them first. The command records the captured tip as the revision
 of the review, because the findings describe that tree. The task branch name can move during the run without changing
-the range under review. Staged, unstaged and untracked changes do not count, as for [`tasker accept`](#tasker-accept).
+the range under review. Staged, unstaged and untracked changes do not add commits or change committed contents read from
+the captured tip, as for [`tasker accept`](#tasker-accept). Local Git attributes can affect diff rendering; see
+[the review Git read rules](../../../docs/dev/assistants.md#the-review-prompt-and-the-findings-answer).
 
 Each review gets a number. The first review of a task is review 1, and a later review gets the next number. tasker
 records the session of each review. No command continues it yet.
