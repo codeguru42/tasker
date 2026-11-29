@@ -659,7 +659,8 @@ compare for the orchestrator.
   the refines.
 - A docs ticket with a stacked parent can need one spare review loop. After the parent lands, `tasker update-branch`
   moves the task onto `main`. If the changed lines change in the move, for example in a rebase conflict, the review
-  after the move counts as a loop ([Review findings](review-findings.md#review-findings)).
+  after the move counts as a loop when it has complete evidence. A review that fails because required evidence is
+  incomplete adds zero loops, as [Review findings](review-findings.md#review-findings) says.
 - The review of a [stacked task](../orchestrator/pick-the-tickets.md#the-stacked-ticket-rule) also reviews the lines of
   its parent. The task subagent compares each finding with the diff of the task branch against its start base.
   [The same-patch rule](review-findings.md#review-findings) defines the start base. A finding on a line of the parent is
