@@ -764,6 +764,65 @@ describe("guard extension review Git registration", () => {
     }
   });
 
+  it("keeps every pinned review read on the captured objects when a replacement ref exists", async () => {
+    const fixture = await reviewGitFixture(true);
+    const { worktree, origin, reviewRange, tipRevision, literalPath } = fixture;
+    const read = (args: string[]) => runGit(args, { cwd: worktree, env: origin.env });
+    const original = {
+      log: await read([
+        "log",
+        "--reverse",
+        "--no-show-signature",
+        "--no-patch",
+        "--format=%H",
+        `${reviewRange.baseRevision}..${tipRevision}`,
+        "--",
+      ]),
+      diff: await read([
+        "diff",
+        "--no-color",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-renames",
+        `${reviewRange.baseRevision}...${tipRevision}`,
+        "--",
+      ]),
+      patch: await read([
+        "show",
+        "-c",
+        "--no-color",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-show-signature",
+        "--no-renames",
+        "--patch",
+        "--format=commit %H%n%n%B",
+        tipRevision,
+        "--",
+      ]),
+      file: await read(["show", `${tipRevision}:${literalPath}`]),
+    };
+    await runGit(["checkout", "--detach", reviewRange.baseRevision], { cwd: worktree, env: origin.env });
+    fs.mkdirSync(join(worktree, "files"), { recursive: true });
+    fs.writeFileSync(join(worktree, literalPath), "replacement object content\n");
+    await runGit(["add", "-A"], { cwd: worktree, env: origin.env });
+    await runGit(["commit", "-m", "replacement object commit"], { cwd: worktree, env: origin.env });
+    const replacementRevision = await gitOutput({ cwd: worktree }, origin.env, "rev-parse", "HEAD");
+    await runGit(["replace", tipRevision, replacementRevision], { cwd: worktree, env: origin.env });
+    expect(await read(["show", `${tipRevision}:${literalPath}`])).toBe("replacement object content\n");
+
+    const freshFake = invokeGuard(limitsArgs(writeLimits(fixture.limits)), fixture.baseTools);
+    const log = reviewPayload(await callTool(freshFake, "review_git", { operation: "log" }, worktree)).output;
+    const diff = reviewPayload(await callTool(freshFake, "review_git", { operation: "diff" }, worktree)).output;
+    const patch = reviewPayload(
+      await callTool(freshFake, "review_git", { operation: "show", revision: tipRevision }, worktree),
+    ).output;
+    const file = reviewPayload(
+      await callTool(freshFake, "review_git", { operation: "file", path: literalPath }, worktree),
+    ).output;
+    expect({ log, diff, patch, file }).toEqual(original);
+  });
+
   it("loads the commit list when show is the first request", async () => {
     const fixture = await reviewGitFixture(true, { additionalCommits: 1 });
     const revision = fixture.commitRevisions.at(-1)!;

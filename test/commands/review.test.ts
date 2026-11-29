@@ -308,6 +308,75 @@ describe("review", () => {
     }
   });
 
+  it("keeps rendered review reads on the captured objects when a replacement ref exists", async () => {
+    const work = await useReviewFixture({ stream: answerStream(validReviewAnswer()) });
+    const taskWorktree = work.task.worktreePath!;
+    const filePath = "replacement-evidence.txt";
+    const originalContent = "captured object content\n";
+    await commitInWorktree(taskWorktree, work.env, {
+      file: filePath,
+      content: originalContent,
+      message: "captured evidence commit",
+    });
+    await runReview();
+
+    const prompt = work.claude.calls()[0].stdin;
+    const capturedBase = /<base-revision>([0-9a-f]{40})<\/base-revision>/u.exec(prompt)?.[1];
+    const capturedTip = /<tip-revision>([0-9a-f]{40})<\/tip-revision>/u.exec(prompt)?.[1];
+    expect(capturedTip).toMatch(/^[0-9a-f]{40}$/u);
+    if (capturedBase === undefined || capturedTip === undefined) return;
+
+    const commandOf = (pattern: RegExp) => pattern.exec(prompt)?.[0];
+    const templates = {
+      log: commandOf(/git --no-pager --no-optional-locks log --reverse[^`\n]*/u),
+      diff: commandOf(/git --no-pager --no-optional-locks diff --no-color[^`\n]*/u),
+      patch: commandOf(/git --no-pager --no-optional-locks show -c[^`\n]* COMMIT --/u),
+      file: commandOf(/git --no-pager --no-optional-locks show 'TIP:path\/to\/file'/u),
+    };
+    expect(templates.log).toBeDefined();
+    expect(templates.diff).toBeDefined();
+    expect(templates.patch).toBeDefined();
+    expect(templates.file).toBeDefined();
+    if (Object.values(templates).some((command) => command === undefined)) return;
+
+    const runRead = (command: string) =>
+      spawnSync("bash", ["-c", command], {
+        cwd: taskWorktree,
+        env: work.env,
+        encoding: "utf8",
+      });
+    const commands = {
+      log: templates.log!.replaceAll("BASE", capturedBase).replaceAll("TIP", capturedTip),
+      diff: templates.diff!.replaceAll("BASE", capturedBase).replaceAll("TIP", capturedTip),
+      patch: templates.patch!.replace("COMMIT", capturedTip),
+      file: templates.file!.replace("TIP", capturedTip).replace("path/to/file", filePath),
+    };
+    const original = Object.fromEntries(
+      Object.entries(commands).map(([name, command]) => {
+        const result = runRead(command);
+        expect(result.status).toBe(0);
+        return [name, result.stdout];
+      }),
+    );
+
+    await runGit(["checkout", "--detach", capturedBase], { cwd: taskWorktree, env: work.env });
+    await commitInWorktree(taskWorktree, work.env, {
+      file: filePath,
+      content: "replacement object content\n",
+      message: "replacement object commit",
+    });
+    const replacement = await gitOutput({ cwd: taskWorktree }, work.env, "rev-parse", "HEAD");
+    await runGit(["replace", capturedTip, replacement], { cwd: taskWorktree, env: work.env });
+    const control = runRead(`git show '${capturedTip}:${filePath}'`);
+    expect(control.status).toBe(0);
+    expect(control.stdout).toBe("replacement object content\n");
+
+    const afterReplacement = Object.fromEntries(
+      Object.entries(commands).map(([name, command]) => [name, runRead(command).stdout]),
+    );
+    expect(afterReplacement).toEqual(original);
+  });
+
   it("reviews an empty pinned range with a null error", async () => {
     const work = await useReviewFixture({ stream: answerStream(validReviewAnswer({ findings: [], error: null })) });
     const base = await gitOutput({ gitDir: work.clone }, work.env, "rev-parse", "refs/remotes/origin/main");
