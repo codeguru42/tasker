@@ -11,6 +11,7 @@ import { validReviewRange } from "../../vcs/review-read.js";
 import { guardExtensionPath } from "./guard-start.js";
 import { PI_REVIEW_GIT_TOOL_NAME } from "./review-git-name.js";
 import { PI_ANSWER_TOOL_NAME } from "./answer-tool.js";
+import { PI_READ_TOOL_NAMES } from "./args.js";
 
 export { PI_REVIEW_GIT_TOOL_NAME } from "./review-git-name.js";
 
@@ -47,18 +48,16 @@ export function builtInTool(name: string): GuardTool {
   return { name, path: `builtin:${name}`, source: "builtin" };
 }
 
-const REVIEW_READ_TOOL_NAMES = ["read", "grep", "find", "ls"] as const;
-
 export function validReviewToolList(tools: readonly GuardTool[], reviewToolPath = guardExtensionPath): boolean {
   const byName = new Map(tools.map((tool) => [tool.name, tool]));
   if (byName.size !== tools.length) return false;
   if (
-    tools.some((tool) => ![...REVIEW_READ_TOOL_NAMES, PI_ANSWER_TOOL_NAME, PI_REVIEW_GIT_TOOL_NAME].includes(tool.name))
+    tools.some((tool) => ![...PI_READ_TOOL_NAMES, PI_ANSWER_TOOL_NAME, PI_REVIEW_GIT_TOOL_NAME].includes(tool.name))
   ) {
     return false;
   }
   if (
-    !REVIEW_READ_TOOL_NAMES.every((name) => {
+    !PI_READ_TOOL_NAMES.every((name) => {
       const expected = builtInTool(name);
       const actual = byName.get(name);
       return actual?.path === expected.path && actual.source === expected.source;

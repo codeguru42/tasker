@@ -13,6 +13,7 @@ import { gitOutput, gitRecorderEnv, makeGitOrigin, writeFakeGit } from "../../he
 import { logLine, readArgLog, realCommandPath } from "../../helpers/fake-commands.js";
 import { shellQuote } from "../../../src/shell-quote.js";
 import type { GuardLimits } from "../../../src/assistant/pi/guard-limits.js";
+import { PI_READ_TOOL_NAMES } from "../../../src/assistant/pi/args.js";
 import guardExtension from "../../../src/assistant/pi/guard-extension.js";
 import { guardExtensionPath } from "../../../src/assistant/pi/guard-start.js";
 import * as bashCommandCheckModule from "../../../src/assistant/pi/bash-command-check.js";
@@ -133,7 +134,7 @@ function validReviewLimits(): GuardLimits {
     ...validLimits(),
     reviewRange: { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) },
     tools: [
-      ...["read", "grep", "find", "ls"].map((name) => ({ name, path: `builtin:${name}`, source: "builtin" })),
+      ...PI_READ_TOOL_NAMES.map((name) => ({ name, path: `builtin:${name}`, source: "builtin" })),
       { name: "submit_answer", path: "/pi/answer-tool.js", source: "cli" },
       { name: "review_git", path: guardExtensionPath, source: "cli" },
     ],
@@ -208,7 +209,7 @@ async function reviewGitFixture(
   }
   const tipRevision = commitRevisions.at(-1)!;
   const reviewRange = { baseRevision, tipRevision };
-  const baseTools = ["read", "grep", "find", "ls"].map((name) => tool(name, `builtin:${name}`, "builtin"));
+  const baseTools = PI_READ_TOOL_NAMES.map((name) => tool(name, `builtin:${name}`, "builtin"));
   const limits = {
     ...validLimits(),
     cwd: worktree,

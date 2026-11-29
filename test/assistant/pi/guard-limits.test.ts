@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { thrownBy } from "../../helpers/errors.js";
 import { useTempDir } from "../../helpers/temp.js";
+import { PI_READ_TOOL_NAMES } from "../../../src/assistant/pi/args.js";
 import {
   builtInTool,
   guardLimits,
@@ -133,7 +134,7 @@ describe("guardLimits", () => {
   it("keeps the pinned range in the read-only guard limits", () => {
     const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
     const limits = makeLimits({ ...runInput(), reviewRange }, [
-      ...["read", "grep", "find", "ls"].map(makeBuiltInTool),
+      ...PI_READ_TOOL_NAMES.map(makeBuiltInTool),
       { name: "review_git", path: guardExtensionPath, source: "cli" },
     ]);
 
@@ -143,7 +144,7 @@ describe("guardLimits", () => {
   it("accepts only the independent review tool list", () => {
     const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
     const reviewTools = [
-      ...["read", "grep", "find", "ls"].map(makeBuiltInTool),
+      ...PI_READ_TOOL_NAMES.map(makeBuiltInTool),
       { name: "submit_answer", path: "/pi/answer-tool.js", source: "cli" },
       { name: "review_git", path: guardExtensionPath, source: "cli" },
     ];
@@ -157,7 +158,7 @@ describe("guardLimits", () => {
   ])("rejects submit_answer with an untrusted source or path", (answerTool) => {
     const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
     const reviewTools = [
-      ...["read", "grep", "find", "ls"].map(makeBuiltInTool),
+      ...PI_READ_TOOL_NAMES.map(makeBuiltInTool),
       answerTool,
       { name: "review_git", path: guardExtensionPath, source: "cli" },
     ];
@@ -171,7 +172,7 @@ describe("guardLimits", () => {
   ])("rejects a %s review tool", (_kind, extraTools) => {
     const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
     const reviewTools = [
-      ...["read", "grep", "find", "ls"].map(makeBuiltInTool),
+      ...PI_READ_TOOL_NAMES.map(makeBuiltInTool),
       { name: "submit_answer", path: "/pi/answer-tool.js", source: "cli" },
       { name: "review_git", path: guardExtensionPath, source: "cli" },
       ...extraTools,
@@ -183,7 +184,7 @@ describe("guardLimits", () => {
   it("rejects the review Git tool for a workspace-write run", () => {
     const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
     const reviewTools = [
-      ...["read", "grep", "find", "ls"].map(makeBuiltInTool),
+      ...PI_READ_TOOL_NAMES.map(makeBuiltInTool),
       { name: "review_git", path: guardExtensionPath, source: "cli" },
     ];
 
