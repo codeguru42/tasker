@@ -162,8 +162,10 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   that case, if the task subagent still must make the change, it follows
   [the add-work rule](../task-subagent/run-one-ticket.md#the-add-work-rule). Otherwise, the task subagent goes to
   step 9.
-- If the task was in `reviewed`, the review before `tasker update-branch` and the review after it count as one loop of
-  "Review findings".
+- If the task was in `reviewed`, the review before `tasker update-branch` and the later review count as one loop when
+  the later review has complete evidence. If the later review fails because required evidence is incomplete, it adds
+  zero loops and the earlier review keeps its count, as
+  [Review findings](../task-subagent/review-findings.md#review-findings) says.
 - If the task is in `awaiting_plan_review` (a refine of step 4), `tasker update-branch` keeps the task in
   `awaiting_plan_review`. Then the task subagent runs the refine of step 4.
 - If a stacked task is in `approved` and its parent is in `landed`, `tasker update-branch` moves the base of the task to
