@@ -719,7 +719,7 @@ describe("createPiProvider execute runs", () => {
       },
       [
         { args: [], stream: firstCallStream(input), session: firstSession(input) },
-        { args: [], stream: continuationCallStream({ findings: [] }), session: continuationSession() },
+        { args: [], stream: continuationCallStream({ findings: [], error: null }), session: continuationSession() },
       ],
     );
     holder.setup = setup;
@@ -1054,7 +1054,11 @@ describe("createPiProvider runs", () => {
     const outcome = await callPi(input, files);
 
     expect(outcome.kind).toBe("success");
-    expect(outcome).toMatchObject({ structuredOutput: { findings: [] }, usage: VALID_TOKENS, permissionDenials: [] });
+    expect(outcome).toMatchObject({
+      structuredOutput: { findings: [], error: null },
+      usage: VALID_TOKENS,
+      permissionDenials: [],
+    });
     expect(outcome.transcriptPath).toBe(join(sessionDir, matchingSessionFile));
     expect(existsSync(outcome.transcriptPath!)).toBe(true);
     expect(JSON.parse(readFileSync(schemaPath, "utf8"))).toEqual(reviewAnswerJsonSchema());
@@ -1837,7 +1841,7 @@ describe("pi corrective turns", () => {
     const files = makeFiles();
     const fake = processScripts(input, files, [
       { stream: firstCallStream(input), session: firstSession(input) },
-      { stream: continuationCallStream({ findings: [] }), session: continuationSession() },
+      { stream: continuationCallStream({ findings: [], error: null }), session: continuationSession() },
     ]);
     input.env = { ...input.env, ...fake.env };
 
@@ -1854,7 +1858,7 @@ describe("pi corrective turns", () => {
     const files = makeFiles();
     const schema = input.jsonSchema!;
     const first = firstTextStream(input);
-    const second = continuationCallStream({ findings: [] });
+    const second = continuationCallStream({ findings: [], error: null });
     const fake = processScripts(input, files, [
       { stream: first, session: firstSession(input) },
       { stream: second, session: continuationSession() },
@@ -1863,7 +1867,7 @@ describe("pi corrective turns", () => {
 
     const outcome = await callPi(input, files);
 
-    expect(outcome).toMatchObject({ kind: "success", structuredOutput: { findings: [] } });
+    expect(outcome).toMatchObject({ kind: "success", structuredOutput: { findings: [], error: null } });
     expectProcessSequence(fake, input, files, [
       input.prompt,
       correctivePrompt(["no accepted call of submit_answer and no JSON object in the final text"], schema),
@@ -1903,8 +1907,8 @@ describe("pi corrective turns", () => {
     const input = correctiveInput({ checkAnswer: () => ({ ok: false, problems: ["findings: rejected"] }) });
     const files = makeFiles();
     const fake = processScripts(input, files, [
-      { stream: firstCallStream(input, { findings: [] }), session: firstSession(input) },
-      { stream: continuationTextStream('{"findings":[]}'), session: continuationSession() },
+      { stream: firstCallStream(input, { findings: [], error: null }), session: firstSession(input) },
+      { stream: continuationTextStream('{"findings":[],"error":null}'), session: continuationSession() },
     ]);
     input.env = { ...input.env, ...fake.env };
 
@@ -1923,8 +1927,8 @@ describe("pi corrective turns", () => {
     });
     const files = makeFiles();
     const fake = processScripts(input, files, [
-      { stream: firstCallStream(input, { findings: [] }), session: firstSession(input) },
-      { stream: continuationCallStream({ findings: [] }), session: continuationSession() },
+      { stream: firstCallStream(input, { findings: [], error: null }), session: firstSession(input) },
+      { stream: continuationCallStream({ findings: [], error: null }), session: continuationSession() },
     ]);
     input.env = { ...input.env, ...fake.env };
 
@@ -1941,8 +1945,8 @@ describe("pi corrective turns", () => {
     });
     const files = makeFiles();
     const fake = processScripts(input, files, [
-      { stream: firstCallStream(input, { findings: [] }), session: firstSession(input) },
-      { stream: continuationCallStream({ findings: [] }), session: continuationSession() },
+      { stream: firstCallStream(input, { findings: [], error: null }), session: firstSession(input) },
+      { stream: continuationCallStream({ findings: [], error: null }), session: continuationSession() },
     ]);
     input.env = { ...input.env, ...fake.env };
 
@@ -1970,7 +1974,7 @@ describe("pi corrective turns", () => {
     const input = correctiveInput({ correctiveTurns: 0 });
     const files = makeFiles();
     const fake = processScripts(input, files, [
-      { stream: firstCallStream(input, { findings: [] }), session: firstSession(input) },
+      { stream: firstCallStream(input, { findings: [], error: null }), session: firstSession(input) },
     ]);
     input.env = { ...input.env, ...fake.env };
 
@@ -2079,7 +2083,7 @@ describe("pi corrective turns", () => {
     });
     const files = makeFiles();
     const fake = processScripts(input, files, [
-      { stream: firstCallStream(input, { findings: [] }), session: firstSession(input) },
+      { stream: firstCallStream(input, { findings: [], error: null }), session: firstSession(input) },
       { stream: continuationTextStream('{"findings":[]}'), session: continuationSession() },
     ]);
     input.env = { ...input.env, ...fake.env };
@@ -2183,7 +2187,7 @@ describe("pi corrective turns", () => {
     });
     const files = makeFiles();
     const fake = processScripts(input, files, [
-      { stream: firstCallStream(input, { findings: [] }), session: firstSession(input) },
+      { stream: firstCallStream(input, { findings: [], error: null }), session: firstSession(input) },
     ]);
     input.env = { ...input.env, ...fake.env };
 
@@ -2227,7 +2231,7 @@ describe("pi corrective turns", () => {
     const files = makeFiles();
     const fake = processScripts(input, files, [
       { stream: firstThreeRejectedStream(input), session: firstSession(input) },
-      { stream: continuationCallStream({ findings: [] }), session: continuationSession() },
+      { stream: continuationCallStream({ findings: [], error: null }), session: continuationSession() },
     ]);
     input.env = { ...input.env, ...fake.env };
 
@@ -2246,7 +2250,7 @@ describe("pi corrective turns", () => {
     const files = makeFiles();
     const earlierAnswer = {
       role: "assistant",
-      content: [{ type: "toolCall", id: "old", name: PI_ANSWER_TOOL_NAME, arguments: { findings: [] } }],
+      content: [{ type: "toolCall", id: "old", name: PI_ANSWER_TOOL_NAME, arguments: { findings: [], error: null } }],
     };
     const fake = processScripts(input, files, [
       { stream: firstTextStream(input), session: firstSession(input, [earlierAnswer]) },
@@ -2270,7 +2274,7 @@ describe("pi corrective turns", () => {
     const input = correctiveInput();
     const files = makeFiles();
     const first = firstTextStream(input);
-    const second = continuationTextStream('{"findings":[]}');
+    const second = continuationTextStream('{"findings":[],"error":null}');
     const fake = processScripts(input, files, [
       { stream: first, session: firstSession(input) },
       { stream: second, session: continuationSession() },
@@ -2279,7 +2283,7 @@ describe("pi corrective turns", () => {
 
     const outcome = await callPi(input, files);
 
-    expect(outcome).toMatchObject({ kind: "success", structuredOutput: { findings: [] } });
+    expect(outcome).toMatchObject({ kind: "success", structuredOutput: { findings: [], error: null } });
     expect(outcome.events).toEqual([...first, ...second]);
     expect(outcome.permissionDenials).toEqual([]);
     expectProcessSequence(fake, input, files, [input.prompt, expect.any(String)]);
@@ -2377,7 +2381,7 @@ describe("pi reported model", () => {
     const second = piAssistantMessage({ responseModel: "b" });
     const fake = processScripts(input, files, [
       { stream: reportedStream(first), session: firstSession(input, [first]) },
-      { stream: continuationCallStream({ findings: [] }), session: continuationSession([second]) },
+      { stream: continuationCallStream({ findings: [], error: null }), session: continuationSession([second]) },
     ]);
     input.env = { ...input.env, ...fake.env };
 
@@ -2408,7 +2412,7 @@ describe("pi reported model", () => {
     const files = makeFiles();
     const fake = processScripts(input, files, [
       { stream: firstTextStream(input), session: firstSession(input) },
-      { stream: continuationCallStream({ findings: [] }), session: continuationSession() },
+      { stream: continuationCallStream({ findings: [], error: null }), session: continuationSession() },
     ]);
     input.env = { ...input.env, ...fake.env };
 
@@ -2729,7 +2733,7 @@ describe("pi usage", () => {
   it("sums the usage of each corrective turn", async () => {
     const input = correctiveInput();
     const files = makeFiles();
-    const second: unknown[] = [...continuationCallStream({ findings: [] })];
+    const second: unknown[] = [...continuationCallStream({ findings: [], error: null })];
     second.splice(1, 0, ...piStreamedAssistant(PI_MEASURED_USAGE_2, 1002).events);
     const fake = processScripts(input, files, [
       { stream: firstTextStream(input), session: firstSession(input) },

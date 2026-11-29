@@ -62,6 +62,8 @@ export interface PlanModeAnswerRequest<A, R> {
   check: (output: unknown) => { ok: true; answer: A } | { ok: false; problems: string[] };
   // The noun of the refused message: "a plan" or "findings".
   refused: string;
+  // A caller can fail a valid answer before an advisory quota pause.
+  answerFailure?: (answer: A) => { exitCode: number } | undefined;
   // Records the answer and moves the task. The times are the start and the end of the assistant run.
   record: (answer: A, times: { startedAt: string; endedAt: string }) => R | { exitCode: number };
 }
@@ -83,6 +85,7 @@ export async function runPlanModeAnswer<A, R>(request: PlanModeAnswerRequest<A, 
     jsonSchema,
     check,
     refused,
+    answerFailure,
     record,
   } = request;
   if (request.alreadyInPhase !== true) {
@@ -121,8 +124,26 @@ export async function runPlanModeAnswer<A, R>(request: PlanModeAnswerRequest<A, 
       quota: { repo: config.repos[task.repoKey], prepared },
     });
     if ("exitCode" in result) return result;
+    let earlyAnswer: A | undefined;
+    if (answerFailure !== undefined) {
+      const checked = check(result.outcome.structuredOutput);
+      if (!checked.ok) {
+        return failRun(
+          store,
+          task,
+          io,
+          [`the assistant returned ${refused} that tasker refuses:`, ...checked.problems.map((p) => `  - ${p}`)].join(
+            "\n",
+          ),
+        );
+      }
+      earlyAnswer = checked.answer;
+      const failure = answerFailure(checked.answer);
+      if (failure !== undefined) return failure;
+    }
     if (result.warning !== undefined) return pauseForQuotaApproval(store, task, io, phase, result.warning);
-    const checked = check(result.outcome.structuredOutput);
+    const checked =
+      earlyAnswer === undefined ? check(result.outcome.structuredOutput) : { ok: true as const, answer: earlyAnswer };
     if (!checked.ok) {
       return failRun(
         store,

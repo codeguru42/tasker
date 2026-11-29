@@ -19,7 +19,7 @@ export function reviewFindingWithout<K extends keyof Finding>(...keys: K[]): Omi
 }
 
 export function validReviewAnswer(change: Partial<ReviewAnswer> = {}): ReviewAnswer {
-  return { findings: [reviewFinding()], ...change };
+  return { findings: [reviewFinding()], error: null, ...change };
 }
 
 const FINDING_TEXTS = {

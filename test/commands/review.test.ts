@@ -249,7 +249,7 @@ describe("a review that does not finish", () => {
 
   it("fails the task for an answer that tasker refuses", async () => {
     const work = await useReviewFixture({
-      stream: answerStream({ findings: [reviewFinding({ file: "./" })] }),
+      stream: answerStream({ findings: [reviewFinding({ file: "./" })], error: null }),
     });
 
     const result = await runReview();
@@ -262,10 +262,14 @@ describe("a review that does not finish", () => {
   });
 
   it.each([
-    ["diagnostic", { findings: [], error: "The reviewer could not read the diff." }],
-    ["blank diagnostic", { findings: [], error: "   " }],
-    ["diagnostic with findings", { findings: [reviewFinding()], error: "The reviewer could not read the diff." }],
-  ])("records a review failure for a %s", async (_name, answer) => {
+    ["diagnostic", { findings: [], error: "The reviewer could not read the diff." }, "diagnostic"],
+    ["blank diagnostic", { findings: [], error: "   " }, "refused"],
+    [
+      "diagnostic with findings",
+      { findings: [reviewFinding()], error: "The reviewer could not read the diff." },
+      "refused",
+    ],
+  ])("records a review failure for a %s", async (_name, answer, kind) => {
     const work = await useReviewFixture({ stream: answerStream(answer) });
     const before = eventsOf(work.dataRoot, KEY);
 
@@ -273,8 +277,12 @@ describe("a review that does not finish", () => {
 
     const task = expectNoReview(work.dataRoot);
     expect(result.code).toBe(1);
-    expect(result.err).toContain("reviewing failed: the reviewer could not get the diff");
-    if (answer.error.trim()) expect(result.err).toContain(answer.error);
+    if (kind === "diagnostic") {
+      expect(result.err).toContain("reviewing failed: the reviewer could not get the diff");
+      expect(result.err).toContain(answer.error);
+    } else {
+      expect(result.err).toContain("the assistant returned findings that tasker refuses:");
+    }
     expect(task.state).toBe("failed");
     expect(eventDataOf(work.dataRoot, KEY, "usage")).toHaveLength(1);
     expect(

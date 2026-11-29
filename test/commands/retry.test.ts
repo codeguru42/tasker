@@ -53,6 +53,7 @@ import {
   useVerifyFixture,
 } from "../helpers/task-fixtures.js";
 import { useProcessEnv, useTempDir } from "../helpers/temp.js";
+import { validReviewAnswer } from "../helpers/review.js";
 import { wrongStateError } from "../helpers/state-commands.js";
 import { executedLine, plannedLine, reviewedLinePrefix, verifiedLine } from "../helpers/command-output.js";
 
@@ -230,7 +231,7 @@ describe("tasker retry", () => {
     const work = await useReviewFixture({
       turns: [
         { stream: answerStream({ findings: [], error: "The diff read failed." }) },
-        { stream: answerStream({ findings: [], error: null }) },
+        { stream: answerStream(validReviewAnswer()) },
       ],
     });
     const { dataRoot } = work;
@@ -249,10 +250,8 @@ describe("tasker retry", () => {
     const sessionId = argAfter(calls[1].argv, "--session-id");
     expect(sessionId).not.toBe(TEST_REVIEW_SESSION_ID);
     expect(calls[1].argv).not.toContain("--resume");
-    expect(reviewSessionRows(dataRoot, work.task.id)).toMatchObject([
-      { review_number: 1, session_id: expect.any(String) },
-      { review_number: 1, session_id: sessionId },
-    ]);
+    expect(reviewSessionRows(dataRoot, work.task.id)).toMatchObject([{ review_number: 1, session_id: sessionId }]);
+    expect(reviewSessionRows(dataRoot, work.task.id)).toHaveLength(1);
     expect(latestTaskOf(dataRoot, KEY).state).toBe("reviewed");
     expect(eventDataOf(dataRoot, KEY, "retry")).toEqual([
       {

@@ -158,7 +158,8 @@
               "id": "c1",
               "name": "submit_answer",
               "arguments": {
-                "findings": []
+                "findings": [],
+                "error": null
               }
             }
           ],
@@ -265,7 +266,8 @@
               "id": "c1",
               "name": "submit_answer",
               "arguments": {
-                "findings": []
+                "findings": [],
+                "error": null
               }
             }
           ],
@@ -698,7 +700,8 @@
               "id": "c1",
               "name": "submit_answer",
               "arguments": {
-                "findings": []
+                "findings": [],
+                "error": null
               }
             }
           ],
@@ -879,7 +882,8 @@
               "id": "c1",
               "name": "submit_answer",
               "arguments": {
-                "findings": []
+                "findings": [],
+                "error": null
               }
             }
           ],

@@ -14,6 +14,7 @@ import type { TaskStore } from "../store/store.js";
 import { vcsForRepo } from "../vcs/provider.js";
 import { prepareTaskPlanModeRun } from "./assistant-run.js";
 import { runPlanModeAnswer } from "./plan-run.js";
+import { failRun } from "./run-outcome.js";
 import { assertBaseMoved } from "./parent.js";
 import { requireBaseRevision, requireBranch, requireWorktree, taskInState } from "./task-state.js";
 import { startTipGuard } from "./tip-guard.js";
@@ -93,6 +94,10 @@ async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<R
     jsonSchema: reviewAnswerJsonSchema(),
     check: checkReviewAnswer,
     refused: "findings",
+    answerFailure: (answer) =>
+      answer.error === null
+        ? undefined
+        : failRun(store, task, io, `reviewing failed: the reviewer could not get the diff\n${answer.error}`),
     record: ({ findings }, { startedAt, endedAt }): Reviewed => {
       transitionWithReview(store, task.id, findings.length === 0 ? "awaiting_work_review" : "reviewed", {
         number,

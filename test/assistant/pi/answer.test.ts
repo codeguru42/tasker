@@ -178,6 +178,6 @@ describe("piAnswer", () => {
       .filter((message) => message !== undefined);
     const messages = [...valid, { role: "assistant", content: [{ type: "text", text: '{"findings":["later"]}' }] }];
 
-    expect(callPiAnswer(messages)).toEqual({ ok: true, answer: { findings: [] } });
+    expect(callPiAnswer(messages)).toEqual({ ok: true, answer: { findings: [], error: null } });
   });
 });

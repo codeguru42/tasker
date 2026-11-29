@@ -13,7 +13,7 @@ function problemsOf(output: unknown): string[] {
 }
 
 function answerOf(...findings: unknown[]) {
-  return { findings };
+  return { findings, error: null };
 }
 
 const PLACEHOLDER = "is a placeholder, not real text";
@@ -93,7 +93,7 @@ describe("checkReviewAnswer: the schema", () => {
   });
 
   it("gives a problem for missing findings", () => {
-    expect(problemsOf({})).toEqual(["findings: Invalid input: expected array, received undefined"]);
+    expect(problemsOf({ error: null })).toEqual(["findings: Invalid input: expected array, received undefined"]);
   });
 
   it("requires error", () => {
