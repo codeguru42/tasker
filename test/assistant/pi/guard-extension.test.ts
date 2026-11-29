@@ -527,7 +527,7 @@ describe("guard extension review Git registration", () => {
     for (const input of [{}, { operation: "log", unexpected: true }]) {
       expect(await callTool(fixture.fake, "review_git", input, fixture.worktree)).toMatchObject({ isError: true });
     }
-    expect(fs.readFileSync(fixture.recorder!.log, "utf8")).toBe("");
+    expect(fs.existsSync(fixture.recorder!.log)).toBe(false);
   });
 
   it("registers a scoped read tool for a pinned range and reads only the linked worktree commits", async () => {
