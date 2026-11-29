@@ -299,9 +299,10 @@ the store does not hold them.
 
 ## `reviews` table
 
-The table has one row for each completed review. A run that fails because the reviewer cannot finish a Git read keeps
-its session and transcript and records usage, but creates no review row or review event. A review is one successfully
-recorded run of the review assistant on the worktree of the task.
+The table has one row for each completed review. A run that fails because required evidence is incomplete keeps its
+session and transcript and records usage, but creates no review row or review event. A failed optional file lookup does
+not prevent the review from completing. A review is one successfully recorded run of the review assistant on the
+worktree of the task.
 
 These rules hold:
 
