@@ -157,6 +157,15 @@ Start at byte 1 and use the same Git read for every page. Advance by the request
     );
     expect(REVIEW_PROMPT).toContain("Rule 10 permits this byte slice for the Git reads in rule 5.");
   });
+
+  it("shows a quoted literal pathspec for each filtered patch page", () => {
+    expect(REVIEW_PROMPT).toContain("-- ':(literal)path/to/file'");
+    expect(REVIEW_PROMPT).toContain("Quoting protects the argument from the shell");
+    expect(REVIEW_PROMPT).toContain(
+      "`:(literal)` makes Git match the exact path, including `*` and other glob characters.",
+    );
+    expect(REVIEW_PROMPT).toContain("Use the same quoted pathspec for each byte-slice page of a filtered patch.");
+  });
 });
 
 describe("earlierReviewsText", () => {

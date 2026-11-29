@@ -1,4 +1,4 @@
-import { existsSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -249,6 +249,40 @@ describe("review", () => {
     const failedRead = runRecipe("bash -c 'exit 23'", 1);
     expect(failedRead.stdout).toHaveLength(0);
     expect(failedRead.status).not.toBe(0);
+  });
+
+  it("uses the rendered literal path filter for a patch with a glob character", async () => {
+    const work = await useReviewFixture({ stream: answerStream(validReviewAnswer()) });
+    const taskWorktree = work.task.worktreePath!;
+    const directory = join(taskWorktree, "files");
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(join(directory, "literal*.txt"), "literal-star patch content\n");
+    writeFileSync(join(directory, "literal-extra.txt"), "literal-extra patch content\n");
+    await runGit(["add", "-A"], { cwd: taskWorktree, env: work.env });
+    await runGit(["commit", "-m", "add literal path filter fixtures"], { cwd: taskWorktree, env: work.env });
+    await runReview();
+
+    const prompt = work.claude.calls()[0].stdin;
+    const command =
+      /git --no-pager --no-optional-locks --no-replace-objects diff --no-color --no-ext-diff --no-textconv --no-renames BASE\.\.\.TIP --/u.exec(
+        prompt,
+      )?.[0];
+    const base = /<base-revision>([0-9a-f]{40})<\/base-revision>/u.exec(prompt)?.[1];
+    const tip = /<tip-revision>([0-9a-f]{40})<\/tip-revision>/u.exec(prompt)?.[1];
+    expect(command).toBeDefined();
+    expect(base).toMatch(/^[0-9a-f]{40}$/u);
+    expect(tip).toMatch(/^[0-9a-f]{40}$/u);
+    if (command === undefined || base === undefined || tip === undefined) return;
+
+    const filteredCommand = command.replace("BASE", base).replace("TIP", tip);
+    const result = spawnSync("bash", ["-c", `${filteredCommand} ':(literal)files/literal*.txt'`], {
+      cwd: taskWorktree,
+      env: work.env,
+      encoding: "utf8",
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("literal-star patch content");
+    expect(result.stdout).not.toContain("literal-extra patch content");
   });
 
   it("runs rendered commit patch commands for ordinary and merge commits", async () => {
