@@ -159,7 +159,7 @@ describe("review", () => {
     const large = await useReviewFixture({ stream: answerStream(validReviewAnswer()) });
     withDataRootStore(large.dataRoot, (store) => seedReview(store, large.task.id, {}, "awaiting_work_review"));
     const hugePatch = `large-patch-marker\n${"x".repeat(1_048_600)}`;
-    const longMessage = `long-message-marker ${"m".repeat(1_048_600)}`;
+    const longMessage = `long-message-marker ${"m".repeat(40_000)}`;
     await commitInWorktree(large.task.worktreePath!, large.env, {
       file: "large.txt",
       content: hugePatch,
@@ -169,7 +169,7 @@ describe("review", () => {
     const largePrompt = large.claude.calls()[0].stdin;
 
     expect(hugePatch.length).toBeGreaterThan(1_048_576);
-    expect(longMessage.length).toBeGreaterThan(1_048_576);
+    expect(longMessage.length).toBeGreaterThan(40_000);
     expect(largePrompt.length).toBe(smallPrompt.length);
     expect(largePrompt).not.toContain("large-patch-marker");
     expect(largePrompt).not.toContain("long-message-marker");

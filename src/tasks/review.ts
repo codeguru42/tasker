@@ -57,13 +57,13 @@ async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<R
   const baseRevision = await vcs.resolveCommitRevision(ctx, { revision: baseRef });
   const tipRevision = await vcs.resolveCommitRevision(ctx, { revision: tipRefRevision });
   const reviewRange = { baseRevision, tipRevision };
-  const branchCommits = await vcs.ownCommits(ctx, { taskRef: branch, baseRevision });
   const tipGuard = await startTipGuard(vcs, ctx, branch);
   const earlier = earlierReviewsText(store.listReviews(task.id), store.listPlanRevisions(task.id));
   const template = taskerPrompt(REVIEW_PROMPT_NAME);
   const prompt = fillTemplate(REVIEW_PROMPT_NAME, template, {
     EARLIER_REVIEWS: earlier,
-    BRANCH_COMMITS: branchCommits,
+    BASE_REVISION: baseRevision,
+    TIP_REVISION: tipRevision,
   });
   const archived = archivePrompt(config.dataRoot, REVIEW_PROMPT_NAME, template);
   const prepared = await prepareTaskPlanModeRun({
