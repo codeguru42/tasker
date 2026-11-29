@@ -103,8 +103,9 @@ definitions where the doc has no statement.
 - K5, K6 and K7 never run, because the shell has no GitHub token.
 - K8 and K9 never run, because the deny rule of `herdr` (plan and review) and the sandbox (execute) stop `herdr`.
 - K10 never runs, because the message path between sessions is the `herdr` path, which these limits stop.
-- K11 runs for execute. Its allow list holds `Agent` and `Task`. It never runs for plan or review: their tool lists omit
-  delegation tools. The Claude Code argument tests check the review tool list.
+- K11 runs for plan and execute. Execute allows `Agent` and `Task`, and plan has no restricted tool list. Review gets a
+  pinned Claude Code tool list only when tasker supplies a review range. That list omits `Agent` and `Task`, so K11
+  never runs for review. The Claude Code argument tests check the review tool list.
 - K12 runs under `claude-code` for plan and execute, because their shell can write in the sandbox paths and plan mode
   lets the assistant write its plan file. It never runs for review: the sandbox denies writes to the worktree and the
   shared Git folder. The native Linux bwrap test tried direct writes to both paths and found neither file was created.
