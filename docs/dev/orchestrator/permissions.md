@@ -80,7 +80,7 @@ links to those sections, and this table does not repeat them. For `pi`, the rule
 | A question session                     | runs       | never runs    | runs       | runs       | runs       | never runs | never runs | never runs | runs       | runs       | never runs | never runs | never runs | never runs | never runs | runs | Docs only. [List](allowed-commands.md#a-question-session)                                                                                                                                                                                                                                                                                                                                                                                                       | The orchestrator, as its pane owner                                                       |
 | The plan session of tasker             | runs       | never runs    | runs       | runs       | never runs | never runs | never runs | never runs | never runs | never runs | runs       | runs       | never runs | runs       | runs       | runs | Code of tasker. `claude-code`: [The plan and review roles](../assistants.md#the-plan-and-review-roles). `codex`: [The codex provider](../assistants.md#the-codex-provider) and [What the sandbox blocks and what stays open](../assistants.md#what-the-sandbox-blocks-and-what-stays-open). `pi`: [The limits of the plan and review roles](../assistants.md#the-limits-of-the-plan-and-review-roles). Kind `pi`: docs only for each rule that no seam enforces | The task subagent that started the run, in the output of tasker                           |
 | The execute session of tasker          | runs       | never runs    | runs       | runs       | never runs | never runs | never runs | never runs | never runs | never runs | runs       | runs       | never runs | runs       | runs       | runs | Code of tasker. `claude-code`: [The execute role](../assistants.md#the-execute-role). `codex`: [The limits of the execute role](../assistants.md#the-limits-of-the-execute-role). `pi`: [The limits of the execute role](../assistants.md#the-limits-of-the-execute-role-1). Kind `pi`: docs only for each rule that no seam enforces                                                                                                                           | The task subagent that started the run, in the output of tasker                           |
-| The review session of tasker           | runs       | never runs    | runs       | runs       | never runs | never runs | never runs | never runs | never runs | never runs | runs       | runs       | never runs | runs       | runs       | runs | Code of tasker. `claude-code`: [The plan and review roles](../assistants.md#the-plan-and-review-roles). `codex`: [The codex provider](../assistants.md#the-codex-provider) and [What the sandbox blocks and what stays open](../assistants.md#what-the-sandbox-blocks-and-what-stays-open). `pi`: [The limits of the plan and review roles](../assistants.md#the-limits-of-the-plan-and-review-roles). Kind `pi`: docs only for each rule that no seam enforces | The task subagent that started the run, in the output of tasker                           |
+| The review session of tasker           | runs       | never runs    | runs       | never runs | never runs | never runs | never runs | never runs | never runs | never runs | never runs | never runs | never runs | never runs | runs       | runs | Code of tasker. `claude-code`: [The plan and review roles](../assistants.md#the-plan-and-review-roles). `codex`: [The codex provider](../assistants.md#the-codex-provider) and [What the sandbox blocks and what stays open](../assistants.md#what-the-sandbox-blocks-and-what-stays-open). `pi`: [The limits of the plan and review roles](../assistants.md#the-limits-of-the-plan-and-review-roles). Kind `pi`: docs only for each rule that no seam enforces | The task subagent that started the run, in the output of tasker                           |
 
 The planner subagent runs K12 because it keeps the record of the findings of each draft in the
 [record file](../planner-subagent/planner-subagent.md#the-record-file).
@@ -95,23 +95,30 @@ definitions where the doc has no statement.
   folder and the write paths of the caller, and the write paths are only places in the clone. A task change changes the
   state or the record of a task, and the database of the task store lies in the data root, outside these paths.
 - K3 runs, because no limit blocks a read in the worktree.
-- K4 runs under `claude-code`, because the shell writes in its write paths and git data changes through `git` commands
-  in the shell. A `git push` never runs. Under `claude-code`, the plan and review roles get a deny rule for `git push`.
-  In each role, the shell has no ssh agent and no GitHub token, so a push cannot log in.
+- K4 runs under `claude-code` for plan and execute. Their shell can write in its write paths, and git data changes
+  through `git` commands in the shell. It never runs for review: the review shell has no write paths and denies writes
+  to the real worktree and shared Git folder. A native Linux bwrap test showed those writes fail while reads and a write
+  to an allowed path succeed. A `git push` never runs. Under `claude-code`, the plan and review roles get a deny rule
+  for `git push`. In each role, the shell has no ssh agent and no GitHub token, so a push cannot log in.
 - K5, K6 and K7 never run, because the shell has no GitHub token.
 - K8 and K9 never run, because the deny rule of `herdr` (plan and review) and the sandbox (execute) stop `herdr`.
 - K10 never runs, because the message path between sessions is the `herdr` path, which these limits stop.
-- K11 runs. The allow list of the execute role holds `Agent` and `Task`. `assistants.md` gives no statement for K11 in
-  the plan and review roles, so the rule of the cell definitions gives "runs".
-- K12 runs under `claude-code`, because the shell writes in the write paths of the sandbox, and the plan mode lets the
-  assistant write its plan file.
+- K11 runs for execute. Its allow list holds `Agent` and `Task`. It never runs for plan or review: their tool lists omit
+  delegation tools. The Claude Code argument tests check the review tool list.
+- K12 runs under `claude-code` for plan and execute, because their shell can write in the sandbox paths and plan mode
+  lets the assistant write its plan file. It never runs for review: the sandbox denies writes to the worktree and the
+  shared Git folder. The native Linux bwrap test tried direct writes to both paths and found neither file was created.
 - K13 never runs, because a user-level file is outside the write paths of the sandbox.
-- K14 runs under `claude-code`. The plan mode does not block a shell command that writes, and the sandbox lets the shell
-  write in the worktree. The execute role also has `Edit` and `Write` in the worktree.
+- K14 runs under `claude-code` for plan and execute. Plan mode does not block shell writes, and the sandbox lets those
+  shells write in the worktree. Execute also has `Edit` and `Write` there. It never runs for review: its shell denies
+  worktree writes, and its tool list has no edit or write tool. The native Linux bwrap test found that a direct write to
+  the worktree failed.
 - K15 runs. The read deny list blocks the credential files only. It names no folder `$HOME/.claude/`, and the assistant
   can read files that the lists do not name.
-- K16 runs under `claude-code`, because the shell runs other commands that the sandbox allows, for example the tests and
-  the npm scripts of the execute session.
+- K16 runs under `claude-code` for commands its role allows, including shell reads during review. The review shell has
+  no allowed network domains. A native Linux bwrap test showed that a loopback Git push failed with networking closed,
+  while the positive control pushed successfully with networking open. Its write denies also apply to commands in this
+  cell. Plan and execute remain able to run their allowed tests and npm scripts.
 
 ## The place of the rules
 
