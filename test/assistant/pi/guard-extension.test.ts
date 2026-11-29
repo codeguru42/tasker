@@ -9,7 +9,7 @@ import { thrownBy } from "../../helpers/errors.js";
 import { useFakePiExtension, type FakePiTool } from "../../helpers/fake-pi-extension.js";
 import { useTempDir } from "../../helpers/temp.js";
 import { runGit } from "../../../src/vcs/git/run.js";
-import { gitOutput, makeGitOrigin } from "../../helpers/git.js";
+import { gitOutput, gitRecorderEnv, makeGitOrigin } from "../../helpers/git.js";
 import type { GuardLimits } from "../../../src/assistant/pi/guard-limits.js";
 import guardExtension from "../../../src/assistant/pi/guard-extension.js";
 import { guardExtensionPath } from "../../../src/assistant/pi/guard-start.js";
@@ -139,7 +139,7 @@ function reviewPayload(value: unknown): Record<string, unknown> {
   throw new Error("review Git tool returned no structured result");
 }
 
-async function reviewGitFixture() {
+async function reviewGitFixture(recordGit = false) {
   const origin = await makeGitOrigin();
   onTestFinished(() => origin.remove());
   const checkout = join(origin.dir, "checkout");
@@ -166,8 +166,29 @@ async function reviewGitFixture() {
     reviewRange,
     tools: [...baseTools.map(limitTool), REVIEW_GIT_LIMIT_TOOL],
   };
-  const fake = invokeGuard(limitsArgs(writeLimits(limits)), baseTools);
-  return { fake, limits, worktree, origin, reviewRange, tipRevision, literalPath, literalText, largeText, baseTools };
+  const recorder = recordGit ? gitRecorderEnv(origin.dir, origin.env) : undefined;
+  const previousPath = process.env.PATH;
+  if (recorder !== undefined) process.env.PATH = recorder.env.PATH;
+  let fake: ReturnType<typeof useFakePiExtension>;
+  try {
+    fake = invokeGuard(limitsArgs(writeLimits(limits)), baseTools);
+  } finally {
+    if (previousPath === undefined) delete process.env.PATH;
+    else process.env.PATH = previousPath;
+  }
+  return {
+    fake,
+    limits,
+    worktree,
+    origin,
+    reviewRange,
+    tipRevision,
+    literalPath,
+    literalText,
+    largeText,
+    baseTools,
+    recorder,
+  };
 }
 
 function expectFileBlock(value: unknown, privatePath?: string): void {
@@ -487,6 +508,28 @@ describe("guard extension Bash registration", () => {
 });
 
 describe("guard extension review Git registration", () => {
+  it("registers a flat operation schema and rejects missing or extra fields before Git starts", async () => {
+    const fixture = await reviewGitFixture(true);
+    const reviewTool = fixture.fake.pi.getAllTools().find(({ name }) => name === "review_git");
+    expect(reviewTool?.parameters).toMatchObject({
+      type: "object",
+      additionalProperties: false,
+      required: ["operation"],
+      properties: {
+        operation: { type: "string", enum: ["log", "diff", "show", "file"] },
+        offset: { type: "integer", minimum: 0 },
+        revision: { type: "string", pattern: "^[0-9a-f]{40}$" },
+        path: { type: "string" },
+      },
+    });
+    expect(reviewTool?.parameters).not.toHaveProperty("oneOf");
+
+    for (const input of [{}, { operation: "log", unexpected: true }]) {
+      expect(await callTool(fixture.fake, "review_git", input, fixture.worktree)).toMatchObject({ isError: true });
+    }
+    expect(fs.readFileSync(fixture.recorder!.log, "utf8")).toBe("");
+  });
+
   it("registers a scoped read tool for a pinned range and reads only the linked worktree commits", async () => {
     const fixture = await reviewGitFixture();
     const { fake, tipRevision, literalPath, literalText, largeText, worktree } = fixture;
