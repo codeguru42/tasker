@@ -4,15 +4,15 @@ import { reviewCommit, reviewCommits, reviewDiff, reviewFile } from "./git/revie
 const FULL_REVISION = /^[0-9a-f]{40}$/u;
 const PAGE_SIZE = 16_384;
 
-export type WorkspaceReviewRequest =
+type WorkspaceReviewRequest =
   | { operation: "log"; offset?: number }
   | { operation: "diff"; offset?: number }
   | { operation: "show"; revision: string; path?: string; offset?: number }
   | { operation: "file"; path: string; offset?: number };
 
-export type WorkspaceReviewPage = { output: string; nextOffset: number } | { output: string; end: true };
+type WorkspaceReviewPage = { output: string; nextOffset: number } | { output: string; end: true };
 
-export type WorkspaceReviewReader = (request: unknown, signal?: AbortSignal) => Promise<WorkspaceReviewPage>;
+type WorkspaceReviewReader = (request: unknown, signal?: AbortSignal) => Promise<WorkspaceReviewPage>;
 
 export function validReviewRange(value: unknown): value is ReviewRange {
   return (
@@ -23,16 +23,6 @@ export function validReviewRange(value: unknown): value is ReviewRange {
     typeof value.tipRevision === "string" &&
     FULL_REVISION.test(value.tipRevision)
   );
-}
-
-export function readWorkspaceReview(
-  worktree: string,
-  range: ReviewRange,
-  request: unknown,
-  env: NodeJS.ProcessEnv,
-  signal?: AbortSignal,
-): Promise<WorkspaceReviewPage> {
-  return createWorkspaceReviewReader(worktree, range, env)(request, signal);
 }
 
 export function createWorkspaceReviewReader(

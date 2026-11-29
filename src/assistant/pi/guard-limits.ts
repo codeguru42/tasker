@@ -13,8 +13,6 @@ import { PI_REVIEW_GIT_TOOL_NAME } from "./review-git-name.js";
 import { PI_ANSWER_TOOL_NAME } from "./answer-tool.js";
 import { PI_READ_TOOL_NAMES } from "./args.js";
 
-export { PI_REVIEW_GIT_TOOL_NAME } from "./review-git-name.js";
-
 export interface GuardTool {
   name: string;
   path: string;
