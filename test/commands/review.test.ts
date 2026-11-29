@@ -54,6 +54,7 @@ import {
 import { wrongStateError } from "../helpers/state-commands.js";
 import { refinedLine } from "../helpers/command-output.js";
 import { moveBranch, moveOrigin, pushBranch, pushMessageExpected } from "../helpers/remote-push.js";
+import { runGit } from "../../src/vcs/git/run.js";
 import { commitInWorktree, gitOutput } from "../helpers/git.js";
 
 const KEY = "codeguru42/tasker#5";
@@ -247,6 +248,64 @@ describe("review", () => {
     const failedRead = runRecipe("bash -c 'exit 23'", 1);
     expect(failedRead.stdout).toHaveLength(0);
     expect(failedRead.status).not.toBe(0);
+  });
+
+  it("runs rendered commit patch commands for ordinary and merge commits", async () => {
+    const work = await useReviewFixture({ stream: answerStream(validReviewAnswer()) });
+    const taskWorktree = work.task.worktreePath!;
+    const base = await taskBranchTipOf(work);
+    const ordinary = await commitInWorktree(taskWorktree, work.env, {
+      file: "ordinary.txt",
+      content: "ordinary patch content\n",
+      message: "ordinary patch message",
+    });
+    await runGit(["branch", "review-side", base], { cwd: taskWorktree, env: work.env });
+    await commitInWorktree(taskWorktree, work.env, {
+      file: "merge.txt",
+      content: "first parent\n",
+      message: "first parent",
+    });
+    await runGit(["checkout", "review-side"], { cwd: taskWorktree, env: work.env });
+    await commitInWorktree(taskWorktree, work.env, {
+      file: "merge.txt",
+      content: "second parent\n",
+      message: "second parent",
+    });
+    await runGit(["checkout", "-"], { cwd: taskWorktree, env: work.env });
+    await runGit(["merge", "--no-ff", "-s", "ours", "--no-commit", "review-side"], {
+      cwd: taskWorktree,
+      env: work.env,
+    });
+    writeFileSync(join(taskWorktree, "merge.txt"), "resolved value\n");
+    await runGit(["add", "-A"], { cwd: taskWorktree, env: work.env });
+    await runGit(["commit", "-m", "merge resolution"], { cwd: taskWorktree, env: work.env });
+    const merge = await gitOutput({ cwd: taskWorktree }, work.env, "rev-parse", "HEAD");
+
+    await runReview();
+
+    const prompt = work.claude.calls()[0].stdin;
+    const command = /git --no-pager --no-optional-locks show [^\n]* COMMIT --/u.exec(prompt)?.[0];
+    expect(command).toBeDefined();
+    if (command === undefined) return;
+    expect(command).toContain("show -c ");
+    for (const [revision, expected] of [
+      [ordinary, "ordinary patch content"],
+      [merge, "resolved value"],
+    ]) {
+      const result = spawnSync("bash", ["-c", command.replace("COMMIT", revision)], {
+        cwd: taskWorktree,
+        env: work.env,
+        encoding: "utf8",
+      });
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain(expected);
+      if (revision === ordinary) expect(result.stdout).toContain("ordinary patch message");
+      else {
+        expect(result.stdout).toContain("first parent");
+        expect(result.stdout).toContain("second parent");
+        expect(result.stdout).toContain("merge resolution");
+      }
+    }
   });
 
   it("reviews an empty pinned range with a null error", async () => {

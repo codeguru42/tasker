@@ -155,7 +155,7 @@ function reviewPayload(value: unknown): Record<string, unknown> {
 
 async function reviewGitFixture(
   recordGit = false,
-  options: { largeDiff?: boolean; additionalCommits?: number; backslashPath?: boolean } = {},
+  options: { largeDiff?: boolean; additionalCommits?: number; backslashPath?: boolean; mergeResolution?: boolean } = {},
 ) {
   const origin = await makeGitOrigin();
   onTestFinished(() => origin.remove());
@@ -179,6 +179,23 @@ async function reviewGitFixture(
   await runGit(["add", "-A"], { cwd: worktree, env: origin.env });
   await runGit(["commit", "-m", "review fixture commit"], { cwd: worktree, env: origin.env });
   const commitRevisions = [await gitOutput({ cwd: worktree }, origin.env, "rev-parse", "HEAD")];
+  if (options.mergeResolution) {
+    const mergeBase = await gitOutput({ cwd: worktree }, origin.env, "rev-parse", "HEAD");
+    await runGit(["checkout", "-b", "review-side", mergeBase], { cwd: worktree, env: origin.env });
+    fs.writeFileSync(join(worktree, "merge.txt"), "side parent\n");
+    await runGit(["add", "-A"], { cwd: worktree, env: origin.env });
+    await runGit(["commit", "-m", "side parent"], { cwd: worktree, env: origin.env });
+    await runGit(["checkout", "review-task"], { cwd: worktree, env: origin.env });
+    fs.writeFileSync(join(worktree, "merge.txt"), "first parent\n");
+    await runGit(["add", "-A"], { cwd: worktree, env: origin.env });
+    await runGit(["commit", "-m", "first parent"], { cwd: worktree, env: origin.env });
+    await runGit(["merge", "--no-ff", "-s", "ours", "--no-commit", "review-side"], { cwd: worktree, env: origin.env });
+    fs.writeFileSync(join(worktree, "merge.txt"), "resolved value\n");
+    await runGit(["add", "-A"], { cwd: worktree, env: origin.env });
+    await runGit(["commit", "-m", "merge resolution"], { cwd: worktree, env: origin.env });
+    const revisions = await gitOutput({ cwd: worktree }, origin.env, "rev-list", "--reverse", `${baseRevision}..HEAD`);
+    commitRevisions.splice(0, commitRevisions.length, ...revisions.split("\n"));
+  }
   for (let index = 0; index < (options.additionalCommits ?? 0); index += 1) {
     fs.writeFileSync(join(worktree, `sequence-${index}.txt`), `sequence commit ${index}\n`);
     await runGit(["add", "-A"], { cwd: worktree, env: origin.env });
@@ -723,6 +740,25 @@ describe("guard extension review Git registration", () => {
     const calls = readArgLog(fixture.recorder!.log);
     expect(calls.filter(([command]) => command === "log")).toHaveLength(1);
     expect(calls.filter(([command]) => command === "show")).toHaveLength(2);
+  });
+
+  it("reads ordinary and combined commit patches with show -c", async () => {
+    const fixture = await reviewGitFixture(true, { mergeResolution: true });
+    for (const revision of fixture.commitRevisions) {
+      const patch = reviewPayload(
+        await callTool(fixture.fake, "review_git", { operation: "show", revision }, fixture.worktree),
+      );
+      expect(patch.output).toContain(revision);
+      expect(patch.output).toContain("diff --git");
+      expect(patch.output).toContain("commit ");
+      const calls = readArgLog(fixture.recorder!.log).filter(([command]) => command === "show");
+      expect(calls.at(-1)).toContain("-c");
+      expect(calls.at(-1)).not.toContain("--diff-merges=combined");
+      if (revision === fixture.commitRevisions.at(-1)) {
+        expect(patch.output).toContain("resolved value");
+        expect(patch.output).toContain("commit merge resolution");
+      }
+    }
   });
 
   it("loads the commit list when show is the first request", async () => {
