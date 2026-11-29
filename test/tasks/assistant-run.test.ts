@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { permissionHookSettings } from "../../src/assistant/claude-code/permission-hook.js";
@@ -10,7 +10,7 @@ import { readTurnResult, turnResultJsonSchema } from "../../src/plan/turn-result
 import type { Task, TaskStore } from "../../src/store/store.js";
 import type { RunInput } from "../../src/assistant/provider.js";
 import { repoPaths } from "../../src/vcs/git/repo-paths.js";
-import { type AssistantSurface, vcsForRepo } from "../../src/vcs/provider.js";
+import { type AssistantSurface, type ReviewRange, vcsForRepo } from "../../src/vcs/provider.js";
 import {
   type AssistantSessionRequest,
   sandboxReadDenyPaths,
@@ -89,11 +89,12 @@ const expectTaskSandbox = async (
   surface: AssistantSurface,
   worktree: string,
   env: NodeJS.ProcessEnv,
+  role: "plan" | "review" = "plan",
 ) => {
   expect(settings).toMatchObject({
     sandbox: {
       filesystem: {
-        allowWrite: await surface.sandboxWritePaths(worktree),
+        allowWrite: role === "review" ? [] : await surface.sandboxWritePaths(worktree),
         denyRead: denyPaths(env, [surface]),
       },
     },
@@ -112,6 +113,7 @@ const runPlanMode = async (
     session?: AssistantSessionRequest;
     task?: (task: Task) => Task;
     jsonSchema?: Record<string, unknown>;
+    reviewRange?: ReviewRange;
     approvedResetsAt?: number;
     runConfig?: Config;
     runEnv?: NodeJS.ProcessEnv;
@@ -136,6 +138,7 @@ const runPlanMode = async (
     options.beforeStart?.(prepared);
     const outcome = await prepared.start({
       prompt: "p",
+      reviewRange: options.reviewRange,
       jsonSchema: options.jsonSchema,
       onEvent: (e) => events.push(e),
     });
@@ -492,7 +495,13 @@ describe("prepareTaskPlanModeRun", () => {
   it("runs the review role with the review model and the same limits", async () => {
     const fixture = await useAssistantRunFixture({ claude: { stream: claudeSample("json-schema") } });
     const models = modelsOf(fixture);
-    await runPlanMode(fixture, { role: "review", jsonSchema: schema });
+    const logs = join(repoPaths(fixture.started.dataRoot, fixture.started.repoKey).clone, "logs");
+    rmSync(logs, { recursive: true, force: true });
+    await runPlanMode(fixture, {
+      role: "review",
+      jsonSchema: schema,
+      reviewRange: { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) },
+    });
     const { claude } = fixture;
 
     const call = claude.calls()[0];
@@ -501,7 +510,19 @@ describe("prepareTaskPlanModeRun", () => {
     expect(flagValues(call.argv, "--permission-mode")).toEqual(["plan"]);
     expect(flagValues(call.argv, "--disallowedTools")).toEqual(["Bash(git push:*)", "Bash(herdr:*)"]);
     expect(call.argv).not.toContain("--allowedTools");
-    await expectTaskSandbox(call.settings, surfaceOf(fixture, fixture.env), fixture.started.worktree, fixture.env);
+    expect(call.argv.slice(call.argv.indexOf("--tools"), call.argv.indexOf("--tools") + 2)).toEqual([
+      "--tools",
+      "Read,Glob,Grep,Bash,Skill,StructuredOutput",
+    ]);
+    await expectTaskSandbox(
+      call.settings,
+      surfaceOf(fixture, fixture.env),
+      fixture.started.worktree,
+      fixture.env,
+      "review",
+    );
+    expect(call.settings).toMatchObject({ disableAllHooks: true });
+    expect(existsSync(logs)).toBe(false);
     expect(call.settings).not.toMatchObject(permissionHookSettings(fixture.started.worktree));
   });
 
@@ -536,7 +557,11 @@ describe("prepareTaskPlanModeRun", () => {
   it("pins the whole argument list of the review role", async () => {
     const fixture = await useAssistantRunFixture({ claude: { stream: claudeSample("json-schema") } });
     const models = modelsOf(fixture);
-    const { prepared } = await runPlanMode(fixture, { role: "review", jsonSchema: schema });
+    const { prepared } = await runPlanMode(fixture, {
+      role: "review",
+      jsonSchema: schema,
+      reviewRange: { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) },
+    });
 
     expect(fixture.claude.calls()[0].argv).toEqual([
       "-p",
@@ -555,6 +580,11 @@ describe("prepareTaskPlanModeRun", () => {
       "plan",
       "--settings",
       expect.any(String),
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--tools",
+      "Read,Glob,Grep,Bash,Skill,StructuredOutput",
       "--disallowedTools",
       "Bash(git push:*)",
       "Bash(herdr:*)",

@@ -104,7 +104,7 @@ export function codexArgs(input: RunInput, files: CodexFiles): string[] {
     "-c",
     `permissions.${PROFILE}.filesystem=${filesystemTable(input)}`,
     "-c",
-    `permissions.${PROFILE}.network.enabled=true`,
+    `permissions.${PROFILE}.network.enabled=${String(input.reviewRange === undefined)}`,
     ...(files.hookCommand !== undefined ? codexHookArgs(files.hookCommand) : []),
     ...(files.schemaPath !== undefined ? ["--output-schema", files.schemaPath] : []),
     ...(files.threadId !== undefined ? [files.threadId] : []),

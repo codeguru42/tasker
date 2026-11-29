@@ -77,7 +77,7 @@ export interface PreparedPlanModeRun {
   start(input: StartInput): Promise<RunOutcome>;
 }
 
-// The limits that each entry point gives for its role.
+// The limits that each entry point gives its role.
 interface RoleLimits {
   access: RunInput["access"];
   deniedCommands: readonly string[];
@@ -190,13 +190,14 @@ function prepareCommonRun(req: TaskRunRequest, role: AssistantRole): CommonRun {
 // can approve the permission prompts of that session.
 const PLAN_MODE_DENIED_COMMANDS: readonly string[] = ["herdr"];
 
-// The one home of the sandbox of the shell of a task run, in each role: the write paths and the shared
-// folder of the version control, and the read deny list of every configured repo.
-async function taskSandbox(req: TaskRunRequest, common: CommonRun): Promise<SandboxLimits> {
+// The one home of the sandbox of a task run: its role write paths, the shared version control folder,
+// and the read deny list of each configured repo.
+async function taskSandbox(req: TaskRunRequest, common: CommonRun, review = false): Promise<SandboxLimits> {
   const { surface, worktree } = common;
   const sharedFolder = await surface.sharedFolder(worktree);
   return {
-    allowWrite: await surface.sandboxWritePaths(worktree),
+    // Reviews never write repository data, so they do not need the execute write-path lookup.
+    allowWrite: review ? [] : await surface.sandboxWritePaths(worktree),
     denyRead: sandboxReadDenyPaths({
       env: req.env,
       // The shared steps already built the surface of the task repo, so only the other repos get a new one.
@@ -209,9 +210,8 @@ async function taskSandbox(req: TaskRunRequest, common: CommonRun): Promise<Sand
   };
 }
 
-// Prepares the run of the assistant of a task in the plan or the review role. The two roles differ
-// only in their model row, so they share one entry point. The shell runs in the sandbox of the
-// execute role, with the denied commands of the version control and herdr.
+// Prepares the run of the assistant of a task in the plan or review role. The roles share one entry
+// point, but review also gives the provider the pinned range and uses no repository write paths.
 // The caller must move the task into a spawning state before start().
 // The caller must record sessionId and session before start().
 export async function prepareTaskPlanModeRun(req: PlanModeRunRequest): Promise<PreparedPlanModeRun> {
@@ -221,7 +221,7 @@ export async function prepareTaskPlanModeRun(req: PlanModeRunRequest): Promise<P
     deniedCommands: [...common.surface.deniedCommands, ...PLAN_MODE_DENIED_COMMANDS],
     deniedEditPaths: [],
     timeoutMs: req.config.limits.planTimeoutMin * 60_000,
-    sandbox: await taskSandbox(req, common),
+    sandbox: await taskSandbox(req, common, req.role === "review"),
   };
   return {
     sessionId: common.sessionId,

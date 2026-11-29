@@ -122,7 +122,11 @@ export function createClaudeCodeProvider(
             tmpRoot: options.tmpRoot ?? "/tmp",
             sharedTemps: ["/tmp", "/private/tmp", "/var/tmp", tmpdir(), ...(env.TMPDIR ? [env.TMPDIR] : [])],
           });
-          settings = sandboxSettings(sandbox, folder);
+          settings = sandboxSettings(
+            sandbox,
+            folder,
+            input.reviewRange === undefined ? undefined : { worktree: input.cwd, sharedFolder: sandbox.sharedFolder },
+          );
         } catch (error) {
           return failureWithNoExit(input, errorMessage(error), []);
         }
@@ -130,6 +134,7 @@ export function createClaudeCodeProvider(
       // Under workspace-write, the hook approves a Write or an Edit under .claude/skills/ of cwd and denies
       // each other question of the assistant. The deny rules still win.
       if (input.access === "workspace-write") settings = { ...settings, ...permissionHookSettings(input.cwd) };
+      if (input.reviewRange !== undefined) settings = { ...settings, disableAllHooks: true };
       // After a sandboxed run, the leftover placeholders go. The cleanup never changes the kind.
       const finish = async (outcome: RunOutcome): Promise<RunOutcome> =>
         sandbox === undefined
