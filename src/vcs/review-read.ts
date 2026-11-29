@@ -201,7 +201,7 @@ function offsetOf(value: unknown): number | undefined {
 }
 
 function validRepoPath(value: unknown): value is string {
-  if (typeof value !== "string" || value.length === 0 || value.includes("\0") || value.includes("\\")) return false;
+  if (typeof value !== "string" || value.length === 0 || value.includes("\0")) return false;
   if (value.startsWith("/") || /^[A-Za-z]:/u.test(value)) return false;
   const parts = value.split("/");
   return parts.every((part) => part !== "" && part !== "." && part !== "..");

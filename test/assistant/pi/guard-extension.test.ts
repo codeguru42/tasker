@@ -626,7 +626,8 @@ describe("guard extension review Git registration", () => {
       ),
     );
 
-    expect(patch.output).toContain(`diff --git a/${fixture.backslashPath} b/${fixture.backslashPath}`);
+    const quotedPath = fixture.backslashPath.replaceAll("\\", "\\\\");
+    expect(patch.output).toContain(`diff --git "a/${quotedPath}" "b/${quotedPath}"`);
     expect(patch.output).toContain(`+${fixture.backslashText.trimEnd()}`);
     expect(patch.output).not.toContain(fixture.literalText);
   });
