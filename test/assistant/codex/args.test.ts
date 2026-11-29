@@ -31,6 +31,17 @@ describe("codexArgs", () => {
     );
   });
 
+  it("closes tool networking only for a pinned review range", () => {
+    const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
+    const args = argsOf({ reviewRange, sandbox: sandboxLimits({ denyRead: ["/h/.ssh"] }) });
+
+    expect(args).toContain("permissions.tasker.network.enabled=false");
+    expect(args).toEqual(
+      expectedCodexArgs({ model: "haiku", effort: "low", denyRead: ["/h/.ssh"], networkEnabled: false }),
+    );
+    expect(argsOf()).toContain("permissions.tasker.network.enabled=true");
+  });
+
   it("gives the arguments of a continued session", () => {
     expect(argsOf({ resume: true }, { threadId: "T1" })).toEqual(
       expectedCodexArgs({ model: "haiku", effort: "low", threadId: "T1" }),

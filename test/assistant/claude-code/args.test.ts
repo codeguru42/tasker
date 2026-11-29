@@ -87,6 +87,19 @@ describe("claudeArgs", () => {
     expect(args).not.toContain("--disallowedTools");
   });
 
+  it("uses the closed review tool surface only when a range is pinned", () => {
+    const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
+    const args = claudeArgs(runInput({ reviewRange, jsonSchema: { type: "object" } }));
+
+    expect(args).toContain("--setting-sources");
+    expect(args[args.indexOf("--setting-sources") + 1]).toBe("");
+    expect(args).toContain("--strict-mcp-config");
+    expect(args).toContain("--tools");
+    expect(args[args.indexOf("--tools") + 1]).toBe("Read,Glob,Grep,Bash,Skill,StructuredOutput");
+    expect(args).not.toContain("Agent");
+    expect(args).not.toContain("Task");
+  });
+
   it("never gives a budget", () => {
     const args = claudeArgs(
       runInput({ jsonSchema: {}, access: "workspace-write", deniedCommands: ["git push"], deniedEditPaths: ["/a"] }),

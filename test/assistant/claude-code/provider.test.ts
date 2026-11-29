@@ -558,6 +558,32 @@ describe("createClaudeCodeProvider run with a sandbox", () => {
     expect(call.argv).toContain("--settings");
   });
 
+  it("closes shell networking and denies writes to both review repository paths", async () => {
+    const worktree = useTempDir("tasker-review-worktree-");
+    const sharedFolder = useTempDir("tasker-review-git-");
+    const { outcome, fake } = await sandboxed(
+      { stream: claudeSample("plain") },
+      {
+        sharedFolder,
+        overrides: {
+          cwd: worktree,
+          reviewRange: { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) },
+        },
+      },
+    );
+
+    expect(outcome.kind).toBe("success");
+    expect(fake.calls()[0].settings).toMatchObject({
+      sandbox: {
+        filesystem: { denyWrite: [worktree, sharedFolder] },
+        network: { allowedDomains: [] },
+      },
+    });
+    expect(fake.calls()[0].settings).not.toMatchObject({
+      sandbox: { network: { allowUnixSockets: expect.anything() } },
+    });
+  });
+
   it("adds the permission hook to the settings of a sandboxed run with workspace-write access", async () => {
     const { outcome, fake, tmpRoot, cwd } = await sandboxed(
       { stream: claudeSample("plain") },

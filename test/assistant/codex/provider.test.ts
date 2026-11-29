@@ -351,6 +351,29 @@ describe("createCodexProvider run: the thread id", () => {
 });
 
 describe("createCodexProvider run: the arguments and the env", () => {
+  it("keeps structured review output while closing tool networking for a pinned range", async () => {
+    const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
+    const schema = { type: "object", properties: { findings: { type: "array" } } };
+    const { fake, outcome, sessionDir } = await run(
+      { stream: codexSample("json-schema") },
+      {
+        reviewRange,
+        jsonSchema: schema,
+      },
+    );
+
+    expect(outcome).toMatchObject({ kind: "success", structuredOutput: { findings: expect.any(Array) } });
+    expect(fake.calls()[0].argv).toEqual(
+      expectedCodexArgs({
+        model: "haiku",
+        effort: "low",
+        denyRead: [herdrFolder(fake)],
+        schemaPath: makeAssistantSchemaPath(sessionDir, TEST_SESSION_ID),
+        networkEnabled: false,
+      }),
+    );
+  });
+
   it("passes the arguments of a new session", async () => {
     const { fake } = await run({ stream: codexSample("plain") });
 

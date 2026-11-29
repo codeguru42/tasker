@@ -73,6 +73,7 @@ export interface ExpectedCodexArgs {
   denyRead?: readonly string[];
   // The command of the PreToolUse hook. Without it, the list has no hook arguments.
   hookCommand?: string;
+  networkEnabled?: boolean;
   // With a thread id, the list is the list of a continued session.
   threadId?: string;
   schemaPath?: string;
@@ -111,7 +112,7 @@ export function expectedCodexArgs(expected: ExpectedCodexArgs): string[] {
     "-c",
     `permissions.tasker.filesystem={${keys.join(", ")}}`,
     "-c",
-    "permissions.tasker.network.enabled=true",
+    `permissions.tasker.network.enabled=${String(expected.networkEnabled ?? true)}`,
     ...(expected.hookCommand === undefined
       ? []
       : [
