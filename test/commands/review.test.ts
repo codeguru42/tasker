@@ -1,4 +1,5 @@
 import { existsSync, renameSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { review } from "../../src/commands/review.js";
@@ -174,6 +175,72 @@ describe("review", () => {
     expect(largePrompt).not.toContain("large-patch-marker");
     expect(largePrompt).not.toContain("long-message-marker");
     expect(largePrompt).toContain("Review 1");
+  });
+
+  it("reads a large patch in byte slices from the rendered review recipe", async () => {
+    const work = await useReviewFixture({ stream: answerStream(validReviewAnswer()) });
+    const longLine = "x".repeat(12_000);
+    await commitInWorktree(work.task.worktreePath!, work.env, {
+      file: "large-line.txt",
+      content: `${longLine}\n`,
+      message: "add a long line",
+    });
+    await runReview();
+
+    const prompt = work.claude.calls()[0].stdin;
+    const recipe = /```bash\n([\s\S]*?<one Git read from rule 5>[\s\S]*?)\n```/.exec(prompt)?.[1];
+    expect(recipe).toBeDefined();
+    if (recipe === undefined) return;
+    const base = /<base-revision>([0-9a-f]{40})<\/base-revision>/.exec(prompt)?.[1];
+    const tip = /<tip-revision>([0-9a-f]{40})<\/tip-revision>/.exec(prompt)?.[1];
+    expect(base).toMatch(/^[0-9a-f]{40}$/u);
+    expect(tip).toMatch(/^[0-9a-f]{40}$/u);
+    if (base === undefined || tip === undefined) return;
+
+    const pageSize = 4096;
+    const gitRead = `git --no-pager --no-optional-locks diff --no-color --no-ext-diff --no-textconv --no-renames ${base}...${tip} --`;
+    const runRecipe = (read: string, offset: number) => {
+      const command = recipe
+        .replace("<one Git read from rule 5>", read)
+        .replace(/\bN\b/gu, String(offset))
+        .replace(/\bM\b/gu, String(pageSize));
+      return spawnSync("bash", ["-c", command], {
+        cwd: work.task.worktreePath!,
+        env: work.env,
+        maxBuffer: 1_000_000,
+      });
+    };
+    const complete = spawnSync(
+      "git",
+      [
+        "--no-pager",
+        "--no-optional-locks",
+        "diff",
+        "--no-color",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-renames",
+        `${base}...${tip}`,
+        "--",
+      ],
+      { cwd: work.task.worktreePath!, env: work.env, maxBuffer: 1_000_000 },
+    );
+    expect(complete.status).toBe(0);
+    expect(complete.stdout).toContain(Buffer.from(longLine));
+    expect(longLine.length).toBeGreaterThan(pageSize);
+
+    const pages: Buffer[] = [];
+    for (let offset = 1; offset <= complete.stdout.length + pageSize; offset += pageSize) {
+      const page = runRecipe(gitRead, offset);
+      expect(page.status).toBe(0);
+      pages.push(page.stdout);
+      if (page.stdout.length < pageSize) break;
+    }
+    expect(Buffer.concat(pages)).toEqual(complete.stdout);
+
+    const failedRead = runRecipe("bash -c 'exit 23'", 1);
+    expect(failedRead.stdout).toHaveLength(0);
+    expect(failedRead.status).not.toBe(0);
   });
 
   it("reviews an empty pinned range with a null error", async () => {
