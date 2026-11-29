@@ -1,6 +1,6 @@
 import { errorMessage } from "../../error-message.js";
 import type { ReviewRange } from "../../vcs/provider.js";
-import { readWorkspaceReview } from "../../vcs/review-read.js";
+import { createWorkspaceReviewReader } from "../../vcs/review-read.js";
 import { PI_REVIEW_GIT_TOOL_NAME } from "./review-git-name.js";
 import { guardExtensionPath } from "./guard-start.js";
 import type { GuardTool } from "./guard-limits.js";
@@ -26,6 +26,7 @@ interface ReviewGitToolDefinition extends GuardTool {
 }
 
 export function reviewGitTool(worktree: string, range: ReviewRange, env: NodeJS.ProcessEnv): ReviewGitToolDefinition {
+  const readReview = createWorkspaceReviewReader(worktree, range, env);
   return {
     name: PI_REVIEW_GIT_TOOL_NAME,
     path: guardExtensionPath,
@@ -47,7 +48,7 @@ export function reviewGitTool(worktree: string, range: ReviewRange, env: NodeJS.
     },
     async execute(_toolCallId, params, signal): Promise<ToolResult> {
       try {
-        const page = await readWorkspaceReview(worktree, range, params, env, signal);
+        const page = await readReview(params, signal);
         return { content: [{ type: "text", text: JSON.stringify(page) }], details: page };
       } catch (error) {
         const issue = { error: errorMessage(error).slice(0, 1000) };

@@ -12,6 +12,8 @@ export type WorkspaceReviewRequest =
 
 export type WorkspaceReviewPage = { output: string; nextOffset: number } | { output: string; end: true };
 
+export type WorkspaceReviewReader = (request: unknown, signal?: AbortSignal) => Promise<WorkspaceReviewPage>;
+
 export function validReviewRange(value: unknown): value is ReviewRange {
   return (
     isRecord(value) &&
@@ -30,43 +32,130 @@ export function readWorkspaceReview(
   env: NodeJS.ProcessEnv,
   signal?: AbortSignal,
 ): Promise<WorkspaceReviewPage> {
-  return readWorkspaceReviewPage(worktree, range, request, env, signal);
+  return createWorkspaceReviewReader(worktree, range, env)(request, signal);
 }
 
-async function readWorkspaceReviewPage(
+export function createWorkspaceReviewReader(
   worktree: string,
   range: ReviewRange,
-  requestValue: unknown,
   env: NodeJS.ProcessEnv,
-  signal?: AbortSignal,
-): Promise<WorkspaceReviewPage> {
-  if (!validReviewRange(range)) throw new Error("the pinned review range is invalid");
-  const request = validateRequest(requestValue);
-  let output: string;
-  switch (request.operation) {
-    case "log":
-      output = (await reviewCommits({ worktree, range, env, signal })).join("\n");
-      break;
-    case "diff":
-      output = await reviewDiff({ worktree, range, env, signal });
-      break;
-    case "show": {
-      const commits = await reviewCommits({ worktree, range, env, signal });
-      if (!commits.includes(request.revision)) throw new Error("the commit is outside the pinned review range");
-      output = await reviewCommit({
-        worktree,
-        revision: request.revision,
-        path: request.path,
-        env,
-        signal,
-      });
-      break;
-    }
-    case "file":
-      output = await reviewFile({ worktree, tipRevision: range.tipRevision, path: request.path, env, signal });
-      break;
+): WorkspaceReviewReader {
+  interface CommitList {
+    ordered: string[];
+    membership: Set<string>;
   }
-  return page(output, request.offset ?? 0);
+  interface CachedOutput {
+    key: string;
+    promise: Promise<string>;
+  }
+
+  let lastOutput: CachedOutput | undefined;
+  let commitList: { promise: Promise<CommitList> } | undefined;
+
+  const readOutput = async (key: string, read: () => Promise<string>, signal?: AbortSignal) => {
+    assertNotAborted(signal);
+    let entry = lastOutput;
+    if (entry?.key !== key) {
+      entry = { key, promise: Promise.resolve().then(read) };
+      lastOutput = entry;
+      const pending = entry;
+      pending.promise.catch(() => {
+        if (lastOutput === pending) lastOutput = undefined;
+      });
+    }
+    try {
+      const output = await entry.promise;
+      assertNotAborted(signal);
+      return { entry, output };
+    } catch (error) {
+      if (lastOutput === entry) lastOutput = undefined;
+      throw error;
+    }
+  };
+
+  const readCommitList = async (signal?: AbortSignal): Promise<CommitList> => {
+    assertNotAborted(signal);
+    let entry = commitList;
+    if (entry === undefined) {
+      entry = {
+        promise: reviewCommits({ worktree, range, env, signal }).then((ordered) => ({
+          ordered,
+          membership: new Set(ordered),
+        })),
+      };
+      commitList = entry;
+      const pending = entry;
+      pending.promise.catch(() => {
+        if (commitList === pending) commitList = undefined;
+      });
+    }
+    try {
+      const result = await entry.promise;
+      assertNotAborted(signal);
+      return result;
+    } catch (error) {
+      if (commitList === entry) commitList = undefined;
+      throw error;
+    }
+  };
+
+  return async (requestValue, signal) => {
+    if (!validReviewRange(range)) throw new Error("the pinned review range is invalid");
+    const request = validateRequest(requestValue);
+    const revision =
+      request.operation === "show"
+        ? request.revision
+        : request.operation === "file"
+          ? range.tipRevision
+          : `${range.baseRevision}...${range.tipRevision}`;
+    const path = request.operation === "show" || request.operation === "file" ? (request.path ?? null) : null;
+    const key = JSON.stringify([request.operation, revision, path]);
+
+    let cached: Awaited<ReturnType<typeof readOutput>> | undefined;
+    try {
+      switch (request.operation) {
+        case "log":
+          cached = await readOutput(key, async () => (await readCommitList(signal)).ordered.join("\n"), signal);
+          break;
+        case "diff":
+          cached = await readOutput(key, () => reviewDiff({ worktree, range, env, signal }), signal);
+          break;
+        case "show":
+          cached = await readOutput(
+            key,
+            async () => {
+              const commits = await readCommitList(signal);
+              if (!commits.membership.has(request.revision)) {
+                throw new Error("the commit is outside the pinned review range");
+              }
+              return reviewCommit({ worktree, revision: request.revision, path: request.path, env, signal });
+            },
+            signal,
+          );
+          break;
+        case "file":
+          cached = await readOutput(
+            key,
+            () => reviewFile({ worktree, tipRevision: range.tipRevision, path: request.path, env, signal }),
+            signal,
+          );
+          break;
+      }
+      return page(cached.output, request.offset ?? 0);
+    } catch (error) {
+      if (cached !== undefined && lastOutput === cached.entry) lastOutput = undefined;
+      throw error;
+    }
+  };
+}
+
+function assertNotAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) {
+    if (signal.reason !== undefined) throw signal.reason;
+    const error = new Error("the review Git read was cancelled");
+    error.name = "AbortError";
+    throw error;
+  }
 }
 
 function validateRequest(value: unknown): WorkspaceReviewRequest {
