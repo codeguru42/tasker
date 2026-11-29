@@ -481,31 +481,38 @@ rules:
 `tasker review` reviews the committed work of a task in `awaiting_work_review`. It runs in this order:
 
 1. Check the task: its state, the moved-base guard, its worktree, its branch and its base revision.
-2. Read the tip of the task branch and the commits of the branch. Then read the tip of the task branch on the remote.
-   This read is layer 3 of [the push guard](version-control.md#push-guard).
+2. Resolve the base and task branch tip to full commit IDs, and make sure both name readable commits. Read the tip of
+   the task branch on the remote. This read is layer 3 of [the push guard](version-control.md#push-guard).
 3. Build the text of the earlier reviews, and archive the prompt.
 4. Prepare a new session, and record it with the next review number.
-5. Move the task to `reviewing`, which writes the run marker. Run the assistant, and write its events to the transcript.
+5. Move the task to `reviewing`, which writes the run marker. Run the assistant with the captured IDs, and write its
+   events to the transcript. The review session reads the exact commit list and net diff, then reads each commit and
+   committed file as needed. It reads files from the captured tip, so staged, unstaged and untracked changes are out.
 6. Read the tip on the remote again. If the tip moved or the read fails, write the `usage` event and move the task to
    `failed`. Then skip step 7.
-7. Check the answer. Record the review, its findings and the `review` event, and move the task.
+7. Check the answer. If `error` is null, record the review, its findings and the `review` event, then move the task. If
+   `error` contains a diagnostic, fail the task and write no review event or row. The command prints
+   `reviewing failed: the reviewer could not get the diff` and the diagnostic.
 
-The command writes one `transition` event into `reviewing`, one `sandbox_cleanup` event, one `usage` event, one `review`
-event with the data `{ number, revision, findings }`, and one `transition` event out of `reviewing`. The
-`sandbox_cleanup` event comes only when the outcome of the run holds a sandbox cleanup. A failed run writes the `usage`
-event and no `review` event.
+The command records the session before the run and writes its events to the transcript. A completed review writes one
+`transition` event into `reviewing`, one `usage` event, one `review` event with the data
+`{ number, revision, findings }`, and one `transition` event out of `reviewing`. A run writes a `sandbox_cleanup` event
+only when its outcome holds a sandbox cleanup. A failed run writes the `usage` event and a transition out of
+`reviewing`, but no review row or `review` event. A failed diff read keeps the session and transcript. A pre-run failure
+creates no session, transcript, or usage event.
 
 These reasons explain its rules:
 
 - Each review runs in a new session. The review is then an independent pass that the plan conversation does not bias.
-- The review runs in plan mode with the limits of the plan role.
+- The review runs in plan mode with read-only access. Its providers limit review tools and shell networking. Claude Code
+  also denies writes to the worktree and shared Git folder. Pi gives review the scoped `review_git` tool and no shell.
   [assistants.md](assistants.md#the-plan-and-review-roles) and
   [assistants.md](assistants.md#the-review-prompt-and-the-findings-answer) give the rules.
 - The findings rest in `reviewed`, because the user reads them first. A review with no findings moves the task back to
   `awaiting_work_review`.
-- The review records the tip of the task branch, because the findings describe one tree.
-  [data-root.md](data-root.md#reviews-table) gives the reason. The review reads the commits of the task branch, so the
-  tip of that branch names the tree that the review read. An uncommitted change or a commit that is not on the task
+- The review records the captured full commit ID of the task branch tip, because the findings describe one tree.
+  [data-root.md](data-root.md#reviews-table) gives the reason. The review session reads the captured range. A local ref
+  move during the run does not change the recorded revision. An uncommitted change or a commit that is not on the task
   branch does not count, as for `tasker accept`.
 - tasker records the review session although no command continues it yet. [assistants.md](assistants.md#the-session-id)
   gives the rule of the session id.
