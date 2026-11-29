@@ -33,6 +33,7 @@ import {
   worktreeState,
 } from "./reconcile.js";
 import { repoPaths } from "./repo-paths.js";
+import { resolveCommitRevision as resolveCommitRevisionFromRefs } from "./refs.js";
 import {
   createTaskWorktree,
   deleteTaskBranch,
@@ -116,6 +117,10 @@ export function createGitProvider({ remote, config }: { remote: string; config: 
       });
     },
     baseRevision: (base) => baseRevisionOf(base),
+    async resolveCommitRevision(ctx, { revision }) {
+      const { clone } = pathsOf(ctx);
+      return resolveCommitRevisionFromRefs({ clone, env: ctx.env, revision });
+    },
     async diffAgainstBase(ctx, { path, baseRevision }) {
       const { clone } = pathsOf(ctx);
       return worktreeDiff({ clone, env: ctx.env, path, baseRevision });

@@ -8,6 +8,7 @@ import { transitionTask } from "../state/machine.js";
 import { planRevisionPath, planTranscriptPath } from "../store/layout.js";
 import { PlanFileWriteError, recordPlanRevision } from "../store/plan-file.js";
 import type { PlanRevisionSource, Task, TaskStore } from "../store/store.js";
+import type { ReviewRange } from "../vcs/provider.js";
 import type { PreparedPlanModeRun } from "./assistant-run.js";
 import { applyRunOutcome, failRun, pauseForQuotaApproval, recordSandboxCleanup, recordUsage } from "./run-outcome.js";
 import type { TipGuard } from "./tip-guard.js";
@@ -50,6 +51,7 @@ export interface PlanModeAnswerRequest<A, R> {
   // The spawning state of the run. The messages name it.
   phase: "planning" | "refining" | "reviewing";
   prompt: string;
+  reviewRange?: ReviewRange;
   // The user feedback of a refine. The move into the phase records it.
   feedback?: string;
   // The caller already moved the task into the phase.
@@ -78,6 +80,7 @@ export async function runPlanModeAnswer<A, R>(request: PlanModeAnswerRequest<A, 
     io,
     phase,
     prompt,
+    reviewRange,
     feedback,
     prepared,
     tipGuard,
@@ -99,6 +102,7 @@ export async function runPlanModeAnswer<A, R>(request: PlanModeAnswerRequest<A, 
     try {
       outcome = await prepared.start({
         prompt,
+        ...(reviewRange === undefined ? {} : { reviewRange }),
         jsonSchema,
         checkAnswer: check,
         onEvent: (event) => writeSync(fd, `${JSON.stringify(event)}\n`),

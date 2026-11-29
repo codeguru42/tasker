@@ -1,4 +1,5 @@
 import { type Config, ConfigError, type RepoConfig } from "../config/schema.js";
+import type { ReviewRange } from "../vcs/provider.js";
 import { reposByProvider } from "../config/repo-groups.js";
 import type { Check } from "../doctor/check.js";
 import { createClaudeCodeProvider } from "./claude-code/provider.js";
@@ -55,6 +56,8 @@ export interface RunInput {
   onUsageTotal?: (total: TokenUsage) => void;
   // Goes to stdin, never to argv.
   prompt: string;
+  // Set only for an automated review. It pins the repository evidence to two commit objects.
+  reviewRange?: ReviewRange;
   cwd: string;
   // The provider removes from env what its child must not see.
   env: NodeJS.ProcessEnv;

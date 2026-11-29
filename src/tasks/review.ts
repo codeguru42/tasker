@@ -52,8 +52,11 @@ async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<R
   requireWorktree(task);
   const branch = requireBranch(task);
   const { vcs, ctx } = vcsForRepo(config, task.repoKey, env);
-  const baseRevision = requireBaseRevision(vcs, task);
-  const revision = await vcs.taskRefRevision(ctx, { taskRef: branch });
+  const baseRef = requireBaseRevision(vcs, task);
+  const tipRefRevision = await vcs.taskRefRevision(ctx, { taskRef: branch });
+  const baseRevision = await vcs.resolveCommitRevision(ctx, { revision: baseRef });
+  const tipRevision = await vcs.resolveCommitRevision(ctx, { revision: tipRefRevision });
+  const reviewRange = { baseRevision, tipRevision };
   const branchCommits = await vcs.ownCommits(ctx, { taskRef: branch, baseRevision });
   const tipGuard = await startTipGuard(vcs, ctx, branch);
   const earlier = earlierReviewsText(store.listReviews(task.id), store.listPlanRevisions(task.id));
@@ -88,6 +91,7 @@ async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<R
     io,
     phase: "reviewing",
     prompt,
+    reviewRange,
     prepared,
     tipGuard,
     transcriptPath,
@@ -101,7 +105,7 @@ async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<R
     record: ({ findings }, { startedAt, endedAt }): Reviewed => {
       transitionWithReview(store, task.id, findings.length === 0 ? "awaiting_work_review" : "reviewed", {
         number,
-        revision,
+        revision: tipRevision,
         prompt: archived.version,
         startedAt,
         endedAt,

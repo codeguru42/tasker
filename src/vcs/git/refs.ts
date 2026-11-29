@@ -62,3 +62,14 @@ export async function resolveRevision(o: { clone: string; env: NodeJS.ProcessEnv
   if (sha === undefined) throw new Error(`cannot resolve the revision: ${value}`);
   return sha;
 }
+
+// Resolves an exact ref or full revision and makes sure that it names a readable commit object.
+export async function resolveCommitRevision(o: {
+  clone: string;
+  env: NodeJS.ProcessEnv;
+  revision: string;
+}): Promise<string> {
+  const revision = await resolveRevision({ ...o, value: o.revision });
+  await runGit(["cat-file", "-e", `${revision}^{commit}`], { gitDir: o.clone, env: o.env });
+  return revision;
+}

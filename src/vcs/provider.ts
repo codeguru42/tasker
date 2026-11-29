@@ -66,6 +66,12 @@ export interface ResolvedBase {
   notes: string[];
 }
 
+// The commit objects that bound a review. They stay fixed when a ref moves during the run.
+export interface ReviewRange {
+  baseRevision: string;
+  tipRevision: string;
+}
+
 export interface BaseContainment {
   // The revision of the tip of the task ref.
   revision: string;
@@ -203,6 +209,8 @@ export interface VcsProvider {
   resolveBase(ctx: VcsContext, o: ResolveBaseRequest): Promise<ResolvedBase>;
   // The full ref of a stored base. It makes no version control call.
   baseRevision(base: string): string;
+  // Resolves an exact ref or full revision and rejects values that do not name a readable commit object.
+  resolveCommitRevision(ctx: VcsContext, o: { revision: string }): Promise<string>;
   // The diff of the workspace against baseRevision, as text.
   diffAgainstBase(ctx: VcsContext, o: { path: string; baseRevision: string }): Promise<string>;
   // The commits of taskRef that baseRevision does not hold, as text.

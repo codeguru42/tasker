@@ -18,7 +18,7 @@ import { isSet, resolveConfigPath } from "../config/path.js";
 import type { Config } from "../config/schema.js";
 import { taskSessionsDir } from "../store/layout.js";
 import type { Task, TaskStore } from "../store/store.js";
-import { type AssistantSurface, vcsForRepo } from "../vcs/provider.js";
+import { type AssistantSurface, type ReviewRange, vcsForRepo } from "../vcs/provider.js";
 
 export type AssistantSessionRequest =
   { resume: false } | { resume: true; sessionId: string; recorded: ContinuedSession };
@@ -44,6 +44,7 @@ export interface PlanModeRunRequest extends TaskRunRequest {
 
 interface StartInput {
   prompt: string;
+  reviewRange?: ReviewRange;
   jsonSchema?: Record<string, unknown>;
   checkAnswer?: RunInput["checkAnswer"];
   onEvent?: (event: AssistantEvent) => void;
@@ -143,6 +144,7 @@ function prepareCommonRun(req: TaskRunRequest, role: AssistantRole): CommonRun {
         // The child-env filter of the provider is the one home of the env rule. Nothing is removed here.
         env,
         prompt: input.prompt,
+        reviewRange: input.reviewRange,
         jsonSchema: input.jsonSchema,
         checkAnswer: input.checkAnswer,
         correctiveTurns: config.repos[task.repoKey].assistant.correctiveTurns,
