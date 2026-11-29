@@ -49,6 +49,7 @@ describe("answerExtension", () => {
     const extension = loadAnswerExtension(writeSchema(reviewAnswerJsonSchema()));
 
     expect(toolOf(extension)).toMatchObject({ parameters: reviewAnswerJsonSchema() });
+    expect(reviewAnswerJsonSchema()).toMatchObject({ required: ["findings", "error"] });
   });
 
   it("rejects an unreadable schema without exposing file contents", () => {
@@ -69,7 +70,7 @@ describe("answerExtension", () => {
 
   it("accepts a structured answer and terminates the run", async () => {
     const extension = loadAnswerExtension(writeSchema(reviewAnswerJsonSchema()));
-    const result = (await extension.callTool("submit_answer", { findings: [] })) as {
+    const result = (await extension.callTool("submit_answer", { findings: [], error: null })) as {
       content: { type: string; text: string }[];
       terminate?: boolean;
     };

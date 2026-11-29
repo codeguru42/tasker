@@ -21,20 +21,31 @@ const EMPTY_FILE = 'is empty after a trim and the removal of a leading "./"';
 
 describe("checkReviewAnswer: valid answers", () => {
   it("passes an empty list", () => {
-    expect(check({ findings: [] })).toEqual({ ok: true, answer: { findings: [] } });
+    expect(check({ findings: [], error: null })).toEqual({ ok: true, answer: { findings: [], error: null } });
+  });
+
+  it("passes a nonempty diagnostic", () => {
+    expect(check({ findings: [], error: "The reviewer could not read the diff." })).toEqual({
+      ok: true,
+      answer: { findings: [], error: "The reviewer could not read the diff." },
+    });
   });
 
   it("passes the valid answer and gives it back", () => {
-    expect(check(validReviewAnswer())).toEqual({ ok: true, answer: validReviewAnswer() });
+    const output = { findings: [reviewFinding()], error: null };
+    expect(check(output)).toEqual({
+      ok: true,
+      answer: output,
+    });
   });
 
   it("passes a finding with null in line and in category", () => {
-    const output = validReviewAnswer({ findings: [reviewFinding({ line: null, category: null })] });
+    const output = { findings: [reviewFinding({ line: null, category: null })], error: null };
     expect(check(output)).toEqual({ ok: true, answer: output });
   });
 
   it("passes a category of another word", () => {
-    const output = validReviewAnswer({ findings: [reviewFinding({ category: "style" })] });
+    const output = { findings: [reviewFinding({ category: "style" })], error: null };
     expect(check(output)).toEqual({ ok: true, answer: output });
   });
 
@@ -83,6 +94,10 @@ describe("checkReviewAnswer: the schema", () => {
 
   it("gives a problem for missing findings", () => {
     expect(problemsOf({})).toEqual(["findings: Invalid input: expected array, received undefined"]);
+  });
+
+  it("requires error", () => {
+    expect(problemsOf({ findings: [] })).toEqual(["error: Invalid input: expected string, received undefined"]);
   });
 
   it.each([0, -1])("gives a problem for a line of %i", (line) => {
@@ -147,7 +162,7 @@ describe("reviewAnswerJsonSchema", () => {
   it("has no $schema and closes the top object", () => {
     const schema = reviewAnswerJsonSchema();
     expect(schema).not.toHaveProperty("$schema");
-    expect(schema).toMatchObject({ additionalProperties: false, required: ["findings"] });
+    expect(schema).toMatchObject({ additionalProperties: false, required: ["findings", "error"] });
   });
 
   it("lists each key of a finding as required", () => {

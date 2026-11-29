@@ -31,6 +31,13 @@ describe("piAnswer", () => {
     expect(callPiAnswer(messages)).toEqual({ ok: true, answer: { findings: [{ file: "last" }] } });
   });
 
+  it("returns a review diagnostic unchanged", () => {
+    const answer = { findings: [], error: "The diff read failed." };
+    const messages = [{ role: "assistant", content: [{ type: "text", text: JSON.stringify(answer) }] }];
+
+    expect(callPiAnswer(messages)).toEqual({ ok: true, answer });
+  });
+
   it("uses a submit_answer call only when its matching toolResult succeeded", () => {
     const messages = [
       {

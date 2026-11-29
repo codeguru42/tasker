@@ -260,6 +260,51 @@ describe("a review that does not finish", () => {
     );
     expect(expectNoReview(work.dataRoot).state).toBe("failed");
   });
+
+  it.each([
+    ["diagnostic", { findings: [], error: "The reviewer could not read the diff." }],
+    ["blank diagnostic", { findings: [], error: "   " }],
+    ["diagnostic with findings", { findings: [reviewFinding()], error: "The reviewer could not read the diff." }],
+  ])("records a review failure for a %s", async (_name, answer) => {
+    const work = await useReviewFixture({ stream: answerStream(answer) });
+    const before = eventsOf(work.dataRoot, KEY);
+
+    const result = await runReview();
+
+    const task = expectNoReview(work.dataRoot);
+    expect(result.code).toBe(1);
+    expect(result.err).toContain("reviewing failed: the reviewer could not get the diff");
+    if (answer.error.trim()) expect(result.err).toContain(answer.error);
+    expect(task.state).toBe("failed");
+    expect(eventDataOf(work.dataRoot, KEY, "usage")).toHaveLength(1);
+    expect(
+      eventsOf(work.dataRoot, KEY)
+        .slice(before.length)
+        .map((event) => event.type),
+    ).toContain("usage");
+    expect(
+      eventsOf(work.dataRoot, KEY)
+        .slice(before.length)
+        .filter((event) => event.type === "review"),
+    ).toEqual([]);
+    expect(reviewSessionRows(work.dataRoot, task.id)).toHaveLength(1);
+    expect(existsSync(reviewTranscriptPath(work.dataRoot, task, 1))).toBe(true);
+  });
+
+  it("fails a diff diagnostic before an advisory quota pause", async () => {
+    const answer = { findings: [], error: "The diff read failed." };
+    const work = await useReviewFixture(
+      { stream: withEventBeforeResult(claudeApprovalWarningEvent(), answerStream(answer)) },
+      { repo: { overagePolicy: "ask" } },
+    );
+
+    const result = await runReview();
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain("reviewing failed: the reviewer could not get the diff");
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("failed");
+    expect(reviewsOf(work.dataRoot, latestTaskOf(work.dataRoot, KEY).id)).toEqual([]);
+  });
 });
 
 describe("a refused review", () => {
@@ -601,6 +646,21 @@ describe("review push guard", () => {
     expect(result.err).toBe(`${pushMessageExpected(branch, String(mainHead), moved)}\n`);
     expect(latestTaskOf(work.dataRoot, KEY).state).toBe("failed");
     expect(eventDataOf(work.dataRoot, KEY, "usage")).toHaveLength(1);
+  });
+
+  it("keeps the remote-tip failure ahead of a diff diagnostic", async () => {
+    const work = await useReviewFixture({
+      stream: answerStream({ findings: [], error: "The diff read failed." }),
+      exec: moveOrigin,
+    });
+
+    const result = await runReview();
+
+    expect(result.code).toBe(1);
+    expect(result.err).toMatch(/^cannot read the remote after the run: /);
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("failed");
+    expect(eventDataOf(work.dataRoot, KEY, "usage")).toHaveLength(1);
+    expect(reviewsOf(work.dataRoot, latestTaskOf(work.dataRoot, KEY).id)).toEqual([]);
   });
 
   it("leaves the task in its state when the remote cannot be read before the run", async () => {

@@ -241,6 +241,30 @@ describe("createCodexProvider run: the outcome rows", () => {
     expect(JSON.parse(readFileSync(makeAssistantSchemaPath(sessionDir, TEST_SESSION_ID), "utf8"))).toEqual(jsonSchema);
   });
 
+  it("preserves a nullable review diagnostic in structuredOutput", async () => {
+    const stream = codexSample("json-schema").map((line) => {
+      const event = JSON.parse(line) as { type: string; item?: { type?: string; text?: string } };
+      if (event.type === "item.completed" && event.item?.type === "agent_message") {
+        event.item.text = JSON.stringify({ findings: [], error: null });
+      }
+      return JSON.stringify(event);
+    });
+    const schema = {
+      type: "object",
+      properties: { findings: { type: "array" }, error: { type: ["string", "null"] } },
+      required: ["findings", "error"],
+      additionalProperties: false,
+    };
+
+    const { outcome } = await run({ stream }, { jsonSchema: schema });
+
+    expect(outcome.kind).toBe("success");
+    expect((outcome as { structuredOutput: unknown }).structuredOutput).toEqual({
+      findings: [],
+      error: null,
+    });
+  });
+
   it("fails with no call when the schema file cannot be written", async () => {
     const { outcome, fake } = await run(
       { stream: codexSample("json-schema") },

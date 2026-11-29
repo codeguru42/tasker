@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { retry } from "../../src/commands/retry.js";
+import { review } from "../../src/commands/review.js";
 import { push } from "../../src/commands/push.js";
 import { openPr } from "../../src/commands/open-pr.js";
 import { updateBranch } from "../../src/commands/update-branch.js";
@@ -19,11 +20,9 @@ import {
   seedExecuteSession,
   seedExecuteTodoStates,
   seedPlanSession,
-  seedReviewSession,
   turnResultStream,
   validPlanAnswer,
 } from "../helpers/plan.js";
-import { validReviewAnswer } from "../helpers/review.js";
 import {
   eventDataOf,
   eventsOf,
@@ -228,12 +227,17 @@ describe("tasker retry", () => {
   });
 
   it("runs tasker review in a new session for a task that failed in reviewing", async () => {
-    const work = await useReviewFixture({ stream: answerStream(validReviewAnswer()) });
-    const { dataRoot } = work;
-    withDataRootStore(dataRoot, (store) => {
-      seedReviewSession(store, work.task.id, 1);
-      failTaskFrom(store, work.task.id, "reviewing");
+    const work = await useReviewFixture({
+      turns: [
+        { stream: answerStream({ findings: [], error: "The diff read failed." }) },
+        { stream: answerStream({ findings: [], error: null }) },
+      ],
     });
+    const { dataRoot } = work;
+
+    const failed = await runCommand(review, "review", work.key);
+    expect(failed.code).toBe(1);
+    expect(latestTaskOf(dataRoot, KEY).state).toBe("failed");
 
     const result = await runRetry(work.key);
 
@@ -241,11 +245,14 @@ describe("tasker retry", () => {
     expect(result.out.startsWith(firstLine("reviewing", "awaiting_work_review"))).toBe(true);
     expect(result.out).toContain(reviewedLinePrefix(KEY, 1));
     const calls = work.claude.calls();
-    expect(calls).toHaveLength(1);
-    const sessionId = argAfter(calls[0].argv, "--session-id");
+    expect(calls).toHaveLength(2);
+    const sessionId = argAfter(calls[1].argv, "--session-id");
     expect(sessionId).not.toBe(TEST_REVIEW_SESSION_ID);
-    expect(calls[0].argv).not.toContain("--resume");
-    expect(reviewSessionRows(dataRoot, work.task.id)).toMatchObject([{ review_number: 1, session_id: sessionId }]);
+    expect(calls[1].argv).not.toContain("--resume");
+    expect(reviewSessionRows(dataRoot, work.task.id)).toMatchObject([
+      { review_number: 1, session_id: expect.any(String) },
+      { review_number: 1, session_id: sessionId },
+    ]);
     expect(latestTaskOf(dataRoot, KEY).state).toBe("reviewed");
     expect(eventDataOf(dataRoot, KEY, "retry")).toEqual([
       {
