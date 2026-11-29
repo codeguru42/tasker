@@ -188,9 +188,15 @@ describe("review", () => {
     await runReview();
 
     const prompt = work.claude.calls()[0].stdin;
-    const recipe = /```bash\n([\s\S]*?<one Git read from rule 5>[\s\S]*?)\n```/.exec(prompt)?.[1];
-    expect(recipe).toBeDefined();
-    if (recipe === undefined) return;
+    const renderedRecipe = /^[ \t]*```bash\n([\s\S]*?<one Git read from rule 5>[\s\S]*?)\n[ \t]*```/mu.exec(
+      prompt,
+    )?.[1];
+    expect(renderedRecipe).toBeDefined();
+    if (renderedRecipe === undefined) return;
+    const recipe = renderedRecipe
+      .split("\n")
+      .map((line) => (line.startsWith("    ") ? line.slice(4) : line))
+      .join("\n");
     const base = /<base-revision>([0-9a-f]{40})<\/base-revision>/.exec(prompt)?.[1];
     const tip = /<tip-revision>([0-9a-f]{40})<\/tip-revision>/.exec(prompt)?.[1];
     expect(base).toMatch(/^[0-9a-f]{40}$/u);
@@ -226,7 +232,7 @@ describe("review", () => {
       { cwd: work.task.worktreePath!, env: work.env, maxBuffer: 1_000_000 },
     );
     expect(complete.status).toBe(0);
-    expect(complete.stdout).toContain(Buffer.from(longLine));
+    expect(complete.stdout.includes(Buffer.from(longLine))).toBe(true);
     expect(longLine.length).toBeGreaterThan(pageSize);
 
     const pages: Buffer[] = [];
