@@ -939,12 +939,8 @@ function setUp(db: DatabaseSync) {
     selectVerifyRunCount: db.prepare("SELECT COUNT(*) AS n FROM verify_runs WHERE task_id = ?"),
     selectNextReview: db.prepare("SELECT COALESCE(MAX(number), 0) + 1 AS next FROM reviews WHERE task_id = ?"),
     insertReview: db.prepare(
-      `INSERT INTO reviews (task_id, number, revision, prompt, started_at, ended_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    ),
-    insertFailedReview: db.prepare(
       `INSERT INTO reviews (task_id, number, revision, prompt, started_at, ended_at, outcome, error)
-       VALUES (?, ?, ?, ?, ?, ?, 'failed', ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     ),
     insertReviewFinding: db.prepare(
       `INSERT INTO review_findings (task_id, number, position, file, line, category, summary, failure_scenario)
@@ -952,6 +948,7 @@ function setUp(db: DatabaseSync) {
     ),
     selectReview: db.prepare("SELECT * FROM reviews WHERE task_id = ? AND number = ?"),
     selectLatestReview: db.prepare("SELECT * FROM reviews WHERE task_id = ? ORDER BY number DESC LIMIT 1"),
+    selectLatestReviewOutcome: db.prepare("SELECT outcome FROM reviews WHERE task_id = ? ORDER BY number DESC LIMIT 1"),
     selectReviews: db.prepare("SELECT * FROM reviews WHERE task_id = ? ORDER BY number"),
     selectReviewCount: db.prepare("SELECT COUNT(*) AS n FROM reviews WHERE task_id = ?"),
     selectReviewFindings: db.prepare(
@@ -1333,26 +1330,16 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
     error: string | null,
   ): void {
     requireNext(taskId, "review", review.number, readNextReview(taskId), "number");
-    if (outcome === "completed") {
-      statements.insertReview.run(
-        taskId,
-        review.number,
-        review.revision,
-        review.prompt,
-        review.startedAt,
-        review.endedAt,
-      );
-    } else {
-      statements.insertFailedReview.run(
-        taskId,
-        review.number,
-        review.revision,
-        review.prompt,
-        review.startedAt,
-        review.endedAt,
-        error,
-      );
-    }
+    statements.insertReview.run(
+      taskId,
+      review.number,
+      review.revision,
+      review.prompt,
+      review.startedAt,
+      review.endedAt,
+      outcome,
+      error,
+    );
   }
 
   // The row insert of a completed review and its findings. The caller has a transaction open.
@@ -1697,7 +1684,8 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
       return immediateTransaction(db, () => {
         const task = readTask(taskId);
         if (task === undefined) throw taskNotFound(taskId);
-        const latest = toReview(statements.selectLatestReview.get(taskId) as ReviewRow | undefined);
+        const latest = statements.selectLatestReviewOutcome.get(taskId) as
+          { outcome: "completed" | "failed" } | undefined;
         if (latest?.outcome === "failed") throw new Error(`the latest review of ${task.issueKey} failed`);
         if (statements.selectReview.get(taskId, number) === undefined) {
           throw new Error(`task ${taskId} has no review ${number}`);

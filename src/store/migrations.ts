@@ -195,7 +195,7 @@ ALTER TABLE tasks ADD COLUMN undo_after_parent_task_id INTEGER;`,
   `ALTER TABLE reviews ADD COLUMN outcome TEXT NOT NULL DEFAULT 'completed'
   CHECK (outcome IN ('completed', 'failed'));
 ALTER TABLE reviews ADD COLUMN error TEXT DEFAULT NULL
-  CHECK ((outcome = 'completed' AND error IS NULL) OR (outcome = 'failed' AND length(error) > 0));
+  CHECK ((outcome = 'completed' AND error IS NULL) OR (outcome = 'failed' AND error IS NOT NULL AND length(error) > 0));
 INSERT INTO reviews (task_id, number, revision, prompt, started_at, ended_at, outcome, error)
 SELECT sessions.task_id, sessions.review_number, '', '', sessions.created_at, sessions.created_at, 'failed',
   'the migration recorded a failed review for a session with no review row'
@@ -218,6 +218,6 @@ WHERE sessions.role = 'review'
         AND json_extract(events.data, '$.to') = tasks.state
       ORDER BY events.id DESC
       LIMIT 1
-    ) = 'reviewing'
+    ) IS 'reviewing'
   );`,
 ];
