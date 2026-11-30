@@ -52,6 +52,7 @@ import {
   rejectFinishedEvent,
   failPublicationRecord,
   reviewSessionRows,
+  replaceWithVersion26Database,
   seedCreditsApproval,
   seedCreditsApprovalIn,
   seedQuotaEvent,
@@ -1401,6 +1402,55 @@ describe("reviewSessionRows", () => {
     });
 
     expect(reviewSessionRows(dataRoot, task.id)).toEqual([]);
+  });
+});
+
+describe("replaceWithVersion26Database schema lookups", () => {
+  it("reads each copied table schema once and preserves events and review sessions", () => {
+    const dataRoot = join(useTempDir("tasker-version-26-schema-"), "data");
+    const task = withDataRootStore(dataRoot, (store) => {
+      const created = store.createTask({ issueKey: "a/b#1", repoKey: "a/b", state: "planning" });
+      store.appendEvent(created.id, "credits_approved", { resetsAt: 1792206000 });
+      seedReviewSession(store, created.id, 2, { sessionId: "review-two" });
+      return created;
+    });
+    const originalPrepare = Object.getOwnPropertyDescriptor(DatabaseSync.prototype, "prepare")
+      ?.value as typeof DatabaseSync.prototype.prepare;
+    const schemaLookups = new Map<string, number>();
+
+    try {
+      DatabaseSync.prototype.prepare = function (sql, options) {
+        const match = /^PRAGMA table_info\((events|sessions)\)$/.exec(sql);
+        if (match) schemaLookups.set(match[1], (schemaLookups.get(match[1]) ?? 0) + 1);
+        return originalPrepare.call(this, sql, options);
+      };
+      replaceWithVersion26Database(dataRoot, { taskId: task.id, createdAt: "2026-01-03T00:00:00.000Z" });
+    } finally {
+      DatabaseSync.prototype.prepare = originalPrepare;
+    }
+
+    expect(schemaLookups).toEqual(
+      new Map([
+        ["events", 1],
+        ["sessions", 1],
+      ]),
+    );
+    const path = databasePathOf(dataRoot);
+    withRawDatabase(path, (db) => {
+      expect((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version).toBe(26);
+      expect(db.prepare("SELECT type, data FROM events WHERE task_id = ? ORDER BY id").all(task.id)).toEqual([
+        { type: "created", data: '{"state":"planning"}' },
+        { type: "credits_approved", data: '{"resetsAt":1792206000}' },
+      ]);
+      expect(
+        db
+          .prepare("SELECT review_number, session_id FROM sessions WHERE task_id = ? ORDER BY review_number")
+          .all(task.id),
+      ).toEqual([
+        { review_number: 1, session_id: "legacy-review-session" },
+        { review_number: 2, session_id: "review-two" },
+      ]);
+    });
   });
 });
 
