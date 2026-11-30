@@ -45,6 +45,7 @@ export async function refineTask(store: TaskStore, request: RefineRequest): Prom
 // The context of a promotion: the open findings of the latest review of a task in reviewed.
 function promotionContext(store: TaskStore, task: Task): string {
   const review = store.latestReview(task.id);
+  if (review?.outcome === "failed") throw new Error(`the latest review of ${task.issueKey} failed`);
   const open = review?.findings.filter((entry) => entry.dismissed === null) ?? [];
   if (review === undefined || open.length === 0) {
     throw new Error(

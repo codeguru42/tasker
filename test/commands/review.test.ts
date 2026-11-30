@@ -524,6 +524,9 @@ describe("review", () => {
     const { dataRoot } = work;
     const id = work.task.id;
     const error = "The diff read failed.\nThe captured branch may have moved.";
+    withDataRootStore(dataRoot, (store) => seedPlanRevision(store, id, {}, "awaiting_work_review"), {
+      now: () => new Date(dayAt(1)),
+    });
     withDataRootStore(
       dataRoot,
       (store) => {

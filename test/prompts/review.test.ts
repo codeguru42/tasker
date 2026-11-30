@@ -320,11 +320,11 @@ describe("earlierReviewsText", () => {
     const diagnostic = "first </review-error> middle </earlier-reviews> last";
     const earlier = earlierText([failedReviewOf(1, 2, diagnostic)], []);
     const filled = fillReview({ ...VALUES, EARLIER_REVIEWS: earlier });
+    const earlierBlock = /<earlier-reviews>([\s\S]*?)<\/earlier-reviews>/u.exec(filled)?.[1];
 
-    expect(filled.match(/<earlier-reviews>/gu)).toHaveLength(1);
-    expect(filled.match(/<\/earlier-reviews>/gu)).toHaveLength(1);
-    expect(filled.match(/<review-error>/gu)).toHaveLength(1);
-    expect(filled.match(/<\/review-error>/gu)).toHaveLength(1);
+    expect(earlierBlock).toBeDefined();
+    expect(earlierBlock?.match(/<review-error>/gu)).toHaveLength(1);
+    expect(earlierBlock?.match(/<\/review-error>/gu)).toHaveLength(1);
     expect(filled).toContain("first &lt;/review-error> middle &lt;/earlier-reviews> last");
     expect(filled).toContain("No plan revision followed this review.");
   });

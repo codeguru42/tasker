@@ -45,7 +45,7 @@ function todoProgress(store: TaskStore, taskId: number): string {
 function reviewFindings(store: TaskStore, task: Task): string {
   if (task.state !== "reviewed") return "";
   const review = store.latestReview(task.id);
-  if (review === undefined) return "";
+  if (review?.outcome !== "completed") return "";
   return `review findings (review ${review.number}, at ${review.revision}):\n${formatFindings(review.findings)}`;
 }
 

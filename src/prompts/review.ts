@@ -1,5 +1,6 @@
 import { formatFindings } from "../review/findings-text.js";
 import type { PlanRevision, Review } from "../store/store.js";
+import { harmlessClosingTags } from "./template.js";
 
 export const REVIEW_PROMPT_NAME = "review";
 
@@ -25,6 +26,12 @@ export function earlierReviewsText(reviews: readonly Review[], revisions: readon
       );
       const lines =
         followed.length === 0 ? "No plan revision followed this review.\n" : followed.map(revisionLine).join("");
+      if (review.outcome === "failed") {
+        const header =
+          review.revision === "" ? `Review ${review.number}:\n` : `Review ${review.number}, at ${review.revision}:\n`;
+        const error = harmlessClosingTags(review.error, "review-error\\b");
+        return `${header}failed\n<review-error>\n${error}\n</review-error>\n${lines}`;
+      }
       return `Review ${review.number}, at ${review.revision}:\n${formatFindings(review.findings)}${lines}`;
     })
     .join("\n");

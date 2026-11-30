@@ -1685,7 +1685,10 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
 
     dismissReviewFindings(taskId, number, positions, reason, state, check) {
       return immediateTransaction(db, () => {
-        if (readTask(taskId) === undefined) throw taskNotFound(taskId);
+        const task = readTask(taskId);
+        if (task === undefined) throw taskNotFound(taskId);
+        const latest = toReview(statements.selectLatestReview.get(taskId) as ReviewRow | undefined);
+        if (latest?.outcome === "failed") throw new Error(`the latest review of ${task.issueKey} failed`);
         if (statements.selectReview.get(taskId, number) === undefined) {
           throw new Error(`task ${taskId} has no review ${number}`);
         }
