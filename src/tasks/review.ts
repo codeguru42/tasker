@@ -59,7 +59,24 @@ async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<R
   const tipRevision = await vcs.resolveCommitRevision(ctx, { revision: tipRefRevision });
   const reviewRange = { baseRevision, tipRevision };
   const tipGuard = await startTipGuard(vcs, ctx, branch);
-  const earlier = earlierReviewsText(store.listReviews(task.id), store.listPlanRevisions(task.id));
+  const reviews = store.listReviews(task.id);
+  let number = store.nextReview(task.id);
+  const sessionCreatedAt = store.reviewSessionCreatedAt(task.id, number);
+  const planRevisions = store.listPlanRevisions(task.id);
+  if (sessionCreatedAt !== undefined) {
+    reviews.push(
+      store.recordFailedReview(task.id, {
+        number,
+        revision: "",
+        prompt: "",
+        startedAt: sessionCreatedAt,
+        endedAt: sessionCreatedAt,
+        error: "tasker recorded a failed review for a session with no review row",
+      }),
+    );
+    number = store.nextReview(task.id);
+  }
+  const earlier = earlierReviewsText(reviews, planRevisions);
   const template = taskerPrompt(REVIEW_PROMPT_NAME);
   const prompt = fillTemplate(REVIEW_PROMPT_NAME, template, {
     EARLIER_REVIEWS: earlier,
@@ -76,7 +93,6 @@ async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<R
     session: { resume: false },
     approvedResetsAt: approvedResetsAtOf(store, task.id),
   });
-  const number = store.nextReview(task.id);
   store.recordReviewSession(task.id, number, {
     sessionId: prepared.sessionId,
     provider: prepared.session.provider,

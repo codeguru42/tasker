@@ -405,6 +405,8 @@ export interface TaskStore extends LockStore {
   latestReview(taskId: number): Review | undefined;
   // The reviews of the task, oldest first.
   listReviews(taskId: number): Review[];
+  // The creation time of the session for a review number, or undefined when it has no session.
+  reviewSessionCreatedAt(taskId: number, number: number): string | undefined;
   // Dismisses the named findings of the review with one reason and appends the review_dismissed event
   // { number, positions, reason }, in one transaction. It gives back the positions that are still open,
   // in ascending order. An open finding still needs a decision of the user: a dismissal or a fix in
@@ -872,6 +874,9 @@ function setUp(db: DatabaseSync) {
        FROM sessions JOIN tasks ON tasks.id = sessions.task_id
        WHERE sessions.task_id = ? AND sessions.role = ? AND sessions.plan_version IS ?
          AND sessions.review_number IS ?`,
+    ),
+    selectReviewSessionCreatedAt: db.prepare(
+      "SELECT created_at FROM sessions WHERE task_id = ? AND role = 'review' AND review_number = ?",
     ),
     selectProviderSessionId: db.prepare(
       "SELECT provider_session_id FROM sessions WHERE task_id = ? AND session_id = ?",
@@ -1681,6 +1686,11 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
     listReviews(taskId) {
       const rows = statements.selectReviews.all(taskId) as unknown as ReviewRow[];
       return rows.map((row) => toReview(row)!);
+    },
+
+    reviewSessionCreatedAt(taskId, number) {
+      const row = statements.selectReviewSessionCreatedAt.get(taskId, number) as { created_at: string } | undefined;
+      return row?.created_at;
     },
 
     dismissReviewFindings(taskId, number, positions, reason, state, check) {

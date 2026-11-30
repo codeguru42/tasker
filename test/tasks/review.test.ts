@@ -131,13 +131,13 @@ describe("reviewTask checks", () => {
     ]);
     expect(reviewSessionRows(target.dataRoot, target.task.id).map((row) => row.review_number)).toEqual([1, 2]);
     expect(eventsOf(target.dataRoot, KEY).filter((event) => event.type === "review")).toEqual([
-      expect.objectContaining({ data: { number: 2, findings: 2 } }),
+      expect.objectContaining({ data: expect.objectContaining({ number: 2, findings: 1 }) }),
     ]);
     const prompt = target.claude.calls()[0].stdin;
     expect(prompt).toContain("Review 1:");
     expect(prompt).toContain("tasker recorded a failed review for a session with no review row");
     expect(prompt).toContain(
-      "Plan revision v2 (refine) followed this review with this user feedback: Keep the recovery path covered.",
+      "Plan revision v1 (refine) followed this review with this user feedback: Keep the recovery path covered.",
     );
   });
 
