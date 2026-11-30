@@ -93,7 +93,8 @@ leave the task paused. The shared unexpected error belongs to this group:
 Each listed failure records a failed review row, with no findings or `review` event. A failure before the session write
 follows the refusal path and records no row. If the move into `reviewing` fails after the session write, tasker records
 the row and leaves the task in `awaiting_work_review`. A normal quota or signal stop leaves the task paused and records
-no failed row. If a pause message throws after the pause move, the failure row uses the pause as its origin.
+no failed row. If a pause message throws after the pause move, tasker records a failed review. The transition to
+`failed` records the pause as its origin.
 
 If you press Ctrl-C, the assistant stops and the task goes to the state `interrupted`. See the shared signal stop in
 [Shared errors](../SKILL.md#shared-errors).

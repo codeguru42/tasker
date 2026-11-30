@@ -508,8 +508,8 @@ A review entry failure after the session write records a failed row for that num
 `awaiting_work_review`. Before the new session write, a failure follows the refusal path and writes no row for that run.
 Any recovery row already written stays. A provider failure, timeout, refused answer or remote-tip failure records usage
 before the failed-review transaction. If the failed-review transaction fails, its writes roll back and the task keeps
-its earlier state. If a pause message throws after the pause move, the failure row and transition use that pause as
-their origin. A successful review stays committed if a later read or output step fails.
+its earlier state. If a pause message throws after the pause move, tasker records a failed review. The transition to
+`failed` records the pause as its origin. A successful review stays committed if a later read or output step fails.
 
 If the process dies while the task stays in `reviewing`, dead-run handling moves it to `interrupted`. Resume clears its
 session and runs the same review number. A retry after a recorded failed review keeps that row and uses the next review
@@ -598,8 +598,9 @@ from `interrupted` after a push has no retry row and remains refused. A state wi
 step, so the command refuses it. A failure in `opening_pr` returns to `pushed` and runs `tasker open-pr` again.
 
 A failed review keeps its failed row and session when retry moves the task back to `awaiting_work_review`. The review
-then runs under the next number. A review failure from a quota or interruption pause uses the origin `reviewing`, so
-retry follows the same rule. A pause that remains in `quota_blocked`, `awaiting_quota_approval` or `interrupted` has no
+then runs under the next number. If a failure follows a review pause, tasker prints and records the pause state as the
+retry origin. The pause started in `reviewing`, so retry uses the `reviewing` row and moves the task to
+`awaiting_work_review`. A pause that remains in `quota_blocked`, `awaiting_quota_approval` or `interrupted` has no
 failed review row. Resume or eligible credits approval clears that session and runs the review under the same number.
 
 The move, the delete of the applicable plan or execute session, the todo marks, the fix turn and one `retry` event share
