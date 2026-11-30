@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createServer, connect } from "node:net";
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { runGit } from "../../src/vcs/git/run.js";
 import { makeGitOrigin } from "../helpers/git.js";
@@ -87,6 +87,55 @@ describe("native review confinement probes", () => {
     expect(() =>
       expectBlockedPush({ status: 1, stderr: "bwrap: Creating user namespace: Operation not permitted\n" }, undefined),
     ).toThrow();
+  });
+
+  it("builds the shared Bubblewrap arguments", async () => {
+    const modulePath = resolve(process.cwd(), "test/helpers/bwrap.js");
+    const helper = (await import(modulePath)) as {
+      bwrapArgs(
+        command: string[],
+        options?: { writable?: string[]; network?: boolean; chdir?: string; restoreSharedMemory?: boolean },
+      ): string[];
+    };
+    const bwrapArgs = helper.bwrapArgs.bind(helper);
+    const shm = ["--ro-bind", "/dev/shm", "/dev/shm"];
+    const base = ["--ro-bind", "/", "/", "--dev", "/dev"];
+    // A writable path in /dev/shm restores /dev/shm read-only before the bind.
+    expect(bwrapArgs(["true"], { writable: ["/dev/shm/w"] })).toEqual([
+      ...base,
+      ...shm,
+      "--bind",
+      "/dev/shm/w",
+      "/dev/shm/w",
+      "--",
+      "true",
+    ]);
+    // A writable path elsewhere adds no restore unless the caller asks for it.
+    expect(bwrapArgs(["true"], { writable: ["/work/w"] })).toEqual([
+      ...base,
+      "--bind",
+      "/work/w",
+      "/work/w",
+      "--",
+      "true",
+    ]);
+    expect(bwrapArgs(["true"], { writable: ["/work/w"], restoreSharedMemory: true })).toEqual([
+      ...base,
+      ...shm,
+      "--bind",
+      "/work/w",
+      "/work/w",
+      "--",
+      "true",
+    ]);
+    // The network is open by default and closed on request.
+    expect(bwrapArgs(["true"])).not.toContain("--unshare-net");
+    const closed = bwrapArgs(["true"], { network: false, writable: ["/work/w"] });
+    expect(closed).toContain("--unshare-net");
+    expect(closed.indexOf("--unshare-net")).toBeLessThan(closed.indexOf("--bind"));
+    // The sandbox working directory goes through --chdir.
+    expect(bwrapArgs(["pwd"], { chdir: "/work" })).toEqual([...base, "--chdir", "/work", "--", "pwd"]);
+    expect(bwrapArgs(["pwd"])).not.toContain("--chdir");
   });
 
   it.skipIf(process.platform !== "linux" || !bwrapWorks)(
