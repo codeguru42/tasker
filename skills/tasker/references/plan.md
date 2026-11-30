@@ -93,8 +93,9 @@ Continues the plan session of a task in the state `awaiting_plan_review`, `revie
 plan revision: `tasker refine <issue> [<feedback>]`. The task goes to the state `refining`, then to
 `awaiting_plan_review`.
 
-In `reviewed`, the open findings of the latest review go to the plan session, so that the next revision fixes them. The
-revision has the source `review`. The findings stay open, and the next review decides if the work fixed them.
+In `reviewed`, promotion requires a completed latest review with open findings. Those findings go to the plan session,
+so that the next revision fixes them. The revision has the source `review`. The findings stay open, and the next review
+decides if the work fixed them.
 
 In `failed`, the task must have a plan revision. The context gives the state that the task left when it failed and the
 error of the failure. Your feedback is the instruction for the fix. The revision has the source `refine`.
@@ -130,6 +131,7 @@ of the task lock and of the prompt archive belong to this group:
 - The task is in `awaiting_plan_review` or `failed` and you give no feedback. The error is
   `the feedback is missing; tasker refine needs it unless the task is in reviewed`.
 - The feedback is empty or has only spaces. The error is `the feedback is empty`.
+- The task is in `reviewed`, and its latest review failed. The error is `the latest review of <issue key> failed`.
 - The task is in `reviewed`, and its latest review has no open finding or does not exist. The error is
   `the latest review of <issue> has no open finding; run tasker dismiss-review or tasker review`.
 - The task is in `failed` and has no plan revision. The error is
