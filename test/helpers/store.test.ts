@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { DatabaseSync } from "node:sqlite";
+import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { bootstrapLogPath } from "../../src/phases/bootstrap.js";
 import {
@@ -840,7 +840,7 @@ describe("withStoreFile", () => {
 });
 
 describe("withReviewFindingReadCount", () => {
-  it("counts full findings reads and returns the real findings", () => {
+  it("restores prepare after a callback returns", () => {
     const path = join(useTempDir("tasker-review-read-count-"), "tasker.db");
     let taskId = 0;
     withStoreFile(path, (store) => {
@@ -849,12 +849,21 @@ describe("withReviewFindingReadCount", () => {
       seedReview(store, task.id);
     });
 
+    const originalPrepare: unknown = Object.getOwnPropertyDescriptor(DatabaseSync.prototype, "prepare")?.value;
+    expect(typeof originalPrepare).toBe("function");
+    let liveReadCount: (() => number) | undefined;
+
     withReviewFindingReadCount(path, (store, readCount) => {
+      liveReadCount = readCount;
       expect(store.getTask(taskId)).toBeDefined();
       expect(readCount()).toBe(0);
       expect(store.getReview(taskId, 1)?.findings).toHaveLength(2);
       expect(readCount()).toBe(1);
     });
+
+    expect(Object.getOwnPropertyDescriptor(DatabaseSync.prototype, "prepare")?.value).toBe(originalPrepare);
+    expect(withStoreFile(path, (store) => store.getReview(taskId, 1)?.findings)).toHaveLength(2);
+    expect(liveReadCount?.()).toBe(1);
   });
 
   it("restores prepare after a thrown callback", () => {
@@ -864,17 +873,23 @@ describe("withReviewFindingReadCount", () => {
       seedReview(store, created.id);
       return created;
     });
-    let reads = 0;
+    const originalPrepare: unknown = Object.getOwnPropertyDescriptor(DatabaseSync.prototype, "prepare")?.value;
+    expect(typeof originalPrepare).toBe("function");
+    let liveReadCount: (() => number) | undefined;
+    const callbackError = new Error("callback failed");
 
-    expect(() =>
+    const thrown = thrownBy(() =>
       withReviewFindingReadCount(path, (store, readCount) => {
+        liveReadCount = readCount;
         store.getReview(task.id, 1);
-        reads = readCount();
-        throw new Error("callback failed");
+        expect(readCount()).toBe(1);
+        throw callbackError;
       }),
-    ).toThrow("callback failed");
-    withStoreFile(path, (store) => store.getReview(task.id, 1));
-    expect(reads).toBe(1);
+    );
+    expect(thrown).toBe(callbackError);
+    expect(Object.getOwnPropertyDescriptor(DatabaseSync.prototype, "prepare")?.value).toBe(originalPrepare);
+    expect(withStoreFile(path, (store) => store.getReview(task.id, 1)?.findings)).toHaveLength(2);
+    expect(liveReadCount?.()).toBe(1);
   });
 });
 

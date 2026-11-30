@@ -1690,6 +1690,44 @@ describe("task store", () => {
   describe("reviews store", () => {
     const toReviewed = () => ({ type: "transition", data: { to: "reviewed" } });
 
+    it("returns a failed review from the insert and each read path without reading findings", () => {
+      const task = runningTask("reviewing");
+      const review = {
+        number: 1,
+        revision: "e".repeat(40),
+        prompt: "review@000000000000",
+        startedAt: "2026-01-02T00:00:00.000Z",
+        endedAt: "2026-01-02T00:01:00.000Z",
+        error: "Could not read the commit patch.",
+      };
+      const expected = {
+        taskId: task.id,
+        ...review,
+        outcome: "failed",
+        findings: [],
+      };
+
+      store.close();
+      try {
+        withReviewFindingReadCount(
+          dbPath,
+          (countedStore, readCount) => {
+            expect(countedStore.recordFailedReview(task.id, review)).toEqual(expected);
+            expect(readCount()).toBe(0);
+            expect(countedStore.getReview(task.id, 1)).toEqual(expected);
+            expect(readCount()).toBe(0);
+            expect(countedStore.latestReview(task.id)).toEqual(expected);
+            expect(readCount()).toBe(0);
+            expect(countedStore.listReviews(task.id)).toEqual([expected]);
+            expect(readCount()).toBe(0);
+          },
+          { now },
+        );
+      } finally {
+        store = openStore(dbPath, { now });
+      }
+    });
+
     it("inserts the rows and the events, sets the state and deletes the marker", () => {
       const task = runningTask("reviewing");
       const before = store.listEvents(task.id).length;
