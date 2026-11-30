@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
   existsSync,
@@ -24,6 +23,7 @@ import {
 import { commitText } from "../../helpers/prompts.js";
 import { runGit } from "../../../src/vcs/git/run.js";
 import { isInside } from "../../../src/real-path.js";
+import { bwrapArgs, bwrapStarts, runBwrap } from "../../helpers/bwrap.js";
 import { createTaskWorktree } from "../../../src/vcs/git/worktree.js";
 import { failureOf } from "../../helpers/errors.js";
 import { readArgLog } from "../../helpers/fake-commands.js";
@@ -44,36 +44,13 @@ const EXPECTED = [
   "The branch can already hold commits from an earlier execute run of an earlier revision of this plan. Before you start, run `git log --reverse {{BASE_REF}}..HEAD` and read what is there. Build on that work. Do not do it again.",
 ].join("\n\n");
 
-// The bwrap arguments: / read-only, each path of writable open for writes.
-function bwrapArgs(writable: readonly string[], cwd: string, command: readonly string[]): string[] {
-  const restoresSharedMemory = writable.some((path) => isInside(path, "/dev/shm"));
-  return [
-    "--ro-bind",
-    "/",
-    "/",
-    "--dev",
-    "/dev",
-    ...(restoresSharedMemory ? ["--ro-bind", "/dev/shm", "/dev/shm"] : []),
-    ...writable.flatMap((path) => ["--bind", path, path]),
-    "--chdir",
-    cwd,
-    "--",
-    ...command,
-  ];
-}
-
 // Runs command in bwrap with the env of the fixture.
 function inSandbox(writable: readonly string[], cwd: string, env: NodeJS.ProcessEnv, command: readonly string[]) {
-  const result = spawnSync("bwrap", bwrapArgs(writable, cwd, command), { env, encoding: "utf8" });
-  if (result.error !== undefined) throw result.error;
-  return result;
+  return runBwrap(bwrapArgs(command, { writable, chdir: cwd }), { env });
 }
 
 // True when bwrap runs on this host.
-const bwrapWorks = (() => {
-  const result = spawnSync("bwrap", bwrapArgs([], "/", ["true"]), { stdio: "ignore" });
-  return result.error === undefined && result.status === 0;
-})();
+const bwrapWorks = bwrapStarts({ chdir: "/" });
 
 // Each regular file under folder, mapped to "<ino>:<size>:<mtimeMs>".
 function snapshot(folder: string): Map<string, string> {

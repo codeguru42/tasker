@@ -1,39 +1,16 @@
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { createServer, connect } from "node:net";
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { runGit } from "../../src/vcs/git/run.js";
+import { bwrapArgs, bwrapProbe, bwrapStarts, runBwrap } from "../helpers/bwrap.js";
 import { makeGitOrigin } from "../helpers/git.js";
 
-const bwrapWorks = (() => {
-  const result = spawnSync("bwrap", ["--ro-bind", "/", "/", "--dev", "/dev", "--", "true"], {
-    stdio: "ignore",
-  });
-  return result.error === undefined && result.status === 0;
-})();
+const bwrapWorks = bwrapStarts();
 
 function bwrap(command: string[], options: { writable?: string[]; network?: boolean } = {}) {
-  return [
-    "--ro-bind",
-    "/",
-    "/",
-    "--dev",
-    "/dev",
-    "--ro-bind",
-    "/dev/shm",
-    "/dev/shm",
-    ...(options.network === false ? ["--unshare-net"] : []),
-    ...(options.writable ?? []).flatMap((path) => ["--bind", path, path]),
-    "--",
-    ...command,
-  ];
-}
-
-function runBwrap(args: string[], cwd: string, env: NodeJS.ProcessEnv) {
-  const result = spawnSync("bwrap", args, { cwd, env, encoding: "utf8" });
-  if (result.error !== undefined) throw result.error;
-  return result;
+  return bwrapArgs(command, { ...options, restoreSharedMemory: true });
 }
 
 function expectBlockedPush(result: { status: number | null; stderr: string }, remoteRef: string | undefined): void {
@@ -45,9 +22,7 @@ function expectBlockedPush(result: { status: number | null; stderr: string }, re
 function networkNamespaceStartup() {
   if (process.platform !== "linux") return "Bubblewrap network namespaces are only available on Linux";
   if (!bwrapWorks) return "Bubblewrap cannot start on this host";
-  const result = spawnSync("bwrap", ["--ro-bind", "/", "/", "--dev", "/dev", "--unshare-net", "--", "true"], {
-    encoding: "utf8",
-  });
+  const result = bwrapProbe({ network: false });
   if (result.error !== undefined) return `Bubblewrap network namespace probe failed: ${result.error.message}`;
   if (result.status !== 0) return `Bubblewrap network namespace is unavailable: ${result.stderr.trim()}`;
   return undefined;
@@ -90,14 +65,6 @@ describe("native review confinement probes", () => {
   });
 
   it("builds the shared Bubblewrap arguments", async () => {
-    const modulePath = resolve(process.cwd(), "test/helpers/bwrap.js");
-    const helper = (await import(modulePath)) as {
-      bwrapArgs(
-        command: string[],
-        options?: { writable?: string[]; network?: boolean; chdir?: string; restoreSharedMemory?: boolean },
-      ): string[];
-    };
-    const bwrapArgs = helper.bwrapArgs.bind(helper);
     const shm = ["--ro-bind", "/dev/shm", "/dev/shm"];
     const base = ["--ro-bind", "/", "/", "--dev", "/dev"];
     // A writable path in /dev/shm restores /dev/shm read-only before the bind.
@@ -150,28 +117,25 @@ describe("native review confinement probes", () => {
       await runGit(["clone", origin.path, checkout], { cwd: origin.dir, env: origin.env });
       await runGit(["worktree", "add", "-b", "review-task", worktree], { cwd: checkout, env: origin.env });
       const sharedGit = realpathSync(join(checkout, ".git"));
-      const read = runBwrap(
-        bwrap(["git", "-C", worktree, "rev-parse", "HEAD"], { writable: [writable] }),
-        worktree,
-        origin.env,
-      );
+      const read = runBwrap(bwrap(["git", "-C", worktree, "rev-parse", "HEAD"], { writable: [writable] }), {
+        cwd: worktree,
+        env: origin.env,
+      });
       expect(read.status).toBe(0);
       expect(read.stdout.trim()).toMatch(/^[0-9a-f]{40}$/);
 
       const positive = runBwrap(
         bwrap(["sh", "-c", 'printf ok > "$1"', "sh", join(writable, "positive")], { writable: [writable] }),
-        worktree,
-        origin.env,
+        { cwd: worktree, env: origin.env },
       );
       expect(positive.status).toBe(0);
       expect(existsSync(join(writable, "positive"))).toBe(true);
 
       for (const path of [join(worktree, "denied"), join(sharedGit, "denied")]) {
-        const denied = runBwrap(
-          bwrap(["sh", "-c", 'printf denied > "$1"', "sh", path], { writable: [writable] }),
-          worktree,
-          origin.env,
-        );
+        const denied = runBwrap(bwrap(["sh", "-c", 'printf denied > "$1"', "sh", path], { writable: [writable] }), {
+          cwd: worktree,
+          env: origin.env,
+        });
         expect(denied.status).not.toBe(0);
         expect(existsSync(path)).toBe(false);
       }
@@ -219,8 +183,7 @@ describe("native review confinement probes", () => {
       bwrap(["git", "-c", "core.hooksPath=/dev/null", "push", "origin", "HEAD:refs/heads/native-positive"], {
         writable: [checkout],
       }),
-      checkout,
-      { ...origin.env, GIT_OPTIONAL_LOCKS: "0", LC_ALL: "C" },
+      { cwd: checkout, env: { ...origin.env, GIT_OPTIONAL_LOCKS: "0", LC_ALL: "C" } },
     );
     expect(positive.status).toBe(0);
     expect(await origin.branchHead("native-positive")).toBe(positiveCommit);
@@ -233,8 +196,7 @@ describe("native review confinement probes", () => {
         writable: [checkout],
         network: false,
       }),
-      checkout,
-      { ...origin.env, GIT_OPTIONAL_LOCKS: "0", LC_ALL: "C" },
+      { cwd: checkout, env: { ...origin.env, GIT_OPTIONAL_LOCKS: "0", LC_ALL: "C" } },
     );
     expectBlockedPush(denied, await origin.branchHead("native-negative"));
   });
