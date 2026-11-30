@@ -1849,7 +1849,7 @@ The reasons for the design:
   Git read, advances the byte offset after a full page, and drains the remaining output so the Git process can finish.
   The reviewer continues until a short or empty page. Pi's `review_git` tool pages the result by character offset.
 - The captured IDs select the commits. Local Git configuration such as `diff.ignoreSubmodules`, replacement refs, grafts
-  and attributes can affect how Git renders a range. The tasker's review evidence reads already disable replacement refs
+  and attributes can affect how Git renders a range. Tasker's review evidence reads already disable replacement refs
   with `--no-replace-objects`, so those refs cannot substitute objects for the captured IDs. An uncommitted
   `.gitattributes` file or `.git/info/attributes` can mark a changed file as binary, so the diff shows a binary notice
   instead of its changed lines.
