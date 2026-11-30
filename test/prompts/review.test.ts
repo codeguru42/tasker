@@ -132,6 +132,13 @@ describe("REVIEW_PROMPT", () => {
     );
   });
 
+  it("gives two locations for a defect caused by a deletion", () => {
+    const rule = rulesOf(REVIEW_PROMPT)[5];
+    expect(rule).toContain(
+      "For a defect caused by a deletion, cite the deleted path with `line` set to null or cite the unchanged line that imports the deleted code.",
+    );
+  });
+
   it("requires complete evidence reads but allows optional lookups to fail", () => {
     const rule = rulesOf(REVIEW_PROMPT)[8];
     expect(rule).toContain(
