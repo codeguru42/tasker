@@ -3,8 +3,15 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { review } from "../../src/commands/review.js";
+import { showReview } from "../../src/commands/show-review.js";
 import { resume } from "../../src/commands/resume.js";
 import { approveCredits } from "../../src/commands/approve-credits.js";
+import { approve } from "../../src/commands/approve.js";
+import { execute } from "../../src/commands/execute.js";
+import { retry } from "../../src/commands/retry.js";
+import { refine } from "../../src/commands/refine.js";
+import { updateBranch } from "../../src/commands/update-branch.js";
+import { verify } from "../../src/commands/verify.js";
 import { planRevisionPath, planTranscriptPath, reviewTranscriptPath } from "../../src/store/layout.js";
 import { archivePrompt } from "../../src/prompts/archive.js";
 import { REVIEW_PROMPT_NAME } from "../../src/prompts/review.js";
@@ -20,15 +27,20 @@ import {
   claudeSample,
   withEventBeforeResult,
   withEventFirst,
+  useFakeClaudeOnPath,
 } from "../helpers/fake-claude.js";
 import { overlapWarningText } from "../helpers/overlap.js";
 import { quotaPauseLineExpected } from "../helpers/quota.js";
 import {
   answerStream,
   planRevisionOf,
+  recordTestPlanRevision,
   seedPlanRevision,
+  seedPlanSession,
+  seedReviewSession,
   seedTaskWithPlanFiles,
   transcriptLines,
+  turnResultStream,
   validPlanAnswer,
 } from "../helpers/plan.js";
 import { reviewFeedbackContextExpected, reviewFinding, validReviewAnswer } from "../helpers/review.js";
@@ -37,6 +49,7 @@ import {
   eventDataOf,
   dayAt,
   eventsOf,
+  failTaskFrom,
   latestTaskOf,
   readRunMarker,
   seedCreditsApprovalIn,
@@ -44,6 +57,7 @@ import {
   seedDeadRun,
   withDataRootStore,
   reviewSessionRows,
+  replaceWithVersion26Database,
   withRawDatabase,
 } from "../helpers/store.js";
 import {
@@ -53,6 +67,7 @@ import {
   useRefineFixture,
   useReviewedRefineFixture,
   useReviewFixture,
+  useStackedTasks,
   useSeededTask,
 } from "../helpers/task-fixtures.js";
 import { wrongStateError } from "../helpers/state-commands.js";
@@ -69,16 +84,25 @@ import { runGit } from "../../src/vcs/git/run.js";
 import { commitInWorktree, gitOutput } from "../helpers/git.js";
 
 const KEY = "codeguru42/tasker#5";
+const REPO = "codeguru42/tasker";
 
 const runReview = (key = KEY, ...extra: string[]) => runCommand(review, "review", key, ...extra);
 const runResume = (key = KEY, ...extra: string[]) => runCommand(resume, "resume", key, ...extra);
 const runApproveCredits = (key = KEY, ...extra: string[]) =>
   runCommand(approveCredits, "approve-credits", key, ...extra);
+const runShowReview = (key = KEY, ...extra: string[]) =>
+  runCommand(showReview, "show-review", key, "--repo", REPO, ...extra);
+const runVerify = (key = KEY) => runCommand(verify, "verify", key, "--repo", REPO);
+const runApprove = (key = KEY) => runCommand(approve, "approve", key, "--repo", REPO);
+const runExecute = (key = KEY) => runCommand(execute, "execute", key, "--repo", REPO);
+const runRetry = (key = KEY) => runCommand(retry, "retry", key, "--repo", REPO);
+const runUpdateBranch = (key = KEY) => runCommand(updateBranch, "update-branch", key, "--repo", REPO);
 
 const FEEDBACK = "Keep the loop and add a test for the empty list.";
 
 const runReviewFeedback = (feedback: string, key = KEY, ...extra: string[]) =>
   runCommand(review, "review", key, feedback, ...extra);
+const runRefine = (feedback: string, key = KEY) => runCommand(refine, "refine", key, feedback, "--repo", REPO);
 
 const reviewsOf = (dataRoot: string, taskId: number) =>
   withDataRootStore(dataRoot, (store) => store.listReviews(taskId));
@@ -561,6 +585,57 @@ describe("review", () => {
   });
 });
 
+describe("review history after a version 26 migration", () => {
+  it("reviews a migrated waiting task as review 2 and prints the migrated failure", async () => {
+    const work = await useReviewFixture({ stream: answerStream(validReviewAnswer()) });
+    replaceWithVersion26Database(work.dataRoot, { taskId: work.task.id, createdAt: dayAt(2) });
+
+    const migrated = withDataRootStore(work.dataRoot, (store) => store.getReview(work.task.id, 1));
+    expect(migrated).toMatchObject({
+      outcome: "failed",
+      revision: "",
+      prompt: "",
+      startedAt: dayAt(2),
+      endedAt: dayAt(2),
+      error: "the migration recorded a failed review for a session with no review row",
+      findings: [],
+    });
+
+    const result = await runReview();
+
+    expect(result.code).toBe(0);
+    expect(reviewsOf(work.dataRoot, work.task.id).map((row) => row.number)).toEqual([1, 2]);
+    expect(result.out).toContain("review 2");
+    expect(await runShowReview(KEY, "--review", "1")).toEqual({
+      code: 0,
+      err: "",
+      out: `${KEY} review 1 of 2: failed (${dayAt(2)})\nthe migration recorded a failed review for a session with no review row\n`,
+    });
+  });
+
+  it("verifies a migrated executed task, then reviews under the next number", async () => {
+    const fixture = await useStackedTasks({ repo: { verify: { commands: ["true"], env: [] } } });
+    const key = fixture.stacked.key;
+    replaceWithVersion26Database(fixture.dataRoot, {
+      taskId: fixture.stacked.task.id,
+      createdAt: dayAt(2),
+    });
+    const migrated = withDataRootStore(fixture.dataRoot, (store) => store.getReview(fixture.stacked.task.id, 1));
+    expect(migrated).toMatchObject({ outcome: "failed", revision: "", prompt: "" });
+
+    const verified = await runVerify(key);
+    expect(verified.code).toBe(0);
+    expect(latestTaskOf(fixture.dataRoot, key).state).toBe("awaiting_work_review");
+
+    const claude = useFakeClaudeOnPath({ stream: answerStream(validReviewAnswer()) });
+    const reviewed = await runReview(key, "--repo", REPO);
+
+    expect(reviewed.code).toBe(0);
+    expect(reviewsOf(fixture.dataRoot, fixture.stacked.task.id).map((row) => row.number)).toEqual([1, 2]);
+    expect(claude.calls()[0].stdin).toContain("Review 1:");
+  });
+});
+
 describe("a review that does not finish", () => {
   const expectNoReview = (dataRoot: string) => {
     const task = latestTaskOf(dataRoot, KEY);
@@ -835,6 +910,92 @@ const V2_ANSWER = validPlanAnswer({
   plan_markdown: "## Summary\n\nAdd the empty list test.\n",
   todos: [{ id: "only-todo", title: "Do the work", description: "Do all of it.", depends_on: [] }],
   questions: [],
+});
+
+describe("review failure recovery paths", () => {
+  it("retries a migrated failed review without reusing its number", async () => {
+    const work = await useReviewFixture({ stream: answerStream(validReviewAnswer()) });
+    withDataRootStore(work.dataRoot, (store) => {
+      failTaskFrom(store, work.task.id, "reviewing", "reviewing failed before the migration");
+      seedReviewSession(store, work.task.id, 1, { sessionId: "migrated-review-session" });
+    });
+    replaceWithVersion26Database(work.dataRoot);
+
+    const migrated = withDataRootStore(work.dataRoot, (store) => store.getReview(work.task.id, 1));
+    expect(migrated).toMatchObject({ outcome: "failed", revision: "", prompt: "" });
+
+    const retried = await runRetry();
+
+    expect(retried.code).toBe(0);
+    expect(reviewsOf(work.dataRoot, work.task.id).map((review) => review.number)).toEqual([1, 2]);
+    expect(reviewSessionRows(work.dataRoot, work.task.id).map((session) => session.review_number)).toEqual([1, 2]);
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("reviewed");
+  });
+
+  it("updates a branch after a live review failure, verifies it, then reviews under number 2", async () => {
+    const work = await useReviewFixture(
+      {
+        turns: [
+          { stream: answerStream(validReviewAnswer()), exitCode: 1, stderr: "provider failed" },
+          { stream: answerStream(validReviewAnswer()) },
+        ],
+      },
+      { repo: { verify: { commands: ["true"], env: [] } } },
+    );
+
+    const failed = await runReview();
+    expect(failed.code).toBe(1);
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("failed");
+    await work.origin.addCommit("main");
+
+    const updated = await runUpdateBranch();
+    expect(updated.code).toBe(0);
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("executed");
+    const verified = await runVerify();
+    expect(verified.code).toBe(0);
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("awaiting_work_review");
+
+    const reviewed = await runReview();
+    expect(reviewed.code).toBe(0);
+    expect(reviewsOf(work.dataRoot, work.task.id).map((review) => review.number)).toEqual([1, 2]);
+  });
+
+  it("refines a live review failure, approves and executes the plan, verifies, then reviews under number 2", async () => {
+    const work = await useReviewFixture(
+      {
+        turns: [
+          { stream: answerStream(validReviewAnswer()), exitCode: 1, stderr: "provider failed" },
+          { stream: answerStream(V2_ANSWER) },
+          { stream: turnResultStream("done") },
+          { stream: answerStream(validReviewAnswer()) },
+        ],
+      },
+      { repo: { verify: { commands: ["true"], env: [] } } },
+    );
+    withDataRootStore(work.dataRoot, (store) => {
+      store.updateTask(work.task.id, { state: "planning" });
+      recordTestPlanRevision(store, work.dataRoot, work.task.id, { answer: validPlanAnswer() }, "awaiting_plan_review");
+      store.approvePlanRevision(work.task.id, 1, "approved");
+      seedPlanSession(store, work.task.id);
+      store.updateTask(work.task.id, { state: "awaiting_work_review" });
+    });
+
+    expect((await runReview()).code).toBe(1);
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("failed");
+    const refined = await runRefine(FEEDBACK);
+    expect(refined).toMatchObject({ code: 0, err: "" });
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("awaiting_plan_review");
+    expect((await runApprove()).code).toBe(0);
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("approved");
+    expect((await runExecute()).code).toBe(0);
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("executed");
+    expect((await runVerify()).code).toBe(0);
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("awaiting_work_review");
+
+    const reviewed = await runReview();
+    expect(reviewed.code).toBe(0);
+    expect(reviewsOf(work.dataRoot, work.task.id).map((review) => review.number)).toEqual([1, 2]);
+  });
 });
 
 describe("review with feedback", () => {

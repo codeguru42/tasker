@@ -11,7 +11,7 @@ import type { TaskStore } from "../../src/store/store.js";
 import { captureIo } from "../helpers/cli.js";
 import { captureAssistantStartInputs } from "../helpers/assistant-run.js";
 import { withTrustedExtensions } from "../helpers/config.js";
-import { answerStream } from "../helpers/plan.js";
+import { answerStream, seedPlanRevision, seedReviewSession } from "../helpers/plan.js";
 import {
   claudeApprovalWarningEvent,
   claudeSample,
@@ -24,11 +24,14 @@ import { validReviewAnswer } from "../helpers/review.js";
 import { gitOutput } from "../helpers/git.js";
 import { shell, signalTasker } from "../helpers/remote-push.js";
 import { realCommandPath } from "../helpers/fake-commands.js";
+import { treeSnapshot } from "../helpers/temp.js";
 import {
   databasePathOf,
+  dayAt,
   eventsOf,
   latestTaskOf,
   lockNames,
+  replaceWithVersion26Database,
   withDataRootStore,
   reviewSessionRows,
   withRawDatabase,
@@ -89,6 +92,105 @@ const useSeededTask = (change: { state: string; worktreePath?: string; branch?: 
   useSharedSeededTask(CONTROL, change);
 
 describe("reviewTask checks", () => {
+  it("records a leftover session before the next prompt and uses its following revision as feedback", async () => {
+    const target = await useReviewFixture(CONTROL);
+    replaceWithVersion26Database(target.dataRoot);
+    withDataRootStore(
+      target.dataRoot,
+      (store) => seedReviewSession(store, target.task.id, 1, { sessionId: "leftover-review-1" }),
+      { now: () => new Date(dayAt(2)) },
+    );
+    withDataRootStore(
+      target.dataRoot,
+      (store) =>
+        seedPlanRevision(
+          store,
+          target.task.id,
+          { source: "refine", feedback: "Keep the recovery path covered." },
+          "awaiting_work_review",
+        ),
+      { now: () => new Date(dayAt(3)) },
+    );
+
+    const result = await callReview(target);
+
+    const reviews = withDataRootStore(target.dataRoot, (store) => store.listReviews(target.task.id));
+    expect(result).toMatchObject({ number: 2 });
+    expect(reviews).toMatchObject([
+      {
+        number: 1,
+        revision: "",
+        prompt: "",
+        startedAt: dayAt(2),
+        endedAt: dayAt(2),
+        outcome: "failed",
+        error: "tasker recorded a failed review for a session with no review row",
+        findings: [],
+      },
+      { number: 2, outcome: "completed" },
+    ]);
+    expect(reviewSessionRows(target.dataRoot, target.task.id).map((row) => row.review_number)).toEqual([1, 2]);
+    expect(eventsOf(target.dataRoot, KEY).filter((event) => event.type === "review")).toEqual([
+      expect.objectContaining({ data: { number: 2, findings: 2 } }),
+    ]);
+    const prompt = target.claude.calls()[0].stdin;
+    expect(prompt).toContain("Review 1:");
+    expect(prompt).toContain("tasker recorded a failed review for a session with no review row");
+    expect(prompt).toContain(
+      "Plan revision v2 (refine) followed this review with this user feedback: Keep the recovery path covered.",
+    );
+  });
+
+  it.each([
+    ["review list", "review history read refused", "listReviews"],
+    ["session read", "review session read refused", "reviewSessionCreatedAt"],
+  ] as const)("does not write recovery data when the %s fails", async (_label, message, method) => {
+    const target = await useReviewFixture(CONTROL);
+    replaceWithVersion26Database(target.dataRoot);
+    withDataRootStore(
+      target.dataRoot,
+      (store) => seedReviewSession(store, target.task.id, 1, { sessionId: "leftover-review-1" }),
+      { now: () => new Date(dayAt(2)) },
+    );
+
+    const beforeTask = latestTaskOf(target.dataRoot, KEY);
+    const beforeEvents = eventsOf(target.dataRoot, KEY);
+    const beforeReviews = withDataRootStore(target.dataRoot, (store) => store.listReviews(target.task.id));
+    const beforeSessions = reviewSessionRows(target.dataRoot, target.task.id);
+    const beforeArtifacts = {
+      artifacts: treeSnapshot(join(target.dataRoot, "artifacts")),
+      prompts: treeSnapshot(join(target.dataRoot, "prompts")),
+    };
+
+    await withDataRootStore(target.dataRoot, async (store) => {
+      const fault = {
+        [method]: () => {
+          throw new Error(message);
+        },
+      };
+      const wrapped = Object.assign({}, store, fault) as TaskStore;
+      await expect(
+        reviewTask(wrapped, {
+          config: target.config,
+          ref: taskRefOf({ key: KEY, repoKey: REPO }),
+          taskId: target.task.id,
+          env: process.env,
+          io: captureIo(),
+        }),
+      ).rejects.toThrow(message);
+    });
+
+    expect(latestTaskOf(target.dataRoot, KEY)).toEqual(beforeTask);
+    expect(eventsOf(target.dataRoot, KEY)).toEqual(beforeEvents);
+    expect(withDataRootStore(target.dataRoot, (store) => store.listReviews(target.task.id))).toEqual(beforeReviews);
+    expect(reviewSessionRows(target.dataRoot, target.task.id)).toEqual(beforeSessions);
+    expect({
+      artifacts: treeSnapshot(join(target.dataRoot, "artifacts")),
+      prompts: treeSnapshot(join(target.dataRoot, "prompts")),
+    }).toEqual(beforeArtifacts);
+    expect(target.claude.calls()).toEqual([]);
+  });
+
   it("keeps only the completed row when a read after the completion commit throws", async () => {
     const target = await useReviewFixture(CONTROL);
     const result = await withDataRootStore(target.dataRoot, (store) => {

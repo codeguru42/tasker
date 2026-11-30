@@ -1,5 +1,6 @@
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { rmSync } from "node:fs";
+import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import type { AssistantEvent } from "../../src/assistant/provider.js";
 import { bootstrapLogPath } from "../../src/phases/bootstrap.js";
 import {
@@ -29,6 +30,8 @@ import { claudeRateLimitEvent } from "./fake-claude.js";
 import { deadPid } from "./processes.js";
 import { reviewFinding } from "./review.js";
 import { useTempDir, writeFileWithParents } from "./temp.js";
+import { migrations } from "../../src/store/migrations.js";
+import { migrate } from "../../src/store/migrate.js";
 
 // Runs fn with resource, then closes resource. When fn gives a promise, resource closes after the
 // promise settles. When fn throws, resource closes and the error goes on.
@@ -53,6 +56,65 @@ export function withStoreFile<T>(path: string, fn: (store: TaskStore) => T, opti
 // Runs fn with a raw connection to the SQLite file at path, then closes it, as withStoreFile does.
 export function withRawDatabase<T>(path: string, fn: (db: DatabaseSync) => T): T {
   return closeAfter(new DatabaseSync(path), fn);
+}
+
+// Replaces the current database with a version 26 copy of its task data. It can add one old review session so that
+// the next store open exercises the real migration backfill.
+export function replaceWithVersion26Database(
+  dataRoot: string,
+  reviewSession?: { taskId: number; createdAt: string; sessionId?: string },
+): void {
+  const path = databasePathOf(dataRoot);
+  const tables = [
+    "tasks",
+    "events",
+    "plan_revisions",
+    "verify_runs",
+    "reviews",
+    "review_findings",
+    "sessions",
+    "execute_todos",
+    "execute_fix_turns",
+  ] as const;
+  const rows = withRawDatabase(path, (source) =>
+    Object.fromEntries(
+      tables.map((table) => [table, source.prepare(`SELECT * FROM ${table}`).all() as Record<string, unknown>[]]),
+    ),
+  );
+  rmSync(path);
+  withRawDatabase(path, (db) => {
+    migrate(db, migrations.slice(0, 26));
+    const insert = (table: (typeof tables)[number], row: Record<string, unknown>) => {
+      const columns = (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map(({ name }) => name);
+      const values = Object.entries(row).filter(([name]) => columns.includes(name));
+      const names = values.map(([name]) => name);
+      db.prepare(`INSERT INTO ${table} (${names.join(", ")}) VALUES (${names.map(() => "?").join(", ")})`).run(
+        ...(values.map(([, value]) => value) as SQLInputValue[]),
+      );
+    };
+    db.exec("PRAGMA foreign_keys = OFF");
+    for (const table of tables) for (const row of rows[table]) insert(table, row);
+    if (reviewSession !== undefined) {
+      insert("sessions", {
+        task_id: reviewSession.taskId,
+        role: "review",
+        session_id: reviewSession.sessionId ?? "legacy-review-session",
+        provider: "claude-code",
+        model: "opus",
+        effort: "high",
+        created_at: reviewSession.createdAt,
+        plan_version: null,
+        review_number: 1,
+        trusted_extensions: "[]",
+        reported_model: null,
+        provider_session_id: null,
+        usage_total_input_tokens: null,
+        usage_total_output_tokens: null,
+        usage_total_cache_creation_input_tokens: null,
+        usage_total_cache_read_input_tokens: null,
+      });
+    }
+  });
 }
 
 // The path of the database file of dataRoot.
