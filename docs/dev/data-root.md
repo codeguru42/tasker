@@ -323,10 +323,10 @@ These rules hold:
   or when its current state is a review pause. A pause is skipped only when its last transition into that state came
   from `reviewing`. The row uses the session number and creation time for both review times. It uses empty strings for
   `revision` and `prompt`, and the error `the migration recorded a failed review for a session with no review row`.
-- Before a review prompt is built, tasker checks for a session of the next number with no row. It records a failed row
-  with the session creation time, empty revision and prompt, and the error
-  `tasker recorded a failed review for a session with no review row`. The row joins that prompt's history. It has no
-  `review` event, and the next attempt uses the following number.
+- Before a review prompt is built, tasker checks for a session of the next number with no row. The failed row keeps that
+  recovered session's number. It uses the session creation time for both review times, empty strings for `revision` and
+  `prompt`, and the error `tasker recorded a failed review for a session with no review row`. The row joins that
+  prompt's history. It has no `review` event. The new session for this run gets the next review number.
 - The migration and each live write use a transaction. The migration changes the columns, backfilled rows and schema
   version as one unit. A failed write leaves the task state and review row unchanged.
 

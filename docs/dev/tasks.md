@@ -484,10 +484,11 @@ rules:
 1. Check the task: its state, the moved-base guard, its worktree, its branch and its base revision.
 2. Resolve the base and task branch tip to full commit IDs, and make sure both name readable commits. Read the tip of
    the task branch on the remote. This read is layer 3 of [the push guard](version-control.md#push-guard).
-3. Read the review rows, next review number, session time for that number and plan revisions. If the number has a
-   session but no row, write a failed review row with the session time and add it to the history.
-4. Build the earlier review text and archive the prompt. Prepare a new session, and record it with the next review
-   number. A recovered session uses the following number.
+3. Read the review rows, next review number, session time for that number, and plan revisions. If a session has no
+   review row, keep it. Write a failed review under that session’s number, using its session time. Add the failed review
+   to the history.
+4. Build the earlier review text and archive the prompt. Prepare a new session for this run. Record the new session
+   under the next review number.
 5. Move the task to `reviewing`, which writes the run marker. Run the assistant with the captured IDs, and write its
    events to the transcript. The review session reads the exact commit list and net diff, then reads each commit and
    committed file as needed. It reads files from the captured tip, so staged, unstaged and untracked changes are out.
