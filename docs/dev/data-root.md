@@ -238,9 +238,11 @@ These rules hold:
 - A task has one review session for each review number. A review session is never continued.
 - A review session is recorded for the rule of [assistants.md](assistants.md#the-session-id) that each session is
   recorded before its run. So the record can exist before the review row.
-- Only `tasker retry` deletes a session row. A run that failed before its first turn recorded an id that no conversation
-  holds. The next run must not continue that id, so the retry deletes the row, and the next run records a new id. For
-  the same reason, a run of `tasker execute` with no turn records no session.
+- `tasker retry` deletes the plan or execute session that the next run must replace. It keeps review sessions, because a
+  failed review has its own row and the next review uses the next number. Resume or eligible credits approval deletes
+  the session of a paused review before it starts a new session under the same number. For plan and execute, a run that
+  failed before its first turn recorded an id that no conversation holds. The next run must not continue that id, so
+  retry deletes the row. A run of `tasker execute` with no turn records no session.
 
 ## `execute_todos` table
 
@@ -299,19 +301,33 @@ the store does not hold them.
 
 ## `reviews` table
 
-The table has one row for each completed review. A run that fails because required evidence is incomplete keeps its
-session and transcript and records usage, but creates no review row or review event. A failed optional file lookup does
-not prevent the review from completing. A review is one successfully recorded run of the review assistant on the
-worktree of the task.
+The table has one row for each recorded review attempt. A row has the outcome `completed` or `failed`. Schema version 27
+adds the `outcome` and `error` columns. Existing writers that insert only the original six columns create a completed
+row with a NULL error, because those are the column defaults.
 
 These rules hold:
 
 - The reviews of a task are numbered from 1. The number of a new review is the highest number of the task plus one.
   Another number is an error.
-- The insert of a review shares one transaction with its `review` event and the state move, so a refused move leaves no
-  row behind.
-- The row stores the tip of the task branch, because the findings describe one tree.
-- The caller gives both times. The store does not take them from its clock.
+- A completed row has a NULL error and findings in `review_findings`. Its row, findings, `review` event and state move
+  share one transaction, so a refused move leaves no row behind.
+- A failed row has a nonempty error and no findings. A failed attempt writes no `review` event. Its row, move to
+  `failed`, run marker delete and transition event share one transaction. The transition event records the same error.
+  An entry failure after the session write records only the failed row, and leaves the task in `awaiting_work_review`.
+- A completed review stores the captured tip of the task branch, because its findings describe one tree. A failed live
+  review also stores that tip and the archived prompt version. The caller gives both times. The store does not take them
+  from its clock. A live run uses its first assistant spawn time as `started_at`, or its failure time if no assistant
+  spawned. Entry failure uses one time for both columns.
+- The migration backfills a failed row for a review session without a matching row, except when the task is `reviewing`
+  or when its current state is a review pause. A pause is skipped only when its last transition into that state came
+  from `reviewing`. The row uses the session number and creation time for both review times. It uses empty strings for
+  `revision` and `prompt`, and the error `the migration recorded a failed review for a session with no review row`.
+- Before a review prompt is built, tasker checks for a session of the next number with no row. It records a failed row
+  with the session creation time, empty revision and prompt, and the error
+  `tasker recorded a failed review for a session with no review row`. The row joins that prompt's history. It has no
+  `review` event, and the next attempt uses the following number.
+- The migration and each live write use a transaction. The migration changes the columns, backfilled rows and schema
+  version as one unit. A failed write leaves the task state and review row unchanged.
 
 ## `review_findings` table
 
