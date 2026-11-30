@@ -331,7 +331,8 @@ The steps run in this order.
 
 1. The command checks the state, the moved-base guard, the feedback, the plan revision, the plan session and the model
    of the session before it reads a file. For a `pi` session, this is the reported model, if the session stored one. In
-   `reviewed`, it also checks that the latest review has an open finding. In `failed`, the error for a missing plan
+   `reviewed`, it requires a completed latest review with an open finding. A failed latest review is refused with
+   `the latest review of <issue key> failed`, before findings are counted. In `failed`, the error for a missing plan
    revision names the origin and `tasker retry`. A refused refine changes nothing, as the intro says, so the user can
    fix the cause and run the same command again. The branch of a landed parent is no base for a new plan (see
    [Stacked task](workspaces.md#stacked-task)).
@@ -483,23 +484,36 @@ rules:
 1. Check the task: its state, the moved-base guard, its worktree, its branch and its base revision.
 2. Resolve the base and task branch tip to full commit IDs, and make sure both name readable commits. Read the tip of
    the task branch on the remote. This read is layer 3 of [the push guard](version-control.md#push-guard).
-3. Build the text of the earlier reviews, and archive the prompt.
-4. Prepare a new session, and record it with the next review number.
+3. Read the review rows, next review number, session time for that number and plan revisions. If the number has a
+   session but no row, write a failed review row with the session time and add it to the history.
+4. Build the earlier review text and archive the prompt. Prepare a new session, and record it with the next review
+   number. A recovered session uses the following number.
 5. Move the task to `reviewing`, which writes the run marker. Run the assistant with the captured IDs, and write its
    events to the transcript. The review session reads the exact commit list and net diff, then reads each commit and
    committed file as needed. It reads files from the captured tip, so staged, unstaged and untracked changes are out.
 6. Read the tip on the remote again. If the tip moved or the read fails, write the `usage` event and move the task to
    `failed`. Then skip step 7.
 7. Check the answer. If `error` is null, record the review, its findings and the `review` event, then move the task. If
-   `error` contains a diagnostic, fail the task and write no review event or row. The command prints
+   `error` contains a diagnostic, record a failed review and move the task to `failed`. The command prints
    `reviewing failed: the reviewer could not get the diff` and the diagnostic.
 
 The command records the session before the run and writes its events to the transcript. A completed review writes one
-`transition` event into `reviewing`, one `usage` event, one `review` event with the data
-`{ number, revision, findings }`, and one `transition` event out of `reviewing`. A run writes a `sandbox_cleanup` event
-only when its outcome holds a sandbox cleanup. A failed run writes the `usage` event and a transition out of
-`reviewing`, but no review row or `review` event. A failed diff read keeps the session and transcript. A pre-run failure
-creates no session, transcript, or usage event.
+`transition` event into `reviewing` and one `usage` event before it records the review. The review row, findings,
+`review` event with the data `{ number, revision, findings }`, and transition out of `reviewing` share one transaction.
+The failure row, move to `failed`, run marker delete and transition event also share one transaction. The transition
+event holds the failure text. A failed row has no `review` event. A run writes a `sandbox_cleanup` event only when its
+outcome holds a sandbox cleanup.
+
+A review entry failure after the session write records a failed row for that number but leaves the task in
+`awaiting_work_review`. Before the new session write, a failure follows the refusal path and writes no row for that run.
+Any recovery row already written stays. A provider failure, timeout, refused answer or remote-tip failure records usage
+before the failed-review transaction. If the failed-review transaction fails, its writes roll back and the task keeps
+its earlier state. If a pause message throws after the pause move, the failure row and transition use that pause as
+their origin. A successful review stays committed if a later read or output step fails.
+
+If the process dies while the task stays in `reviewing`, dead-run handling moves it to `interrupted`. Resume clears its
+session and runs the same review number. A retry after a recorded failed review keeps that row and uses the next review
+number.
 
 These reasons explain its rules:
 
@@ -517,8 +531,8 @@ These reasons explain its rules:
 - tasker records the review session although no command continues it yet. [assistants.md](assistants.md#the-session-id)
   gives the rule of the session id.
 
-`tasker retry` runs a failed review again in a new session (see [Retry](#retry)). `tasker resume` runs a stopped review
-again in a new session (see [Resume](#resume)).
+`tasker retry` runs a failed review again in a new session under the next review number (see [Retry](#retry)).
+`tasker resume` runs a stopped review again in a new session under the same number (see [Resume](#resume)).
 
 ### The feedback form of review
 
@@ -548,7 +562,7 @@ in this order:
 
 1. Read the task again, and make sure that it is in `reviewed`.
 2. Make sure that the reason is not empty.
-3. Read the latest review, and make sure that the task has one.
+3. Read the latest review, and make sure that the task has one. Refuse a failed latest review before checking positions.
 4. With `--finding`, make sure that each named position exists and is open. Without it, take every open position, and
    make sure that at least one exists.
 5. Write the dismissals and the `review_dismissed` event in one transaction. If no finding is open after that, the move
@@ -565,7 +579,8 @@ These links give the rules:
 
 The command has these limits:
 
-- A dismissal acts only on the findings of the latest review.
+- A dismissal acts only on the findings of the latest review. The latest review must be completed. If it failed, the
+  command refuses before it checks finding positions.
 
 ## Retry
 
@@ -582,16 +597,21 @@ A failure from `accepted`, or from `pushing` after `accepted`, returns to `accep
 from `interrupted` after a push has no retry row and remains refused. A state without a matching row also has no retry
 step, so the command refuses it. A failure in `opening_pr` returns to `pushed` and runs `tasker open-pr` again.
 
-The move, the delete of the sessions, the todo marks, the fix turn and one `retry` event share one transaction. The
-`retry` event has the data `{ origin, target, resumeExecute, from, to }` and takes the place of the `transition` event
-for this move. For the origin `provisioning`, retry writes the `retry` event alone, with
+A failed review keeps its failed row and session when retry moves the task back to `awaiting_work_review`. The review
+then runs under the next number. A review failure from a quota or interruption pause uses the origin `reviewing`, so
+retry follows the same rule. A pause that remains in `quota_blocked`, `awaiting_quota_approval` or `interrupted` has no
+failed review row. Resume or eligible credits approval clears that session and runs the review under the same number.
+
+The move, the delete of the applicable plan or execute session, the todo marks, the fix turn and one `retry` event share
+one transaction. The `retry` event has the data `{ origin, target, resumeExecute, from, to }` and takes the place of the
+`transition` event for this move. For the origin `provisioning`, retry writes the `retry` event alone, with
 `{ origin, target, resumeExecute }`, because no move takes place.
 
 These reasons explain its rules:
 
-- A plan, execute or review run can fail before its first turn. Its recorded session id then names no conversation, so a
-  new run must not continue it. Retry deletes the session of the failed step, and the next run starts a new session. For
-  a review, retry deletes the session of the next review number, so the next review records a new id.
+- A plan or execute run can fail before its first turn. Its recorded session id then names no conversation, so retry
+  deletes that session before it starts a new one. A failed review keeps its row and session history. Retry does not
+  delete the review session, and the next review uses the next number from the stored review rows.
 - A verify failure usually belongs to no todo. So `--resume-execute` marks every todo done and queues one fix turn that
   gets the failure. The todos do not run again.
 - A refine needs feedback, and tasker can refuse a plan again. A promotion from `reviewed` and a feedback refine from
@@ -659,8 +679,8 @@ These reasons explain its rules:
   session. A todo that is `done` gets no new turn.
 - A refine needs its feedback, and nobody is present at a resume. So the move into `refining` records the feedback, and
   resume runs the same refine with it.
-- A review always runs in a new session. The session row of the stopped review names a conversation that the next review
-  must not continue, so resume deletes the session of the next review number.
+- A review always runs in a new session. The session row of the stopped review names a conversation that the resumed
+  review must not continue, so resume deletes the session of the same review number.
 - A verify run has no session, so the verify runs again from the first command.
 - A trunk merge that stopped can leave the work on the base of origin. The on-base check of `tasker merge` finds the
   work on the base, so a second run lands the task with no second push.
