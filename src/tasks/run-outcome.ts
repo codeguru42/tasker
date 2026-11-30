@@ -62,16 +62,14 @@ export function applyRunOutcome(request: RunOutcomeRequest): RunOutcomeResult {
       const warning = quotaWarningOf(request.quota, outcome);
       return warning === undefined ? { outcome } : { outcome, warning };
     }
-    case "failure":
-      return (
-        request.onFailure?.(`${phase} failed: ${outcome.reason}`) ??
-        failRun(store, task, io, `${phase} failed: ${outcome.reason}`)
-      );
-    case "timeout":
-      return (
-        request.onFailure?.(`${phase} timed out after ${request.timeoutMinutes} min`) ??
-        failRun(store, task, io, `${phase} timed out after ${request.timeoutMinutes} min`)
-      );
+    case "failure": {
+      const message = `${phase} failed: ${outcome.reason}`;
+      return request.onFailure?.(message) ?? failRun(store, task, io, message);
+    }
+    case "timeout": {
+      const message = `${phase} timed out after ${request.timeoutMinutes} min`;
+      return request.onFailure?.(message) ?? failRun(store, task, io, message);
+    }
     case "quota": {
       const { cause, resetsAt } = outcome;
       transitionTask(store, task.id, "quota_blocked", resetsAt === undefined ? { cause } : { cause, resetsAt });

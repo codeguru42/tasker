@@ -233,8 +233,12 @@ export type Review =
       findings: [];
     });
 
-type ReviewOutcome =
-  { outcome: "completed"; error: null; findings: FindingEntry[] } | { outcome: "failed"; error: string; findings: [] };
+type ReviewOutcome = {
+  [Outcome in Review["outcome"]]: Omit<
+    Extract<Review, { outcome: Outcome }>,
+    "taskId" | Exclude<keyof NewReview, "findings">
+  >;
+}[Review["outcome"]];
 
 // A session that the store holds: what it recorded when it started, and its id.
 export interface StoredSession extends ContinuedSession {
