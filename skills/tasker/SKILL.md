@@ -247,8 +247,8 @@ Prints one verify run and the log of each command, in any state. See
 
 ### `tasker review`
 
-Reviews the committed work of a task in `awaiting_work_review`, and records the findings. With your feedback, it
-continues the plan session instead and records the next plan revision. See
+Reviews the committed work of a task in `awaiting_work_review`, and records a completed or failed outcome. With your
+feedback, it continues the plan session instead and records the next plan revision. See
 [the reference](references/work-review.md#tasker-review).
 
 ### `tasker dismiss-review`
@@ -258,7 +258,7 @@ Dismisses open findings of the latest review of a task in `reviewed`, with one r
 
 ### `tasker show-review`
 
-Prints one review and its findings with their status, in any state. See
+Prints one review and its findings or failure text, in any state. See
 [the reference](references/work-review.md#tasker-show-review).
 
 ### `tasker accept`
