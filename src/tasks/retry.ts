@@ -55,7 +55,7 @@ interface RetryRow {
   target: TaskState;
   next: RetryNext;
   // What the retry writes beside the move.
-  clears: { plan?: boolean; execute?: boolean; review?: boolean };
+  clears: { plan?: boolean; execute?: boolean };
 }
 
 // The row of a refine that started from awaiting_plan_review or failed, and of a refine with no row of its own.
@@ -68,7 +68,7 @@ const RETRY_TABLE: Partial<Record<TaskState, RetryRow>> = {
   planning: { target: "workspace_ready", next: "plan", clears: { plan: true } },
   executing: { target: "approved", next: "execute", clears: { execute: true } },
   verifying: { target: "executed", next: "verify", clears: {} },
-  reviewing: { target: "awaiting_work_review", next: "review", clears: { review: true } },
+  reviewing: { target: "awaiting_work_review", next: "review", clears: {} },
   accepted: { target: "accepted", next: "push", clears: {} },
   opening_pr: { target: "pushed", next: "open-pr", clears: {} },
 };
@@ -155,7 +155,6 @@ async function retryLocked(store: TaskStore, request: RetryRequest): Promise<Ret
   }
   const writes: RetryWrites = {};
   if (chosen.clears.plan === true) writes.clearPlanSession = true;
-  if (chosen.clears.review === true) writes.clearReviewSession = store.nextReview(taskId);
   const pinned = store.pinnedPlanRevision(taskId);
   if (chosen.clears.execute === true && pinned !== undefined) writes.clearExecuteSession = pinned.version;
   if (resumeExecute) {

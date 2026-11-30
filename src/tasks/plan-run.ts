@@ -65,23 +65,25 @@ export interface PlanModeAnswerRequest<A, R> {
   // The noun of the refused message: "a plan" or "findings".
   refused: string;
   // A caller can fail a valid answer before an advisory quota pause.
-  answerFailure?: (answer: A) => { exitCode: number } | undefined;
+  answerFailure?: (answer: A) => string | undefined;
+  onEntryFailure?: (error: unknown) => { exitCode: number };
+  onFailure?: (message: string, times: { startedAt: string; endedAt: string }) => { exitCode: number };
   // Records the answer and moves the task. The times are the start and the end of the assistant run.
   record: (answer: A, times: { startedAt: string; endedAt: string }) => R | { exitCode: number };
 }
 
-function failRefusedAnswer(
-  store: TaskStore,
-  task: Task,
-  io: Io,
-  refused: string,
-  problems: string[],
-): { exitCode: number } {
-  const message = [
+function refusedAnswerMessage(refused: string, problems: string[]): string {
+  return [
     `the assistant returned ${refused} that tasker refuses:`,
     ...problems.map((problem) => `  - ${problem}`),
   ].join("\n");
-  return failRun(store, task, io, message);
+}
+
+class RunFailure extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "RunFailure";
+  }
 }
 
 // Runs the assistant in plan mode, writes its events to the transcript and checks its answer. The caller holds the
@@ -106,8 +108,14 @@ export async function runPlanModeAnswer<A, R>(request: PlanModeAnswerRequest<A, 
     record,
   } = request;
   if (request.alreadyInPhase !== true) {
-    transitionTask(store, task.id, phase, feedback === undefined ? undefined : { feedback });
+    try {
+      transitionTask(store, task.id, phase, feedback === undefined ? undefined : { feedback });
+    } catch (error) {
+      if (request.onEntryFailure !== undefined) return request.onEntryFailure(error);
+      throw error;
+    }
   }
+  let spawnedAt: string | undefined;
   try {
     const startedAt = new Date().toISOString();
     makeParentFolders(transcriptPath);
@@ -119,6 +127,9 @@ export async function runPlanModeAnswer<A, R>(request: PlanModeAnswerRequest<A, 
         ...(reviewRange === undefined ? {} : { reviewRange }),
         jsonSchema,
         checkAnswer: check,
+        onSpawn: (at) => {
+          spawnedAt ??= at;
+        },
         onEvent: (event) => writeSync(fd, `${JSON.stringify(event)}\n`),
       });
     } finally {
@@ -130,7 +141,7 @@ export async function runPlanModeAnswer<A, R>(request: PlanModeAnswerRequest<A, 
     const pushed = await tipGuard.tipFailure();
     if (pushed !== undefined) {
       recordUsage(store, task, outcome);
-      return failRun(store, task, io, pushed);
+      throw new RunFailure(pushed);
     }
     const result = applyRunOutcome({
       store,
@@ -139,6 +150,9 @@ export async function runPlanModeAnswer<A, R>(request: PlanModeAnswerRequest<A, 
       timeoutMinutes: config.limits.planTimeoutMin,
       io,
       outcome,
+      onFailure: (message) => {
+        throw new RunFailure(message);
+      },
       quota: { repo: config.repos[task.repoKey], prepared },
     });
     if ("exitCode" in result) return result;
@@ -146,21 +160,26 @@ export async function runPlanModeAnswer<A, R>(request: PlanModeAnswerRequest<A, 
     if (answerFailure !== undefined) {
       const checked = check(result.outcome.structuredOutput);
       if (!checked.ok) {
-        return failRefusedAnswer(store, task, io, refused, checked.problems);
+        throw new RunFailure(refusedAnswerMessage(refused, checked.problems));
       }
       earlyAnswer = checked.answer;
       const failure = answerFailure(checked.answer);
-      if (failure !== undefined) return failure;
+      if (failure !== undefined) throw new RunFailure(failure);
     }
     if (result.warning !== undefined) return pauseForQuotaApproval(store, task, io, phase, result.warning);
     const checked =
       earlyAnswer === undefined ? check(result.outcome.structuredOutput) : { ok: true as const, answer: earlyAnswer };
     if (!checked.ok) {
-      return failRefusedAnswer(store, task, io, refused, checked.problems);
+      throw new RunFailure(refusedAnswerMessage(refused, checked.problems));
     }
     return record(checked.answer, { startedAt, endedAt });
   } catch (error) {
-    return failRun(store, task, io, `${phase} failed: ${errorMessage(error)}`);
+    const message = error instanceof RunFailure ? error.message : `${phase} failed: ${errorMessage(error)}`;
+    if (request.onFailure !== undefined) {
+      const endedAt = new Date().toISOString();
+      return request.onFailure(message, { startedAt: spawnedAt ?? endedAt, endedAt });
+    }
+    return failRun(store, task, io, message);
   }
 }
 

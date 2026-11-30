@@ -48,6 +48,7 @@ interface StartInput {
   jsonSchema?: Record<string, unknown>;
   checkAnswer?: RunInput["checkAnswer"];
   onEvent?: (event: AssistantEvent) => void;
+  onSpawn?: (at: string) => void;
 }
 
 export interface ExecuteStartInput extends StartInput {
@@ -163,7 +164,10 @@ function prepareCommonRun(req: TaskRunRequest, role: AssistantRole): CommonRun {
           config.repos[task.repoKey].overagePolicy === "decline"
             ? { approvedResetsAt: req.approvedResetsAt }
             : undefined,
-        onSpawn: (pid) => store.setRunChildPid(task.id, pid),
+        onSpawn: (pid) => {
+          input.onSpawn?.(new Date().toISOString());
+          store.setRunChildPid(task.id, pid);
+        },
         // The record is written while the run is live, so a reader sees a fresh reset time during a long run.
         // The transcript comes first, because the provider drops a listener error and a throw skips the rest.
         onEvent: (event) => {

@@ -7,7 +7,7 @@ import { taskerPrompt } from "../prompts/tasker-template.js";
 import { fillTemplate } from "../prompts/template.js";
 import { checkReviewAnswer, reviewAnswerJsonSchema } from "../review/answer.js";
 import type { FindingEntry } from "../review/findings-text.js";
-import { approvedResetsAtOf, transitionWithReview } from "../state/machine.js";
+import { approvedResetsAtOf, transitionWithFailedReview, transitionWithReview } from "../state/machine.js";
 import { reviewTranscriptPath } from "../store/layout.js";
 import { withTaskLock } from "../store/locks.js";
 import type { TaskStore } from "../store/store.js";
@@ -18,6 +18,7 @@ import { failRun } from "./run-outcome.js";
 import { assertBaseMoved } from "./parent.js";
 import { requireBaseRevision, requireBranch, requireWorktree, taskInState } from "./task-state.js";
 import { startTipGuard } from "./tip-guard.js";
+import { errorMessage } from "../error-message.js";
 
 export interface ReviewRequest {
   config: Config;
@@ -84,6 +85,7 @@ async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<R
     trustedExtensions: prepared.session.trustedExtensions,
   });
   const transcriptPath = reviewTranscriptPath(config.dataRoot, task, number);
+  let reviewCommitted = false;
   return runPlanModeAnswer({
     store,
     config,
@@ -99,9 +101,34 @@ async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<R
     check: checkReviewAnswer,
     refused: "findings",
     answerFailure: (answer) =>
-      answer.error === null
-        ? undefined
-        : failRun(store, task, io, `reviewing failed: the reviewer could not get the diff\n${answer.error}`),
+      answer.error === null ? undefined : `reviewing failed: the reviewer could not get the diff\n${answer.error}`,
+    onEntryFailure: (error) => {
+      const at = new Date().toISOString();
+      const message = `reviewing failed: ${errorMessage(error)}`;
+      store.recordFailedReview(task.id, {
+        number,
+        revision: tipRevision,
+        prompt: archived.version,
+        startedAt: at,
+        endedAt: at,
+        error: message,
+      });
+      io.stderr(`${message}\n`);
+      return { exitCode: 1 };
+    },
+    onFailure: (message, times) => {
+      if (reviewCommitted) return failRun(store, task, io, message);
+      transitionWithFailedReview(store, task.id, {
+        number,
+        revision: tipRevision,
+        prompt: archived.version,
+        startedAt: times.startedAt,
+        endedAt: times.endedAt,
+        error: message,
+      });
+      io.stderr(`${message}\n`);
+      return { exitCode: 1 };
+    },
     record: ({ findings }, { startedAt, endedAt }): Reviewed => {
       transitionWithReview(store, task.id, findings.length === 0 ? "awaiting_work_review" : "reviewed", {
         number,
@@ -111,6 +138,7 @@ async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<R
         endedAt,
         findings,
       });
+      reviewCommitted = true;
       return {
         issueKey: task.issueKey,
         number,

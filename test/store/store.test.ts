@@ -3109,14 +3109,17 @@ describe("task store", () => {
       expect(store.planSession(task.id)).toBeDefined();
     });
 
-    it("clears the review session of the given number only", () => {
+    it("keeps review sessions on retry", () => {
       const task = failedTask();
       seedReviewSession(store, task.id, 1, { sessionId: "r-1" });
       seedReviewSession(store, task.id, 2, { sessionId: "r-2" });
 
-      store.retryTask(task.id, "awaiting_work_review", { clearReviewSession: 2 }, retryCheck);
+      store.retryTask(task.id, "awaiting_work_review", {}, retryCheck);
 
-      expect(readSessionRows()).toMatchObject([{ role: "review", review_number: 1, session_id: "r-1" }]);
+      expect(readSessionRows()).toMatchObject([
+        { role: "review", review_number: 1, session_id: "r-1" },
+        { role: "review", review_number: 2, session_id: "r-2" },
+      ]);
     });
 
     it("marks every todo done and queues the fix turn", () => {

@@ -2,6 +2,7 @@ import type { ResyncResult } from "../vcs/provider.js";
 import type {
   BranchUpdateWrites,
   NewEvent,
+  NewFailedReview,
   NewReview,
   RetryWrites,
   ResumeWrites,
@@ -260,6 +261,27 @@ export function transitionWithPlanRevision(
 // Inserts the review and its findings, appends its review event and moves the task to `to`, in one transaction.
 export function transitionWithReview(store: TaskStore, id: number, to: TaskState, review: NewReview): Task {
   return store.addReview(id, review, to, transitionCheck("transition", to));
+}
+
+// Writes a failed review and moves the run to failed in one transaction. A same-run pause can also fail.
+export function transitionWithFailedReview(store: TaskStore, id: number, review: NewFailedReview): Task {
+  return store.failReview(id, review, (current) => {
+    if (
+      current.state !== "reviewing" &&
+      current.state !== "quota_blocked" &&
+      current.state !== "awaiting_quota_approval" &&
+      current.state !== "interrupted"
+    ) {
+      throw new Error(`illegal state transition: ${current.state} -> failed`);
+    }
+    if (current.state !== "reviewing" && transitionFromEvents(store.listEvents(id), current.state) !== "reviewing") {
+      throw new Error(`illegal state transition: ${current.state} -> failed`);
+    }
+    return {
+      type: "transition",
+      data: { error: review.error, ...legalMove(current, "failed") },
+    };
+  });
 }
 
 // Inserts the verify run, appends its verify_run event and moves the task to `to` with one transition event

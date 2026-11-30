@@ -209,6 +209,15 @@ export interface NewReview {
   findings: Finding[];
 }
 
+export interface NewFailedReview {
+  number: number;
+  revision: string;
+  prompt: string;
+  startedAt: string;
+  endedAt: string;
+  error: string;
+}
+
 export type Review =
   | (Omit<NewReview, "findings"> & {
       taskId: number;
@@ -249,14 +258,15 @@ export interface RetryWrites {
   clearReopenStartHead?: boolean;
   // The version of the pinned revision whose execute session goes.
   clearExecuteSession?: number;
-  // The review number whose review session goes.
-  clearReviewSession?: number;
   // Marks every todo of the version done and queues the fix turn of the version.
   resumeExecute?: { version: number; fixTurn: NewExecuteFixTurn };
 }
 
 // The writes of a resume beside the move. They share the transaction of the move.
-export type ResumeWrites = Pick<RetryWrites, "clearReviewSession" | "clearReopenStartHead">;
+export interface ResumeWrites {
+  clearReviewSession?: number;
+  clearReopenStartHead?: boolean;
+}
 
 export interface ExecuteFixTurn extends NewExecuteFixTurn {
   queuedAt: string;
@@ -384,6 +394,10 @@ export interface TaskStore extends LockStore {
   // The findings get the positions 1, 2, and so on. The event that check returns is appended in the
   // same transaction. A throw writes nothing.
   addReview(taskId: number, review: NewReview, state: string, check?: (current: Task) => NewEvent | undefined): Task;
+  // Writes a failed review row without moving the task. It checks the next number in the same transaction.
+  recordFailedReview(taskId: number, review: NewFailedReview): Review;
+  // Writes a failed review, moves the task to failed and clears its run marker in one transaction.
+  failReview(taskId: number, review: NewFailedReview, check: (current: Task) => NewEvent): Task;
   // The number of reviews of the task.
   reviewCount(taskId: number): number;
   getReview(taskId: number, number: number): Review | undefined;
@@ -923,6 +937,10 @@ function setUp(db: DatabaseSync) {
       `INSERT INTO reviews (task_id, number, revision, prompt, started_at, ended_at)
        VALUES (?, ?, ?, ?, ?, ?)`,
     ),
+    insertFailedReview: db.prepare(
+      `INSERT INTO reviews (task_id, number, revision, prompt, started_at, ended_at, outcome, error)
+       VALUES (?, ?, ?, ?, ?, ?, 'failed', ?)`,
+    ),
     insertReviewFinding: db.prepare(
       `INSERT INTO review_findings (task_id, number, position, file, line, category, summary, failure_scenario)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -1195,8 +1213,7 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
     statements.insertRunMarker.run(id, state, process.pid, at);
   }
 
-  // The marker step that retryTask and resumeTask share: the run marker delete, and the delete of the review
-  // session of reviewNumber when it is given.
+  // The marker step of resumeTask: the run marker delete, and the delete of the review session when given.
   function endRunAndClearReviewStep(taskId: number, state: string, reviewNumber: number | undefined): void {
     endRunStep(taskId, state);
     if (reviewNumber !== undefined) deleteSessionStep(taskId, { role: "review", reviewNumber });
@@ -1303,18 +1320,39 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
     );
   }
 
-  // The row insert of a review and its findings. It checks the number and opens no transaction, so
-  // the caller must have one open.
-  function writeReview(taskId: number, review: NewReview): void {
+  // The row insert of a review. It checks the number and opens no transaction, so the caller must have one open.
+  function writeReviewRow(
+    taskId: number,
+    review: Pick<NewReview, "number" | "revision" | "prompt" | "startedAt" | "endedAt">,
+    outcome: "completed" | "failed",
+    error: string | null,
+  ): void {
     requireNext(taskId, "review", review.number, readNextReview(taskId), "number");
-    statements.insertReview.run(
-      taskId,
-      review.number,
-      review.revision,
-      review.prompt,
-      review.startedAt,
-      review.endedAt,
-    );
+    if (outcome === "completed") {
+      statements.insertReview.run(
+        taskId,
+        review.number,
+        review.revision,
+        review.prompt,
+        review.startedAt,
+        review.endedAt,
+      );
+    } else {
+      statements.insertFailedReview.run(
+        taskId,
+        review.number,
+        review.revision,
+        review.prompt,
+        review.startedAt,
+        review.endedAt,
+        error,
+      );
+    }
+  }
+
+  // The row insert of a completed review and its findings. The caller has a transaction open.
+  function writeReview(taskId: number, review: NewReview): void {
+    writeReviewRow(taskId, review, "completed", null);
     review.findings.forEach((finding, index) => {
       statements.insertReviewFinding.run(
         taskId,
@@ -1327,6 +1365,21 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
         finding.failure_scenario,
       );
     });
+  }
+
+  function writeFailedReview(taskId: number, review: NewFailedReview): Review {
+    writeReviewRow(taskId, review, "failed", review.error);
+    return {
+      taskId,
+      number: review.number,
+      revision: review.revision,
+      prompt: review.prompt,
+      startedAt: review.startedAt,
+      endedAt: review.endedAt,
+      outcome: "failed",
+      error: review.error,
+      findings: [],
+    };
   }
 
   function toReview(row: ReviewRow | undefined): Review | undefined {
@@ -1602,6 +1655,17 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
       });
     },
 
+    recordFailedReview(taskId, review) {
+      return immediateTransaction(db, () => writeFailedReview(taskId, review));
+    },
+
+    failReview(taskId, review, check) {
+      return writeTask(taskId, { state: "failed" }, check, () => {
+        endRunStep(taskId, "failed");
+        writeFailedReview(taskId, review);
+      });
+    },
+
     reviewCount(taskId) {
       return (statements.selectReviewCount.get(taskId) as { n: number }).n;
     },
@@ -1820,7 +1884,7 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
         { state, ...(writes.clearReopenStartHead === true ? { reopenStartHead: null } : {}) },
         check,
         (at) => {
-          endRunAndClearReviewStep(taskId, state, writes.clearReviewSession);
+          endRunStep(taskId, state);
           if (writes.clearPlanSession === true) deleteSessionStep(taskId, { role: "plan" });
           if (writes.clearExecuteSession !== undefined) {
             deleteSessionStep(taskId, { role: "execute", planVersion: writes.clearExecuteSession });

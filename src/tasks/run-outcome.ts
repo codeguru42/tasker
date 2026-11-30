@@ -24,6 +24,8 @@ export interface RunOutcomeRequest {
   io: Io;
   outcome: RunOutcome;
   quota: QuotaApprovalCheck;
+  // A caller can persist a failure before the run ends.
+  onFailure?: (message: string) => { exitCode: number };
   // With true, an interrupted run prints no resume line. The caller prints it with interruptedLine.
   omitInterruptedLine?: boolean;
 }
@@ -61,9 +63,15 @@ export function applyRunOutcome(request: RunOutcomeRequest): RunOutcomeResult {
       return warning === undefined ? { outcome } : { outcome, warning };
     }
     case "failure":
-      return failRun(store, task, io, `${phase} failed: ${outcome.reason}`);
+      return (
+        request.onFailure?.(`${phase} failed: ${outcome.reason}`) ??
+        failRun(store, task, io, `${phase} failed: ${outcome.reason}`)
+      );
     case "timeout":
-      return failRun(store, task, io, `${phase} timed out after ${request.timeoutMinutes} min`);
+      return (
+        request.onFailure?.(`${phase} timed out after ${request.timeoutMinutes} min`) ??
+        failRun(store, task, io, `${phase} timed out after ${request.timeoutMinutes} min`)
+      );
     case "quota": {
       const { cause, resetsAt } = outcome;
       transitionTask(store, task.id, "quota_blocked", resetsAt === undefined ? { cause } : { cause, resetsAt });

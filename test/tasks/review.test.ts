@@ -179,7 +179,7 @@ describe("reviewTask checks", () => {
       findings: [],
     });
     expect(reviewSessionRows(target.dataRoot, target.task.id)).toHaveLength(1);
-    expect(eventDataOf(target.dataRoot, KEY, "usage")).toEqual([]);
+    expect(eventDataOf(target.dataRoot, KEY, "usage")).toHaveLength(1);
   });
 
   it.each<[string, FakeClaudeControl, string]>([

@@ -203,7 +203,7 @@ describe("retryTask origins", () => {
       target: "awaiting_work_review",
       next: "review",
       state: "awaiting_work_review",
-      sessions: { ...kept, review: [] },
+      sessions: kept,
     },
     {
       origin: "executing",
