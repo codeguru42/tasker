@@ -233,6 +233,9 @@ export type Review =
       findings: [];
     });
 
+type ReviewOutcome =
+  { outcome: "completed"; error: null; findings: FindingEntry[] } | { outcome: "failed"; error: string; findings: [] };
+
 // A session that the store holds: what it recorded when it started, and its id.
 export interface StoredSession extends ContinuedSession {
   sessionId: string;
@@ -1361,6 +1364,18 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
 
   function writeFailedReview(taskId: number, review: NewFailedReview): Review {
     writeReviewRow(taskId, review, "failed", review.error);
+    return buildReview(taskId, review, {
+      outcome: "failed",
+      error: review.error,
+      findings: [],
+    });
+  }
+
+  function buildReview(
+    taskId: number,
+    review: Pick<NewReview, "number" | "revision" | "prompt" | "startedAt" | "endedAt">,
+    outcome: ReviewOutcome,
+  ): Review {
     return {
       taskId,
       number: review.number,
@@ -1368,39 +1383,32 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
       prompt: review.prompt,
       startedAt: review.startedAt,
       endedAt: review.endedAt,
-      outcome: "failed",
-      error: review.error,
-      findings: [],
+      ...outcome,
     };
   }
 
   function toReview(row: ReviewRow | undefined): Review | undefined {
     if (row === undefined) return undefined;
-    if (row.outcome === "failed") {
-      return {
-        taskId: row.task_id,
-        number: row.number,
-        revision: row.revision,
-        prompt: row.prompt,
-        startedAt: row.started_at,
-        endedAt: row.ended_at,
-        outcome: "failed",
-        error: row.error!,
-        findings: [],
-      };
-    }
-    const findings = statements.selectReviewFindings.all(row.task_id, row.number) as unknown as ReviewFindingRow[];
-    return {
-      taskId: row.task_id,
+    const common = {
       number: row.number,
       revision: row.revision,
       prompt: row.prompt,
       startedAt: row.started_at,
       endedAt: row.ended_at,
+    };
+    if (row.outcome === "failed") {
+      return buildReview(row.task_id, common, {
+        outcome: "failed",
+        error: row.error!,
+        findings: [],
+      });
+    }
+    const findings = statements.selectReviewFindings.all(row.task_id, row.number) as unknown as ReviewFindingRow[];
+    return buildReview(row.task_id, common, {
       outcome: "completed",
       error: null,
       findings: findings.map(toFindingEntry),
-    };
+    });
   }
 
   return {
