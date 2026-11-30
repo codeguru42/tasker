@@ -109,15 +109,15 @@ The readers of this page are the task subagent of a ticket, and the orchestrator
   same, or when the two patch ids differ and the two text ids are the same. A same-patch review does not count as a
   loop, also when it has findings. The first attempt after the update gets this exemption whether it succeeds or fails.
   A failed first attempt adds zero loops. A retry of that attempt with `tasker retry` gets no same-patch exemption. The
-  retry follows the ordinary count of the next bullet, and the task subagent counts attempts by their order after the
-  update. Tasker can reuse the same stored review number on retry. A retry that also fails for incomplete evidence adds
-  zero. A zero count gives no permission to retry past a stop. For the update of step 9 from `failed`, the same-patch
-  review is also the first `tasker review` after that update, with the same cases. The bullet "The review after
-  `tasker update-branch` counts as a loop" also applies to that update, with each of its cases. For this one review, the
-  same-patch rule wins over the loop definition of the first bullet. If the same-patch review has no findings, the task
-  stays in `awaiting_work_review`. If it has findings, the task goes to `reviewed`, and the task subagent works on them
-  with steps 6 to 8 of ["Run one ticket"](run-one-ticket.md#run-one-ticket). After the 5th loop, the bullet "After the
-  5th loop" wins. If a real finding of a same-patch review is still open, the task subagent
+  retry runs as the next numbered review and follows the ordinary count of the next bullet. The task subagent counts
+  attempts by their order after the update, not by their review numbers. A retry that also fails for incomplete evidence
+  adds zero. A zero count gives no permission to retry past a stop. For the update of step 9 from `failed`, the
+  same-patch review is also the first `tasker review` after that update, with the same cases. The bullet "The review
+  after `tasker update-branch` counts as a loop" also applies to that update, with each of its cases. For this one
+  review, the same-patch rule wins over the loop definition of the first bullet. If the same-patch review has no
+  findings, the task stays in `awaiting_work_review`. If it has findings, the task goes to `reviewed`, and the task
+  subagent works on them with steps 6 to 8 of ["Run one ticket"](run-one-ticket.md#run-one-ticket). After the 5th loop,
+  the bullet "After the 5th loop" wins. If a real finding of a same-patch review is still open, the task subagent
   [stops](../limits.md#the-answer-wait-rule) as that bullet says. If the task subagent dismisses all the findings in
   step 7 of [Run one ticket](run-one-ticket.md#run-one-ticket), the task goes to `awaiting_work_review`. In each case,
   the task subagent then continues as the place that ran `tasker update-branch` says. Work can follow the same-patch
