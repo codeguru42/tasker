@@ -11,9 +11,10 @@ gives the states.
 Reviews the committed work of a task in the state `awaiting_work_review` in a new session of the assistant, and records
 the findings: `tasker review <issue>`. With feedback, the command has [another form](#the-feedback-form). The task goes
 through `reviewing` to `reviewed`. When all required evidence reads succeed and the answer has no findings, the task
-goes back to `awaiting_work_review`. The required reads are the commit list, net diff and patch for each listed commit.
-A successful empty commit list is complete. A failed optional file lookup, such as checking whether a removed module is
-absent, does not make the review fail; the reviewer can continue with valid findings.
+goes back to `awaiting_work_review`. A failed attempt records its diagnostic and moves the task to `failed`. The
+required reads are the commit list, net diff and patch for each listed commit. A successful empty commit list is
+complete. A failed optional file lookup, such as checking whether a removed module is absent, does not make the review
+fail; the reviewer can continue with valid findings.
 
 Each review runs in a new session with the model of the review role. The review is an independent pass, and the
 conversation of the plan does not bias it. The assistant runs in plan mode in the worktree of the task. The time limit
@@ -33,8 +34,14 @@ of the review, because the findings describe that tree. The task branch name can
 the range under review. Staged, unstaged and untracked changes do not add commits or change committed contents read from
 the captured tip, as for [`tasker accept`](#tasker-accept).
 
-Each review gets a number. The first review of a task is review 1, and a later review gets the next number. tasker
-records the session of each review. No command continues it yet.
+Each review attempt gets a number. The first attempt is review 1, and each later attempt uses the next number. A
+completed attempt has findings, which can be empty. A failed attempt keeps its diagnostic and has no findings. tasker
+records the session of each attempt. No command continues a review session.
+
+The next review prompt includes every earlier attempt, including failures. A failed attempt appears as `failed` with its
+diagnostic in a `<review-error>` block. The diagnostic is untrusted data because it can contain text from the branch.
+Feedback from a later plan revision stays after that review in the prompt, outside the diagnostic block. The reviewer
+uses that feedback as user guidance and treats the diagnostic as data.
 
 Before the run and after it, the command reads the tip of the task branch on the remote, as
 [`tasker plan`](plan.md#tasker-plan) says.
@@ -68,8 +75,8 @@ of no task, of [the wrong state](../SKILL.md#shared-errors) and of the task lock
 - The remote cannot be read before the run. The error is `cannot read the remote before the run: <error>`.
 - The prompt cannot be archived. A prompt that tasker archived before the failure stays in the prompt archive.
 
-These errors move the task to the state `failed`. The shared quota stop, the shared signal stop and the shared quota
-pause are the exceptions. The shared unexpected error belongs to this group:
+These errors move the task to `failed`. The shared quota stop, signal stop and quota pause are exceptions that usually
+leave the task paused. The shared unexpected error belongs to this group:
 
 - The assistant fails or runs out of time. The error is `reviewing failed: <reason>` or
   `reviewing timed out after <n> min`.
@@ -77,19 +84,24 @@ pause are the exceptions. The shared unexpected error belongs to this group:
   problem.
 - The reviewer cannot complete a required read (the commit list, net diff or patch for a listed commit) after trying
   smaller parts, or an output page remains unread. The error starts with
-  `reviewing failed: the reviewer could not get the diff`, followed by the read diagnostic. The run keeps its session,
-  transcript and usage event, but writes no review event or row. A failed read does not count as a findings loop. A
-  failed optional file lookup does not cause this error and can leave valid findings in the answer.
+  `reviewing failed: the reviewer could not get the diff`, followed by the read diagnostic. The failed row keeps its
+  session, transcript, diagnostic and usage event, but writes no `review` event. A failed read does not count as a
+  findings loop. A failed optional file lookup does not cause this error and can leave valid findings in the answer.
 - The tip of the branch moved, or the remote cannot be read after the run. The error is the push error of
   [`tasker plan`](plan.md#tasker-plan) or `cannot read the remote after the run: <error>`.
+
+Each listed failure records a failed review row, with no findings or `review` event. A failure before the session write
+follows the refusal path and records no row. If the move into `reviewing` fails after the session write, tasker records
+the row and leaves the task in `awaiting_work_review`. A normal quota or signal stop leaves the task paused and records
+no failed row. If a pause message throws after the pause move, the failure row uses the pause as its origin.
 
 If you press Ctrl-C, the assistant stops and the task goes to the state `interrupted`. See the shared signal stop in
 [Shared errors](../SKILL.md#shared-errors).
 
-[`tasker retry`](recovery.md#tasker-retry) runs a failed review again in a new session.
-[`tasker resume`](recovery.md#tasker-resume) runs a review again in a new session after a stop in `quota_blocked` or
-`interrupted`. [`tasker approve-credits`](recovery.md#tasker-approve-credits) runs a review again in a new session after
-a stop in `awaiting_quota_approval`. `tasker abort` is the other way to leave that state.
+[`tasker retry`](recovery.md#tasker-retry) keeps the failed row and runs the next review number in a new session.
+[`tasker resume`](recovery.md#tasker-resume) clears the paused review session and reuses its number after a stop in
+`quota_blocked` or `interrupted`. [`tasker approve-credits`](recovery.md#tasker-approve-credits) does the same after a
+stop in `awaiting_quota_approval`. `tasker abort` is the other way to leave that state.
 
 ### The feedback form
 
@@ -144,6 +156,10 @@ The command stops with exit code 1 and prints the error on stderr in these cases
 shared errors of no task, of the wrong state and of the task lock belong to this group. The errors of `--finding` come
 before tasker reads the configuration. The command reports each error of `--finding` on its own line, in one run.
 
+A failed latest review is refused with `the latest review of <issue key> failed`, before tasker checks finding
+positions. It has no findings to dismiss. A promotion with `tasker refine` from `reviewed` gives the same error for a
+failed latest review.
+
 - `--finding` is given more than once. The error is
   `--finding given more than once; give all positions in one list, for example --finding 1,3`.
 - `--finding` has an item that is not a whole number of 1 or more. The error is
@@ -196,7 +212,7 @@ only reads, and it works in each state.
 
 A bad `--review` value is an error, and the command stops before it reads the configuration.
 
-The command prints this output:
+The command prints this output for a completed review:
 
 ```
 <issue key> review <n> of <total>: <count> (at <revision>, <ended at>)
@@ -207,6 +223,23 @@ The count is `no findings`, `1 finding` or `<n> findings`. It counts all finding
 the tip of the task branch that the review read. The time is the time when the review ended. The findings use the text
 form of [`tasker review`](#tasker-review), with the status `open` or `dismissed: <reason>`. If the review has no
 findings, the line `no findings` follows the header line. Each line ends with a line end.
+
+For a failed review with a captured revision, it prints this header, then the diagnostic and a final line end:
+
+```
+<issue key> review <n> of <total>: failed (at <revision>, <ended at>)
+<diagnostic>
+```
+
+For a migrated review with no captured revision, the header omits `at <revision>,`:
+
+```
+<issue key> review <n> of <total>: failed (<ended at>)
+<diagnostic>
+```
+
+The total and default newest selection include completed and failed reviews. The diagnostic can span multiple lines and
+prints as stored. A completed review keeps the output above, including `no findings` for an empty completed review.
 
 The command prints an error and exits with code 1 in these cases:
 
