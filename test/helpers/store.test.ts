@@ -65,6 +65,7 @@ import {
   tableRowCount,
   withDataRootStore,
   withRawDatabase,
+  withReviewFindingReadCount,
   withStoreFile,
   writeBootstrapLog,
   writeRunMarker,
@@ -835,6 +836,45 @@ describe("withStoreFile", () => {
     const task = withStoreFile(path, seedTask);
 
     expect(withStoreFile(path, (store) => store.getTask(task.id))).toEqual(task);
+  });
+});
+
+describe("withReviewFindingReadCount", () => {
+  it("counts full findings reads and returns the real findings", () => {
+    const path = join(useTempDir("tasker-review-read-count-"), "tasker.db");
+    let taskId = 0;
+    withStoreFile(path, (store) => {
+      const task = store.createTask({ issueKey: "a/b#1", repoKey: "a/b", state: "reviewing" });
+      taskId = task.id;
+      seedReview(store, task.id);
+    });
+
+    withReviewFindingReadCount(path, (store, readCount) => {
+      expect(store.getTask(taskId)).toBeDefined();
+      expect(readCount()).toBe(0);
+      expect(store.getReview(taskId, 1)?.findings).toHaveLength(2);
+      expect(readCount()).toBe(1);
+    });
+  });
+
+  it("restores prepare after a thrown callback", () => {
+    const path = join(useTempDir("tasker-review-read-count-"), "tasker.db");
+    const task = withStoreFile(path, (store) => {
+      const created = store.createTask({ issueKey: "a/b#1", repoKey: "a/b", state: "reviewing" });
+      seedReview(store, created.id);
+      return created;
+    });
+    let reads = 0;
+
+    expect(() =>
+      withReviewFindingReadCount(path, (store, readCount) => {
+        store.getReview(task.id, 1);
+        reads = readCount();
+        throw new Error("callback failed");
+      }),
+    ).toThrow("callback failed");
+    withStoreFile(path, (store) => store.getReview(task.id, 1));
+    expect(reads).toBe(1);
   });
 });
 

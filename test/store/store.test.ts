@@ -49,6 +49,7 @@ import {
   tableNames,
   tableRowCount,
   withRawDatabase,
+  withReviewFindingReadCount,
   rejectPublishedEvent,
   rejectPrOpenedEvent,
   rejectEvent,
@@ -909,6 +910,7 @@ describe("task store", () => {
     legacy.exec(
       "INSERT INTO tasks (issue_key, repo_key, state, created_at, updated_at) VALUES ('a/b#1', 'tasker', 'reviewed', 't', 't')",
     );
+    insert.run(1, 1, "rev", "prompt", "start", "end");
     withStoreFile(
       oldPath,
       (upgraded) => {
@@ -916,9 +918,16 @@ describe("task store", () => {
       },
       { now },
     );
-    insert.run(1, 1, "rev", "prompt", "start", "end");
-    const row = legacy.prepare("SELECT outcome, error FROM reviews WHERE task_id = 1 AND number = 1").get();
-    expect(row).toEqual({ outcome: "completed", error: null });
+    legacy.exec(
+      "INSERT INTO review_findings (task_id, number, position, file, summary, failure_scenario) VALUES (1, 1, 1, 'f', 's', 'why')",
+    );
+    const first = legacy.prepare("SELECT outcome, error FROM reviews WHERE task_id = 1 AND number = 1").get();
+    expect(first).toEqual({ outcome: "completed", error: null });
+    insert.run(1, 2, "rev2", "prompt2", "start2", "end2");
+    expect(legacy.prepare("SELECT outcome, error FROM reviews WHERE task_id = 1 AND number = 2").get()).toEqual({
+      outcome: "completed",
+      error: null,
+    });
     expect(schemaVersion(legacy)).toBe(27);
     legacy.close();
   });
@@ -1588,7 +1597,7 @@ describe("task store", () => {
     const insertRawReview = (db: DatabaseSync, taskId: number, number: number) =>
       db
         .prepare(
-          "INSERT INTO reviews (task_id, number, revision, prompt, started_at, ended_at) VALUES (?, ?, '4b825dc642cb', 'review@3f9a1c04b2e7', 't', 't')",
+          "INSERT INTO reviews (task_id, number, revision, prompt, started_at, ended_at, outcome, error) VALUES (?, ?, '4b825dc642cb', 'review@3f9a1c04b2e7', 't', 't', 'completed', NULL)",
         )
         .run(taskId, number);
 
@@ -1646,6 +1655,21 @@ describe("task store", () => {
         insertRawTask(db, "one", "reviewing");
         insertRawReview(db, 1, 1);
         refusal(db, () => insertRawFinding(db, 1, 1, 0), "CHECK constraint failed: position >= 1");
+      });
+    });
+
+    it.each([null, ""])("refuses a failed review with diagnostic %s", (diagnostic) => {
+      withRawDatabase(dbPath, (db) => {
+        db.exec("PRAGMA foreign_keys = ON");
+        insertRawTask(db, "one", "reviewing");
+        expect(() =>
+          db
+            .prepare(
+              "INSERT INTO reviews (task_id, number, revision, prompt, started_at, ended_at, outcome, error) VALUES (1, 1, 'r', 'p', 't', 't', 'failed', ?)",
+            )
+            .run(diagnostic),
+        ).toThrow(/CHECK constraint failed/);
+        expect(tableRowCount(db, "reviews")).toBe(0);
       });
     });
 
@@ -1835,6 +1859,25 @@ describe("task store", () => {
         at: "2026-01-02T00:00:00.000Z",
         reason: "A false alarm.",
       });
+    });
+
+    it("does not read all findings during a partial dismissal", () => {
+      const task = reviewedTask();
+      store.close();
+      try {
+        withReviewFindingReadCount(
+          dbPath,
+          (countedStore, readCount) => {
+            expect(
+              countedStore.dismissReviewFindings(task.id, 1, [1], "A false alarm.", "awaiting_work_review"),
+            ).toEqual([2]);
+            expect(readCount()).toBe(0);
+          },
+          { now },
+        );
+      } finally {
+        store = openStore(dbPath, { now });
+      }
     });
 
     it("refuses dismissal when the latest review failed before checking positions", () => {

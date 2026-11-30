@@ -1,6 +1,12 @@
 import { join } from "node:path";
 import { rmSync } from "node:fs";
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import {
+  DatabaseSync,
+  type PrepareOptions,
+  type SQLOutputValue,
+  type SQLInputValue,
+  type StatementSync,
+} from "node:sqlite";
 import type { AssistantEvent } from "../../src/assistant/provider.js";
 import { bootstrapLogPath } from "../../src/phases/bootstrap.js";
 import {
@@ -51,6 +57,45 @@ function closeAfter<R extends { close(): void }, T>(resource: R, fn: (resource: 
 // Runs fn with the open store of the database file at path, then closes the store, as closeAfter does.
 export function withStoreFile<T>(path: string, fn: (store: TaskStore) => T, options?: StoreOptions): T {
   return closeAfter(openStore(path, options), fn);
+}
+
+// Runs fn with the count of full review-finding reads made by this store connection.
+export function withReviewFindingReadCount(
+  path: string,
+  run: (store: TaskStore, readCount: () => number) => void,
+  options?: StoreOptions,
+): void {
+  const originalPrepare = Object.getOwnPropertyDescriptor(DatabaseSync.prototype, "prepare")?.value as (
+    this: DatabaseSync,
+    sql: string,
+    options?: PrepareOptions,
+  ) => StatementSync;
+  let count = 0;
+  try {
+    DatabaseSync.prototype.prepare = function (this: DatabaseSync, sql: string, prepareOptions?: PrepareOptions) {
+      const statement: StatementSync = originalPrepare.call(this, sql, prepareOptions);
+      if (
+        sql.replace(/\s+/g, " ").trim() ===
+        "SELECT * FROM review_findings WHERE task_id = ? AND number = ? ORDER BY position"
+      ) {
+        const originalAll = statement.all.bind(statement);
+        Object.defineProperty(statement, "all", {
+          value: function (
+            this: StatementSync,
+            taskId: number,
+            reviewNumber: number,
+          ): Record<string, SQLOutputValue>[] {
+            count += 1;
+            return originalAll(taskId, reviewNumber);
+          },
+        });
+      }
+      return statement;
+    };
+    withStoreFile(path, (store) => run(store, () => count), options);
+  } finally {
+    DatabaseSync.prototype.prepare = originalPrepare;
+  }
 }
 
 // Runs fn with a raw connection to the SQLite file at path, then closes it, as withStoreFile does.

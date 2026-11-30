@@ -44,6 +44,7 @@ describe("migrate", () => {
     const interruptedFromReview = Number(insertTask.run("a/b#7", "interrupted").lastInsertRowid);
     const unrelatedPause = Number(insertTask.run("a/b#8", "quota_blocked").lastInsertRowid);
     const existing = Number(insertTask.run("a/b#9", "awaiting_work_review").lastInsertRowid);
+    const interruptedWithoutHistory = Number(insertTask.run("a/b#10", "interrupted").lastInsertRowid);
 
     // A stale review pause must not override the later transition into an unrelated pause.
     insertEvent.run(unrelatedPause, JSON.stringify({ from: "reviewing", to: "quota_blocked" }));
@@ -61,6 +62,7 @@ describe("migrate", () => {
     insertSession.run(interruptedFromReview, "s7", "2026-02-07T00:00:00.000Z", 7);
     insertSession.run(unrelatedPause, "s8", "2026-02-08T00:00:00.000Z", 8);
     insertSession.run(existing, "s9", "2026-02-09T00:00:00.000Z", 9);
+    insertSession.run(interruptedWithoutHistory, "s10", "2026-02-10T00:00:00.000Z", 10);
     db.prepare("INSERT INTO reviews VALUES (?, 9, 'rev', 'prompt', 'start', 'end')").run(existing);
     db.prepare(
       "INSERT INTO review_findings (task_id, number, position, file, summary, failure_scenario) VALUES (?, 9, 1, 'f', 's', 'why')",
@@ -123,6 +125,16 @@ describe("migrate", () => {
         ended_at: "end",
         outcome: "completed",
         error: null,
+      },
+      {
+        task_id: interruptedWithoutHistory,
+        number: 10,
+        revision: "",
+        prompt: "",
+        started_at: "2026-02-10T00:00:00.000Z",
+        ended_at: "2026-02-10T00:00:00.000Z",
+        outcome: "failed",
+        error: "the migration recorded a failed review for a session with no review row",
       },
     ]);
     expect(tableNames(db)).toContain("review_findings");
