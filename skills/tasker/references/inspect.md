@@ -113,9 +113,10 @@ the longest value of the revision, and two spaces separate the columns.
 If the revision has a fix turn, the line `fix turn: queued` or `fix turn: done` follows the block. If the task has no
 pinned revision, or no todo has a recorded state, the command prints no block and no fix turn line.
 
-If the task is in the state `reviewed`, the command prints the line `review findings (review <n>, at <revision>):` after
-all other lines. Then it prints the findings of the latest review in
-[the text form of `tasker review`](work-review.md#tasker-review). In every other state, the command prints nothing more.
+If the task is in `reviewed` and its latest review is completed, the command prints the line
+`review findings (review <n>, at <revision>):` after all other lines. Then it prints the findings of the latest review
+in [the text form of `tasker review`](work-review.md#tasker-review). If the latest review is failed or missing, it
+prints no findings block. In every other state, the command prints nothing more.
 
 Each field and each todo title stays on one line. A line end in a value prints as the two characters `\n`. The findings
 use [the text form of `tasker review`](work-review.md#tasker-review), so a line end in a finding starts a new line with
