@@ -532,6 +532,31 @@ describe("show", () => {
     );
   });
 
+  it("does not print older findings when the latest review failed", async () => {
+    const { dataRoot } = useThreeRepoDataRoot();
+    const task = seedTaskWithReviews(
+      dataRoot,
+      { issueKey: `${TASKER}#5`, repoKey: TASKER, state: "awaiting_work_review", at: dayAt(2) },
+      [{ findings: [reviewFinding()] }],
+    );
+    withDataRootStore(dataRoot, (store) =>
+      store.recordFailedReview(task.id, {
+        number: 2,
+        revision: "b".repeat(40),
+        prompt: "review@000000000000",
+        startedAt: dayAt(3),
+        endedAt: dayAt(3),
+        error: "Review failed.",
+      }),
+    );
+
+    const { code, err, out } = await runShow(`${TASKER}#5`, "--repo", TASKER);
+
+    expect({ code, err }).toEqual({ code: 0, err: "" });
+    expect(afterLastEvent(out)).toBe(expectedShowLines("reviewed", `${TASKER}#5`));
+    expect(out).not.toContain("review findings");
+  });
+
   it.each([
     {
       pause: "quota_blocked",

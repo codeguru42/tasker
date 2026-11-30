@@ -449,6 +449,27 @@ describe("a promotion from reviewed", () => {
     });
   });
 
+  it("refuses promotion when the latest review failed", async () => {
+    const fixture = await useReviewedRefineFixture({ stream });
+    const { dataRoot } = fixture.started;
+    withDataRootStore(dataRoot, (store) =>
+      store.recordFailedReview(fixture.task.id, {
+        number: 2,
+        revision: "d".repeat(40),
+        prompt: "review@000000000000",
+        startedAt: dayAt(3),
+        endedAt: dayAt(3),
+        error: "review failed",
+      }),
+    );
+    const before = eventsOf(dataRoot, KEY);
+
+    const result = await runRefine(null);
+
+    expect(result).toEqual({ code: 1, out: "", err: `the latest review of ${KEY} failed\n` });
+    expectNoWrite(fixture, fixture.task, before, "reviewed");
+  });
+
   it("gives the feedback of the operator on the stdin and stores it", async () => {
     const fixture = await useReviewedRefineFixture({ stream });
 

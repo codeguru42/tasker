@@ -73,6 +73,52 @@ describe("show-review", () => {
     });
   });
 
+  it("prints a failed review and its multiline error as the newest review", async () => {
+    const { dataRoot, task } = seedReviews([{ findings: [reviewFinding()] }]);
+    const error = "The diff read failed.\nThe branch may have moved.";
+    withDataRootStore(dataRoot, (store) =>
+      store.recordFailedReview(task.id, {
+        number: 2,
+        revision: "a".repeat(40),
+        prompt: "review@000000000000",
+        startedAt: dayAt(3),
+        endedAt: dayAt(3),
+        error,
+      }),
+    );
+
+    const result = await showReviewOf(KEY);
+
+    expect(result).toEqual({
+      code: 0,
+      err: "",
+      out: `${KEY} review 2 of 2: failed (at ${"a".repeat(40)}, ${dayAt(3)})\n${error}\n`,
+    });
+  });
+
+  it("prints an empty revision and an explicitly selected failed review", async () => {
+    const { dataRoot, task } = seedReviews([{ findings: [reviewFinding()] }]);
+    const error = "the migration recorded a failed review for a session with no review row";
+    withDataRootStore(dataRoot, (store) =>
+      store.recordFailedReview(task.id, {
+        number: 2,
+        revision: "",
+        prompt: "",
+        startedAt: dayAt(3),
+        endedAt: dayAt(3),
+        error,
+      }),
+    );
+
+    const result = await showReviewOf(KEY, "--review", "2");
+
+    expect(result).toEqual({
+      code: 0,
+      err: "",
+      out: `${KEY} review 2 of 2: failed (${dayAt(3)})\n${error}\n`,
+    });
+  });
+
   it("prints the status of a dismissed finding and counts it", async () => {
     const { dataRoot, task } = seedReviews([{}]);
     withDataRootStore(dataRoot, (store) =>

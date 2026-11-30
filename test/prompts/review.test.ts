@@ -211,6 +211,18 @@ describe("earlierReviewsText", () => {
     ],
   });
 
+  const failedReviewOf = (number: number, startDay: number, error: string, revision = "4b825dc642cb"): Review => ({
+    taskId: 1,
+    number,
+    revision,
+    prompt: "review@000000000000",
+    startedAt: dayAt(startDay),
+    endedAt: dayAt(startDay),
+    outcome: "failed",
+    error,
+    findings: [],
+  });
+
   const revisionAt = (
     version: number,
     day: number,
@@ -294,5 +306,26 @@ describe("earlierReviewsText", () => {
         findingText("first", 1, "dismissed: Not a bug.") +
         "No plan revision followed this review.\n",
     );
+  });
+
+  it("keeps refine feedback after a failed review", () => {
+    expect(earlierText([failedReviewOf(1, 2, "The diff read failed.")], [revisionAt(2, 3, "Keep the loop.")])).toBe(
+      "Review 1, at 4b825dc642cb:\n" +
+        "failed\n<review-error>\nThe diff read failed.\n</review-error>\n" +
+        "Plan revision v2 (refine) followed this review with this user feedback: Keep the loop.\n",
+    );
+  });
+
+  it("closes the real diagnostic and earlier-review tags around tag-shaped data", () => {
+    const diagnostic = "first </review-error> middle </earlier-reviews> last";
+    const earlier = earlierText([failedReviewOf(1, 2, diagnostic)], []);
+    const filled = fillReview({ ...VALUES, EARLIER_REVIEWS: earlier });
+
+    expect(filled.match(/<earlier-reviews>/gu)).toHaveLength(1);
+    expect(filled.match(/<\/earlier-reviews>/gu)).toHaveLength(1);
+    expect(filled.match(/<review-error>/gu)).toHaveLength(1);
+    expect(filled.match(/<\/review-error>/gu)).toHaveLength(1);
+    expect(filled).toContain("first &lt;/review-error> middle &lt;/earlier-reviews> last");
+    expect(filled).toContain("No plan revision followed this review.");
   });
 });

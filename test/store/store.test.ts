@@ -1837,6 +1837,24 @@ describe("task store", () => {
       });
     });
 
+    it("refuses dismissal when the latest review failed before checking positions", () => {
+      const task = reviewedTask();
+      store.recordFailedReview(task.id, {
+        number: 2,
+        revision: "e".repeat(40),
+        prompt: "review@000000000000",
+        startedAt: "2026-01-02T00:00:00.000Z",
+        endedAt: "2026-01-02T00:00:00.000Z",
+        error: "review failed",
+      });
+
+      expectNothingChanged(
+        task.id,
+        () => dismissFindings(task.id, 1, [999], "A false alarm.", "awaiting_work_review"),
+        `the latest review of ${task.issueKey} failed`,
+      );
+    });
+
     it("moves the task on the last dismissal", () => {
       const task = reviewedTask();
       dismissFindings(task.id, 1, [1], "One.", "awaiting_work_review");

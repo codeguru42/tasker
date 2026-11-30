@@ -518,6 +518,44 @@ describe("review", () => {
     expect(reviewsOf(dataRoot, id).map((item) => item.number)).toEqual([1, 2]);
     expect(existsSync(reviewTranscriptPath(dataRoot, latestTaskOf(dataRoot, KEY), 2))).toBe(true);
   });
+
+  it("keeps refine feedback after failed review 1 in the next review prompt", async () => {
+    const work = await useReviewFixture({ stream: answerStream(validReviewAnswer()) });
+    const { dataRoot } = work;
+    const id = work.task.id;
+    const error = "The diff read failed.\nThe captured branch may have moved.";
+    withDataRootStore(
+      dataRoot,
+      (store) => {
+        store.recordFailedReview(id, {
+          number: 1,
+          revision: "a".repeat(40),
+          prompt: "review@000000000000",
+          startedAt: dayAt(2),
+          endedAt: dayAt(2),
+          error,
+        });
+      },
+      { now: () => new Date(dayAt(2)) },
+    );
+    withDataRootStore(
+      dataRoot,
+      (store) => seedPlanRevision(store, id, { source: "refine", feedback: "Keep the loop." }, "awaiting_work_review"),
+      { now: () => new Date(dayAt(3)) },
+    );
+
+    const result = await runReview();
+
+    expect(result.code).toBe(0);
+    const stdin = work.claude.calls()[0].stdin;
+    expect(stdin).toContain(`Review 1, at ${"a".repeat(40)}:`);
+    expect(stdin).toContain(`<review-error>\n${error}\n</review-error>`);
+    expect(stdin).toContain("Plan revision v2 (refine) followed this review with this user feedback: Keep the loop.");
+    expect(reviewsOf(dataRoot, id).map((item) => [item.number, item.outcome])).toEqual([
+      [1, "failed"],
+      [2, "completed"],
+    ]);
+  });
 });
 
 describe("a review that does not finish", () => {

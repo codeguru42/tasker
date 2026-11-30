@@ -156,6 +156,30 @@ describe("dismiss-review", () => {
     expect(latest.every((dismissed) => dismissed !== null)).toBe(true);
   });
 
+  it("refuses a failed latest review before inspecting requested positions", async () => {
+    const { dataRoot, task } = seedReviewed([THREE_FINDINGS]);
+    withDataRootStore(dataRoot, (store) =>
+      store.recordFailedReview(task.id, {
+        number: 2,
+        revision: "c".repeat(40),
+        prompt: "review@000000000000",
+        startedAt: dayAt(3),
+        endedAt: dayAt(3),
+        error: "review failed",
+      }),
+    );
+    const beforeEvents = eventsOf(dataRoot, KEY);
+
+    await expectRefusedWithoutWrite(
+      { dataRoot, taskId: task.id },
+      [REASON, "--finding", "999"],
+      `the latest review of ${KEY} failed\n`,
+    );
+
+    expect(latestTaskOf(dataRoot, KEY).state).toBe("reviewed");
+    expect(eventsOf(dataRoot, KEY)).toEqual(beforeEvents);
+  });
+
   it("prints the description of --finding for --help", async () => {
     const { code, help } = await runHelp(dismissReview, "dismiss-review");
 
