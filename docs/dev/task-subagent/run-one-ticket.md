@@ -64,7 +64,7 @@ gives the state of the task after its command succeeds.
    orchestrator before you run `tasker verify`. Run `tasker verify`. If the verify commands pass, the task goes to
    `awaiting_work_review`. If they fail, follow the verify-failure rule above. Run `tasker review`. If the review fails
    because required evidence is incomplete, follow the paragraph "If a command fails" of
-   [the verify-failure rule](verify-failures.md#verify-failure-rule). This review adds zero loops, as
+   [the verify-failure rule](verify-failures.md#the-verify-failure-rule). This review adds zero loops, as
    [Review findings](review-findings.md#review-findings) says. For a successful review, when it has findings, the task
    goes to `reviewed`. When it has none, the task stays in `awaiting_work_review`, and you go to step 9.
 
@@ -122,7 +122,7 @@ gives the state of the task after its command succeeds.
    except that the task subagent can skip `tasker review` after
    [the docs-only update](review-findings.md#the-docs-only-update). If `tasker verify` fails, follow the verify-failure
    rule. If the review fails because required evidence is incomplete, follow the paragraph "If a command fails" of
-   [the verify-failure rule](verify-failures.md#verify-failure-rule). This review adds zero loops, as
+   [the verify-failure rule](verify-failures.md#the-verify-failure-rule). This review adds zero loops, as
    [Review findings](review-findings.md#review-findings) says. If a successful review has findings, go to step 6. If the
    review succeeds with no findings, or the docs-only update lets you skip the review, run `tasker accept` again. Right
    after `tasker accept`, run `tasker merge`. The task goes to `landed`. If `tasker merge` fails, the task goes to
