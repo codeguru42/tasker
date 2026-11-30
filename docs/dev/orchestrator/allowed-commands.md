@@ -72,8 +72,8 @@ These terms hold for the rule:
 ## The orchestrator
 
 Sources: [the orchestrator-command rule](../shared/tasker-commands.md#the-orchestrator-command-rule),
-[the hold before an install](../release.md#the-hold-before-an-install),
-[Install a pre-release](../release.md#install-a-pre-release),
+[the hold before an install](../code/release.md#the-hold-before-an-install),
+[Install a pre-release](../code/release.md#install-a-pre-release),
 [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule),
 [the re-read rule](../shared/doc-reads.md#the-re-read-rule), [Pick the tickets](pick-the-tickets.md),
 [Land the work](land-the-work.md), [the CI wait](../task-subagent/ci-wait.md#the-ci-wait),

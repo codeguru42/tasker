@@ -9,7 +9,7 @@ different services, so they can differ.
 
 Tasker owns task state, persistence, branch publication, and caller time limits. Callers use the shared forge interface
 and registry. Code outside `src/forge/` imports no concrete forge implementation. Shared types live in
-[`src/forge/provider.ts`](../../src/forge/provider.ts), and concrete providers import those types.
+[`src/forge/provider.ts`](../../../src/forge/provider.ts), and concrete providers import those types.
 
 ## CI results
 

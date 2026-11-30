@@ -503,12 +503,12 @@ The orchestrator does all the steps of this section.
   orchestrator asks the user what to do with that task.
 
 - Do not run two tickets at the same time when both edit the same shared file, for example a file under `test/helpers/`
-  or `docs/dev/code-conventions.md`. Start the second ticket after the first one lands. In this bullet, to change a file
-  also means to add, move or delete it. This bullet and [the link offer](#the-link-offer) count two kinds of files of a
-  ticket before its start: the files that the Requirements section or the Docs section of the issue asks to change, and
-  each file that a hint of the orchestrator for the first refine asks the ticket to change. Examples are `AGENTS.md` for
-  the index entry of a page and `docs/orchestrator.md` for the list "The pages". On 2026-10-19, the orchestrator gave
-  #339 and #314 a hint to change their index entries in `AGENTS.md` and in the list "The pages", and #382 already
+  or `docs/dev/code/code-conventions.md`. Start the second ticket after the first one lands. In this bullet, to change a
+  file also means to add, move or delete it. This bullet and [the link offer](#the-link-offer) count two kinds of files
+  of a ticket before its start: the files that the Requirements section or the Docs section of the issue asks to change,
+  and each file that a hint of the orchestrator for the first refine asks the ticket to change. Examples are `AGENTS.md`
+  for the index entry of a page and `docs/orchestrator.md` for the list "The pages". On 2026-10-19, the orchestrator
+  gave #339 and #314 a hint to change their index entries in `AGENTS.md` and in the list "The pages", and #382 already
   changed `AGENTS.md`. As a result, the three tickets shared files, and the orchestrator had to set the landing order
   #382, #314, #339. Each other file that the issue names does not count. Examples are a file that the issue names only
   as the target of a link, as context or in its Out of scope section. The orchestrator judges whether an item of the
@@ -1159,8 +1159,8 @@ ready ticket or a live task sends the orchestrator back to its work.
 The end starts at a read of the board that starts no ticket of the scope. At that read, the scope has no live task and
 no ready ticket. While a gate of [the fill rule](#pick-the-tickets) holds a ready ticket back, the end does not start.
 Examples are the pi gate, the ban of [A failed CI run](../task-subagent/ci-wait.md#a-failed-ci-run) and
-[the hold before an install](../release.md#the-hold-before-an-install). A ticket on hold is not a ready ticket, so the
-gate of a ticket on hold does not stop the end.
+[the hold before an install](../code/release.md#the-hold-before-an-install). A ticket on hold is not a ready ticket, so
+the gate of a ticket on hold does not stop the end.
 
 At each start of its end, the orchestrator runs a round if its transcript has new discussion or other new work since its
 previous round. A new start of a ticket is one example of new work, not the only one. With no previous round in its
@@ -1257,7 +1257,7 @@ close. At its next read of the board, it reads the milestone again and goes on f
 After the close, the orchestrator of a milestone scope sends the report that the milestone is done. The report is a
 progress report in its own tab. It also gives the URL of the milestone and the result of the last read of the milestone.
 The orchestrator sends this report before the own close. The row "The survival of a final report" of
-[codex-sessions.md](../codex-sessions.md) found no reply after the close of a tab.
+[codex-sessions.md](../code/codex-sessions.md) found no reply after the close of a tab.
 
 Before the report, the orchestrator runs the environment and agent-list checks of
 [The own-session closure](milestone-close.md#the-own-session-closure). If both pass, the report gives the `pane_id` of
@@ -1286,7 +1286,7 @@ its output. The user then closes the tab, and the milestone keeps its state.
 
 A pi orchestrator runs the rounds, the end reads and the wait of this subsection. It does no own close, because no one
 tested the closure of a pi session, as the row "The own-session closure" of
-[docs/dev/pi-sessions.md](../pi-sessions.md#own-session-closure) says.
+[docs/dev/code/pi-sessions.md](../code/pi-sessions.md#own-session-closure) says.
 
 A pi orchestrator of a milestone scope closes no milestone. After end reads that find no open issue, it sends the report
 that the close started and the report that the milestone is done. Then the user closes its tab.
@@ -1348,9 +1348,9 @@ landing rules still apply.
   fact in the base of the ticket:
 
   - For a plain ticket, the base ref is `origin/<base branch>`, read after `git -C <local clone> fetch origin`.
-    `<base branch>` is the [base hint](../workspaces.md#the-resolve) of the issue, else `defaultBaseBranch` of the repo.
-    The orchestrator does not use the learned default, because that value is a row of the database, and the orchestrator
-    does not read the database.
+    `<base branch>` is the [base hint](../code/workspaces.md#the-resolve) of the issue, else `defaultBaseBranch` of the
+    repo. The orchestrator does not use the learned default, because that value is a row of the database, and the
+    orchestrator does not read the database.
   - For a stacked ticket, the base ref is `tasker/<parent branch>`, read after `git -C <local clone> fetch tasker`. A
     ticket with a parent in its prompt is stacked, as [the stacked-ticket rule](#the-stacked-ticket-rule) says.
     `<parent branch>` is the `branch:` line of `tasker show <parent issue>`.

@@ -21,7 +21,7 @@ export interface OverlapReport {
   notes: string[];
 }
 
-// Compares files with the files of each other active task of the repo of task. docs/dev/tasks.md gives the reasons.
+// Compares files with the files of each other active task of the repo of task. docs/dev/code/tasks.md gives the reasons.
 export async function findOverlaps(o: {
   config: Config;
   store: TaskStore;

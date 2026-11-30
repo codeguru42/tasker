@@ -284,8 +284,8 @@ requirement, as [The body of an issue](../issue-subagents.md#the-body-of-an-issu
 
 The current code standards of the repo win over an old requirement of the issue that conflicts with them. The current
 code standards are the rules of [docs/dev/shared/rules.md](../shared/rules.md) and
-[docs/dev/code-conventions.md](../code-conventions.md), and the form of the code on the base branch. Examples of such a
-conflict:
+[docs/dev/code/code-conventions.md](../code/code-conventions.md), and the form of the code on the base branch. Examples
+of such a conflict:
 
 - The issue names a file or a function that a later ticket moved. The plan uses the current place.
 - The issue says to reuse a helper from the module of one tracker. The helper now serves more than one module. The plan

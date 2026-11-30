@@ -70,7 +70,7 @@ const CONFIG_PAIR_VAR = /^GIT_CONFIG_(KEY|VALUE)_\d+$/;
 
 // The env of the child: env, plus GIT_TERMINAL_PROMPT=0, which always wins.
 // tasker owns the repo that it uses, so the repo-local git variables of the caller go
-// away in both modes (see "How tasker uses git" in docs/dev/version-control.md).
+// away in both modes (see "How tasker uses git" in docs/dev/code/version-control.md).
 // Apart from the ssh and prompt rules, no other variable is removed or changed.
 // For example, GIT_CONFIG_GLOBAL and GIT_CONFIG_SYSTEM name configuration files
 // that git reads. They do not choose the repo.

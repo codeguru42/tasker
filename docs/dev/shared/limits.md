@@ -182,7 +182,7 @@ through a handoff.
 The terms of this section:
 
 - The data root is the value `dataRoot` in the output of `tasker show-config`, with no `--repo`.
-- The repo slug is the slug of [The repo slug](../version-control.md#the-repo-slug). For example, the repo key
+- The repo slug is the slug of [The repo slug](../code/version-control.md#the-repo-slug). For example, the repo key
   `codeguru42/tasker` gives `codeguru42-tasker`.
 - The slug is the slug of the own name of the orchestrator, as [the glossary](GLOSSARY.md) defines it. For example,
   `orchestrator-m31` has the slug `m31`.

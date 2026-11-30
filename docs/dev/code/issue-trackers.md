@@ -161,7 +161,7 @@ the single-select field and `--value` to name its option (gh 2.102.1). These fac
 - The same file, `ProjectItemIDByURL`: `gh` fails for an issue with no card on the board, with the text
   ``<url> is not an item in project <N>; add it first with `gh project item-add` ``. It adds no card.
 
-[docs/dev/shared/issues.md](shared/issues.md) names gh 2.97.0 or later for a card move. tasker keeps its minimum gh
+[docs/dev/shared/issues.md](../shared/issues.md) names gh 2.97.0 or later for a card move. tasker keeps its minimum gh
 version, as [Version](#version) says.
 
 tasker never adds a card to the configured board. The reason: a workflow of a board can add each new issue. An add by

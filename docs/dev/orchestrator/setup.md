@@ -15,8 +15,8 @@ On 2026-10-18, the machine used Node 26.7.0, git 2.47.3, gh 2.101.0 and Claude C
    tasker needs. If a command of the project board fails for a missing scope, follow the fix in
    [The project board](../shared/issues.md#the-project-board).
 3. Make sure that the ssh key of the account reaches `git@github.com`, because the remote of the repo uses ssh:
-   `ssh -T git@github.com`. [Facts about outside tools](../version-control.md#facts-about-outside-tools) gives the exit
-   codes of this command. If the exit code shows a wrong key, fix the ssh key of the account. Then run the command
+   `ssh -T git@github.com`. [Facts about outside tools](../code/version-control.md#facts-about-outside-tools) gives the
+   exit codes of this command. If the exit code shows a wrong key, fix the ssh key of the account. Then run the command
    again.
 
 ## The local clone

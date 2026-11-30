@@ -26,7 +26,7 @@ version only because the npm registry needs that shape. The numbers are a date a
 
 The installed `tasker` runs the tickets of this repo. It must not change while a ticket runs. Only an install of a
 stable release or of a pre-release changes it. The steps of an install are in the
-[Install section of README.md](../../README.md#install). `npm run install:global` also runs `tasker install-skills`,
+[Install section of README.md](../../../README.md#install). `npm run install:global` also runs `tasker install-skills`,
 because the skills describe the commands of one version.
 
 ## The hold before an install
@@ -34,21 +34,21 @@ because the skills describe the commands of one version.
 Only the user starts an install while tasks are in flight. With tasks in flight, the installing session is an
 orchestrator. It is the session that installs. It asks each other orchestrator for a hold, as a relayed request of the
 user. Each message of the hold goes straight from one orchestrator to another, as kind 6 of
-[The kinds of peer message](../orchestrator.md#the-kinds-of-peer-message). If a message of the hold fails,
-[the failure rule](shared/limits.md#the-failure-rule) applies to the session that sends it. A missing answer is out of
-scope. An install with no task in flight needs no hold, so this section does not cover it.
+[The kinds of peer message](../../orchestrator.md#the-kinds-of-peer-message). If a message of the hold fails,
+[the failure rule](../shared/limits.md#the-failure-rule) applies to the session that sends it. A missing answer is out
+of scope. An install with no task in flight needs no hold, so this section does not cover it.
 
 The hold covers the tasks of each orchestrator, also the tasks of an installing orchestrator. In the hold, the
 orchestrator starts no new ticket, and it tells each of its task subagents to hold. Each task subagent finishes its
 current `tasker` command and then runs no other `tasker` command. A task subagent can continue a step that runs no
-`tasker` command. An example is the rest of [the CI wait](task-subagent/ci-wait.md#the-ci-wait) after step 1 of the CI
-wait. The task subagent runs its next `tasker` command, for example `tasker finish`, only after the hold ends.
+`tasker` command. An example is the rest of [the CI wait](../task-subagent/ci-wait.md#the-ci-wait) after step 1 of the
+CI wait. The task subagent runs its next `tasker` command, for example `tasker finish`, only after the hold ends.
 
 No run is in progress when `tasker status` shows no task in a state that spawns a process. These are the blue states of
-[docs/statemachine.md](../statemachine.md#main-lifecycle), the "spawning states", for example `planning`, `executing`,
-`verifying` and `merging`. When no run is in progress, the orchestrator reports the state of each of its tasks to the
-installing session. The installing session runs `tasker status` itself before the install. It installs only when no run
-is in progress.
+[docs/statemachine.md](../../statemachine.md#main-lifecycle), the "spawning states", for example `planning`,
+`executing`, `verifying` and `merging`. When no run is in progress, the orchestrator reports the state of each of its
+tasks to the installing session. The installing session runs `tasker status` itself before the install. It installs only
+when no run is in progress.
 
 The installing session does the install in the local clone:
 
@@ -60,9 +60,9 @@ The installing session does the install in the local clone:
 3. Run `tasker doctor`.
 
 The reason for the pull of step 2: a covered session pulls `main` only before a doc read and only on a clean `main`, as
-[the doc-read rule](shared/doc-reads.md#the-doc-read-rule) says. So the local `main` can still be behind `origin/main`
-at an install. For example, no session read a doc since the last landing, or a tracked file had a change, so no pull
-ran. On 2026-10-25, the local `main` was at c6efaf33 and `origin/main` was at 22cbbedd.
+[the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) says. So the local `main` can still be behind
+`origin/main` at an install. For example, no session read a doc since the last landing, or a tracked file had a change,
+so no pull ran. On 2026-10-25, the local `main` was at c6efaf33 and `origin/main` was at 22cbbedd.
 
 After `tasker doctor` passes, the installing session tells each orchestrator in the hold to end the hold. The message
 gives the new version of tasker, as `tasker --version` prints it. If the install or `tasker doctor` fails, the
@@ -78,9 +78,9 @@ installing session tells its own user, and that user decides whether to wait or 
 In each case, the installing session installs only when no run is in progress, as the paragraph that starts "No run is
 in progress" says. The rule that an orchestrator acts on a relayed hold at once is an exception for a hold before an
 install only. The bullet "Only the user changes a landing order of the overlap rule" of
-[Land the work](orchestrator/land-the-work.md#land-the-work) stays as it is, with its sentences on a relayed change. The
-bullet on a relayed decision in [A decision of the user](shared/working-with-the-user.md#a-decision-of-the-user) also
-stays as it is. The reason for this exception: a hold only delays work. The user decided this on 2026-10-25.
+[Land the work](../orchestrator/land-the-work.md#land-the-work) stays as it is, with its sentences on a relayed change.
+The bullet on a relayed decision in [A decision of the user](../shared/working-with-the-user.md#a-decision-of-the-user)
+also stays as it is. The reason for this exception: a hold only delays work. The user decided this on 2026-10-25.
 
 After the end of the hold, each orchestrator loads the tasker skill again with the Skill tool, before its next `tasker`
 command. The installing session also does this. Each orchestrator tells each of its task subagents that the hold ended.

@@ -20,7 +20,7 @@ export function turnResultJsonSchema(): Record<string, unknown> {
 
 export type TurnRead = { kind: "done" } | { kind: "blocked"; reason: string } | { kind: "none"; detail: string };
 
-// Never throws. docs/dev/assistants.md gives the reason for the strict read.
+// Never throws. docs/dev/code/assistants.md gives the reason for the strict read.
 export function readTurnResult(output: unknown): TurnRead {
   if (output === undefined || output === null) return { kind: "none", detail: "returned no result" };
   const parsed = turnResultSchema.safeParse(output);

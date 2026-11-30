@@ -185,7 +185,7 @@ export async function withStoreAsync<T>(config: Config, fn: (store: TaskStore) =
 }
 
 // Prints the notes and the overlap warning for the files of the task on stderr, with the lines of lastLines at the end of
-// the warning. It never stops the command: a failure prints one note line. docs/dev/tasks.md gives the reasons.
+// the warning. It never stops the command: a failure prints one note line. docs/dev/code/tasks.md gives the reasons.
 export async function warnOverlaps(
   io: Io,
   config: Config,

@@ -1,6 +1,6 @@
 # Code conventions
 
-This page describes how the code of tasker is laid out and how to test it. [rules.md](shared/rules.md#code) gives the
+This page describes how the code of tasker is laid out and how to test it. [rules.md](../shared/rules.md#code) gives the
 rule for when one function serves several cases.
 
 ## Layout
@@ -9,7 +9,7 @@ rule for when one function serves several cases.
 - `src/parent-folders.ts` holds the helper that makes the missing parent folders of a path.
 - `src/commands/` holds one file for each command. "Add a command" gives the steps.
 - `src/config/` holds the configuration loader, the edit of the configuration file and the grouping of the repos by
-  provider. See [docs/config.md](../config.md).
+  provider. See [docs/config.md](../../config.md).
 - `src/store/` holds the task store. See [data-root.md](data-root.md).
 - `src/doctor/` holds the code that all doctor checks share. See [doctor.md](doctor.md).
 - `src/github/` holds the shared GitHub process boundary and forge session. It starts GitHub commands through
@@ -27,7 +27,7 @@ rule for when one function serves several cases.
 - `src/vcs/git/` holds the git code. See [version-control.md](version-control.md).
 - `src/issue-key/` holds the issue key parsers and the resolve of a key to its repo. See [issue-keys.md](issue-keys.md).
 - `src/tasks/` holds the steps of the task commands. See [tasks.md](tasks.md).
-- `src/state/` holds the state machine. See [statemachine.md](../statemachine.md).
+- `src/state/` holds the state machine. See [statemachine.md](../../statemachine.md).
 - `src/plan/` holds the plan answer (its shape and its checks), the order of its todos and the turn result of an execute
   run. See [assistants.md](assistants.md).
 - `src/review/` holds the findings answer of a review run (its shape and its checks) and the text form of a list of
@@ -35,8 +35,8 @@ rule for when one function serves several cases.
 - `src/prompts/` holds the code that fills, versions and archives the prompts. The template files live in
   `prompt-templates/` at the root of the repo. See [assistants.md](assistants.md) and
   [prompt-templates.md](prompt-templates.md).
-- `AGENTS.md` is an index that links to the docs. [The section "AGENTS.md" of rules.md](shared/rules.md#agentsmd) says
-  which rule text it holds. Each assistant session reads it first.
+- `AGENTS.md` is an index that links to the docs. [The section "AGENTS.md" of rules.md](../shared/rules.md#agentsmd)
+  says which rule text it holds. Each assistant session reads it first.
 - `CLAUDE.md` has one line, `@AGENTS.md`. Claude Code reads `CLAUDE.md`, and the line imports `AGENTS.md`.
 - `docs/` holds the docs. `AGENTS.md` links to each of them.
 - `test/` holds the tests.
@@ -63,8 +63,8 @@ rule for when one function serves several cases.
    add the heading `` ## `tasker <name>` `` to that reference file, with the output, the errors and the behavior. If the
    command has an alias, use the main name in both headings, not the alias. Do not list the options.
 6. Name the command in the row of each state that it works from. Do this in `src/state/commands.ts` and in the table of
-   [the commands of each state](../statemachine.md#the-commands-of-each-state). In the state check of the command, call
-   `taskInState` or `assertTaskState` with the name of the command, not with a list of states.
+   [the commands of each state](../../statemachine.md#the-commands-of-each-state). In the state check of the command,
+   call `taskInState` or `assertTaskState` with the name of the command, not with a list of states.
 7. Write the tests first (see "Tests").
 
 The program enables the positional options of Commander. As a result, a root option counts only before the command name.
@@ -165,7 +165,7 @@ These facts hold for zod 4.6.5. `test/zod-facts.test.ts` guards these facts.
   `Invalid input: expected nonoptional, received undefined`. As a result, a field that can be missing uses
   `z.unknown().optional()`.
 
-As a result, when a check must report all problems in one run, as [rules.md](shared/rules.md#code) says, give it
+As a result, when a check must report all problems in one run, as [rules.md](../shared/rules.md#code) says, give it
 `{ when: () => true }`. When a check must stop after a schema failure, run it as plain code after a successful
 `safeParse`, not as a refinement.
 
@@ -187,7 +187,7 @@ As a result, when a check must report all problems in one run, as [rules.md](sha
   workers.
 - Unit tests call `run()` with a capturing `Io` and with fixture commands. The test reads stdout and stderr from the
   `Io` and the exit code from the result of `run()`. The capturing `Io` and the fixture commands come from
-  `test/helpers/`. [rules.md](shared/rules.md#tests) gives the rules for the shared helpers.
+  `test/helpers/`. [rules.md](../shared/rules.md#tests) gives the rules for the shared helpers.
 - End-to-end tests spawn `src/main.ts` through `tsx`. Write few of them, because they are slow.
 - Write the test first. Run it and watch it fail (red). Then write the code that makes it pass (green).
 - In Vitest 5.0.3, an `onTestFinished` callback runs after the `afterEach` hooks.

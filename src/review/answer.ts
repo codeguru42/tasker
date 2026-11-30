@@ -34,7 +34,7 @@ export function checkReviewAnswer(output: unknown): ReviewCheck {
   }
   const parsed = reviewAnswerSchema.safeParse(output);
   if (!parsed.success) return { ok: false, problems: formatIssues(parsed.error.issues, "(root)") };
-  // The checks are not zod refinements. docs/dev/assistants.md gives the reason.
+  // The checks are not zod refinements. docs/dev/code/assistants.md gives the reason.
   const problems: string[] = [];
   const findings = parsed.data.findings.map((finding, i) => {
     const file = cleanPath(finding.file);

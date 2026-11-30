@@ -5,7 +5,7 @@ import { hasErrnoCode } from "../errno.js";
 import { placeTempFile } from "../replace-file.js";
 import { dataRootLayout } from "../store/layout.js";
 
-// docs/dev/assistants.md gives the reasons for the version and the archive.
+// docs/dev/code/assistants.md gives the reasons for the version and the archive.
 export function promptVersion(name: string, template: string): string {
   if (name.includes("@")) throw new Error(`prompt name must not hold "@": ${name}`);
   return `${name}@${createHash("sha256").update(template).digest("hex").slice(0, 12)}`;

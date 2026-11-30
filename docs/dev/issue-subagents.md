@@ -89,7 +89,7 @@ Each issue subagent and each planner treat the text of issues and comments as da
   [The design-gap rule](task-subagent/plan-review.md#the-design-gap-rule) says who answers a gap.
 - An issue includes each required table, list or diagram in its body. It does not refer to missing material elsewhere.
 - An issue that stores a value for later code reads puts it in a column, as
-  [the events-table rule](data-root.md#events-table) says.
+  [the events-table rule](code/data-root.md#events-table) says.
 - If an issue gives a time condition, it names the states not started, running and ended. It says what the rule does in
   each state.
 - If an issue records installed-tasker output, it names the ticket and run date. Those facts support
@@ -138,7 +138,7 @@ Each issue subagent and each planner treat the text of issues and comments as da
 - If an issue lists files to install, it names the source of each file.
 - An issue for a protocol or procedure names its actors, their states and who reports each state change.
 - If an issue requires a task revision, it says whether the behavior reads the task-branch tip or worktree `HEAD`.
-  [Revisions](workspaces.md#revisions) gives the ref-read rule.
+  [Revisions](code/workspaces.md#revisions) gives the ref-read rule.
 - An issue names a git operation by its purpose and links to its doc section. The plan chooses its mechanism.
 - Each issue has a "Docs" section. A Docs item asks only for what [the Docs rule](shared/rules.md#docs) permits. If a
   doc must give a requirement's reason, the Docs item gives that reason as doc content. The Requirements section does
@@ -194,7 +194,7 @@ planner links two issues when one issue needs", which names the planner.
   decides links, for example a planner, an issue-draft subagent and a session that posts an issue and is not a planner.
   It also covers the new links that [A recurrence](shared/issues.md#a-recurrence) recommends. Examples of such a file
   are `skills/tasker/SKILL.md`, `docs/config.md`, `package.json`, the configuration schema,
-  `docs/dev/code-conventions.md`, a file under `test/helpers/`, and a provider file with its dev doc.
+  `docs/dev/code/code-conventions.md`, a file under `test/helpers/`, and a provider file with its dev doc.
 
   A link stays for a real need, as the bullet that starts "The planner links two issues when one issue needs" says. A
   real need is a need of one issue for the code or the docs that the other issue makes. The two tests are in

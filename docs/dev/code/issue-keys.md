@@ -24,8 +24,8 @@ project.
 
 The resolve gives the one configured repo that owns the key. It runs with no network.
 
-The project of a repo is its `issueTracker.project`. The [`project` row of the configuration](../config.md#issuetracker)
-gives the default.
+The project of a repo is its `issueTracker.project`. The
+[`project` row of the configuration](../../config.md#issuetracker) gives the default.
 
 tasker does not guess the provider from the shape of a key. It tries the key against each repo, with the key parser of
 the provider of that repo. One provider object serves many repos, so the parser takes the project. The resolve uses the

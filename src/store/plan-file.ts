@@ -34,7 +34,7 @@ export class PlanFileWriteError extends Error {
   }
 }
 
-// docs/dev/data-root.md gives the reasons for the order. The caller holds the task lock and gives the version.
+// docs/dev/code/data-root.md gives the reasons for the order. The caller holds the task lock and gives the version.
 export function recordPlanRevision(
   store: TaskStore,
   dataRoot: string,

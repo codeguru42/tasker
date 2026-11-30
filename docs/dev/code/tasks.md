@@ -3,7 +3,7 @@
 This page gives the reasons and limits of the task commands. It also explains the result of an assistant run. The
 commands are start, abort, plan, refine, approve, unapprove, execute, verify, review, dismiss-review, open-pr, merge,
 push, mark-landed, update-branch, finish, retry, resume, approve-credits, accept and reopen. The user reference files
-show their output. [SKILL.md](../../skills/tasker/SKILL.md) links to reference files in `skills/tasker/references/`,
+show their output. [SKILL.md](../../../skills/tasker/SKILL.md) links to reference files in `skills/tasker/references/`,
 which explain the commands of each phase.
 
 The commands abort, plan, refine, approve, unapprove, execute, accept, reopen, open-pr, resume, approve-credits, merge,
@@ -37,8 +37,9 @@ The order follows what each step needs and what a failure can leave.
   because they come earlier in the source order of [The resolve](workspaces.md#the-resolve). As a result, the step reads
   no blockers then.
 - The blocker step writes no learned default. The learned default names a remote branch, because a hint, an answer and
-  `defaultBaseBranch` must name a remote branch ([The resolve](workspaces.md#the-resolve), and [config.md](../config.md)
-  for `defaultBaseBranch`). The blocker base is the local branch `refs/heads/<x>` of one task.
+  `defaultBaseBranch` must name a remote branch ([The resolve](workspaces.md#the-resolve), and
+  [config.md](../../config.md) for `defaultBaseBranch`). The blocker base is the local branch `refs/heads/<x>` of one
+  task.
 - The note of a missing blocker branch prints at once, so that it also prints when a later source fails. The `base`
   event holds `blocker` only for the source `blocker`. [The resolve](workspaces.md#the-resolve) gives the source order.
 - The base comes before the workspace, because the workspace starts from the base.
@@ -134,7 +135,7 @@ The start follows the check-before-write rule in the [intro](#the-task-commands)
   tracker.
 - When the in-progress target is set, the marker check runs before the task exists. The reason: a refused start leaves
   no task, as [The order of the steps](#the-order-of-the-steps) says. Without a target, start skips the check. See
-  [the start command](../../skills/tasker/references/start.md#tasker-start).
+  [the start command](../../../skills/tasker/references/start.md#tasker-start).
 - The writes of start come after `workspace_ready`. The reason: a start that fails leaves the issue unmarked. tasker
   cannot undo the assign, and only an abort of the task that added the marker removes it.
 - The write of finish comes before the move to `finished`. The reason: a second run after a crash runs it again, and the
@@ -258,7 +259,7 @@ still in its spawning state. The run marker of the task stays, so tasker can fin
 
 `tasker show`, `tasker status` and the wrong-state error use one table and one wording, so they name the same commands
 for a state. The state check of each command reads the same table. The table and its rules are in
-[the commands of each state](../statemachine.md#the-commands-of-each-state).
+[the commands of each state](../../statemachine.md#the-commands-of-each-state).
 
 ## Plan
 
@@ -656,8 +657,8 @@ for `planning`, `executing`, `verifying`, `reviewing`, `merging`, `pushing`, `op
 `awaiting_work_review`.
 
 The origins `verifying`, `merging`, `pushing`, `opening_pr`, `finishing` and `updating_branch` work only from
-`interrupted`. [The Pauses table](../statemachine.md#pauses) gives their targets and next commands. This page does not
-copy that table.
+`interrupted`. [The Pauses table](../../statemachine.md#pauses) gives their targets and next commands. This page does
+not copy that table.
 
 For `refining`, the refine origin picks the row, as in [Retry](#retry). For `merging`, resume reads the task's stored
 `merge_origin` column. For `updating_branch`, the update origin picks the row, and the task returns to it. Resume
@@ -793,7 +794,7 @@ Lookup precedes creation so recovery adopts a PR that tasker created before its 
 
 `tasker open-pr` creates a draft PR when the run has `--draft` or when `forge.draftPr` is true. An adopted PR keeps its
 own draft state, and tasker changes no draft flag on it. `tasker merge` takes a draft PR out of draft before it merges,
-as [the landing reference](../../skills/tasker/references/landing.md#recorded-pr) says.
+as [the landing reference](../../../skills/tasker/references/landing.md#recorded-pr) says.
 
 The PR number and state share one transaction so `in_peer_review` always has its PR record. See
 [the tasks table](data-root.md#tasks-table) for storage rules.
@@ -809,8 +810,8 @@ second start. A passed clear sets `tracker_marked` to 0, so a later abort leaves
 record or the move to `in_peer_review`. A failed add keeps the marker, while a failed clear can leave both labels.
 `tasker open-pr` and `tasker push` still exit with code 0 after either tracker write fails.
 
-The [landing reference](../../skills/tasker/references/landing.md#tasker-open-pr) gives the state path, output, failures
-and publication cycle.
+The [landing reference](../../../skills/tasker/references/landing.md#tasker-open-pr) gives the state path, output,
+failures and publication cycle.
 
 ## Merge
 
@@ -822,7 +823,7 @@ functions because their operations differ.
 
 For the trunk path, checks cover the task, the state, the landing guard, the branch, the stored base, the tip of the
 branch and the repo lock. The tip check compares the exact ref `refs/heads/<branch>` of the clone with the accepted
-revision of the task. [Landing commands](../../skills/tasker/references/landing.md#tasker-merge) gives its errors.
+revision of the task. [Landing commands](../../../skills/tasker/references/landing.md#tasker-merge) gives its errors.
 
 After the checks, the command takes the repo lock and moves the task to `merging`. Then it fetches `origin` and reads
 the tip of the task branch and the tip of the base. If the base does not contain the work, the command pushes it with
@@ -862,7 +863,7 @@ the request and again after it.
 The first query avoids a duplicate request when a previous merge completed before tasker recorded the result. The second
 query separates a completed merge from a request that is still waiting in the forge queue. Tasker records `landed` only
 after the forge confirms completion. It does not wait for the queue. See the
-[landing reference](../../skills/tasker/references/landing.md#tasker-merge) for the exact guards, errors and output.
+[landing reference](../../../skills/tasker/references/landing.md#tasker-merge) for the exact guards, errors and output.
 
 ## Push
 
@@ -910,7 +911,7 @@ The command records the operator declaration as given. It does not inspect branc
 
 `tasker update-branch` brings the task branch current with its copy on origin and brings the worktree of the task up to
 date with its base branch. The task goes through `updating_branch` and then to its origin state or to the target of the
-demotion table in [the state machine](../statemachine.md#update-branch).
+demotion table in [the state machine](../../statemachine.md#update-branch).
 
 These reasons explain its rules:
 
@@ -940,9 +941,10 @@ These reasons explain its rules:
   tickets.
 
 - The strategy of a stacked task: the strategy applies to every task, so it also picks the move of a stacked task. A
-  move under `merge` prints a [note](../../skills/tasker/references/keeping-current.md#the-base-step-of-a-stacked-task)
-  on stderr for a task that had a parent when the command started. A merge puts the commits of the parent in the history
-  of the task branch, and a later replay under `rebase` can still take them.
+  move under `merge` prints a
+  [note](../../../skills/tasker/references/keeping-current.md#the-base-step-of-a-stacked-task) on stderr for a task that
+  had a parent when the command started. A merge puts the commits of the parent in the history of the task branch, and a
+  later replay under `rebase` can still take them.
 - The base change after the parent landed: the command walks up the chain of landed parents, from the parent while the
   next parent has landed. The task where the walk stops is the end task. The command switches the base to the base of
   the end task, also when the head does not move. The task must not end on the branch of a parent that landed too,

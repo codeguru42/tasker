@@ -1090,8 +1090,8 @@ prompt is the prompt of the question session. These files hold the words of the 
 - [`prompt-templates/question-pane/reuse.md`](../../../prompt-templates/question-pane/reuse.md): the reuse prompt.
 - [`prompt-templates/question-pane/session.md`](../../../prompt-templates/question-pane/session.md): the session prompt.
 
-[The prompt templates](../prompt-templates.md) gives the form of each file. The `placeholders` list of each file gives
-the meaning of each value.
+[The prompt templates](../code/prompt-templates.md) gives the form of each file. The `placeholders` list of each file
+gives the meaning of each value.
 
 The pane owner reads the opener file or the reuse file as [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule)
 says, at the step that sends the prompt. It takes the body, puts a value in place of each placeholder and gives the
@@ -1117,7 +1117,8 @@ each rule that the files state. Step 3 of
 [the seam of an agent kind](../../config.md#the-seam-of-an-agent-kind), [`sessions`](../../config.md#sessions),
 [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) and `AGENTS.md` are also such homes. An issue that changes
 such a rule also changes the file that states it. The files are the exception that
-[The family issues](../prompt-templates.md#the-family-issues) gives to [the one-home rule](../shared/rules.md#code).
+[The family issues](../code/prompt-templates.md#the-family-issues) gives to
+[the one-home rule](../shared/rules.md#code).
 
 The body of `session.md` is a short exception. It holds only the values, the first-reply rule, the start steps and a
 pointer. The rules for the time after the first reply have their homes in the sections that the list of

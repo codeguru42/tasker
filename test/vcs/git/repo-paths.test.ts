@@ -13,7 +13,7 @@ describe("repoPaths", () => {
     });
   });
 
-  // The name must not end in .git. docs/dev/version-control.md (Sandbox write paths) gives the reason.
+  // The name must not end in .git. docs/dev/code/version-control.md (Sandbox write paths) gives the reason.
   it("gives a clone folder name that does not end in .git", () => {
     expect(basename(repoPaths("/d", "tasker").clone).endsWith(".git")).toBe(false);
   });

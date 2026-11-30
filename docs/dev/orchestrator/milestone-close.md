@@ -57,7 +57,7 @@ The user stops a running pi orchestrator, and an orchestrator of the kind `claud
 
 The orchestrator of the kind `claude` uses this procedure after its last report, with no approval, as
 [The end of an orchestrator](pick-the-tickets.md#the-end-of-an-orchestrator) says.
-[Own-session closure](../codex-sessions.md#own-session-closure) records the measured facts.
+[Own-session closure](../code/codex-sessions.md#own-session-closure) records the measured facts.
 
 - A session that the user resumed, restarted, or opened in a pane cannot close itself. It also cannot close if it cannot
   establish its own pane, tab, and one-pane tab. Whether the session knows that the user resumed, restarted or opened it

@@ -27,8 +27,8 @@ planner.md says. For this reason, these rules are in the repo and not in the not
   the tab, as that section says. This rule holds for each kind of orchestrator, `claude` and `pi`. The reports of the
   close in [The start and the authority](../orchestrator/milestone-close.md#the-start-and-the-authority) and
   [The end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) are progress reports of
-  this bullet. The reports of [the hold before an install](../release.md#the-hold-before-an-install) are peer messages
-  of kind 6.
+  this bullet. The reports of [the hold before an install](../code/release.md#the-hold-before-an-install) are peer
+  messages of kind 6.
 - A message of the orchestrator that starts with "From the user:" is a word of the user for the rules of the docs. The
   quoted words of an accepted message of a question session are a word of the user for the orchestrator. A word that the
   user types in the tab of the orchestrator is also a word of the user.
@@ -529,7 +529,7 @@ user meant a note for later. orchestrator-m22 read it as "now" and sent an item 
 The user can put a whole milestone on hold. The terms of this section:
 
 - A milestone hold is a hold of a whole open milestone on the word of the user. It is none of these holds:
-  [The hold before an install](../release.md#the-hold-before-an-install),
+  [The hold before an install](../code/release.md#the-hold-before-an-install),
   [the hold rule](../orchestrator/land-the-work.md#the-hold-rule),
   [the parent-hold rule](../orchestrator/pick-the-tickets.md#the-parent-hold-rule),
   [A ticket on hold](../orchestrator/pick-the-tickets.md#a-ticket-on-hold).
@@ -573,8 +573,8 @@ The rules of a milestone hold:
 5. These messages still go to a held session, with no read of item 7 of this section. Item 5 of this section wins over
    item 4 of this section.
    - A message that relays a word of the user.
-   - Each message of [The hold before an install](../release.md#the-hold-before-an-install), at its start and at its
-     end.
+   - Each message of [The hold before an install](../code/release.md#the-hold-before-an-install), at its start and at
+     its end.
    - The end message of item 9 of this section.
 
    A request of [the request rule](../../orchestrator.md#the-request-rule) is not a word of the user. For a held peer,
@@ -678,9 +678,9 @@ The reason for the content: on 2026-11-14, the first reply of the question pane 
   A fold of letters outside ASCII waits, as the first bullet of [Core features first](#core-features-first) says for an
   edge case. On #61 (2026-10-18), the user said: "I am currently the only tasker user and I will use the English
   alphabet. We can introduce i10n concerns later."
-- A collision of derived names is not an issue. Examples are two repo keys or two [issue keys](../issue-keys.md) that
-  give the same slug, the same folder or the same task branch. Do not raise such a collision, and do not file an issue
-  for it. When a task subagent reports one, dismiss it with this reason.
+- A collision of derived names is not an issue. Examples are two repo keys or two [issue keys](../code/issue-keys.md)
+  that give the same slug, the same folder or the same task branch. Do not raise such a collision, and do not file an
+  issue for it. When a task subagent reports one, dismiss it with this reason.
 
 ## Fix the root cause
 

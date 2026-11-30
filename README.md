@@ -35,8 +35,8 @@ also untracked files. The script runs `tasker install-skills`, so that an assist
 For an update of a stable release, run `git fetch --tags`, then check out the tag of the new version, then do step 4.
 For an update of a development version, run `git checkout main`, then `git pull --ff-only origin main`, then do step 4.
 
-[docs/dev/release.md](docs/dev/release.md) gives the steps of a stable release and of a pre-release. For the pre-release
-steps, see [Install a pre-release](docs/dev/release.md#install-a-pre-release).
+[docs/dev/code/release.md](docs/dev/code/release.md) gives the steps of a stable release and of a pre-release. For the
+pre-release steps, see [Install a pre-release](docs/dev/code/release.md#install-a-pre-release).
 
 `tasker --help` lists the options and the commands. `tasker --version` prints the version. `tasker` with no command
 prints the same usage to stderr and exits with code 1. An unknown command or option prints an error and exits with a

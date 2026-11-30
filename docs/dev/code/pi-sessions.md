@@ -1,8 +1,8 @@
 # pi session measures
 
 This page records the measures of a pi session in interactive mode in a herdr pane, with their limits. A help entry
-shows an interface. It does not prove that a session can use it. [docs/dev/codex-sessions.md](codex-sessions.md) records
-the session measures of Codex.
+shows an interface. It does not prove that a session can use it. [docs/dev/code/codex-sessions.md](codex-sessions.md)
+records the session measures of Codex.
 
 All the measures ran on 2026-11-15 with herdr 0.9.3 and pi 1.1.0. A task subagent made the tabs and started the test
 sessions. The test sessions used the model `openrouter/deepseek/deepseek-v4.1-flash`. The sender is the test session

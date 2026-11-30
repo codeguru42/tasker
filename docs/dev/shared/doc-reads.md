@@ -794,4 +794,4 @@ The rule has these limits, and each one has a reason:
 - A task subagent works in its own task worktree on its own task branch. It never pulls in the local clone, because that
   clone is shared.
 - A pre-release install can leave the local clone on a commit that is not `main`. Then each covered session fails its
-  doc read until `main` is checked out again, as [Release](../release.md) says.
+  doc read until `main` is checked out again, as [Release](../code/release.md) says.

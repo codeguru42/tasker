@@ -27,29 +27,33 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/shared/doc-rea
 ## docs/dev/
 
 - [docs/dev/doc-layout.md](docs/dev/doc-layout.md): the folders of the docs and the rule for a new doc or a move.
-- [docs/dev/code-conventions.md](docs/dev/code-conventions.md): the conventions of the code.
-- [docs/dev/data-root.md](docs/dev/data-root.md): the data root and the database.
-- [docs/dev/version-control.md](docs/dev/version-control.md): the git code.
-- [docs/dev/doctor.md](docs/dev/doctor.md): the code that all doctor checks share.
 - [docs/dev/planner.md](docs/dev/planner.md): the rules of a planner.
 - [docs/dev/issue-subagents.md](docs/dev/issue-subagents.md): the rules that each draft, review and post subagent of a
   planner follows.
 - [docs/dev/issue-draft.md](docs/dev/issue-draft.md): the rules of an issue-draft subagent.
 - [docs/dev/issue-review.md](docs/dev/issue-review.md): the rules of an issue-review subagent.
 - [docs/dev/issue-post.md](docs/dev/issue-post.md): the rules of an issue-post subagent and of each post of a planner.
-- [docs/dev/workspaces.md](docs/dev/workspaces.md): the base branch and the workspace of a task.
-- [docs/dev/issue-trackers.md](docs/dev/issue-trackers.md): the issue tracker code.
-- [docs/dev/github.md](docs/dev/github.md): the shared GitHub code.
-- [docs/dev/forge.md](docs/dev/forge.md): the forge code.
-- [docs/dev/jira.md](docs/dev/jira.md): the Jira tracker code.
-- [docs/dev/issue-keys.md](docs/dev/issue-keys.md): the issue keys.
-- [docs/dev/tasks.md](docs/dev/tasks.md): the task commands.
-- [docs/dev/phases.md](docs/dev/phases.md): the phases.
-- [docs/dev/assistants.md](docs/dev/assistants.md): the assistant providers.
-- [docs/dev/prompt-templates.md](docs/dev/prompt-templates.md): the prompt templates.
-- [docs/dev/codex-sessions.md](docs/dev/codex-sessions.md): the measured facts of Codex sessions.
-- [docs/dev/pi-sessions.md](docs/dev/pi-sessions.md): measured pi tools and limits for a pi session in a herdr pane.
-- [docs/dev/release.md](docs/dev/release.md): the releases.
+
+## docs/dev/code/
+
+- [docs/dev/code/code-conventions.md](docs/dev/code/code-conventions.md): the conventions of the code.
+- [docs/dev/code/data-root.md](docs/dev/code/data-root.md): the data root and the database.
+- [docs/dev/code/version-control.md](docs/dev/code/version-control.md): the git code.
+- [docs/dev/code/doctor.md](docs/dev/code/doctor.md): the code that all doctor checks share.
+- [docs/dev/code/workspaces.md](docs/dev/code/workspaces.md): the base branch and the workspace of a task.
+- [docs/dev/code/issue-trackers.md](docs/dev/code/issue-trackers.md): the issue tracker code.
+- [docs/dev/code/github.md](docs/dev/code/github.md): the shared GitHub code.
+- [docs/dev/code/forge.md](docs/dev/code/forge.md): the forge code.
+- [docs/dev/code/jira.md](docs/dev/code/jira.md): the Jira tracker code.
+- [docs/dev/code/issue-keys.md](docs/dev/code/issue-keys.md): the issue keys.
+- [docs/dev/code/tasks.md](docs/dev/code/tasks.md): the task commands.
+- [docs/dev/code/phases.md](docs/dev/code/phases.md): the phases.
+- [docs/dev/code/assistants.md](docs/dev/code/assistants.md): the assistant providers.
+- [docs/dev/code/prompt-templates.md](docs/dev/code/prompt-templates.md): the prompt templates.
+- [docs/dev/code/codex-sessions.md](docs/dev/code/codex-sessions.md): the measured facts of Codex sessions.
+- [docs/dev/code/pi-sessions.md](docs/dev/code/pi-sessions.md): measured pi tools and limits for a pi session in a herdr
+  pane.
+- [docs/dev/code/release.md](docs/dev/code/release.md): the releases.
 
 ## docs/dev/shared/
 

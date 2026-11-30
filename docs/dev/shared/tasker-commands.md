@@ -62,13 +62,14 @@ These commands are task changes: `start`, `plan`, `refine`, `reopen`, `approve`,
 A command that neither list names is not a read-only command. The orchestrator does not run it.
 
 `tasker status` and each `show-*` command that reads one task stay read-only after they find a dead run. They only
-report the dead run, as [A dead run](../tasks.md#a-dead-run) says. A schema migration after an install also keeps a
-command read-only, because the migration comes from the install. See [Schema versions](../data-root.md#schema-versions).
+report the dead run, as [A dead run](../code/tasks.md#a-dead-run) says. A schema migration after an install also keeps a
+command read-only, because the migration comes from the install. See
+[Schema versions](../code/data-root.md#schema-versions).
 
 The rule has two exceptions:
 
 - An installing orchestrator runs `npm run install:global`, which runs `tasker install-skills`, as
-  [the hold before an install](../release.md#the-hold-before-an-install) says.
+  [the hold before an install](../code/release.md#the-hold-before-an-install) says.
 - The orchestrator runs `tasker model` with a new model or with `--effort` itself, only on the words of the user in a
   settled decision message of its [question pane](../question-pane/question-pane.md#send-a-decision). This command
   writes the configuration file of tasker. If the user types such a request in the tab of the orchestrator, the
@@ -458,8 +459,8 @@ plain-form rule and do not change it.
 ## The facts of the installed tasker
 
 The installed tasker is a build of this repo, as [the intro of docs/orchestrator.md](../../orchestrator.md) says.
-`tasker --version` prints the version of the build. [The intro of docs/dev/release.md](../release.md) gives the forms of
-the version.
+`tasker --version` prints the version of the build. [The intro of docs/dev/code/release.md](../code/release.md) gives
+the forms of the version.
 
 Each fact of this page that names the installed tasker, for example each fact of this section, describes a behavior of
 the installed tasker. The fact is not a requirement for later work. If a ticket depends on such a fact, the task
@@ -502,8 +503,8 @@ no fact of the list. As a result, the rule that the task subagent first does the
   `the parent <parent key> of <issue key> has landed; run tasker update-branch <issue key> to move the task onto <base that the walk ends on> first`.
   The task keeps its state. `tasker merge` prints the same error, and it prints
   `the parent <parent key> of <issue key> has not landed; land the parent first, then run tasker update-branch <issue key>`
-  while the parent is in flight (see [the stacked-task guards](../workspaces.md#stacked-task)). `tasker update-branch`
-  rebases only the commits of the task onto the base that the walk ends on.
+  while the parent is in flight (see [the stacked-task guards](../code/workspaces.md#stacked-task)).
+  `tasker update-branch` rebases only the commits of the task onto the base that the walk ends on.
 - A stacked task in `awaiting_plan_review` loses its base when `tasker finish` of the parent deletes the branch of the
   parent. `tasker refine` then fails with exit code 1 and the landed error of the moved-base guard, and it changes
   nothing. `tasker update-branch` moves the task onto the base that the walk ends on, and the task stays in
@@ -532,7 +533,7 @@ no fact of the list. As a result, the rule that the task subagent first does the
 
 Since #833, an execute run of a plan with many todos can reach the deadline of `limits.executeTimeoutMin` before all
 todos are done. This timeout is expected. The run fails with an error that ends with `timed out after <n> min`, and the
-task goes to `failed`. A done todo stays done, as [Execute](../tasks.md#execute) of `docs/dev/tasks.md` says.
+task goes to `failed`. A done todo stays done, as [Execute](../code/tasks.md#execute) of `docs/dev/code/tasks.md` says.
 
 If `tasker execute` fails with a timeout, run `tasker retry <issue>` one time for that run. Run it in the background, as
 [the command rules](#the-command-rules) say for a long command. The retry runs `tasker execute` again with a new

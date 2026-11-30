@@ -526,7 +526,7 @@ export interface TaskStore extends LockStore {
   // that the move and the write stay one step.
   clearExecuteSession(taskId: number, version: number): void;
   // Records the session of a review number, the same way as recordPlanSession. It needs no review row,
-  // because tasker review records the session before its run, for the rule of docs/dev/assistants.md that
+  // because tasker review records the session before its run, for the rule of docs/dev/code/assistants.md that
   // each session is recorded before its run. A task has one review session for each number.
   recordReviewSession(taskId: number, number: number, session: NewSession): StoredSession;
   // Deletes the review session of a review number. A missing row is not an error. The reason is the same as for

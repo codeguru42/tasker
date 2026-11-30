@@ -1,4 +1,4 @@
-// Reads the prompt template files of the tasker family. docs/dev/assistants.md gives the rules of the family.
+// Reads the prompt template files of the tasker family. docs/dev/code/assistants.md gives the rules of the family.
 import { join } from "node:path";
 import { packagePath } from "../package-path.js";
 import { readPromptTemplate } from "./template-file.js";

@@ -270,7 +270,7 @@ The first prompt of a milestone scope is the template
 
 The first prompt of a set scope is the template
 [`prompt-templates/start/orchestrator-set.md`](../prompt-templates/start/orchestrator-set.md). `{{ISSUE_KEYS}}` is a
-list of issue keys in a form of [docs/dev/issue-keys.md](dev/issue-keys.md).
+list of issue keys in a form of [docs/dev/code/issue-keys.md](dev/code/issue-keys.md).
 
 For example, the slug is `m31` and the milestone title is `M31 — Orchestrator`. For a set scope, an example value of
 `{{ISSUE_KEYS}}` is `codeguru42/tasker#756, codeguru42/tasker#522 and codeguru42/tasker#748`.
@@ -514,9 +514,9 @@ The board watch rule has these parts:
   [The steps of the old orchestrator](dev/orchestrator/handoff-orchestrator.md#the-steps-of-the-old-orchestrator).
   Another example is the ban on a new ticket after the suggestion of a handoff in
   [The landing count](dev/orchestrator/handoff-orchestrator.md#the-landing-count). Other examples are the hold before an
-  install in [The hold before an install](dev/release.md#the-hold-before-an-install) and the pi gate. While such a rule
-  holds, the job still fires, and it starts no ticket. A ticket that such a rule holds back does not wait for a slot. So
-  while such a rule holds back each ticket, the job stays, as
+  install in [The hold before an install](dev/code/release.md#the-hold-before-an-install) and the pi gate. While such a
+  rule holds, the job still fires, and it starts no ticket. A ticket that such a rule holds back does not wait for a
+  slot. So while such a rule holds back each ticket, the job stays, as
   [A ticket that waits for a slot](#a-ticket-that-waits-for-a-slot) says. A failed start check is not such a rule,
   because no job exists after it, as the first bullet says.
 - The orchestrator has at most one board watch job. It keeps the id of the job and the time of its CronCreate. Before it
@@ -579,7 +579,7 @@ The judgment uses only the facts after the read of the board. These are the boar
 states of the stacking rule and the states of the session, for example a hold of the user and the CI ban. A ticket that
 a rule holds back with these facts alone does not wait. This covers the rules of the third fact of "A ticket that can
 start now" and each rule that stops a start. Examples are the pi gate, the CI ban, a hold of the user, the hold before
-an install (see [The hold before an install](dev/release.md#the-hold-before-an-install)), a ticket on hold, the ban
+an install (see [The hold before an install](dev/code/release.md#the-hold-before-an-install)), a ticket on hold, the ban
 after the suggestion of a handoff, step 1 of the steps of the old orchestrator and the stacking rule. A ticket that a
 kept result of a read stops does not wait either, because the second fact leaves it out of the order.
 
@@ -675,8 +675,8 @@ An orchestrator sends a peer only these seven kinds of message:
    gives the relay.
 5. The change to an issue in flight of [Land the work](dev/orchestrator/land-the-work.md#land-the-work): the link of the
    comment, and the answer that no step takes the correction.
-6. The install hold of [the hold before an install](dev/release.md#the-hold-before-an-install): the request of the hold,
-   each report of the state of the tasks, a "no" of the user and the end of the hold.
+6. The install hold of [the hold before an install](dev/code/release.md#the-hold-before-an-install): the request of the
+   hold, each report of the state of the tasks, a "no" of the user and the end of the hold.
 7. The request of [the request rule](#the-request-rule): the request, and the answer with the decision of the user. The
    end of a milestone hold of a held peer, in item 9 of
    [A milestone hold](dev/shared/working-with-the-user.md#a-milestone-hold), is such a request.
@@ -748,7 +748,7 @@ The rules:
 
 - The messages of the first six kinds of [The kinds of peer message](#the-kinds-of-peer-message) still go straight from
   orchestrator to orchestrator. Each one keeps its own rules. The hold before an install of tasker, in
-  [the hold before an install](dev/release.md#the-hold-before-an-install), is one of these kinds.
+  [the hold before an install](dev/code/release.md#the-hold-before-an-install), is one of these kinds.
 - Each other request that needs a decision of the user goes through the question pane of the receiving orchestrator.
   There are three examples. The first is "our user wants X" for a ticket of a peer. The second is a `tasker` command for
   a task of a peer in a settled decision message. The third is the end of a milestone hold of a held peer, as item 9 of

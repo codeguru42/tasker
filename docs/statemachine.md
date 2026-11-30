@@ -73,8 +73,8 @@ Each one writes a new plan revision, which goes through `approve`, Build and Wor
 In every diagram, an edge label names the command that will take this edge. "done" means that the spawned run finished.
 Blue states spawn a process: an assistant, the verify commands, git or the CLI of the forge (`pushing`, `opening_pr`,
 `merging`, `finishing`, `updating_branch`). These are the "spawning states".
-[A run marker](dev/data-root.md#run_markers-table) covers them, so tasker can find a crash in them. Grey "back to" boxes
-show a state a second time, so that a loop does not stretch the layout.
+[A run marker](dev/code/data-root.md#run_markers-table) covers them, so tasker can find a crash in them. Grey "back to"
+boxes show a state a second time, so that a loop does not stretch the layout.
 
 Two things that the diagrams do not show:
 
@@ -164,13 +164,13 @@ flowchart LR
 
 - `merge` from `accepted` fast-forwards the base branch on `origin` to the task sha, with one push. If the push is not a
   fast-forward, the task fails from `merging`. `merge` refuses a stacked task until each parent in its chain landed and
-  the task moved (see [the stacked-task guards](dev/workspaces.md#stacked-task)). `merge` also refuses a base that is a
-  local branch of the tasker clone.
+  the task moved (see [the stacked-task guards](dev/code/workspaces.md#stacked-task)). `merge` also refuses a base that
+  is a local branch of the tasker clone.
 - tasker does not wait for CI. The CI wait is a step of the landing process of each project, outside the state machine.
   There is no `waiting_for_ci` or `ci_failed` state.
 - `finish` runs under `finishing`. It cleans up the task, then marks the issue done when `updateOnFinish` is set.
 - A moved remote branch stops `finish` in `cleanup_failed` and skips the tracker write. Resolve or remove the branch,
-  then run `finish` again. [The Finish section](dev/tasks.md#finish) explains the cleanup order and error reasons.
+  then run `finish` again. [The Finish section](dev/code/tasks.md#finish) explains the cleanup order and error reasons.
 - Other remote deletion errors record a `remote_cleanup_warning` and allow the tracker write and completion to continue.
   The task can finish while its remote branch remains on `origin`. A crash in `finishing` goes to `interrupted`, and
   `resume` runs cleanup again. The repeated cleanup skips resources that are already gone.
@@ -253,12 +253,12 @@ flowchart LR
 ```
 
 - `run died: detected` means that a command found a dead run and moved the task to `interrupted`.
-  [The `run_markers` table](dev/data-root.md#run_markers-table) says which commands find a dead run.
+  [The `run_markers` table](dev/code/data-root.md#run_markers-table) says which commands find a dead run.
 - Here is what each part of the label of the edge from the states that run an assistant means. `run died: detected` has
   the meaning of the bullet before this one. `tasker interrupted` names the command `tasker interrupted`. A later
   milestone adds this command, and it marks a dead run that the dead-run step cannot see. `a signal that tasker passed`
   means that tasker passed SIGINT or SIGTERM to the assistant run, and the run ended as an interruption (see
-  [The result of an assistant run](dev/tasks.md#the-result-of-an-assistant-run)).
+  [The result of an assistant run](dev/code/tasks.md#the-result-of-an-assistant-run)).
 - `verifying`, `pushing`, `opening_pr`, `merging`, `finishing` and `updating_branch` spawn no assistant. Of the pauses,
   the state machine allows only `interrupted` from these states.
 - `overagePolicy` picks the quota pause. Under `decline` (the default), a run stops at the overage boundary into
@@ -320,7 +320,7 @@ flowchart LR
 | `approved`                                                  | `approved`                                                                                                                | `execute`                                                                                                                    |
 | `executing`                                                 | `approved`                                                                                                                | `execute` (new session). A done todo gets no turn.                                                                           |
 | `verifying`                                                 | `executed`                                                                                                                | `verify`. With `--resume-execute`: `approved`, every todo done, then `execute` continues the session with one fix turn.      |
-| `reviewing`                                                 | `awaiting_work_review`                                                                                                    | `review` (new session). Retry keeps the failed review and uses the next number (see [Review](dev/tasks.md#review)).          |
+| `reviewing`                                                 | `awaiting_work_review`                                                                                                    | `review` (new session). Retry keeps the failed review and uses the next number (see [Review](dev/code/tasks.md#review)).     |
 | `accepted` (a failed `tasker push`)                         | `accepted`                                                                                                                | `push`                                                                                                                       |
 | `pushing` (a failed `tasker push`)                          | `accepted`                                                                                                                | `push`. No second push if `origin` already has the sha.                                                                      |
 | `opening_pr`                                                | `pushed`                                                                                                                  | `open-pr`. It adopts a matching PR from an earlier create.                                                                   |
@@ -366,8 +366,8 @@ flowchart LR
 
   If the parent changed and the strategy is `rebase`, a task with a synced base tip replays only the commits after that
   tip. This holds while the parent is in flight and after it landed. The commands of the moved-base guard refuse the
-  task until `update-branch` moves it (see [the stacked-task guards](dev/workspaces.md#stacked-task)). If the merge base
-  is newer than the synced base tip, the replay starts after the merge base.
+  task until `update-branch` moves it (see [the stacked-task guards](dev/code/workspaces.md#stacked-task)). If the merge
+  base is newer than the synced base tip, the replay starts after the merge base.
 
 - If the worktree moved, the old plan approval or verify result no longer describes the tree. So the task is demoted:
 
@@ -430,7 +430,7 @@ The rules of the table:
 
 ## Code
 
-[data-root.md](dev/data-root.md#writes-from-more-than-one-process) gives the transaction rule of a move and of an
+[data-root.md](dev/code/data-root.md#writes-from-more-than-one-process) gives the transaction rule of a move and of an
 illegal edge.
 
 The event of a failure records the state that the task failed in. `tasker retry` reads that state to pick its target.

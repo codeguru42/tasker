@@ -7,7 +7,7 @@ The readers of this page are the task subagent of a ticket, and the orchestrator
 
 - One loop is one `tasker review` and the work on its findings. The task subagent runs at most 5 review loops.
 - A review that fails because required evidence is incomplete does not count as a findings loop. See
-  [the review evidence rules](../assistants.md#the-review-prompt-and-the-findings-answer).
+  [the review evidence rules](../code/assistants.md#the-review-prompt-and-the-findings-answer).
 - Apply that exclusion before each count below: an incomplete-evidence review failure adds zero loops, even when another
   condition would count the review. A failed comparison read is separate; it can affect the count of a later review
   under the rules below, but that review still adds zero if it fails for incomplete evidence.

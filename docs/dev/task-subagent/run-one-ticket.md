@@ -330,8 +330,8 @@ these steps:
    ["Run one ticket"](#run-one-ticket) in another session can delete the ref between two commands. If the read fails, do
    step 4.
 4. Run `tasker show <full key of the parent>`. If the `state:` line of the parent is `landed`, `finishing`,
-   `cleanup_failed` or `finished`, the parent [has landed](../workspaces.md#stacked-task). If the parent has landed and
-   the `base:` line of the parent has a plain name, run `git fetch origin`, and then
+   `cleanup_failed` or `finished`, the parent [has landed](../code/workspaces.md#stacked-task). If the parent has landed
+   and the `base:` line of the parent has a plain name, run `git fetch origin`, and then
    `git rev-parse --verify origin/<base branch of the parent>`. `<base branch of the parent>` is the plain name of the
    `base:` line of the parent. Each command of the step uses this printed hash in place of `tasker/<parent branch>`.
 
@@ -344,7 +344,7 @@ lands.
 
 A task subagent of a stacked task meets a landed parent at `tasker refine`, `tasker execute`, `tasker verify`,
 `tasker review` and `tasker accept`. The moved-base guard refuses each of them (see
-[the stacked-task guards](../workspaces.md#stacked-task)). After `tasker finish` of the parent, `tasker refine` in
+[the stacked-task guards](../code/workspaces.md#stacked-task)). After `tasker finish` of the parent, `tasker refine` in
 `awaiting_plan_review` meets the same guard.
 [The facts of the installed tasker](../shared/tasker-commands.md#the-facts-of-the-installed-tasker) say what happens in
 each case.

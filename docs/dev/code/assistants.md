@@ -83,7 +83,7 @@ and committed file contents for review. Plan runs have no review range.
 A task runs the assistant in one of three roles: plan, execute or review. Plan and review use read-only access. Review
 also has a captured revision range and provider-specific limits on its tools and network. Execute has write access.
 
-The rows of the plan, execute and review sessions in [the table](orchestrator/permissions.md#the-table) follow these
+The rows of the plan, execute and review sessions in [the table](../orchestrator/permissions.md#the-table) follow these
 limits.
 
 ### The plan and review roles
@@ -821,7 +821,7 @@ relative `HOME` then gives no deny entry for `.pi/agent` under `HOME`, and none 
 ### The program
 
 The variable `TASKER_PI_BIN` names the `pi` program. For the rule of the resolve, see
-[TASKER_ACLI_BIN](jira.md#tasker_acli_bin) in `docs/dev/jira.md`.
+[TASKER_ACLI_BIN](jira.md#tasker_acli_bin) in `docs/dev/code/jira.md`.
 
 ### The environment of a pi child
 
@@ -1327,10 +1327,10 @@ different worktree. The tool accepts only `log`, `diff`, `show` and `file` reque
 captured range, and output uses pages with a next offset or an end marker. The guard tests exercise these checks against
 real Git in a linked worktree.
 
-The fields and their meanings are in [guard-limits.ts](../../src/assistant/pi/guard-limits.ts). The path checks run in
-the order shown in [guard-extension.ts](../../src/assistant/pi/guard-extension.ts). They resolve real paths through
-[real-path.ts](../../src/real-path.ts). The guard compares supplied paths and real paths. A deny path takes priority
-over an allowed root.
+The fields and their meanings are in [guard-limits.ts](../../../src/assistant/pi/guard-limits.ts). The path checks run
+in the order shown in [guard-extension.ts](../../../src/assistant/pi/guard-extension.ts). They resolve real paths
+through [real-path.ts](../../../src/real-path.ts). The guard compares supplied paths and real paths. A deny path takes
+priority over an allowed root.
 
 Before valid limits exist, each tool call blocks. An unreadable or invalid limits file stops pi before its first
 provider request. A tool-handler error blocks the call with a fixed reason. A skill-handler error removes all skill
@@ -1403,8 +1403,8 @@ The reasons for the guard rules:
 
 ### The precheck of extensions
 
-The keys of each source and the exact-match rule are in [`trustedExtensions`](../config.md#assistant). The trust list of
-a continued session follows [New and continued sessions](#new-and-continued-sessions).
+The keys of each source and the exact-match rule are in [`trustedExtensions`](../../config.md#assistant). The trust list
+of a continued session follows [New and continued sessions](#new-and-continued-sessions).
 
 An `extensions` entry that starts with `-` or `!` gives no key. Only `-builtin:<name>` removes a removable built-in key.
 A `builtin:<name>` or `+builtin:<name>` entry keeps its key, also when the list has `-builtin:<name>`. A missing
@@ -1412,8 +1412,8 @@ A `builtin:<name>` or `+builtin:<name>` entry keeps its key, also when the list 
 
 The precheck refuses when it cannot find a real path of the agent folder or worktree. It refuses an agent folder whose
 real path is in the worktree. It also refuses an unreadable or invalid `settings.json`, invalid `extensions` or
-`packages`, or an extensions folder it cannot list. [The code](../../src/assistant/pi/extensions.ts) gives the text and
-order of each reason.
+`packages`, or an extensions folder it cannot list. [The code](../../../src/assistant/pi/extensions.ts) gives the text
+and order of each reason.
 
 A user extension loads after the guard extension. Its `tool_call` handler runs after the handler of
 [the guard extension](#the-guard-extension). `--no-approve` covers only the resources of the worktree, not the
@@ -1447,16 +1447,16 @@ call. The check must block too much and never too little. Its bar is at least th
 Denied command entries have two forms: one word, or `git` plus one word. Each word uses letters, digits, `.`, `_`, `+`
 or `-`; it cannot start with `-`. With `bash` enabled, tasker rejects other entries and reports their values in the
 `guardLimits()` error. The pi extension reports only `deniedCommands`. See the
-[entry rules](../../src/assistant/pi/denied-command-entry.ts).
+[entry rules](../../../src/assistant/pi/denied-command-entry.ts).
 
 The check removes quotes and escapes before it compares words. One-word entries match a command basename. A `git <word>`
 entry matches its subcommand or a `git-<word>` program. Matches take priority over causes, and the first matching entry
-wins. See the [command check](../../src/assistant/pi/bash-command-check.ts).
+wins. See the [command check](../../../src/assistant/pi/bash-command-check.ts).
 
 The parser accepts a safe Bash subset. It supports simple commands with assignment words and redirections. It also
 supports lists, pipelines, `!`, `time`, `time -p`, `coproc`, subshells, brace groups and function definitions. Compound
 commands include `if`, `while`, `until`, `for`, `select`, `case`, `[[ ]]` and `(( ))`. The
-[parser](../../src/assistant/pi/bash-command-parse.ts) lists the supported syntax.
+[parser](../../../src/assistant/pi/bash-command-parse.ts) lists the supported syntax.
 
 The scanner reads command and process substitutions, backticks, parameter expansions and arithmetic expansions. It scans
 redirection targets, here-strings and unquoted here-document bodies. Plain body text stays data. Quoted here-document
@@ -1504,7 +1504,7 @@ The check scans command text from `rebase -x` and `--exec`, `bisect run`, and `s
 
 Static values of `EDITOR`, `VISUAL`, `PAGER` and `GIT_` names are scanned as command text. This applies before the
 command name and to `NAME=value` arguments of `env`, `export`, `declare`, `typeset`, `local` or `readonly`. A dynamic
-value blocks with the git-configuration cause. See the [scanner](../../src/assistant/pi/bash-command-scan.ts).
+value blocks with the git-configuration cause. See the [scanner](../../../src/assistant/pi/bash-command-scan.ts).
 
 The check scans every action after `find` options `-exec`, `-execdir`, `-ok` and `-okdir`. It blocks an action that uses
 `{}` as its command or has an expansion in an action word.
@@ -1713,11 +1713,12 @@ Nobody measured these cases:
 ## The plan answer and the prompts
 
 The words of the plan prompt, the refine prompt and the review prompt live in template files:
-[`plan.md`](../../prompt-templates/tasker/plan.md), [`refine.md`](../../prompt-templates/tasker/refine.md) and
-[`review.md`](../../prompt-templates/tasker/review.md). A fragment is a text that more than one prompt uses. In a prompt
-file, `{{RULE_<WORDS>}}` stands for the fragment file `shared-<words>.md` in the same folder. `{{RULE_EXECUTE_<WORDS>}}`
-stands for `execute-<words>.md`. The function `taskerPrompt` in `src/prompts/tasker-template.ts` puts the fragments in
-place. The data placeholders, such as `{{ISSUE_TEXT}}`, stay open until `fillTemplate` fills them.
+[`plan.md`](../../../prompt-templates/tasker/plan.md), [`refine.md`](../../../prompt-templates/tasker/refine.md) and
+[`review.md`](../../../prompt-templates/tasker/review.md). A fragment is a text that more than one prompt uses. In a
+prompt file, `{{RULE_<WORDS>}}` stands for the fragment file `shared-<words>.md` in the same folder.
+`{{RULE_EXECUTE_<WORDS>}}` stands for `execute-<words>.md`. The function `taskerPrompt` in
+`src/prompts/tasker-template.ts` puts the fragments in place. The data placeholders, such as `{{ISSUE_TEXT}}`, stay open
+until `fillTemplate` fills them.
 
 ### The untrusted tag
 
@@ -1774,10 +1775,10 @@ run, and that run is the one that counts.
 
 The execute run uses three prompts: `execute`, `execute-todo` and `execute-fix`. `tasker execute` sends them: `execute`
 in the first turn of a new session, `execute-todo` for a todo and `execute-fix` for the fix turn. The words of the
-prompts live in the template files [`execute.md`](../../prompt-templates/tasker/execute.md),
-[`execute-todo.md`](../../prompt-templates/tasker/execute-todo.md) and
-[`execute-fix.md`](../../prompt-templates/tasker/execute-fix.md). The commit rules of `execute` live in
-[`commit-rules.md`](../../prompt-templates/tasker/commit-rules.md).
+prompts live in the template files [`execute.md`](../../../prompt-templates/tasker/execute.md),
+[`execute-todo.md`](../../../prompt-templates/tasker/execute-todo.md) and
+[`execute-fix.md`](../../../prompt-templates/tasker/execute-fix.md). The commit rules of `execute` live in
+[`commit-rules.md`](../../../prompt-templates/tasker/commit-rules.md).
 
 The reasons for the design:
 

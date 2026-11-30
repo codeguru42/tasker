@@ -21,7 +21,7 @@ function findCycle<T extends OrderTodo>(left: readonly T[]): T[] {
   return path.slice(path.indexOf(current));
 }
 
-// The one home of the order and of the cycle text. docs/dev/assistants.md gives the reasons.
+// The one home of the order and of the cycle text. docs/dev/code/assistants.md gives the reasons.
 export function todoOrder<T extends OrderTodo>(todos: readonly T[]): TodoOrder<T> {
   const ordered: T[] = [];
   const problems: string[] = [];

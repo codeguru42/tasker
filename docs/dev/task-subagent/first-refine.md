@@ -38,8 +38,8 @@ compare for the orchestrator.
   repeat of the steps of the shared helper too widely. The fix cost an extra refine. Before a ticket adds a second test
   file of the same kind, move the shared setup into `test/helpers/` ([rules.md](../shared/rules.md#tests)).
 - If a plan stores a value that code reads back, the task subagent compares the plan with
-  [the rule of the `events` table](../data-root.md#events-table). The value lives in a column of a table. If the plan
-  keeps the value in another place, for example a file, the first refine asks for a column.
+  [the rule of the `events` table](../code/data-root.md#events-table). The value lives in a column of a table. If the
+  plan keeps the value in another place, for example a file, the first refine asks for a column.
 - Ask the plan for the side effects of each fix before `tasker approve`. A fix can cause a new finding about its own
   side effect.
 - If a ticket adds a small exported helper, ask the plan for each place that does the same job
@@ -355,7 +355,7 @@ compare for the orchestrator.
   gets no `HERDR_*` name in its environment. A test session that `herdr agent start` starts is not covered. For example,
   the test starts `claude -p` with `env -i` and only the names of `ALLOWED_ENV_NAMES` in
   `src/config/allowed-env-names.ts`, the filter of
-  [The environment of a phase](../phases.md#the-environment-of-a-phase). The reason is that the hook
+  [The environment of a phase](../code/phases.md#the-environment-of-a-phase). The reason is that the hook
   `herdr-agent-state.sh` of the user configuration of Claude Code runs at each `SessionStart`. The hook can report the
   session onto the pane that the `HERDR_*` names give. The task subagent of #523 measured with Claude Code 2.1.310 and
   herdr 0.9.3 on 2026-10-25 that with the filter, no `HERDR_*` name passed and the hook did nothing.
@@ -604,8 +604,8 @@ compare for the orchestrator.
 - For a [stacked task](../orchestrator/pick-the-tickets.md#the-stacked-ticket-rule) whose parent is in `landed` while
   plan v1 is under review, wait for the close of the issue of the parent. Then run `tasker update-branch` before the
   first refine. `tasker refine` refuses the task until the update, with the error of the moved-base guard
-  ([the stacked-task guards](../workspaces.md#stacked-task)). A refine after the update is still needed, because the
-  update marks the plan as stale
+  ([the stacked-task guards](../code/workspaces.md#stacked-task)). A refine after the update is still needed, because
+  the update marks the plan as stale
   ([the facts of the installed tasker](../shared/tasker-commands.md#the-facts-of-the-installed-tasker)). On #247, the
   wait took about 2 minutes. If the task subagent holds no start base, it runs no check, and the start of this bullet
   applies. Otherwise, when the parent is in `landed`, `finishing` or `finished`, the task subagent first runs
@@ -633,8 +633,8 @@ compare for the orchestrator.
   head. [The base rule](run-one-ticket.md#the-base-rule) says where the task subagent meets a landed parent at
   `tasker verify` and at `tasker refine`. The parent can land while the task is in `approved`. If the check then exits
   with 1, the task subagent runs `tasker update-branch` from `approved`, because `tasker execute` refuses a task whose
-  parent landed ([the stacked-task guards](../workspaces.md#stacked-task)). An update that moves the head demotes the
-  task to `awaiting_plan_review` and costs a refine. The bullet of
+  parent landed ([the stacked-task guards](../code/workspaces.md#stacked-task)). An update that moves the head demotes
+  the task to `awaiting_plan_review` and costs a refine. The bullet of
   [Land the work](../orchestrator/land-the-work.md#land-the-work) for a stacked task in `approved` gives the case where
   the head does not move. On #347, lesson 1 of the final report gave the demotion. On #346, the task subagent ran the
   update from `executed` after #47 landed. If the check exits with 1 in `awaiting_plan_review`, the task subagent runs
@@ -768,7 +768,7 @@ compare for the orchestrator.
   `.claude/settings.json`. On #148, the format run left `.claude/settings.json` as it was, and the first `tasker verify`
   failed on it. The Write tool and the Edit tool of the execute session can write under `.claude/skills/`. Each other
   path under `.claude/` stays blocked for them, and the shell cannot write under `.claude/skills/` (see
-  [the execute role](../assistants.md#the-execute-role)). On #413, the Write tool refused
+  [the execute role](../code/assistants.md#the-execute-role)). On #413, the Write tool refused
   `.claude/skills/session-review/SKILL.md`, and the task failed in `executing`.
 - If two test helpers share a one-line rule, for example a PATH prefix, ask the plan to put the rule in one shared
   helper up front ([rules.md](../shared/rules.md#tests)). On #43, a new git wrapper helper copied the PATH rule of a
@@ -798,8 +798,8 @@ compare for the orchestrator.
   belongs to `grep`. On #267, the task subagent ran [the ancestor check](rebase-conflicts.md#the-ancestor-check) a
   second time alone, and it passed.
 - If the issue puts a command out of scope, ask the plan not to edit the docs of that command. On #159, the plan
-  narrowed a reason sentence in the "Retry" section of [tasks.md](../tasks.md#retry). Review 1 read the new sentence as
-  a promise of a case that the ticket did not build.
+  narrowed a reason sentence in the "Retry" section of [tasks.md](../code/tasks.md#retry). Review 1 read the new
+  sentence as a promise of a case that the ticket did not build.
 - If the Out of scope section of an issue limits a new rule, ask the plan to state that limit in the doc text. A reader
   of the doc does not see the issue, so a review can find the rule too wide. On #500, review 2 found that no doc gave
   such a limit, and the fix cost one loop.
@@ -834,8 +834,8 @@ compare for the orchestrator.
   #190, the lead-in repeated three facts of [the commit check](verify-failures.md#the-commit-check), and review 1 found
   the copy.
 - If a change makes an argument optional, ask the plan to list each doc sentence that depends on that argument, and to
-  say for each one if it changes. On #159, the feedback of [`tasker refine`](../tasks.md#refine) became optional. Review
-  2 found the sentence "a left-out question counts as answered by the feedback".
+  say for each one if it changes. On #159, the feedback of [`tasker refine`](../code/tasks.md#refine) became optional.
+  Review 2 found the sentence "a left-out question counts as answered by the feedback".
 - If a ticket adds an option that takes numbers, name the raw-string rule to the plan. The comment of the helper that
   reads whole-number options in `src/commands/shared.ts` gives the rule: an error prints the value as the user typed it.
   On #158, review 1 found that a very large `--finding` position printed a changed number.
@@ -942,7 +942,7 @@ compare for the orchestrator.
   index. If the command is missing, the claim of the issue is false. Apply
   [the issue check](plan-review.md#the-issue-check).
 - A ticket can add or change a `tasker` command. Then ask the plan to compare the command with
-  [the stacked-task guards](../workspaces.md#stacked-task) of `src/tasks/parent.ts`.
+  [the stacked-task guards](../code/workspaces.md#stacked-task) of `src/tasks/parent.ts`.
 - If an issue gives a case table, ask the plan whether two rows can match one case. If they can, ask it to name the
   winning row or the missing requirement.
 - If a plan adds a test of an exact message, ask the plan to keep one row for each message. Also ask it to remove the
@@ -980,17 +980,17 @@ compare for the orchestrator.
 
 ## A ticket that changes git code
 
-- Give the design context of [version-control.md](../version-control.md#how-tasker-uses-git) up front. Otherwise the
-  review raises cases that cannot occur.
+- Give the design context of [version-control.md](../code/version-control.md#how-tasker-uses-git) up front. Otherwise
+  the review raises cases that cannot occur.
 - Test on the local machine each mechanism that the refine names, and the user configuration keys of each git command
   ([the fact test](plan-review.md#the-fact-test)). On one ticket, `-c core.bare=true` had no effect, and three
   configuration keys gave a wrong result with no error.
-- Name the rules of [version-control.md](../version-control.md) and [workspaces.md](../workspaces.md) that the code must
-  follow, for example [the environment of git](../version-control.md#rungit) and
-  [the exact ref reads](../workspaces.md#revisions).
+- Name the rules of [version-control.md](../code/version-control.md) and [workspaces.md](../code/workspaces.md) that the
+  code must follow, for example [the environment of git](../code/version-control.md#rungit) and
+  [the exact ref reads](../code/workspaces.md#revisions).
 - Name the disk state of each path: fresh, partial and complete. For a configuration key with more than one value, name
   the `--replace-all` and `--unset-all` rules of
-  [The clone configuration](../version-control.md#the-clone-configuration).
+  [The clone configuration](../code/version-control.md#the-clone-configuration).
 - A test that compares the output of tasker with "what git writes" reads the value of git with a separate plain git
   call, before tasker can change it.
 - Git code that does not read the error text of git keeps two calls for "exists" and "read". Name the two-call pattern
@@ -1004,11 +1004,11 @@ compare for the orchestrator.
 - Before the landing, the task subagent runs each test file of a command that makes git commits. For example, it runs
   these tests with a rebase or a merge, with the global git configuration hidden:
   `GIT_CONFIG_GLOBAL=/dev/null npm test -- <test file>`. Then the tests run with no global git identity, as on the
-  GitHub runner ([Tests](../code-conventions.md#tests)). On #273, 21 tests of `test/commands/update-branch.test.ts`
+  GitHub runner ([Tests](../code/code-conventions.md#tests)). On #273, 21 tests of `test/commands/update-branch.test.ts`
   passed on the local machine and failed on CI. #287 fixed them.
-- To find each test that needs [a git identity](../code-conventions.md#tests), run the whole test suite with no global
-  and no system git configuration: `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 npm test`. On #287, this run took
-  about 30 seconds. It showed that only the tests of `test/commands/update-branch.test.ts` had the gap.
+- To find each test that needs [a git identity](../code/code-conventions.md#tests), run the whole test suite with no
+  global and no system git configuration: `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 npm test`. On #287, this
+  run took about 30 seconds. It showed that only the tests of `test/commands/update-branch.test.ts` had the gap.
 - After a move of the head that is not a fast-forward, the code reads again each value that it read for the old head. An
   example of such a move is a take of the remote tip. An example of such a value is the containment of the base. On
   #294, review 1 found a base step that used the containment of the old local tip. That step can skip the rebase.
@@ -1016,7 +1016,7 @@ compare for the orchestrator.
 ## A ticket that adds a check of `tasker doctor`
 
 - A remediation names only the cause that it fixes.
-- Name the timeout rules of [the shared wrapper](../doctor.md#the-shared-wrapper) for each check.
+- Name the timeout rules of [the shared wrapper](../code/doctor.md#the-shared-wrapper) for each check.
 
 ## A ticket that builds an assistant provider
 
@@ -1031,10 +1031,10 @@ compare for the orchestrator.
   subagent uses the real home or a copy that the user makes.
 - A ticket can build or change a table of paths with write keys and deny keys, for example the filesystem table of a
   sandbox. The task subagent then asks the plan to state that a deny path wins over a write path, as
-  [The arguments](../assistants.md#the-arguments) gives it for `codex`. The plan also states that each key of the table
-  is a real path, with a symbolic link resolved in every part. The plan also states that the table drops a write key on
-  or under a deny path. On #661 (2026-11-01), the fix of each loop drew a new edge case of the table, and reviews 3 and
-  4 found these cases. The task subagent then stopped under the case "Two reviews in a row" of
+  [The arguments](../code/assistants.md#the-arguments) gives it for `codex`. The plan also states that each key of the
+  table is a real path, with a symbolic link resolved in every part. The plan also states that the table drops a write
+  key on or under a deny path. On #661 (2026-11-01), the fix of each loop drew a new edge case of the table, and reviews
+  3 and 4 found these cases. The task subagent then stopped under the case "Two reviews in a row" of
   [the stop rule](plan-review.md#the-stop-rule).
 
 ## A ticket that adds or changes a guard or a parser
@@ -1109,10 +1109,10 @@ parser of the ticket.
 
 - Give the full export map and a table of the neutral names.
 - Name the compare rule for the tests of an operation
-  ([code-conventions.md](../code-conventions.md#add-an-operation-to-the-version-control-provider)).
+  ([code-conventions.md](../code/code-conventions.md#add-an-operation-to-the-version-control-provider)).
 - Make sure that each member signature obeys the sharing rule of the interface. For example, a provider that is shared
   for each `(id, account)` cannot know the project of a repo, so its `parse` takes `project`
-  ([issue-trackers.md](../issue-trackers.md#the-issue-provider)).
+  ([issue-trackers.md](../code/issue-trackers.md#the-issue-provider)).
 
 ## A ticket that changes a path
 
@@ -1158,7 +1158,7 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
 
 ## A ticket with test fixtures
 
-- Name the import rule of `test/fixtures/` ([code-conventions.md](../code-conventions.md#layout)).
+- Name the import rule of `test/fixtures/` ([code-conventions.md](../code/code-conventions.md#layout)).
 - The task subagent can record fixture data on the local machine and put it in the refine with "write them exactly as
   given". About 45 KB worked. Then the task subagent compares each file with `cmp` against `tasker/<task branch>`.
 - If an issue asks that each test of a file gets a value from a fixture, ask the plan to name the fixture that each test

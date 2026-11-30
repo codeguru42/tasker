@@ -74,7 +74,7 @@ The key names the repo. It can contain `/`, for example `codeguru42/tasker`. An 
 | `sessions`               | object                       | `{ "kind": "claude", "models": {}, "maxPlannerSubagents": 3, "maxTaskSubagents": 3 }` | See [`sessions`](#sessions).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `verify`                 | object                       | required                                                                              | `commands`: list of non-empty strings with at least one item (required). The deadline is `limits.verifyTimeoutMin`. Each command has its own log. See [Phase commands](#phase-commands). `env`: list of names (default `[]`).                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `bootstrap`              | object                       | `{ "commands": [], "env": [] }`                                                       | `commands`: list of strings (default `[]`). The deadline is `limits.bootstrapTimeoutMin`. See [Phase commands](#phase-commands). `env`: list of names (default `[]`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `defaultBaseBranch`      | non-empty string             | optional                                                                              | The name of a branch on `origin` that tasks start from. tasker uses the value as it is and does not strip `origin/`. The form `refs/heads/<x>` fails with `repos.<key>.defaultBaseBranch: must name a remote branch, not a local branch in the form refs/heads/<x>`. tasker uses the value only when no default is learned for the repo. If the branch exists, tasker saves it as the learned default. If not, the resolve fails. See [workspaces.md](dev/workspaces.md#base-branch).                                                                                                                                                                                 |
+| `defaultBaseBranch`      | non-empty string             | optional                                                                              | The name of a branch on `origin` that tasks start from. tasker uses the value as it is and does not strip `origin/`. The form `refs/heads/<x>` fails with `repos.<key>.defaultBaseBranch: must name a remote branch, not a local branch in the form refs/heads/<x>`. tasker uses the value only when no default is learned for the repo. If the branch exists, tasker saves it as the learned default. If not, the resolve fails. See [workspaces.md](dev/code/workspaces.md#base-branch).                                                                                                                                                                            |
 | `overagePolicy`          | `"decline"` or `"ask"`       | `"decline"`                                                                           | What a run does when its use of the quota gets high. Under `"decline"`, a run stops in `quota_blocked` when paid usage starts. Under `"ask"`, the task pauses in `awaiting_quota_approval` after a run whose use of the quota window reached `quotaApprovalThreshold`. `tasker approve-credits` approves the quota window of such a pause and continues the task. Only the `claude-code` assistant reports quota events. `overagePolicy: "decline"` does not stop paid usage under `codex`, because `codex` reports no quota events. `overagePolicy` has no effect under `pi`, because the `pi` provider reads no use of the quota window and no start of paid usage. |
 | `quotaApprovalThreshold` | number above 0 and at most 1 | `0.9`                                                                                 | The use of the quota window, as a share, at which the task pauses after a run under `overagePolicy: "ask"`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `updateBranchStrategy`   | `"rebase"` or `"merge"`      | `"rebase"`                                                                            | How `tasker update-branch` brings a branch up to date. The option `--strategy` overrides it for one run.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -90,7 +90,7 @@ The lists `verify.commands` and `bootstrap.commands` run in the same way:
 - One deadline from [`limits`](#limits) covers the whole list. The row of each phase names its deadline.
 - The first command that fails stops the list.
 - Only the exit codes count.
-- The output goes to the log of the phase, not to the terminal. [phases.md](dev/phases.md) describes the logs.
+- The output goes to the log of the phase, not to the terminal. [phases.md](dev/code/phases.md) describes the logs.
 
 ### `env` lists
 
@@ -212,7 +212,7 @@ the current list. Before a pi task run starts pi, it checks this list in a prech
 
 The key of each source:
 
-- A file or a folder in `extensions/` of [the agent folder of pi](dev/assistants.md#the-agent-folder): its absolute
+- A file or a folder in `extensions/` of [the agent folder of pi](dev/code/assistants.md#the-agent-folder): its absolute
   path, with no symbolic link resolved, as a refusal prints it. Each entry of the folder needs its key, also a file that
   pi does not load.
 - An entry of `extensions` in the `settings.json` of pi: the entry as written, with no leading `+`.
@@ -248,8 +248,8 @@ called a model. To test an id, follow these steps:
 3. If the `model` column of such a row equals the id, the catalog holds the id.
 
 The list of this test can differ from the catalog of a task run. No one tested whether the catalog changes without an
-upgrade of `pi`, for example from the remote catalog of `pi`. [The model forms](dev/assistants.md#the-model-forms) gives
-the measured results.
+upgrade of `pi`, for example from the remote catalog of `pi`. [The model forms](dev/code/assistants.md#the-model-forms)
+gives the measured results.
 
 A `pi` model must not end in a thinking level of `pi`. The levels are `:off`, `:minimal`, `:low`, `:medium`, `:high`,
 `:xhigh` and `:max`. Another `:` suffix passes, for example `:free`. The reasons:
@@ -294,8 +294,8 @@ absolute, each task run under `pi` fails before `pi` starts. The checks `pi vers
 `superpowers:pi` of `tasker doctor` then report the error. A value of `TASKER_PI_CODING_AGENT_DIR` or `HOME` that is
 empty or has only spaces counts as not set.
 
-[The agent folder](dev/assistants.md#the-agent-folder) of `docs/dev/assistants.md` gives the reasons of the refusals of
-a `TASKER_PI_CODING_AGENT_DIR` and of a `HOME` that are not absolute.
+[The agent folder](dev/code/assistants.md#the-agent-folder) of `docs/dev/code/assistants.md` gives the reasons of the
+refusals of a `TASKER_PI_CODING_AGENT_DIR` and of a `HOME` that are not absolute.
 
 ### The session folder of pi
 
@@ -315,8 +315,8 @@ The value of `TASKER_PI_CODING_AGENT_SESSION_DIR` must be an absolute path. A va
 not an absolute path. With a value that is not an absolute path, each task run under `pi` fails before `pi` starts. The
 checks `pi version`, `pi-auth:<upstream>` and `superpowers:pi` of `tasker doctor` then report the error.
 
-See [The environment of a pi child](dev/assistants.md#the-environment-of-a-pi-child) of `docs/dev/assistants.md` for
-more about this refusal.
+See [The environment of a pi child](dev/code/assistants.md#the-environment-of-a-pi-child) of
+`docs/dev/code/assistants.md` for more about this refusal.
 
 ## `sessions`
 
@@ -352,10 +352,10 @@ the main session.
 
 The orchestrator starts a task subagent for each ticket and for each task change. Only an orchestrator of the kind
 `claude` reads the key `task`. A read of the tool schema of the Claude Code `Agent` tool gives the parameters `model`
-and `effort`. [docs/dev/codex-sessions.md](dev/codex-sessions.md) records no model parameter and no effort parameter of
-a native Codex subagent start, and no one measured one. No measure shows that a pi session can start a subagent.
-[The start of a task subagent](dev/orchestrator/pick-the-tickets.md#the-start-of-a-task-subagent) gives the steps of the
-start.
+and `effort`. [docs/dev/code/codex-sessions.md](dev/code/codex-sessions.md) records no model parameter and no effort
+parameter of a native Codex subagent start, and no one measured one. No measure shows that a pi session can start a
+subagent. [The start of a task subagent](dev/orchestrator/pick-the-tickets.md#the-start-of-a-task-subagent) gives the
+steps of the start.
 
 The orchestrator starts the opener subagent and the reuse subagent of a question pane, as
 [Start](dev/question-pane/question-pane.md#start) and
@@ -444,7 +444,7 @@ For the same reason, the subagent roles `issue-draft`, `issue-review`, `issue-po
 
 The loader accepts each of the five efforts under `pi`. The efforts `xhigh` and `max` are measured. For the measured
 model, pi used the level max after `--thinking xhigh`, and no one measured the cause. The efforts `low`, `medium` and
-`high` are not measured. [docs/dev/pi-sessions.md](dev/pi-sessions.md) records the measures and their limits.
+`high` are not measured. [docs/dev/code/pi-sessions.md](dev/code/pi-sessions.md) records the measures and their limits.
 
 Under `pi`, a role with no entry gets no model flag and no effort flag. The defaults of pi then choose the model and the
 upstream.
@@ -475,8 +475,8 @@ A pi session has these limits:
   no question before a tool call. For K1 to K4, the record lists `--tools bash --no-mcp`. The record gives no
   information about `--no-approve` for these runs. It does not say whether pi showed a question before a tool call. No
   record shows whether pi asks before a tool call after a start without `--no-approve`. See
-  [the trace](dev/pi-sessions.md#the-start-and-the-send) and
-  [the records for K1 to K4](dev/pi-sessions.md#the-start-flags-and-the-own-name).
+  [the trace](dev/code/pi-sessions.md#the-start-and-the-send) and
+  [the records for K1 to K4](dev/code/pi-sessions.md#the-start-flags-and-the-own-name).
 - The default tool set of pi is not measured. The measured sessions had only the tool `bash`.
 - A valid kind does not show that each procedure after the start supports the kind. For example, the messages outside a
   question pane, the session list and the closure of a session are not shown for `pi`.

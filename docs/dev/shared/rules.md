@@ -1,8 +1,8 @@
 # Rules of the repo
 
 This page gives the rules for each change to this repo and for all text that an assistant session writes.
-[Code conventions](../code-conventions.md) gives the details of the layout, the steps to add a command, the imports, the
-zod facts and the tests.
+[Code conventions](../code/code-conventions.md) gives the details of the layout, the steps to add a command, the
+imports, the zod facts and the tests.
 
 ## Changes
 
@@ -81,8 +81,8 @@ These rules apply to the code in `src/` and in `test/`. The one-home rule also a
   places call the code or link to the doc. A change that moves a rule removes each old copy, also a sentence in a doc
   that states the same rule in other words. For the steps of the code, see the helper rule in [Tests](#tests).
 - A check of input reports all its problems in one run, not only the first one. A check that needs a valid shape can
-  wait until the check of the shape passes. [code-conventions.md](../code-conventions.md#zod) gives the zod facts for
-  both kinds of check.
+  wait until the check of the shape passes. [code-conventions.md](../code/code-conventions.md#zod) gives the zod facts
+  for both kinds of check.
 - Each path in the data root that the code in `src/` uses comes from `src/store/layout.ts`. No other file in `src/`
   builds a data-root path. A test can build its expected path itself, as the expected-value exception in [Tests](#tests)
   allows.
@@ -108,7 +108,7 @@ These rules apply to the code in `src/` and in `test/`. The one-home rule also a
   the check makes two tests. The first test makes sure that the working folder of the process is inside that folder or
   the same as it. The second test makes sure that the thing is inside the working folder of the process or the same as
   it. A process with its working folder above the folder that the check scans causes no skip. An example is the skip for
-  a git process of the stale-lock check, in [Stale lock files](../version-control.md#stale-lock-files).
+  a git process of the stale-lock check, in [Stale lock files](../code/version-control.md#stale-lock-files).
 
 A case is one kind of input that a function serves. Examples are a role of an assistant run, a provider id and a kind of
 task.
@@ -148,7 +148,7 @@ task.
 
 - The code is the source of truth. A doc does not repeat what the code does. Examples are the signatures, arguments,
   flags, return values and steps of a function. A doc can name a function, file, helper, type or table column to say
-  where a change goes. The steps to add a provider in [code-conventions.md](../code-conventions.md) are an example.
+  where a change goes. The steps to add a provider in [code-conventions.md](../code/code-conventions.md) are an example.
 - A rule in a doc can name the file or folder that it applies to. A doc still does not list the functions, helpers or
   types of a file. A plain list of the files of a folder is not allowed either. A list that gives the purpose of each
   folder or file that it names is allowed.

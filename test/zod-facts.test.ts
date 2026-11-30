@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 const MEASURE_AGAIN =
-  'zod changed this fact. Measure the fact again and update the "zod" section of docs/dev/code-conventions.md.';
+  'zod changed this fact. Measure the fact again and update the "zod" section of docs/dev/code/code-conventions.md.';
 
 function parseWithRefine(
   schema: z.ZodType,

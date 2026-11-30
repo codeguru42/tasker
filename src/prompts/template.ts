@@ -5,7 +5,7 @@ export function placeholderNames(text: string): Set<string> {
   return new Set([...text.matchAll(TOKEN)].map((match) => match[1]));
 }
 
-// docs/dev/assistants.md gives the reason for the tags.
+// docs/dev/code/assistants.md gives the reason for the tags.
 const UNTRUSTED_TOKENS: Readonly<Record<string, string>> = {
   ISSUE_TEXT: "issue-text",
   ISSUE_COMMENTS: "issue-comments",
@@ -33,7 +33,7 @@ function countOf(text: string, part: string): number {
 
 // Makes each closing tag in value harmless: it puts &lt; in place of the < of each closing tag whose name matches
 // namePattern, the source of a regular expression. The match has no regard to case, and white space can stand after
-// < and after /. docs/dev/assistants.md gives the reason for the tags.
+// < and after /. docs/dev/code/assistants.md gives the reason for the tags.
 export function harmlessClosingTags(value: string, namePattern: string): string {
   return value.replace(new RegExp(`<(\\s*\\/\\s*${namePattern})`, "gi"), "&lt;$1");
 }
