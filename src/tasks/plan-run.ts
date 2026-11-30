@@ -10,7 +10,14 @@ import { PlanFileWriteError, recordPlanRevision } from "../store/plan-file.js";
 import type { PlanRevisionSource, Task, TaskStore } from "../store/store.js";
 import type { ReviewRange } from "../vcs/provider.js";
 import type { PreparedPlanModeRun } from "./assistant-run.js";
-import { applyRunOutcome, failRun, pauseForQuotaApproval, recordSandboxCleanup, recordUsage } from "./run-outcome.js";
+import {
+  applyRunOutcome,
+  failRun,
+  pauseForQuotaApproval,
+  phaseFailureMessage,
+  recordSandboxCleanup,
+  recordUsage,
+} from "./run-outcome.js";
 import type { TipGuard } from "./tip-guard.js";
 
 export interface PlannedRevision {
@@ -174,7 +181,7 @@ export async function runPlanModeAnswer<A, R>(request: PlanModeAnswerRequest<A, 
     }
     return record(checked.answer, { startedAt, endedAt });
   } catch (error) {
-    const message = error instanceof RunFailure ? error.message : `${phase} failed: ${errorMessage(error)}`;
+    const message = error instanceof RunFailure ? error.message : phaseFailureMessage(phase, errorMessage(error));
     if (request.onFailure !== undefined) {
       const endedAt = new Date().toISOString();
       return request.onFailure(message, { startedAt: spawnedAt ?? endedAt, endedAt });

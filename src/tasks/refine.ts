@@ -10,6 +10,7 @@ import {
   REFINE_PROMPT_NAME,
 } from "../prompts/refine.js";
 import { taskerPrompt } from "../prompts/tasker-template.js";
+import { latestReviewFailedError } from "../review/errors.js";
 import { fillTemplate } from "../prompts/template.js";
 import { approvedResetsAtOf, originText, lastTransitionError } from "../state/machine.js";
 import { withTaskLock } from "../store/locks.js";
@@ -45,7 +46,7 @@ export async function refineTask(store: TaskStore, request: RefineRequest): Prom
 // The context of a promotion: the open findings of the latest review of a task in reviewed.
 function promotionContext(store: TaskStore, task: Task): string {
   const review = store.latestReview(task.id);
-  if (review?.outcome === "failed") throw new Error(`the latest review of ${task.issueKey} failed`);
+  if (review?.outcome === "failed") throw latestReviewFailedError(task.issueKey);
   const open = review?.findings.filter((entry) => entry.dismissed === null) ?? [];
   if (review === undefined || open.length === 0) {
     throw new Error(

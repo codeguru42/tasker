@@ -197,10 +197,14 @@ export function canTransition(from: TaskState, to: TaskState): boolean {
 // detail cannot set from or to: the type rejects them, and the values of the machine win at run time.
 export type TransitionDetail = Record<string, unknown> & { from?: never; to?: never };
 
+function illegalTransitionError(from: string, to: TaskState): Error {
+  return new Error(`illegal state transition: ${from} -> ${to}`);
+}
+
 // The from and to of a move of current to `to`. An illegal edge throws.
 function legalMove(current: Task, to: TaskState): { from: TaskState; to: TaskState } {
   if (!isTaskState(current.state) || !canTransition(current.state, to)) {
-    throw new Error(`illegal state transition: ${current.state} -> ${to}`);
+    throw illegalTransitionError(current.state, to);
   }
   return { from: current.state, to };
 }
@@ -272,10 +276,10 @@ export function transitionWithFailedReview(store: TaskStore, id: number, review:
       current.state !== "awaiting_quota_approval" &&
       current.state !== "interrupted"
     ) {
-      throw new Error(`illegal state transition: ${current.state} -> failed`);
+      throw illegalTransitionError(current.state, "failed");
     }
     if (current.state !== "reviewing" && transitionFromEvents(store.listEvents(id), current.state) !== "reviewing") {
-      throw new Error(`illegal state transition: ${current.state} -> failed`);
+      throw illegalTransitionError(current.state, "failed");
     }
     return {
       type: "transition",

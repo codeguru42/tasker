@@ -1,4 +1,5 @@
 import type { IssueRef } from "../issue-key/ref.js";
+import { latestReviewFailedError } from "../review/errors.js";
 import { transitionWithReviewDismissal } from "../state/machine.js";
 import { withTaskLock } from "../store/locks.js";
 import type { TaskStore } from "../store/store.js";
@@ -34,7 +35,7 @@ async function dismissReviewLocked(store: TaskStore, request: DismissReviewReque
   if (request.reason.trim() === "") throw new Error("the reason is empty");
   const review = store.latestReview(task.id);
   if (review === undefined) throw new Error(`the task of ${task.issueKey} is in reviewed and has no review`);
-  if (review.outcome === "failed") throw new Error(`the latest review of ${task.issueKey} failed`);
+  if (review.outcome === "failed") throw latestReviewFailedError(task.issueKey);
   const findings = review.findings;
 
   let positions: number[];

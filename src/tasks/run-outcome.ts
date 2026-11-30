@@ -7,6 +7,11 @@ import type { PreparedPlanModeRun } from "./assistant-run.js";
 
 export type SuccessOutcome = Extract<RunOutcome, { kind: "success" }>;
 
+// The failure message for a run phase and its reason.
+export function phaseFailureMessage(phase: TaskState, reason: string): string {
+  return `${phase} failed: ${reason}`;
+}
+
 // What the result step needs to look for a quota warning: the policy of the repo and the prepared run, which gives the
 // provider and the approved quota window.
 export interface QuotaApprovalCheck {
@@ -63,7 +68,7 @@ export function applyRunOutcome(request: RunOutcomeRequest): RunOutcomeResult {
       return warning === undefined ? { outcome } : { outcome, warning };
     }
     case "failure": {
-      const message = `${phase} failed: ${outcome.reason}`;
+      const message = phaseFailureMessage(phase, outcome.reason);
       return request.onFailure?.(message) ?? failRun(store, task, io, message);
     }
     case "timeout": {

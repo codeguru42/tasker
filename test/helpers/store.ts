@@ -129,9 +129,14 @@ export function replaceWithVersion26Database(
   rmSync(path);
   withRawDatabase(path, (db) => {
     migrate(db, migrations.slice(0, 26));
+    const columns = Object.fromEntries(
+      tables.map((table) => [
+        table,
+        (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map(({ name }) => name),
+      ]),
+    ) as Record<(typeof tables)[number], string[]>;
     const insert = (table: (typeof tables)[number], row: Record<string, unknown>) => {
-      const columns = (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map(({ name }) => name);
-      const values = Object.entries(row).filter(([name]) => columns.includes(name));
+      const values = Object.entries(row).filter(([name]) => columns[table].includes(name));
       const names = values.map(([name]) => name);
       db.prepare(`INSERT INTO ${table} (${names.join(", ")}) VALUES (${names.map(() => "?").join(", ")})`).run(
         ...(values.map(([, value]) => value) as SQLInputValue[]),

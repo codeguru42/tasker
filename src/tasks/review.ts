@@ -14,7 +14,7 @@ import type { TaskStore } from "../store/store.js";
 import { vcsForRepo } from "../vcs/provider.js";
 import { prepareTaskPlanModeRun } from "./assistant-run.js";
 import { runPlanModeAnswer } from "./plan-run.js";
-import { failRun } from "./run-outcome.js";
+import { failRun, phaseFailureMessage } from "./run-outcome.js";
 import { assertBaseMoved } from "./parent.js";
 import { requireBaseRevision, requireBranch, requireWorktree, taskInState } from "./task-state.js";
 import { startTipGuard } from "./tip-guard.js";
@@ -117,10 +117,12 @@ async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<R
     check: checkReviewAnswer,
     refused: "findings",
     answerFailure: (answer) =>
-      answer.error === null ? undefined : `reviewing failed: the reviewer could not get the diff\n${answer.error}`,
+      answer.error === null
+        ? undefined
+        : phaseFailureMessage("reviewing", `the reviewer could not get the diff\n${answer.error}`),
     onEntryFailure: (error) => {
       const at = new Date().toISOString();
-      const message = `reviewing failed: ${errorMessage(error)}`;
+      const message = phaseFailureMessage("reviewing", errorMessage(error));
       store.recordFailedReview(task.id, {
         number,
         revision: tipRevision,

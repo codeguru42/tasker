@@ -9,6 +9,7 @@ import type {
 import type { PlanAnswer } from "../plan/answer.js";
 import type { Finding } from "../review/answer.js";
 import type { FindingEntry } from "../review/findings-text.js";
+import { latestReviewFailedError } from "../review/errors.js";
 import { isSpawningState, isTerminalState, TERMINAL_STATES } from "../state/machine.js";
 import { type LockStore, tryLockIn, unlockIn } from "./locks.js";
 import { migrate } from "./migrate.js";
@@ -197,7 +198,7 @@ export interface VerifyRun extends NewVerifyRun {
   taskId: number;
 }
 
-export interface NewReview {
+export interface ReviewFields {
   number: number;
   // The tip of the task branch that the review read. The findings describe this one tree.
   revision: string;
@@ -206,27 +207,25 @@ export interface NewReview {
   // The caller gives both times. The store does not take them from its clock.
   startedAt: string;
   endedAt: string;
+}
+
+export interface NewReview extends ReviewFields {
   findings: Finding[];
 }
 
-export interface NewFailedReview {
-  number: number;
-  revision: string;
-  prompt: string;
-  startedAt: string;
-  endedAt: string;
+export interface NewFailedReview extends ReviewFields {
   error: string;
 }
 
 export type Review =
-  | (Omit<NewReview, "findings"> & {
+  | (ReviewFields & {
       taskId: number;
       outcome: "completed";
       error: null;
       // In the order of their positions.
       findings: FindingEntry[];
     })
-  | (Omit<NewReview, "findings"> & {
+  | (ReviewFields & {
       taskId: number;
       outcome: "failed";
       error: string;
@@ -234,10 +233,7 @@ export type Review =
     });
 
 type ReviewOutcome = {
-  [Outcome in Review["outcome"]]: Omit<
-    Extract<Review, { outcome: Outcome }>,
-    "taskId" | Exclude<keyof NewReview, "findings">
-  >;
+  [Outcome in Review["outcome"]]: Omit<Extract<Review, { outcome: Outcome }>, "taskId" | keyof ReviewFields>;
 }[Review["outcome"]];
 
 // A session that the store holds: what it recorded when it started, and its id.
@@ -1332,7 +1328,7 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
   // The row insert of a review. It checks the number and opens no transaction, so the caller must have one open.
   function writeReviewRow(
     taskId: number,
-    review: Pick<NewReview, "number" | "revision" | "prompt" | "startedAt" | "endedAt">,
+    review: ReviewFields,
     outcome: "completed" | "failed",
     error: string | null,
   ): void {
@@ -1375,11 +1371,7 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
     });
   }
 
-  function buildReview(
-    taskId: number,
-    review: Pick<NewReview, "number" | "revision" | "prompt" | "startedAt" | "endedAt">,
-    outcome: ReviewOutcome,
-  ): Review {
+  function buildReview(taskId: number, review: ReviewFields, outcome: ReviewOutcome): Review {
     return {
       taskId,
       number: review.number,
@@ -1698,7 +1690,7 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
         if (task === undefined) throw taskNotFound(taskId);
         const latest = statements.selectLatestReviewOutcome.get(taskId) as
           { outcome: "completed" | "failed" } | undefined;
-        if (latest?.outcome === "failed") throw new Error(`the latest review of ${task.issueKey} failed`);
+        if (latest?.outcome === "failed") throw latestReviewFailedError(task.issueKey);
         if (statements.selectReview.get(taskId, number) === undefined) {
           throw new Error(`task ${taskId} has no review ${number}`);
         }
