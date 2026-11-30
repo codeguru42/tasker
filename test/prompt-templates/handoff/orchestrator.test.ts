@@ -1,6 +1,9 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
+import { docPaths } from "../../helpers/doc-text.js";
 import { handoffPromptRead, orchestratorDocWordRuns, promptWordCount } from "../../helpers/orchestrator-prompts.js";
+import { repoRoot } from "../../helpers/processes.js";
 import { familyTemplateBody, familyTemplatePath, fillFamilyTemplate } from "../../helpers/prompt-templates.js";
 
 const path = familyTemplatePath("handoff", "orchestrator");
@@ -104,9 +107,14 @@ describe("prompt-templates/handoff/orchestrator.md", () => {
 
   it("holds the extra docs after a fill", () => {
     const joined = joinPrompt(
-      fillFamilyTemplate("handoff", "orchestrator", { ...VALUES, EXTRA_DOCS: "Extra docs: docs/dev/release.md." }),
+      fillFamilyTemplate("handoff", "orchestrator", {
+        ...VALUES,
+        EXTRA_DOCS: "Extra docs: docs/dev/code/release.md.",
+      }),
     );
-    expect(joined).toContain("Extra docs: docs/dev/release.md.");
+    expect(joined).toContain("Extra docs: docs/dev/code/release.md.");
+    const missingDocs = docPaths(joined).filter((docPath) => !existsSync(new URL(docPath, repoRoot)));
+    expect(missingDocs).toEqual([]);
   });
 
   it("holds no name step", () => {
