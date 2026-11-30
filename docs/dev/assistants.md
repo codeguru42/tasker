@@ -1838,7 +1838,8 @@ The reasons for the design:
   The four evidence reads use Git's `--no-replace-objects` global option. Replacement refs therefore cannot substitute
   different objects for the captured IDs. This keeps prompt size independent of patch and commit message size. Ordinary
   file tools can read worktree files, including uncommitted changes, so the reviewer uses the captured tree for evidence
-  and line numbers.
+  and line numbers. For a defect caused by a deletion, the reviewer cites the deleted path with `line` set to null, or
+  the unchanged line at the captured tip that imports the deleted code.
 - The required evidence is the commit list, net diff and patch for each listed commit. A successful empty commit list
   completes the read. If a required read still fails after the reviewer tries smaller parts, or any output page remains
   unread, the reviewer returns a nonempty error that names the failed read or page and returns no findings. A failed
