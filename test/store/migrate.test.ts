@@ -20,10 +20,172 @@ describe("migrate", () => {
   });
 
   it("has a migration for the card mark column", () => {
-    expect(migrations).toHaveLength(26);
+    expect(migrations).toHaveLength(27);
     migrate(db, migrations);
     const columns = db.prepare("PRAGMA table_info(tasks)").all() as { name: string; dflt_value: string | null }[];
     expect(columns.find((column) => column.name === "card_marked")?.dflt_value).toBe("0");
+  });
+
+  it("backfills failed reviews from eligible rowless review sessions", () => {
+    migrate(db, migrations.slice(0, 26));
+    const insertTask = db.prepare(
+      "INSERT INTO tasks (issue_key, repo_key, state, created_at, updated_at) VALUES (?, 'tasker', ?, 't', 't')",
+    );
+    const insertEvent = db.prepare("INSERT INTO events (task_id, at, type, data) VALUES (?, 't', 'transition', ?)");
+    const insertSession = db.prepare(
+      "INSERT INTO sessions (task_id, role, session_id, provider, model, effort, created_at, review_number) VALUES (?, 'review', ?, 'codex', 'm', 'low', ?, ?)",
+    );
+    const failed = Number(insertTask.run("a/b#1", "failed").lastInsertRowid);
+    const awaiting = Number(insertTask.run("a/b#2", "awaiting_work_review").lastInsertRowid);
+    const executed = Number(insertTask.run("a/b#3", "executed").lastInsertRowid);
+    const reviewing = Number(insertTask.run("a/b#4", "reviewing").lastInsertRowid);
+    const quotaFromReview = Number(insertTask.run("a/b#5", "quota_blocked").lastInsertRowid);
+    const approvalFromReview = Number(insertTask.run("a/b#6", "awaiting_quota_approval").lastInsertRowid);
+    const interruptedFromReview = Number(insertTask.run("a/b#7", "interrupted").lastInsertRowid);
+    const unrelatedPause = Number(insertTask.run("a/b#8", "quota_blocked").lastInsertRowid);
+    const existing = Number(insertTask.run("a/b#9", "awaiting_work_review").lastInsertRowid);
+
+    // A stale review pause must not override the later transition into an unrelated pause.
+    insertEvent.run(unrelatedPause, JSON.stringify({ from: "reviewing", to: "quota_blocked" }));
+    insertEvent.run(unrelatedPause, JSON.stringify({ from: "planning", to: "quota_blocked" }));
+    insertEvent.run(quotaFromReview, JSON.stringify({ from: "reviewing", to: "quota_blocked" }));
+    insertEvent.run(approvalFromReview, JSON.stringify({ from: "reviewing", to: "awaiting_quota_approval" }));
+    insertEvent.run(interruptedFromReview, JSON.stringify({ from: "reviewing", to: "interrupted" }));
+
+    insertSession.run(failed, "s1", "2026-02-01T00:00:00.000Z", 1);
+    insertSession.run(awaiting, "s2", "2026-02-02T00:00:00.000Z", 2);
+    insertSession.run(executed, "s3", "2026-02-03T00:00:00.000Z", 3);
+    insertSession.run(reviewing, "s4", "2026-02-04T00:00:00.000Z", 4);
+    insertSession.run(quotaFromReview, "s5", "2026-02-05T00:00:00.000Z", 5);
+    insertSession.run(approvalFromReview, "s6", "2026-02-06T00:00:00.000Z", 6);
+    insertSession.run(interruptedFromReview, "s7", "2026-02-07T00:00:00.000Z", 7);
+    insertSession.run(unrelatedPause, "s8", "2026-02-08T00:00:00.000Z", 8);
+    insertSession.run(existing, "s9", "2026-02-09T00:00:00.000Z", 9);
+    db.prepare("INSERT INTO reviews VALUES (?, 9, 'rev', 'prompt', 'start', 'end')").run(existing);
+    db.prepare(
+      "INSERT INTO review_findings (task_id, number, position, file, summary, failure_scenario) VALUES (?, 9, 1, 'f', 's', 'why')",
+    ).run(existing);
+
+    migrate(db, migrations);
+    expect(schemaVersion(db)).toBe(27);
+    const rows = db
+      .prepare(
+        "SELECT task_id, number, revision, prompt, started_at, ended_at, outcome, error FROM reviews ORDER BY task_id",
+      )
+      .all() as Record<string, unknown>[];
+    expect(rows).toEqual([
+      {
+        task_id: failed,
+        number: 1,
+        revision: "",
+        prompt: "",
+        started_at: "2026-02-01T00:00:00.000Z",
+        ended_at: "2026-02-01T00:00:00.000Z",
+        outcome: "failed",
+        error: "the migration recorded a failed review for a session with no review row",
+      },
+      {
+        task_id: awaiting,
+        number: 2,
+        revision: "",
+        prompt: "",
+        started_at: "2026-02-02T00:00:00.000Z",
+        ended_at: "2026-02-02T00:00:00.000Z",
+        outcome: "failed",
+        error: "the migration recorded a failed review for a session with no review row",
+      },
+      {
+        task_id: executed,
+        number: 3,
+        revision: "",
+        prompt: "",
+        started_at: "2026-02-03T00:00:00.000Z",
+        ended_at: "2026-02-03T00:00:00.000Z",
+        outcome: "failed",
+        error: "the migration recorded a failed review for a session with no review row",
+      },
+      {
+        task_id: quotaFromReview,
+        number: 5,
+        revision: "",
+        prompt: "",
+        started_at: "2026-02-05T00:00:00.000Z",
+        ended_at: "2026-02-05T00:00:00.000Z",
+        outcome: "failed",
+        error: "the migration recorded a failed review for a session with no review row",
+      },
+      {
+        task_id: approvalFromReview,
+        number: 6,
+        revision: "",
+        prompt: "",
+        started_at: "2026-02-06T00:00:00.000Z",
+        ended_at: "2026-02-06T00:00:00.000Z",
+        outcome: "failed",
+        error: "the migration recorded a failed review for a session with no review row",
+      },
+      {
+        task_id: interruptedFromReview,
+        number: 7,
+        revision: "",
+        prompt: "",
+        started_at: "2026-02-07T00:00:00.000Z",
+        ended_at: "2026-02-07T00:00:00.000Z",
+        outcome: "failed",
+        error: "the migration recorded a failed review for a session with no review row",
+      },
+      {
+        task_id: existing,
+        number: 9,
+        revision: "rev",
+        prompt: "prompt",
+        started_at: "start",
+        ended_at: "end",
+        outcome: "completed",
+        error: null,
+      },
+    ]);
+    expect(tableNames(db)).toContain("review_findings");
+    expect(
+      (db.prepare("SELECT COUNT(*) AS n FROM review_findings WHERE task_id = ?").get(existing) as { n: number }).n,
+    ).toBe(1);
+  });
+
+  it("rolls back the review migration when a backfill insert is rejected", () => {
+    migrate(db, migrations.slice(0, 26));
+    db.exec(
+      "INSERT INTO tasks (issue_key, repo_key, state, created_at, updated_at) VALUES ('a/b#1', 'tasker', 'failed', 't', 't')",
+    );
+    db.exec(
+      "INSERT INTO sessions (task_id, role, session_id, provider, model, effort, created_at, review_number) VALUES (1, 'review', 's', 'codex', 'm', 'low', 't', 1)",
+    );
+    db.exec(
+      "CREATE TRIGGER reject_review_backfill BEFORE INSERT ON reviews BEGIN SELECT RAISE(ABORT, 'backfill rejected'); END",
+    );
+    expect(() => migrate(db, migrations)).toThrow(/backfill rejected/);
+    expect(schemaVersion(db)).toBe(26);
+    expect((db.prepare("PRAGMA table_info(reviews)").all() as { name: string }[]).map((row) => row.name)).not.toContain(
+      "outcome",
+    );
+    expect((db.prepare("SELECT COUNT(*) AS n FROM reviews").get() as { n: number }).n).toBe(0);
+  });
+
+  it("rolls back the review migration when its source read fails", () => {
+    migrate(db, migrations.slice(0, 26));
+    db.exec("DROP TABLE sessions");
+    expect(() => migrate(db, migrations)).toThrow(/sessions/);
+    expect(schemaVersion(db)).toBe(26);
+    expect((db.prepare("PRAGMA table_info(reviews)").all() as { name: string }[]).map((row) => row.name)).not.toContain(
+      "outcome",
+    );
+    expect((db.prepare("SELECT COUNT(*) AS n FROM reviews").get() as { n: number }).n).toBe(0);
+  });
+
+  it("refuses version 27 when the version 26 migration list is used", () => {
+    db.exec("PRAGMA user_version = 27");
+    expect(() => migrate(db, migrations.slice(0, 26))).toThrow(
+      "database schema version 27 is newer than this tasker supports (26)",
+    );
   });
 
   it("takes a new database to the last version", () => {

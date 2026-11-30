@@ -899,6 +899,30 @@ describe("task store", () => {
     });
   });
 
+  it("keeps a prepared version 26 review insert valid after upgrade", () => {
+    const oldPath = join(dir, "old26-review.db");
+    makeOldDatabase(oldPath, 26);
+    const legacy = new DatabaseSync(oldPath);
+    const insert = legacy.prepare(
+      "INSERT INTO reviews (task_id, number, revision, prompt, started_at, ended_at) VALUES (?, ?, ?, ?, ?, ?)",
+    );
+    legacy.exec(
+      "INSERT INTO tasks (issue_key, repo_key, state, created_at, updated_at) VALUES ('a/b#1', 'tasker', 'reviewed', 't', 't')",
+    );
+    withStoreFile(
+      oldPath,
+      (upgraded) => {
+        expect(upgraded.getTask(1)?.state).toBe("reviewed");
+      },
+      { now },
+    );
+    insert.run(1, 1, "rev", "prompt", "start", "end");
+    const row = legacy.prepare("SELECT outcome, error FROM reviews WHERE task_id = 1 AND number = 1").get();
+    expect(row).toEqual({ outcome: "completed", error: null });
+    expect(schemaVersion(legacy)).toBe(27);
+    legacy.close();
+  });
+
   it("recordTrackerMark sets trackerMarked and records one in_progress event", () => {
     const task = store.createTask(newTask);
     expect(store.getTask(task.id)?.trackerMarked).toBe(false);
