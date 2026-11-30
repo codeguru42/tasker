@@ -67,6 +67,7 @@ import {
   withDataRootStore,
   withRawDatabase,
   withReviewFindingReadCount,
+  withSqlitePrepare,
   withStoreFile,
   writeBootstrapLog,
   writeRunMarker,
@@ -1414,20 +1415,15 @@ describe("replaceWithVersion26Database schema lookups", () => {
       seedReviewSession(store, created.id, 2, { sessionId: "review-two" });
       return created;
     });
-    const originalPrepare = Object.getOwnPropertyDescriptor(DatabaseSync.prototype, "prepare")
-      ?.value as typeof DatabaseSync.prototype.prepare;
     const schemaLookups = new Map<string, number>();
 
-    try {
-      DatabaseSync.prototype.prepare = function (sql, options) {
+    withSqlitePrepare(
+      () => replaceWithVersion26Database(dataRoot, { taskId: task.id, createdAt: "2026-01-03T00:00:00.000Z" }),
+      (sql) => {
         const match = /^PRAGMA table_info\((events|sessions)\)$/.exec(sql);
         if (match) schemaLookups.set(match[1], (schemaLookups.get(match[1]) ?? 0) + 1);
-        return originalPrepare.call(this, sql, options);
-      };
-      replaceWithVersion26Database(dataRoot, { taskId: task.id, createdAt: "2026-01-03T00:00:00.000Z" });
-    } finally {
-      DatabaseSync.prototype.prepare = originalPrepare;
-    }
+      },
+    );
 
     expect(schemaLookups).toEqual(
       new Map([
