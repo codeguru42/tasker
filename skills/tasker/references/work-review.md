@@ -11,10 +11,11 @@ gives the states.
 Reviews the committed work of a task in the state `awaiting_work_review` in a new session of the assistant, and records
 the findings: `tasker review <issue>`. With feedback, the command has [another form](#the-feedback-form). The task goes
 through `reviewing` to `reviewed`. When all required evidence reads succeed and the answer has no findings, the task
-goes back to `awaiting_work_review`. A failed attempt records its diagnostic and moves the task to `failed`. The
-required reads are the commit list, net diff and patch for each listed commit. A successful empty commit list is
-complete. A failed optional file lookup, such as checking whether a removed module is absent, does not make the review
-fail; the reviewer can continue with valid findings.
+goes back to `awaiting_work_review`. After the task enters `reviewing`, a failed review records its diagnostic and moves
+the task to `failed`. If the move into `reviewing` fails after tasker stores the session, tasker records a failed review
+and leaves the task in `awaiting_work_review`. The required reads are the commit list, net diff and patch for each
+listed commit. A successful empty commit list is complete. A failed optional file lookup, such as checking whether a
+removed module is absent, does not make the review fail; the reviewer can continue with valid findings.
 
 Each review runs in a new session with the model of the review role. The review is an independent pass, and the
 conversation of the plan does not bias it. The assistant runs in plan mode in the worktree of the task. The time limit
@@ -99,10 +100,10 @@ no failed row. If a pause message throws after the pause move, tasker records a 
 If you press Ctrl-C, the assistant stops and the task goes to the state `interrupted`. See the shared signal stop in
 [Shared errors](../SKILL.md#shared-errors).
 
-[`tasker retry`](recovery.md#tasker-retry) keeps the failed row and runs the next review number in a new session.
-[`tasker resume`](recovery.md#tasker-resume) clears the paused review session and reuses its number after a stop in
-`quota_blocked` or `interrupted`. [`tasker approve-credits`](recovery.md#tasker-approve-credits) does the same after a
-stop in `awaiting_quota_approval`. `tasker abort` is the other way to leave that state.
+When the task is in `failed`, [`tasker retry`](recovery.md#tasker-retry) keeps the failed row and runs the next review
+number in a new session. [`tasker resume`](recovery.md#tasker-resume) clears the paused review session and reuses its
+number after a stop in `quota_blocked` or `interrupted`. [`tasker approve-credits`](recovery.md#tasker-approve-credits)
+does the same after a stop in `awaiting_quota_approval`. `tasker abort` is the other way to leave that state.
 
 ### The feedback form
 

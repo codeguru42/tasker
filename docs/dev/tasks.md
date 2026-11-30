@@ -532,8 +532,9 @@ These reasons explain its rules:
 - tasker records the review session although no command continues it yet. [assistants.md](assistants.md#the-session-id)
   gives the rule of the session id.
 
-`tasker retry` runs a failed review again in a new session under the next review number (see [Retry](#retry)).
-`tasker resume` runs a stopped review again in a new session under the same number (see [Resume](#resume)).
+When the task is in `failed`, `tasker retry` runs the review again in a new session under the next review number (see
+[Retry](#retry)). `tasker resume` runs a stopped review again in a new session under the same number (see
+[Resume](#resume)).
 
 ### The feedback form of review
 
