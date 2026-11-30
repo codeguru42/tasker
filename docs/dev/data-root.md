@@ -314,10 +314,11 @@ These rules hold:
 - A failed row has a nonempty error and no findings. A failed attempt writes no `review` event. Its row, move to
   `failed`, run marker delete and transition event share one transaction. The transition event records the same error.
   An entry failure after the session write records only the failed row, and leaves the task in `awaiting_work_review`.
-- A completed review stores the captured tip of the task branch, because its findings describe one tree. A failed live
-  review also stores that tip and the archived prompt version. The caller gives both times. The store does not take them
-  from its clock. A live run uses its first assistant spawn time as `started_at`, or its failure time if no assistant
-  spawned. Entry failure uses one time for both columns.
+- A completed review stores the captured tip of the task branch, because its findings describe one tree. It uses the
+  time just before transcript setup as `started_at`. A failed live review also stores that tip and the archived prompt
+  version. The caller gives both times. The store does not take them from its clock. A failed live run uses its first
+  assistant spawn time as `started_at`, or its failure time if the assistant never starts. Entry failure uses one time
+  for both columns.
 - The migration backfills a failed row for a review session without a matching row, except when the task is `reviewing`
   or when its current state is a review pause. A pause is skipped only when its last transition into that state came
   from `reviewing`. The row uses the session number and creation time for both review times. It uses empty strings for
