@@ -32,8 +32,8 @@ The command reads the origin. The origin is the state that the task left when it
 - `verifying` with `--resume-execute`: the task goes to `approved`. The command marks every todo of the pinned revision
   `done` and queues one fix turn. Then it runs `tasker execute`, which continues the execute session and runs only the
   fix turn.
-- `reviewing`: the task goes to `awaiting_work_review`. The command deletes the review session of the next review
-  number, so that the next run starts a new session. Then it runs `tasker review`.
+- `reviewing`: the task goes to `awaiting_work_review`. It keeps the failed review row and session. Then it runs
+  `tasker review` under the next review number, in a new session. See [the review steps](work-review.md#tasker-review).
 - `merging`, when the stored merge origin is `accepted` or `in_peer_review`: the task returns to that state, and the
   command runs `tasker merge`. The saved origin selects the recovery path. The first PR query detects a completed merge
   and prevents another request. See [`tasker merge`](landing.md#tasker-merge) for operation details and results.
@@ -65,8 +65,9 @@ and makes no Git call.
 The origin of a refine is the state that the task left when the last refine started. Retry reads a merge origin from the
 task's stored `merge_origin` value. It accepts only `accepted` and `in_peer_review`.
 
-The deleted session matters because a run that failed before its first turn recorded a session id that names no
-conversation. A new run must not continue it.
+Retry deletes a plan or execute session when that run failed before its first turn. The session id then names no
+conversation, so a new run must not continue it. Retry keeps review sessions and failed review rows. The next review
+uses the next number.
 
 The fix turn gets the error of the failure and the tail of the log of the failing verify command. The tail is the last
 200 lines of the log, within 64 KiB. tasker reads the tail and gives it to the assistant, because the log is in the data
@@ -150,8 +151,8 @@ origin in this table:
   todo that is `done` gets no new turn.
 - `verifying`: only a task in `interrupted` has this origin. The task goes to `executed`, and the command runs
   `tasker verify`. The verify run starts again from the first command, because a verify run has no session.
-- `reviewing`: the task goes to `awaiting_work_review`. The command deletes the review session of the next review
-  number, and then runs `tasker review`, which starts a new session.
+- `reviewing`: the task goes to `awaiting_work_review`. The command deletes the session of the paused review, and then
+  runs `tasker review` in a new session under the same review number.
 - `merging`, when the stored merge origin is `accepted` or `in_peer_review`: the task returns to that state, and the
   command runs `tasker merge`. The saved origin selects the recovery path. The first PR query detects a completed merge
   and prevents another request. See [`tasker merge`](landing.md#tasker-merge) for operation details and results.
@@ -242,7 +243,8 @@ The command moves the task like [`tasker resume`](#tasker-resume). It reads the 
 before the run that stopped, and runs the next command. The table of `tasker resume` gives the target and the next
 command. For a stopped reopen from `accepted`, `pushed` or `in_peer_review`, the command returns the task to that state
 and runs `tasker reopen` with the recorded feedback. It uses the same pending-resync restore as `tasker resume`; the
-restore lock is free before reopen runs again.
+restore lock is free before reopen runs again. A paused review starts a new session under the same review number after
+the old session is cleared.
 
 The approval belongs to one task and one quota window. The command records the reset time of that window from the pause
 record. The record and the move happen in one transaction. A later approval replaces an earlier one. The next command
