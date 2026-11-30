@@ -157,8 +157,8 @@ repo has the label `broken-test`.
 
 1. The orchestrator makes the body file in its own step.
 
-   Before the post, the orchestrator follows [the self-check rule](../shared/rules.md#docs) of rules.md over the title
-   and the body file.
+   Before the post, the orchestrator follows [the shared rules for issue and comment text](../issue-text.md) for the
+   title and body. It also follows [the self-check rule](../shared/rules.md#docs) of rules.md.
 
    File a new issue:
    `gh issue create --title '<title>' --body-file <absolute path of the body file> --milestone "<milestone in progress>"`.

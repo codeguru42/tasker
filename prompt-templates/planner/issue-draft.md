@@ -2,7 +2,7 @@
 name: issue-draft
 description: Load this template when a planner subagent, a planner session or the main session of an ad hoc draft fills the prompt of an issue-draft subagent, or you change that prompt.
 placeholders:
-  RULE_DOCS: The two rule documents of the subagent, one path on each line, or none.
+  RULE_DOCS: The rule documents listed in The read rule, one path on each line, or none.
   DRAFT_FILE: The path of the draft file that the subagent writes.
   SUBAGENT_NAME: The own name of the issue-draft subagent.
   SOURCE: The source of the draft, word for word, with its sender, its date and the source of each fact.
@@ -26,7 +26,7 @@ Third, run git pull --ff-only origin main, and no other pull form. Run no git st
 Fourth, after exit 0, read two hashes with git rev-parse --verify HEAD and git rev-parse --verify origin/main. Then run the check of the second step again. If the two hashes are equal and the tree is clean, the pull passed. If git merge-base --is-ancestor with the first hash and the second hash exits with 0 and the tree is clean, pull one more time and read the two hashes again. Each other result is a failed pull.
 Each other exit code of a check command is an error, and then the pull counts as failed. If a command gives a lock error, delete no lock file. Wait with timeout 20 bash -c 'sleep 5' and run the checks of the fourth step one time. If they fail, pull one more time. A second failure is a failed pull.
 After a failed pull, give the command and the error in your result. Then run git fetch origin and make the old read. The old read reads each document with git show origin/main: and the path.
-After a pull that passed, read the two rule documents with the Read tool, in pieces to the end. Read no other document at your start.
+After a pull that passed, read each rule document listed above with the Read tool, in pieces to the end. Read no other document at your start.
 Write your draft in the draft file. Use the simple-english skill for the self-check of the draft.
 Draft file: {{DRAFT_FILE}}
 Milestone: {{MILESTONE}}

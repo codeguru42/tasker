@@ -24,8 +24,11 @@ Each issue-draft subagent and each session that follows these draft rules must a
 The comment content rule and the body edit rules under [A change of an open issue](#a-change-of-an-open-issue) apply to
 both. These rules protect each draft in the same way, regardless of who prepares it.
 
+Apply the shared rules in [issue-text.md](issue-text.md) to the text of every issue and comment draft, including a
+change to an open issue.
+
 When a step of its work needs a doc that a link of this page names, a reader reads that doc. A reader does not read it
-at its start, as [The read rule](issue-subagents.md#the-read-rule) of issue-subagents.md says.
+at its start unless the prompt lists it as a start read, as [The read rule](issue-subagents.md#the-read-rule) says.
 
 An issue-draft subagent also follows [The result of a subagent](issue-subagents.md#the-result-of-a-subagent) and
 [The bans of a subagent](issue-subagents.md#the-bans-of-a-subagent). This page copies no rule of issue-subagents.md.

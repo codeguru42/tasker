@@ -280,7 +280,7 @@ decided the case of #968 on the word of the user. No one measured the path of th
 and the body change.
 
 In an issue, a measure of an outside tool is the one exception to "A requirement is not a claim". It is also a
-requirement, as [The body of an issue](../issue-subagents.md#the-body-of-an-issue) says.
+requirement, as [Rule 2](../issue-text.md#rule-2-give-requirements-not-implementation-details) says.
 
 The current code standards of the repo win over an old requirement of the issue that conflicts with them. The current
 code standards are the rules of [docs/dev/shared/rules.md](../shared/rules.md) and
@@ -315,12 +315,10 @@ overlap warning and compare note. An approve failure follows the command failure
 The task subagent [stops](../shared/limits.md#the-answer-wait-rule) in each of these cases:
 
 - The plan has an open question that the issue does not answer. A question about a choice of the implementation is not
-  such a question. A choice of the place or words of a doc change is a choice of the implementation.
-- The plan makes a design choice that the issue does not make. A choice of the implementation is not such a choice. A
-  choice of the place or words of a doc change is a choice of the implementation. The bullet of
-  [The body of an issue](../issue-subagents.md#the-body-of-an-issue) that starts "An issue never dictates the
-  implementation" defines the implementation. A choice of which fact is true needs support from code, a landed decision
-  or tracked Markdown. Without that support, it is an unresolved design choice.
+  such a question. [Issue and comment text](../issue-text.md) defines implementation details.
+- The plan makes a design choice that the issue does not make. A choice of the implementation is not such a choice.
+  [Issue and comment text](../issue-text.md) defines implementation details. A choice of which fact is true needs
+  support from code, a landed decision or tracked Markdown. Without that support, it is an unresolved design choice.
 - The plan has a security gap.
 - The plan changes a file that the issue does not name, and another task in progress also changes that file. The warning
   can appear after a plan revision or after approval. Apply this case to each task and file pair. If the orchestrator
@@ -470,17 +468,24 @@ An issue has no task when the output of `tasker status` lists no task for its fu
 
 For each such issue, the orchestrator posts a comment on the issue at once. The comment starts with
 `## Open question after the change of scope of <issue key>`. `<issue key>` is the key of the ticket whose scope changed.
-The comment states the changed fact with the link of the change-of-scope comment. It names each part of the issue that
-depends on the old form, and it asks the open question with the answers that the orchestrator sees. The comment says
-that it is a note and not a change of scope, and that the user decides the answer before the ticket starts. The note can
-name a place in a doc. Before the orchestrator posts the note, it reads the doc as
-[the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) says. Then it compares each place that the note names with
-that doc. The orchestrator makes sure that all the words that name one place point to the same place. For a change that
-did not land yet, the orchestrator compares each place with the change-of-scope comment that makes the change. If that
-comment gives no place for an item, the note does not assume a place for it. For example, the note does not assume that
-the milestone item is the last item.
+The comment states the changed fact with the link of the change-of-scope comment. It names each requirement and each
+claim of the issue that depends on the old fact, including a claim in the Summary or other body text. It asks the open
+question with the possible answers. It says that this is a note, not a change of scope, and that the user decides before
+the ticket starts. The comment follows the shared rules in [Issue and comment text](../issue-text.md). The orchestrator
+does not state an answer as decided while the question is open.
 
-Before the post of the note, the orchestrator also follows [the self-check rule](../shared/rules.md#docs) of rules.md.
+Before the post of each note, the orchestrator reads each document that the note cites for a rule or section. It uses
+the base of the task whose scope changed, because the issue that receives the note has no task. For a plain base, run
+`git fetch origin`, then read each cited path with `git show origin/<base branch>:<path>`. For a stacked task, follow
+[the base rule](run-one-ticket.md#the-base-rule) and use the ref or hash that rule gives. If a cited rule or section
+reflects a change that has not landed, use the name in the change-of-scope comment. Otherwise, use the task base to
+decide the citation. Apply this choice to each cited rule or section. A renamed section missing from a readable base
+document does not mean that the read failed. If the change-of-scope comment says that the pending change adds a cited
+path, and the task base does not contain that path, read the path and cited rule or section from the comment. This
+exception applies only to that new path in the open-question note. If another required read fails, the existing
+[failure rule](../shared/limits.md#the-failure-rule) applies, and the orchestrator does not post that note. A note with
+no document citation needs no such read. After successful reads, the orchestrator follows
+[the self-check rule](../shared/rules.md#docs) of rules.md before posting.
 
 The orchestrator does not edit the body of the issue for this note. The orchestrator also does not decide the answer. An
 issue with a task in flight gets no note from this rule. The bullet of
@@ -510,16 +515,14 @@ that the search finds and that applies. The orchestrator judges which rule or hi
 This judgment is open on purpose. On #434, the answer named only the hint of #120 and #369, and review 2 found the hint
 of #365 on a reason with "would".
 
-A `## Design gap` comment can name a place in a doc, for example an item of a list by its position. Before the
-orchestrator posts such a comment, it runs `git fetch origin`. Then it reads the doc with
-`git show origin/<base branch>:<path>` and compares each place that the comment names with that doc. For a stacked task,
-[the base rule](run-one-ticket.md#the-base-rule) applies, as the intro of the page says. This check covers the whole
-comment, the gap and the answer. The orchestrator makes sure that all the words that name one place point to the same
-place in the doc. If the comment names a bullet or a paragraph, in a doc or in the plan of the task, the comment quotes
-its first words. On #433 (2026-10-25), the first `## Design gap` comment gave the place "after the last item of the
-list, after the milestone item of #427", but the milestone item of #427 is the second item of the list. On #484
-(2026-10-25), the `## Design gap` comment named "the bullet on the report", and two bullets of the new text of
-[the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule) matched it.
+A `## Design gap` comment follows the shared rules in [Issue and comment text](../issue-text.md). It gives the gap and
+answer as requirements and facts. It can name an applicable rule. Before the orchestrator posts a comment, it reads each
+cited document on the task's base and makes sure that every cited rule or fact in the gap and answer agrees with that
+copy. For a plain base, run `git fetch origin`, then read each cited path with `git show origin/<base branch>:<path>`.
+For a stacked task, follow [the base rule](run-one-ticket.md#the-base-rule) and use the ref or hash that rule gives. If
+a required read fails, the existing [failure rule](../shared/limits.md#the-failure-rule) applies, and the orchestrator
+posts no comment or link to the task subagent. The later posting and link steps apply only after all required reads
+succeed. The orchestrator does not direct an edit to a specific place.
 
 The orchestrator posts each answer of a design gap as a comment on the issue. The comment starts with `## Design gap`.
 It gives the gap, the answer, and who answered: the orchestrator or the user. Then the orchestrator sends the link of
@@ -530,9 +533,10 @@ in the issue.
 Before the post of each `## Design gap` comment, the orchestrator follows [the self-check rule](../shared/rules.md#docs)
 of rules.md.
 
-The user can change the answer before `tasker approve`. In that case, the orchestrator posts a new `## Design gap`
-comment and sends its link. The new comment gives the gap and the new answer, and it says that it replaces the earlier
-answer for that gap. The task subagent copies the new comment, and it does not copy the earlier comment again.
+The user can change the answer before `tasker approve`. In that case, the orchestrator applies the same cited-document
+read gate before it posts a new `## Design gap` comment and sends its link. The new comment gives the gap and the new
+answer, and it says that it replaces the earlier answer for that gap. The task subagent copies the new comment, and it
+does not copy the earlier comment again.
 
 A `## Design gap` comment is not a change of scope. As a result, the fifth case of [the stop rule](#the-stop-rule), the
 security report of ["Review findings"](review-findings.md#review-findings) and the open-question note of

@@ -13,7 +13,7 @@ readers of this page are these:
   `claude` and the main session of an ad hoc draft.
 
 When a step of its work needs a doc that a link of this page names, a reader reads that doc. A reader does not read it
-at its start, as [The read rule](issue-subagents.md#the-read-rule) of issue-subagents.md says.
+at its start unless the prompt lists it as a start read, as [The read rule](issue-subagents.md#the-read-rule) says.
 
 An issue-review subagent also follows [The result of a subagent](issue-subagents.md#the-result-of-a-subagent) and
 [The bans of a subagent](issue-subagents.md#the-bans-of-a-subagent). This page copies no rule of issue-subagents.md,
@@ -36,6 +36,7 @@ comment draft.
 
 The issue-review subagent tests an issue draft against these items:
 
+- The shared rules in [issue-text.md](issue-text.md).
 - [The body of an issue](issue-subagents.md#the-body-of-an-issue),
   [What goes in a ticket](planner.md#what-goes-in-a-ticket),
   [The scope of a ticket](issue-subagents.md#the-scope-of-a-ticket),
@@ -64,6 +65,7 @@ these items:
 - The rule of the kind of the comment. For the comment rule, the rule is the fourth bullet of
   [The order of the work](planner.md#the-order-of-the-work) of planner.md. For a recurrence comment, the rule is
   [A recurrence](shared/issues.md#a-recurrence) of issues.md.
+- The shared rules in [issue-text.md](issue-text.md).
 - The simple-english skill.
 - Each claim of the draft about the docs or the code. The issue-review subagent reads each file as
   [the doc-read rule](shared/doc-reads.md#the-doc-read-rule) says.

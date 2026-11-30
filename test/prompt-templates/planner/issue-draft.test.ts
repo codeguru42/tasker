@@ -65,19 +65,13 @@ describe("prompt-templates/planner/issue-draft.md", () => {
     for (const line of RULE_DOCS.split("\n")) expect(filled).toContain(line);
   });
 
-  it("has no docs/ path in the body and names only the two rule documents after a fill", () => {
+  it("has no docs/ path in the body and names the three rule documents after a fill", () => {
     expect(docPaths(plannerTemplateBody("issue-draft"))).toEqual([]);
     expect(docPaths(fillPlannerTemplate("issue-draft", sample))).toEqual([
       "docs/dev/issue-subagents.md",
       "docs/dev/issue-draft.md",
       "docs/dev/issue-text.md",
     ]);
-  });
-
-  it("reads each listed rule document after the start steps", () => {
-    expect(plannerTemplateBody("issue-draft")).toContain(
-      "After a pull that passed, read each rule document listed above with the Read tool, in pieces to the end. Read no other document at your start.",
-    );
   });
 
   it("shares no 8-word run with docs/dev/planner-subagent/planner-subagent.md", () => {

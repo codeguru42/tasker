@@ -15,7 +15,7 @@ moved the target of "Without that", which broke the hint that starts "If a refin
 paragraph", and [the diff read](run-one-ticket.md#the-diff-read) found it. Each cost one loop.
 
 An issue gives exact hint words only when they are the requirement. The ticket plan chooses the target and words of a
-doc change, as [the body of an issue](../issue-subagents.md#the-body-of-an-issue) says.
+doc change, as [the body of an issue](../issue-text.md#rule-2-give-requirements-not-implementation-details) says.
 
 Before the task subagent gives a hint, it compares the hint with the Out of scope section of the issue. If the Out of
 scope section excludes what the hint asks for, the task subagent does not give the hint, also when the hint fits its

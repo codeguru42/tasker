@@ -91,10 +91,11 @@ description of the milestone.
   unwanted issues.
 - If a ticket that landed needs a change, the planner writes a new follow-up issue. It does not edit the body of a
   closed issue. If a closed issue has wrong text but right landed work, each session, not only the planner, adds a
-  comment to the issue. The comment names the wrong text and gives the right fact. The session does not edit the body.
-  For this comment, the session also follows the first bullet of [Before a post](shared/issues.md#before-a-post) of
-  issues.md, so it shows the draft to the user first. On #160, the Summary still named the latest review after the user
-  removed the review from the requirements, and a comment recorded the fix.
+  comment to the issue. The comment names the wrong text and gives the right fact under
+  [the shared rules for issue and comment text](issue-text.md). The session does not edit the body. For this comment,
+  the session also follows the first bullet of [Before a post](shared/issues.md#before-a-post) of issues.md, so it shows
+  the draft to the user first. On #160, the Summary still named the latest review after the user removed the review from
+  the requirements, and a comment recorded the fix.
 
 ### Wrong text of an open issue
 
@@ -229,9 +230,11 @@ The planner session runs `tasker show-config --repo <key>` and reads the entries
 `sessions.models.issue-review` and `sessions.models.issue-post`. It maps each entry as
 [The model of the start](planner-subagent/planner-subagent.md#the-model-of-the-start) says.
 
-The planner session gives each issue subagent the list of its kind from
-[allowed-commands.md](orchestrator/allowed-commands.md). It fills the prompt templates as the planner subagent does, as
-[The prompt of an issue subagent](planner-subagent/planner-subagent.md#the-prompt-of-an-issue-subagent) says.
+Each starter gives the issue subagent the list of its kind from [allowed-commands.md](orchestrator/allowed-commands.md).
+A planner session, planner subagent or ad hoc starter fills `RULE_DOCS` from
+[The read rule](issue-subagents.md#the-read-rule). A planner session or planner subagent fills the other prompt fields
+as [The prompt of an issue subagent](planner-subagent/planner-subagent.md#the-prompt-of-an-issue-subagent) says. An ad
+hoc starter uses the same rule and the prompt's placeholders.
 
 Before a planner subagent starts the first issue-draft subagent for a lesson or a proposed issue, it decides on a drop,
 as [The post of a draft](#the-post-of-a-draft) permits. First, it reads the docs for the rule that the lesson or the

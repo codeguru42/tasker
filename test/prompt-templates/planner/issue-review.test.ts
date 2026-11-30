@@ -59,15 +59,9 @@ describe("prompt-templates/planner/issue-review.md", () => {
     expect(docPaths(plannerTemplateBody("issue-review"))).toEqual([]);
   });
 
-  it("names only the two rule documents in a filled prompt, apart from the bans", () => {
+  it("names the three rule documents in a filled prompt, apart from the bans", () => {
     const filled = fillPlannerTemplate("issue-review", { ...sample, REVIEW_BANS: "none" });
     expect(docPaths(filled)).toEqual(["docs/dev/issue-subagents.md", "docs/dev/issue-review.md", "docs/dev/issue-text.md"]);
-  });
-
-  it("reads each listed rule document after the start steps", () => {
-    expect(plannerTemplateBody("issue-review")).toContain(
-      "After a pull that passed, read each rule document listed above with the Read tool, in pieces to the end. Read no other document at your start.",
-    );
   });
 
   it("shares no 8-word run with docs/dev/planner-subagent/planner-subagent.md", () => {

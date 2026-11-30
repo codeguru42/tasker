@@ -6,9 +6,9 @@ name the sessions of a slug.
 ## Language
 
 **Issue-draft subagent**: A subagent that writes one draft of an issue, or one draft of a comment of a planner subagent.
-It follows [issue-subagents.md](../issue-subagents.md) and [issue-draft.md](../issue-draft.md). A
-[planner subagent](../planner-subagent/planner-subagent.md), a planner session of the kind `claude` and the main session
-of an ad hoc draft start it.
+It follows [issue-subagents.md](../issue-subagents.md), [issue-draft.md](../issue-draft.md) and the shared rules in
+[issue-text.md](../issue-text.md). A [planner subagent](../planner-subagent/planner-subagent.md), a planner session of
+the kind `claude` and the main session of an ad hoc draft start it.
 
 **Issue-post subagent**: A subagent that posts one approved issue, or one approved comment of a planner subagent, on
 GitHub. It follows [issue-subagents.md](../issue-subagents.md) and [issue-post.md](../issue-post.md). A
@@ -16,9 +16,9 @@ GitHub. It follows [issue-subagents.md](../issue-subagents.md) and [issue-post.m
 subagent of the main session that posts a reviewed ad hoc draft is not an issue-post subagent. It keeps its own start.
 
 **Issue-review subagent**: A subagent that reviews one draft of an issue, or one draft of a comment of a planner
-subagent. It follows [issue-subagents.md](../issue-subagents.md) and [issue-review.md](../issue-review.md). A
-[planner subagent](../planner-subagent/planner-subagent.md), a planner session of the kind `claude` and the main session
-of an ad hoc draft start it.
+subagent. It follows [issue-subagents.md](../issue-subagents.md), [issue-review.md](../issue-review.md) and the shared
+rules in [issue-text.md](../issue-text.md). A [planner subagent](../planner-subagent/planner-subagent.md), a planner
+session of the kind `claude` and the main session of an ad hoc draft start it.
 
 **Item of planning work**: One unit of work that goes to the planner of an orchestrator. It is one lesson, one measured
 fact, one finding, one recurrence, or one proposed issue (also a change of the title or the body of an issue). It is

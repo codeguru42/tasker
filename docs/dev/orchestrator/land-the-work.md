@@ -184,9 +184,10 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   state.
 - When the orchestrator edits an issue body, or posts a comment that starts with `## Change of scope` or
   `## Design gap`, while the task subagent of that ticket runs, the orchestrator sends all the changes together, before
-  the next refine of the task subagent. On #117, edits that arrived one by one cost extra refines. After a comment that
-  starts with `## Change of scope`, the orchestrator also posts the open-question note of
-  [the change-of-scope comment](../task-subagent/plan-review.md#the-change-of-scope-comment) on each open issue with no
+  the next refine of the task subagent. Each issue edit and comment follows the shared rules in
+  [Issue and comment text](../issue-text.md). On #117, edits that arrived one by one cost extra refines. After a comment
+  that starts with `## Change of scope`, the orchestrator also follows the open-question note procedure in
+  [the change-of-scope comment](../task-subagent/plan-review.md#the-change-of-scope-comment) for each open issue with no
   task that names the changed fact. Before each such edit or post, the orchestrator follows
   [the self-check rule](../shared/rules.md#docs) of rules.md.
 - This bullet covers a change to an issue in flight by an orchestrator. The requester is the orchestrator that wants the

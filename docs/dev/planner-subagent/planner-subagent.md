@@ -1318,7 +1318,8 @@ longer.
 
 Each prompt gives these facts:
 
-1. The path of the document of its kind and the path of [issue-subagents.md](../issue-subagents.md).
+1. The paths listed by [The read rule](../issue-subagents.md#the-read-rule). For issue-draft and issue-review, this
+   includes [issue-text.md](../issue-text.md). For issue-post, it does not.
 2. The path of the draft file, in the folder of [The prompt](#the-prompt).
 3. The name of the subagent.
 4. The ask for the result through `SubagentHandback`.
@@ -1359,8 +1360,8 @@ The words of these prompts stand in three files: [`issue-draft.md`](../../../pro
 [`issue-review.md`](../../../prompt-templates/planner/issue-review.md) and
 [`issue-post.md`](../../../prompt-templates/planner/issue-post.md), in `prompt-templates/planner/`. The planner subagent
 reads each file as [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) says, and fills each placeholder. The
-placeholder `RULE_DOCS` holds the two paths of item 1. A template file is not a rule document. For a comment, the key
-goes in the issue key. The planner subagent also reads the section "The bans of an issue-review subagent" and fills the
+placeholder `RULE_DOCS` holds the paths of item 1. A template file is not a rule document. For a comment, the key goes
+in the issue key. The planner subagent also reads the section "The bans of an issue-review subagent" and fills the
 placeholder `REVIEW_BANS` with all the text of that section, after the heading line and up to the next heading. An
 absent fact has the value `none`.
 

@@ -31,6 +31,7 @@ The planner pages are `docs/planner.md` and the pages of this list, "The pages":
   post, the last steps of a post, the result and the writes.
 - [docs/dev/shared/issues.md](dev/shared/issues.md): the rules of each session that posts an issue, "A recurrence", and
   the steps of the planner for the blocked-by links, the project board and the milestones.
+- [docs/dev/issue-text.md](dev/issue-text.md): the shared rules for issue and comment text.
 - [docs/dev/shared/working-with-the-user.md](dev/shared/working-with-the-user.md): how an assistant session works with
   the user: the reports and questions of a session, a decision of the user, the form of a reply, a question of the user,
   a note for later, a milestone hold, the issue-link rule, core features first and the work that waits, fix the root

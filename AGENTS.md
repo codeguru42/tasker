@@ -30,6 +30,7 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/shared/doc-rea
 - [docs/dev/planner.md](docs/dev/planner.md): the rules of a planner.
 - [docs/dev/issue-subagents.md](docs/dev/issue-subagents.md): the rules that each draft, review and post subagent of a
   planner follows.
+- [docs/dev/issue-text.md](docs/dev/issue-text.md): the shared rules for issue and comment text.
 - [docs/dev/issue-draft.md](docs/dev/issue-draft.md): the rules of an issue-draft subagent.
 - [docs/dev/issue-review.md](docs/dev/issue-review.md): the rules of an issue-review subagent.
 - [docs/dev/issue-post.md](docs/dev/issue-post.md): the rules of an issue-post subagent and of each post of a planner.
