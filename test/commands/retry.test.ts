@@ -239,19 +239,27 @@ describe("tasker retry", () => {
     const failed = await runCommand(review, "review", work.key);
     expect(failed.code).toBe(1);
     expect(latestTaskOf(dataRoot, KEY).state).toBe("failed");
+    const failedReview = withDataRootStore(dataRoot, (store) => store.getReview(work.task.id, 1));
+    expect(failedReview).toMatchObject({
+      outcome: "failed",
+      error: expect.stringContaining("reviewing failed: the reviewer could not get the diff"),
+      revision: expect.stringMatching(/^[0-9a-f]{40}$/u),
+      prompt: expect.stringMatching(/^review@[0-9a-f]{12}$/u),
+      findings: [],
+    });
 
     const result = await runRetry(work.key);
 
     expect(result.code).toBe(0);
     expect(result.out.startsWith(firstLine("reviewing", "awaiting_work_review"))).toBe(true);
-    expect(result.out).toContain(reviewedLinePrefix(KEY, 1));
+    expect(result.out).toContain(reviewedLinePrefix(KEY, 2));
     const calls = work.claude.calls();
     expect(calls).toHaveLength(2);
     const sessionId = argAfter(calls[1].argv, "--session-id");
     expect(sessionId).not.toBe(TEST_REVIEW_SESSION_ID);
     expect(calls[1].argv).not.toContain("--resume");
-    expect(reviewSessionRows(dataRoot, work.task.id)).toMatchObject([{ review_number: 1, session_id: sessionId }]);
-    expect(reviewSessionRows(dataRoot, work.task.id)).toHaveLength(1);
+    expect(reviewSessionRows(dataRoot, work.task.id).map((session) => session.review_number)).toEqual([1, 2]);
+    expect(reviewSessionRows(dataRoot, work.task.id)[1]?.session_id).toBe(sessionId);
     expect(latestTaskOf(dataRoot, KEY).state).toBe("reviewed");
     expect(eventDataOf(dataRoot, KEY, "retry")).toEqual([
       {

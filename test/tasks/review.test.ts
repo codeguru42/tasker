@@ -7,17 +7,33 @@ import type { Config } from "../../src/config/schema.js";
 import { reviewTranscriptPath } from "../../src/store/layout.js";
 import { taskLockName } from "../../src/store/locks.js";
 import { reviewTask } from "../../src/tasks/review.js";
+import type { TaskStore } from "../../src/store/store.js";
 import { captureIo } from "../helpers/cli.js";
 import { captureAssistantStartInputs } from "../helpers/assistant-run.js";
 import { withTrustedExtensions } from "../helpers/config.js";
 import { answerStream } from "../helpers/plan.js";
-import { useFakeClaudeOnPath } from "../helpers/fake-claude.js";
+import {
+  claudeApprovalWarningEvent,
+  claudeSample,
+  withEventBeforeResult,
+  useFakeClaudeOnPath,
+  type FakeClaudeControl,
+} from "../helpers/fake-claude.js";
 import { startLockHolder } from "../helpers/processes.js";
 import { validReviewAnswer } from "../helpers/review.js";
 import { gitOutput } from "../helpers/git.js";
-import { shell } from "../helpers/remote-push.js";
+import { shell, signalTasker } from "../helpers/remote-push.js";
 import { realCommandPath } from "../helpers/fake-commands.js";
-import { databasePathOf, latestTaskOf, lockNames, withDataRootStore, reviewSessionRows } from "../helpers/store.js";
+import {
+  databasePathOf,
+  eventsOf,
+  latestTaskOf,
+  lockNames,
+  withDataRootStore,
+  reviewSessionRows,
+  withRawDatabase,
+  eventDataOf,
+} from "../helpers/store.js";
 import {
   expectRefusedWithoutChange,
   landAndDropParent,
@@ -41,8 +57,7 @@ interface ReviewTarget {
 }
 
 // Runs reviewTask for the latest task of KEY.
-function callReview(target: ReviewTarget, key = target.key ?? KEY) {
-  const io = captureIo();
+function callReview(target: ReviewTarget, key = target.key ?? KEY, io = captureIo()) {
   return withDataRootStore(target.dataRoot, (store) => {
     const task = store.findLatestTask(REPO, key)!;
     return reviewTask(store, {
@@ -74,6 +89,133 @@ const useSeededTask = (change: { state: string; worktreePath?: string; branch?: 
   useSharedSeededTask(CONTROL, change);
 
 describe("reviewTask checks", () => {
+  it("keeps only the completed row when a read after the completion commit throws", async () => {
+    const target = await useReviewFixture(CONTROL);
+    const result = await withDataRootStore(target.dataRoot, (store) => {
+      const task = store.getTask(target.task.id)!;
+      const wrapped: TaskStore = {
+        ...store,
+        getReview(id, number) {
+          if (id === task.id && number === 1) throw new Error("post-commit read rejected");
+          return store.getReview(id, number);
+        },
+      };
+      return reviewTask(wrapped, {
+        config: target.config,
+        ref: taskRefOf({ key: KEY, repoKey: REPO }),
+        taskId: task.id,
+        env: process.env,
+        io: captureIo(),
+      });
+    });
+
+    expect(result).toMatchObject({ exitCode: 1 });
+    expect(withDataRootStore(target.dataRoot, (store) => store.listReviews(target.task.id))).toMatchObject([
+      { outcome: "completed", error: null },
+    ]);
+    expect(eventsOf(target.dataRoot, KEY).filter((event) => event.type === "review")).toHaveLength(1);
+  });
+
+  it("records an entry failure and starts the next attempt under a new number", async () => {
+    const target = await useReviewFixture(CONTROL);
+    withRawDatabase(databasePathOf(target.dataRoot), (db) =>
+      db.exec(
+        "CREATE TRIGGER reject_review_entry BEFORE INSERT ON events WHEN NEW.type = 'transition' AND json_extract(NEW.data, '$.to') = 'reviewing' BEGIN SELECT RAISE(ABORT, 'entry rejected'); END",
+      ),
+    );
+
+    const failed = await callReview(target);
+
+    withRawDatabase(databasePathOf(target.dataRoot), (db) => db.exec("DROP TRIGGER reject_review_entry"));
+    expect(latestTaskOf(target.dataRoot, KEY).state).toBe("awaiting_work_review");
+    expect(failed).toMatchObject({ exitCode: 1 });
+    expect(reviewSessionRows(target.dataRoot, target.task.id).map((row) => row.review_number)).toEqual([1]);
+    expect(withDataRootStore(target.dataRoot, (store) => store.getReview(target.task.id, 1))).toMatchObject({
+      outcome: "failed",
+      error: expect.stringContaining("entry rejected"),
+      revision: expect.stringMatching(/^[0-9a-f]{40}$/u),
+      prompt: expect.stringMatching(/^review@[0-9a-f]{12}$/u),
+    });
+
+    const next = await callReview(target);
+
+    expect(next).toMatchObject({ number: 2 });
+    expect(latestTaskOf(target.dataRoot, KEY).state).toBe("reviewed");
+  });
+
+  it("records a transcript setup failure with equal times before a provider starts", async () => {
+    const target = await useReviewFixture(CONTROL);
+    const transcript = reviewTranscriptPath(target.dataRoot, latestTaskOf(target.dataRoot, KEY), 1);
+    mkdirSync(transcript, { recursive: true });
+
+    await callReview(target);
+
+    const failed = withDataRootStore(target.dataRoot, (store) => store.getReview(target.task.id, 1));
+    expect(latestTaskOf(target.dataRoot, KEY).state).toBe("failed");
+    expect(failed).toMatchObject({ outcome: "failed", findings: [], revision: expect.any(String) });
+    expect(failed?.startedAt).toBe(failed?.endedAt);
+    expect(reviewSessionRows(target.dataRoot, target.task.id)).toHaveLength(1);
+    expect(target.claude.calls()).toEqual([]);
+    expect(eventDataOf(target.dataRoot, KEY, "usage")).toEqual([]);
+  });
+
+  it("records a rejected provider start with its captured session metadata", async () => {
+    const target = await useReviewFixture(CONTROL);
+    withRawDatabase(databasePathOf(target.dataRoot), (db) =>
+      db.exec(
+        "CREATE TRIGGER reject_review_spawn BEFORE UPDATE OF child_pid ON run_markers WHEN NEW.child_pid IS NOT NULL BEGIN SELECT RAISE(ABORT, 'provider start rejected'); END",
+      ),
+    );
+
+    await callReview(target);
+
+    const failed = withDataRootStore(target.dataRoot, (store) => store.getReview(target.task.id, 1));
+    expect(latestTaskOf(target.dataRoot, KEY).state).toBe("failed");
+    expect(failed).toMatchObject({
+      outcome: "failed",
+      error: expect.stringContaining("provider start rejected"),
+      revision: expect.stringMatching(/^[0-9a-f]{40}$/u),
+      prompt: expect.stringMatching(/^review@[0-9a-f]{12}$/u),
+      findings: [],
+    });
+    expect(reviewSessionRows(target.dataRoot, target.task.id)).toHaveLength(1);
+    expect(eventDataOf(target.dataRoot, KEY, "usage")).toEqual([]);
+  });
+
+  it.each<[string, FakeClaudeControl, string]>([
+    ["quota stop", { stream: claudeSample("quota-stop"), exitCode: 1 }, "quota_blocked"],
+    [
+      "quota warning",
+      { stream: withEventBeforeResult(claudeApprovalWarningEvent(), answerStream(validReviewAnswer())) },
+      "awaiting_quota_approval",
+    ],
+    ["signal", { stream: [], exec: shell(signalTasker("SIGINT")), untilStopped: true }, "interrupted"],
+  ])("records a failure when stdout throws after the %s pause", async (_name, control, pause) => {
+    const target = await useReviewFixture(control, _name === "quota warning" ? { repo: { overagePolicy: "ask" } } : {});
+    const io = captureIo();
+    io.stdout = () => {
+      throw new Error("stdout broke");
+    };
+
+    await callReview(target, KEY, io);
+
+    const task = latestTaskOf(target.dataRoot, KEY);
+    const failedMove = [...eventsOf(target.dataRoot, KEY)]
+      .reverse()
+      .find((event) => event.type === "transition" && (event.data as { to?: string }).to === "failed");
+    expect(task.state).toBe("failed");
+    expect(failedMove?.data).toMatchObject({
+      from: pause,
+      to: "failed",
+      error: expect.stringContaining("stdout broke"),
+    });
+    expect(withDataRootStore(target.dataRoot, (store) => store.latestReview(task.id))).toMatchObject({
+      outcome: "failed",
+      error: (failedMove?.data as { error?: string }).error,
+      findings: [],
+    });
+  });
+
   it("passes the review answer check to the provider", async () => {
     const inputs = captureAssistantStartInputs("prepareTaskPlanModeRun");
     const target = await useReviewFixture(CONTROL);

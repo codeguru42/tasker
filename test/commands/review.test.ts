@@ -3,6 +3,8 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { review } from "../../src/commands/review.js";
+import { resume } from "../../src/commands/resume.js";
+import { approveCredits } from "../../src/commands/approve-credits.js";
 import { planRevisionPath, planTranscriptPath, reviewTranscriptPath } from "../../src/store/layout.js";
 import { archivePrompt } from "../../src/prompts/archive.js";
 import { REVIEW_PROMPT_NAME } from "../../src/prompts/review.js";
@@ -39,8 +41,10 @@ import {
   readRunMarker,
   seedCreditsApprovalIn,
   seedReview,
+  seedDeadRun,
   withDataRootStore,
   reviewSessionRows,
+  withRawDatabase,
 } from "../helpers/store.js";
 import {
   expectCommandRefused,
@@ -53,13 +57,23 @@ import {
 } from "../helpers/task-fixtures.js";
 import { wrongStateError } from "../helpers/state-commands.js";
 import { refinedLine } from "../helpers/command-output.js";
-import { moveBranch, moveOrigin, pushBranch, pushMessageExpected } from "../helpers/remote-push.js";
+import {
+  moveBranch,
+  moveOrigin,
+  pushBranch,
+  pushMessageExpected,
+  shell,
+  signalTasker,
+} from "../helpers/remote-push.js";
 import { runGit } from "../../src/vcs/git/run.js";
 import { commitInWorktree, gitOutput } from "../helpers/git.js";
 
 const KEY = "codeguru42/tasker#5";
 
 const runReview = (key = KEY, ...extra: string[]) => runCommand(review, "review", key, ...extra);
+const runResume = (key = KEY, ...extra: string[]) => runCommand(resume, "resume", key, ...extra);
+const runApproveCredits = (key = KEY, ...extra: string[]) =>
+  runCommand(approveCredits, "approve-credits", key, ...extra);
 
 const FEEDBACK = "Keep the loop and add a test for the empty list.";
 
@@ -68,6 +82,29 @@ const runReviewFeedback = (feedback: string, key = KEY, ...extra: string[]) =>
 
 const reviewsOf = (dataRoot: string, taskId: number) =>
   withDataRootStore(dataRoot, (store) => store.listReviews(taskId));
+
+function expectFailedReview(dataRoot: string, taskId: number, number: number, usageCount = 1) {
+  const review = withDataRootStore(dataRoot, (store) => store.getReview(taskId, number));
+  const events = eventsOf(dataRoot, KEY);
+  const failedMove = [...events]
+    .reverse()
+    .find((event) => event.type === "transition" && (event.data as { to?: string }).to === "failed");
+  expect(review).toMatchObject({
+    number,
+    outcome: "failed",
+    error: (failedMove?.data as { error?: string } | undefined)?.error,
+    revision: expect.stringMatching(/^[0-9a-f]{40}$/u),
+    prompt: expect.stringMatching(/^review@[0-9a-f]{12}$/u),
+    findings: [],
+  });
+  expect(review?.startedAt).toMatch(/^\d{4}-\d\d-\d\dT/u);
+  expect(review?.endedAt).toMatch(/^\d{4}-\d\d-\d\dT/u);
+  expect(review?.error).toBeTruthy();
+  expect(reviewSessionRows(dataRoot, taskId).map((session) => session.review_number)).toContain(number);
+  expect(events.filter((event) => event.type === "review")).toEqual([]);
+  expect(eventDataOf(dataRoot, KEY, "usage")).toHaveLength(usageCount);
+  return review!;
+}
 
 // The text that the command prints for a review with findings.
 const outputOf = (dataRoot: string, number: number, count: string, findings: Parameters<typeof formatFindings>[0]) => {
@@ -497,7 +534,9 @@ describe("a review that does not finish", () => {
 
     expect(result.code).toBe(1);
     expect(result.err).toMatch(/^reviewing failed: .+\n$/);
-    expect(expectNoReview(work.dataRoot).state).toBe("failed");
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("failed");
+    const review = expectFailedReview(work.dataRoot, work.task.id, 1);
+    expect(review.error).toMatch(/^reviewing failed:/u);
     expect(eventsOf(work.dataRoot, KEY).map((event) => event.type)).toContain("usage");
   });
 
@@ -511,12 +550,14 @@ describe("a review that does not finish", () => {
 
     expect(result.code).toBe(1);
     expect(result.err).toBe("reviewing timed out after 0.05 min\n");
-    expect(expectNoReview(work.dataRoot).state).toBe("failed");
-    expect(eventsOf(work.dataRoot, KEY).map((event) => event.type)).toContain("usage");
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("failed");
+    expect(expectFailedReview(work.dataRoot, work.task.id, 1).error).toBe("reviewing timed out after 0.05 min");
   });
 
   it("blocks the task on a quota stop", async () => {
-    const work = await useReviewFixture({ stream: claudeSample("quota-stop"), exitCode: 1 });
+    const work = await useReviewFixture({
+      turns: [{ stream: claudeSample("quota-stop"), exitCode: 1 }, { stream: answerStream(validReviewAnswer()) }],
+    });
 
     const result = await runReview();
 
@@ -526,6 +567,14 @@ describe("a review that does not finish", () => {
     expect(task.state).toBe("quota_blocked");
     expect(readRunMarker(databasePathOf(work.dataRoot), task.id)).toBeUndefined();
     expect(eventsOf(work.dataRoot, KEY).map((event) => event.type)).toContain("usage");
+    expect(reviewsOf(work.dataRoot, task.id)).toEqual([]);
+    expect(reviewSessionRows(work.dataRoot, task.id).map((row) => row.review_number)).toEqual([1]);
+
+    const resumed = await runResume();
+
+    expect(resumed.code).toBe(0);
+    expect(reviewsOf(work.dataRoot, task.id).map((row) => row.number)).toEqual([1]);
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("reviewed");
   });
 
   it("fails the task for an answer that tasker refuses", async () => {
@@ -539,7 +588,10 @@ describe("a review that does not finish", () => {
     expect(result.err.startsWith("the assistant returned findings that tasker refuses:\n  - findings.0.file:")).toBe(
       true,
     );
-    expect(expectNoReview(work.dataRoot).state).toBe("failed");
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("failed");
+    expect(expectFailedReview(work.dataRoot, work.task.id, 1).error).toContain(
+      "the assistant returned findings that tasker refuses",
+    );
   });
 
   it.each([
@@ -556,7 +608,7 @@ describe("a review that does not finish", () => {
 
     const result = await runReview();
 
-    const task = expectNoReview(work.dataRoot);
+    const task = latestTaskOf(work.dataRoot, KEY);
     expect(result.code).toBe(1);
     if (kind === "diagnostic") {
       expect(result.err).toContain("reviewing failed: the reviewer could not get the diff");
@@ -565,18 +617,13 @@ describe("a review that does not finish", () => {
       expect(result.err).toContain("the assistant returned findings that tasker refuses:");
     }
     expect(task.state).toBe("failed");
-    expect(eventDataOf(work.dataRoot, KEY, "usage")).toHaveLength(1);
+    const stored = expectFailedReview(work.dataRoot, task.id, 1);
+    expect(stored.error).toBe(result.err.trimEnd());
     expect(
       eventsOf(work.dataRoot, KEY)
         .slice(before.length)
         .map((event) => event.type),
     ).toContain("usage");
-    expect(
-      eventsOf(work.dataRoot, KEY)
-        .slice(before.length)
-        .filter((event) => event.type === "review"),
-    ).toEqual([]);
-    expect(reviewSessionRows(work.dataRoot, task.id)).toHaveLength(1);
     expect(existsSync(reviewTranscriptPath(work.dataRoot, task, 1))).toBe(true);
   });
 
@@ -592,7 +639,136 @@ describe("a review that does not finish", () => {
     expect(result.code).toBe(1);
     expect(result.err).toContain("reviewing failed: the reviewer could not get the diff");
     expect(latestTaskOf(work.dataRoot, KEY).state).toBe("failed");
-    expect(reviewsOf(work.dataRoot, latestTaskOf(work.dataRoot, KEY).id)).toEqual([]);
+    expect(expectFailedReview(work.dataRoot, work.task.id, 1).error).toContain(
+      "reviewing failed: the reviewer could not get the diff",
+    );
+  });
+
+  it.each([
+    ["sandbox cleanup", "sandbox_cleanup", 0],
+    ["usage", "usage", 0],
+  ] as const)("records a failed review when the %s write fails", async (_name, event, usageCount) => {
+    const work = await useReviewFixture({ stream: answerStream(validReviewAnswer()) });
+    withRawDatabase(databasePathOf(work.dataRoot), (db) =>
+      db.exec(
+        `CREATE TRIGGER reject_review_${event} BEFORE INSERT ON events WHEN NEW.type = '${event}' BEGIN SELECT RAISE(ABORT, '${event} rejected'); END`,
+      ),
+    );
+
+    const result = await runReview();
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain(`${event} rejected`);
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("failed");
+    const failed = expectFailedReview(work.dataRoot, work.task.id, 1, usageCount);
+    expect(failed.error).toContain(`${event} rejected`);
+    expect(reviewSessionRows(work.dataRoot, work.task.id)).toHaveLength(1);
+  });
+
+  it("records a failed review when a quota pause transition is rejected", async () => {
+    const work = await useReviewFixture(
+      { stream: withEventBeforeResult(claudeApprovalWarningEvent(), answerStream(validReviewAnswer())) },
+      { repo: { overagePolicy: "ask" } },
+    );
+    withRawDatabase(databasePathOf(work.dataRoot), (db) =>
+      db.exec(
+        "CREATE TRIGGER reject_review_pause BEFORE INSERT ON events WHEN NEW.type = 'transition' AND json_extract(NEW.data, '$.to') = 'awaiting_quota_approval' BEGIN SELECT RAISE(ABORT, 'pause rejected'); END",
+      ),
+    );
+
+    const result = await runReview();
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain("pause rejected");
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("failed");
+    expect(expectFailedReview(work.dataRoot, work.task.id, 1).error).toContain("pause rejected");
+  });
+
+  it("turns a rejected completed review write into a failed row", async () => {
+    const work = await useReviewFixture({ stream: answerStream(validReviewAnswer()) });
+    withRawDatabase(databasePathOf(work.dataRoot), (db) =>
+      db.exec(
+        "CREATE TRIGGER reject_completed_review BEFORE INSERT ON reviews WHEN NEW.outcome = 'completed' BEGIN SELECT RAISE(ABORT, 'completed review rejected'); END",
+      ),
+    );
+
+    const result = await runReview();
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain("completed review rejected");
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("failed");
+    const failed = expectFailedReview(work.dataRoot, work.task.id, 1);
+    expect(failed.error).toContain("completed review rejected");
+    expect(reviewsOf(work.dataRoot, work.task.id)).toHaveLength(1);
+  });
+
+  it("interrupts a run whose failure transaction rolled back, then resumes its review number", async () => {
+    const work = await useReviewFixture({
+      turns: [
+        { stream: answerStream(validReviewAnswer()), exitCode: 1, stderr: "provider failed" },
+        { stream: answerStream(validReviewAnswer()) },
+      ],
+    });
+    withRawDatabase(databasePathOf(work.dataRoot), (db) =>
+      db.exec(
+        "CREATE TRIGGER reject_failed_review BEFORE INSERT ON reviews WHEN NEW.outcome = 'failed' BEGIN SELECT RAISE(ABORT, 'failed review rejected'); END",
+      ),
+    );
+
+    const failed = await runReview();
+
+    expect(failed.code).toBe(1);
+    expect(failed.err).toContain("failed review rejected");
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("reviewing");
+    expect(reviewsOf(work.dataRoot, work.task.id)).toEqual([]);
+    expect(reviewSessionRows(work.dataRoot, work.task.id).map((row) => row.review_number)).toEqual([1]);
+
+    withRawDatabase(databasePathOf(work.dataRoot), (db) => {
+      db.exec("DROP TRIGGER reject_failed_review");
+      db.prepare("DELETE FROM run_markers WHERE task_id = ?").run(work.task.id);
+    });
+    seedDeadRun(work.dataRoot, work.task.id, "reviewing");
+    await runReview();
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("interrupted");
+
+    const resumed = await runResume();
+
+    expect(resumed.code).toBe(0);
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("reviewed");
+    expect(reviewsOf(work.dataRoot, work.task.id).map((row) => row.number)).toEqual([1]);
+    expect(reviewsOf(work.dataRoot, work.task.id)[0]?.outcome).toBe("completed");
+  });
+
+  it.each([
+    ["failed row insert", "review_insert", "review insert rejected"],
+    ["move to failed", "failed_move", "failed move rejected"],
+  ] as const)("keeps the run state when the %s fails", async (_name, trigger, message) => {
+    const work = await useReviewFixture({
+      exitCode: 1,
+      stderr: "provider failed",
+      stream: answerStream(validReviewAnswer()),
+    });
+    withRawDatabase(databasePathOf(work.dataRoot), (db) => {
+      if (trigger === "review_insert") {
+        db.exec(
+          `CREATE TRIGGER reject_failed_review BEFORE INSERT ON reviews WHEN NEW.outcome = 'failed' BEGIN SELECT RAISE(ABORT, '${message}'); END`,
+        );
+      } else {
+        db.exec(
+          `CREATE TRIGGER reject_failed_move BEFORE INSERT ON events WHEN NEW.type = 'transition' AND json_extract(NEW.data, '$.to') = 'failed' BEGIN SELECT RAISE(ABORT, '${message}'); END`,
+        );
+      }
+    });
+
+    const result = await runReview();
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain(message);
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("reviewing");
+    expect(reviewsOf(work.dataRoot, work.task.id)).toEqual([]);
+    expect(reviewSessionRows(work.dataRoot, work.task.id).map((row) => row.review_number)).toEqual([1]);
+    expect(readRunMarker(databasePathOf(work.dataRoot), work.task.id)).toBeDefined();
+    expect(eventsOf(work.dataRoot, KEY).filter((event) => event.type === "review")).toEqual([]);
   });
 });
 
@@ -842,7 +1018,12 @@ describe("review with a quota warning", () => {
 
   it("pauses the task under ask and records no review", async () => {
     const work = await useReviewFixture(
-      { stream: withEventBeforeResult(claudeApprovalWarningEvent(), answerStream(validReviewAnswer())) },
+      {
+        turns: [
+          { stream: withEventBeforeResult(claudeApprovalWarningEvent(), answerStream(validReviewAnswer())) },
+          { stream: answerStream(validReviewAnswer()) },
+        ],
+      },
       ask,
     );
 
@@ -857,6 +1038,13 @@ describe("review with a quota warning", () => {
     });
     expect(reviewsOf(work.dataRoot, task.id)).toEqual([]);
     expect(readRunMarker(databasePathOf(work.dataRoot), task.id)).toBeUndefined();
+    expect(reviewSessionRows(work.dataRoot, task.id).map((row) => row.review_number)).toEqual([1]);
+
+    const approved = await runApproveCredits();
+
+    expect(approved.code).toBe(0);
+    expect(reviewsOf(work.dataRoot, task.id).map((row) => row.number)).toEqual([1]);
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("reviewed");
   });
 
   it("does not pause under decline", async () => {
@@ -879,6 +1067,30 @@ describe("review with a quota warning", () => {
     const result = await runReview();
 
     expect(result.code).toBe(0);
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("reviewed");
+  });
+});
+
+describe("review interrupted by a signal", () => {
+  it("keeps the review number while resume starts the paused attempt again", async () => {
+    const work = await useReviewFixture({
+      turns: [
+        { stream: [], exec: shell(signalTasker("SIGINT")), untilStopped: true },
+        { stream: answerStream(validReviewAnswer()) },
+      ],
+    });
+
+    const interrupted = await runReview();
+
+    expect(interrupted.code).toBe(1);
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("interrupted");
+    expect(reviewsOf(work.dataRoot, work.task.id)).toEqual([]);
+    expect(reviewSessionRows(work.dataRoot, work.task.id).map((row) => row.review_number)).toEqual([1]);
+
+    const resumed = await runResume();
+
+    expect(resumed.code).toBe(0);
+    expect(reviewsOf(work.dataRoot, work.task.id).map((row) => row.number)).toEqual([1]);
     expect(latestTaskOf(work.dataRoot, KEY).state).toBe("reviewed");
   });
 });
@@ -918,7 +1130,7 @@ describe("review push guard", () => {
     expect(result.code).toBe(1);
     expect(result.err).toBe(`${pushMessageExpected(branch, "absent", String(mainHead))}\n`);
     expect(latestTaskOf(work.dataRoot, KEY).state).toBe("failed");
-    expect(eventDataOf(work.dataRoot, KEY, "usage")).toHaveLength(1);
+    expect(expectFailedReview(work.dataRoot, work.task.id, 1).error).toBe(result.err.trimEnd());
   });
 
   it("fails the task when a push moves the tip", async () => {
@@ -934,7 +1146,7 @@ describe("review push guard", () => {
     expect(result.code).toBe(1);
     expect(result.err).toBe(`${pushMessageExpected(branch, String(mainHead), moved)}\n`);
     expect(latestTaskOf(work.dataRoot, KEY).state).toBe("failed");
-    expect(eventDataOf(work.dataRoot, KEY, "usage")).toHaveLength(1);
+    expect(expectFailedReview(work.dataRoot, work.task.id, 1).error).toBe(result.err.trimEnd());
   });
 
   it("keeps the remote-tip failure ahead of a diff diagnostic", async () => {
@@ -948,8 +1160,7 @@ describe("review push guard", () => {
     expect(result.code).toBe(1);
     expect(result.err).toMatch(/^cannot read the remote after the run: /);
     expect(latestTaskOf(work.dataRoot, KEY).state).toBe("failed");
-    expect(eventDataOf(work.dataRoot, KEY, "usage")).toHaveLength(1);
-    expect(reviewsOf(work.dataRoot, latestTaskOf(work.dataRoot, KEY).id)).toEqual([]);
+    expect(expectFailedReview(work.dataRoot, work.task.id, 1).error).toBe(result.err.trimEnd());
   });
 
   it("leaves the task in its state when the remote cannot be read before the run", async () => {
@@ -975,7 +1186,7 @@ describe("review push guard", () => {
     expect(result.code).toBe(1);
     expect(result.err.startsWith("cannot read the remote after the run: ")).toBe(true);
     expect(latestTaskOf(work.dataRoot, KEY).state).toBe("failed");
-    expect(eventDataOf(work.dataRoot, KEY, "usage")).toHaveLength(1);
+    expect(expectFailedReview(work.dataRoot, work.task.id, 1).error).toBe(result.err.trimEnd());
   });
 
   it("fails the task when a push happens in a review with feedback", async () => {

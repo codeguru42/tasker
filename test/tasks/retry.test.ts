@@ -556,7 +556,7 @@ describe("retryTask pending reopen recovery", () => {
 });
 
 describe("retryTask review session", () => {
-  it("deletes only the review session of the next review number", async () => {
+  it("keeps the review session of the failed review number", async () => {
     const { dataRoot, task } = seedApprovedTaskWithSessions();
     withDataRootStore(dataRoot, (store) => {
       seedReview(store, task.id);
@@ -566,7 +566,7 @@ describe("retryTask review session", () => {
 
     await retry(dataRoot, task);
 
-    expect(sessionsOf(dataRoot, task).review).toEqual([1]);
+    expect(sessionsOf(dataRoot, task).review).toEqual([1, 2]);
   });
 });
 
