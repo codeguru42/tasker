@@ -886,7 +886,7 @@ describe("task store", () => {
     );
 
     withRawDatabase(oldPath, (raw) => {
-      expect(schemaVersion(raw)).toBe(26);
+      expect(schemaVersion(raw)).toBe(27);
       const columns = raw.prepare("PRAGMA table_info(tasks)").all() as { name: string }[];
       expect(columns.map((column) => column.name)).toEqual(
         expect.arrayContaining([
@@ -1517,7 +1517,7 @@ describe("task store", () => {
       );
       withRawDatabase(oldPath, (check) => {
         expect(schemaVersion(check)).toBe(migrations.length);
-        expect(migrations.length).toBe(26);
+        expect(migrations.length).toBe(27);
       });
     });
 
@@ -1686,6 +1686,8 @@ describe("task store", () => {
           prompt: input.prompt,
           started_at: input.startedAt,
           ended_at: input.endedAt,
+          outcome: "completed",
+          error: null,
         },
       ]);
       expect(readFindingRows(task.id)).toMatchObject([
@@ -1777,6 +1779,8 @@ describe("task store", () => {
         prompt: input.prompt,
         startedAt: input.startedAt,
         endedAt: input.endedAt,
+        outcome: "completed",
+        error: null,
         findings: findingEntries(input.findings),
       });
     });

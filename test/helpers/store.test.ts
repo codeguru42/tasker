@@ -1236,6 +1236,8 @@ describe("seedReview", () => {
         prompt: expected.prompt,
         startedAt: expected.startedAt,
         endedAt: expected.endedAt,
+        outcome: "completed",
+        error: null,
         findings: findingEntries(expected.findings),
       });
     });

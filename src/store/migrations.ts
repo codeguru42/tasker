@@ -192,4 +192,32 @@ ALTER TABLE tasks ADD COLUMN undo_after_base TEXT;
 ALTER TABLE tasks ADD COLUMN undo_after_parent_task_id INTEGER;`,
   `ALTER TABLE tasks ADD COLUMN card_marked INTEGER NOT NULL DEFAULT 0;`,
   `ALTER TABLE sessions ADD COLUMN reported_model TEXT;`,
+  `ALTER TABLE reviews ADD COLUMN outcome TEXT NOT NULL DEFAULT 'completed'
+  CHECK (outcome IN ('completed', 'failed'));
+ALTER TABLE reviews ADD COLUMN error TEXT DEFAULT NULL
+  CHECK ((outcome = 'completed' AND error IS NULL) OR (outcome = 'failed' AND length(error) > 0));
+INSERT INTO reviews (task_id, number, revision, prompt, started_at, ended_at, outcome, error)
+SELECT sessions.task_id, sessions.review_number, '', '', sessions.created_at, sessions.created_at, 'failed',
+  'the migration recorded a failed review for a session with no review row'
+FROM sessions
+JOIN tasks ON tasks.id = sessions.task_id
+WHERE sessions.role = 'review'
+  AND sessions.review_number IS NOT NULL
+  AND tasks.state <> 'reviewing'
+  AND NOT EXISTS (
+    SELECT 1 FROM reviews
+    WHERE reviews.task_id = sessions.task_id AND reviews.number = sessions.review_number
+  )
+  AND NOT (
+    tasks.state IN ('quota_blocked', 'awaiting_quota_approval', 'interrupted')
+    AND (
+      SELECT json_extract(events.data, '$.from')
+      FROM events
+      WHERE events.task_id = tasks.id
+        AND events.type = 'transition'
+        AND json_extract(events.data, '$.to') = tasks.state
+      ORDER BY events.id DESC
+      LIMIT 1
+    ) = 'reviewing'
+  );`,
 ];

@@ -200,6 +200,8 @@ describe("earlierReviewsText", () => {
   const reviewOf = (number: number, startDay: number, endDay = startDay, dismissed = false): Review => ({
     taskId: 1,
     ...newReview(number, { startedAt: dayAt(startDay), endedAt: dayAt(endDay) }),
+    outcome: "completed",
+    error: null,
     findings: [
       {
         position: 1,

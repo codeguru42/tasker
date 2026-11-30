@@ -209,11 +209,20 @@ export interface NewReview {
   findings: Finding[];
 }
 
-export interface Review extends Omit<NewReview, "findings"> {
-  taskId: number;
-  // In the order of their positions.
-  findings: FindingEntry[];
-}
+export type Review =
+  | (Omit<NewReview, "findings"> & {
+      taskId: number;
+      outcome: "completed";
+      error: null;
+      // In the order of their positions.
+      findings: FindingEntry[];
+    })
+  | (Omit<NewReview, "findings"> & {
+      taskId: number;
+      outcome: "failed";
+      error: string;
+      findings: [];
+    });
 
 // A session that the store holds: what it recorded when it started, and its id.
 export interface StoredSession extends ContinuedSession {
@@ -676,6 +685,8 @@ interface ReviewRow {
   prompt: string;
   started_at: string;
   ended_at: string;
+  outcome: "completed" | "failed";
+  error: string | null;
 }
 
 interface ReviewFindingRow {
@@ -1320,6 +1331,19 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
 
   function toReview(row: ReviewRow | undefined): Review | undefined {
     if (row === undefined) return undefined;
+    if (row.outcome === "failed") {
+      return {
+        taskId: row.task_id,
+        number: row.number,
+        revision: row.revision,
+        prompt: row.prompt,
+        startedAt: row.started_at,
+        endedAt: row.ended_at,
+        outcome: "failed",
+        error: row.error!,
+        findings: [],
+      };
+    }
     const findings = statements.selectReviewFindings.all(row.task_id, row.number) as unknown as ReviewFindingRow[];
     return {
       taskId: row.task_id,
@@ -1328,6 +1352,8 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
       prompt: row.prompt,
       startedAt: row.started_at,
       endedAt: row.ended_at,
+      outcome: "completed",
+      error: null,
       findings: findings.map(toFindingEntry),
     };
   }
