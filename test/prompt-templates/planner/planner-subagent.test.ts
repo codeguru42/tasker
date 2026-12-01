@@ -221,8 +221,26 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect(filled).toContain("Carry that same value with the user's answer and give it to the issue-post subagent");
     expect(filled).toContain("If no count was available, put none.");
     expect(filled).toContain("without replacing it with a fresh count.");
-    expect(filled).toContain("Use this handoff only for an issue in codeguru42/tasker");
+    expect(filled).toContain("Always hand an approved recurrence comment to the issue-post subagent.");
+    expect(filled).toContain("For another repo, give `none` for the unavailable preview.");
+    expect(filled).toContain("For another repo, follow the normal comment post and skip only recurrence priority work.");
+    expect(filled).not.toContain("Use this handoff only for an issue in codeguru42/tasker");
     expect(filled).toContain(item);
+  });
+
+  it("hands an approved recurrence for another repo to the normal comment poster", () => {
+    const item = [
+      "Path: drafts/planner-1-recurrence.md",
+      "Question: Post this recurrence comment? The preview count is unavailable.",
+      "Answer: Yes, post it.",
+      "Source: the user in the pane",
+    ].join("\n");
+    const filled = fillPlannerTemplate("planner-subagent", { ...sample, ITEM: item });
+    expect(filled).toContain("For a recurrence comment, always hand the approved comment to the issue-post subagent.");
+    expect(filled).toContain("Give the poster the repo key, issue key, approval, approved text and existing recurrence fields.");
+    expect(filled).toContain("For another repo, the poster follows the normal comment post, including the repo-scoped duplicate search and compare.");
+    expect(filled).toContain("Skip only recurrence priority work and report the repo as the reason.");
+    expect(filled).toContain("If no count was available, put none.");
   });
 
   it("describes the draft folder as drafts/ or the old folder while the bar holds", () => {
