@@ -210,10 +210,12 @@ open issue, as A recurrence defines it. This section covers each session, also d
 - Every planner with a role gives one recommendation for the issue: no change, a priority, another milestone, or new
   blocked-by links. The user decides. A recommendation or approval of the comment alone is no explicit priority choice.
   A priority approved for this post round replaces the automatic raise. “No change” leaves the automatic rule in effect.
-  On the planner-subagent path, the issue-post subagent applies that choice. The planner subagent relays the result.
-  These rules follow the user's decision on 2026-11-30.
-- With the draft, the planner gives the user one recommendation for the issue: no change, a priority, another milestone,
-  or new blocked-by links. The user decides. After the approval, the planner makes the change in the same post round.
+  The issue-post subagent makes the priority set for every planner with a role. The planner gives the poster the user's
+  approved choice and relays the priority result. A session with no role uses its ad hoc post subagent for the post and
+  any priority set. The planner makes no priority set in the post round, including when the priority step is skipped or
+  fails. These rules follow the user's decision on 2026-11-30.
+- After approval, the planner makes only an approved milestone or blocked-by link change in the same post round, under
+  the existing rules for those changes.
 - A change of the milestone follows [The milestone of an issue](../issue-subagents.md#the-milestone-of-an-issue) of
   issue-subagents.md. A change of the links follows [The blocked-by links](../issue-subagents.md#the-blocked-by-links)
   of issue-subagents.md, as for any issue. That also covers the read of `tasker status` before a link.
@@ -246,9 +248,12 @@ count. A mark on a later line does not count. Older comments without the mark st
 search, post or compare, a missing URL, or malformed or incomplete count also fails the count and stops the priority
 step. The count includes the confirmed comment.
 
-Count 1 has no target. Counts 2 and 3 target `P1`. Count 4 and every later count target `P0`. The priority order is
-`P0`, `P1`, no priority, then `P2`. Without a same-round priority choice, set the target only when it ranks above the
-current priority. Count 1 makes no priority change.
+Count 1 has no automatic target. Counts 2 and 3 target `P1`. Count 4 and every later count target `P0`. The priority
+order is `P0`, `P1`, no priority, then `P2`. Decide whether a set can follow immediately after the confirmed count: when
+the count is 1 and there is no explicit priority approved for this issue and post round, report `no target` and end the
+priority step. Do not read the issue state or board. “No change” is no explicit priority. When an automatic target
+exists or an explicit priority was approved, continue to the state and board reads below. Without an explicit choice,
+set the automatic target only when it ranks above the current priority.
 
 Read the issue state with:
 
@@ -272,11 +277,14 @@ round.
 A failed read or closed issue stops the set. A failed set keeps the comment and reports the command and error. A denied
 set follows [the tool-block rule](tasker-commands.md#the-tool-block-rule). Make no second set or automatic fallback.
 
-For example, three older unmarked comments and one marked comment give count 1 and no target. A valid first line
-followed by a second recurrence mark still counts once. A first line with trailing text after the mark does not count.
-If a preview says 2 but the confirmed count is 3, use 3 and report both numbers. If count 2 targets `P1` and the user
-approved `P2` for this post round, set only `P2`. A user choice after the post follows its existing priority request
-path and starts no new count.
+For example, three older unmarked comments and one marked comment give count 1 and no automatic target. A valid first
+line followed by a second recurrence mark still counts once. A first line with trailing text after the mark does not
+count. If a preview says 2 but the confirmed count is 3, use 3 and report both numbers. If the confirmed first marked
+comment has count 1, the user approved `P2`, and fresh reads show an open issue with `P1`, set `P2` once. If either read
+fails, report the failure and make no set. When the current priority is already `P2`, make no set. At count 1 with no
+approved priority, or with “no change,” report `no target` without reading state or the board. At count 2 with no
+explicit choice, read state and priority to decide whether to raise to `P1`. A user choice after the post follows its
+existing priority request path and starts no new count.
 
 The user gave the count thresholds on 2026-11-25: “also draft a new ticket that the second recurrence comment bumps a
 ticket to P1 and the 4th bumps it to P0 automatically”. The user settled the remaining rules on 2026-11-30.

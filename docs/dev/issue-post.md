@@ -133,9 +133,9 @@ An issue-post subagent does these steps in this order. Each read and each write 
 7. Add no blocked-by link and read no column of a card. A comment is no new issue.
 
 A comment post changes no title, no body and no link. An ordinary comment runs no `tasker status`, no state read and no
-hash read. A recurrence comment follows its separate state and priority reads under
-[A recurrence](shared/issues.md#marked-comment-count-and-priority). The search of step 4 is its read before an ordinary
-comment write. The reason comes from
+hash read. For a recurrence comment, follow the conditional priority procedure under
+[A recurrence](shared/issues.md#marked-comment-count-and-priority) to decide whether to read issue state and the board.
+The search of step 4 is its read before an ordinary comment write. The reason comes from
 [The change-of-scope comment](task-subagent/plan-review.md#the-change-of-scope-comment). The plan session reads only the
 issue body and the repo. A task subagent copies a comment into its feedback only after the orchestrator sends the link
 of that comment. So a comment changes no input of the plan session of a task in flight.
