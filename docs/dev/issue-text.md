@@ -47,6 +47,9 @@ states the right fact. A recurrence comment gives the required facts of the new 
 the changed scope facts. A design-gap comment gives the gap and answer as requirements and facts. Each can name an
 applicable rule.
 
+A recurrence comment puts `<!-- tasker:recurrence -->` as its entire first line before review or approval. The line has
+no other text or spaces, and no blank line comes before it. A mark on a later line does not meet this rule.
+
 An open-question note gives the changed fact, the question and the possible answers while the decision is open. It does
 not present an answer as decided. These comments do not direct a document edit to a specific place or prescribe its
 wording, unless that wording is itself a requirement. The plan chooses the location and wording of a document edit.

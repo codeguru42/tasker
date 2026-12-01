@@ -106,6 +106,12 @@ decision or an instruction.
 
 ### The steps of a comment post
 
+Before step 1, check the approved text of every recurrence comment against the exact mark rule in
+[Write requirements and facts in comments](issue-text.md#write-requirements-and-facts-in-comments). Its entire first
+line must be `<!-- tasker:recurrence -->`. If the mark is missing or wrong, post nothing and stop before the duplicate
+search or any comment or priority write. Report that the exact first-line mark is missing and that the post is
+incomplete.
+
 An issue-post subagent does these steps in this order. Each read and each write runs in its own call.
 
 1. Write the body file as a full copy of the comment draft, at the path that
@@ -173,6 +179,8 @@ these changes:
    `gh issue comment` call. On 2026-10-30, the classifier of auto mode denied `gh issue comment` of planner-m26, as the
    paragraph of [the tool-block rule](shared/tasker-commands.md#the-tool-block-rule) that starts "The classifier of auto
    mode can deny a `gh` write" says.
+6. If the approved recurrence text fails the first-line mark check, the result says that the exact first-line mark is
+   missing and that the post is incomplete. This local check gives no command or command error.
 
 ### A recurrence comment
 

@@ -49,6 +49,9 @@ Approval of the user, word for word, with its date and its source:
 {{APPROVAL}}
 If the kind of the post is a comment and the approval of the user or the approved text is none, post nothing. End with a result that names the missing fact and says that the post is not complete.
 For a comment, the approval of the session that started you never takes the place of the approval of the user.
+Check approved recurrence text before any comment work.
+For a recurrence comment, require the entire first line of APPROVED_TEXT to be exactly `<!-- tasker:recurrence -->`.
+If it is missing or wrong, stop before the duplicate search or any comment or priority write. Report that the exact first-line mark is missing and that the post is incomplete.
 Comment kind: {{COMMENT_KIND}}
 Recurrence preview count: {{RECURRENCE_PREVIEW_COUNT}}
 Same-round priority decision: {{SAME_ROUND_PRIORITY}}
@@ -63,7 +66,7 @@ Run these recurrence-specific steps only when the comment kind is a recurrence c
 
 For a recurrence comment, use the duplicate search `gh issue view <number> -R <repo> --json comments`. Keep this search and its compare scoped to the repo key. After a successful post, require a matching compare before the priority step. An exact existing match also starts that step without another post. A failed search, post or compare stops it.
 
-Count all pages with `gh api --paginate --slurp 'repos/codeguru42/tasker/issues/<number>/comments?per_page=100'`. Count distinct comment IDs only when the first line of the body is exactly `<!-- tasker:recurrence -->`. The first line of the body is exactly `<!-- tasker:recurrence -->`; a first line with extra text after the mark does not count. A mark on a later line does not count. For a new post, require the confirmed comment by its URL. For an exact existing match, require that comment by its URL. A different comment with the same body cannot replace it. A missing URL, failed or malformed count stops every priority set, including a user-approved set.
+Count all pages with `gh api --paginate --slurp 'repos/codeguru42/tasker/issues/<number>/comments?per_page=100'`. Count distinct comment IDs only when the first line of the body is exactly `<!-- tasker:recurrence -->`. The first line of the body is exactly `<!-- tasker:recurrence -->`; a first line with extra text after the mark does not count. A mark on a later line does not count. For either post path, follow the confirmed page URL rule in the next paragraph. A different comment with the same body cannot replace it. A missing URL, failed or malformed count stops every priority set, including a user-approved set.
 
 For a new post, pass the matching comment page URL from `gh issue view <number> -R <repo> --json comments` into the count step. For an exact existing match, pass that match's page URL from `gh issue view <number> -R <repo> --json comments` into the count step. Match the confirmed page URL to the REST row's `html_url`; the REST `url` field is the API URL. Require the exact first-line mark on the row at the matched page URL. If that row is missing or its mark is wrong, fail the count and do not set priority. The shared marked-comment count and priority procedure gives the complete row validation and counting steps.
 

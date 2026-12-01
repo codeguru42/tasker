@@ -480,22 +480,21 @@ A planner subagent gives this report in its result. The initial planner and the 
 
 ### A recurrence comment
 
+For each recurrence comment, the initial planner, an ad hoc planner with a role, an ad hoc planner of a session with no
+role, and the planner subagent each give one recommendation with the draft: no change, a priority, another milestone, or
+new blocked-by links. The user decides. A recommendation does not give the poster authority to set a priority. See
+[A recurrence](shared/issues.md#a-recurrence).
+
 For a recurrence on an open issue in `codeguru42/tasker`, each planner with a role follows
 [A recurrence](shared/issues.md#a-recurrence). It previews the marked-comment count and current priority, then shows the
 exact count and outcome with the draft and in the approval question. If no count is available, it carries `none`. The
-planner preserves that shown value through the approval handoff and does not replace it with a fresh read. It keeps one
-recommendation for the issue and the user's authority to decide it. A comment approval or recommendation does not choose
-a priority. It reports a failed preview with the command, error and unknown value. For another repo, it skips the
-recurrence preview and priority work and reports the repo as the reason.
+planner preserves that shown value through the approval handoff and does not replace it with a fresh read. It reports a
+failed preview with the command, error and unknown value. For another repo, it skips the recurrence preview and priority
+work and reports the repo as the reason.
 
-For each approved recurrence comment, the initial planner and each planner with a role hand the comment post and
-priority step to one issue-post subagent. The planner subagent passes the repo key, issue key, approval, approved text,
-exact shown preview count and same-round priority decision. It always hands off the post, including for another repo;
-the issue-post subagent follows the normal comment route there and skips only recurrence priority work. The issue-post
-subagent makes the automatic raise or applies the user's explicit same-round choice. The planner subagent relays the
-confirmed comment and priority result. A session with no role gives the same facts to one ad hoc post subagent. Each
-planner reports the confirmed comment separately from the priority outcome, including count and old and new priority
-when known. These roles follow the user's decision on 2026-11-30 and [A recurrence](shared/issues.md#a-recurrence).
+For posting, follow [The post of a draft](#the-post-of-a-draft). The poster checks the approved text and handles any
+priority set under [A recurrence](shared/issues.md#a-recurrence). The planner relays the confirmed comment and priority
+result separately, including count and old and new priority when known.
 
 A user choice of “no change” leaves the automatic rule in effect. A priority choice received after the post follows the
 existing priority request path and starts no new count or raise. The follow-up issue rule for a problem that recurs

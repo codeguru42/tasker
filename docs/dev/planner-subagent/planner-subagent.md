@@ -1185,6 +1185,11 @@ The prompt of the new planner subagent gives the words of the approval of the us
 approved text, as [The result](#the-result) says for an answer. The approval of the planner subagent never counts as the
 word of the user. Change 6 and change 9 give the post after the approval of the user.
 
+The issue-post subagent checks the approved text against the exact first-line mark rule in
+[The steps of a comment post](../issue-post.md#the-steps-of-a-comment-post). If it reports a missing or wrong mark, the
+planner subagent returns the draft through the issue-draft and issue-review path in this section, then gets fresh user
+approval before another post attempt. The corrected text needs its own approval.
+
 ### The new-finding rule
 
 A finding is not new in two cases. An earlier review of the same draft reported it. Or the planner subagent or an

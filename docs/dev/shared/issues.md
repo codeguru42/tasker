@@ -196,10 +196,13 @@ open issue, as A recurrence defines it. This section covers each session, also d
   [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) of
   pick-the-tickets.md gives the message.
 - The planner drafts the recurrence comment. The comment gives the ticket, the date and the facts of the new case. The
-  planner shows the draft to the user, as [Before a post](#before-a-post) says. Put `<!-- tasker:recurrence -->` as the
-  entire first line before review or approval. The issue-review subagent checks the source-based recurrence
-  classification, the exact first-line mark and the facts of the new case separately. A missing or wrong mark is a
-  finding. Keep the text of every posted comment. A pending draft without the mark stays in its draft and approval path.
+  planner shows the draft to the user, as [Before a post](#before-a-post) says. Follow the exact mark rule in
+  [Write requirements and facts in comments](../issue-text.md#write-requirements-and-facts-in-comments). The
+  issue-review subagent checks the source-based recurrence classification, the mark and the facts of the new case
+  separately. A missing or wrong mark is a finding. Keep the text of every posted comment. A pending draft without the
+  mark stays in its draft and approval path.
+- If the poster returns a missing or wrong mark, the planner starts a new issue-draft and issue-review path for the
+  comment. The planner gets fresh user approval for the corrected text before another post attempt.
 - Only for a recurrence comment on an issue in `codeguru42/tasker`, preview the count and compare the target with the
   current priority. Compare the exact proposed text with the marked comments already read for the preview, ignoring
   blank lines at the end. If an exact marked comment exists, show the current count and say that no new comment posts.
@@ -207,13 +210,12 @@ open issue, as A recurrence defines it. This section covers each session, also d
   count was available, carry `none`. Do not replace the shown count with a fresh read during the approval handoff. If a
   preview read fails, give its command and error, and name the unknown part. The actual count after confirmation
   controls the result. Skip the recurrence count and priority step for every other repo.
-- Every planner with a role gives one recommendation for the issue: no change, a priority, another milestone, or new
-  blocked-by links. The user decides. A recommendation or approval of the comment alone is no explicit priority choice.
-  A priority approved for this post round replaces the automatic raise. “No change” leaves the automatic rule in effect.
-  The issue-post subagent makes the priority set for every planner with a role. The planner gives the poster the user's
-  approved choice and relays the priority result. A session with no role uses its ad hoc post subagent for the post and
-  any priority set. The planner makes no priority set in the post round, including when the priority step is skipped or
-  fails. These rules follow the user's decision on 2026-11-30.
+- The initial planner, an ad hoc planner with a role, an ad hoc planner of a session with no role, and a planner
+  subagent each give one recommendation with the draft: no change, a priority, another milestone, or new blocked-by
+  links. The user decides. A recommendation or approval of the comment alone is no explicit priority choice. A priority
+  approved for this post round replaces the automatic raise. “No change” leaves the automatic rule in effect. The poster
+  follows the existing role rules and makes any priority set. The planner makes no priority set in the post round,
+  including when the priority step is skipped or fails. These rules follow the user's decision on 2026-11-30.
 - After approval, the planner makes only an approved milestone or blocked-by link change in the same post round, under
   the existing rules for those changes.
 - A change of the milestone follows [The milestone of an issue](../issue-subagents.md#the-milestone-of-an-issue) of
@@ -241,12 +243,14 @@ exact existing match, retain that match's `url` from the same read. In either pa
 result. In the paginated REST response, match the page URL to `html_url`; `url` is the API URL. A different comment with
 the same body cannot replace it.
 
-Count each comment ID once only when its body has `<!-- tasker:recurrence -->` as its entire first line. The row at the
-matched page URL must have that exact first line. If that row is missing or has a wrong mark, the count fails and no
-priority set runs, even if other marked comments reach a threshold. A first line with extra text after the mark does not
-count. A mark on a later line does not count. Older comments without the mark stay as posted and do not count. A failed
-search, post or compare, a missing URL, or malformed or incomplete count also fails the count and stops the priority
-step. The count includes the confirmed comment.
+Follow the exact mark rule in
+[Write requirements and facts in comments](../issue-text.md#write-requirements-and-facts-in-comments). Count each
+comment ID once only when its body has `<!-- tasker:recurrence -->` as its entire first line. The row at the matched
+page URL must have that exact first line. If that row is missing or has a wrong mark, the count fails and no priority
+set runs, even if other marked comments reach a threshold. A first line with extra text after the mark does not count. A
+mark on a later line does not count. Older comments without the mark stay as posted and do not count. A failed search,
+post or compare, a missing URL, or malformed or incomplete count also fails the count and stops the priority step. The
+count includes the confirmed comment.
 
 Count 1 has no automatic target. Counts 2 and 3 target `P1`. Count 4 and every later count target `P0`. The priority
 order is `P0`, `P1`, no priority, then `P2`. Decide whether a set can follow immediately after the confirmed count: when
