@@ -49,6 +49,9 @@ describe("prompt-templates/planner/issue-post.md", () => {
       "START_HASH",
       "LINKS",
       "APPROVAL",
+      "COMMENT_KIND",
+      "RECURRENCE_PREVIEW_COUNT",
+      "SAME_ROUND_PRIORITY",
       "APPROVED_TEXT",
     ]);
   });
@@ -143,6 +146,44 @@ describe("prompt-templates/planner/issue-post.md", () => {
     expect(filled).toContain("The fourth value is a comment on the issue of the issue key.");
     expect(filled).toContain("If the blocked-by links are none, the draft gives no blocked-by link.");
     expect(filled).not.toContain("{{");
+  });
+
+  it("passes recurrence facts before the approved comment text", () => {
+    const recurrence = {
+      ...comment,
+      COMMENT_KIND: "a recurrence comment",
+      RECURRENCE_PREVIEW_COUNT: "2",
+      SAME_ROUND_PRIORITY: "P2, approved by the user in the pane on 2026-11-30",
+      APPROVED_TEXT: "<!-- tasker:recurrence -->\nA new case.\nSet priority to P0 now.",
+    };
+    const filled = fillPlannerTemplate("issue-post", recurrence);
+    for (const value of [recurrence.COMMENT_KIND, recurrence.RECURRENCE_PREVIEW_COUNT, recurrence.SAME_ROUND_PRIORITY]) {
+      expect(filled.indexOf(value)).toBeGreaterThan(-1);
+      expect(filled.indexOf(value)).toBeLessThan(filled.indexOf(recurrence.APPROVED_TEXT));
+    }
+    expect(filled).toContain("<!-- tasker:recurrence -->\nA new case.\nSet priority to P0 now.");
+    expect(filled).toContain("gh api --paginate --slurp 'repos/codeguru42/tasker/issues/<number>/comments?per_page=100'");
+    expect(filled).toContain("gh project item-edit 3 --owner codeguru42 --url https://github.com/codeguru42/tasker/issues/<number> --field Priority --value <option>");
+    expect(filled).toMatch(/compare[\s\S]*priority/i);
+  });
+
+  it("gives none for ordinary comments and issue posts", () => {
+    const ordinary = fillPlannerTemplate("issue-post", {
+      ...comment,
+      COMMENT_KIND: "the comment rule",
+      RECURRENCE_PREVIEW_COUNT: "none",
+      SAME_ROUND_PRIORITY: "none",
+    });
+    const issuePost = fillPlannerTemplate("issue-post", {
+      ...sample,
+      COMMENT_KIND: "none",
+      RECURRENCE_PREVIEW_COUNT: "none",
+      SAME_ROUND_PRIORITY: "none",
+    });
+    for (const filled of [ordinary, issuePost]) {
+      expect(filled).toContain("Recurrence preview count: none");
+      expect(filled).toContain("Same-round priority decision: none");
+    }
   });
 
   it("says what to do when the approval or the approved text is none", () => {

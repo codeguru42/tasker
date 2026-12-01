@@ -188,6 +188,8 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
       'gh issue list --milestone "<milestone>" --state open --limit 1000 --json number',
       "gh api repos/<owner>/<repo>/issues/<number>/dependencies/blocked_by",
       "gh project item-list 3 --owner codeguru42 --limit 1000 --format json",
+      "gh api --paginate --slurp 'repos/codeguru42/tasker/issues/<number>/comments?per_page=100'",
+      "gh project item-list 3 --owner codeguru42 --limit 1000 --format json --jq '[.items[] | select(.content.type == \"Issue\" and .content.url == \"https://github.com/codeguru42/tasker/issues/<number>\") | .priority]'",
       "gh issue view <number> --json projectItems",
       "git -C <local clone> grep -n -E '<pattern>' origin/main -- <paths>",
       "git -C <local clone> grep -n -A1 -E '<pattern>' origin/main -- <paths>",
@@ -196,6 +198,11 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
       "a Read call on the report file of an issue-draft subagent",
     ];
     for (const read of reads) expect(body).toContain(read);
+    expect(body).toContain("COMMENT_KIND");
+    expect(body).toContain("RECURRENCE_PREVIEW_COUNT");
+    expect(body).toContain("SAME_ROUND_PRIORITY");
+    expect(body).toContain("relay");
+    expect(body).not.toContain("gh project item-edit");
     expect(body).not.toMatch(/\bgap\b/i);
   });
 
