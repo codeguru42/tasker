@@ -192,7 +192,8 @@ describe("prompt-templates/planner/issue-post.md", () => {
     expect(filled).toContain("Match the confirmed page URL to the REST row's `html_url`; the REST `url` field is the API URL.");
     expect(filled).toContain("Require the exact first-line mark on the row at the matched page URL.");
     expect(filled).toContain("If that row is missing or its mark is wrong, fail the count and do not set priority.");
-    expect(filled).toContain("Count distinct comment IDs");
+    expect(filled).toContain("Count distinct comment IDs only when the first line of the body is exactly `<!-- tasker:recurrence -->`.");
+    expect(filled.match(/the first line of the body is exactly `<!-- tasker:recurrence -->`/gi)).toHaveLength(1);
     expect(filled).toContain("Require exactly one card");
     expect(filled).toContain("Read state and priority in separate calls immediately before the set.");
     const newPost = filled.indexOf("For a new post, pass the matching comment page URL");
