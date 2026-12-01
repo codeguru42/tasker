@@ -783,11 +783,13 @@ The reason for the content: on 2026-11-14, the first reply of the question pane 
   post, the main session gives the user the report of the post. The report gives the issue link, the full path of the
   draft file and a short summary of each section.
 
-  For a recurrence comment on an open issue, the main session gives the ad hoc post subagent the comment approval, the
-  expected marked-comment count and the same-round priority choice with the user's words and source, or `none`. The
-  subagent follows [A recurrence](issues.md#a-recurrence), including the post compare and priority step. The main
-  session relays the confirmed comment and the priority result separately. These handoff facts follow the user's
-  decision on 2026-11-30 and [A recurrence](issues.md#a-recurrence).
+  For a recurrence comment on an issue in `codeguru42/tasker`, the main session gives the ad hoc post subagent the
+  comment approval, the exact preview count shown with the draft at approval, or `none` if no count was available, and
+  the same-round priority choice with the user's words and source, or `none`. It uses this path only for a session with
+  no role. The subagent follows [A recurrence](issues.md#a-recurrence), including the post compare and priority step.
+  For another repo, it skips recurrence preview and priority work and reports the repo as the reason. The main session
+  relays the confirmed comment and the priority result separately. These handoff facts follow the user's decision on
+  2026-11-30 and [A recurrence](issues.md#a-recurrence).
 
   If the draft waits for a decision under [The escape hatch](../planner.md#the-escape-hatch), the main session gives the
   user the full path of the draft file. It shows a draft of a comment for approval with the full path of the draft file.

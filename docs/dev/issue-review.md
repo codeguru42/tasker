@@ -73,10 +73,12 @@ these items:
   holds the same facts.
 - Each part of the source that the draft leaves out, and each part that the draft adds.
 
-For a recurrence comment, make sure that the first line is exactly `<!-- tasker:recurrence -->`. Check the mark and the
-facts of the new case as separate items. A missing or wrong mark is a finding. Return a pending draft without the mark
-through its draft and approval path. [A recurrence](shared/issues.md#a-recurrence) gives the rule and its reason, dated
-2026-11-30.
+A comment is a recurrence comment when its source reports a recurrence of an open issue, as
+[A recurrence](shared/issues.md#a-recurrence) defines it. The source can describe a new case without using the word
+“recurrence”. For that draft, make sure that the first line is exactly `<!-- tasker:recurrence -->`. Check the source
+classification, mark and facts of the new case as separate items. A missing or wrong mark is a finding. Return a pending
+draft without the mark through its draft and approval path. [A recurrence](shared/issues.md#a-recurrence) gives the rule
+and its reason, dated 2026-11-30.
 
 The tests of an issue draft that need a title, a body, a milestone or a blocked-by link do not apply to a comment. These
 are [The body of an issue](issue-subagents.md#the-body-of-an-issue),

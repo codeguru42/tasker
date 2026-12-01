@@ -16,10 +16,10 @@ rule outside that section is for an issue post, except a rule that names a comme
 - Each issue-post subagent, as [the read rule](issue-subagents.md#the-read-rule) says.
 - Each planner session of the kind `claude` and each planner subagent, because each starts an issue-post subagent for
   each post and reads its result.
-- A subagent of the main session that posts a reviewed ad hoc draft. The bullet of
+- For recurrence comments, each planner with a role starts an issue-post subagent and gives it the comment post and
+  priority step. A session with no role uses its ad hoc post subagent. The bullet of
   `docs/dev/shared/working-with-the-user.md` that starts "A subagent of the main session posts a reviewed ad hoc draft"
-  gives that post. Such a subagent follows each rule of an issue post, as an issue-post subagent does. It makes no
-  comment post.
+  gives that post. The ad hoc post subagent follows these recurrence rules for a recurrence comment.
 
 When a step of its work needs a doc that a link of this page names, a reader reads that doc. A reader does not read it
 at its start, as [The read rule](issue-subagents.md#the-read-rule) of issue-subagents.md says.
@@ -77,8 +77,8 @@ subagent.
 
 ## A comment post
 
-A comment post is the post of one approved comment of a planner subagent on an issue. A planner subagent starts an
-issue-post subagent for it, and a planner session keeps its own comments, as
+A comment post is the post of one approved comment on an issue. Every planner with a role starts an issue-post subagent
+for a recurrence comment. A session with no role uses its ad hoc post subagent, as
 [The starter of an issue subagent](planner-subagent/planner-subagent.md#the-starter-of-an-issue-subagent) says.
 
 ### The prompt of a comment post
@@ -92,9 +92,9 @@ The prompt of a comment post gives these facts:
 - The text of the comment that the user approved, word for word.
 - The value `none` for the milestone, the labels and the blocked-by links.
 - `COMMENT_KIND`, `RECURRENCE_PREVIEW_COUNT` and `SAME_ROUND_PRIORITY`, before `APPROVED_TEXT`. An ordinary comment gets
-  `the comment rule`, `none` and `none`. A recurrence comment gets `a recurrence comment`, its preview count as an
-  integer and the explicit same-round priority decision with the user's words and source, or `none`. A non-comment post
-  gets `none` for all three.
+  `the comment rule`, `none` and `none`. A recurrence comment gets `a recurrence comment`, the exact preview count shown
+  with the draft at approval, or `none` when no preview was available, and the explicit same-round priority decision
+  with the user's words and source, or `none`. A non-comment post gets `none` for all three.
 
 The approval of the session that started the subagent never takes the place of the approval of the user. If the approval
 or the approved text is none, the subagent posts nothing. Its result names the missing fact and says that the post is
@@ -175,39 +175,24 @@ these changes:
 
 ### A recurrence comment
 
-An issue-post subagent applies [Marked comment count and priority](shared/issues.md#marked-comment-count-and-priority)
-after the normal comment approval gate. The rule also covers the main session's ad hoc post subagent. Each poster uses
-the same confirmation and priority steps. This follows the user's decision on 2026-11-30.
+For an issue in `codeguru42/tasker`, the issue-post subagent applies
+[Marked comment count and priority](shared/issues.md#marked-comment-count-and-priority) after the normal comment
+approval gate. The rule also covers the main session's ad hoc post subagent for a session with no role. For another
+repo, it posts the approved comment through the normal route, skips recurrence priority work and reports the repo as the
+reason.
 
-After a new comment post succeeds, require the matching body in the compare of step 6 before starting the priority step.
-An exact existing match from step 4 starts the priority step without another post. A failed search, post or compare
-stops it. Keep the existing command `gh issue view <number> -R <repo> --json comments` for the duplicate search and
-compare.
+The prompt carries the exact preview count shown to the user with the draft. If the preview was not available, it
+carries `none`. Do not rebuild the preview from a new read. After confirmation, the actual count controls the result.
+Report both counts when they are known and differ.
 
-Read all comment pages with `gh api --paginate --slurp 'repos/codeguru42/tasker/issues/<number>/comments?per_page=100'`.
-Count distinct comment IDs whose body starts with the exact mark. A repeated ID counts once. A mark on a later line does
-not count. For a new post, match the confirmed URL from the compare to a row in the count read. The post count includes
-the confirmed comment. An incomplete or malformed result, or a missing confirmed comment, is a failed count and stops
-the priority set.
+For a new comment, require the exact approved body and retain its URL from the post compare. For an exact existing
+duplicate, retain the URL of that exact match. Pass that confirmation URL to the count procedure. A failed search, post
+or compare stops the priority step. The common procedure gives the exact first-line mark test, the count, state and
+priority reads, accepted values, targets, write command and failure behavior.
 
-Read issue state with `gh issue view <number> -R codeguru42/tasker --json state -q .state` and require `OPEN`. Read
-priority separately with the full-URL filter under [The project board](shared/issues.md#the-project-board). Require
-exactly one board card with `null`, `P0`, `P1` or `P2`. `[null]` is a card with no priority. Empty, multiple, unknown,
-malformed or failed output is a failed read. Take both reads immediately before the set, with no unrelated work between
-them and the write.
-
-If the prompt gives an explicit `P0`, `P1` or `P2` approved by the user for this issue and post round, set that value in
-place of the automatic target, even if it ranks lower. If the value is already set, report that no write was needed.
-Otherwise, set the automatic target only if it ranks above the current priority. Use one plain call to
-`gh project item-edit 3 --owner codeguru42 --url https://github.com/codeguru42/tasker/issues/<number> --field Priority --value <option>`.
-Make no second set or automatic fallback in this round. A closed issue or failed read stops the set. If the write fails,
-keep the confirmed comment and report the error. If a tool denies the write, follow
-[the tool-block rule](shared/tasker-commands.md#the-tool-block-rule).
-
-Return the confirmed comment and the priority outcome as separate facts. Give the actual count, old priority and new
-priority when known. Give both preview and actual counts when they differ. Name each skip reason. For a failed read or
-write, give the command and error, and name unknown values. The planner subagent relays both facts, including a late or
-already-posted result. The initial planner and main session give both facts to the user.
+Report the confirmed comment separately from the priority outcome. Give the actual count, old priority and new priority
+when known. Name each skip reason. For a failed read or write, give the command and error, and name unknown values. The
+planner subagent relays both facts. The initial planner gives both facts to the user.
 
 ## The count of the body
 

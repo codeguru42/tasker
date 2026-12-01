@@ -217,11 +217,11 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
       "Source: the user in the pane",
     ].join("\n");
     const filled = fillPlannerTemplate("planner-subagent", { ...sample, ITEM: item });
-    expect(filled).toContain("The preview count shown with the draft is part of the approval question.");
-    expect(filled).toContain("Give the exact preview count from the question to the issue-post subagent.");
-    expect(filled).toContain("If no preview count was available, pass none.");
-    expect(filled).toContain("Do not replace the shown count with a new count.");
-    expect(filled).toContain("For a recurrence preview, read comments only for an issue in codeguru42/tasker.");
+    expect(filled).toContain("Copy the number shown beside the proposed comment into the user approval question.");
+    expect(filled).toContain("Carry that same value with the user's answer and give it to the issue-post subagent");
+    expect(filled).toContain("If no count was available, put none.");
+    expect(filled).toContain("without replacing it with a fresh count.");
+    expect(filled).toContain("Use this handoff only for an issue in codeguru42/tasker");
     expect(filled).toContain(item);
   });
 

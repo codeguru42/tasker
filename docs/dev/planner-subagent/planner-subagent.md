@@ -1062,9 +1062,9 @@ subagent of the main session posts a reviewed ad hoc draft" stays.
 
 The planner subagent runs no write to GitHub. An issue-post subagent runs each write of a post. These are a new issue, a
 new title or body of an open issue, each add or removal of a blocked-by link, and each approved comment. The planner
-subagent posts no comment itself. Change 9 gives the actors of a comment. A planner subagent starts an issue-post
-subagent for a comment post. A planner session keeps its own comments, as the rules of the planner say. No metadata
-already gives each write of a post to the issue-post subagent. The row of the planner subagent in
+subagent posts no comment itself. For a recurrence comment, each planner with a role starts an issue-post subagent for
+the post and priority step. The session with no role uses its ad hoc post subagent. No metadata already gives each write
+of a post to the issue-post subagent. The row of the planner subagent in
 [the table](../orchestrator/permissions.md#the-table) gives it no `gh` write.
 
 The reason: among the three kinds, only an issue-post subagent writes to GitHub, as
@@ -1167,13 +1167,16 @@ The work on the draft can leave a finding of one of the six kinds of
 [A draft that needs the user](#a-draft-that-needs-the-user) open. The draft is then a draft of that kind. That finding
 still sends the draft to the escape hatch, also for an approved draft. Keep 1 and keep 5 give this step.
 
-A draft of a comment that the reviews approve waits for the approval of the user. The result gives the path of its draft
-file. It also gives a question of the kind "a comment on an issue" with the exact text of the comment. Change 9 and the
-paragraph after "The changed rules" that starts "For a planner subagent, change 9 wins over two sentences" give this
-approval. The new planner subagent that gets the answer starts the issue-post subagent for the comment, not the planner
-subagent that wrote the result. The prompt of the new planner subagent gives the words of the approval of the user with
-its date and source, and the approved text, as [The result](#the-result) says for an answer. The approval of the planner
-subagent never counts as the word of the user. Change 6 and change 9 give the post after the approval of the user.
+A draft of a comment that the reviews approve waits for the approval of the user. For a recurrence comment, include the
+exact preview count shown with the draft in the approval question; use `none` when no count was available. The result
+gives the path of its draft file. It also gives a question of the kind "a comment on an issue" with the exact text of
+the comment and the preview count. Change 9 and the paragraph after "The changed rules" that starts "For a planner
+subagent, change 9 wins over two sentences" give this approval. The new planner subagent that gets the answer starts the
+issue-post subagent for the comment, not the planner subagent that wrote the result. It passes the exact preview count
+from that question, including `none`, without replacing it with a fresh count. The prompt of the new planner subagent
+gives the words of the approval of the user with its date and source, and the approved text, as
+[The result](#the-result) says for an answer. The approval of the planner subagent never counts as the word of the user.
+Change 6 and change 9 give the post after the approval of the user.
 
 ### The new-finding rule
 
@@ -1360,9 +1363,9 @@ The prompt of an issue-post subagent also gives these facts:
 - For a comment post, the prompt also gives the issue key, the approval of the user and the approved text, in the
   placeholders `APPROVAL` and `APPROVED_TEXT`. The milestone, the labels and the links are `none`. It also gives
   `COMMENT_KIND`, `RECURRENCE_PREVIEW_COUNT` and `SAME_ROUND_PRIORITY` before `APPROVED_TEXT`. An ordinary comment gets
-  `the comment rule`, `none` and `none`. A recurrence comment gets `a recurrence comment`, its expected count as an
-  integer, and the explicit same-round priority decision with the user's words and source, or `none`. A non-comment post
-  gets `none` for all three.
+  `the comment rule`, `none` and `none`. A recurrence comment gets `a recurrence comment`, the exact count shown with
+  the draft at approval, or `none` if no count was available, and the explicit same-round priority decision with the
+  user's words and source, or `none`. A non-comment post gets `none` for all three.
 
 The words of these prompts stand in three files: [`issue-draft.md`](../../../prompt-templates/planner/issue-draft.md),
 [`issue-review.md`](../../../prompt-templates/planner/issue-review.md) and

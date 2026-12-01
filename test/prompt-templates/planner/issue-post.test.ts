@@ -157,6 +157,7 @@ describe("prompt-templates/planner/issue-post.md", () => {
   it("passes recurrence facts before the approved comment text", () => {
     const recurrence = {
       ...comment,
+      REPO_KEY: "owner/repo",
       ISSUE_KEY: "owner/repo#42",
       COMMENT_KIND: "a recurrence comment",
       RECURRENCE_PREVIEW_COUNT: "2",
@@ -180,7 +181,8 @@ describe("prompt-templates/planner/issue-post.md", () => {
     expect(filled).toContain("After a successful post, require a matching compare before the priority step.");
     expect(filled).toMatch(/compare[\s\S]*priority/i);
     expect(filled).toContain("Issue key: owner/repo#42");
-    expect(filled).toMatch(/only when[\s\S]*recurrence comment[\s\S]*issue in `?codeguru42\/tasker`?/i);
+    expect(filled).toContain("gh issue view <number> -R <repo> --json comments");
+    expect(filled).toMatch(/only when[\s\S]*recurrence comment[\s\S]*issue is in `?codeguru42\/tasker`?/i);
     expect(filled).toContain("Skip the priority step and report the repo as the reason.");
     expect(filled).toContain("The first line of the body is exactly `<!-- tasker:recurrence -->`");
     expect(filled).toContain("For a new post, require the confirmed comment by its URL.");
@@ -188,6 +190,10 @@ describe("prompt-templates/planner/issue-post.md", () => {
     expect(filled).toContain("Count distinct comment IDs");
     expect(filled).toContain("Require exactly one card");
     expect(filled).toContain("Read state and priority in separate calls immediately before the set.");
+    const skipReason = filled.indexOf("Skip the priority step and report the repo as the reason.");
+    const taskerCount = filled.indexOf("gh api --paginate --slurp 'repos/codeguru42/tasker/issues/<number>/comments?per_page=100'");
+    expect(skipReason).toBeGreaterThan(-1);
+    expect(taskerCount).toBeGreaterThan(skipReason);
   });
 
   it("guards every recurrence read and write by comment kind and tasker repo", () => {
