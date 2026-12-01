@@ -259,6 +259,40 @@ describe("prompt-templates/planner/issue-post.md", () => {
     expect(recurrence).toContain("Same-round priority decision: none");
   });
 
+  it("allows an approved priority at count one only after the confirmed marked row", () => {
+    const recurrence = fillPlannerTemplate("issue-post", {
+      ...comment,
+      COMMENT_KIND: "a recurrence comment",
+      RECURRENCE_PREVIEW_COUNT: "1",
+      SAME_ROUND_PRIORITY: "P2, approved by the user in the pane on 2026-11-30",
+      APPROVED_TEXT: "<!-- tasker:recurrence -->\nA new case.",
+    });
+    const count = recurrence.indexOf("Count distinct comment IDs");
+    const markGuard = recurrence.indexOf("If that row is missing or its mark is wrong, fail the count and do not set priority.");
+    const countOneChoice = recurrence.indexOf("An explicit same-round priority choice can be applied at count 1.");
+    const set = recurrence.indexOf("gh project item-edit 3 --owner codeguru42");
+    for (const index of [count, markGuard, countOneChoice, set]) expect(index).toBeGreaterThan(-1);
+    expect(count).toBeLessThan(countOneChoice);
+    expect(markGuard).toBeLessThan(countOneChoice);
+    expect(countOneChoice).toBeLessThan(set);
+  });
+
+  it("stops at count one with no approved priority before state and board reads", () => {
+    const recurrence = fillPlannerTemplate("issue-post", {
+      ...comment,
+      COMMENT_KIND: "a recurrence comment",
+      RECURRENCE_PREVIEW_COUNT: "1",
+      SAME_ROUND_PRIORITY: "none",
+      APPROVED_TEXT: "<!-- tasker:recurrence -->\nA new case.",
+    });
+    const noTarget = recurrence.indexOf("At count 1 with no explicit priority choice, report `no target` and end the priority step.");
+    const state = recurrence.indexOf("gh issue view <number> -R codeguru42/tasker --json state");
+    const board = recurrence.indexOf("gh project item-list 3 --owner codeguru42");
+    for (const index of [noTarget, state, board]) expect(index).toBeGreaterThan(-1);
+    expect(noTarget).toBeLessThan(state);
+    expect(noTarget).toBeLessThan(board);
+  });
+
   it("says what to do when the approval or the approved text is none", () => {
     const filled = fillPlannerTemplate("issue-post", { ...comment, APPROVAL: "none" });
     expect(filled).toContain(
