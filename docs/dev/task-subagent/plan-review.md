@@ -521,8 +521,7 @@ fact in the gap and answer agrees with that copy. For a plain base, run `git fet
 with `git show origin/<base branch>:<path>`. For a stacked task, follow [the base rule](run-one-ticket.md#the-base-rule)
 and use the ref or hash that rule gives. If a required read fails, the existing
 [failure rule](../shared/limits.md#the-failure-rule) applies, and the orchestrator posts no comment or link to the task
-subagent. The later posting and link steps apply only after all required reads succeed. The orchestrator does not direct
-an edit to a specific place.
+subagent. The later posting and link steps apply only after all required reads succeed.
 
 The orchestrator posts each answer of a design gap as a comment on the issue. The comment starts with `## Design gap`.
 It gives the gap, the answer, and who answered: the orchestrator or the user. Then the orchestrator sends the link of
