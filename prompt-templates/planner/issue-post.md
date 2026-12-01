@@ -65,6 +65,8 @@ For a recurrence comment, use the duplicate search `gh issue view <number> -R <r
 
 Count all pages with `gh api --paginate --slurp 'repos/codeguru42/tasker/issues/<number>/comments?per_page=100'`. Count distinct comment IDs only when the first line of the body is exactly `<!-- tasker:recurrence -->`. The first line of the body is exactly `<!-- tasker:recurrence -->`; a first line with extra text after the mark does not count. A mark on a later line does not count. For a new post, require the confirmed comment by its URL. For an exact existing match, require that comment by its URL. A different comment with the same body cannot replace it. A missing URL, failed or malformed count stops the set.
 
+For a new post, pass the matching comment page URL from `gh issue view <number> -R <repo> --json comments` into the count step. For an exact existing match, pass that match's page URL from `gh issue view <number> -R <repo> --json comments` into the count step. Match the confirmed page URL to the REST row's `html_url`; the REST `url` field is the API URL. Require the exact first-line mark on the row at the matched page URL. If that row is missing or its mark is wrong, fail the count and do not set priority. The shared marked-comment count and priority procedure gives the complete row validation and counting steps.
+
 Read state with `gh issue view <number> -R codeguru42/tasker --json state -q .state` and require `OPEN`. Read priority with this full-URL filter:
 
 `gh project item-list 3 --owner codeguru42 --limit 1000 --format json --jq '[.items[] | select(.content.type == "Issue" and .content.url == "https://github.com/codeguru42/tasker/issues/<number>") | .priority]'`

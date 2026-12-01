@@ -867,11 +867,12 @@ for its paths grows. A wrong tie of a late-match request to its proposal file jo
 ## No metadata
 
 The planner subagent changes no metadata of an issue, except that the issue-post subagent sets priority after a
-confirmed recurrence comment under [A recurrence](../shared/issues.md#marked-comment-count-and-priority). The issue-post
-subagent makes the automatic raise or applies an explicit priority approved by the user for the same post round. It
-makes at most one set. The planner subagent makes no priority write. It moves no card, adds or removes no label, closes
-or reopens no issue, and moves no issue to another milestone. This rule wins over each other kept rule that asks for
-such a change. This exception follows the user's decision on 2026-11-30.
+confirmed recurrence comment on an issue in `codeguru42/tasker`, under
+[A recurrence](../shared/issues.md#marked-comment-count-and-priority). The issue-post subagent makes the automatic raise
+or applies an explicit priority approved by the user for the same post round. It makes at most one set. The planner
+subagent makes no priority write. It moves no card, adds or removes no label, closes or reopens no issue, and moves no
+issue to another milestone. This rule wins over each other kept rule that asks for such a change. This exception follows
+the user's decision on 2026-11-30.
 
 The issue-post subagent makes each write of a post, as
 [The writes of an issue-post subagent](../issue-post.md#the-writes-of-an-issue-post-subagent) says. Its create call of a
@@ -1062,10 +1063,12 @@ subagent of the main session posts a reviewed ad hoc draft" stays.
 
 The planner subagent runs no write to GitHub. An issue-post subagent runs each write of a post. These are a new issue, a
 new title or body of an open issue, each add or removal of a blocked-by link, and each approved comment. The planner
-subagent posts no comment itself. For a recurrence comment, each planner with a role starts an issue-post subagent for
-the post and priority step. The session with no role uses its ad hoc post subagent. No metadata already gives each write
-of a post to the issue-post subagent. The row of the planner subagent in
-[the table](../orchestrator/permissions.md#the-table) gives it no `gh` write.
+subagent posts no comment itself. For every approved recurrence comment, each planner with a role starts one issue-post
+subagent for the comment, in any repo. That poster applies recurrence priority work only for `codeguru42/tasker`. For
+another repo, it posts through the usual comment path and omits the recurrence priority actions. A session with no role
+uses one ad hoc post subagent for the comment in any repo. No metadata already gives each write of a post to the
+issue-post subagent. The row of the planner subagent in [the table](../orchestrator/permissions.md#the-table) gives it
+no `gh` write.
 
 The reason: among the three kinds, only an issue-post subagent writes to GitHub, as
 [The bans of a subagent](../issue-subagents.md#the-bans-of-a-subagent) says. So the work of the planner subagent has the
@@ -1092,9 +1095,11 @@ For one draft, the planner subagent does these steps:
 5. After the approval of a draft of an issue, start one issue-post subagent for the draft. For a draft of a comment, do
    not wait. The draft goes in the result with a question of the kind "a comment on an issue", as
    [The count of reviews](#the-count-of-reviews) says. The new planner subagent that gets the approval of the user as
-   its answer, as change 6 says, starts one issue-post subagent with the facts of a comment post, as
-   [The prompt of an issue subagent](#the-prompt-of-an-issue-subagent) gives them. It fills `APPROVAL` and
-   `APPROVED_TEXT`.
+   its answer, as change 6 says, starts one issue-post subagent with the repository and issue identifiers, approval,
+   approved text and recurrence values, as [The prompt of an issue subagent](#the-prompt-of-an-issue-subagent) gives
+   them. It fills `APPROVAL` and `APPROVED_TEXT`. It starts this poster for a recurrence in any repo. For another repo,
+   the poster uses the ordinary comment path and omits only recurrence priority work. Use `none` for an unavailable
+   preview.
 
 For one draft, at most one subagent of the three kinds runs at a time. The reason: each step reads the draft file that
 the step before it wrote.
@@ -1172,11 +1177,13 @@ exact preview count shown with the draft in the approval question; use `none` wh
 gives the path of its draft file. It also gives a question of the kind "a comment on an issue" with the exact text of
 the comment and the preview count. Change 9 and the paragraph after "The changed rules" that starts "For a planner
 subagent, change 9 wins over two sentences" give this approval. The new planner subagent that gets the answer starts the
-issue-post subagent for the comment, not the planner subagent that wrote the result. It passes the exact preview count
-from that question, including `none`, without replacing it with a fresh count. The prompt of the new planner subagent
-gives the words of the approval of the user with its date and source, and the approved text, as
-[The result](#the-result) says for an answer. The approval of the planner subagent never counts as the word of the user.
-Change 6 and change 9 give the post after the approval of the user.
+issue-post subagent for the comment, not the planner subagent that wrote the result. It passes the repo and issue keys,
+approval and approved text, the exact preview count from that question, including `none`, and the same-round priority
+decision. It does not replace the preview with a fresh count. On another repo, the poster uses the usual comment
+workflow, including a duplicate search scoped to that repository and a compare, and omits only recurrence priority work.
+The prompt of the new planner subagent gives the words of the approval of the user with its date and source, and the
+approved text, as [The result](#the-result) says for an answer. The approval of the planner subagent never counts as the
+word of the user. Change 6 and change 9 give the post after the approval of the user.
 
 ### The new-finding rule
 

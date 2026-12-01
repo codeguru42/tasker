@@ -7,9 +7,10 @@ description: Load this document when an issue-post subagent starts, when a plann
 
 This page gives the rules that each [issue-post subagent](shared/GLOSSARY.md) follows for its post of one approved issue
 or one approved comment. An issue post is a new issue, or a change of the title or the body of an open issue. A comment
-post is the post of an approved comment of a planner subagent. [A comment post](#a-comment-post) gives its rules. Each
-rule outside that section is for an issue post, except a rule that names a comment post. A comment post also follows
-[The count of the body](#the-count-of-the-body),
+post is the post of an approved comment. For a recurrence, the issue-post subagent posts for the initial planner and
+each planner with a role. The ad hoc post subagent posts for a session with no role. [A comment post](#a-comment-post)
+gives its rules. Each rule outside that section is for an issue post, except a rule that names a comment post. A comment
+post also follows [The count of the body](#the-count-of-the-body),
 [The writes of an issue-post subagent](#the-writes-of-an-issue-post-subagent) and
 [The result of an issue-post subagent](#the-result-of-an-issue-post-subagent). The readers of this page are these:
 
@@ -186,9 +187,9 @@ carries `none`. Do not rebuild the preview from a new read. After confirmation, 
 Report both counts when they are known and differ.
 
 For a new comment, require the exact approved body and retain its URL from the post compare. For an exact existing
-duplicate, retain the URL of that exact match. Pass that confirmation URL to the count procedure. A failed search, post
-or compare stops the priority step. The common procedure gives the exact first-line mark test, the count, state and
-priority reads, accepted values, targets, write command and failure behavior.
+duplicate, retain the URL of that exact match from the duplicate search. Pass that confirmation page URL to the count
+procedure. A failed search, post or compare stops the priority step. The common procedure gives the URL match, exact
+first-line mark test, count, state and priority reads, accepted values, targets, write command and failure behavior.
 
 Report the confirmed comment separately from the priority outcome. Give the actual count, old priority and new priority
 when known. Name each skip reason. For a failed read or write, give the command and error, and name unknown values. The
