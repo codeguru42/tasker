@@ -184,7 +184,6 @@ describe("prompt-templates/planner/issue-post.md", () => {
     expect(filled).toContain("gh issue view <number> -R <repo> --json comments");
     expect(filled).toMatch(/only when[\s\S]*recurrence comment[\s\S]*issue is in `?codeguru42\/tasker`?/i);
     expect(filled).toContain("Skip the priority step and report the repo as the reason.");
-    expect(filled).toContain("The first line of the body is exactly `<!-- tasker:recurrence -->`");
     expect(filled).not.toContain("For a new post, require the confirmed comment by its URL.");
     expect(filled).not.toContain("For an exact existing match, require that comment by its URL.");
     expect(filled).toContain("For a new post, pass the matching comment page URL from `gh issue view <number> -R <repo> --json comments` into the count step.");

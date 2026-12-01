@@ -783,15 +783,19 @@ The reason for the content: on 2026-11-14, the first reply of the question pane 
   post, the main session gives the user the report of the post. The report gives the issue link, the full path of the
   draft file and a short summary of each section.
 
-  For a recurrence comment, the ad hoc planner gives one recommendation before the approval handoff, as
-  [A recurrence](issues.md#a-recurrence) says. The user decides. For an approved recurrence comment, a session with no
-  role gives one ad hoc post subagent the comment approval and approved text. For an issue in `codeguru42/tasker`, it
-  also gives the exact preview count shown at approval, or `none` if no count was available, and the same-round priority
-  choice with the user's words and source, or `none`. The subagent follows [A recurrence](issues.md#a-recurrence),
-  including the post compare. Only the recurrence preview and priority work are limited to `codeguru42/tasker`. For
-  another repo, the subagent follows the normal comment post and skips only recurrence priority work. The main session
-  relays the confirmed comment and priority result separately. These handoff facts follow the user's decision on
-  2026-11-30 and [A recurrence](issues.md#a-recurrence).
+  For a recurrence comment on an open issue in `codeguru42/tasker`, the ad hoc planner gets the marked-comment pages and
+  current board priority through its existing read subagent path. It uses [A recurrence](issues.md#a-recurrence) to
+  preview the count and outcome, then shows the exact preview with the draft and in the approval question. If a read
+  fails, it gives the command and error and names the unknown part. If the count is known but the board read fails, it
+  preserves the count and says that the outcome is unknown. For another repo, it skips recurrence preview and priority
+  work. The planner gives one recommendation before the approval handoff. The user decides. For an approved recurrence
+  comment, a session with no role gives one ad hoc post subagent the comment approval and approved text. For an issue in
+  `codeguru42/tasker`, it also gives the exact preview count shown at approval, or `none` if no count was available, and
+  the same-round priority choice with the user's words and source, or `none`. The subagent follows
+  [A recurrence](issues.md#a-recurrence), including the post compare. Only the recurrence preview and priority work are
+  limited to `codeguru42/tasker`. For another repo, the subagent follows the normal comment post and skips only
+  recurrence priority work. The main session relays the confirmed comment and priority result separately. These handoff
+  facts follow the user's decision on 2026-11-30 and [A recurrence](issues.md#a-recurrence).
 
   If the poster reports a missing or wrong first-line mark, the ad hoc planner returns the draft through the issue-draft
   and issue-review path in [A recurrence](issues.md#a-recurrence), then gets fresh user approval before another post

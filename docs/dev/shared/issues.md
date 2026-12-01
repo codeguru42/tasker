@@ -203,13 +203,16 @@ open issue, as A recurrence defines it. This section covers each session, also d
   mark stays in its draft and approval path.
 - If the poster returns a missing or wrong mark, the planner starts a new issue-draft and issue-review path for the
   comment. The planner gets fresh user approval for the corrected text before another post attempt.
-- Only for a recurrence comment on an issue in `codeguru42/tasker`, preview the count and compare the target with the
-  current priority. Compare the exact proposed text with the marked comments already read for the preview, ignoring
-  blank lines at the end. If an exact marked comment exists, show the current count and say that no new comment posts.
-  Otherwise, show the current count plus one. Show that exact preview with the draft and in its approval question. If no
-  count was available, carry `none`. Do not replace the shown count with a fresh read during the approval handoff. If a
-  preview read fails, give its command and error, and name the unknown part. The actual count after confirmation
-  controls the result. Skip the recurrence count and priority step for every other repo.
+- Only for a recurrence comment on an open issue in `codeguru42/tasker`, preview the count and compare the target with
+  the current board priority before asking for approval. Use the shared count and mark rules in
+  [Marked comment count and priority](#marked-comment-count-and-priority). Compare the exact proposed text with the
+  marked comments already read for the preview, ignoring blank lines at the end. If an exact marked comment exists, show
+  the current count and say that no new comment posts. Otherwise, show the current count plus one. Show that exact
+  preview with the draft and in its approval question. If no count was available, carry `none`. Do not replace the shown
+  count with a fresh read during the approval handoff. If a preview read fails, give its command and error, and name the
+  unknown part. If the comment count is known but the board read fails, preserve the count and say that the outcome is
+  unknown. The actual count after confirmation controls the result. Skip the recurrence count and priority step for
+  every other repo.
 - The initial planner, an ad hoc planner with a role, an ad hoc planner of a session with no role, and a planner
   subagent each give one recommendation with the draft: no change, a priority, another milestone, or new blocked-by
   links. The user decides. A recommendation or approval of the comment alone is no explicit priority choice. A priority
@@ -230,40 +233,54 @@ ticket to P1 and the 4th bumps it to P0 automatically”. The user settled the r
 
 ### Marked comment count and priority
 
-Run this procedure only after a confirmed recurrence comment on an issue in `codeguru42/tasker`. The repo and issue key
-from the handoff must identify that repo; a matching issue number alone gives no authority. Put this scope gate before
-the count, state read, board read or set. For another repo, skip this step and report the repo as the reason.
+Use the count and exact mark rules in this section for both the preview before approval and the actual result after
+confirmation. A preview uses the marked comments and current board priority to forecast the result. It does not need a
+confirmed comment URL, a confirmation URL match or a priority write. The planner carries the count shown at approval
+through the handoff.
+
+The poster runs the actual count only after a confirmed recurrence comment on an issue in `codeguru42/tasker`. The repo
+and issue key from the handoff must identify that repo; a matching issue number alone gives no authority. Put this scope
+gate before the count, state read, board read or set. For another repo, use the normal comment post and skip recurrence
+preview and priority work.
 
 Count all comment pages with:
 
 `gh api --paginate --slurp 'repos/codeguru42/tasker/issues/<number>/comments?per_page=100'`
 
-For a new post, retain the `url` of the matching comment from `gh issue view <number> -R <repo> --json comments`. For an
-exact existing match, retain that match's `url` from the same read. In either path, require that page URL in the count
-result. In the paginated REST response, match the page URL to `html_url`; `url` is the API URL. A different comment with
-the same body cannot replace it.
-
 Follow the exact mark rule in
-[Write requirements and facts in comments](../issue-text.md#write-requirements-and-facts-in-comments). Count each
-comment ID once only when its body has `<!-- tasker:recurrence -->` as its entire first line. The row at the matched
-page URL must have that exact first line. If that row is missing or has a wrong mark, the count fails and no priority
-set runs, even if other marked comments reach a threshold. A first line with extra text after the mark does not count. A
-mark on a later line does not count. Older comments without the mark stay as posted and do not count. A failed search,
-post or compare, a missing URL, or malformed or incomplete count also fails the count and stops the priority step. The
-count includes the confirmed comment.
+[Write requirements and facts in comments](../issue-text.md#write-requirements-and-facts-in-comments). Count all REST
+pages and count each distinct comment ID once only when its body has `<!-- tasker:recurrence -->` as its entire first
+line. A first line with extra text after the mark does not count. A mark on a later line does not count. Older comments
+without the mark stay as posted and do not count. The preview uses this count as the current count; add one for the
+forecast only when no exact marked duplicate exists.
+
+For the poster's actual count, retain the new post or exact existing match's `url` from
+`gh issue view <number> -R <repo> --json comments`. In the paginated REST response, match that page URL to `html_url`;
+`url` is the API URL. A different comment with the same body cannot replace it. The row at the matched page URL must
+have that exact first line. If that row is missing or has a wrong mark, the count fails and no priority set runs, even
+if other marked comments reach a threshold. A failed search, post or compare, a missing URL, or malformed or incomplete
+count also fails the count and stops the priority step. The actual count includes the confirmed comment.
 
 Count 1 has no automatic target. Counts 2 and 3 target `P1`. Count 4 and every later count target `P0`. The priority
-order is `P0`, `P1`, no priority, then `P2`. Decide whether a set can follow immediately after the confirmed count: when
-the count is 1 and there is no explicit priority approved for this issue and post round, report `no target` and end the
-priority step. Do not read the issue state or board. “No change” is no explicit priority. When an automatic target
-exists or an explicit priority was approved, continue to the state and board reads below. Without an explicit choice,
-set the automatic target only when it ranks above the current priority.
+order is `P0`, `P1`, no priority, then `P2`. For the preview, use the current count when an exact marked duplicate
+exists; otherwise forecast the current count plus one. Apply these targets and this order against the priority returned
+by the preview board read. This is a forecast only. If that board read fails while the count is known, preserve the
+count and report the outcome as unknown.
 
-Read the issue state with:
+Decide whether a set can follow immediately after the confirmed count: when the count is 1 and there is no explicit
+priority approved for this issue and post round, report `no target` and end the priority step. Do not read the issue
+state or board. “No change” is no explicit priority. When an automatic target exists or an explicit priority was
+approved, continue to the state and board reads below. Without an explicit choice, set the automatic target only when it
+ranks above the current priority.
+
+For the preview, read the current board priority with the full-URL filter below. Require exactly one card with `null`,
+`P0`, `P1` or `P2`. Do not read the issue state or use this preview read for a later write.
+
+For the poster, read the issue state with:
 
 `gh issue view <number> -R codeguru42/tasker --json state -q .state`
 
-Require `OPEN`. Read the board priority in a separate call by the issue URL:
+Require `OPEN`. Read the board priority in a separate call by the issue URL. Use a fresh read for a possible write:
 
 `gh project item-list 3 --owner codeguru42 --limit 1000 --format json --jq '[.items[] | select(.content.type == "Issue" and .content.url == "https://github.com/codeguru42/tasker/issues/<number>") | .priority]'`
 
