@@ -1023,7 +1023,8 @@ because both issues edit one file, or one place of a doc. The bullet of
 new such links. Same-file links come from two places: the links that open issues already have, and the links that a word
 of the user adds, as that bullet says. One example is a yes to [the link offer](#the-link-offer). A link for a real need
 of code or docs is not a same-file link. The links of three bullets are also not same-file links: "A ticket that changes
-the form or the layout", "A ticket that renames a doc ..." and "A manual-steps issue gets its links".
+the form or the layout", "A ticket that renames a doc ..." and the manual-steps rule in
+[The blocked-by links](../issue-subagents.md#the-blocked-by-links).
 
 GitHub keeps no reason for a link. So the orchestrator judges each link from the Requirements and the Docs sections of
 both issues. If the blocked issue cannot start before the ticket on hold lands, the link is not a same-file link. If the
@@ -1339,10 +1340,11 @@ landing rules still apply.
   orchestrator does not give the hint. Then the task subagent reports the conflict under the fifth case of
   [the stop rule](../task-subagent/plan-review.md#the-stop-rule), and the user decides. On #301, a hint asked the plan
   to extend another hint of the page, but the Out of scope section excluded "A change of other hints".
-- The prompt names the source of each fact that it gives. The source is the issue body, a comment with its link, or the
-  code. On #274, a hint of the prompt said that the issue body states that the stored base revision is a ref. Only a
-  comment on #273 stated it, and the task subagent reported the difference at step 1 of
-  ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket).
+- The prompt names the source of each fact that it gives, as
+  [The source of a planning request](#the-source-of-a-planning-request) says for planning work. The source is the issue
+  body, a comment with its link, or the code. On #274, a hint of the prompt said that the issue body states that the
+  stored base revision is a ref. Only a comment on #273 stated it, and the task subagent reported the difference at step
+  1 of ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket).
 
   A hint can give a fact with a file of the repo as its source. Before the orchestrator sends the prompt, it reads that
   fact in the base of the ticket:
@@ -1474,20 +1476,14 @@ landing rules still apply.
 - The planner bullet: the orchestrator gives each lesson of a final report, each finding of a session review, each
   recurrence and each proposed issue only to its planner. For an orchestrator of the kind `claude`, the planner is a new
   [planner subagent](../planner-subagent/planner-subagent.md) for each item of planning work, as
-  [The start](../planner-subagent/planner-subagent.md#the-start) of planner-subagent.md says. The prompt gives the
-  lesson, the ticket, the date, and the doc and the section that the lesson fits. For a recurrence, it also names the
-  open issue. The planner drafts and posts the issue, as
-  [The review loop of a draft](../planner.md#the-review-loop-of-a-draft) of planner.md says. The orchestrator drafts and
-  files no issue itself. The one exception is the issue of step 1 of
-  [A failed CI run](../task-subagent/ci-wait.md#a-failed-ci-run), which the orchestrator files itself. After a failed
-  start of a planner subagent, the orchestrator asks the user in its question pane, as
-  [Start](../question-pane/question-pane.md#start) says. A refused Agent call is a failed start. The question gives the
-  full text of the lesson, the finding, the recurrence or the proposed issue. It has two choices: a new planner subagent
-  for it, or a drop. A progress report starts no step, so a lesson in a report is lost. A question keeps the lesson
-  until the decision of the user.
-  [The life of a planner subagent](../planner-subagent/planner-subagent.md#the-life-of-a-planner-subagent) gives the
-  wait for a planner subagent. On 2026-10-17 and 2026-10-18, the user asked the Docs orchestrator to delegate each issue
-  draft to the planner.
+  [The start](../planner-subagent/planner-subagent.md#the-start) says. The prompt gives each lesson with its ticket,
+  date, document, section and source. It gives each finding, recurrence or proposed issue with its date and sources. For
+  a recurrence, it also names the open issue. The planner drafts and posts the issue under
+  [Draft work](../shared/draft-work.md). The orchestrator drafts and files no issue itself. The one exception is the
+  issue of step 1 of [A failed CI run](../task-subagent/ci-wait.md#a-failed-ci-run), which the orchestrator files
+  itself. Each sender follows [The source of a planning request](#the-source-of-a-planning-request). A failed start
+  follows [The start](../planner-subagent/planner-subagent.md#the-start). On 2026-10-17 and 2026-10-18, the user asked
+  the Docs orchestrator to delegate each issue draft to the planner.
 
   A request of [the user](../shared/GLOSSARY.md) to draft an issue, or to change the title or the body of an issue, is a
   proposed issue of this bullet. [The orchestrator](../../orchestrator.md) gives it to its planner with no question to
@@ -1496,12 +1492,6 @@ landing rules still apply.
   2026-10-26, the user asked the orchestrator of #391 to draft the issues of a new milestone. The orchestrator drafted
   and posted 8 issues and 4 changes itself, with no review loop. Review loop 1 later found from 9 to 14 findings in each
   draft.
-
-- The source bullet: a message of the planner bullet, and the prompt of a planner subagent, names the source of each
-  fact of the message or the prompt. Examples of a source are the final report, a comment, a command and its output, a
-  doc, or the words of the user. The message or the prompt marks each cause or claim that nobody measured as not
-  measured. A claim of a final report with no command and no read is such a claim. The reason: in M14, two claims that
-  nobody measured reached the planner as facts. A guess can then go into a tracked doc as a fact.
 
 ### The start of a task subagent
 
@@ -1543,3 +1533,10 @@ The time of the read:
 - Ended and started again by a message: the orchestrator reads no entry at a message, and the message gives no model and
   no effort. No one measured which model and effort the task subagent then runs on. Only a new start reads the entry
   again.
+
+## The source of a planning request
+
+The sender names the source of each fact in a planning request and marks each cause or claim that no one measured as not
+measured. Sources include a final report, a comment, a command and its output, a doc, or the user's words. A final
+report claim with no command or read is unmeasured. In M14, two unmeasured claims reached the planner as facts, and a
+guess could then enter a tracked doc as a fact.

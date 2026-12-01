@@ -7,8 +7,8 @@ The rules apply to each session that works with the user, for example the orches
 [orchestrator.md](../../orchestrator.md) and the planner of [planner.md](../planner.md). They do not apply to the
 sessions that tasker starts for plan, execute and review.
 
-The work on this repo must continue on any machine, as [What goes in a ticket](../planner.md#what-goes-in-a-ticket) of
-planner.md says. For this reason, these rules are in the repo and not in the notes of an assistant.
+The work on this repo must continue on any machine, as [Docs](rules.md#docs) says. For this reason, these rules are in
+the repo and not in the notes of an assistant.
 
 ## Reports and questions of a session
 
@@ -51,8 +51,8 @@ planner.md says. For this reason, these rules are in the repo and not in the not
   [live security gap](../orchestrator/pick-the-tickets.md#pick-the-tickets). A cheap read-only measure comes before such
   a question. Whether a measure is cheap is a judgment of the session, open on purpose.
 
-  A measure that changes [the state of the user](../planner.md#the-state-of-the-user) waits for the word of the user.
-  The recommendation mode of this section does not cover such a measure.
+  A measure that changes [the state of the user](draft-work.md#the-state-of-the-user-in-draft-work) waits for the word
+  of the user. The recommendation mode of this section does not cover such a measure.
 
   On 2026-11-01, in the plan of #660, the user said "let's measure, not guess". On 2026-10-24, before a fact test, the
   Docs orchestrator told the user that Claude Code blocks each write to `.claude/`. The test showed that in `dontAsk`,
@@ -127,8 +127,8 @@ planner.md says. For this reason, these rules are in the repo and not in the not
   the docs and no scope of an issue. It changes nothing beyond that text, and one edit undoes it. Whether a
   recommendation is clear and whether a cleanup is harmless are judgments of the session, open on purpose.
 
-  A decision of a kind of [the escape hatch](../planner.md#the-escape-hatch) still goes to the user. So does a choice or
-  an approval that a rule keeps for the user. Examples are a
+  A decision of a kind of [Decisions on a draft](draft-work.md#decisions-on-a-draft) still goes to the user. So does a
+  choice or an approval that a rule keeps for the user. Examples are a
   [question for the user alone](items.md#the-terms-of-the-questions) and the approval of a comment on an issue in
   [Before a post](issues.md#before-a-post). If the session is in doubt whether a cleanup is harmless, it asks the user.
 
@@ -775,17 +775,21 @@ The reason for the content: on 2026-11-14, the first reply of the question pane 
   [A question of the user](#a-question-of-the-user) and measures facts for
   [A decision of the user](#a-decision-of-the-user). It follows [Before a post](issues.md#before-a-post) for an issue.
   For an ad hoc draft, the main session starts the issue-draft subagent and the issue-review subagent under the rules of
-  the planner subagent, as [The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner) says. The
-  ad hoc name, the names and the draft folder of an ad hoc planner hold.
+  [Draft work](draft-work.md). The ad hoc name, the names of the issue subagents and the draft folder of
+  [The draft file and the subagent name](draft-work.md#the-draft-file-and-the-subagent-name) hold. The main session uses
+  its own ad hoc post actor.
+
+  For a correction on a closed issue, the main session follows [A closed issue](draft-work.md#a-closed-issue). That
+  section gives the exact-text approval, the post by a regular subagent and its report to the main session.
 
   A subagent of the main session posts a reviewed ad hoc draft under
-  [The post of a draft](../planner.md#the-post-of-a-draft), because the main session runs no `gh` command. After the
+  [The post of a draft](draft-work.md#the-post-of-a-draft), because the main session runs no `gh` command. After the
   post, the main session gives the user the report of the post. The report gives the issue link, the full path of the
   draft file and a short summary of each section.
 
-  If the draft waits for a decision under [The escape hatch](../planner.md#the-escape-hatch), the main session gives the
-  user the full path of the draft file. It shows a draft of a comment for approval with the full path of the draft file.
-  It gives a short summary of each section and each change of the draft.
+  If the draft waits for a decision under [Decisions on a draft](draft-work.md#decisions-on-a-draft), the main session
+  gives the user the full path of the draft file. It shows a draft of a comment for approval with the full path of the
+  draft file. It gives a short summary of each section and each change of the draft.
 
   The user keeps the conversation of the main session for the direction of the user. On 2026-11-10, the user said: "all
   things should be subagents. Keep this conversation clear for my interaction and direction."

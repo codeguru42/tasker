@@ -1,6 +1,6 @@
 ---
 name: issue-post
-description: Load this document when an issue-post subagent starts, when a planner starts an issue-post subagent for a post, and when a subagent of the main session posts a reviewed ad hoc draft.
+description: Load this document when an issue-post subagent starts, when a planner or the orchestrator starts one, and when a subagent of the main session posts a reviewed ad hoc draft.
 ---
 
 # The issue-post subagent
@@ -14,8 +14,8 @@ rule outside that section is for an issue post, except a rule that names a comme
 [The result of an issue-post subagent](#the-result-of-an-issue-post-subagent). The readers of this page are these:
 
 - Each issue-post subagent, as [the read rule](issue-subagents.md#the-read-rule) says.
-- Each planner session of the kind `claude` and each planner subagent, because each starts an issue-post subagent for
-  each post and reads its result.
+- Each planner session of the kind `claude`, each planner subagent, and the orchestrator for an approved pane link,
+  because each can start an issue-post subagent and reads its result.
 - A subagent of the main session that posts a reviewed ad hoc draft. The bullet of
   `docs/dev/shared/working-with-the-user.md` that starts "A subagent of the main session posts a reviewed ad hoc draft"
   gives that post. Such a subagent follows each rule of an issue post, as an issue-post subagent does. It makes no
@@ -29,6 +29,13 @@ An issue-post subagent also follows [The result of a subagent](issue-subagents.m
 issues.md.
 
 ## The steps of a post
+
+For a question-pane blocked-by addition with no issue body post, the issue-post subagent runs only the blocked-by link
+checks of step 5 and the race paragraph of step 6. It runs no new-issue or title/body steps and no body comparison for a
+write that did not happen. If the user completed the add manually, the next issue-post subagent follows the
+manual-result route of [The tool-block rule](shared/tasker-commands.md#the-tool-block-rule) and runs step 6 only. It
+does not repeat the add. If the add did not run, step 5 stays open. An authorized retry follows the applicable checks of
+step 5 before it writes, then runs step 6. This route adds no prompt form.
 
 Before these steps for a new issue or a title or body change of an open issue, follow the search bullet of
 [The body of an issue](issue-subagents.md#the-body-of-an-issue) that starts "Before the post, the session that drafts
@@ -78,8 +85,9 @@ subagent.
 ## A comment post
 
 A comment post is the post of one approved comment of a planner subagent on an issue. A planner subagent starts an
-issue-post subagent for it, and a planner session keeps its own comments, as
-[The starter of an issue subagent](planner-subagent/planner-subagent.md#the-starter-of-an-issue-subagent) says.
+issue-post subagent for it under
+[The starter of an issue subagent](shared/draft-work.md#the-starter-of-an-issue-subagent), and a planner session keeps
+its own comments.
 
 ### The prompt of a comment post
 
@@ -162,9 +170,8 @@ these changes:
 4. A stop before the post, for example a failed count or a failed read of the body file, says that the post is not
    complete. It gives the command and the error.
 5. Item 5 of [The result of an issue-post subagent](#the-result-of-an-issue-post-subagent) also covers a denied
-   `gh issue comment` call. On 2026-10-30, the classifier of auto mode denied `gh issue comment` of planner-m26, as the
-   paragraph of [the tool-block rule](shared/tasker-commands.md#the-tool-block-rule) that starts "The classifier of auto
-   mode can deny a `gh` write" says.
+   `gh issue comment` call. On 2026-10-30, the classifier of auto mode denied `gh issue comment` of planner-m26. The
+   [tool-block rule](shared/tasker-commands.md#the-tool-block-rule) gives the report steps.
 
 ## The count of the body
 
@@ -206,9 +213,9 @@ rules.
 cases:
 
 - "Each session that posts an issue": for an issue post, the approval of the starter takes the place of the approval of
-  the user. The sentence of that bullet that starts "Each planner posts a reviewed draft" gives the same post with no
-  approval of the user. This bullet holds for an issue post only. A comment post needs the approval of the user in its
-  prompt.
+  the user. The planner follows [The post of a draft](shared/draft-work.md#the-post-of-a-draft), which allows a reviewed
+  issue draft to post after its review and decision gates. This bullet holds for an issue post only. A comment post
+  needs the approval of the user in its prompt.
 - "For a change of the title or the body": this is a step of the draft. The prompt gives the start hash.
 - "Each session that posts an issue and is not a planner decides the blocked-by links": the issue-post subagent decides
   no link. Each link comes from its prompt, with its reason.
@@ -251,16 +258,18 @@ An issue-post subagent gives its facts in its result, as
    of each match. For each match, it compares the body of the match with the body of the draft. The compare has the form
    of the bullet of [Before a post](shared/issues.md#before-a-post) that starts "Right after each post of the body". The
    result says for each match whether the two bodies are the same. If the read of the body of a match fails, the result
-   says that the compare of that match failed. The starter then does the steps of a match of
-   [The post of a draft](planner.md#the-post-of-a-draft).
+   says that the compare of that match failed. The starter follows
+   [The post of a draft](shared/draft-work.md#the-post-of-a-draft) for the failed-comparison hold and other match
+   outcomes.
 3. The result gives the key and the URL of a posted issue, each blocked-by link that the subagent added, each skipped
    link with its reason, and whether the post is complete.
 4. The result gives each issue as its plain key, as
    [the issue-link rule](shared/working-with-the-user.md#the-issue-link-rule) says for a message between two sessions.
-5. After a tool block, the subagent follows [the tool-block rule](shared/tasker-commands.md#the-tool-block-rule) and
-   runs the denied action in no other form. Its result gives the exact command, the folder and the exact text of the
-   denial. The paragraph of the tool-block rule that starts "The classifier of auto mode can deny a `gh` write" gives
-   these facts.
+5. After a tool block, the subagent follows [the full tool-block rule](shared/tasker-commands.md#the-tool-block-rule)
+   and runs the denied action in no other form. Its result gives the exact call, working folder, denial text, failed
+   step, purpose, kind and post or link context to its starter. The starter follows
+   [the same-kind reply route](shared/tasker-commands.md#the-same-kind-reply-route-for-an-issue-subagent-denial) for the
+   user's answer, any replacement start and any successful manual result.
 
 ## The writes of an issue-post subagent
 
@@ -299,13 +308,12 @@ The reasons for this path:
   [The count of planner subagents](planner-subagent/planner-subagent.md#the-count-of-planner-subagents) say.
 - Each poster has the path of its draft file, and the rule needs no name of a planner subagent.
 - The end `.body.md` differs from `-body.md`. A draft name has only lowercase letters, digits and `-`, as
-  [The issue subagents of a planner](planner.md#the-issue-subagents-of-a-planner) says. So `<name>.body.md` is never a
-  draft path and never overwrites a draft such as `x-body.md`.
+  [The draft file and the subagent name](shared/draft-work.md#the-draft-file-and-the-subagent-name) says. So
+  `<name>.body.md` is never a draft path and never overwrites a draft such as `x-body.md`.
 
-The subagent changes no other metadata. It moves no card. It runs no `gh project item-add`, for the reason of the bullet
-of [The project board](shared/issues.md#the-project-board) that starts "A workflow of the board". It sets no priority,
-as the bullet of [The body of an issue](issue-subagents.md#the-body-of-an-issue) that starts "When the planner plans an
-issue" says. It posts a comment only in a comment post. It edits and deletes no comment, and it closes and reopens no
-issue.
+The subagent changes no other metadata. It moves no card. It runs no `gh project item-add`, under
+[The project board](shared/issues.md#the-project-board). It sets no priority, as
+[The body of an issue](issue-subagents.md#the-body-of-an-issue) says. It posts a comment only in a comment post. It
+edits and deletes no comment, and it closes and reopens no issue.
 
 The row of the issue-post subagent in [the table](orchestrator/permissions.md#the-table) gives its kinds of command.

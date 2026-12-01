@@ -26,6 +26,10 @@ also one relay, request, open finding or accepted proposal of a question pane, o
 [A draft that needs the user](../planner-subagent/planner-subagent.md#a-draft-that-needs-the-user). An orchestrator of
 the kind `claude` starts one [planner subagent](../planner-subagent/planner-subagent.md) for each item of planning work.
 
+**Blocked-by link**: A GitHub link that says one issue waits for another issue. The blocked issue waits for the blocker.
+The rules for these links are in [issue-subagents.md](../issue-subagents.md#the-blocked-by-links) and
+[issues.md](issues.md#the-blocked-by-links).
+
 **Orchestrator**: A top-level session that runs one scope. It picks tickets and starts task subagents.
 
 **Orchestrator folder**: The folder `<data root>/<repo slug>/orchestrators/<slug>/` of one orchestrator, with the

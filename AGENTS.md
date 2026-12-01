@@ -70,6 +70,8 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/shared/doc-rea
 - [docs/dev/shared/items.md](docs/dev/shared/items.md): the form of a message, the terms of the questions and the
   answer.
 - [docs/dev/shared/session-review-rounds.md](docs/dev/shared/session-review-rounds.md): the rounds of `/session-review`.
+- [docs/dev/shared/draft-work.md](docs/dev/shared/draft-work.md): the shared terms, starter, order, review count,
+  finding, record, failure, prompt, wait, decision, post, report, closed-issue and wrong-text rules for draft work.
 
 ## docs/dev/question-pane/
 

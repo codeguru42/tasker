@@ -75,7 +75,8 @@ sections of its page. The orchestrator uses the list to find the page that a ste
   and "The pane handoff".
 - [docs/dev/orchestrator/pick-the-tickets.md](dev/orchestrator/pick-the-tickets.md): "Pick the tickets", the stacking
   rule, the stacked-ticket rule, the parent-hold rule, the link offer, the open-question rule, the defer rule, "A ticket
-  on hold", "The end of an orchestrator", "The prompt of a task subagent" and "The start of a task subagent".
+  on hold", "The end of an orchestrator", "The prompt of a task subagent", "The source of a planning request" and "The
+  start of a task subagent".
 - [docs/dev/shared/doc-reads.md](dev/shared/doc-reads.md): the re-read rule, the notice rule, the task subagent notice
   and the doc-read rule.
 - [docs/dev/task-subagent/run-one-ticket.md](dev/task-subagent/run-one-ticket.md): "Run one ticket", the final report,
@@ -84,7 +85,8 @@ sections of its page. The orchestrator uses the list to find the page that a ste
   issue check, the needed-doc-change rule, the stop rule, the change-of-scope comment, the design-gap rule and the quote
   check.
 - [docs/dev/shared/tasker-commands.md](dev/shared/tasker-commands.md): the plain-form rule, the orchestrator-command
-  rule, the tool-block rule, "A denied command", the command rules, the facts of the installed tasker and the run times.
+  rule, the tool-block rule, "The same-kind reply route for an issue-subagent denial", "A denied command", the command
+  rules, the facts of the installed tasker and the run times.
 - [docs/dev/orchestrator/milestone-close.md](dev/orchestrator/milestone-close.md): the shared parts of the close of a
   milestone and the own-session closure.
 - [docs/dev/shared/items.md](dev/shared/items.md): the form of a message, the terms of the questions and the answer.
@@ -112,10 +114,18 @@ sections of its page. The orchestrator uses the list to find the page that a ste
   update rule, the local-commit rule, the shared-clone rule, the address rule, the answer-wait rule and the failure
   rule.
 - [docs/dev/planner-subagent/planner-subagent.md](dev/planner-subagent/planner-subagent.md): "The kind of the
-  orchestrator", "The planning requests", "The start", "The proposal file", "The prompt", "The result", "A settled
-  question", "No metadata", "The kept rules", "The changed rules", "The dropped rules", "The issue subagents", "A
-  missing draft file", "A failed call on a file of a draft", "The life of a planner subagent" and "The chain of
-  subagents".
+  orchestrator", "The planning requests", "The rules of this page", "The start", "The model of the start", "The proposal
+  file", "The prompt", "The result", "A settled question", "A draft that needs the user", "An item with a match", "The
+  work for each cover", "The result for each match", "No metadata", "A drop before a draft", "A request from a question
+  pane", "The answers to a draft", "A review of a changed match draft", "The issue subagents", "A missing draft file",
+  "A late report", "The life of a planner subagent" including "The wait before a handoff", and "The chain of subagents".
+- [docs/dev/shared/draft-work.md](dev/shared/draft-work.md): "The terms of draft work", "The starter of an issue
+  subagent", "The draft file and the subagent name", "The rules before a draft and a post", "The order of the work on a
+  draft", "The count of reviews", "A change after a report", "The new-finding rule", "The record file", "A failed call
+  on a file of a draft", "The start of an issue subagent", "The prompt of an issue subagent", "The wait for an issue
+  subagent", "The wait for a report", "The state of the user in draft work", "Decisions on a draft", "The post of a
+  draft", "A report of a post or drop", "Wrong text of an open issue", "A recurrence comment", "A closed issue" and "The
+  Agent model map".
 
 ## The start of an orchestrator
 

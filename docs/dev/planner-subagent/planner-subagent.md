@@ -1,8 +1,7 @@
 # Planner subagent
 
-This page gives the rules for a [planner subagent](../shared/GLOSSARY.md). The readers of this page are the orchestrator
-of the kind `claude` and each planner subagent. Each planner session and the main session of an ad hoc draft also read
-[The issue subagents](#the-issue-subagents).
+This page gives the rules for a [planner subagent](../shared/GLOSSARY.md). The readers are the orchestrator of the kind
+`claude` and each planner subagent.
 
 A planner subagent turns one item of planning work into issues. For this work, it starts an
 [issue-draft subagent](../shared/GLOSSARY.md), an [issue-review subagent](../shared/GLOSSARY.md) and an
@@ -12,23 +11,33 @@ subagents.
 ## Terms
 
 - A planning request is one send of work to the planner of the orchestrator.
-  [The planning requests](#the-planning-requests) gives the sends. A planning request holds one or more items of
-  planning work.
-- An item of planning work has the meaning that [the glossary](../shared/GLOSSARY.md) gives. [The start](#the-start)
-  gives how a planning request splits into items of planning work.
+  [The planning requests](#the-planning-requests) gives the sends.
+- An item of planning work has the meaning in [the glossary](../shared/GLOSSARY.md). [The start](#the-start) gives how
+  requests split into items.
 - The result of a planner subagent is the text of its `SubagentHandback` call.
-- The metadata of an issue is its milestone, its labels, its state, its board column and its priority. A blocked-by link
-  is not metadata on this page.
-- A settled question is a question of a result that a rule of the docs or a fact of the code on `origin/main` answers.
-  [A settled question](#a-settled-question) gives the rules. A settled answer is its answer, with its reason. On this
-  page, a settled answer comes from a rule of the docs or a fact of the code. It is never a word of the user. In
-  [question-pane/question-pane.md](../question-pane/question-pane.md) and
-  [handoff-orchestrator.md](../orchestrator/handoff-orchestrator.md), the term "settled answer" means an answer of the
-  user that the pane owner accepted. This page does not change those uses.
-- A kept rule is a rule of the docs that the planner subagent follows. [The kept rules](#the-kept-rules) gives them.
-- On this page, keep N is item N of The kept rules. Change N is item N of [The changed rules](#the-changed-rules). Drop
-  N is item N of [The dropped rules](#the-dropped-rules).
-- An item with a match is an item that names a match. [The terms of a match](#the-terms-of-a-match) gives the terms.
+- Issue metadata means its milestone, labels, state, board column, and priority. A blocked-by link is not metadata.
+- A settled question is answered by a doc rule or a fact of the code on `origin/main`. A settled answer gives a reason
+  and never counts as the user's word.
+- An item with a match names an existing draft or issue. [An item with a match](#an-item-with-a-match) gives its rules.
+
+## The rules of this page
+
+This page gives the planner subagent's own steps. [Draft work](../shared/draft-work.md) gives shared draft rules. Links
+point to a whole document, a complete section that applies as written, or a source of a reason or record. Each shared
+rule has one home below its readers.
+
+On 2026-11-21, the user said:
+
+> `planner-subagent.md` must be complete and self-contained. It can point to shared documents, but not pick pieces of
+> documents.
+
+On 2026-11-22, about a link to one whole section, the user said:
+
+> Yes, but these should be limited.
+
+On 2026-11-22, the user said:
+
+> "self contained" isn't entirely accurate. Docs can link to other docs, but it should be a tree, not a web.
 
 ## The kind of the orchestrator
 
@@ -38,18 +47,18 @@ Codex orchestrator has native subagent tools, but no one measured its start of a
 
 ## The planning requests
 
-Each send of the docs to the planner of the orchestrator is a planning request. These rules give such a send:
+The planner subagent receives planning requests from task work, quota reports, handoffs and question panes.
 
-- The planner bullet of
-  [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent), and each rule that
-  sends work to the planner as that bullet says.
-- [The capture and the next step](../orchestrator/quota.md#the-capture-and-the-next-step) of quota.md.
-- The paragraph of [The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file) about an old
-  orchestrator.
-- Each relay, request, open finding, accepted proposal and recurrence that a
-  [question pane](../question-pane/question-pane.md#a-question-pane) sends to the planner of the orchestrator.
-- The planning request of late matches that
-  [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner) gives.
+- Task work sends final-report lessons, session-review findings, recurrences and proposed issues under
+  [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent). Each lesson
+  includes its ticket, date, document and section. The source of each fact follows
+  [The source of a planning request](../orchestrator/pick-the-tickets.md#the-source-of-a-planning-request).
+- Quota work sends a capture under
+  [The capture and the next step](../orchestrator/quota.md#the-capture-and-the-next-step).
+- A handoff sends planning items under [The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file).
+- A question pane sends relays, requests, open findings, accepted proposals, recurrences and late matches under
+  [The question session](../question-pane/question-pane.md#the-question-session) and
+  [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner).
 
 For each item of planning work of a planning request, the orchestrator of the kind `claude` starts a planner subagent,
 as [The start](#the-start) says.
@@ -76,9 +85,9 @@ The orchestrator does these steps for each start:
 1. Run `tasker show-config --repo <key>` and read the entries `sessions.models.planner`, `sessions.models.issue-draft`,
    `sessions.models.issue-review` and `sessions.models.issue-post`. See [`sessions`](../../config.md#sessions).
 2. If the read fails, follow [the failure rule](../shared/limits.md#the-failure-rule). Then pass no `model` and no
-   `effort`. The prompt then gives the fact that each of the three issue keys has no entry.
-3. If the read gives no entry, pass no `model` and no `effort`. If the read gives no entry for one of the three issue
-   keys, the prompt gives the fact that the key has no entry.
+   `effort`. The prompt gives `none` for each of the three issue keys.
+3. If the read gives no entry for `sessions.models.planner`, pass no `model` and no `effort`. If it gives no entry for
+   one of the three issue keys, the prompt gives `none` for that key.
 4. If the read gives an entry, pass the `effort` of the entry. Pass the `model` of
    [The model of the start](#the-model-of-the-start).
 5. Pass the subagent type `general-purpose`. Never pass the type `fork`.
@@ -88,9 +97,10 @@ The orchestrator does these steps for each start:
 A subagent of the type `fork` gets the context of the orchestrator. On 2026-11-19, with Claude Code 2.1.329, the list of
 the subagent types gave "Tools: \*" for `general-purpose`. So its tool list holds the Agent tool.
 
-If the Agent call fails, the start failed. A refused Agent call is also a failed start. After a failed start, the
-orchestrator asks the user in its question pane, as the planner bullet of
-[The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) says.
+If the Agent call fails, the start failed. A refused Agent call is also a failed start. The orchestrator asks in its
+question pane whether to start a new planner subagent for the same item or drop the item. The question gives the full
+item text. A progress report starts no step, so it cannot carry the item. The question keeps the item until the user
+answers. The planner subagent wait follows [The life of a planner subagent](#the-life-of-a-planner-subagent).
 
 ### The count of planner subagents
 
@@ -149,8 +159,9 @@ These known limits hold:
   and its record file then overwrite the old ones.
 - After a compaction of the context, the orchestrator can lose the counts that it gave in its session. Then it can give
   a name again. Two planner subagents of one session can then have one name, and their files can clash. This breaks the
-  rule that each name is new in the session of the orchestrator, as the paragraph that starts "In one session of the
-  orchestrator" gives it. No one measured what the Agent tool does with a repeated name.
+  rule that each name is new in the session of the orchestrator, as
+  [The count of planner subagents](#the-count-of-planner-subagents) says. No one measured what the Agent tool does with
+  a repeated name.
 
 ### The wait for a busy path
 
@@ -170,20 +181,21 @@ These terms hold for this wait:
   the item's paths. For example, this includes the draft path from the result when its proposal file has since
   disappeared. Before the start, the orchestrator writes each draft path or issue key of a match state into the proposal
   file of the item that has that match. If the write fails or gets a denial, that item does not start at that decision,
-  as the paragraph that starts "A read of these paths can fail" says for a read. Before it compares the busy paths, the
-  orchestrator resolves each path of a match. A path of a proposal file that has a result gives the draft path or the
-  issue key of that result. The compare then uses both paths. While the bar of the fallback holds, the session keeps the
-  path. Each proposal number that the kept file of a join lists stays a path of the joined item while its planner
-  subagent runs. A match that names that proposal file means the joined item, so the item waits for the result of the
-  joined planner subagent. After that result, the proposal number is no path.
+  under [The wait for a busy path](#the-wait-for-a-busy-path). Before it compares the busy paths, the orchestrator
+  resolves each path of a match. A path of a proposal file that has a result gives the draft path or the issue key of
+  that result. The compare then uses both paths. While the bar of the fallback holds, the session keeps the path. Each
+  proposal number that the kept file of a join lists stays a path of the joined item while its planner subagent runs. A
+  match that names that proposal file means the joined item, so the item waits for the result of the joined planner
+  subagent. After that result, the proposal number is no path.
 - A record file, a report file or a body file of a draft stands for its draft file, as in
   [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner).
 - If a path is a path of its own item, a running planner subagent makes the path busy. It also makes busy each path in
   the folder of the draft files whose file name starts with its name and `-`. An example is `plan-4-terms.md` for
   `plan-4`.
 - A busy path is a path that a running planner subagent makes busy.
-- A start list is the step of [The proposal file](#the-proposal-file) that starts the planner subagents of the items
-  that wait. It runs at the arrival of an item, after a result and at the end of the start steps.
+- A start list is when the orchestrator starts eligible waiting items. The procedure is in
+  [The proposal file](#the-proposal-file). It runs at the arrival of an item, after a result and at the end of the start
+  steps.
 
 A planner subagent that the orchestrator started earlier at the same start list is a running planner subagent too. The
 wait also holds when the draft file path of a new item is a match of the item of a running planner subagent. An example:
@@ -207,11 +219,12 @@ session.
 
 A read of these paths can fail or get a denial of
 [the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule). Then
-[the failure rule](../shared/limits.md#the-failure-rule), the tool-block rule and the fallback of The orchestrator
-folder apply, as for each call on the three folders. A failed or denied read gives no answer, so no item passes the
-compare with it. If the read of the proposal file of an item fails or gets a denial, that item does not start at that
-decision. If the read of the busy paths of a running planner subagent fails or gets a denial, no item starts at that
-decision.
+[the failure rule](../shared/limits.md#the-failure-rule),
+[the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule) and the fallback in
+[The orchestrator folder](../shared/limits.md#the-orchestrator-folder) apply, as for each call on the three folders. A
+failed or denied read gives no answer, so no item passes the compare with it. If the read of the proposal file of an
+item fails or gets a denial, that item does not start at that decision. If the read of the busy paths of a running
+planner subagent fails or gets a denial, no item starts at that decision.
 
 While the bar holds, the orchestrator reads no proposal file, and the compare uses its session. The read of a proposal
 file runs again only after the next word of the user ends the bar. While the bar holds, the session can lack the paths,
@@ -253,18 +266,7 @@ These known limits hold:
 
 ### The model of the start
 
-On 2026-11-19, with Claude Code 2.1.329, the parameter `model` of the Agent tool accepted only `sonnet`, `opus`, `haiku`
-and `fable`. If the `model` of the entry is one of these values, the orchestrator passes that value as the `model`.
-
-For each other value, the orchestrator first drops a suffix `[1m]`. Then it maps the value to a family word:
-
-- `claude-opus-*` gives `opus`.
-- `claude-sonnet-*` gives `sonnet`.
-- `claude-haiku-*` gives `haiku`.
-
-For each value that the map does not name, the orchestrator passes no `model`. An example: the entry
-`{ "model": "claude-opus-5-5", "effort": "high" }` gives `model: "opus"` and `effort: "high"`. The cost: a family word
-can name another version than the full id. No one measured which version a family word picks.
+Use [The Agent model map](../shared/draft-work.md#the-agent-model-map).
 
 ### The name
 
@@ -279,8 +281,8 @@ if the new draft has the same file name. The cost: a longer count leaves fewer o
 name.
 
 The name of each issue subagent of a planner subagent starts with the name of the planner subagent and `-`.
-[The start of an issue subagent](#the-start-of-an-issue-subagent) gives the rules of these names. The Agent tool refuses
-a name of more than 64 characters, as
+[The start of an issue subagent](../shared/draft-work.md#the-start-of-an-issue-subagent) gives the rules of these names.
+The Agent tool refuses a name of more than 64 characters, as
 [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) says. The limit of 12
 characters keeps room for the rest of each such name.
 
@@ -326,10 +328,10 @@ that waits is an item that waits in the session. These files are not items that 
 - At a start with no handoff file, each file that `proposals/` holds at the end of the start steps, until the word of
   the user. [A stop with no handoff](../../orchestrator.md#a-stop-with-no-handoff) gives the steps.
 - A file of a draft that still has an open question, until the answer to the last open question of the draft, or until
-  an answer drops the draft. See [A settled question](#a-settled-question).
+  an answer drops the draft. The queue condition follows [The answers to a draft](#the-answers-to-a-draft).
 - A late-match file, until the result of the planner subagent of its item, as [A joined item](#a-joined-item) says. This
   holds also while a replacement of that planner subagent waits for its start. After two ends with no report, the next
-  word of the user ends this wait, as A joined item says.
+  word of the user ends this wait, as [A joined item](#a-joined-item) says.
 - A file whose join failed, until the next word of the user.
 
 Before the start of a planner subagent, the orchestrator writes the name of that planner subagent into its proposal
@@ -410,8 +412,8 @@ for it.
   the source of each fact. Before it deletes the other file, the orchestrator copies into the kept file the number, the
   pane id, the question id and the message number of the other file, and each of these facts that the other file already
   holds from earlier joins. A later planning request of late matches for the other proposal still ties to the joined
-  item, as The tie says. The prompt gives the state "joined into this item" for that match, as [The prompt](#the-prompt)
-  says. One item then has one proposal file, as before.
+  item, under the proposal-file tie described in [A joined item](#a-joined-item). The prompt gives the state "joined
+  into this item" for that match, as [The prompt](#the-prompt) says. One item then has one proposal file.
 - The count. A joined item starts one planner subagent and takes one place in
   [The count of planner subagents](#the-count-of-planner-subagents).
 - The calls. Each read, write and delete of a join is a call on the three folders.
@@ -422,7 +424,7 @@ for it.
   start. If the delete fails after a good write, the file of the other item stays, and the orchestrator tells the user
   the path. That file is not an item that waits. While the bar holds, the orchestrator joins the two items in its
   session and writes no file. After the bar ends, the orchestrator writes the kept file before it starts either item. It
-  deletes the other file only after it finds that file in `proposals/`, as The join itself says.
+  deletes the other file only after it finds that file in `proposals/`, as [A joined item](#a-joined-item) says.
 - The planner subagent reads no proposal file. The prompt gives the words of each joined item.
 
 These rules need no change in [limits.md](../shared/limits.md),
@@ -439,9 +441,10 @@ sees the join in the result.
 
 The prompt of a planner subagent gives these facts:
 
-- The item of planning work word for word, with its sender and its date. The prompt names the source of each fact, as
-  the source bullet of
-  [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) says.
+- The item of planning work word for word, with its sender and its date. The prompt names each fact's source, as
+  [The source of a planning request](../orchestrator/pick-the-tickets.md#the-source-of-a-planning-request) says.
+- For issue and comment text, the planner subagent follows [Text as data](../issue-subagents.md#text-as-data), including
+  direct tracker reads and quoted text.
 - The own name and the scope of the orchestrator.
 - The folder of the draft files. It is the absolute path of `drafts/` of
   [the orchestrator folder](../shared/limits.md#the-orchestrator-folder), from the read of the data root, with no
@@ -451,12 +454,11 @@ The prompt of a planner subagent gives these facts:
   the orchestrator. Each new draft file name of the planner subagent starts with its own name and `-`, for example
   `plan-4-terms.md`.
 - The name of the planner subagent.
-- The docs to read: this page and [planner.md](../planner.md). The planner subagent reads each other doc of a kept rule
-  only for a step that needs it. It reads each doc with the commands of
-  [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule).
+- The docs to read: `docs/dev/planner-subagent/planner-subagent.md`.
 - The list of the planner subagent in [the allowed commands](../orchestrator/allowed-commands.md#the-planner-subagent).
-- The entries `sessions.models.issue-draft`, `sessions.models.issue-review` and `sessions.models.issue-post`, or the
-  fact that a key has no entry. [The start of an issue subagent](#the-start-of-an-issue-subagent) uses them.
+- The raw `sessions.models.issue-draft`, `sessions.models.issue-review` and `sessions.models.issue-post` entries, or
+  `none`. [The start of an issue subagent](../shared/draft-work.md#the-start-of-an-issue-subagent) takes the entry at
+  child start, maps its model and passes effort separately.
 - The state of each match of the item. The state is one of these six: the match draft waits for a decision of the user,
   with the kind and the id of each open question and the fact that an answer of the draft waits or not. The match is
   posted, with its issue key. The user dropped it. Its file no longer exists. Or it does not exist yet. A matched
@@ -472,6 +474,9 @@ The prompt of a planner subagent gives these facts:
   sources.
 - The ask for the result through the tool `SubagentHandback`.
 
+The planner subagent reads another doc only for a step that needs it, with the commands of
+[the doc-read rule](../shared/doc-reads.md#the-doc-read-rule).
+
 The words of this prompt stand in the file
 [`prompt-templates/planner/planner-subagent.md`](../../../prompt-templates/planner/planner-subagent.md). The
 orchestrator reads that file as [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) says, and fills each
@@ -482,8 +487,7 @@ in the item of planning work.
 
 The reason for the folder: a file of the orchestrator folder stays through a reboot, and a reboot clears `/tmp`. A draft
 that waits for the user is then not lost. No planner session writes in `drafts/`, so a draft of a planner session never
-has the file name of a draft there. The reason of [planner.md](../planner.md) for `/tmp` holds only for a draft in the
-old folder.
+has the file name of a draft there. Drafts in the old folder can be lost at reboot.
 
 For an item of planning work of an answer, the prompt also gives the path of the draft file and the question. It gives
 the answer and its source: the words of the user word for word, or the reason of a settled answer. For a draft with two
@@ -495,245 +499,156 @@ or more questions, the prompt gives each question with its answer and source, as
 The planner subagent asks the user nothing and tells the user nothing.
 
 The planner subagent returns one result to the orchestrator that started it, with `SubagentHandback`. It reports as a
-task subagent reports to the orchestrator. A kept rule can say that the planner tells, asks or reports to the user, or
-that it sends a message. For the planner subagent, the fact or the question goes in its result. An example is the report
-after each post or drop of [The post of a draft](../planner.md#the-post-of-a-draft).
+task subagent reports to the orchestrator. A shared rule can direct a planner to tell, ask or report to the user, or to
+send a message. For the planner subagent, the fact or question goes in its result. An example is the report after each
+post or drop of [The post of a draft](../shared/draft-work.md#the-post-of-a-draft).
 
-The result names each complete post. For a draft that waits for a decision of the user, the result gives the path of the
-draft file and each question. [A draft that needs the user](#a-draft-that-needs-the-user) gives the kinds and the order
-of these questions. It also gives each finding that the planner subagent dismissed. The result gives each issue as its
-plain key, as [the issue-link rule](../shared/working-with-the-user.md#the-issue-link-rule) says for a message between
-two sessions.
+The result names each complete post. It gives each issue as its plain key, as
+[the issue-link rule](../shared/working-with-the-user.md#the-issue-link-rule) says for a message between two sessions.
+For a draft that waits for a decision of the user, the result gives the path of the draft file and each question.
+[A draft that needs the user](#a-draft-that-needs-the-user) gives the kinds and the order of these questions. It also
+gives each finding that the planner subagent dismissed, with its reason. A specific rule or a kept decision can add a
+fact to the result, for example the exact comment text that the user must approve, the draft summary of a question, a
+denied call or the facts of a pane link. After a post or drop, the facts of
+[A report of a post or drop](../shared/draft-work.md#a-report-of-a-post-or-drop) go in the result. An answer follows
+[The answers to a draft](#the-answers-to-a-draft), which gives the proposal-file and start rules, including the drop
+case.
+
+When an issue-draft, issue-review or issue-post subagent reports a denied call, the planner subagent's result gives the
+exact call, working folder, denial text, failed step, purpose, kind and draft or link context. The planner subagent runs
+no denied call. The starter and orchestrator follow
+[the same-kind reply route](../shared/tasker-commands.md#the-same-kind-reply-route-for-an-issue-subagent-denial) for the
+user's answer and any replacement start. The denial records of
+[The denial records](../shared/tasker-commands.md#the-denial-records) need a word of the user, so only a planner session
+keeps them. The planner subagent also follows [the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule)
+for a refused `SubagentHandback`. It runs no session review or handoff, closes no milestone, and sends no peer message
+after a post.
 
 The planner subagent runs no round of `/session-review`. The reason: the skill deletes memory notes, as
 [Limits](../shared/limits.md#limits) says for a task subagent. The result gives each lesson of the work of the planner
 subagent.
 
-After a [refused `SubagentHandback` call](../shared/limits.md#the-answer-wait-rule), the planner subagent sends the same
-result to the orchestrator with `SendMessage` and `to: "main"`. The first line of the message says that Claude Code
-refused the `SubagentHandback` call. If this send also fails, the orchestrator gets no report. Then
-[The life of a planner subagent](#the-life-of-a-planner-subagent) gives the steps of an end with no report.
+If Claude Code refuses the planner subagent's `SubagentHandback` call, it sends the same result to `main` with
+`SendMessage`. The first line says that Claude Code refused the `SubagentHandback` call. If this send also fails, the
+orchestrator gets no report. Then [The life of a planner subagent](#the-life-of-a-planner-subagent) gives the steps.
 
 The orchestrator handles a result in this way:
 
-1. Show each report of the result as a progress report in the own tab. Show the report of a security gap at once, as
-   [A draft that needs the user](#a-draft-that-needs-the-user) says. The intro of
-   [orchestrator.md](../../orchestrator.md) gives this form for each report.
+1. Show each report in the orchestrator's tab under
+   [Reports and questions of a session](../shared/working-with-the-user.md#reports-and-questions-of-a-session). Show a
+   security gap at once.
 2. Handle each lesson of the result as a lesson of a final report.
-3. Ask each question of the result that is not settled in the own
-   [question pane](../question-pane/question-pane.md#a-question-pane), as an open question of the orchestrator. For each
-   other question, follow [A settled question](#a-settled-question). Each asked question gets a
-   [question file](../question-pane/question-pane.md#the-question-file). The text of the question names its kind and the
-   path of its draft file. The question ids follow the order of the result.
+3. Ask each question that is not settled in the orchestrator's pane, under
+   [The question pane](../question-pane/question-pane.md#a-question-pane). Each asked question gets a question file
+   under [The question file](../question-pane/question-pane.md#the-question-file). The question names its kind and the
+   full draft path. Its id follows the order in this result.
 4. Take each answer of the user and each settled answer as part of an item of planning work. A draft with two or more
    questions and an answer that drops a draft are exceptions, as
    [A draft that needs the user](#a-draft-that-needs-the-user) says.
 5. If the result says that each question about the remaining findings of a posted match draft is moot, drop each of
    these questions as moot work, as [A decision of the user](../shared/working-with-the-user.md#a-decision-of-the-user)
-   says. The text of each such question in a pane does not change.
+   says. The result names the question ids after a successful changed-match post. The text of each such question in a
+   pane does not change.
 
-The new planner subagent of such an item follows change 6.
+The new planner subagent handles each answer under [The answers to a draft](#the-answers-to-a-draft). For an answer to a
+denied issue-draft, issue-review or issue-post call, it follows
+[the same-kind reply route](../shared/tasker-commands.md#the-same-kind-reply-route-for-an-issue-subagent-denial). That
+route starts a new subagent of the same kind at the failed step with the exact user reply and call context. A manual-run
+result follows the same answer path; the new subagent continues only with applicable checks and unfinished steps, and
+does not repeat a write the user already ran. If the user reports that the command did not run, the step stays open and
+no actor runs it in another form without a new word of the user.
 
 ### A settled question
 
-The user gets a question only for a choice that the docs and the code do not settle. A rule of the docs or a fact of the
-code on `origin/main` can answer a question of a result. Then the orchestrator answers it and does not ask the user.
+The orchestrator settles a question only when a rule in the docs or a fact in code on `origin/main` fully answers it. A
+rule or fact that selects one design settles the choice; otherwise, the orchestrator asks the user. The orchestrator
+reads the relevant sources under the complete
+[A question of the user](../shared/working-with-the-user.md#a-question-of-the-user) and
+[A decision of the user](../shared/working-with-the-user.md#a-decision-of-the-user) procedures. If a read fails or
+leaves doubt, the orchestrator asks the user.
 
-Before the orchestrator asks a question of a result in its pane, it reads the docs and the code on `origin/main` that
-the answer depends on. It reads them as the bullet of
-[A question of the user](../shared/working-with-the-user.md#a-question-of-the-user) that starts "Before the session
-answers a question" says. The orchestrator chooses the files. The two bullets of
-[A decision of the user](../shared/working-with-the-user.md#a-decision-of-the-user) that start "A rule of the docs on
-`origin/main` can answer a question" and "Before a decision of the user or a recommendation" still hold.
+For a doc answer, the orchestrator gives the rule, its document and its section. For a code answer, it gives the file
+path, the fact and the commit hash of the read. After a passed
+[step 1](../shared/doc-reads.md#step-1-pull-the-local-clone) of the doc-read rule, the hash is the `<head>` of step 1.
+After [the old read](../shared/doc-reads.md#the-old-read), the hash is the hash of `origin/main` after the fetch, as
+[the re-read rule](../shared/doc-reads.md#the-re-read-rule) reads it. The answer names its source and never begins
+`From the user:`. The orchestrator shows the question, answer and reason as a progress report under
+[Reports and questions of a session](../shared/working-with-the-user.md#reports-and-questions-of-a-session).
 
-The orchestrator judges if a rule or a fact settles the question. Each limit of the bullet that starts "A rule of the
-docs on `origin/main` can answer a question" holds, also for a fact of the code. In doubt, the question is not settled.
-For a planner question, the limit on a change of a rule of the docs reads in this way: a settled answer changes no rule
-of the docs itself. It only chooses among the choices of a draft. The planner subagent reviews and posts that draft
-under its own rules.
+The orchestrator does not ask the user a settled question. A settled answer changes no doc rule. It chooses only among
+the choices of the draft. The new planner subagent passes the answer and its reason to each issue-draft subagent that it
+starts. The draft never records a settled answer as the user's decision or words.
 
-The orchestrator does not ask the user a settled question and starts no question pane for it. A settled question is not
-an open question of the orchestrator in the meaning of [Terms](../question-pane/question-pane.md#terms) of
-question-pane.md.
+A settled answer that leaves the draft unchanged does not approve the draft. It only removes that reason for the wait of
+the draft. If the answers of the other questions also permit the post, the new planner subagent posts the draft under
+[Decisions on a draft](../shared/draft-work.md#decisions-on-a-draft). A settled answer drops a draft only when the rule
+or fact fully covers the whole change of that draft. Then the answer ends the draft, and the orchestrator closes its
+other questions as moot. A partial answer drops no draft. A settled answer never approves a post, a command that changes
+the user's state, or exact comment text.
 
-The settled answer goes to the planner subagent with its reason:
+A settled answer follows [The answers to a draft](#the-answers-to-a-draft). For a draft with several questions, the
+orchestrator records each settled or user answer in the same proposal file, with each question, answer and source. If a
+settled answer fully covers the draft, the orchestrator ends the draft at once and makes its other questions moot. The
+new planner subagent follows [The answers to a draft](#the-answers-to-a-draft) and
+[Decisions on a draft](../shared/draft-work.md#decisions-on-a-draft).
 
-- For a rule of the docs, the reason quotes the rule and names its doc and its section.
-- For a fact of the code, the reason names the file path, the fact and the commit hash of the read. After a passed
-  [step 1](../shared/doc-reads.md#step-1-pull-the-local-clone) of the doc-read rule, the hash is `<head>` of step 1.
-  After [the old read](../shared/doc-reads.md#the-old-read), the hash is the hash of `origin/main` after the fetch, as
-  [the re-read rule](../shared/doc-reads.md#the-re-read-rule) reads it.
-
-The text says that the answer comes from a rule of the docs or a fact of the code and not from the user. It does not
-start with `From the user:`.
-
-For each settled question, the orchestrator shows a progress report in its own tab. The report gives the question, the
-answer and the reason, in the form of step 1 of [The result](#the-result).
-
-A settled answer is part of an item of planning work, as step 4 of The result says for an answer of the user. The start
-follows [The start](#the-start). For a draft with two or more questions, the settled answer joins the answers of the
-other questions. The new planner subagent starts after the last answer, as
-[A draft that needs the user](#a-draft-that-needs-the-user) says. The prompt gives the draft path, the questions and the
-answers, each with its source. A draft can still have an open question when its settled answer comes. Then the
-orchestrator writes the proposal file of the settled answer at once, as [The proposal file](#the-proposal-file) says for
-an item of planning work at its arrival. The file holds the draft path, the questions and each answer so far, each with
-its source. The orchestrator starts no planner subagent from that file until the answer to the last open question of the
-draft. Each later answer of that draft joins the same file.
-
-A settled answer can drop a draft only if a rule or a fact already holds the whole change of the draft. Keep 4 permits a
-drop with no approval of the user. Then the drop bullet of A draft that needs the user holds for the settled answer: the
-answer ends the draft, and the orchestrator asks no other question of that draft. The item of planning work of the draft
-holds that answer and each earlier answer, in the one proposal file of the draft, and it starts at once. In each other
-case, a settled answer drops no draft.
-
-The new planner subagent handles a settled answer with the steps that the planner docs give for an answer of the user to
-that question. Examples are the bullets of [The escape hatch](../planner.md#the-escape-hatch) that start "If the
-answer", and change 6. It passes the answers and their reasons on to each issue-draft subagent that it starts for the
-draft. A draft never records a settled answer as a decision or as a word of the user.
-
-These questions are never settled. The orchestrator still asks each of them in its question pane:
-
-- A question for an approval that a rule keeps for the user, for example the question about the remaining findings and
-  the approval of a comment in [Before a post](../shared/issues.md#before-a-post).
-- A question of a kind of choice that still goes to the user first. The bullet of A decision of the user that starts
-  "The user can let the session decide" lists these kinds, for example a security gap and a change of scope.
-- The approval of a measure that changes [the state of the user](../task-subagent/plan-review.md#the-state-of-the-user).
-
-A question about a choice between two or more designs is settled if a rule of the docs or a fact of the code picks one
-design. Otherwise the orchestrator asks the user. A settled answer that leaves the draft unchanged does not approve the
-draft. It only removes that reason for the wait of the draft. If the answers of the other questions of the draft also
-permit the post, the new planner subagent posts the draft, as keep 4 permits.
-
-An answer that does not come from the user never gives an approval or a choice that a rule keeps for the user. Examples
-are [The rules for the user alone](../planner.md#the-rules-for-the-user-alone) and the approval of a comment in Before a
-post.
-
-If the read fails, the question is not settled. The orchestrator follows
-[the failure rule](../shared/limits.md#the-failure-rule) and then asks the question in its question pane, as before.
-
-A failed start of the new planner subagent follows [The start](#the-start), as for an answer of the user.
+The orchestrator asks the user for each approval or decision that
+[Decisions on a draft](../shared/draft-work.md#decisions-on-a-draft) reserves for the user. A rule or a fact cannot
+supply those approvals or decisions, except that a design choice selected by a rule in the docs or a fact in code on
+`origin/main` is settled under [A settled question](#a-settled-question).
 
 ### A draft that needs the user
 
-A draft that needs the user is a draft of a planner subagent that waits for a word of the user before its post. This
-also covers the draft of a comment on an issue. The kind of such a draft is the reason for its wait.
-
-For a planner subagent, these six kinds take the place of the list of decisions of
-[The escape hatch](../planner.md#the-escape-hatch). Each kind keeps the words of its source.
-
-1. A security gap. The sources are the item "A security gap." of The escape hatch and the paragraph of
-   [The findings and the edge cases](../issue-draft.md#the-findings-and-the-edge-cases) that starts "The paragraph
-   before this one".
-2. A new feature, or a change of a behavior that a user sees. The source is the item of The escape hatch that starts
-   with these words, with its second paragraph. The exception for a feature in the source of the draft stays. So a
-   request of the user that asks for the feature, for example a decision message of a pane, gives no question of this
-   kind.
-3. A choice between two or more designs, where each one has a real cost. A choice of the place or the words of a doc
-   change stays a choice of the ticket plan.
-4. A change of scope of an issue in flight.
-5. A comment on an issue. The sources are three places. The first is the term of The review loop of a draft that starts
-   "A comment on an issue is not a draft". The second is the bullet of
-   [The rules for the user alone](../planner.md#the-rules-for-the-user-alone) that starts "A comment on an issue". The
-   third is the first bullet of [Before a post](../shared/issues.md#before-a-post). Change 9 gives its actors.
-   [A comment post](../issue-post.md#a-comment-post) of [issue-post.md](../issue-post.md) gives the post of the approved
-   comment.
-6. A measure that needs a change of [the state of the user](../task-subagent/plan-review.md#the-state-of-the-user). The
-   source is the item of The escape hatch that starts "A measure that needs a change". Keep 3 keeps the measure as an
-   open question of the report. Change 2 puts it in the result. Keep 6 leaves its approval to the user. The question
-   gives the command of the measure. The reason: the issue can get a tested fact before its post. The cost: each such
-   measure takes a turn of the question pane.
-
-Each kept rule that names a kind of The escape hatch names one of these six kinds for a planner subagent. Two examples
-follow. The first is the paragraph of [The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner)
-that starts "Before the planner sends a question of a report to the user". The second is each place of issue-draft.md
-that names a kind of The escape hatch, for example its paragraph that starts "The report gives a question for the user".
-The reason: the issue-draft subagents of a planner subagent follow issue-draft.md. The initial planner and the ad hoc
-planner keep the list of The escape hatch.
-
-Sometimes the reviews end and a finding of one of the six kinds is still open. Then the draft is a draft of that kind.
-The source is the last item of the list of The escape hatch, which starts "A finding of one of these kinds".
-
-A question of another kept rule keeps the path of [The result](#the-result) and is not one of the six kinds. Examples:
-
-- The bullet of [The post of a draft](../planner.md#the-post-of-a-draft) that starts "If the planner cannot tell which
-  case applies".
-- A tool block.
-- An issue subagent that ends twice with no report, as [The wait for an issue subagent](#the-wait-for-an-issue-subagent)
-  says.
-- A failed read or write of the record file.
-- A failed compare of a match.
-- Words of the user that name no single issue.
-
-The remaining findings are the term of [The issue subagents](#the-issue-subagents). The result gives one more question
-about them, for each draft with remaining findings. For each remaining finding, the question gives its place in the
-draft, its rule or fact, and the recommendation of the review. It has three choices: post the draft as it stands, change
-it, or drop it. The planner subagent gives its recommendation and the cost of each choice.
-
-The form of the result: for each draft that needs the user, the result gives one question for each kind of the draft. It
-gives one more question for the remaining findings of the draft. Each question names its kind, or the words "remaining
-findings". Each question follows [A decision of the user](../shared/working-with-the-user.md#a-decision-of-the-user). It
-gives a summary of the draft and the path of the draft file, not the text of the draft. A question about a comment also
-gives the exact text of the comment, because the user approves that text word for word. The result also gives each other
-fact of such a draft that [The result](#the-result) gives, for example each finding that the planner subagent dismissed.
-
-The result numbers its questions in this order:
+A draft needs the user's decision when it has one of these six kinds:
 
 1. A security gap.
-2. A new feature, or a change of a behavior that a user sees.
-3. A choice between two or more designs.
-4. A change of scope of an issue in flight.
-5. A measure that needs a change of the state of the user.
-6. A comment on an issue.
-7. A question of another kept rule.
-8. The remaining findings.
+2. A new feature or a change to behavior a user sees, including output text and exit codes. A user request or an
+   approved milestone description already supplies the request. A relay of the user's words counts as that request. An
+   unsolicited lesson or proposed issue does not.
+3. A choice between two or more designs with a real cost. A document implementation choice stays with the ticket plan.
+   The orchestrator settles a design choice under [A settled question](#a-settled-question).
+4. A change to the scope of an issue in flight.
+5. A measure that changes the user's state. The question gives the exact command and undo step under
+   [The state of the user in draft work](../shared/draft-work.md#the-state-of-the-user-in-draft-work).
+6. A comment on an issue. The user approves its exact text. If a review changes text that the user approved, the planner
+   returns the revised text for fresh approval.
 
-These numbers are not the numbers of the list of kinds above. A comment is kind 5 and order 6. Two questions of one
-number keep the alphabetic order of the names of their draft files. The reasons for the order:
+A finding of one of these kinds that stays open after review also needs the user's decision. An edge case marked "later"
+does not need a question. Each question keeps its kind, draft path and summary. A comment question includes the exact
+comment text. Each question of the result follows
+[A decision of the user](../shared/working-with-the-user.md#a-decision-of-the-user): it says what happened, what the
+problem is and what each choice does, and then it gives a recommendation. The planner subagent measures or reads each
+fact of the question first, and it reserves the user-only decisions of
+[Decisions on a draft](../shared/draft-work.md#decisions-on-a-draft) for the user.
 
-- The report of an issue-draft subagent gives a security gap first. The paragraph of
-  [The findings and the edge cases](../issue-draft.md#the-findings-and-the-edge-cases) that starts "The paragraph before
-  this one" says so.
-- Items 2 to 5 of the order keep the order of the list of The escape hatch. That order starts at its item of a new
-  feature and ends at its item of a measure.
-- Items 6 to 8 are not on that list, so they come last.
+The planner subagent returns questions in this order: security gap; feature or visible behavior; design choice; scope
+change; measure; comment; another question required by a rule. If two drafts have questions of the same kind, list them
+by draft file name. A security gap also appears as an immediate report with its start time. A question about the
+remaining findings of an ordinary draft follows the other kinds. The result includes dismissed findings with their
+reasons and the `later` edge-case list with a question about remaining findings. For a changed match draft,
+[A review of a changed match draft](#a-review-of-a-changed-match-draft) gives the remaining-findings question. The
+orchestrator assigns the pane and question ids in the order of the result.
 
-A security gap also goes in the result as a report, with the time that the gap starts.
-[Core features first](../shared/working-with-the-user.md#core-features-first) says to tell the user about a security gap
-at once. Step 1 of the steps of the orchestrator shows this report at once. The question about the gap still waits for
-its place in the list order.
+The orchestrator asks each question in its pane under the complete
+[The question pane](../question-pane/question-pane.md#a-question-pane) and
+[The question session](../question-pane/question-pane.md#the-question-session) procedures. The question names its kind
+and full draft path. The pane owner returns the answer to the orchestrator under
+[The pane owner handles a decision](../question-pane/question-pane.md#the-pane-owner-handles-a-decision).
 
-The orchestrator handles the questions of one result in these ways:
+A question required by another rule keeps its path through [The result](#the-result). Examples include an uncertain
+closed match, a tool denial, two issue-subagent starts without a report, a failed record-file call, a failed match read,
+or words that name no single issue.
 
-- It gives the question ids of one result in the order of the numbers of the result. So key 3 of the list order of
-  [Start](../question-pane/question-pane.md#start) orders the questions of one result that tie on keys 1 and 2 by these
-  numbers. Keys 1 and 2 still come first.
-- The text of each question that it gives to the pane names the kind of the question, or the words "remaining findings",
-  and the path of the draft file.
-- The path of an answer stays as
-  [The pane owner handles a decision](../question-pane/question-pane.md#the-pane-owner-handles-a-decision) gives it in
-  its first paragraph. The same holds for two other places. One is the paragraph of
-  [The question session](../question-pane/question-pane.md#the-question-session) that starts "A question session starts
-  no subagent that plans, drafts, reviews or posts an issue". The other is the sentences that start "A planner subagent
-  is never the sender of a question of a pane".
-- One answer is one item of planning work, except in the two cases that follow. For a draft with two or more questions,
-  all the answers of the draft form one item of planning work. A settled answer of the draft joins them. The item has
-  one proposal file, and the prompt gives each question with its answer and source. Its planner subagent starts only
-  after the answer to the last open question of the draft. For such a draft, this rule wins over step 4. The reason: the
-  sentence of The escape hatch that starts "A planner posts nothing for such a draft" bans each post before the answer
-  to each question.
-- An answer that rejects or drops a draft ends the draft. A settled answer that drops a draft does the same, as
-  [A settled question](#a-settled-question) says. The orchestrator asks no other open question of that draft. It drops
-  each such question as moot work, as
-  [A decision of the user](../shared/working-with-the-user.md#a-decision-of-the-user) says. The item of planning work of
-  the draft then holds that answer and each earlier answer of the draft, in the one proposal file of the draft. The item
-  waits for no other answer of the draft. It starts at once, under
-  [the count of planner subagents](#the-count-of-planner-subagents). That planner subagent reports the drop.
+Answer and drop handling, including closing other questions as moot, follows
+[The answers to a draft](#the-answers-to-a-draft). A settled answer drops a draft only when a rule or fact fully covers
+the whole change, as [A settled question](#a-settled-question) says.
 
-The steps with each answer are the steps of change 6. For the remaining findings, the answer "post the draft as it
-stands" accepts the draft with no change. The bullet of The escape hatch that starts "If the answer accepts the draft
-with no change" gives this rule. That answer approves the draft, as [The count of reviews](#the-count-of-reviews) says,
-so the new planner subagent starts the post with no new review. "Change it" is an answer that changes the draft, so a
-new issue-draft subagent and new reviews follow.
+The new planner subagent follows [The answers to a draft](#the-answers-to-a-draft) and
+[Decisions on a draft](../shared/draft-work.md#decisions-on-a-draft). An answer that accepts the draft as written lets
+it continue after the review gates pass. For remaining findings, “post the draft as it stands” approves the current text
+and needs no new review once the other required decisions and write checks are clear. “Change it” starts a new
+issue-draft subagent and review cycle. “Drop it” ends the draft and makes its other questions moot. A delegated decision
+never supplies approval for an exact comment or a measure command.
 
 ## An item with a match
 
@@ -741,8 +656,8 @@ An item with a match is an item of planning work that names a match. A match is 
 that the check of the pane owner or the words of the item name as one that holds the change. Without a rule, a change
 that the user wants in an existing draft can become a second issue. The user said: "I think this already has a proposal
 or draft, too" and "this should be added to the existing proposal/draft". This section puts such a change into its
-match. The reason is the same as in the cover rule below: a match is the place where the change belongs, and a second
-issue for it splits one piece of work in two.
+match. The reason is the same as in [The cover of a match](#the-cover-of-a-match): a match is the place where the change
+belongs, and a second issue for it splits one piece of work in two.
 
 ### The terms of a match
 
@@ -766,37 +681,34 @@ which match.
 
 ### The work for each cover
 
-Follow these steps in this order.
+The planner subagent first checks the user's words in the item. If they ask for a separate change, it makes a new draft
+for that change and does no further match handling for it. The steps below apply only to other changes in the item. Skip
+any change already handled here when drafting uncovered work. Apply a match only when the match is eligible: it has a
+cover, it is one ticket, its draft still exists and is not dropped, it is not a comment draft, and it is inside the
+draft folder. A posted issue can also be an eligible match. A proposal with no draft yet can give full cover. A failed
+read is not a missing draft; [A failed read of a match](#a-failed-read-of-a-match) applies.
 
-1. The words of the user in the item win. If they keep the change apart, make a new draft.
-2. For each match, this step wins over its cover. If one of these cases holds for a match, make no change for that
-   match: it has no cover; the change is not one ticket; its draft is gone, because its state says dropped or its file
-   no longer exists, as [A missing draft file](#a-missing-draft-file) gives; it is a draft of a comment; or it is
-   outside the folder of the draft files. Follow the steps for their cover for each other match. Take the part of the
-   change that no other match takes, as [The cover of a match](#the-cover-of-a-match) says. Make a new draft for that
-   part. If no part is left, make no new draft.
-3. For full cover, make no new draft and change nothing. This is a drop with no approval of the user, as keep 4 permits.
-   A match with no draft yet follows this step too.
-4. For part cover of a match draft that waits, start an issue-draft subagent with the match draft and the change. The
-   planner subagent does not change the draft itself. The rule of one ticket is in
-   [The scope of a ticket](../issue-subagents.md#the-scope-of-a-ticket). The count of reviews starts again, as
-   [The count of reviews](#the-count-of-reviews) says. The planner subagent posts nothing, except that a match draft
-   with no other open question posts after a review with no finding at all, as
-   [The count of reviews](#the-count-of-reviews) says. A new question goes in the result only after a review that finds
-   something. After a review with no finding and a post, no new question follows. A question that the escape hatch
-   requires for the draft still goes in the result, for example a choice between two designs or a security gap.
-5. For part cover of a posted match, start an issue-draft subagent with the issue key and the change, as for a change of
-   an open issue. The reviews of [The count of reviews](#the-count-of-reviews) follow. Then the three cases of
-   [The post of a draft](../planner.md#the-post-of-a-draft) apply: an open issue with no task, an issue in flight and a
-   closed issue.
-6. Read the state of the match for this step, not the words of the item. If the state is "joined into this item", the
-   planner subagent works on both items, as [The proposal file](#the-proposal-file) says. The kept file holds the words
-   of the other item, with its reference to the matched proposal file. If the match has no draft yet, has part cover,
-   and has another state, the join did not happen. Then that match takes no part of the change, and the planner subagent
-   names it in its result. Step 6 makes no draft of its own, because the one new draft of step 2 holds the part that no
-   match takes.
-7. A new draft names each posted match with full or part cover by its issue key and the overlap. It names no draft file
-   and no proposal file.
+For eligible matches, the planner subagent uses the cover:
+
+- With full cover, it makes no new draft for that part. It drops the duplicate and reports the match under
+  [The post of a draft](../shared/draft-work.md#the-post-of-a-draft). An eligible proposal with no draft yet can give
+  this full cover.
+- With part cover of a waiting match draft, it starts an issue-draft subagent with that draft and the change. The
+  planner subagent does not change the draft itself. The issue-draft subagent edits the draft file. The review count
+  follows [The count of reviews](../shared/draft-work.md#the-count-of-reviews). A changed match draft can use the
+  special post path only under [A review of a changed match draft](#a-review-of-a-changed-match-draft). Other open
+  questions remain subject to [Decisions on a draft](../shared/draft-work.md#decisions-on-a-draft).
+- With part cover of a posted match, it starts an issue-draft subagent with the issue key and change. The review count
+  follows [The count of reviews](../shared/draft-work.md#the-count-of-reviews), then
+  [The post of a draft](../shared/draft-work.md#the-post-of-a-draft) gives the open issue, issue-in-flight and closed
+  issue routes.
+
+The planner subagent drafts the uncovered part once. It does not draft a part that an eligible match covers. For a
+joined item, [The proposal file](#the-proposal-file) gives how the kept file holds the other item and its reference to
+the matched proposal file. A proposal with no draft yet takes part of the change only when it has part cover and the
+orchestrator joined it. Without that join, it takes no part, and the uncovered-work rule above makes one draft for that
+part; the planner subagent names the proposal in the result. A new draft names each posted match with full or part cover
+by issue key and overlap. It names no draft file or proposal file.
 
 ### A failed read of a match
 
@@ -804,7 +716,7 @@ The planner subagent can fail to read a match draft. The state of a match in the
 cases, [the failure rule](../shared/limits.md#the-failure-rule) or
 [the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule) applies. The planner subagent changes no draft
 and makes no new draft for the whole item. A failed read is never a missing, dropped or waiting draft. For the bar, see
-[A failed call on a file of a draft](#a-failed-call-on-a-file-of-a-draft).
+[A failed call on a file of a draft](../shared/draft-work.md#a-failed-call-on-a-file-of-a-draft).
 
 ### The result for each match
 
@@ -813,15 +725,15 @@ For each match of an item, the result gives these facts:
 - The path of the match.
 - The cover: in full, in part or none.
 - The action. It is one of these: no change, the changed match draft, the change of an open issue with its key, a new
-  draft, a post after a review with no finding, as [The count of reviews](#the-count-of-reviews) says, or nothing after
-  a failed read.
+  draft, a post after a qualifying review, as [A review of a changed match draft](#a-review-of-a-changed-match-draft)
+  says, or nothing after a failed read.
 - The reason for the action.
 
 For a changed match draft, the result also gives a short summary of the change. If the draft does not post, the result
-says that the draft still waits for its open questions. After a post of the case of
-[The count of reviews](#the-count-of-reviews), the result says that the draft posted, and it names each question about
-the remaining findings of the draft as moot, each with its question id. Step 5 of [The result](#the-result) gives the
-work of the orchestrator for these questions.
+says that the draft still waits for its open questions. A qualifying post follows
+[A review of a changed match draft](#a-review-of-a-changed-match-draft). After that guarded post succeeds, the result
+names each question about the remaining findings as moot, with its question id. Step 5 of [The result](#the-result)
+gives the work of the orchestrator for these questions.
 
 ### The decided choices
 
@@ -837,9 +749,9 @@ plan v1 of #1097. The date is 2026-11-26.
   the proposal. The cost: new reads and writes of the orchestrator. The orchestrator must tie a proposal of a report to
   its proposal file.
 - OD4, a match draft that waits only for the question about the remaining findings. The answer is "2 b", and it is
-  narrow. The planner subagent posts the draft only after a review with no finding at all. A finding from an earlier
-  review also stops the post. The cost: a post before the answer to a question that the user saw. The orchestrator drops
-  each such question of another draft from a result.
+  narrow. The qualifying reviews and post follow
+  [A review of a changed match draft](#a-review-of-a-changed-match-draft). The cost: a post before the answer to a
+  question that the user saw. The orchestrator drops each such question of another draft from a result.
 
 ### The known limits of a match
 
@@ -858,373 +770,110 @@ These known limits hold:
   so the user saw this before the drop.
 - After full cover of a match with no draft yet, the planner subagent of the matched item can later drop or change its
   work. The change then goes with it. The result named the match.
-- A new draft of step 2 beside a match draft that waits names no draft file, as step 7 says. So after a later post of
-  the match draft, neither issue names the overlap. The result named the match, so the user saw the overlap.
+- A new draft for an uncovered part beside a match draft that waits names no draft file. So after a later post of the
+  match draft, neither issue names the overlap. The result named the match, so the user saw the overlap.
 
 The join adds these limits. A joined item can be large, so one planner subagent works longer and the wait of other items
 for its paths grows. A wrong tie of a late-match request to its proposal file joins the wrong items.
 
 ## No metadata
 
-The planner subagent changes no metadata of an issue. It moves no card and sets no priority. It adds and removes no
-label. It closes and reopens no issue, and it moves no issue to another milestone. This rule wins over each kept rule
-that asks for such a change.
-
-The issue-post subagent makes each write of a post, as
-[The writes of an issue-post subagent](../issue-post.md#the-writes-of-an-issue-post-subagent) says. Its create call of a
-new issue gives the milestone and each label of the new issue, as [Before a post](../shared/issues.md#before-a-post)
-gives them. This create call is the one exception to the rule before this one.
+The planner subagent changes no metadata of an existing issue. The issue-post subagent makes each write of a post, as
+[The writes of an issue-post subagent](../issue-post.md#the-writes-of-an-issue-post-subagent) says. The planner subagent
+reads the project board only with [The reads of the project board](../shared/issues.md#the-reads-of-the-project-board).
+It moves no card, changes no priority or label, closes or reopens no issue, and moves no issue to another milestone.
+When it creates a new issue, it gives the milestone and labels in the issue-post prompt. The issue-post subagent
+supplies these values on its create call under [Before a post](../shared/issues.md#before-a-post). This rule does not
+change metadata already on an issue.
 
 The planner subagent gives each issue-post subagent each blocked-by link of the report of the issue-draft subagent, with
 its reason. It also gives each link to an issue that it posted before for another draft, with its reason. The issue-post
 subagent adds each such link and removes a link of a race, as
 [The steps of a post](../issue-post.md#the-steps-of-a-post) says.
 
-A kept rule can ask for a change of metadata. Examples are the recommendation of
-[A recurrence](../shared/issues.md#a-recurrence) and a move of an issue into "Future". The planner subagent then makes
-no change. Its result gives the proposed change and its reason.
+If a rule recommends a metadata change to an existing issue, the planner subagent makes no change. For a Priority
+request from a question pane, it reports the proposed change and reason to the orchestrator. The planner subagent and
+the issue-post subagent make no project-board write for that request. A planner session keeps the authority its own
+rules give it. The result gives the recommended change and its reason.
 
-## The kept rules
+## A drop before a draft
 
-In each kept rule, "the planner" and "each planner" also name the planner subagent. The lists of this section, of The
-changed rules and of The dropped rules win over each rule that they name. If two items name one rule, the drop list
-wins, and then the change list. A named section means only its text before its first subsection. Each subsection has its
-own item.
+Before it starts an issue-draft subagent for a lesson or proposed issue, the planner subagent reads the docs for the
+rule that the item asks for. If no real gap or case with a cost is on record, it can drop the item. This judgment is
+open on purpose.
 
-The planner subagent keeps these rules:
+## A request from a question pane
 
-1. The text of [The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner) before its first
-   subsection, and the text of [The review loop of a draft](../planner.md#the-review-loop-of-a-draft) before its first
-   subsection. The planner subagent leaves out the paragraphs that give a rule only for a planner session. These
-   paragraphs start "Each planner session of the kind", "The reason: on 2026-11-21", "A pi planner session has no rule
-   here", "These rules of the planner subagent do not hold", "The rule of a planner subagent across drafts", "The
-   planner session runs `tasker show-config --repo <key>`", "The planner session gives each issue subagent the list",
-   "The planner session names each issue subagent", "An ad hoc planner uses an ad hoc name" and "If the own name is a
-   GitHub issue key". So it keeps the paragraphs that start "Before a planner subagent starts the first issue-draft
-   subagent", "The reason: each review costs", "The planner then does each step after the reviews", "Before the planner
-   sends a question of a report", "A change of the draft after a report", "For a change of an open issue", "If an
-   issue-draft subagent of a change of an open issue", "If an issue subagent ends with no report", "The fact of the
-   first sentence of the bullet", "The fact of that bullet also holds", "On 2026-11-15, the same planner" and "The
-   planner gives each draft file a name". The bans of an issue-review subagent stand in
-   [The bans of an issue-review subagent](../issue-review.md#the-bans-of-an-issue-review-subagent), and
-   [The prompt of an issue subagent](#the-prompt-of-an-issue-subagent) gives its prompt. Change 3, change 5, change 6,
-   change 7 and drop 7 leave out parts of these rules. Change 8 gives their actors.
-   [The count of reviews](#the-count-of-reviews) gives the count of reviews.
-2. [The wait for a report](../planner.md#the-wait-for-a-report). The planner subagent is the starter of each of its
-   issue subagents. [The wait for an issue subagent](#the-wait-for-an-issue-subagent) gives its steps. Change 4 changes
-   one bullet of a late report.
-3. The first two paragraphs of [The state of the user](../planner.md#the-state-of-the-user): the ban, and the measure as
-   an open question of the report.
-4. These parts of [The post of a draft](../planner.md#the-post-of-a-draft): the post with no approval of the user, the
-   duplicate search and the match of a closed issue. Also the drop with no approval of the user and the steps of a
-   complete post. After a complete post, the planner subagent sends no message to an orchestrator. An orchestrator of
-   another scope finds the change at its next read of the board.
-5. The list of decisions of [The escape hatch](../planner.md#the-escape-hatch), and its last sentence "Each planner goes
-   on with the other drafts". Also its sentence that starts "An edge case that an issue-draft subagent decided as
-   "later"". The planner subagent posts nothing for a draft that waits for a decision of the user. For a planner
-   subagent, the six kinds of [A draft that needs the user](#a-draft-that-needs-the-user) take the place of the list of
-   decisions.
-6. [The rules for the user alone](../planner.md#the-rules-for-the-user-alone), as limits. The planner subagent does none
-   of the actions of that list.
-7. The fourth bullet of [The order of the work](../planner.md#the-order-of-the-work): a follow-up issue for a closed
-   issue, and the comment rule. Change 9 gives the actors of its comment.
-8. [The body of an issue](../issue-subagents.md#the-body-of-an-issue),
-   [The blocked-by links](../issue-subagents.md#the-blocked-by-links) and
-   [The milestone of an issue](../issue-subagents.md#the-milestone-of-an-issue) of issue-subagents.md. Also the bullets
-   of [The scope of a ticket](../issue-subagents.md#the-scope-of-a-ticket) that start "What goes together in one ticket"
-   and "[Core features first]". Also two bullets of [What goes in a ticket](../planner.md#what-goes-in-a-ticket). They
-   start "If the user states a design fact" and "The work on this repo must continue on any machine".
-9. In issues.md: [Before a post](../shared/issues.md#before-a-post),
-   [The reads before the write](../shared/issues.md#the-reads-before-the-write) and the commands of
-   [The blocked-by links](../shared/issues.md#the-blocked-by-links). Also the reads of
-   [The project board](../shared/issues.md#the-project-board), and [A recurrence](../shared/issues.md#a-recurrence)
-   except its change of metadata. Change 9 gives the actors of the recurrence comment. The second paragraph of the first
-   bullet of Before a post starts "Each planner posts a reviewed draft". For the planner subagent,
-   [The count of reviews](#the-count-of-reviews) gives the approval of a draft.
-10. The paragraph after the bullets of
-    [The start of the initial planner](../planner.md#the-start-of-the-initial-planner) that starts "The reason for the
-    folder". Change 7 gives the folder.
-11. [The doc-read rule](../shared/doc-reads.md#the-doc-read-rule),
-    [the failure rule](../shared/limits.md#the-failure-rule), the rules of [rules.md](../shared/rules.md) and
-    [the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule).
-12. These sections of working-with-the-user.md:
-    [A decision of the user](../shared/working-with-the-user.md#a-decision-of-the-user),
-    [Core features first](../shared/working-with-the-user.md#core-features-first),
-    [Fix the root cause](../shared/working-with-the-user.md#fix-the-root-cause),
-    [Simplify over special rules](../shared/working-with-the-user.md#simplify-over-special-rules) and
-    [The tools of a session](../shared/working-with-the-user.md#the-tools-of-a-session).
-13. The first bullet of [Working with the user](../planner.md#working-with-the-user), which links to A decision of the
-    user. The question goes in the result, in the form of that section.
-14. The terms of the intro of [planner.md](../planner.md): the planner and the blocked-by link.
-15. The source bullet of
-    [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent). The prompt of a
-    planner subagent names the source of each fact, as [The prompt](#the-prompt) says.
-16. [Wrong text of an open issue](../planner.md#wrong-text-of-an-open-issue): the change of the body of an open issue
-    with wrong text and no task. Change 8 gives the actor of the post and of its reads.
+The orchestrator passes each approved comment or blocked-by proposal from a question pane to the planner subagent as an
+item of planning work. A Priority request returns as a report to the orchestrator; it starts no issue-post subagent. The
+relay gives the pane approval, the user's exact words, the proposed text and start hash, and any accepted guesses marked
+as guesses. The planner subagent reviews a blocked-by addition through its existing issue-draft and issue-review loop.
+It returns the reviewed link, reason, issue keys, and the approval and source facts from the relay to the orchestrator.
+The orchestrator starts one issue-post subagent for the link only when the review and the pane approval cover that link.
+The issue-post subagent follows the existing checks for a blocked-by link. It reports the outcome to the orchestrator.
+This route uses no new prompt form. A reviewed link alone gives no approval. If review leaves a pane-approved comment
+word for word, the planner subagent sends that text and approval to the issue-post subagent under
+[A comment post](../issue-post.md#a-comment-post). If review changes the text, it returns the revised text to the
+orchestrator for fresh approval. The issue-post subagent receives only comment text that the user approved word for
+word.
 
-## The changed rules
+## The answers to a draft
 
-The planner subagent changes these rules:
+A single answer to a one-question draft forms one item of planning work and starts one planner subagent. For a draft
+with several questions, user answers and settled answers join the same proposal file, with each question, answer and
+source. Start one planner subagent after the last open question is answered. If an answer rejects or drops the draft,
+including a partial reply, the drop ends the draft, closes the other question ids as moot, keeps that answer and all
+earlier answers in the proposal file, waits for no other answer, and starts one planner subagent at once under the count
+and start rules. That planner subagent reports the drop. A settled drop must cover the whole draft. A settled answer
+never gives approval that only the user can give. Apply
+[Decisions on a draft](../shared/draft-work.md#decisions-on-a-draft) to each answer.
 
-1. The source of the work. The planner subagent takes only the item of planning work of its prompt.
-2. Each report, question and draft for the user goes in the result, as [The result](#the-result) says. One such place is
-   the third paragraph of [The state of the user](../planner.md#the-state-of-the-user). Another is the paragraph of
-   [The escape hatch](../planner.md#the-escape-hatch) that starts "For a draft that waits for such a decision". Others
-   are the report after each post or drop in The post of a draft. The bullets of
-   [The blocked-by links](../issue-subagents.md#the-blocked-by-links) that name the chat with the user are also such
-   places.
-3. The names. The own-name prefix and the ad hoc name of a planner session do not hold for the planner subagent.
-   [The start of an issue subagent](#the-start-of-an-issue-subagent) gives the names of its issue subagents.
-4. In The wait for a report, the bullet of a late report that starts "If the draft waits for a decision of the user".
-   The planner subagent does not wait for the answer. It gives the findings of the late report in its result.
-5. The planner subagent takes the model entries from its prompt and runs no `tasker show-config`.
-   [The prompt of an issue subagent](#the-prompt-of-an-issue-subagent) gives the prompt of each issue subagent. At its
-   start, an issue subagent reads only the documents of [The read rule](../issue-subagents.md#the-read-rule).
-6. The steps with an answer of the user. They hold for the new planner subagent that gets the answer, as The result
-   says. They also hold for a settled answer, as [A settled question](#a-settled-question) says. A settled answer gives
-   no approval and no choice that a rule keeps for the user. One such step is in the outcome bullets of The state of the
-   user, after "The answer of the user has one of these outcomes". So do the bullets of The escape hatch that start "If
-   the answer", and its bullet that starts "The user can say". The paragraph of The issue subagents of a planner that
-   starts "A change of the draft after a report" also gives such a step. The post of a comment after the approval of the
-   user is such a step too, and change 9 gives its actor.
-7. The folder of the draft files is the folder of [The prompt](#the-prompt). The bullet that starts "The issue-draft
-   subagent of each planner session writes each draft" gives the folder of the slug. That folder does not hold for the
-   planner subagent. A draft keeps its folder. The draft file, the report file and the record file stand next to each
-   other, in `drafts/` or in the old folder, also for an answer of the user while the bar holds. The folder of the
-   prompt holds only the new drafts of the planner subagent. A draft from before this change, or from a time of the bar,
-   stays in the old folder with its files. A reboot can still delete such a draft. Then
-   [A missing draft file](#a-missing-draft-file) holds.
-8. The actors of the work on a draft. The planner subagent starts the issue-draft subagent, the issue-review subagent
-   and the issue-post subagent with the Agent tool, as the work needs. Each start of an agent and each wait for a report
-   in the kept rules is a step of the planner subagent. [The issue subagents](#the-issue-subagents) gives the start
-   rules of the issue subagents and the actor of each other step of the kept rules. No metadata already gives a post and
-   each blocked-by link of a post to an issue-post subagent. In each kept rule, a new issue-draft subagent gets the
-   reviews of [The count of reviews](#the-count-of-reviews). Examples are The state of the user, The escape hatch and
-   the match with an open issue.
-9. The actors of a comment on an issue. This change covers the comment of the comment rule of keep 7 and the recurrence
-   comment of A recurrence. An issue-draft subagent drafts the comment, and an issue-review subagent reviews it. An
-   issue-post subagent posts it after the review passes and the user approves it. The planner subagent posts no comment
-   itself.
-10. An item with a match follows [An item with a match](#an-item-with-a-match). That section wins over each kept rule
-    that makes a new draft for the change.
+## A review of a changed match draft
 
-For a planner subagent, change 9 wins over two sentences. They are in keep 1 and keep 6. Each says that a comment on an
-issue is not a draft of The review loop of a draft. For a planner subagent, these sentences mean only that a comment
-needs the approval of the user.
+A changed match draft uses this post path only when no answer waits in a proposal file and every open question asks
+about remaining findings. A review with no findings qualifies. After review 1 or 2, findings lead to a new issue-draft
+subagent with those findings, then the next review. After review 3, apply the `later` filter in
+[The count of reviews](../shared/draft-work.md#the-count-of-reviews). If every finding is legitimately marked `later`,
+the review qualifies for the post. If actionable findings remain after the filter, the draft waits for a decision about
+those findings. A repeated actionable finding remains actionable and blocks the post. Other open questions still block
+this post.
 
-After a tool block, the planner subagent follows
-[the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule). The result of an issue-post subagent gives the
-exact command, the folder and the exact text of a denial. The planner subagent gives these facts in its own result.
+When review 3 leaves findings after the filter, the result gives the remaining findings. A finding that review 3 repeats
+from an earlier review stays actionable and blocks the post. It supplies no new question, and each open question stays
+as it is. If review 3 also gives a new finding that needs a decision, the result holds one new remaining-findings
+question for the new findings only. The orchestrator assigns its id in the order of the result, as
+[The result](#the-result) says.
 
-## The dropped rules
-
-The planner subagent drops these rules:
-
-1. [Milestones](../shared/issues.md#milestones).
-2. The name `planner-<slug>` and the start by the user. The bullet of Working with the user that starts "The user names
-   the initial planner" gives them. The first two paragraphs of The start of the initial planner also give them.
-3. The table of milestones of Working with the user, and the first bullet of The order of the work.
-4. The question about the kinds of GitHub objects, in the third bullet of The order of the work. The planner subagent
-   writes only the text of issues, as [No metadata](#no-metadata) says.
-5. The rounds of `/session-review`, as The result says.
-6. The denial records of [planner.md](../../planner.md) and
-   [The denial records](../shared/tasker-commands.md#the-denial-records). They need a word of the user.
-7. Each rule only for the initial planner or the ad hoc planner. Examples are
-   [The initial planner](../planner.md#the-initial-planner), the bullet that starts "A milestone can need manual steps"
-   and the ad hoc name.
-8. Each change of metadata, as No metadata says.
-9. The start docs of [planner.md](../../planner.md). The prompt names the reads, as The prompt says.
-10. A wait for an answer of the user. The planner subagent ends with its result. Change 6 gives the steps with the
-    answer.
+A qualifying review approves this changed match draft under this rule, including review 3 with only findings marked
+`later`. The shared approval rule for an ordinary draft does not replace this rule. If no answer waits, every open
+question asks about remaining findings, and the review qualifies, post under the existing write checks. Mark those
+question ids moot only after the post succeeds. Other decision and write gates still apply.
 
 ## The issue subagents
 
-These terms apply in this section. The three kinds are the issue-draft subagent, the issue-review subagent and the
-issue-post subagent. A review is one report of an issue-review subagent on one draft. A finding is one item of a review.
-It gives a place in the draft, the rule or the fact behind it, and a recommendation. A dismissal is a decision to keep
-the draft as it is for one finding, with a one-line reason. The record file is the file of
-[The record file](#the-record-file). The remaining findings of the draft are the new findings of review 3 of a draft.
-[The count of reviews](#the-count-of-reviews) gives their steps.
+The planner subagent follows [Draft work](../shared/draft-work.md) for shared draft, review, post, and report rules. It
+starts the three issue-subagent kinds with the Agent tool. Across all its drafts, it has at most one active issue
+subagent. It starts the next child after the current child reports. The reason: this keeps the number of simultaneous
+pulls of the local clone small. On 2026-11-21, with git 2.47.3, two pulls ran at the same moment in one clone 11 times.
+A clash costs a slower read and a note of the failure, and no draft is lost. The planner subagent makes posts through an
+issue-post subagent.
 
-### The starter of an issue subagent
+The chain of a planner subagent has two layers below the orchestrator: the planner subagent and one issue subagent. No
+record gives a tested limit of Claude Code on the number of subagents in one session. These records show two layers:
 
-A planner subagent and a planner session of the kind `claude` start a subagent of the three kinds. The main session of
-an ad hoc draft starts the issue-draft subagent and the issue-review subagent. The orchestrator, a task subagent, a
-question session and a write subagent start none.
+- `planner-m16-ticket-name-option-1` started an issue subagent on 2026-11-04, and its report came back.
+- On #506, a task subagent ran six parallel subagents, as
+  [Run one ticket](../task-subagent/run-one-ticket.md#run-one-ticket) records.
+- On 2026-11-21, Claude Code 2.1.330 ran the chain in [The chain of subagents](#the-chain-of-subagents).
 
-The subagent of the main session that posts a reviewed ad hoc draft is the ad hoc post subagent. It is not an issue-post
-subagent. Its start in the bullet of [working-with-the-user.md](../shared/working-with-the-user.md) that starts "A
-subagent of the main session posts a reviewed ad hoc draft" stays.
+On 2026-11-21, no record in the docs gave a test of a third layer. An item with several drafts works through them one at
+a time, so it takes longer.
 
-The planner subagent runs no write to GitHub. An issue-post subagent runs each write of a post. These are a new issue, a
-new title or body of an open issue, each add or removal of a blocked-by link, and each approved comment. The planner
-subagent posts no comment itself. Change 9 gives the actors of a comment. A planner subagent starts an issue-post
-subagent for a comment post. A planner session keeps its own comments, as the rules of the planner say. No metadata
-already gives each write of a post to the issue-post subagent. The row of the planner subagent in
-[the table](../orchestrator/permissions.md#the-table) gives it no `gh` write.
-
-The reason: among the three kinds, only an issue-post subagent writes to GitHub, as
-[The bans of a subagent](../issue-subagents.md#the-bans-of-a-subagent) says. So the work of the planner subagent has the
-same single writer for an issue and its links.
-
-The list of the planner subagent in [allowed-commands.md](../orchestrator/allowed-commands.md#the-planner-subagent)
-gives the commands that it can run.
-
-### The order of the work on a draft
-
-The planner subagent makes the drop judgment of keep 1 before it starts the first issue-draft subagent of an item of
-planning work.
-
-For one draft, the planner subagent does these steps:
-
-1. Start an issue-draft subagent. It writes the draft file and its report.
-2. Start an issue-review subagent for the draft. The issue-review subagent does step 1 of
-   [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) itself, as
-   [The read rule](../issue-subagents.md#the-read-rule) says. So the planner subagent runs no `git fetch origin` before
-   this start.
-3. Judge each finding of the review under [The new-finding rule](#the-new-finding-rule), and add it to the record file.
-4. Follow [The count of reviews](#the-count-of-reviews) for the next step. The next step is an approval, a new
-   issue-draft subagent with the findings, or the user.
-5. After the approval of a draft of an issue, start one issue-post subagent for the draft. For a draft of a comment, do
-   not wait. The draft goes in the result with a question of the kind "a comment on an issue", as
-   [The count of reviews](#the-count-of-reviews) says. The new planner subagent that gets the approval of the user as
-   its answer, as change 6 says, starts one issue-post subagent with the facts of a comment post, as
-   [The prompt of an issue subagent](#the-prompt-of-an-issue-subagent) gives them. It fills `APPROVAL` and
-   `APPROVED_TEXT`.
-
-For one draft, at most one subagent of the three kinds runs at a time. The reason: each step reads the draft file that
-the step before it wrote.
-
-A planner subagent runs at most one issue-post subagent at a time. The reason: a later post of one chain needs the issue
-key of the earlier post for its blocked-by link.
-
-Before it starts an issue-post subagent, the planner subagent decides each blocked-by link of the draft. The links
-between drafts that are not posted yet come from its table of the needs and the likely files, as today.
-
-The planner subagent starts no issue-post subagent for a draft that is not approved or that waits for a decision of the
-user.
-
-### The count of reviews
-
-A draft gets at most 3 reviews. The count starts at 1 for the first review of the draft.
-
-The count starts at 1 again for a change of the draft from an answer of the user or from a settled answer. It also
-starts at 1 again for the change of a draft into a change of an open issue after the duplicate search. It also starts at
-1 again for the change of a match draft for an item with a match, as [An item with a match](#an-item-with-a-match) says.
-The planner subagent adds a line `Count starts again: <reason>` to the record file.
-
-A review counts only with a report. A second issue-review subagent for the same review adds no review to the count.
-
-A review with no new finding approves the draft. An answer of the user that accepts the draft with no change also
-approves it, as the bullet of [the escape hatch](../planner.md#the-escape-hatch) that starts "If the answer accepts the
-draft with no change" says. A draft of a comment also needs the approval of the user. No other event approves a draft. A
-settled answer never approves a draft. A settled answer that leaves the draft unchanged only removes that reason for the
-wait.
-
-A review 1 or 2 with a new finding leads to a new issue-draft subagent. Its prompt gives the new findings of the review.
-Then the next review runs. This also holds for an issue-draft subagent that dismissed each new finding and changed
-nothing.
-
-The issue-draft subagent changes the draft or dismisses each finding of its prompt with a one-line reason, as
-[The findings and the edge cases](../issue-draft.md#the-findings-and-the-edge-cases) says. Its result through
-`SubagentHandback` gives each dismissal with its reason. The planner subagent adds each such dismissal to the record
-file.
-
-Before an answer of the user, only a review with no new finding approves a draft.
-
-After a review 3 with a new finding, the draft is not approved. The new findings of review 3 are the remaining findings
-of the draft. The planner subagent judges the findings of review 3 itself. It starts no issue-draft subagent and no
-issue-post subagent after review 3.
-
-Such a draft waits for a decision of the user. The result of the planner subagent gives the path of the draft file and
-the remaining findings of the draft, as [The result](#the-result) says. It also gives the question about the remaining
-findings, as [A draft that needs the user](#a-draft-that-needs-the-user) says.
-
-A changed match draft can have no open question other than the questions about the remaining findings. Such a question
-can be there or not. No answer of the draft waits in a proposal file. The state of the match in the prompt gives these
-facts. The count starts again for the change, and one of two cases follows.
-
-- The planner subagent posts the changed match draft only after a review with no finding at all. A finding from an
-  earlier review counts as a finding, including a remaining finding. It starts the issue-post subagent. Its result names
-  each question about the remaining findings of the draft as moot, each with its question id.
-- If a review has a finding, nothing posts. The steps of this section hold: a new issue-draft subagent after review 1 or
-  2, and the remaining findings after review 3. The draft keeps its open question. The new findings go in the result as
-  a new question, as [A draft that needs the user](#a-draft-that-needs-the-user) says.
-
-For this case, this rule wins over three rules: the sentence "A review with no new finding approves the draft.", the ban
-of [The order of the work on a draft](#the-order-of-the-work-on-a-draft) on an issue-post subagent for a draft that
-waits for a decision of the user, and the same ban in keep 5. The changed match draft must not post while any review
-finding remains.
-
-A finding of one of the six kinds that the next paragraph names still sends the draft to the escape hatch. In each other
-case, a changed match draft posts nothing.
-
-The work on the draft can leave a finding of one of the six kinds of
-[A draft that needs the user](#a-draft-that-needs-the-user) open. The draft is then a draft of that kind. That finding
-still sends the draft to the escape hatch, also for an approved draft. Keep 1 and keep 5 give this step.
-
-A draft of a comment that the reviews approve waits for the approval of the user. The result gives the path of its draft
-file. It also gives a question of the kind "a comment on an issue" with the exact text of the comment. Change 9 and the
-paragraph after "The changed rules" that starts "For a planner subagent, change 9 wins over two sentences" give this
-approval. The new planner subagent that gets the answer starts the issue-post subagent for the comment, not the planner
-subagent that wrote the result. The prompt of the new planner subagent gives the words of the approval of the user with
-its date and source, and the approved text, as [The result](#the-result) says for an answer. The approval of the planner
-subagent never counts as the word of the user. Change 6 and change 9 give the post after the approval of the user.
-
-### The new-finding rule
-
-A finding is not new in two cases. An earlier review of the same draft reported it. Or the planner subagent or an
-issue-draft subagent of the same draft dismissed it earlier, with a reason. Each other finding is new.
-
-The planner subagent is the judge of this rule. It decides whether two findings are the same. This judgment is open on
-purpose. An issue-review subagent writes no file, as
-[The bans of an issue-review subagent](../issue-review.md#the-bans-of-an-issue-review-subagent) says. So the report of
-each review comes to the planner subagent as the message of its `SubagentHandback` call, and the judgment needs no other
-subagent. The cost: the full text of each review and of the record file fills the context of the planner subagent.
-
-An issue-review subagent does not judge whether a finding is new. Its prompt gives no earlier finding.
-
-After a change of the draft from an answer of the user, from a settled answer or from an item with a match, each review
-and each dismissal of the draft before the change still counts. The record file keeps them. The reason: the result of
-the planner subagent already showed the user each dismissed finding, as The result says. The cost: a finding that the
-change of the user makes true again is not new, so no later review stops the post for it. The case of a changed match
-draft in [The count of reviews](#the-count-of-reviews) is the exception: there a finding from an earlier review also
-stops the post.
-
-### The record file
-
-The planner subagent keeps a record of each finding of each review of a draft. It also records each dismissal with its
-reason: its own dismissals and each dismissal of the result of an issue-draft subagent. The record file is next to the
-draft file, in the folder of [The prompt](#the-prompt) or in the old folder.
-
-The name is `<file>.findings.md` next to the draft file `<file>.md`. The name of a record file is never the name of a
-draft file. The reason: a draft file name has only lowercase letters, digits and `-`, as
-[The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner) says. So no draft file name holds a
-`.` before `.md`.
-
-The record file has one Markdown list item for each finding. Each item gives these facts:
-
-- The number of the review.
-- The place in the draft.
-- The text of the finding.
-- The judgment: `new`, `not new: <earlier item>` or `dismissed by <actor>: <one-line reason>`.
-
-A line `Count starts again: <reason>` marks a start again of the count. The earlier items stay.
-
-The planner subagent reads the record file before its first judgment of a finding of the draft. Examples are the planner
-subagent of an answer of the user and the planner subagent of a late report. Before the first review of a draft, a
-missing record file counts as an empty record, not as a failed read.
-
-The reason: a new planner subagent starts with no context of an earlier planner subagent, as [The start](#the-start)
-says. A new issue-draft subagent also starts with no context.
-
-If a read or a write of the record file fails, the failure rule applies to the planner subagent. It then starts no
-review and no issue-post subagent for the draft. Its result says so, and the draft waits for a decision of the user.
-
-### A missing draft file
+## A missing draft file
 
 A draft file can be missing, also after a reboot that cleared the old folder. The steps hold for a draft file in either
-folder. The failure rule does not apply to a missing draft file, and no bar starts.
+folder. [The failure rule](../shared/limits.md#the-failure-rule) does not apply to a missing draft file, and no bar
+starts.
 
 - Before it starts the first issue subagent of an answer, the planner subagent reads the draft file of the answer.
 - If the file is missing and the next step is an issue-draft subagent, the planner subagent still starts it.
@@ -1234,197 +883,53 @@ folder. The failure rule does not apply to a missing draft file, and no bar star
 
 The issue-draft subagent of the answer can write a new draft at the same path, as
 [issue-draft.md](../issue-draft.md#a-missing-draft-file) says. If it writes one, its report says that the draft file was
-missing. Only then does the planner subagent start the count of reviews again, with the line
-`Count starts again: draft file missing` in the record file. A missing record file of such a draft counts as an empty
-record, as [The record file](#the-record-file) says. If it writes no draft, its result gives the path and the error, and
-the planner subagent starts no review and no post. The draft waits for a decision of the user.
+missing. Only then does the planner subagent reset the count under
+[The count of reviews](../shared/draft-work.md#the-count-of-reviews), with the reason recorded in the record file. A
+missing record file of such a draft counts as an empty record, as
+[The record file](../shared/draft-work.md#the-record-file) says. If it writes no draft, its result gives the path and
+the error, and the planner subagent starts no review and no post. The draft waits for a decision of the user.
 
 An issue-post subagent that finds no draft file posts nothing, as [issue-post.md](../issue-post.md#a-missing-draft-file)
 says.
 
-### A failed call on a file of a draft
+## A late report
 
-A call on a file of a draft can fail or get a denial. The files are the draft file, the report file, the record file and
-the body file. The result of each issue subagent gives the command, the path and the error. After a denial, the result
-keeps the exact call and the exact text of [the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule).
+A late report is a report from one of the three issue-subagent kinds after the planner subagent's result. The report
+starts the planner subagent again. No one tested this restart.
 
-After such a result, the planner subagent starts no other subagent for that draft. Its own result gives the same facts,
-and the draft waits for a decision of the user. A failed call on a file of `drafts/` also starts the bar of
-[the orchestrator folder](../shared/limits.md#the-orchestrator-folder), when it reaches the orchestrator.
+For a late issue-review report, the planner subagent applies
+[The new-finding rule](../shared/draft-work.md#the-new-finding-rule) to every finding. If it finds no new finding, it
+reports that nothing changed. If another issue subagent still works on the draft, it processes that child's report
+first, then acts on the late review. If the draft waits for the user, it returns the late findings and draft path, then
+ends. If the draft was dropped, it ignores the findings. If an unposted draft can continue, it gives the draft and
+report files to a new issue-draft subagent and treats the findings as findings of the last review. If the issue is
+posted and open, it starts an issue-draft subagent with the report to draft an edit. The review count, issue scope,
+start hash and write checks for an open-issue change still apply. If the posted issue is closed, it starts an
+issue-draft subagent to draft a follow-up issue.
 
-Two cases are exceptions. A missing draft file follows [A missing draft file](#a-missing-draft-file). A failed size
-count follows its own rule in [issue-draft.md](../issue-draft.md) and [issue-post.md](../issue-post.md), and starts no
-bar.
+For a late issue-draft report, the planner subagent starts no review or post from that report alone. If the draft waits
+for the user, its result gives the draft path and report path, and the wait stays open. If the draft was posted, the
+result names the report and says that it changed nothing. If the draft was dropped, the planner subagent ignores the
+report.
 
-### The start of an issue subagent
-
-The planner subagent starts each subagent of the three kinds with the Agent tool. The type is not `fork`, because a fork
-gets the context of its parent.
-
-The type holds the tools of the kind: the Write tool for an issue-draft subagent and an issue-post subagent, and Bash
-and the Read tool for each kind. Step 2 of [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) reads each doc
-with the Read tool. The type is `general-purpose`. On 2026-11-19, with Claude Code 2.1.329, the list of the subagent
-types gave "Tools: \*" for `general-purpose`.
-
-The planner subagent gives each subagent a name with the `name` option of the Agent tool. Each name is new in the
-session of the orchestrator, except after a compaction, as the known limits of
-[The count of planner subagents](#the-count-of-planner-subagents) say. Each name has at most 64 characters. The form is
-`<planner subagent name>-<kind>-<file>-<count>`. `<kind>` is `draft`, `review` or `post`. `<file>` is the draft file
-name without `.md`. `<count>` counts the starts of that kind for that draft file in that planner subagent, from 1. An
-example is `plan-4-review-plan-4-terms-1`.
-
-With a count below 100, a name has at most 47 characters. A planner subagent name has at most 12 characters, as
-[The name](#the-name) says. A draft file name has at most 24, as
-[The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner) says.
-
-The orchestrator reads the entries `issue-draft`, `issue-review` and `issue-post` under `sessions.models` in step 1 of
-[The start](#the-start). The prompt of the planner subagent gives the three entries.
-
-After a failed read, the orchestrator follows step 2 of The start. Then, and for a key with no entry, the prompt says
-that the key has no entry. Before each start, the planner subagent takes the entry of the kind from its prompt. For no
-entry, it passes no `model` and no `effort`. For an entry, it passes the `effort` of the entry and the `model` of the
-map of [The model of the start](#the-model-of-the-start). That map also covers these three keys.
-
-The chain of a planner subagent has two layers below the orchestrator: the planner subagent and one subagent of the
-three kinds. No chain needs a third layer. These records show chains of two layers:
-
-- The paragraph of [The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner) that starts "The
-  fact of the first sentence". On 2026-11-04, planner-m16-ticket-name-option-1, a subagent of planner-m16, started a
-  subagent, and its report came back.
-- The paragraph of [run-one-ticket.md](../task-subagent/run-one-ticket.md) that starts "If the proof shows no changed
-  word", with the paragraph "A split read of this form". On #506, a task subagent ran six parallel subagents.
-- [The chain of subagents](#the-chain-of-subagents) of this page. On 2026-11-21, Claude Code 2.1.330 ran it once.
-
-On 2026-11-21, no record of the docs gave a test of a third layer.
-
-One planner subagent runs at most one subagent of the three kinds at a time. The next step of each draft waits for the
-result of the subagent that runs. These are the reasons:
-
-- No record of the docs gives a tested limit of Claude Code on the count of subagents in one session.
-- With at most `maxPlannerSubagents` planner subagents, as many subagents of the three kinds run in the session of the
-  orchestrator. Each planner subagent that a late report starts again can add one more. So the count stays known and
-  small.
-- Each subagent of the three kinds pulls the local clone at its start, as The read rule says. So fewer pulls start at
-  the same moment, and fewer reads are slow.
-
-On 2026-11-21, with git 2.47.3, two pulls ran at the same moment in one clone 11 times.
-[Step 1: pull the local clone](../shared/doc-reads.md#step-1-pull-the-local-clone) records the result. A clash costs a
-slower read and a note of the failure, and no draft is lost.
-
-The cost: an item of planning work with more than one draft works on its drafts one after the other, so the item takes
-longer.
-
-### The prompt of an issue subagent
-
-Each prompt gives these facts:
-
-1. The paths listed by [The read rule](../issue-subagents.md#the-read-rule). For issue-draft and issue-review, this
-   includes [issue-text.md](../issue-text.md). For issue-post, it does not.
-2. The path of the draft file, in the folder of [The prompt](#the-prompt).
-3. The name of the subagent.
-4. The ask for the result through `SubagentHandback`.
-5. The facts of a start prompt, as [The start prompts](../shared/doc-reads.md#the-start-prompts) says.
-
-The prompt of an issue-draft subagent also gives these facts:
-
-- The source of the draft word for word, with its sender, its date and the source of each fact.
-- The milestone of the draft and each decision of the user on the draft.
-- Each question of the draft and each answer and its source. The source is the words of the user or the reason of a
-  settled answer. The draft never records a settled answer as a decision or as a word of the user.
-- For a change of an open issue, the issue key and the start hash, or the fact that no start hash exists.
-- For a comment, the key of the repo, the key of the issue that gets the comment, the kind of the draft and the kind of
-  the comment. Each fact of the comment stands in the source, with its own source. The placeholders are `DRAFT_KIND`,
-  `REPO_KEY` and `COMMENT_KIND`.
-- For a draft after a review, the new findings of that review. The planner subagent judged them. The prompt names no
-  record file, and the issue-draft subagent does not judge whether a finding is new.
-- The simple-english skill, for the self-check of the document of its kind.
-
-The prompt of an issue-review subagent also gives the source of the draft word for word. It gives the list of
-[The bans of an issue-review subagent](../issue-review.md#the-bans-of-an-issue-review-subagent), word for word, as keep
-1 says. For a comment, it also gives the repo key, the issue key and the kind of the draft, in the placeholders
-`DRAFT_KIND`, `REPO_KEY` and `ISSUE_KEY`. It gives no opinion of the planner subagent about the draft, no earlier
-finding and no dismissal.
-
-The prompt of an issue-post subagent also gives these facts:
-
-- The repo key and the kind of the post. The kind is a new issue, a new title or body of an open issue, the end of the
-  post of an existing issue, or a comment.
-- For a new issue, its milestone and each label.
-- For a change of an open issue, the issue key and the start hash.
-- Each blocked-by link of the draft, with the blocked issue, the blocker and the reason.
-- For the end of the post of an existing issue, the key of that issue.
-- For a comment post, the prompt also gives the issue key, the approval of the user and the approved text, in the
-  placeholders `APPROVAL` and `APPROVED_TEXT`. The milestone, the labels and the links are `none`.
-
-The words of these prompts stand in three files: [`issue-draft.md`](../../../prompt-templates/planner/issue-draft.md),
-[`issue-review.md`](../../../prompt-templates/planner/issue-review.md) and
-[`issue-post.md`](../../../prompt-templates/planner/issue-post.md), in `prompt-templates/planner/`. The planner subagent
-reads each file as [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) says, and fills each placeholder. The
-placeholder `RULE_DOCS` holds the paths of item 1. A template file is not a rule document. For a comment, the key goes
-in the issue key. The planner subagent also reads the section "The bans of an issue-review subagent" and fills the
-placeholder `REVIEW_BANS` with all the text of that section, after the heading line and up to the next heading. An
-absent fact has the value `none`.
-
-The model and the effort go in the Agent call, not in the prompt.
-
-### The wait for an issue subagent
-
-The planner subagent is the starter of each subagent of the three kinds, as
-[The wait for a report](../planner.md#the-wait-for-a-report) defines a starter. It judges the end of each one by the
-kinds of notification of that subsection. It ends its turn during the wait as step 2 of The wait for a report says.
-
-If a subagent of the three kinds ends with no report, [the failure rule](../shared/limits.md#the-failure-rule) applies
-to the planner subagent. It starts one new subagent of the same kind for the same step. A refused Agent call is an end
-with no report. If the second subagent also ends with no report, the planner subagent posts nothing for the draft. Its
-result says so, with the kind and the step, and the draft waits for a decision of the user.
-
-A second issue-post subagent runs the duplicate search before its post, as [issue-post.md](../issue-post.md) says. For a
-match, it posts nothing, and its result follows item 2 of
-[The result of an issue-post subagent](../issue-post.md#the-result-of-an-issue-post-subagent).
-
-The planner subagent judges each match from that result. A match with the same body as the draft is the first post. For
-the first post, the planner subagent does no step of a match, and the draft does not change. It starts one issue-post
-subagent for the compare and the links of that issue, with the prompt above. The rule for the end of such a post is in
-[The steps of a post](../issue-post.md#the-steps-of-a-post). If the compare of a match failed, the planner subagent
-posts nothing for the draft. Its result says so, and the draft waits for a decision of the user.
-
-For a match of a comment post, the planner subagent gives the match in its own result, with the `url` that the
-issue-post subagent gave. It starts no new comment post, because the same comment is already on the issue.
-
-An extra report is a report of the first issue-review subagent of a review after the start of the second one. Its
-findings join that review, and they add no review to the count. An extra report can come after the judgment of the
-findings of its review. Its findings then go to the next judgment of the draft, with the findings of the next review. If
-no next review of the draft runs, the planner subagent judges its findings before its result.
-
-A late report is a report of a subagent of the three kinds after the result of the planner subagent. It starts the
-planner subagent again, as [The life of a planner subagent](#the-life-of-a-planner-subagent) says. No one tested this
-start for a subagent of the three kinds. The planner subagent handles a late report by its kind:
-
-- An issue-review subagent: apply [The new-finding rule](#the-new-finding-rule) to each finding. With no new finding,
-  change nothing, and the second result says so. For a new finding, the late-report list of "The wait for a report"
-  holds, with change 4.
-- An issue-draft subagent: start no review and no post for that report. If the draft waits for a decision of the user,
-  the second result gives the path of the draft file and the report, and the draft keeps its wait. For a posted draft,
-  the second result names the report and changes nothing. For a dropped draft, the planner subagent drops the report
-  too.
-- An issue-post subagent: the issue of the report exists. The second result gives its key and its URL, and says whether
-  the post is complete. If the first result named no post, the second result also says so. The planner subagent starts
-  no new post for the draft.
+For a late issue-post report, the planner subagent gives the issue key and URL, says whether the post is complete, and
+states when the first result named no post. It starts no new post for that draft.
 
 ### The other sessions
 
-An orchestrator of a kind other than `claude` starts no planner subagent, as "The kind of the orchestrator" says. So a
-Codex orchestrator and a pi orchestrator start no subagent of the three kinds.
+An orchestrator of a kind other than `claude` starts no planner subagent, as
+[The kind of the orchestrator](#the-kind-of-the-orchestrator) says. So a Codex orchestrator and a pi orchestrator start
+no subagent of the three kinds.
 
-A planner session of the kind `claude` and the main session of an ad hoc draft also start issue subagents, as
-[The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner) says.
+A Claude planner session and the main session of an ad hoc draft also start issue subagents under their own role
+procedures.
 
 ## The life of a planner subagent
 
 A planner subagent ends after its result. The orchestrator is the starter of
-[The wait for a report](../planner.md#the-wait-for-a-report) for it. The orchestrator judges the end by the kinds of
-notification of that subsection. A wait notification does not end the wait. The result ends it. In a handoff, a word of
-the user can also end it, as [The wait before a handoff](#the-wait-before-a-handoff) says.
+[The wait for a report](../shared/draft-work.md#the-wait-for-a-report) for it. The orchestrator judges the end by the
+kinds of notification of that subsection. A wait notification does not end the wait. The result ends it. In a handoff, a
+word of the user can also end it, as [The wait before a handoff](#the-wait-before-a-handoff) says.
 
 If a planner subagent ends with no report, [the failure rule](../shared/limits.md#the-failure-rule) applies to the
 orchestrator. The orchestrator then starts one new planner subagent for the same item of planning work, after the
@@ -1436,18 +941,15 @@ of the planner subagent as a result. The second result deletes no proposal file,
 
 ### The wait before a handoff
 
-A planner subagent runs inside the session of the orchestrator. This wait is a part of step 4 of
-[The steps of the old orchestrator](../orchestrator/handoff-orchestrator.md#the-steps-of-the-old-orchestrator), after
-the send, as
-[The wait before the handoff file](../orchestrator/handoff-orchestrator.md#the-wait-before-the-handoff-file) says. So an
-old orchestrator does these steps before it writes its handoff file:
+A planner subagent runs inside the orchestrator session. The old orchestrator waits after it sends its items, under
+[The steps of the old orchestrator](../orchestrator/handoff-orchestrator.md#the-steps-of-the-old-orchestrator) and
+[The wait before the handoff file](../orchestrator/handoff-orchestrator.md#the-wait-before-the-handoff-file). Before it
+writes its handoff file, it does these steps:
 
-1. Wait for the result of each planner subagent that runs. This includes the planner subagents of the items of planning
-   work of the facts and lessons of [The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file).
-2. Start the planner subagents of the items of planning work that wait, as [The proposal file](#the-proposal-file) says.
-   Up to `maxPlannerSubagents` run at the same time, and they start in the order of their numbers. This includes the
-   items of the facts and lessons of [The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file).
-   Wait for the result of each one.
+1. Wait for the result of each planner subagent that runs. This includes the work items in
+   [The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file).
+2. Start the waiting planner subagents under [The proposal file](#the-proposal-file). Start up to `maxPlannerSubagents`
+   in proposal-number order, including the handoff items. Wait for each result.
 
 A planning request can arrive after step 2 started each item of planning work that waited, for example a fact or a
 lesson of a late report. Then the wait runs again for the items of that request.

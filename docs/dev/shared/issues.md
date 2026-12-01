@@ -7,8 +7,8 @@ comments. [Before a post](#before-a-post) covers each session that posts an issu
 planner. [A recurrence](#a-recurrence) covers each session. The rest of the page is for the planner, but
 [The blocked-by links](#the-blocked-by-links) also serves each session that decides links before a post. An
 [issue-post subagent](GLOSSARY.md) also reads [The blocked-by links](#the-blocked-by-links) and
-[The project board](#the-project-board), as [issue-post.md](../issue-post.md) says. [planner.md](../planner.md) defines
-the terms "planner" and "blocked-by link", and [docs/dev/shared/GLOSSARY.md](GLOSSARY.md) defines the term "user".
+[The project board](#the-project-board), as [issue-post.md](../issue-post.md) says.
+[docs/dev/shared/GLOSSARY.md](GLOSSARY.md) defines the terms "planner", "blocked-by link" and "user".
 [issue-subagents.md](../issue-subagents.md) holds the rules for what an issue says and where it goes. A session that is
 not a planner reads the parts of issue-subagents.md that this section sends it to. This page holds only how to do it on
 GitHub.
@@ -20,12 +20,10 @@ GitHub.
   issue" or "draft a ticket" gets a draft first. For a change to an open issue, the draft shows the changed text. The
   session posts only after the user approves that draft, for example with "file it" or "post it".
 
-  Each planner posts a reviewed draft with no approval of the user, as
-  [The review loop of a draft](../planner.md#the-review-loop-of-a-draft) of planner.md says. Approval still covers a
-  comment and a draft that runs no review loop of that section. For a planner draft that waits for a decision of the
-  user, [The escape hatch](../planner.md#the-escape-hatch) of planner.md says what the answer does. The planner also
-  makes sure of the kinds of GitHub objects to make, as [The order of the work](../planner.md#the-order-of-the-work) of
-  planner.md says.
+  A planner posts a reviewed issue draft after the shared review gates pass, without user approval, under
+  [The post of a draft](draft-work.md#the-post-of-a-draft). A comment still needs the user's approval of its exact text
+  under [Decisions on a draft](draft-work.md#decisions-on-a-draft). A draft that waits for a decision follows that
+  section. The planner session asks the user which GitHub object kinds to create when its request does not name them.
 
 - If you post an issue and are not a planner, read another rule in
   [The body of an issue](../issue-subagents.md#the-body-of-an-issue). This is the bullet that starts: "Before the post,
@@ -63,8 +61,7 @@ GitHub.
 
 - If an issue already covers the change, the session that posts the issue offers the user an extension of that issue
   (its body or its links) instead of a new issue. That session tells the user what each draft has that the other one
-  does not have. For a match of a planner, [The post of a draft](../planner.md#the-post-of-a-draft) of planner.md gives
-  the steps.
+  does not have. For a planner match, follow [The post of a draft](draft-work.md#the-post-of-a-draft).
 - Each session that posts an issue and is not a planner decides the blocked-by links of its draft. The session finds the
   open issues and tasks in flight that edit the same files as the draft. It also finds the issues that the draft needs.
   It uses [The blocked-by links](../issue-subagents.md#the-blocked-by-links). A session with no role is an ad hoc
@@ -75,8 +72,8 @@ GitHub.
   [The blocked-by links](#the-blocked-by-links) and [The reads before the write](#the-reads-before-the-write).
 
   For a draft of its issue subagents, the ad hoc planner gives the links in the report of the issue-draft subagent to
-  the subagent that posts the draft, with no approval of the user. It gives each link and its reason in the report of
-  [The post of a draft](../planner.md#the-post-of-a-draft).
+  the subagent that posts the draft, with no approval of the user. It gives each link and its reason in the report under
+  [A report of a post or drop](draft-work.md#a-report-of-a-post-or-drop).
 
 - The text of each post follows the simple-english bullet of [Docs](rules.md#docs) of rules.md.
   [The self-check rule](rules.md#docs) of that bullet covers each post of this page and each draft that a session shows
@@ -194,11 +191,14 @@ on that open issue that gives the new case. This section covers each session, al
   message names the open issue. For the orchestrator, the planner bullet of
   [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) of
   pick-the-tickets.md gives the message.
-- The planner drafts the recurrence comment. The comment gives the ticket, the date and the facts of the new case. The
-  planner shows the draft to the user, as [Before a post](#before-a-post) says. The planner posts the comment after the
-  approval.
-- With the draft, the planner gives the user one recommendation for the issue: no change, a priority, another milestone,
-  or new blocked-by links. The user decides. After the approval, the planner makes the change in the same post round.
+- The planner drafts the recurrence comment, shows the exact text to the user under [Before a post](#before-a-post), and
+  posts exactly the approved text. The comment gives the ticket, the date and the facts of the new case. With the draft,
+  the planner gives one recommendation: no change, a priority, another milestone or new blocked-by links. The user
+  decides. The planner makes an approved change in the same post round, through the actor that the case allows. A
+  planner session makes the comment post and the approved metadata change itself, under the read and write rules below.
+  A planner subagent follows [A recurrence comment](draft-work.md#a-recurrence-comment) of draft-work.md. For a
+  blocked-by link that a question pane approved and review passed, the orchestrator starts the issue-post subagent, as
+  [A request from a question pane](../planner-subagent/planner-subagent.md#a-request-from-a-question-pane) says.
 - A change of the milestone follows [The milestone of an issue](../issue-subagents.md#the-milestone-of-an-issue) of
   issue-subagents.md. A change of the links follows [The blocked-by links](../issue-subagents.md#the-blocked-by-links)
   of issue-subagents.md, as for any issue. That also covers the read of `tasker status` before a link.
@@ -229,15 +229,6 @@ The commands below work with gh 2.101.0:
   `gh project item-edit 3 --owner codeguru42 --url https://github.com/codeguru42/tasker/issues/<number> --field Priority --value <option>`.
   `<option>` is the name of an option of the field `Priority`, for example `P0`. This form and the form of the bullet
   "To move a card" need gh 2.97.0 or later.
-- To read the priority of an issue:
-  `gh project item-list 3 --owner codeguru42 --limit 1000 --format json --jq '.items[] | select(.content.type == "Issue" and .content.number == <number>) | .priority'`.
-  The command prints the option, for example `P0`. If the card has no priority, it prints an empty line. If the issue
-  has no card, the command prints nothing.
-- `gh project item-list` lists at most 30 items by default. So each `gh project item-list` command of the docs gives
-  `--limit 1000`.
-- The list of `gh project item-list` can miss the card of an issue. On 2026-11-04, the list missed the card of the open
-  issue #765, while `gh issue view 765 --json projectItems` showed the card in Todo. No one measured the cause. So the
-  commands of the docs that change a card find the card from the issue, not from the list.
 - A workflow of the board adds each new issue with the status Todo within a minute. The planner does not run
   `gh project item-add` for a new issue. The workflow sets no priority, so a new issue has no priority.
 - The board moves an issue to Done when the issue closes. The board archives a closed item 7 days after its last update.
@@ -247,6 +238,19 @@ The commands below work with gh 2.101.0:
 - The gh token needs the scopes `project` and `read:project`. If `gh project item-edit` fails with "missing required
   scopes [project read:project]", the user runs `gh auth refresh -s project,read:project`.
 - A fine-grained token cannot open a project of a user, because its Projects permission applies only to an organization.
+
+### The reads of the project board
+
+- To read the priority of an issue:
+  `gh project item-list 3 --owner codeguru42 --limit 1000 --format json --jq '.items[] | select(.content.type == "Issue" and .content.number == <number>) | .priority'`.
+  The command prints the option, for example `P0`. If the card has no priority, it prints an empty line. If the issue
+  has no card, the command prints nothing.
+- `gh project item-list` lists at most 30 items by default. So each `gh project item-list` command of the docs gives
+  `--limit 1000`.
+- The list of `gh project item-list` can miss the card of an issue. On 2026-11-04, the list missed the card of the open
+  issue #765, while `gh issue view 765 --json projectItems` showed the card in Todo. No one measured the cause. So the
+  commands of the docs that change a card find the card from the issue, not from the list.
+- To read a card from an issue, use `gh issue view <number> --json projectItems`.
 
 ## Milestones
 

@@ -118,7 +118,9 @@ Sources: [the orchestrator-command rule](../shared/tasker-commands.md#the-orches
   `herdr tab close`, `herdr pane close` and `herdr notification show`.
 - K10: a message to a task subagent, a planner subagent or a question session, on the path that the orchestration pages
   give for that session.
-- K11: the start of a task subagent, a planner subagent, a write subagent, an opener subagent and a reuse subagent.
+- K11: the start of a task subagent, a planner subagent, a write subagent, an opener subagent and a reuse subagent. For
+  an approved and reviewed blocked-by link from a question pane, it also starts one issue-post subagent as
+  [The result](../planner-subagent/planner-subagent.md#a-request-from-a-question-pane) says.
 - K12: these writes, in the folder of the orchestrator:
   - A write of the body file of an issue
   - A write of the file of a topic handoff in the shared handoff folder
@@ -222,12 +224,12 @@ Sources: [the orchestrator-command rule](../shared/tasker-commands.md#the-orches
 
 Sources: [Sessions](../../config.md#sessions), [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule),
 [The result](../planner-subagent/planner-subagent.md#the-result),
-[The record file](../planner-subagent/planner-subagent.md#the-record-file),
+[The record file](../shared/draft-work.md#the-record-file),
 [No metadata](../planner-subagent/planner-subagent.md#no-metadata),
 [The reads before the write](../shared/issues.md#the-reads-before-the-write),
-[The project board](../shared/issues.md#the-project-board),
+[The reads of the project board](../shared/issues.md#the-reads-of-the-project-board),
 [The blocked-by links](../shared/issues.md#the-blocked-by-links),
-[The post of a draft](../planner.md#the-post-of-a-draft),
+[The post of a draft](../shared/draft-work.md#the-post-of-a-draft),
 [The body of an issue](../issue-subagents.md#the-body-of-an-issue),
 [The blocked-by links](../issue-subagents.md#the-blocked-by-links), [Docs](../shared/rules.md#docs) and
 [The orchestrator folder](../shared/limits.md#the-orchestrator-folder). The section Sessions says that the planner
@@ -246,7 +248,7 @@ draft in the record file.
   - The read of a closed issue of a match, `gh issue view <number> -R <repo> --json title,body,state`
   - `gh issue list --milestone "<milestone>" --state open --limit 1000 --json number` and
     `gh api repos/<owner>/<repo>/issues/<number>/dependencies/blocked_by`, for the blocked-by links of both milestones
-  - The reads of [The project board](../shared/issues.md#the-project-board):
+  - The reads of [The project board](../shared/issues.md#the-reads-of-the-project-board):
     `gh project item-list 3 --owner codeguru42 --limit 1000 --format json` with its `--jq` filter, and
     `gh issue view <number> --json projectItems`
 - K12: the record file `<file>.findings.md` of each draft, next to its draft file, in `drafts/` or in the old folder.

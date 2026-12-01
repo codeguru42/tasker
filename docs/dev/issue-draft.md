@@ -9,16 +9,14 @@ This page gives the rules that each [issue-draft subagent](shared/GLOSSARY.md) f
 this page are these:
 
 - Each issue-draft subagent, as [the read rule](issue-subagents.md#the-read-rule) says.
-- Each planner, because some steps of a planner name a part of this page. The next paragraph names these steps.
+- Each planner, because some steps of a planner use rules in this page. The next paragraph names the shared rules that
+  apply to those steps.
 
-These steps name a part of this page:
-
-- The paragraph of [The issue subagents of a planner](planner.md#the-issue-subagents-of-a-planner) about a question of a
-  report.
-- The report paragraph of [The post of a draft](planner.md#the-post-of-a-draft).
-- The edge-case sentence of [The escape hatch](planner.md#the-escape-hatch).
-- The bullet of [Core features first](shared/working-with-the-user.md#core-features-first) that starts "Each piece of
-  work that waits".
+Planners use the whole sections that apply to their role. Shared question and answer rules are in
+[Decisions on a draft](shared/draft-work.md#decisions-on-a-draft), post outcomes are in
+[The post of a draft](shared/draft-work.md#the-post-of-a-draft), and post reports are in
+[A report of a post or drop](shared/draft-work.md#a-report-of-a-post-or-drop). Review priorities are in
+[Core features first](shared/working-with-the-user.md#core-features-first).
 
 Each issue-draft subagent and each session that follows these draft rules must apply the rules for its kind of draft.
 The comment content rule and the body edit rules under [A change of an open issue](#a-change-of-an-open-issue) apply to
@@ -41,8 +39,8 @@ these two lines. A comment draft has no title line, as [A comment draft](#a-comm
 
 It edits only its draft file, its report file and the files of a
 [scratch folder](task-subagent/plan-review.md#the-state-of-the-user). It makes each scratch folder under `/tmp`.
-[The state of the user](planner.md#the-state-of-the-user) of planner.md also gives the scratch folder under `/tmp` to
-each issue subagent.
+[The state of the user in draft work](shared/draft-work.md#the-state-of-the-user-in-draft-work) also applies to each
+issue subagent.
 
 The pull of step 1 of the doc-read rule is no write of a file, as
 [The bans of a subagent](issue-subagents.md#the-bans-of-a-subagent) says.
@@ -64,8 +62,8 @@ a comment draft. Each other rule of this page holds for it as well, unless this 
 
 - The draft file holds only the words of the comment. It has no title line and no blank line after a title. This is the
   one exception to the rule of [The draft file](#the-draft-file) that line 1 is the title.
-- The kind of the comment gives the rule of the draft. For the comment rule, the rule is the fourth bullet of
-  [The order of the work](planner.md#the-order-of-the-work) of planner.md. For a recurrence comment, the rule is
+- The kind of the comment gives the rule of the draft. For the comment rule, the rule is
+  [A closed issue](shared/draft-work.md#a-closed-issue). For a recurrence comment, the rule is
   [A recurrence](shared/issues.md#a-recurrence) of issues.md.
 - The draft contains only the facts that its source in the prompt or its comment rule calls for. Put each extra fact in
   its own new item in the report, using the existing route to the session that started the draft. This rule holds for
@@ -87,8 +85,8 @@ The issue-draft subagent reads each file that a claim of the draft names as
 
 The draft of an issue keeps its body at or under a size target of 60000 characters. The target gives a margin under the
 limit of [The count of the body](issue-post.md#the-count-of-the-body). The target binds the draft of an issue, not the
-draft of a comment. The reason: an issue-draft subagent also drafts a comment, as change 9 of
-[The changed rules](planner-subagent/planner-subagent.md#the-changed-rules) of planner-subagent.md says.
+draft of a comment. The reason: the shared starter rules let a planner subagent draft comments through an issue-draft
+subagent. See [The starter of an issue subagent](shared/draft-work.md#the-starter-of-an-issue-subagent).
 
 Before each report, and before the self-check that comes before that report, the issue-draft subagent does these steps:
 
@@ -158,15 +156,15 @@ The issue-draft subagent writes its report to the path of the draft file, with `
 
 The report gives the path of the draft file, the title and a short summary of the draft. It also gives each finding that
 the issue-draft subagent dismissed, with its reason. It also gives each finding and each part of the draft of a kind of
-[the escape hatch](planner.md#the-escape-hatch). It also gives the blocked-by links with their reasons, and each command
-and result that a rule of the planner pages gives to the user. It also gives each open question of
+[Decisions on a draft](shared/draft-work.md#decisions-on-a-draft). It also gives the blocked-by links with their
+reasons, and each command and result that a rule says to give the user. It also gives each open question of
 [the state of the user](task-subagent/plan-review.md#the-state-of-the-user), with its command. For a change of an open
 issue, it also gives the start hash of [Before a post](shared/issues.md#before-a-post). It also gives the counts, the
 removals and a failed count of [The size of a draft](#the-size-of-a-draft).
 
 For an issue-draft subagent of a [planner subagent](planner-subagent/planner-subagent.md), the result through
 `SubagentHandback` gives each dismissal with its reason. The planner subagent adds each one to its
-[record file](planner-subagent/planner-subagent.md#the-record-file).
+[record file](shared/draft-work.md#the-record-file).
 
 ## The findings and the edge cases
 
@@ -186,12 +184,12 @@ core path of a draft is the main use that the draft describes, as
 the draft for a bug in the core path. A security gap stays a question for the user. The report gives a security gap
 first, with the time that the gap starts, as Core features first says.
 
-The report gives a question for the user only for a decision of a kind of
-[the escape hatch](planner.md#the-escape-hatch). It also gives a question for each kind of choice that still goes to the
-user first. The bullet of [A decision of the user](shared/working-with-the-user.md#a-decision-of-the-user) that starts
-"The user can let the session decide" lists these kinds. An edge case that the issue-draft subagent decided as "later"
-is not a question of the report. This also holds for an edge case about a behavior that a user sees. The list of the
-edge cases is not part of the dismissed findings or of the findings of a kind of the escape hatch.
+The report gives a question for the user only for a decision of a kind in
+[Decisions on a draft](shared/draft-work.md#decisions-on-a-draft). It also gives a question for each kind of choice that
+still goes to the user first, under [A decision of the user](shared/working-with-the-user.md#a-decision-of-the-user). An
+edge case that the issue-draft subagent decided as "later" is not a question of the report. This also holds for an edge
+case about a behavior that a user sees. The list of the edge cases is not part of the dismissed findings or of the
+findings of a kind that need a user decision.
 
 ## A change of an open issue
 
@@ -206,7 +204,7 @@ In this section, a claim for the date and hash rules is a fact with a test date,
 can have these values on its own or share a line that gives them for several facts. To test a claim again, read its
 source again and compare the claim with that read.
 
-Each other rule of this page that names a claim covers each fact of the draft, as before.
+Each other rule of this page that names a claim covers each fact of the draft.
 
 These rules add no command and no read. A new test of a claim uses the reads that the list of the issue-draft subagent
 already holds. A read at a gap of its list follows the existing rules for the lists. No list of allowed commands and no

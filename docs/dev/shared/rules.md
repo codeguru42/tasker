@@ -261,10 +261,8 @@ task.
   stays in a message to the user, in the word of the user or in an open issue that it is about. A
   [handoff file](handoff.md#the-items-of-a-handoff-file) carries it as a decision of the user that still applies.
 
-  Whether an exception ends soon is a judgment, open on purpose. The session that drafts the doc change makes it. For a
-  short exception, this rule wins over two bullets of [What goes in a ticket](../planner.md#what-goes-in-a-ticket) in
-  planner.md. Those bullets start "If the user states a design fact or a rule" and "The work on this repo must continue
-  on any machine".
+  Whether the decision ends soon is a judgment, open on purpose. The session that drafts the doc change makes it. When
+  the decision ends soon and makes an exception to a rule, it is a short exception and follows this rule.
 
   On 2026-10-31, on a draft of a landing-order rule, the user said: "Tracked rules should not generally name a specific
   issue. Rule overrides such as "M26 lands first" don't need to be in tracked documents." The same day, the user

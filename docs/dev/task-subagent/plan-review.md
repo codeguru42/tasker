@@ -113,9 +113,9 @@ Only a word of the user approves the command. The recommendation mode of
 [A decision of the user](../shared/working-with-the-user.md#a-decision-of-the-user) does not approve it. A message of
 another session carries an approval only with the word of the user and the command and its undo step word for word. An
 accept at a permission prompt of Claude Code also does not approve it. Words of the user that let the sender decide
-count as a decline. This sentence wins over the bullets that start "If the user says that the sender decides" in
-[The answer](../shared/items.md#the-answer) and "The user can say that the sender decides" in
-[the escape hatch](../planner.md#the-escape-hatch).
+count as a decline. This also holds when the user delegates a draft decision under
+[Decisions on a draft](../shared/draft-work.md#decisions-on-a-draft). A delegated decision never approves the command or
+its undo step.
 
 An approval covers one run of the command and of its undo step, word for word. If the user approves a changed command or
 a changed undo step, the approval covers the changed text. An issue body that names a measure does not approve it. The
@@ -135,9 +135,9 @@ also not under [the design-gap rule](#the-design-gap-rule). It asks the question
 sends the answer of the user to the task subagent with `SendMessage`.
 
 For a measure of its own that needs such a change, the orchestrator also asks the question in its question pane. It is a
-question for the user alone. An issue subagent follows [The state of the user](../planner.md#the-state-of-the-user) of
-planner.md for the outcomes of the answer. The answer of the user on a question of a task subagent or of the
-orchestrator has one of these outcomes:
+question for the user alone. An issue subagent follows
+[The state of the user in draft work](../shared/draft-work.md#the-state-of-the-user-in-draft-work) for the outcomes of
+the answer. The answer of the user on a question of a task subagent or of the orchestrator has one of these outcomes:
 
 - The user approves the command. The message of the orchestrator to the task subagent gives the approved command and its
   undo step word for word. The covered session that asked runs them, as this subsection says. Then it goes on from the

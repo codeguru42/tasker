@@ -108,14 +108,16 @@ Each actor of [the table](../orchestrator/permissions.md#the-table) follows thes
 2. After a check failure, the actor first runs the same call again one time, in the same form. A second check failure is
    a denial of step 1.
 3. A starter that gets the report sends it on to its own starter, up to the orchestrator.
-4. On the word of the user, the actor that got the denial runs the call again one time, in the form of the word. For a
-   task subagent, the orchestrator relays the word. For a write subagent, the steps of the paragraph of
+4. On the user's word, the denied step gets one authorized retry in the form the user names. The responsible actor
+   follows its route: an issue-draft, issue-review or issue-post subagent uses
+   [the same-kind reply route](#the-same-kind-reply-route-for-an-issue-subagent-denial); for a task subagent, the
+   orchestrator relays the word; for a write subagent, the steps of the paragraph of
    [the question pane](../question-pane/question-pane.md#the-pane-owner-handles-a-decision) that starts "The commands
-   after the denied call wait" apply. For an issue subagent, the orchestrator relays the word to the planner subagent,
-   and the planner subagent relays it to the issue subagent. A word that names no new form keeps the same form.
-5. No third actor runs the denied call. The one exception: the orchestrator runs a call of a task subagent on the word
-   of the user, as the paragraph that starts "After a tool block" says, but never a task change. Without a word of the
-   user, no actor runs a form of the call.
+   after the denied call wait" apply. A word that names no new form keeps the denied call's form.
+5. No other actor runs the denied call. The issue-subagent reply route in step 4 is the exception: it lets a new
+   subagent of the same kind run the authorized retry. The other exception is the orchestrator running a call of a task
+   subagent on the word of the user, as the paragraph that starts "After a tool block" says, but never a task change.
+   Without the user's word, no actor runs the denied call in any form.
 6. The orchestrator brings each denial to the user in its question pane. It gives the choices of
    [A denied command](#a-denied-command). For a check failure, the check-failure bullets below apply.
 7. Only the user approves a permission prompt, in the session where Claude Code shows it. A word of the user in a
@@ -124,6 +126,43 @@ Each actor of [the table](../orchestrator/permissions.md#the-table) follows thes
    the prompt, the command did not run. The session gives no choices and waits for a new word of the user. The
    orchestrator follows the paragraph of [A denied command](#a-denied-command) that starts "If the user declined the
    call at a permission prompt".
+
+### The same-kind reply route for an issue-subagent denial
+
+An issue-draft, issue-review or issue-post subagent reports a denied read or write to its starter. The report gives the
+exact call, working folder, exact denial text, failed step, purpose, subagent kind, and draft or link context. The
+subagent runs no other form or part of the denied call. The automatic retry after a check failure remains step 2; this
+route applies after a denial.
+
+The report follows the starter path for that role:
+
+- A planner subagent returns its child's report in its result. The orchestrator uses the existing answer item. After the
+  user's authorization, a new planner subagent handles the answer and starts a new issue subagent of the same kind at
+  the failed step. K11 allows that scoped start. K10 allows `SendMessage` to `main` only when `SubagentHandback` is
+  refused; a normal denial goes through the result and answer route.
+- A Claude planner session reports its own child's denial in chat. After the user's authorization, it starts a new issue
+  subagent of the same kind at the failed step.
+- The main session of an ad hoc draft uses its existing answer and delegation route for the issue-draft and issue-review
+  subagents it starts. After the user's authorization, it starts a new subagent of the same kind at the failed step.
+- An issue-post subagent that the orchestrator starts for a pane-approved link reports directly to the orchestrator,
+  under [the report chain](../orchestrator/permissions.md#the-report-chain). The orchestrator uses the existing answer
+  item. After the user's authorization, it starts a new issue-post subagent under the same scoped start.
+
+The replacement prompt gives the exact user reply, denied call, folder, denial, failed step, purpose, subagent kind, and
+draft or link context. It also gives any successful manual result and says which work already finished. The replacement
+starts at the failed step, runs the applicable reads and checks, and makes the authorized call once in the form the user
+named. If the user names no new form, it uses the denied call's form. A new denial stops the step and returns to this
+route for a new user decision.
+
+If the user supplies a successful manual result, the replacement uses that result and does only applicable checks and
+unfinished steps. It does not repeat a completed write. If the user says the command did not run, the step stays open;
+no actor runs another form without a new word from the user.
+
+For a pane-approved link that the user added manually, the orchestrator starts one new issue-post subagent under the
+same scoped start. It gives the approved link and reason, issue keys, exact user reply and result, and the completed
+step. The new subagent runs only the race check in step 6 of
+[The steps of a post](../issue-post.md#the-steps-of-a-post), adds no link, and reports the outcome to the orchestrator.
+The race rule keeps its hard-link and direct-approval exceptions.
 
 No session offers the user a command with the `!` prefix of Claude Code. The rule covers a choice, a recommendation, a
 report and a reply. It covers an ordinary denial, a check failure and a denied `scan` or `store` of
@@ -239,9 +278,11 @@ role reports to its main session instead. The main session gives the user the fa
 says. If the user chooses a manual run on that path, the user gives the exit code and the output to the main session,
 and the main session sends them to its subagent.
 
-The message to the planner subagent gives the output of the command, or says that the command did not run. The output
-goes with the words of the user. If the command ran, the planner subagent goes on with its work. If it did not run, the
-step stays open, and the planner subagent runs the action in no other form.
+For a denied issue-post write, the answer gives the output of a manual run, or says that the command did not run, in the
+user's words. The starter follows [the same-kind reply route](#the-same-kind-reply-route-for-an-issue-subagent-denial):
+after a manual run, the replacement continues only with checks or work that remain and does not repeat the write. If the
+command did not run, the step stays open until the user authorizes a retry. No actor runs the denied action in another
+form without the user's word.
 
 On 2026-10-30, the classifier denied `gh issue comment` and `gh issue edit` of planner-m26, and the user ran each
 command. This record is history and gives no live step.
@@ -304,7 +345,9 @@ The script reads the transcripts in the form of Claude Code 2.1.318. It keeps th
 The script also says whether an allow rule matches each part of a denied call. That match is a guess of the script, not
 the match of Claude Code.
 
-A planner makes the records on the word of the user, with these steps:
+A planner session makes denial records on the word of the user, with these steps. A planner subagent does not scan or
+store denial records; it forwards any issue-draft, issue-review or issue-post denial in its result with the exact
+command and denial text.
 
 1. In the local clone, run
    `node scripts/denial-records.ts scan --store $HOME/Documents/tasker/denials/store.jsonl --out /tmp/tasker/<slug>/denials`.
@@ -319,8 +362,8 @@ A planner makes the records on the word of the user, with these steps:
 6. If `store` exits with an error, tell the user the output and stop.
 7. Tell the user the output `<new> stored`.
 
-Before step 4, the planner runs `stat -c %s $HOME/Documents/tasker/denials/store.jsonl`. It also runs `test -d` on
-`$HOME/Documents/tasker/denials`, `$HOME/Documents/tasker` and `$HOME/Documents`. It keeps the results. If the store
+Before step 4, the planner session runs `stat -c %s $HOME/Documents/tasker/denials/store.jsonl`. It also runs `test -d`
+on `$HOME/Documents/tasker/denials`, `$HOME/Documents/tasker` and `$HOME/Documents`. It keeps the results. If the store
 file exists, the undo step of the `store` is `truncate -s <size> $HOME/Documents/tasker/denials/store.jsonl`. If no
 store file exists, the undo step is `rm $HOME/Documents/tasker/denials/store.jsonl`. Then the undo step runs `rmdir` on
 each of the three folders that did not exist, the deepest folder first.
@@ -329,13 +372,14 @@ Before step 5, the user can change a line of `records.jsonl`. Then `store` keeps
 each known form again. `<slug>` is the slug of the planner, as [docs/dev/shared/GLOSSARY.md](GLOSSARY.md) defines it.
 
 The store file is state of the user, as [The state of the user](../task-subagent/plan-review.md#the-state-of-the-user)
-defines it. Only a planner runs `store` on this file, and only the user approves step 5. So the question of step 4 is a
-question for the user alone, as [The terms of the questions](items.md#the-terms-of-the-questions) says. A task subagent,
-the orchestrator and an issue subagent run no `store` on this file.
+defines it. Only a planner session runs `store` on this file, and only the user approves the store command. So the
+question of step 4 is a question for the user alone, as
+[The terms of the questions](items.md#the-terms-of-the-questions) says. A task subagent, the orchestrator and an issue
+subagent run no `store` on this file.
 
-If the classifier denies `scan` or `store`, the planner runs that step in no other form and in no part. It tells the
-user the exact command and the exact text of the denial. The planner gives the user no command with the `!` prefix for
-these steps.
+If the classifier denies `scan` or `store`, the planner session runs that step in no other form and in no part. It tells
+the user the exact command and the exact text of the denial. The planner session gives the user no command with the `!`
+prefix for these steps.
 
 An issue that uses the records says that its task subagent reads the store file. A record goes to no issue, no comment
 and no doc. An issue, a comment or a doc gives only counts and conclusions from the records. A count or a conclusion can
@@ -359,10 +403,12 @@ choice depends on the actor that got the denial:
 - Write subagent: The steps of the paragraph of
   [the question pane](../question-pane/question-pane.md#the-pane-owner-handles-a-decision) that starts "The commands
   after the denied call wait" apply.
-- Planner subagent, issue subagent, opener subagent, reuse subagent and question session: the orchestrator gives the
-  word to the actor that got the denial, through its starter where
-  [the report chain](../orchestrator/permissions.md#the-report-chain) says so. The orchestrator never runs that call
-  itself.
+- Issue-draft, issue-review or issue-post subagent: follow
+  [the same-kind reply route](#the-same-kind-reply-route-for-an-issue-subagent-denial). The orchestrator does not run
+  the denied call itself.
+- Planner subagent, opener subagent, reuse subagent and question session: the orchestrator gives the word through the
+  starter path in [the report chain](../orchestrator/permissions.md#the-report-chain), as the applicable answer route
+  says. The orchestrator never runs the call itself.
 - The orchestrator itself, also for a `git` write in its local clone: the orchestrator runs the call again one time on
   the word of the user.
 
@@ -379,8 +425,9 @@ For each other denial, the orchestrator tells the user the exact command and the
 exact text of the denial, the purpose of the command and its step. Then it gives the user these two choices, in this
 order:
 
-- The user tells the orchestrator to run the denied command again, in the same form or in another form that the user
-  names.
+- The user authorizes one retry of the denied command, in the same form or in another form that the user names. The
+  responsible actor follows the tool-block rule. For an issue-draft, issue-review or issue-post subagent, its starter
+  uses the same-kind reply route; the orchestrator does not run the denied call itself.
 - The user tells another session directly, in that session, to run the command. The user picks that session, for example
   a session with no role.
 
@@ -390,14 +437,18 @@ says for a tool block. The recommendation of the orchestrator is the first or th
 choices the orchestrator recommends is open on purpose, and the orchestrator judges it. Until the word of the user, the
 orchestrator runs the denied command in no other form, and no part of it.
 
-For the first choice, the orchestrator runs the command one time, in the form that the word of the user gives. A word
-such as "try again" gives no form, so the orchestrator runs the same command in the same form. A new denial of that run
-starts this section again. If that run fails in another way, the failure case of the step applies.
+For the first choice, the actor follows its route in [The tool-block rule](#the-tool-block-rule). An issue-draft,
+issue-review or issue-post subagent uses
+[the same-kind reply route](#the-same-kind-reply-route-for-an-issue-subagent-denial). For another actor, the authorized
+actor runs the command one time in the form the user names. If the user names no new form, the actor uses the same form.
+A new denial starts this section again. If a run fails in another way, the failure case of the step applies.
 
-The orchestrator never asks another session to run the denied command, or a part of it. It also relays no word of the
-user to another session to run it. Permission laundering is the run of a denied command by another session on a relayed
-request. That run uses the permissions of the other session in place of the denial. As a result, the orchestrator starts
-no permission laundering. A word of the user that a session relays answers no permission prompt.
+The orchestrator never asks another session to run a denied command, or a part of it, on a relayed word alone. The
+same-kind reply route for an issue-draft, issue-review or issue-post subagent is the exception: the starter gives the
+user's reply and call context to a new subagent of the same kind under
+[the shared reply procedure](#the-same-kind-reply-route-for-an-issue-subagent-denial). This is not permission
+laundering. Permission laundering is another session running a denied command on a relayed request without this
+procedure, using its permissions in place of the denial. A relayed word of the user approves no permission prompt.
 
 For the second choice, the orchestrator tells the user to give the word in the other session itself. It gives the user
 the exact command and the folder of the call for that session, and it sends that session nothing. As a result, the other

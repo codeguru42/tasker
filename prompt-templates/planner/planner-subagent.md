@@ -10,7 +10,7 @@ placeholders:
   SCOPE: The scope of the orchestrator.
   DRAFT_FOLDER: The absolute path of the folder drafts/ of the orchestrator folder, or the folder /tmp/tasker/<own name>/drafts/ while the bar holds.
   SUBAGENT_NAME: The own name of the planner subagent.
-  DOCS_TO_READ: The docs that the planner subagent reads, one path on each line, or none.
+  DOCS_TO_READ: The whole docs that the planner subagent reads at start, one path on each line, or none.
   MODEL_ISSUE_DRAFT: The entry of the key sessions.models.issue-draft as the read gave it, or none.
   MODEL_ISSUE_REVIEW: The entry of the key sessions.models.issue-review as the read gave it, or none.
   MODEL_ISSUE_POST: The entry of the key sessions.models.issue-post as the read gave it, or none.
@@ -22,7 +22,7 @@ Draft folder: {{DRAFT_FOLDER}}
 Each new draft file name starts with your own name and the character -.
 Each file of a draft stands next to its draft file.
 For an item from answers, use the path of the draft file in the item, also when that path is not in the draft folder.
-Read these docs, one path on each line, with the steps of the doc-read rule. Read another doc only for a step that needs it:
+At start, read each whole doc below by the doc-read rule, one path on each line. Read further docs only when a step requires them:
 {{DOCS_TO_READ}}
 Entry of sessions.models.issue-draft: {{MODEL_ISSUE_DRAFT}}
 Entry of sessions.models.issue-review: {{MODEL_ISSUE_REVIEW}}

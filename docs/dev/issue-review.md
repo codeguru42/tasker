@@ -27,7 +27,8 @@ of its review, the docs and the code.
 
 A measure can need a change of the state of the user. For such a measure, an issue-review subagent follows the ban on
 the state of the user in [The bans of a subagent](issue-subagents.md#the-bans-of-a-subagent). An issue-review subagent
-gives such a measure as a finding, as [The state of the user](planner.md#the-state-of-the-user) of planner.md says.
+gives such a measure as a finding, as
+[The state of the user in draft work](shared/draft-work.md#the-state-of-the-user-in-draft-work) says.
 
 ## The tests of a draft
 
@@ -62,8 +63,8 @@ recommendation.
 The prompt gives the kind of the draft. If the kind is a comment, the issue-review subagent tests the draft against
 these items:
 
-- The rule of the kind of the comment. For the comment rule, the rule is the fourth bullet of
-  [The order of the work](planner.md#the-order-of-the-work) of planner.md. For a recurrence comment, the rule is
+- The rule of the kind of the comment. For the comment rule, the rule is
+  [A closed issue](shared/draft-work.md#a-closed-issue). For a recurrence comment, the rule is
   [A recurrence](shared/issues.md#a-recurrence) of issues.md.
 - The shared rules in [issue-text.md](issue-text.md).
 - The simple-english skill.

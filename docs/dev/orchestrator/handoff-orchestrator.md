@@ -168,7 +168,7 @@ handoff file. In both cases, the new orchestrator never gets it.
   [the answer-wait rule](../shared/limits.md#the-answer-wait-rule). After a refused `SubagentHandback` call, the message
   of the subagent with the same report is the report.
 - The wait notification and the end notification are the notifications that
-  [The wait for a report](../planner.md#the-wait-for-a-report) defines. Neither is a report.
+  [The wait for a report](../shared/draft-work.md#the-wait-for-a-report) defines. Neither is a report.
 - The send is the send of each fact and each lesson, as the paragraph that starts "An old orchestrator of the kind
   `claude` starts a planner subagent" of [The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file)
   says.
@@ -395,9 +395,9 @@ message starts the task subagent again, and it can then act on the answer after 
 
 A task subagent can end with no stopping-point report, or no report can come at all. In Claude Code, the old
 orchestrator learns of an end with no report from the end notification of Claude Code.
-[The wait for a report](../planner.md#the-wait-for-a-report) defines that notification for an agent that a planner or a
-subagent of a planner starts. No one measured it for a task subagent of an orchestrator, or for a Codex or a pi
-orchestrator.
+[The wait for a report](../shared/draft-work.md#the-wait-for-a-report) defines that notification for an agent that a
+planner or a subagent of a planner starts. No one measured it for a task subagent of an orchestrator, or for a Codex or
+a pi orchestrator.
 
 At the end notification, the wait for that task ends. With no end notification, only a word of the user ends the wait.
 If no report comes, the user can tell the old orchestrator to go on. The old orchestrator then tells the user that a

@@ -127,9 +127,9 @@ that finds nothing new does not end them. A word of the user ends such rounds on
 
 A finding is handled when it is posted as an issue or added to an open issue. It is also handled when the user decided
 to drop it, or when a [planner subagent](../planner-subagent/planner-subagent.md) dropped it, as
-[The post of a draft](../planner.md#the-post-of-a-draft) says. A write to memory does not handle a finding. A session
-that is not a planner sends each finding to the planner as a proposal. That finding stays open until the planner handles
-it. A finding that is not handled is open.
+[A drop before a draft](../planner-subagent/planner-subagent.md#a-drop-before-a-draft) says. A write to memory does not
+handle a finding. A session that is not a planner sends each finding to the planner as a proposal. That finding stays
+open until the planner handles it. A finding that is not handled is open.
 
 A question session first gives each proposal to the user, as
 [The rounds before the close](../question-pane/question-pane.md#the-rounds-before-the-close) says.

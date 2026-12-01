@@ -40,7 +40,7 @@ A question session runs this skill in the rounds of [The rounds before the close
 
    On 2026-11-04, the user said: "I want to move away from using memory at all. Rules should only be kept in tracked docs."
 4. Delete each note, or each line of a note, that step 2 found stale or wrong. Write no new text in its place. If a note goes, also delete its line in the memory index. Also delete each note and trim each note, as the doc check of step 2 says. If a delete or a trim fails, tell the user the note and the error. Keep that note as it was.
-5. Do this step for each existing note that the doc check of step 2 keeps in full or in part. Each such note goes to a tracked doc of the repo. The bullet that starts "The work on this repo must continue on any machine" of [What goes in a ticket](../../../docs/dev/planner.md#what-goes-in-a-ticket) in `docs/dev/planner.md` gives this rule. Item (f) covers a note that the user keeps out of the repo on purpose.
+5. Do this step for each existing note that the doc check of step 2 keeps in full or in part. Each such note goes to a tracked doc of the repo, as [Docs](../../../docs/dev/shared/rules.md#docs) says. Item (f) covers a note that the user keeps out of the repo on purpose.
    - (a) If the note names an open issue, make no proposal for it. Read the state with `gh issue view <number> --json state -q .state`.
    - (b) If that read fails, make no proposal for the note. Tell the user the error.
    - (c) The memory step of [Land the work](../../../docs/dev/orchestrator/land-the-work.md#land-the-work) covers a note that names an open issue when the issue lands.

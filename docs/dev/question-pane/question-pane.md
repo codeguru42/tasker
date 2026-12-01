@@ -395,8 +395,8 @@ orders the questions by the number at the end of the question id. It compares th
 
 The orchestrator gives the question ids in the arrival order of key 3. This holds for both parts of key 3. The earlier
 question comes first. In one message, the lower question number of the asking session comes first. For the questions of
-one result of a [planner subagent](../planner-subagent/planner-subagent.md#a-draft-that-needs-the-user), the
-orchestrator gives the question ids in the order of the numbers of the result, as that section says.
+one result of a [planner subagent](../planner-subagent/planner-subagent.md#the-result), the orchestrator gives the
+question ids in the order of that result, as [The result](../planner-subagent/planner-subagent.md#the-result) says.
 
 A word of the user that names an open question starts the pane of that question first. An open question that arrives
 later takes its place in the list order, so it can come before an older open question. This holds before, during and
@@ -1677,11 +1677,6 @@ from a read of the issue, as [Before a post](../shared/issues.md#before-a-post) 
 [A change of an open issue](../issue-draft.md#a-change-of-an-open-issue) say. The planner finds the issue from the words
 and from the issue reading, if the user accepted one. If they name no single issue, the planner posts nothing and asks
 the user first.
-
-For a comment, an add of a blocked-by link or a change of the field `Priority`, the planner runs its review loops on a
-text that the user approved in a pane. If a loop changes the text, the planner posts the changed text with no new
-approval of the user. It still runs each other rule of [Before a post](../shared/issues.md#before-a-post). This
-paragraph is a reading of the answer of the user, not the words of the user.
 
 The reason: the planner runs its review loops on each new issue that the user asks for, also from a question pane. On
 2026-11-13, operator-docs relayed a proposal of the question session question-914-codex. In that pane, the user said
