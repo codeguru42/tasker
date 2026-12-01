@@ -209,6 +209,22 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect(body).not.toMatch(/\bgap\b/i);
   });
 
+  it("carries the shown recurrence preview through approval and the next planner", () => {
+    const item = [
+      "Path: drafts/planner-1-recurrence.md",
+      "Question: Post this recurrence comment? The preview count is 2.",
+      "Answer: Yes, post it.",
+      "Source: the user in the pane",
+    ].join("\n");
+    const filled = fillPlannerTemplate("planner-subagent", { ...sample, ITEM: item });
+    expect(filled).toContain("The preview count shown with the draft is part of the approval question.");
+    expect(filled).toContain("Give the exact preview count from the question to the issue-post subagent.");
+    expect(filled).toContain("If no preview count was available, pass none.");
+    expect(filled).toContain("Do not replace the shown count with a new count.");
+    expect(filled).toContain("For a recurrence preview, read comments only for an issue in codeguru42/tasker.");
+    expect(filled).toContain(item);
+  });
+
   it("describes the draft folder as drafts/ or the old folder while the bar holds", () => {
     expect(readPromptTemplate(path).placeholders.DRAFT_FOLDER).toBe(
       "The absolute path of the folder drafts/ of the orchestrator folder, or the folder /tmp/tasker/<own name>/drafts/ while the bar holds.",
