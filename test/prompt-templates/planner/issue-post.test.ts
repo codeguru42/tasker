@@ -185,8 +185,8 @@ describe("prompt-templates/planner/issue-post.md", () => {
     expect(filled).toMatch(/only when[\s\S]*recurrence comment[\s\S]*issue is in `?codeguru42\/tasker`?/i);
     expect(filled).toContain("Skip the priority step and report the repo as the reason.");
     expect(filled).toContain("The first line of the body is exactly `<!-- tasker:recurrence -->`");
-    expect(filled).toContain("For a new post, require the confirmed comment by its URL.");
-    expect(filled).toContain("For an exact existing match, require that comment by its URL.");
+    expect(filled).not.toContain("For a new post, require the confirmed comment by its URL.");
+    expect(filled).not.toContain("For an exact existing match, require that comment by its URL.");
     expect(filled).toContain("For a new post, pass the matching comment page URL from `gh issue view <number> -R <repo> --json comments` into the count step.");
     expect(filled).toContain("For an exact existing match, pass that match's page URL from `gh issue view <number> -R <repo> --json comments` into the count step.");
     expect(filled).toContain("Match the confirmed page URL to the REST row's `html_url`; the REST `url` field is the API URL.");
@@ -207,6 +207,41 @@ describe("prompt-templates/planner/issue-post.md", () => {
     const taskerCount = filled.indexOf("gh api --paginate --slurp 'repos/codeguru42/tasker/issues/<number>/comments?per_page=100'");
     expect(skipReason).toBeGreaterThan(-1);
     expect(taskerCount).toBeGreaterThan(skipReason);
+  });
+
+  it("stops an approved recurrence with a mark that is not on the first line", () => {
+    const recurrence = {
+      ...comment,
+      REPO_KEY: "owner/repo",
+      ISSUE_KEY: "owner/repo#42",
+      COMMENT_KIND: "a recurrence comment",
+      APPROVAL: "Post it.\nDate: 2026-12-01\nSource: the user in the pane",
+      APPROVED_TEXT: "A new case.\n<!-- tasker:recurrence -->",
+    };
+    const filled = fillPlannerTemplate("issue-post", recurrence);
+    const check = "For a recurrence comment, require the entire first line of APPROVED_TEXT to be exactly `<!-- tasker:recurrence -->`.";
+    const stop = "If it is missing or wrong, stop before the duplicate search or any comment or priority write.";
+    const result = "Report that the exact first-line mark is missing and that the post is incomplete.";
+    const repoGate = "If the comment kind is a recurrence comment and the repo key is codeguru42/tasker";
+    const duplicateSearch = "For a recurrence comment, use the duplicate search";
+    for (const value of [check, stop, result, repoGate, duplicateSearch, recurrence.APPROVED_TEXT]) {
+      expect(filled).toContain(value);
+    }
+    const checkPosition = filled.indexOf(check);
+    const stopPosition = filled.indexOf(stop);
+    const resultPosition = filled.indexOf(result);
+    const repoGatePosition = filled.indexOf(repoGate);
+    const duplicateSearchPosition = filled.indexOf(duplicateSearch);
+    const approvedTextPosition = filled.indexOf(recurrence.APPROVED_TEXT);
+    expect(checkPosition).toBeLessThan(repoGatePosition);
+    expect(stopPosition).toBeLessThan(repoGatePosition);
+    expect(resultPosition).toBeLessThan(repoGatePosition);
+    expect(checkPosition).toBeLessThan(duplicateSearchPosition);
+    expect(stopPosition).toBeLessThan(duplicateSearchPosition);
+    expect(resultPosition).toBeLessThan(duplicateSearchPosition);
+    expect(checkPosition).toBeLessThan(approvedTextPosition);
+    expect(stopPosition).toBeLessThan(approvedTextPosition);
+    expect(resultPosition).toBeLessThan(approvedTextPosition);
   });
 
   it("guards every recurrence read and write by comment kind and tasker repo", () => {
