@@ -17,8 +17,8 @@ plan chooses how and where to make the change.
 
 An issue gives the behavior, the acceptance cases and the facts that the work rests on. Behavior is what a user, a
 session or another ticket can observe. Examples include a command, its output and exit code, a configuration key and a
-stored form. An acceptance case is required content. An issue can give the purpose of a requirement. It does not give
-the history of the discussion that led to the requirement.
+stored form. An acceptance case is required content. An issue can give the purpose of a requirement. It gives no account
+of where the requirement came from.
 
 A fact that the work changes or needs for its result is a requirement. A statement about an existing fact is a claim,
 and [the issue check](task-subagent/plan-review.md#the-issue-check) tests it. For example, the current default branch is

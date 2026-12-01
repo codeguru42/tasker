@@ -515,14 +515,14 @@ that the search finds and that applies. The orchestrator judges which rule or hi
 This judgment is open on purpose. On #434, the answer named only the hint of #120 and #369, and review 2 found the hint
 of #365 on a reason with "would".
 
-A `## Design gap` comment follows the shared rules in [Issue and comment text](../issue-text.md). It gives the gap and
-answer as requirements and facts. It can name an applicable rule. Before the orchestrator posts a comment, it reads each
-cited document on the task's base and makes sure that every cited rule or fact in the gap and answer agrees with that
-copy. For a plain base, run `git fetch origin`, then read each cited path with `git show origin/<base branch>:<path>`.
-For a stacked task, follow [the base rule](run-one-ticket.md#the-base-rule) and use the ref or hash that rule gives. If
-a required read fails, the existing [failure rule](../shared/limits.md#the-failure-rule) applies, and the orchestrator
-posts no comment or link to the task subagent. The later posting and link steps apply only after all required reads
-succeed. The orchestrator does not direct an edit to a specific place.
+A `## Design gap` comment follows the shared rules in [Issue and comment text](../issue-text.md). Before the
+orchestrator posts a comment, it reads each cited document on the task's base and makes sure that every cited rule or
+fact in the gap and answer agrees with that copy. For a plain base, run `git fetch origin`, then read each cited path
+with `git show origin/<base branch>:<path>`. For a stacked task, follow [the base rule](run-one-ticket.md#the-base-rule)
+and use the ref or hash that rule gives. If a required read fails, the existing
+[failure rule](../shared/limits.md#the-failure-rule) applies, and the orchestrator posts no comment or link to the task
+subagent. The later posting and link steps apply only after all required reads succeed. The orchestrator does not direct
+an edit to a specific place.
 
 The orchestrator posts each answer of a design gap as a comment on the issue. The comment starts with `## Design gap`.
 It gives the gap, the answer, and who answered: the orchestrator or the user. Then the orchestrator sends the link of
