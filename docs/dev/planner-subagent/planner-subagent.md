@@ -866,9 +866,12 @@ for its paths grows. A wrong tie of a late-match request to its proposal file jo
 
 ## No metadata
 
-The planner subagent changes no metadata of an issue. It moves no card and sets no priority. It adds and removes no
-label. It closes and reopens no issue, and it moves no issue to another milestone. This rule wins over each kept rule
-that asks for such a change.
+The planner subagent changes no metadata of an issue, except that the issue-post subagent sets priority after a
+confirmed recurrence comment under [A recurrence](../shared/issues.md#marked-comment-count-and-priority). The issue-post
+subagent makes the automatic raise or applies an explicit priority approved by the user for the same post round. It
+makes at most one set. The planner subagent makes no priority write. It moves no card, adds or removes no label, closes
+or reopens no issue, and moves no issue to another milestone. This rule wins over each other kept rule that asks for
+such a change. This exception follows the user's decision on 2026-11-30.
 
 The issue-post subagent makes each write of a post, as
 [The writes of an issue-post subagent](../issue-post.md#the-writes-of-an-issue-post-subagent) says. Its create call of a
@@ -937,9 +940,9 @@ The planner subagent keeps these rules:
 9. In issues.md: [Before a post](../shared/issues.md#before-a-post),
    [The reads before the write](../shared/issues.md#the-reads-before-the-write) and the commands of
    [The blocked-by links](../shared/issues.md#the-blocked-by-links). Also the reads of
-   [The project board](../shared/issues.md#the-project-board), and [A recurrence](../shared/issues.md#a-recurrence)
-   except its change of metadata. Change 9 gives the actors of the recurrence comment. The second paragraph of the first
-   bullet of Before a post starts "Each planner posts a reviewed draft". For the planner subagent,
+   [The project board](../shared/issues.md#the-project-board), and [A recurrence](../shared/issues.md#a-recurrence).
+   Change 9 gives the actors of the recurrence comment and its priority step. The second paragraph of the first bullet
+   of Before a post starts "Each planner posts a reviewed draft". For the planner subagent,
    [The count of reviews](#the-count-of-reviews) gives the approval of a draft.
 10. The paragraph after the bullets of
     [The start of the initial planner](../planner.md#the-start-of-the-initial-planner) that starts "The reason for the
@@ -1003,8 +1006,9 @@ The planner subagent changes these rules:
    the match with an open issue.
 9. The actors of a comment on an issue. This change covers the comment of the comment rule of keep 7 and the recurrence
    comment of A recurrence. An issue-draft subagent drafts the comment, and an issue-review subagent reviews it. An
-   issue-post subagent posts it after the review passes and the user approves it. The planner subagent posts no comment
-   itself.
+   issue-post subagent posts it after the review passes and the user approves it. For a recurrence, that same issue-post
+   subagent confirms the comment and applies the automatic raise or the explicit same-round priority choice. The planner
+   subagent posts no comment and makes no priority write itself.
 10. An item with a match follows [An item with a match](#an-item-with-a-match). That section wins over each kept rule
     that makes a new draft for the change.
 
@@ -1354,7 +1358,11 @@ The prompt of an issue-post subagent also gives these facts:
 - Each blocked-by link of the draft, with the blocked issue, the blocker and the reason.
 - For the end of the post of an existing issue, the key of that issue.
 - For a comment post, the prompt also gives the issue key, the approval of the user and the approved text, in the
-  placeholders `APPROVAL` and `APPROVED_TEXT`. The milestone, the labels and the links are `none`.
+  placeholders `APPROVAL` and `APPROVED_TEXT`. The milestone, the labels and the links are `none`. It also gives
+  `COMMENT_KIND`, `RECURRENCE_PREVIEW_COUNT` and `SAME_ROUND_PRIORITY` before `APPROVED_TEXT`. An ordinary comment gets
+  `the comment rule`, `none` and `none`. A recurrence comment gets `a recurrence comment`, its expected count as an
+  integer, and the explicit same-round priority decision with the user's words and source, or `none`. A non-comment post
+  gets `none` for all three.
 
 The words of these prompts stand in three files: [`issue-draft.md`](../../../prompt-templates/planner/issue-draft.md),
 [`issue-review.md`](../../../prompt-templates/planner/issue-review.md) and
@@ -1389,7 +1397,9 @@ subagent for the compare and the links of that issue, with the prompt above. The
 posts nothing for the draft. Its result says so, and the draft waits for a decision of the user.
 
 For a match of a comment post, the planner subagent gives the match in its own result, with the `url` that the
-issue-post subagent gave. It starts no new comment post, because the same comment is already on the issue.
+issue-post subagent gave. It starts no new comment post, because the same comment is already on the issue. For a
+recurrence comment, the issue-post subagent still runs the priority step under
+[A recurrence](../shared/issues.md#a-recurrence).
 
 An extra report is a report of the first issue-review subagent of a review after the start of the second one. Its
 findings join that review, and they add no review to the count. An extra report can come after the judgment of the
@@ -1408,8 +1418,9 @@ start for a subagent of the three kinds. The planner subagent handles a late rep
   the second result names the report and changes nothing. For a dropped draft, the planner subagent drops the report
   too.
 - An issue-post subagent: the issue of the report exists. The second result gives its key and its URL, and says whether
-  the post is complete. If the first result named no post, the second result also says so. The planner subagent starts
-  no new post for the draft.
+  the post is complete. For a recurrence comment, it also gives the count and priority outcome. If the first result
+  named no post, the second result also says so. The planner subagent starts no new post for the draft and relays both
+  facts, including an already-posted or late result.
 
 ### The other sessions
 

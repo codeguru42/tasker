@@ -196,15 +196,79 @@ on that open issue that gives the new case. This section covers each session, al
   pick-the-tickets.md gives the message.
 - The planner drafts the recurrence comment. The comment gives the ticket, the date and the facts of the new case. The
   planner shows the draft to the user, as [Before a post](#before-a-post) says. The planner posts the comment after the
-  approval.
-- With the draft, the planner gives the user one recommendation for the issue: no change, a priority, another milestone,
-  or new blocked-by links. The user decides. After the approval, the planner makes the change in the same post round.
+  approval. Put `<!-- tasker:recurrence -->` on the exact first line of the draft before review or approval. Keep the
+  text of every posted comment. The issue-review subagent checks the mark and the facts of the new case separately. A
+  missing or wrong mark is a finding. Return a pending draft without the mark through its draft and approval path.
+- With a draft for an open issue, preview the count as the current count of marked comments plus one. Compare the target
+  with the current priority and show the expected count and outcome with the draft. The preview does not change the
+  issue. If a preview read fails, give its command and error, and name the part that remains unknown. The actual post
+  follows its own approval and read rules.
+- The planner gives one recommendation for the issue: no change, a priority, another milestone, or new blocked-by links.
+  The user decides. A recommendation or approval of the comment alone is no explicit priority choice. A priority
+  approved for this post round replaces the automatic raise. “No change” leaves the automatic rule in effect. On the
+  planner-subagent path, the issue-post subagent applies that choice. The planner subagent relays the result. These
+  rules follow the user's decision on 2026-11-30.
 - A change of the milestone follows [The milestone of an issue](../issue-subagents.md#the-milestone-of-an-issue) of
   issue-subagents.md. A change of the links follows [The blocked-by links](../issue-subagents.md#the-blocked-by-links)
   of issue-subagents.md, as for any issue. That also covers the read of `tasker status` before a link.
 
 On 2026-10-24, #406 showed the problem of #391 again during the work, not in a `/session-review`. The user said: "if we
 see a recurrence we can bump up its priority and adjust the milestone and blockers."
+
+The user gave the count thresholds on 2026-11-25: “also draft a new ticket that the second recurrence comment bumps a
+ticket to P1 and the 4th bumps it to P0 automatically”. The user settled the remaining rules on 2026-11-30.
+
+### Marked comment count and priority
+
+Only comments whose first line is exactly `<!-- tasker:recurrence -->` count. Older comments without the mark stay as
+posted and do not count. Count distinct comment IDs across all pages returned by:
+
+`gh api --paginate --slurp 'repos/codeguru42/tasker/issues/<number>/comments?per_page=100'`
+
+Count each marked body once. Count a repeated ID once. A mark on any later line does not count. A malformed or
+incomplete result, or a post count that cannot find the confirmed comment by its URL, is a failed count. The post count
+includes the confirmed comment.
+
+Count 1 has no target. Counts 2 and 3 target `P1`. Count 4 and every later count target `P0`. The priority order is
+`P0`, `P1`, no priority, then `P2`. Without a same-round priority choice, set the target only when it ranks above the
+current priority. Thus count 2 raises no priority to `P1`, keeps `P0`, and raises `P2` to `P1`. Count 3 can raise a
+priority lowered from `P1` to `P2`. Counts 4 and 5 raise `P1` to `P0`. Count 1 makes no priority change.
+
+For example, three older unmarked comments and one marked comment give count 1. They give no target. Across two pages,
+count a repeated comment ID once. Ignore an ordinary comment and a recurrence mark on any line after the first. If a
+preview says 2 but the confirmed post count is 3, use count 3 and report both counts.
+
+For count 2 with no priority, set `P1`. For count 2 with `P0`, keep `P0`. For count 2 with `P2`, set `P1`. If the user
+lowers `P1` to `P2` before count 3, set `P1` at count 3. For counts 4 and 5 with `P1`, set `P0`.
+
+For an explicit priority approved for this issue and post round, use that priority instead of the automatic target, even
+when it ranks below the target. If it is already set, report that no write was needed. Make at most one set in the
+round. An answer of “no change” is not an explicit priority and leaves the automatic rule in effect. A choice received
+after the post follows the existing priority request path and starts no new count or raise. For example, if count 2
+targets `P1` and the user approves `P2` before the post, set only `P2`. If the user says “no change”, use the automatic
+`P1` target. If the user chooses `P2` after the post, start no recurrence raise.
+
+After a new comment post, require a compare that finds the exact approved body and its URL before counting or setting
+priority. An exact existing match also starts the priority step without another post. A failed duplicate search, post,
+or compare stops the step. A failed count, a closed issue, or a failed state or priority read stops the set. Read the
+state and priority in separate calls immediately before the one set, with no unrelated step between those reads and the
+write. The priority read uses this full-URL filter:
+
+`gh project item-list 3 --owner codeguru42 --limit 1000 --format json --jq '[.items[] | select(.content.type == "Issue" and .content.url == "https://github.com/codeguru42/tasker/issues/<number>") | .priority]'`
+
+Require one matching card with `null`, `P0`, `P1` or `P2`. `[null]` means a card with no priority. Empty output,
+multiple cards, an unknown value, malformed output or a failed command is a failed priority read. Require the issue
+state to be `OPEN`. Set priority with one plain call:
+
+`gh project item-edit 3 --owner codeguru42 --url https://github.com/codeguru42/tasker/issues/<number> --field Priority --value <option>`
+
+If the set fails, keep the confirmed comment and do not retry or apply an automatic fallback in that round. If a tool
+denies the set, follow [the tool-block rule](tasker-commands.md#the-tool-block-rule). Fresh reads can still become old:
+the issue can close or its priority can change before the write.
+
+Report the confirmed comment separately from the priority result. Give the count, old priority and new priority when
+known. Give both counts if they differ. For a skip, name its reason. For a failed read or write, give the command and
+error, and name each value that remains unknown.
 
 ## The blocked-by links
 
@@ -233,6 +297,9 @@ The commands below work with gh 2.101.0:
   `gh project item-list 3 --owner codeguru42 --limit 1000 --format json --jq '.items[] | select(.content.type == "Issue" and .content.number == <number>) | .priority'`.
   The command prints the option, for example `P0`. If the card has no priority, it prints an empty line. If the issue
   has no card, the command prints nothing.
+- For the recurrence priority step, use the full-URL filter under
+  [Marked comment count and priority](#marked-comment-count-and-priority). It must find exactly one card and returns
+  `[null]` for a card with no priority.
 - `gh project item-list` lists at most 30 items by default. So each `gh project item-list` command of the docs gives
   `--limit 1000`.
 - The list of `gh project item-list` can miss the card of an issue. On 2026-11-04, the list missed the card of the open

@@ -477,6 +477,27 @@ issue-draft.md. It also gives the command and result of each test of a fact abou
 
 A planner subagent gives this report in its result. The initial planner and the ad hoc planner give it in their chat.
 
+### A recurrence comment
+
+For a recurrence on an open issue, the initial planner and the ad hoc planner follow
+[A recurrence](shared/issues.md#a-recurrence). They preview the marked-comment count and the current priority, then show
+the expected count and outcome with the draft. They keep one recommendation for the issue and the user's authority to
+decide it. A comment approval or a recommendation does not choose a priority. They report a failed preview with the
+command, error and unknown value.
+
+The planner that posts a recurrence comment uses the same post confirmation and priority step as the issue-post
+subagent. A planner subagent passes the approval, expected count and same-round priority decision to its issue-post
+subagent. The issue-post subagent makes the automatic raise or applies the user's explicit same-round choice. The
+planner subagent relays the confirmed comment and priority result. The initial planner makes the set itself after its
+direct post. For an ad hoc draft, the main session passes the same facts to its ad hoc post subagent, which makes the
+set. Each planner reports the confirmed comment separately from the priority outcome, including count and old and new
+priority when known. These roles follow the user's decision on 2026-11-30 and
+[A recurrence](shared/issues.md#a-recurrence).
+
+A user choice of “no change” leaves the automatic rule in effect. A priority choice received after the post follows the
+existing priority request path and starts no new count or raise. The follow-up issue rule for a problem that recurs
+after the original issue closes remains in [The order of the work](#the-order-of-the-work).
+
 ### The escape hatch
 
 When a draft needs one of these decisions, each planner asks the user before the post, as

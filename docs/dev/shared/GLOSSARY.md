@@ -11,9 +11,12 @@ It follows [issue-subagents.md](../issue-subagents.md), [issue-draft.md](../issu
 the kind `claude` and the main session of an ad hoc draft start it.
 
 **Issue-post subagent**: A subagent that posts one approved issue, or one approved comment of a planner subagent, on
-GitHub. It follows [issue-subagents.md](../issue-subagents.md) and [issue-post.md](../issue-post.md). A
-[planner subagent](../planner-subagent/planner-subagent.md) or a planner session of the kind `claude` starts it. The
-subagent of the main session that posts a reviewed ad hoc draft is not an issue-post subagent. It keeps its own start.
+GitHub. For a recurrence comment, it also applies the priority rule under [A recurrence](issues.md#a-recurrence), as the
+user decided on 2026-11-30. It follows [issue-subagents.md](../issue-subagents.md) and
+[issue-post.md](../issue-post.md). A [planner subagent](../planner-subagent/planner-subagent.md) or a planner session of
+the kind `claude` starts it. The subagent of the main session that posts a reviewed ad hoc draft, including a recurrence
+comment, is not an issue-post subagent. It follows the recurrence priority rule under
+[A recurrence](issues.md#a-recurrence) and keeps its own start.
 
 **Issue-review subagent**: A subagent that reviews one draft of an issue, or one draft of a comment of a planner
 subagent. It follows [issue-subagents.md](../issue-subagents.md), [issue-review.md](../issue-review.md) and the shared

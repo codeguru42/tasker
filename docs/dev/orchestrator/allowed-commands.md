@@ -249,6 +249,9 @@ draft in the record file.
   - The reads of [The project board](../shared/issues.md#the-project-board):
     `gh project item-list 3 --owner codeguru42 --limit 1000 --format json` with its `--jq` filter, and
     `gh issue view <number> --json projectItems`
+  - For a recurrence preview,
+    `gh api --paginate --slurp 'repos/codeguru42/tasker/issues/<number>/comments?per_page=100'` and the full-URL
+    priority read of [A recurrence](../shared/issues.md#marked-comment-count-and-priority)
 - K12: the record file `<file>.findings.md` of each draft, next to its draft file, in `drafts/` or in the old folder.
 - Named other commands: a Read call on a saved output of its own tool call, a Read call on the record file,
   `timeout 20 bash -c 'sleep 5'`, the join form
@@ -351,10 +354,17 @@ Sources: [The writes of an issue-post subagent](../issue-post.md#the-writes-of-a
   - The read of the links of both milestones after the post,
     `gh issue list --milestone "<milestone>" --state open --limit 1000 --json number` and the links read
   - The column read of the defer rule, `gh issue view <number> --json projectItems -q '.projectItems[].status.name'`
+  - For a recurrence priority step,
+    `gh api --paginate --slurp 'repos/codeguru42/tasker/issues/<number>/comments?per_page=100'`,
+    `gh issue view <number> -R codeguru42/tasker --json state -q .state` and the full-URL priority read of
+    [A recurrence](../shared/issues.md#marked-comment-count-and-priority)
 - K6: `gh issue create` and `gh issue edit` of the title and the body, and
   `gh issue comment <number> -R <repo> --body-file <absolute path of the body file>`, which asks the user.
 - K7: the `gh issue edit` calls that add or remove a blocked-by link, with the milestone and the labels of the draft in
-  `gh issue create`.
+  `gh issue create`. For a recurrence comment only,
+  `gh project item-edit 3 --owner codeguru42 --url https://github.com/codeguru42/tasker/issues/<number> --field Priority --value <option>`
+  under [A recurrence](../shared/issues.md#marked-comment-count-and-priority). This is an automatic raise or the
+  explicit same-round priority approved by the user under D1.
 - K12: the body file of the post, next to its draft file, in `drafts/` or in the old folder: the absolute path of the
   draft file, with `.body.md` in place of the `.md` at its end.
 - Named other commands: a Read call on a file of the local clone, a Read call on the body file of a comment post,
@@ -362,6 +372,10 @@ Sources: [The writes of an issue-post subagent](../issue-post.md#the-writes-of-a
   output of its own tool call, `printf '%s\n' "$json"` and `sha256sum` in the hash read, `diff` in the compare after a
   post and in the compare of a match, `timeout 60 tail -f /dev/null`, and a Read call on the draft file of its post.
 - Each other kind: no list.
+
+The main session's ad hoc post subagent uses the recurrence count, state and priority reads in K5 and the single
+priority write in K7 under [A recurrence](../shared/issues.md#marked-comment-count-and-priority). It uses them only for
+a recurrence comment, after the same approval and confirmation gates. This follows the user's decision on 2026-11-30.
 
 ## The write subagent of the orchestrator
 

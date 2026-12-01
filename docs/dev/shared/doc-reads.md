@@ -240,7 +240,7 @@ Only a session of the kind `claude` is covered. The covered sessions are:
 - Each session that works with the user and has no role.
 - A session that runs `/session-review`.
 - The issue subagents (issue-draft, issue-review and issue-post), whatever session starts them.
-- The subagent of the main session that posts a reviewed ad hoc draft.
+- The subagent of the main session that posts a reviewed ad hoc draft, including a recurrence comment.
 
 These sessions keep the old read, also for a doc that they reach by a link:
 
@@ -751,9 +751,11 @@ the session starts in the local clone. The session prompt in
 The start prompts are the first prompts of the orchestrator, the start prompts of the planner and the prompt read of a
 handoff. The session prompt of a question pane is also a start prompt. These four kinds of start prompt read this doc at
 their start. The prompt of an issue subagent and of the ad hoc post subagent is also a start prompt. The ad hoc post
-subagent is the subagent of the main session that posts a reviewed ad hoc draft. These two prompts do not read this doc
-at their start. An issue subagent keeps [the read rule](../issue-subagents.md#the-read-rule). The ad hoc post subagent
-follows each rule of [docs/dev/issue-post.md](../issue-post.md), so it keeps the same read rule.
+subagent is the subagent of the main session that posts a reviewed ad hoc draft, including a recurrence comment. These
+two prompts do not read this doc at their start. This recurrence path follows the user's decision on 2026-11-30 and
+[A recurrence](issues.md#a-recurrence). An issue subagent keeps [the read rule](../issue-subagents.md#the-read-rule).
+The ad hoc post subagent follows each rule of [docs/dev/issue-post.md](../issue-post.md), so it keeps the same read
+rule.
 
 After the pull, a session of one of the four kinds reads this doc first, with the Read tool. This read is a complete
 read of this doc, as item 2 of step 2 says. The first paragraph of this doc names the rules that each reader follows. It

@@ -201,6 +201,9 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect(body).toContain("COMMENT_KIND");
     expect(body).toContain("RECURRENCE_PREVIEW_COUNT");
     expect(body).toContain("SAME_ROUND_PRIORITY");
+    expect(body).toContain("For a recurrence comment, give the issue-post subagent COMMENT_KIND, RECURRENCE_PREVIEW_COUNT and SAME_ROUND_PRIORITY.");
+    expect(body).toContain("After the post round, relay the confirmed comment and the priority result");
+    expect(body).toContain("A choice of “no change” leaves the automatic rule in effect.");
     expect(body).toContain("relay");
     expect(body).not.toContain("gh project item-edit");
     expect(body).not.toMatch(/\bgap\b/i);
