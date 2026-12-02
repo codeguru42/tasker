@@ -289,11 +289,11 @@ multiple result, unknown value, malformed output or failed read stops the set. T
 separate calls immediately before the write. Another actor can change the issue state or priority between those calls
 and the write.
 
-For an explicit `P0`, `P1` or `P2` that the user approved for this issue and post round, use that value instead of the
-automatic target, even when it ranks lower. If it is already set, report that no write was needed. Otherwise, set the
-automatic target only when it ranks above the current priority. Use
-[To set the priority of an issue](#the-project-board) and its option names for the command. Make at most one set in the
-round.
+For an explicit `P0`, `P1` or `P2` that the user approved for this issue and post round, use only that priority, even
+when it ranks lower than the automatic target. If it already matches the current priority, report that no write was
+needed. Otherwise, set the approved priority. If there is no explicit approved choice, set the automatic target only
+when it ranks above the current priority. Use [To set the priority of an issue](#the-project-board) and its option names
+for the command. Make at most one set in the round.
 
 A failed read or closed issue stops the set. A failed set keeps the comment and reports the command and error. A denied
 set follows [the tool-block rule](tasker-commands.md#the-tool-block-rule). Make no second set or automatic fallback.
