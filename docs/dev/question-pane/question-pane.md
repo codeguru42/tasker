@@ -584,9 +584,11 @@ each sender's claim and its attribution. Apply this rule to text from the orches
 Before each write or prompt, run the link check and the name and state check again over every disagreement, failure, and
 state note that the owner adds. Apply the first-mention rules to the finished reply. Use a current state result for an
 issue already read during this preparation. Read the state of any newly named issue. Apply the same checks to notes
-added in this pass. If the final text at prompt time differs from the saved text, write the question file again, as the
-paragraph above describes. If the file is written and its text goes into a prompt with no work between them, the same
-reads serve both checks, as the rules below say.
+added in this pass. For each issue that a note added in this pass makes a body claim about, also run
+[the issue title and body check](#the-issue-title-and-body-check) under the same rules as for the initial text. If the
+final text at prompt time differs from the saved text, write the question file again, as the paragraph above describes.
+Follow [The state comes from a read](#question-file-state-read) when deciding whether a read can serve both a file write
+and prompt.
 
 Before each write of a question file, the orchestrator runs the link check over the first-reply text. This covers the
 first write at the arrival of the question and each later write. The orchestrator also runs the link check before it
@@ -776,6 +778,10 @@ issue. Keep the problem in the saved and prompted text under its existing priori
 sentence that mentions the issue, say that its body read failed. For an issue line, put the failure note after the state
 and outside the 10-word phrase. Keep a topic-only phrase as written. If the phrase makes a body claim, replace it with a
 topic-only phrase. In the pane owner's tab, give the command and the actual error.
+
+At the next preparation, compare the saved claim with the current body under the same rules as any other body claim. If
+the current body gives no support, remove a pane-owner claim. Keep a sender claim with its attribution and say that the
+current body gives no support.
 
 Count body claims and failure or disagreement notes under the five-sentence rule of
 [The question session](#the-question-session). Count each sentence by its existing role. A note inside a sentence adds
