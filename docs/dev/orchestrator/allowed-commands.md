@@ -364,7 +364,7 @@ Sources: [The writes of an issue-post subagent](../issue-post.md#the-writes-of-a
   `gh issue create`. For a confirmed recurrence comment on an issue in `codeguru42/tasker` only,
   `gh project item-edit 3 --owner codeguru42 --url https://github.com/codeguru42/tasker/issues/<number> --field Priority --value <option>`
   under [A recurrence](../shared/issues.md#marked-comment-count-and-priority). This is an automatic raise or the
-  explicit same-round priority approved by the user under D1.
+  priority the user approved for this issue and post round, as that section says.
 - K12: the body file of the post, next to its draft file, in `drafts/` or in the old folder: the absolute path of the
   draft file, with `.body.md` in place of the `.md` at its end.
 - Named other commands: a Read call on a file of the local clone, a Read call on the body file of a comment post,
@@ -374,7 +374,8 @@ Sources: [The writes of an issue-post subagent](../issue-post.md#the-writes-of-a
 - Each other kind: no list.
 
 The main session's ad hoc post subagent uses the recurrence count, state and priority reads in K5 and the single
-priority write in K7 under [A recurrence](../shared/issues.md#marked-comment-count-and-priority). It uses them only for
+priority write in K7 under [A recurrence](../shared/issues.md#marked-comment-count-and-priority). The write can apply an
+automatic raise or the priority the user approved for this issue and post round. The subagent uses these rules only for
 a confirmed recurrence comment on an issue in `codeguru42/tasker`, after the same approval and confirmation gates. The
 session with no role uses this path. Each planner with a role uses its issue-post subagent for the same work. This
 follows the user's decision on 2026-11-30.

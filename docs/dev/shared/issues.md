@@ -205,14 +205,14 @@ defined above. This section covers each session, also during the work.
   comment. The planner gets fresh user approval for the corrected text before another post attempt.
 - Only for a recurrence comment on an open issue in `codeguru42/tasker`, preview the count and compare the target with
   the current board priority before asking for approval. Use the shared count and mark rules in
-  [Marked comment count and priority](#marked-comment-count-and-priority). Compare the exact proposed text with the
-  marked comments already read for the preview, ignoring blank lines at the end. If an exact marked comment exists, show
-  the current count and say that no new comment posts. Otherwise, show the current count plus one. Show that exact
-  preview with the draft and in its approval question. If no count was available, carry `none`. Do not replace the shown
-  count with a fresh read during the approval handoff. If a preview read fails, give its command and error, and name the
-  unknown part. If the comment count is known but the board read fails, preserve the count and say that the outcome is
-  unknown. The actual count after confirmation controls the result. Skip the recurrence count and priority step for
-  every other repo.
+  [Marked comment count and priority](#marked-comment-count-and-priority). Apply the duplicate comparison in step 4 of
+  [The steps of a comment post](../issue-post.md#the-steps-of-a-comment-post) to the proposed text and the marked
+  comments already read for the preview. If a marked comment matches, show the current count and forecast no new
+  comment. Otherwise, show the current count plus one. Show that exact preview with the draft and in its approval
+  question. If no count was available, carry `none`. Do not replace the shown count with a fresh read during the
+  approval handoff. If a preview read fails, give its command and error, and name the unknown part. If the comment count
+  is known but the board read fails, preserve the count and say that the outcome is unknown. The actual count after
+  confirmation controls the result. Skip the recurrence count and priority step for every other repo.
 - The initial planner, an ad hoc planner with a role, an ad hoc planner of a session with no role, and a planner
   subagent each give one recommendation with the draft: no change, a priority, another milestone, or new blocked-by
   links. The user decides. A recommendation or approval of the comment alone is no explicit priority choice. A priority
