@@ -780,9 +780,7 @@ sentence that mentions the issue, say that its body read failed. For an issue li
 and outside the 10-word phrase. Keep a topic-only phrase as written. If the phrase makes a body claim, replace it with a
 topic-only phrase. In the pane owner's tab, give the command and the actual error.
 
-At each preparation, compare the saved claim with the current body under the same rules as any other body claim. If the
-current body gives no support, remove a pane-owner claim. Keep a sender claim with its attribution and say that the
-current body gives no support.
+At each preparation, compare the saved claim with the current body under the same rules as any other body claim.
 
 Count body claims and failure or disagreement notes under the five-sentence rule of
 [The question session](#the-question-session). Count each sentence by its existing role. A note inside a sentence adds
