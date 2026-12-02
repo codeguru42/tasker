@@ -552,7 +552,11 @@ The post of a draft by each planner with no approval of the user does not cover 
   GitHub milestone closure. The escape hatch does not cover it.
 - The start of a milestone and the question about the kinds of GitHub objects, in
   [The order of the work](#the-order-of-the-work). The escape hatch does not cover them. They stay with the user.
-- A comment on an issue. It is not a draft of this section, so it still needs the approval of the user.
+- A comment on an issue. It is not a draft of this section, so it still needs the approval of the user. Include the kind
+  established from the draft source in the approval question, and carry it with the user's answer. For a recurrence,
+  include the shown preview count too, including `none` when unavailable. Follow
+  [The comment kind handoff](planner-subagent/planner-subagent.md#the-comment-kind-handoff) for a missing kind and the
+  post handoff.
 - A change of scope and a security gap. The escape hatch covers both.
 - The approval of a measure that changes [the state of the user](task-subagent/plan-review.md#the-state-of-the-user).
   The escape hatch covers the wait of the draft, but only the user approves the measure.

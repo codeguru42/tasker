@@ -251,8 +251,8 @@ Follow the exact mark rule in
 [Write requirements and facts in comments](../issue-text.md#write-requirements-and-facts-in-comments). Count all REST
 pages and count each distinct comment ID once only when its body has `<!-- tasker:recurrence -->` as its entire first
 line. A first line with extra text after the mark does not count. A mark on a later line does not count. Older comments
-without the mark stay as posted and do not count. The preview uses this count as the current count; add one for the
-forecast only when no exact marked duplicate exists.
+without the mark stay as posted and do not count. The preview uses this count as its starting count. Follow the exact
+duplicate rule in [A recurrence](#a-recurrence) to set the preview count.
 
 For the poster's actual count, retain the new post or exact existing match's `url` from
 `gh issue view <number> -R <repo> --json comments`. In the paginated REST response, match that page URL to `html_url`;
@@ -262,10 +262,10 @@ if other marked comments reach a threshold. A failed search, post or compare, a 
 count also fails the count and stops the priority step. The actual count includes the confirmed comment.
 
 Count 1 has no automatic target. Counts 2 and 3 target `P1`. Count 4 and every later count target `P0`. The priority
-order is `P0`, `P1`, no priority, then `P2`. For the preview, use the current count when an exact marked duplicate
-exists; otherwise forecast the current count plus one. Apply these targets and this order against the priority returned
-by the preview board read. This is a forecast only. If that board read fails while the count is known, preserve the
-count and report the outcome as unknown.
+order is `P0`, `P1`, no priority, then `P2`. For the preview count, follow the preview rule in
+[A recurrence](#a-recurrence). Apply these targets and this order against the priority returned by the preview board
+read. This is a forecast only. If that board read fails while the count is known, preserve the count and report the
+outcome as unknown.
 
 Decide whether a set can follow immediately after the confirmed count: when the count is 1 and there is no explicit
 priority approved for this issue and post round, report `no target` and end the priority step. Do not read the issue

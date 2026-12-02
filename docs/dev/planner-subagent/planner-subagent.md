@@ -1092,8 +1092,9 @@ For one draft, the planner subagent does these steps:
 3. Judge each finding of the review under [The new-finding rule](#the-new-finding-rule), and add it to the record file.
 4. Follow [The count of reviews](#the-count-of-reviews) for the next step. The next step is an approval, a new
    issue-draft subagent with the findings, or the user.
-5. After the approval of a draft of an issue, start one issue-post subagent for the draft. For a draft of a comment, do
-   not wait. The draft goes in the result with a question of the kind "a comment on an issue", as
+5. After approval of a draft of an issue, start one issue-post subagent for the draft. For a comment, first follow
+   [The comment kind handoff](#the-comment-kind-handoff), then start the poster only when that rule permits it. Do not
+   wait. The draft goes in the result with a question of the kind "a comment on an issue", as
    [The count of reviews](#the-count-of-reviews) says. The new planner subagent that gets the approval of the user as
    its answer, as change 6 says, starts one issue-post subagent with the repository and issue identifiers, approval,
    approved text and recurrence values, as [The prompt of an issue subagent](#the-prompt-of-an-issue-subagent) gives
@@ -1172,18 +1173,30 @@ The work on the draft can leave a finding of one of the six kinds of
 [A draft that needs the user](#a-draft-that-needs-the-user) open. The draft is then a draft of that kind. That finding
 still sends the draft to the escape hatch, also for an approved draft. Keep 1 and keep 5 give this step.
 
-A draft of a comment that the reviews approve waits for the approval of the user. For a recurrence comment, include the
-exact preview count shown with the draft in the approval question; use `none` when no count was available. The result
-gives the path of its draft file. It also gives a question of the kind "a comment on an issue" with the exact text of
-the comment and the preview count. Change 9 and the paragraph after "The changed rules" that starts "For a planner
-subagent, change 9 wins over two sentences" give this approval. The new planner subagent that gets the answer starts the
-issue-post subagent for the comment, not the planner subagent that wrote the result. It passes the repo and issue keys,
-approval and approved text, the exact preview count from that question, including `none`, and the same-round priority
-decision. It does not replace the preview with a fresh count. On another repo, the poster uses the usual comment
-workflow, including a duplicate search scoped to that repository and a compare, and omits only recurrence priority work.
-The prompt of the new planner subagent gives the words of the approval of the user with its date and source, and the
-approved text, as [The result](#the-result) says for an answer. The approval of the planner subagent never counts as the
-word of the user. Change 6 and change 9 give the post after the approval of the user.
+A draft of a comment that the reviews approve waits for the approval of the user. The question includes the comment
+kind, the exact comment text and, for a recurrence, the exact preview count shown with the draft; use `none` when no
+count was available. The result gives the path of its draft file. It also gives a question of the kind "a comment on an
+issue". Change 9 and the paragraph after "The changed rules" that starts "For a planner subagent, change 9 wins over two
+sentences" give this approval. Follow [The comment kind handoff](#the-comment-kind-handoff) when the new planner
+subagent receives the answer. The prompt gives the user's words with date and source, and the approved text, as
+[The result](#the-result) says for an answer. Change 6 and change 9 give the post after the approval of the user.
+
+### The comment kind handoff
+
+Use the kind established from the draft source and checked during review. The question and its answer in the item of
+planning work carry that kind. The kinds are `the comment rule` and `a recurrence comment`. Carry the exact preview
+count with a recurrence approval, including `none` when unavailable. Keep the kind and preview outside the quoted
+comment text.
+
+Before starting an issue-post subagent, make sure that the approved comment has one of those two kinds. Copy it into
+`COMMENT_KIND`. For a recurrence, also pass the repo key, issue key, approval, approved text, exact preview count from
+the question, and same-round priority decision. Do not replace the preview with a fresh count. For an ordinary comment,
+pass its repo key, issue key, approval, approved text, and the kind.
+
+If the handoff omits the kind or gives `none`, treat the draft as unclassified. Report the missing kind, start no
+poster, and return the draft through issue drafting and review. Establish the kind from the original source, then get
+fresh user approval with the kind in the question before a later post. The mark, preview count, repo, issue, and
+approval words do not supply a missing kind. Apply this rule to every planner role.
 
 The issue-post subagent checks the approved text against the exact first-line mark rule in
 [The steps of a comment post](../issue-post.md#the-steps-of-a-comment-post). If it reports a missing or wrong mark, the

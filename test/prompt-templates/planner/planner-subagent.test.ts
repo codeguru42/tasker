@@ -252,7 +252,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
       "Path: drafts/planner-1-recurrence.md",
       "Repo key: owner/repo",
       "Issue key: owner/repo#42",
-      "Question: Post this recurrence comment? The preview count is unavailable.",
+      "Question: Post this recurrence comment? Comment kind: a recurrence comment. The preview count is unavailable.",
       `Answer: ${APPROVED_RECURRENCE_ANSWER}`,
       `Source: ${APPROVED_RECURRENCE_SOURCE}`,
       "Approved text: <!-- tasker:recurrence -->\\nA new case.",

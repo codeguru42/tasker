@@ -789,11 +789,16 @@ The reason for the content: on 2026-11-14, the first reply of the question pane 
   fails, it gives the command and error and names the unknown part. If the count is known but the board read fails, it
   preserves the count and says that the outcome is unknown. For another repo, it skips recurrence preview and priority
   work. The planner gives one recommendation before the approval handoff. The user decides. For an approved recurrence
-  comment, a session with no role gives one ad hoc post subagent the comment approval and approved text. For an issue in
-  `codeguru42/tasker`, it also gives the exact preview count shown at approval, or `none` if no count was available, and
-  the same-round priority choice with the user's words and source, or `none`. The subagent follows
-  [A recurrence](issues.md#a-recurrence), including the post compare. Only the recurrence preview and priority work are
-  limited to `codeguru42/tasker`. For another repo, the subagent follows the normal comment post and skips only
+  comment, include its kind, established from the source and checked during review, in the approval question with the
+  exact comment text. Carry the kind with the user's answer. For a recurrence, include the exact preview count shown at
+  approval too, or `none` if no count was available. A session with no role gives one ad hoc post subagent the kind,
+  comment approval and approved text. For an issue in `codeguru42/tasker`, it also gives the preview count and the
+  same-round priority choice with the user's words and source, or `none`. The subagent copies the kind into
+  `COMMENT_KIND` and follows [A recurrence](issues.md#a-recurrence), including the post compare. If the approval omits
+  the kind or gives `none`, report the missing kind, start no poster, and return the draft through issue drafting and
+  review. Establish the kind from the original source and get fresh approval with the kind before a later post. The
+  mark, preview, repo, issue and approval words cannot supply a missing kind. Only recurrence preview and priority work
+  are limited to `codeguru42/tasker`. For another repo, the subagent follows the normal comment post and skips only
   recurrence priority work. The main session relays the confirmed comment and priority result separately. These handoff
   facts follow the user's decision on 2026-11-30 and [A recurrence](issues.md#a-recurrence).
 
