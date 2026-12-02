@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
-import { docPaths } from "../../helpers/doc-text.js";
+import { docPaths, markdownSection } from "../../helpers/doc-text.js";
 import {
   fillPlannerTemplate,
   PLANNER_WAIT,
@@ -226,8 +227,14 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect(filled).toContain("Carry that same value with the user's answer and give it to the issue-post subagent");
     expect(filled).toContain("If no count was available, put none.");
     expect(filled).toContain("without replacing it with a fresh count.");
-    expect(filled).toContain("For a recurrence comment, always hand the approved comment to the issue-post subagent.");
     expect(filled).toContain(item);
+  });
+
+  it("links the recurrence preview to the comment-post comparison", () => {
+    const doc = readFileSync(packagePath("docs/dev/shared/issues.md"), "utf8");
+    const section = markdownSection(doc, "A recurrence");
+    expect(section).toBeDefined();
+    expect(section).toContain("../issue-post.md#the-steps-of-a-comment-post");
   });
 
   it("returns an approved comment with no kind for review and fresh approval", () => {
@@ -241,7 +248,9 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     const filled = fillPlannerTemplate("planner-subagent", { ...sample, ITEM: item });
     const missingKind = filled.indexOf("Report the missing comment kind");
     const posting = filled.indexOf("hand the approved comment to the issue-post subagent");
-    expect(missingKind).toBeGreaterThanOrEqual(0);
+    expect(filled).toContain(
+      "Report the missing comment kind, do not start a poster, and return the draft for review and fresh approval.",
+    );
     expect(posting).toBeGreaterThanOrEqual(0);
     expect(missingKind).toBeLessThan(posting);
     expect(filled).toContain("return the draft for review and fresh approval");
