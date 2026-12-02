@@ -576,6 +576,13 @@ A part of the text can change before the pane start or the reuse of the question
 [Close and continue](#close-and-continue). Then the orchestrator writes the question file again before that start. If
 this write fails, the fallback applies.
 
+At the start of each check before a file write or prompt, remove each failure, disagreement, and state note that an
+earlier check added. Then run the checks on the current text and add the notes that the current reads call for. Keep
+each sender's claim and its attribution. Apply this rule to text from the orchestrator's session under the fallback. If
+the final text at prompt time differs from the saved text, write the question file again, as the paragraph above
+describes. If the file is written and its text goes into a prompt with no work between them, the same reads serve both
+checks, as the rules below say.
+
 Before each write of a question file, the orchestrator runs the link check over the first-reply text. This covers the
 first write at the arrival of the question and each later write. The orchestrator also runs the link check before it
 puts a first-reply text in an opener prompt or a reuse prompt. This covers text that it added or changed after the last
@@ -610,64 +617,6 @@ The orchestrator also runs the name and state check over the first-reply text. I
 the link check, so it covers the same writes, prompts and questions with no file. The link check stays as it is. The
 name and state check is also a read of the text by the orchestrator, with no script and no code.
 
-#### The issue title and body check
-
-The orchestrator runs this check each time that it runs the name and state check. This covers the first write of a
-question file, each later write, each opener and reuse prompt, a question in a planner result, and a question with no
-file. If a question file is written and its text goes into a prompt with no work between those actions, one issue read
-serves both checks. Otherwise, the orchestrator reads again before the prompt. If a prompt check changes the text, the
-orchestrator writes the question file again, as the paragraph that starts "A part of the text can change" says.
-
-For each issue, the orchestrator reads `title,body` from the repository of that issue with
-`gh issue view <number> -R <repo> --json title,body` when the first-reply text makes a body claim about it or gives it
-the issue line. A body claim says what an open issue changes or leaves in place. The entire body is evidence, including
-its Docs and Out of scope sections. The pane owner judges what counts as a claim and what only names a topic. A topic
-mention outside the issue line needs no title and body read if it makes no body claim. The pane owner also judges who
-made a claim. A description of an edit in a plan or draft uses that plan or draft as evidence. A historical claim about
-what a closed issue changed uses the relevant code or docs.
-
-Keep the state read as `gh issue view <number> -R <repo> --json state,stateReason,closedAt`. Keep the local close date
-conversion and the state wording above. These are separate reads, so a failure to read the title and body does not hide
-a state that was read successfully. If the state read fails, keep the unknown-state note and still try the title and
-body read for an issue line or a claim about proposed work on an apparently open issue.
-
-If the current body contradicts a claim by the pane owner, correct or remove that claim before writing the file or using
-the prompt. If the body contradicts a sender's claim, keep the claim with its attribution. Put what the body says and
-the disagreement next to the claim. Keep an accurate sender claim with its attribution. This rule also applies to claims
-from task and planner subagents. Use the posted body as evidence for this comparison.
-
-For every issue line, compare its phrase with the title and body from the same read, including for a closed issue. The
-phrase must name a topic in the title or body and agree with both. Replace a phrase that fails either part. Keep an
-accurate phrase. The phrase stays at no more than 10 words and has no sentence. Put the state after the phrase.
-
-If the title and body read fails, continue with the write or prompt. Remove the pane owner's body claims about that
-issue. Keep sender claims with their attribution. In the sentence that mentions the issue, say that its body read
-failed. For an issue line, put the failure note after the state and outside the 10-word phrase. Keep a topic-only phrase
-as written. If the phrase makes a body claim, replace it with a topic-only phrase. In the pane owner's tab, give the
-command and the actual error.
-
-Count body claims and failure or disagreement notes under the five-sentence rule of
-[The question session](#the-question-session). Count each sentence by its existing role. A note inside a sentence adds
-no sentence, and the issue line adds no sentence. The problem, definitions and the order of the sender's steps keep
-their current priority. Keep the current exclusions and put details that do not fit in the current place. The shown edit
-and link rules stay as they are.
-
-This rule follows [#1102](https://github.com/codeguru42/tasker/issues/1102), which asks for current issue evidence
-before a pane reply.
-
-The reason: on 2026-11-25, the first reply of orchestrator-m31-395 said
-[#1053](https://github.com/codeguru42/tasker/issues/1053) asked for a lower bound in steps 1 and 7 of
-`.claude/skills/session-review/SKILL.md`. Its Out of scope section says, "`.claude/skills/session-review/SKILL.md` does
-not change." The lower bound is now in [`docs/dev/shared/session-review-rounds.md`](../shared/session-review-rounds.md).
-The user chose from the first reply, and the question session found the issue body during the talk. The last file write
-was 2026-11-25 at 21:01 local time. The issue was open then and closed as completed on 2026-11-26 at 00:03 local time.
-The pane start time is unknown.
-
-The reason: on 2026-11-29, the issue line of orchestrator-1133-2 said "make tasker review give the diff, not the steps."
-The title of [#1133](https://github.com/codeguru42/tasker/issues/1133) is "`tasker review` gives the diff steps, not the
-diff." The phrase named the topic but disagreed with its title. The name and state check reads the state without the
-title or body.
-
 A local name is a name that only an issue, a comment on an issue or a report defines. Examples are "parts 12 to 16",
 "item 2" and "finding 2". The check finds each local name. In place of the name, the text gives the content of the
 thing, and it can give the name after the content. The orchestrator judges which names are local names, and this
@@ -696,6 +645,12 @@ does not count, because an issue can close at any time. If the orchestrator writ
 text in a prompt with no other work between, one read serves both. The date is the local date of the machine of the
 orchestrator. GitHub gives `closedAt` in UTC, so the orchestrator gets the local date with
 `date -d <closedAt> +%Y-%m-%d`. A state in the text that differs from the state of the current read fails the check.
+
+For each issue with a claim that its work will happen, read its current state. This includes issues named outside the
+issue line. If the read shows that an issue is closed, correct or remove each pane owner's claim that its work will
+happen before the write or prompt. Keep a sender's claim with its attribution, and show the current closed state at the
+first mention of that issue. If the closed issue is on the issue line, still compare its phrase with the current title
+and body under [the issue title and body check](#the-issue-title-and-body-check).
 
 If the read of the state of an issue fails, the write or the prompt goes on. The text then says, next to that issue,
 that its state is not known. The orchestrator tells the user the command and the error in its tab.
@@ -776,6 +731,61 @@ After a compaction of the context of the orchestrator or after a handoff, these 
 - A detail of a question that went to the tab of the orchestrator is lost.
 
 The user can close the pane or end the question.
+
+#### The issue title and body check
+
+The orchestrator runs this check each time that it runs the name and state check. This covers the first write of a
+question file, each later write, each opener and reuse prompt, a question in a planner result, and a question with no
+file. If a question file is written and its text goes into a prompt with no work between those actions, one issue read
+serves both checks. Otherwise, the orchestrator reads again before the prompt. If a prompt check changes the text, the
+orchestrator writes the question file again, as the paragraph that starts "A part of the text can change" says.
+
+For each issue, the orchestrator reads `title,body` from the repository of that issue with
+`gh issue view <number> -R <repo> --json title,body` when the first-reply text makes a body claim about it or gives it
+the issue line. A body claim says what an open issue changes or leaves in place. The entire body is evidence, including
+its Docs and Out of scope sections. The pane owner judges what counts as a claim and what only names a topic. A topic
+mention outside the issue line needs no title and body read if it makes no body claim. The pane owner also judges who
+made a claim. A description of an edit in a plan or draft uses that plan or draft as evidence. A historical claim about
+what a closed issue changed uses the relevant code or docs. This title and body read is separate from the state read in
+[the name and state check](#the-question-file), including for an issue line whose state is unknown.
+
+If the current body gives no support for a claim by the pane owner or contradicts it, correct or remove that claim
+before writing the file or using the prompt. If the body contradicts a sender's claim, keep the claim with its
+attribution. Put what the body says and the disagreement next to the claim. Keep an accurate sender claim with its
+attribution. This rule also applies to claims from task and planner subagents. Use the posted body as evidence for this
+comparison.
+
+For every issue line, compare its phrase with the title and body from the same read, including for a closed issue. The
+phrase must name a topic in the title or body and agree with both. Replace a phrase that fails either part. Keep an
+accurate phrase. The phrase stays at no more than 10 words and has no sentence.
+
+If the title and body read fails, continue with the write or prompt. Remove the pane owner's body claims about that
+issue. Keep sender claims with their attribution. In the sentence that mentions the issue, say that its body read
+failed. For an issue line, put the failure note after the state and outside the 10-word phrase. Keep a topic-only phrase
+as written. If the phrase makes a body claim, replace it with a topic-only phrase. In the pane owner's tab, give the
+command and the actual error.
+
+Count body claims and failure or disagreement notes under the five-sentence rule of
+[The question session](#the-question-session). Count each sentence by its existing role. A note inside a sentence adds
+no sentence, and the issue line adds no sentence. The problem, definitions and the order of the sender's steps keep
+their current priority. Keep the current exclusions and put details that do not fit in the current place. The shown edit
+and link rules stay as they are.
+
+This rule follows [#1102](https://github.com/codeguru42/tasker/issues/1102), which asks for current issue evidence
+before a pane reply.
+
+The reason: on 2026-11-25, the first reply of orchestrator-m31-395 said
+[#1053](https://github.com/codeguru42/tasker/issues/1053) asked for a lower bound in steps 1 and 7 of
+`.claude/skills/session-review/SKILL.md`. Its Out of scope section says, "`.claude/skills/session-review/SKILL.md` does
+not change." The lower bound is now in [`docs/dev/shared/session-review-rounds.md`](../shared/session-review-rounds.md).
+The user chose from the first reply, and the question session found the issue body during the talk. The last file write
+was 2026-11-25 at 21:01 local time. The issue was open then and closed as completed on 2026-11-26 at 00:03 local time.
+The pane start time is unknown.
+
+The reason: on 2026-11-29, the issue line of orchestrator-1133-2 said "make tasker review give the diff, not the steps."
+The title of [#1133](https://github.com/codeguru42/tasker/issues/1133) is "`tasker review` gives the diff steps, not the
+diff." The phrase named the topic but disagreed with its title. The name and state check reads the state without the
+title or body.
 
 ### The question session
 
