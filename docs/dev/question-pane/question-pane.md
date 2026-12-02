@@ -572,16 +572,21 @@ uses that text, it runs the link check, the name and state check, and
 [the issue title and body check](#the-issue-title-and-body-check). If the file is absent or cannot be read under the
 fallback, the text from the orchestrator's session is the source and gets the same checks.
 
+<a id="question-file-rewrite"></a>
+
 A part of the text can change before the pane start or the reuse of the question. An example is the decisions so far of
 [Close and continue](#close-and-continue). Then the orchestrator writes the question file again before that start. If
 this write fails, the fallback applies.
 
-At the start of each check before a file write or prompt, remove each failure, disagreement, and state note that an
+At the start of preparation for a file write or prompt, remove each failure, disagreement, and state note that an
 earlier check added. Then run the checks on the current text and add the notes that the current reads call for. Keep
-each sender's claim and its attribution. Apply this rule to text from the orchestrator's session under the fallback. If
-the final text at prompt time differs from the saved text, write the question file again, as the paragraph above
-describes. If the file is written and its text goes into a prompt with no work between them, the same reads serve both
-checks, as the rules below say.
+each sender's claim and its attribution. Apply this rule to text from the orchestrator's session under the fallback.
+Before each write or prompt, run the link check and the name and state check again over every disagreement, failure, and
+state note that the owner adds. Apply the first-mention rules to the finished reply. Use a current state result for an
+issue already read during this preparation. Read the state of any newly named issue. Apply the same checks to notes
+added in this pass. If the final text at prompt time differs from the saved text, write the question file again, as the
+paragraph above describes. If the file is written and its text goes into a prompt with no work between them, the same
+reads serve both checks, as the rules below say.
 
 Before each write of a question file, the orchestrator runs the link check over the first-reply text. This covers the
 first write at the arrival of the question and each later write. The orchestrator also runs the link check before it
@@ -639,6 +644,8 @@ The text never says "landed" for a close as completed. A close as completed does
 example, [#671](https://github.com/codeguru42/tasker/issues/671) is an issue of manual steps for the user, and it closed
 as completed.
 
+<a id="question-file-state-read"></a>
+
 The state comes from a read of the issue right before the write or the prompt, with
 `gh issue view <number> -R <repo> --json state,stateReason,closedAt`. A read for an earlier write or an earlier prompt
 does not count, because an issue can close at any time. If the orchestrator writes a question file and then puts its
@@ -646,11 +653,12 @@ text in a prompt with no other work between, one read serves both. The date is t
 orchestrator. GitHub gives `closedAt` in UTC, so the orchestrator gets the local date with
 `date -d <closedAt> +%Y-%m-%d`. A state in the text that differs from the state of the current read fails the check.
 
-For each issue with a claim that its work will happen, read its current state. This includes issues named outside the
-issue line. If the read shows that an issue is closed, correct or remove each pane owner's claim that its work will
-happen before the write or prompt. Keep a sender's claim with its attribution, and show the current closed state at the
-first mention of that issue. If the closed issue is on the issue line, still compare its phrase with the current title
-and body under [the issue title and body check](#the-issue-title-and-body-check).
+For each issue with a claim that its work will happen, use the state read from the name and state check for this rule.
+This includes issues named outside the issue line. This rule needs no second read. If the read shows that an issue is
+closed, correct or remove each pane owner's claim that its work will happen before the write or prompt. Keep a sender's
+claim with its attribution, and show the current closed state at the first mention of that issue. If the closed issue is
+on the issue line, still compare its phrase with the current title and body under
+[the issue title and body check](#the-issue-title-and-body-check).
 
 If the read of the state of an issue fails, the write or the prompt goes on. The text then says, next to that issue,
 that its state is not known. The orchestrator tells the user the command and the error in its tab.
@@ -736,9 +744,9 @@ The user can close the pane or end the question.
 
 The orchestrator runs this check each time that it runs the name and state check. This covers the first write of a
 question file, each later write, each opener and reuse prompt, a question in a planner result, and a question with no
-file. If a question file is written and its text goes into a prompt with no work between those actions, one issue read
-serves both checks. Otherwise, the orchestrator reads again before the prompt. If a prompt check changes the text, the
-orchestrator writes the question file again, as the paragraph that starts "A part of the text can change" says.
+file. [The question file](#the-question-file) gives the rules for reusing a read and rewriting the file, in the
+paragraphs that start ["A part of the text can change"](#question-file-rewrite) and
+["The state comes from a read"](#question-file-state-read).
 
 For each issue, the orchestrator reads `title,body` from the repository of that issue with
 `gh issue view <number> -R <repo> --json title,body` when the first-reply text makes a body claim about it or gives it
@@ -747,7 +755,8 @@ its Docs and Out of scope sections. The pane owner judges what counts as a claim
 mention outside the issue line needs no title and body read if it makes no body claim. The pane owner also judges who
 made a claim. A description of an edit in a plan or draft uses that plan or draft as evidence. A historical claim about
 what a closed issue changed uses the relevant code or docs. This title and body read is separate from the state read in
-[the name and state check](#the-question-file), including for an issue line whose state is unknown.
+[the name and state check](#the-question-file), including for an issue line whose state is unknown. If a state read
+fails, still read the title and body for an issue with a body claim or an issue line.
 
 If the current body gives no support for a claim by the pane owner or contradicts it, correct or remove that claim
 before writing the file or using the prompt. If the body contradicts a sender's claim, keep the claim with its
@@ -760,10 +769,13 @@ phrase must name a topic in the title or body and agree with both. Replace a phr
 accurate phrase. The phrase stays at no more than 10 words and has no sentence.
 
 If the title and body read fails, continue with the write or prompt. Remove the pane owner's body claims about that
-issue. Keep sender claims with their attribution. In the sentence that mentions the issue, say that its body read
-failed. For an issue line, put the failure note after the state and outside the 10-word phrase. Keep a topic-only phrase
-as written. If the phrase makes a body claim, replace it with a topic-only phrase. In the pane owner's tab, give the
-command and the actual error.
+issue. Keep sender claims with their attribution. If removing an owner claim would remove the only explanation of the
+question's problem, keep the problem and name its source. Beside it, say that the body read failed and the owner could
+not check the fact against the body. Present the fact as a report from its source, not as an owner claim about the
+issue. Keep the problem in the saved and prompted text under its existing priority in the five-sentence rule. In the
+sentence that mentions the issue, say that its body read failed. For an issue line, put the failure note after the state
+and outside the 10-word phrase. Keep a topic-only phrase as written. If the phrase makes a body claim, replace it with a
+topic-only phrase. In the pane owner's tab, give the command and the actual error.
 
 Count body claims and failure or disagreement notes under the five-sentence rule of
 [The question session](#the-question-session). Count each sentence by its existing role. A note inside a sentence adds
