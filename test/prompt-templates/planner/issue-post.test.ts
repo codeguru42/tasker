@@ -182,8 +182,6 @@ describe("prompt-templates/planner/issue-post.md", () => {
     expect(filled).toMatch(/compare[\s\S]*priority/i);
     expect(filled).toContain("Issue key: owner/repo#42");
     expect(filled).toContain("gh issue view <number> -R <repo> --json comments");
-    expect(filled).toMatch(/only when[\s\S]*recurrence comment[\s\S]*issue is in `?codeguru42\/tasker`?/i);
-    expect(filled).toContain("Skip the priority step and report the repo as the reason.");
     expect(filled).not.toContain("For a new post, require the confirmed comment by its URL.");
     expect(filled).not.toContain("For an exact existing match, require that comment by its URL.");
     expect(filled).toContain("For a new post, pass the matching comment page URL from `gh issue view <number> -R <repo> --json comments` into the count step.");
@@ -203,10 +201,6 @@ describe("prompt-templates/planner/issue-post.md", () => {
     expect(newPost).toBeLessThan(urlMapping);
     expect(existingMatch).toBeLessThan(urlMapping);
     expect(urlMapping).toBeLessThan(rowMark);
-    const skipReason = filled.indexOf("Skip the priority step and report the repo as the reason.");
-    const taskerCount = filled.indexOf("gh api --paginate --slurp 'repos/codeguru42/tasker/issues/<number>/comments?per_page=100'");
-    expect(skipReason).toBeGreaterThan(-1);
-    expect(taskerCount).toBeGreaterThan(skipReason);
   });
 
   it("stops an approved recurrence with a mark that is not on the first line", () => {
@@ -244,7 +238,7 @@ describe("prompt-templates/planner/issue-post.md", () => {
     expect(resultPosition).toBeLessThan(approvedTextPosition);
   });
 
-  it("guards every recurrence read and write by comment kind and tasker repo", () => {
+  it("uses one recurrence scope gate before every priority command", () => {
     const filled = fillPlannerTemplate("issue-post", {
       ...comment,
       REPO_KEY: "owner/repo",
@@ -253,13 +247,24 @@ describe("prompt-templates/planner/issue-post.md", () => {
       RECURRENCE_PREVIEW_COUNT: "none",
       APPROVED_TEXT: "<!-- tasker:recurrence -->\nA new case.",
     });
-    const guard = filled.indexOf("If the comment kind is a recurrence comment and the repo key is codeguru42/tasker");
-    const count = filled.indexOf("gh api --paginate --slurp");
-    const state = filled.indexOf("gh issue view <number> -R codeguru42/tasker --json state");
-    const priority = filled.indexOf("gh project item-list 3 --owner codeguru42");
-    const set = filled.indexOf("gh project item-edit 3 --owner codeguru42");
-    for (const index of [guard, count, state, priority, set]) expect(index).toBeGreaterThan(-1);
-    for (const index of [count, state, priority, set]) expect(index).toBeGreaterThan(guard);
+    const gateText = "If the comment kind is a recurrence comment and the repo key is codeguru42/tasker";
+    const alternateGate = "Run these recurrence-specific steps only when the comment kind is a recurrence comment and the issue is in `codeguru42/tasker`.";
+    const gateCount = filled.match(/If the comment kind is a recurrence comment and the repo key is codeguru42\/tasker/g) ?? [];
+    expect(gateCount).toHaveLength(1);
+    expect(filled).not.toContain(alternateGate);
+    expect(filled).toContain("post the approved comment through its normal route");
+    expect(filled).toContain("Skip the priority step and report the repo as the reason.");
+    const commands = [
+      "gh api --paginate --slurp 'repos/codeguru42/tasker/issues/<number>/comments?per_page=100'",
+      "gh issue view <number> -R codeguru42/tasker --json state -q .state",
+      "gh project item-list 3 --owner codeguru42 --limit 1000 --format json --jq '[.items[] | select(.content.type == \"Issue\" and .content.url == \"https://github.com/codeguru42/tasker/issues/<number>\") | .priority]'",
+      "gh project item-edit 3 --owner codeguru42 --url https://github.com/codeguru42/tasker/issues/<number> --field Priority --value <option>",
+    ];
+    const gate = filled.indexOf(gateText);
+    const positions = commands.map((command) => filled.indexOf(command));
+    expect(gate).toBeGreaterThan(-1);
+    for (const position of positions) expect(position).toBeGreaterThan(-1);
+    for (const position of positions) expect(gate).toBeLessThan(position);
   });
 
   it("gives none for ordinary comments and issue posts", () => {
