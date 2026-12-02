@@ -214,17 +214,37 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
   it("carries the shown recurrence preview through approval and the next planner", () => {
     const item = [
       "Path: drafts/planner-1-recurrence.md",
-      "Question: Post this recurrence comment? The preview count is 2.",
+      "Question: Post this recurrence comment? Comment kind: a recurrence comment. The preview count is 2.",
       `Answer: ${APPROVED_RECURRENCE_ANSWER}`,
       `Source: ${APPROVED_RECURRENCE_SOURCE}`,
     ].join("\n");
     const filled = fillPlannerTemplate("planner-subagent", { ...sample, ITEM: item });
+    expect(filled).toContain("Include the comment kind in the approval question.");
+    expect(filled).toContain("Carry the comment kind with the user's answer");
+    expect(filled).toContain("Copy the comment kind into COMMENT_KIND.");
     expect(filled).toContain("Copy the number shown beside the proposed comment into the user approval question.");
     expect(filled).toContain("Carry that same value with the user's answer and give it to the issue-post subagent");
     expect(filled).toContain("If no count was available, put none.");
     expect(filled).toContain("without replacing it with a fresh count.");
     expect(filled).toContain("For a recurrence comment, always hand the approved comment to the issue-post subagent.");
     expect(filled).toContain(item);
+  });
+
+  it("returns an approved comment with no kind for review and fresh approval", () => {
+    const item = [
+      "Path: drafts/planner-1-comment.md",
+      "Question: Post this comment?",
+      `Answer: ${APPROVED_RECURRENCE_ANSWER}`,
+      `Source: ${APPROVED_RECURRENCE_SOURCE}`,
+      "Approved text: A new case.",
+    ].join("\n");
+    const filled = fillPlannerTemplate("planner-subagent", { ...sample, ITEM: item });
+    const missingKind = filled.indexOf("Report the missing comment kind");
+    const posting = filled.indexOf("hand the approved comment to the issue-post subagent");
+    expect(missingKind).toBeGreaterThanOrEqual(0);
+    expect(posting).toBeGreaterThanOrEqual(0);
+    expect(missingKind).toBeLessThan(posting);
+    expect(filled).toContain("return the draft for review and fresh approval");
   });
 
   it("hands an approved recurrence for another repo to the normal comment poster", () => {
@@ -243,7 +263,6 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect(filled).toContain("For another repo, the poster follows the normal comment post and skips only recurrence priority work.");
     expect(filled).toContain("For another repo, give `none` for the unavailable preview.");
     expect(filled).toContain("Report the repo as the reason.");
-    expect(filled).toContain("If no count was available, put none.");
     expect(filled).toContain("repo-scoped duplicate search and compare");
     expect(filled).not.toContain("Use this handoff only for an issue in codeguru42/tasker");
   });
