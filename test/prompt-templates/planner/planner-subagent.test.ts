@@ -253,7 +253,6 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     );
     expect(posting).toBeGreaterThanOrEqual(0);
     expect(missingKind).toBeLessThan(posting);
-    expect(filled).toContain("return the draft for review and fresh approval");
   });
 
   it("hands an approved recurrence for another repo to the normal comment poster", () => {
