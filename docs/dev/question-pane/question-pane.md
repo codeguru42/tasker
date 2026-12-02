@@ -584,11 +584,12 @@ each sender's claim and its attribution. Apply this rule to text from the orches
 Before each write or prompt, run the link check and the name and state check again over every disagreement, failure, and
 state note that the owner adds. Apply the first-mention rules to the finished reply. Use a current state result for an
 issue already read during this preparation. Read the state of any newly named issue. Apply the same checks to notes
-added in this pass. For each issue that a note added in this pass makes a body claim about, also run
+added in this pass. For each issue that a note from the first or a later pass makes a body claim about, also run
 [the issue title and body check](#the-issue-title-and-body-check) under the same rules as for the initial text. If the
 final text at prompt time differs from the saved text, write the question file again, as the paragraph above describes.
-Follow [The state comes from a read](#question-file-state-read) when deciding whether a read can serve both a file write
-and prompt.
+A title and body read of an issue serves each later check of that issue in the same preparation. Each later claim still
+gets compared with the body. Follow [The state comes from a read](#question-file-state-read) when deciding whether a
+read can serve both a file write and prompt.
 
 Before each write of a question file, the orchestrator runs the link check over the first-reply text. This covers the
 first write at the arrival of the question and each later write. The orchestrator also runs the link check before it
@@ -761,10 +762,10 @@ what a closed issue changed uses the relevant code or docs. This title and body 
 fails, still read the title and body for an issue with a body claim or an issue line.
 
 If the current body gives no support for a claim by the pane owner or contradicts it, correct or remove that claim
-before writing the file or using the prompt. If the body contradicts a sender's claim, keep the claim with its
-attribution. Put what the body says and the disagreement next to the claim. Keep an accurate sender claim with its
-attribution. This rule also applies to claims from task and planner subagents. Use the posted body as evidence for this
-comparison.
+before writing the file or using the prompt. If the current body contradicts a sender's claim or gives it no support,
+keep the claim with its attribution. Put what the current body says and whether it contradicts the claim or gives it no
+support next to the claim. A silent body gives no support. Keep an accurate sender claim with its attribution. This rule
+also applies to claims from task and planner subagents. Use the posted body as evidence for this comparison.
 
 For every issue line, compare its phrase with the title and body from the same read, including for a closed issue. The
 phrase must name a topic in the title or body and agree with both. Replace a phrase that fails either part. Keep an
@@ -779,8 +780,8 @@ sentence that mentions the issue, say that its body read failed. For an issue li
 and outside the 10-word phrase. Keep a topic-only phrase as written. If the phrase makes a body claim, replace it with a
 topic-only phrase. In the pane owner's tab, give the command and the actual error.
 
-At the next preparation, compare the saved claim with the current body under the same rules as any other body claim. If
-the current body gives no support, remove a pane-owner claim. Keep a sender claim with its attribution and say that the
+At each preparation, compare the saved claim with the current body under the same rules as any other body claim. If the
+current body gives no support, remove a pane-owner claim. Keep a sender claim with its attribution and say that the
 current body gives no support.
 
 Count body claims and failure or disagreement notes under the five-sentence rule of
