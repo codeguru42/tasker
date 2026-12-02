@@ -188,8 +188,8 @@ The paragraph before this one does not cover a closed issue, a failed read or a 
 ## A recurrence
 
 A recurrence is a problem that shows again while an open issue already covers its fix. A recurrence comment is a comment
-on that open issue that gives the new case. A comment is a recurrence comment when its source reports a recurrence of an
-open issue, as A recurrence defines it. This section covers each session, also during the work.
+on that open issue that gives the new case. A comment is a recurrence comment when its source reports a recurrence, as
+defined above. This section covers each session, also during the work.
 
 - A session that finds a recurrence and is not the planner sends the recurrence to the planner, as each lesson goes. The
   message names the open issue. For the orchestrator, the planner bullet of
@@ -306,9 +306,6 @@ fails, report the failure and make no set. When the current priority is already 
 approved priority, or with “no change,” report `no target` without reading state or the board. At count 2 with no
 explicit choice, read state and priority to decide whether to raise to `P1`. A user choice after the post follows its
 existing priority request path and starts no new count.
-
-The user gave the count thresholds on 2026-11-25: “also draft a new ticket that the second recurrence comment bumps a
-ticket to P1 and the 4th bumps it to P0 automatically”. The user settled the remaining rules on 2026-11-30.
 
 ## The blocked-by links
 

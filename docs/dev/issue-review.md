@@ -73,9 +73,9 @@ these items:
   holds the same facts.
 - Each part of the source that the draft leaves out, and each part that the draft adds.
 
-A comment is a recurrence comment when its source reports a recurrence of an open issue, as
-[A recurrence](shared/issues.md#a-recurrence) defines it. The source can describe a new case without using the word
-“recurrence”. For that draft, make sure that the first line follows the exact mark rule in
+A comment is a [recurrence](shared/issues.md#a-recurrence) comment when its source reports a recurrence of an open
+issue. The source can describe a new case without using the word “recurrence”. For that draft, make sure that the first
+line follows the exact mark rule in
 [Write requirements and facts in comments](issue-text.md#write-requirements-and-facts-in-comments). Check the source
 classification, mark and facts of the new case as separate items. A missing or wrong mark is a finding. Return a pending
 draft without the mark through its draft and approval path. [A recurrence](shared/issues.md#a-recurrence) gives the rule
