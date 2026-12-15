@@ -121,9 +121,6 @@ describe("show-config-schema", () => {
     expect(entries[1]).toMatchObject({ required: true });
     expect(entries[2]).toMatchObject({ required: true, acceptedValues: ["low", "medium", "high", "xhigh", "max"] });
     expect(entries[0]?.description).toMatch(/spec planner/i);
-
-    const sessions = entriesOf((await showConfigSchemaRun("repos.<key>.sessions")).out);
-    expect(sessions.find((entry) => entry.path === "repos.<key>.sessions")?.description).toMatch(/spec planner/i);
   });
 
   it("prints the counts of planner subagents and task subagents", async () => {

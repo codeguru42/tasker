@@ -880,44 +880,22 @@ describe("parseConfig sessions", () => {
     ]);
   });
 
-  it("rejects an unknown effort", () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { models: { planner: { model: "opus", effort: "extreme" } } };
-    expectIssueAt(issuesOf(raw), "repos.tasker.sessions.models.planner.effort");
-  });
-
-  it("reports question model entry faults at their paths", () => {
-    const extra = validConfig();
-    extra.repos.tasker.sessions = { models: { question: { model: "opus", effort: "high", extra: 1 } } };
-    expect(issuesOf(extra)).toContain("repos.tasker.sessions.models.question.extra: unrecognized key");
-
-    const missing = validConfig();
-    missing.repos.tasker.sessions = { models: { question: {} } };
-    const missingIssues = issuesOf(missing);
-    expectIssueAt(missingIssues, "repos.tasker.sessions.models.question.model");
-    expectIssueAt(missingIssues, "repos.tasker.sessions.models.question.effort");
-
-    const effort = validConfig();
-    effort.repos.tasker.sessions = { models: { question: { model: "opus", effort: "extreme" } } };
-    expectIssueAt(issuesOf(effort), "repos.tasker.sessions.models.question.effort");
-  });
-
-  it("reports spec-planner model entry faults at their paths", () => {
+  it.each(sessionRoles)("reports entry faults of the session role %s at their paths", (role) => {
     const missingModel = validConfig();
-    missingModel.repos.tasker.sessions = { models: { "spec-planner": { effort: "high" } } };
-    expectIssueAt(issuesOf(missingModel), "repos.tasker.sessions.models.spec-planner.model");
+    missingModel.repos.tasker.sessions = { models: { [role]: { effort: "high" } } };
+    expectIssueAt(issuesOf(missingModel), `repos.tasker.sessions.models.${role}.model`);
 
     const missingEffort = validConfig();
-    missingEffort.repos.tasker.sessions = { models: { "spec-planner": { model: "opus" } } };
-    expectIssueAt(issuesOf(missingEffort), "repos.tasker.sessions.models.spec-planner.effort");
+    missingEffort.repos.tasker.sessions = { models: { [role]: { model: "opus" } } };
+    expectIssueAt(issuesOf(missingEffort), `repos.tasker.sessions.models.${role}.effort`);
 
     const effort = validConfig();
-    effort.repos.tasker.sessions = { models: { "spec-planner": { model: "opus", effort: "extreme" } } };
-    expectIssueAt(issuesOf(effort), "repos.tasker.sessions.models.spec-planner.effort");
+    effort.repos.tasker.sessions = { models: { [role]: { model: "opus", effort: "extreme" } } };
+    expectIssueAt(issuesOf(effort), `repos.tasker.sessions.models.${role}.effort`);
 
     const extra = validConfig();
-    extra.repos.tasker.sessions = { models: { "spec-planner": { model: "opus", effort: "high", x: 1 } } };
-    expect(issuesOf(extra)).toContain("repos.tasker.sessions.models.spec-planner.x: unrecognized key");
+    extra.repos.tasker.sessions = { models: { [role]: { model: "opus", effort: "low", x: 1 } } };
+    expect(issuesOf(extra)).toContain(`repos.tasker.sessions.models.${role}.x: unrecognized key`);
   });
 
   it("rejects a role given as a bare string", () => {

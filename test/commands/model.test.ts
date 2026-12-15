@@ -108,7 +108,12 @@ describe("model", () => {
     it("prints only the session role that --role names", async () => {
       useConfigFile((dataRoot) => {
         const raw = rawWithProject(dataRoot);
-        raw.repos.tasker.sessions = { models: { orchestrator: { model: "opus", effort: "xhigh" } } };
+        raw.repos.tasker.sessions = {
+          models: {
+            orchestrator: { model: "opus", effort: "xhigh" },
+            "spec-planner": { model: "opus", effort: "high" },
+          },
+        };
         return printedJson(raw);
       });
 
@@ -121,7 +126,7 @@ describe("model", () => {
       expect(none).toEqual({ code: 0, out: "planner: none\n", err: "" });
       expect(entry).toEqual({ code: 0, out: "orchestrator: opus (effort xhigh)\n", err: "" });
       expect(question).toEqual({ code: 0, out: "question: none\n", err: "" });
-      expect(specPlanner).toEqual({ code: 0, out: "spec-planner: none\n", err: "" });
+      expect(specPlanner).toEqual({ code: 0, out: "spec-planner: opus (effort high)\n", err: "" });
       expect(subagent).toEqual({ code: 0, out: "issue-post: none\n", err: "" });
     });
 
@@ -266,11 +271,12 @@ describe("model", () => {
     ] as const)("sets a new entry of the role %s in a file with no sessions key", async (role) => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
       const expected = rawFile(file.dataRoot);
-      expected.repos.tasker.sessions = { models: { [role]: { model: "claude-opus-5-5", effort: "high" } } };
+      const modelName = role === "spec-planner" ? "opus" : "claude-opus-5-5";
+      expected.repos.tasker.sessions = { models: { [role]: { model: modelName, effort: "high" } } };
 
-      const result = await runCommand(model, "model", KEY, "--role", role, "claude-opus-5-5", "--effort", "high");
+      const result = await runCommand(model, "model", KEY, "--role", role, modelName, "--effort", "high");
 
-      expect(result).toEqual({ code: 0, out: `${role}: claude-opus-5-5 (effort high)\n`, err: NOTE });
+      expect(result).toEqual({ code: 0, out: `${role}: ${modelName} (effort high)\n`, err: NOTE });
       expectNothingChanged(file, printedJson(expected));
     });
 
@@ -322,48 +328,21 @@ describe("model", () => {
       expectNothingChanged(file, printedJson(expected));
     });
 
-    it("keeps the model of a session role with an entry when only the effort is given", async () => {
+    it.each([
+      ["orchestrator", "max"],
+      ["spec-planner", "high"],
+    ] as const)("keeps the model of the session role %s when only the effort is given", async (role, effort) => {
       const file = useConfigFile((dataRoot) => {
         const raw = rawFile(dataRoot);
-        raw.repos.tasker.sessions = { models: { orchestrator: { model: "opus", effort: "low" } } };
+        raw.repos.tasker.sessions = { models: { [role]: { model: "opus", effort: "low" } } };
         return printedJson(raw);
       });
       const expected = rawFile(file.dataRoot);
-      expected.repos.tasker.sessions = { models: { orchestrator: { model: "opus", effort: "max" } } };
+      expected.repos.tasker.sessions = { models: { [role]: { model: "opus", effort } } };
 
-      const result = await runCommand(model, "model", KEY, "--role", "orchestrator", "--effort", "max");
+      const result = await runCommand(model, "model", KEY, "--role", role, "--effort", effort);
 
-      expect(result).toEqual({ code: 0, out: "orchestrator: opus (effort max)\n", err: NOTE });
-      expectNothingChanged(file, printedJson(expected));
-    });
-
-    it("sets a spec-planner model and effort and then reads the entry", async () => {
-      const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
-      const expected = rawFile(file.dataRoot);
-      expected.repos.tasker.sessions = {
-        models: { "spec-planner": { model: "opus", effort: "high" } },
-      };
-
-      const write = await runCommand(model, "model", KEY, "--role", "spec-planner", "opus", "--effort", "high");
-      expect(write).toEqual({ code: 0, out: "spec-planner: opus (effort high)\n", err: NOTE });
-      expectNothingChanged(file, printedJson(expected));
-
-      const read = await runCommand(model, "model", KEY, "--role", "spec-planner");
-      expect(read).toEqual({ code: 0, out: "spec-planner: opus (effort high)\n", err: "" });
-    });
-
-    it("keeps the spec-planner model when only the effort is given", async () => {
-      const file = useConfigFile((dataRoot) => {
-        const raw = rawFile(dataRoot);
-        raw.repos.tasker.sessions = { models: { "spec-planner": { model: "opus", effort: "low" } } };
-        return printedJson(raw);
-      });
-      const expected = rawFile(file.dataRoot);
-      expected.repos.tasker.sessions = { models: { "spec-planner": { model: "opus", effort: "high" } } };
-
-      const result = await runCommand(model, "model", KEY, "--role", "spec-planner", "--effort", "high");
-
-      expect(result).toEqual({ code: 0, out: "spec-planner: opus (effort high)\n", err: NOTE });
+      expect(result).toEqual({ code: 0, out: `${role}: opus (effort ${effort})\n`, err: NOTE });
       expectNothingChanged(file, printedJson(expected));
     });
 
@@ -455,57 +434,34 @@ describe("model", () => {
     });
 
     it.each([
-      ["only the model is given", ["opus"]],
-      ["only --effort is given", ["--effort", "high"]],
-    ])("fails for a session role with no entry when %s", async (_name, args) => {
+      ["planner", "only the model is given", ["opus"]],
+      ["planner", "only --effort is given", ["--effort", "high"]],
+      ["question", "only --effort is given", ["--effort", "high"]],
+      ["spec-planner", "only the model is given", ["opus"]],
+    ] as const)("fails for session role %s with no entry when %s", async (role, _name, args) => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runCommand(model, "model", KEY, "--role", "planner", ...args);
+      const result = await runCommand(model, "model", KEY, "--role", role, ...args);
 
       expect(result).toEqual({
         code: 1,
         out: "",
-        err: "the role planner has no entry: give the model and --effort\n",
+        err: `the role ${role} has no entry: give the model and --effort\n`,
       });
       expectNothingChanged(file, before);
     });
 
-    it("requires a question model entry when only the effort is given", async () => {
-      const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
-      const before = readFileSync(file.path, "utf8");
+    it.each(["task", "opener", "reuse", "spec-planner"])(
+      "prints the none line for the role %s with no entry",
+      async (role) => {
+        useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
 
-      const result = await runCommand(model, "model", KEY, "--role", "question", "--effort", "high");
+        const result = await runCommand(model, "model", KEY, "--role", role);
 
-      expect(result).toEqual({
-        code: 1,
-        out: "",
-        err: "the role question has no entry: give the model and --effort\n",
-      });
-      expectNothingChanged(file, before);
-    });
-
-    it("requires a spec-planner entry when only the model is given", async () => {
-      const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
-      const before = readFileSync(file.path, "utf8");
-
-      const result = await runCommand(model, "model", KEY, "--role", "spec-planner", "opus");
-
-      expect(result).toEqual({
-        code: 1,
-        out: "",
-        err: "the role spec-planner has no entry: give the model and --effort\n",
-      });
-      expectNothingChanged(file, before);
-    });
-
-    it.each(["task", "opener", "reuse"])("prints the none line for the role %s with no entry", async (role) => {
-      useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
-
-      const result = await runCommand(model, "model", KEY, "--role", role);
-
-      expect(result).toEqual({ code: 0, out: `${role}: none\n`, err: "" });
-    });
+        expect(result).toEqual({ code: 0, out: `${role}: none\n`, err: "" });
+      },
+    );
 
     it.each(["task", "opener", "reuse"])(
       "requires an entry of the role %s when only the model is given",
