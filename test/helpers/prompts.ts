@@ -13,9 +13,45 @@ export function rulesOf(prompt: string): string[] {
 
 // The single JSON object in a filled prompt's json fence.
 export function fieldsOf(prompt: string): Record<string, unknown> {
-  const fences = [...prompt.matchAll(/```json\s*([\s\S]*?)\s*```/gu)];
+  const fences: string[] = [];
+  const opening = /```json/gu;
+  while (opening.exec(prompt)) {
+    let payloadStart = opening.lastIndex;
+    while (prompt[payloadStart] === " " || prompt[payloadStart] === "\t") payloadStart += 1;
+    const multiline = prompt[payloadStart] === "\n" || prompt.slice(payloadStart, payloadStart + 2) === "\r\n";
+    if (multiline) {
+      payloadStart += prompt[payloadStart] === "\r" ? 2 : 1;
+      const closing = /^[ \t]*```[ \t]*\r?$/gmu;
+      closing.lastIndex = payloadStart;
+      const match = closing.exec(prompt);
+      if (!match) break;
+      const lineStart = prompt.lastIndexOf("\n", match.index - 1) + 1;
+      fences.push(prompt.slice(payloadStart, lineStart));
+      opening.lastIndex = closing.lastIndex;
+      continue;
+    }
+
+    let quoted = false;
+    let escaped = false;
+    let end = -1;
+    for (let index = payloadStart; index < prompt.length; index += 1) {
+      const character = prompt[index];
+      if (quoted) {
+        if (escaped) escaped = false;
+        else if (character === "\\") escaped = true;
+        else if (character === '"') quoted = false;
+      } else if (character === '"') quoted = true;
+      else if (prompt.startsWith("```", index)) {
+        end = index;
+        break;
+      }
+    }
+    if (end === -1) break;
+    fences.push(prompt.slice(payloadStart, end));
+    opening.lastIndex = end + 3;
+  }
   if (fences.length !== 1) throw new Error(`expected one json fence, found ${fences.length}`);
-  const value: unknown = JSON.parse(fences[0][1]);
+  const value: unknown = JSON.parse(fences[0].trim());
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("the json fence must hold an object");
   }
