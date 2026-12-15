@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { RegisterCommand } from "../../src/cli.js";
-import { captureIo, greet, helpText, runCommand, runHelp } from "./cli.js";
+import { captureIo, greet, helpText, runCli, runCommand, runHelp, runTaskCommand, runTaskHelp } from "./cli.js";
+import { failureOf } from "./errors.js";
 
 const farewell: RegisterCommand = (program) => {
   program.command("farewell").description("Say goodbye");
@@ -76,16 +77,45 @@ describe("captureIo", () => {
 
   it("rejects when no answer is left", async () => {
     const io = captureIo({ answers: [] });
-    await expect(io.prompt?.("more? ")).rejects.toThrow();
+    await expect(failureOf(io.prompt?.("more? ") ?? Promise.resolve(""), Error)).resolves.toBeInstanceOf(Error);
     expect(io.questions).toEqual(["more? "]);
   });
 });
 
 describe("helpText", () => {
   it("gives the help text of tasker with the given commands", async () => {
-    const text = await helpText([greet]);
+    const text = await helpText(["--help"], [greet]);
 
     expect(text).toContain("greet");
     expect(text).toContain("Say hello");
+  });
+
+  it("runs the explicit argv with production commands when registrations are omitted", async () => {
+    const result = await runCli(["task", "--help"]);
+
+    expect(result.code).toBe(0);
+    expect(result.err).toBe("");
+    expect(result.questions).toEqual([]);
+    expect(result.out).toContain("Commands:");
+  });
+
+  it("keeps the result shapes of the task helpers", async () => {
+    const result = await runTaskCommand("plan", "--help");
+    const help = await runTaskHelp("plan");
+
+    expect(result).toMatchObject({ code: 0, err: "", questions: [] });
+    expect(result.out).toContain("Usage: tasker task plan [options] <issue>");
+    expect(help.code).toBe(0);
+    expect(help.help).toContain("--repo <key>");
+  });
+
+  it("captures prompt questions and passes supplied answers", async () => {
+    const ask: RegisterCommand = (program, io) => {
+      program.command("ask").action(async () => io.stdout(`${(await io.prompt?.("name? ")) ?? ""}\n`));
+    };
+
+    const result = await runCli(["ask"], { commands: [ask], answers: ["Ada"] });
+
+    expect(result).toEqual({ code: 0, out: "Ada\n", err: "", questions: ["name? "] });
   });
 });

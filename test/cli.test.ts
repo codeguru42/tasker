@@ -1,10 +1,142 @@
+import { readFileSync } from "node:fs";
 import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { createDefaultIo, type RegisterCommand, run } from "../src/cli.js";
-import { captureIo, greet } from "./helpers/cli.js";
+import { captureIo, greet, runCli, runTaskCommand } from "./helpers/cli.js";
 import { packageVersion } from "./helpers/package-version.js";
+import { eventsOf, latestTaskOf, seedTasks } from "./helpers/store.js";
+import { useProcessEnv, useTempDir, writeFileWithParents } from "./helpers/temp.js";
+
+const ROOT_COMMANDS = ["show-config", "show-config-schema", "show-quota", "doctor", "install-skills", "model"];
+const TASK_COMMANDS = [
+  "start",
+  "plan",
+  "refine",
+  "reopen",
+  "approve",
+  "unapprove",
+  "execute",
+  "verify",
+  "review",
+  "dismiss-review",
+  "retry",
+  "resume",
+  "approve-credits",
+  "accept",
+  "merge",
+  "push",
+  "open-pr",
+  "mark-landed",
+  "update-branch",
+  "finish",
+  "abort",
+];
+const TASK_VIEWS = ["status", "show", "show-bootstrap", "show-plan", "show-questions", "show-review", "show-verify"];
+
+function commandNames(text: string): string[] {
+  const section = text.split("Commands:\n")[1]?.split("\n\n")[0] ?? "";
+  return section.split("\n").flatMap((line) => /^ {2}([^\s|]+)/.exec(line)?.[1] ?? []);
+}
 
 describe("run", () => {
+  it("lists the root and nested task command sets", async () => {
+    const root = await runCli(["--help"]);
+    const task = await runTaskCommand("--help");
+
+    expect(commandNames(root.out).filter((name) => name !== "help")).toEqual(ROOT_COMMANDS);
+    expect(commandNames(task.out).filter((name) => name !== "help")).toEqual([...TASK_COMMANDS, ...TASK_VIEWS]);
+  });
+
+  it("uses the same help for help task and task --help", async () => {
+    const helpTask = await runCli(["help", "task"]);
+    const taskHelp = await runTaskCommand("--help");
+
+    expect(helpTask).toMatchObject({ code: 0, err: "" });
+    expect(helpTask.out).toBe(taskHelp.out);
+  });
+
+  it("prints root leaf help from both help forms", async () => {
+    for (const name of ROOT_COMMANDS) {
+      const help = await runCli(["help", name]);
+      const flag = await runCli([name, "--help"]);
+      expect(help).toMatchObject({ code: 0, err: "" });
+      expect(help.out).toBe(flag.out);
+    }
+  });
+
+  it("prints nested plan help", async () => {
+    const result = await runTaskCommand("plan", "--help");
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("Usage: tasker task plan [options] <issue>");
+    expect(result.out).toContain("--repo <key>");
+  });
+
+  it("keeps measured help behavior for group and unknown names", async () => {
+    const bareTask = await runCli(["task"]);
+    const unknown = await runTaskCommand("nope");
+    const helpPlan = await runCli(["help", "plan"]);
+
+    expect(bareTask.code).toBe(1);
+    expect(bareTask.out).toBe("");
+    expect(bareTask.err).toContain("Usage: tasker task [options] [command]");
+    expect(unknown.code).toBe(1);
+    expect(unknown.out).toBe("");
+    expect(unknown.err).toContain("unknown command 'nope'");
+    expect(helpPlan.code).toBe(1);
+    expect(helpPlan.out).toBe("");
+    expect(helpPlan.err).toContain("Usage: tasker [options] [command]");
+  });
+
+  it("rejects old task command forms without changing the test data root", async () => {
+    const dataRoot = useTempDir("tasker-old-command-data-");
+    const config = useTempDir("tasker-old-command-config-");
+    const configPath = `${config}/config.json`;
+    writeFileWithParents(configPath, JSON.stringify({ dataRoot, obsolete: true }));
+    seedTasks(dataRoot, [
+      {
+        issueKey: "codeguru42/tasker#1",
+        repoKey: "codeguru42/tasker",
+        state: "workspace_ready",
+        at: "2026-01-01T00:00:00.000Z",
+      },
+    ]);
+    useProcessEnv({ TASKER_CONFIG: configPath });
+    const before = readFileSync(configPath, "utf8");
+    const taskBefore = latestTaskOf(dataRoot, "codeguru42/tasker#1");
+    const eventsBefore = eventsOf(dataRoot, "codeguru42/tasker#1");
+    const args: Record<string, string[]> = Object.fromEntries(
+      [...TASK_COMMANDS, ...TASK_VIEWS].map((name) => [
+        name,
+        name === "status"
+          ? []
+          : [
+              "codeguru42/tasker#1",
+              ...(name === "reopen" ? ["feedback"] : name === "dismiss-review" ? ["reason"] : []),
+            ],
+      ]),
+    );
+
+    for (const name of [...TASK_COMMANDS, ...TASK_VIEWS]) {
+      const result = await runCli([name, ...(args[name] ?? [])]);
+      expect(result.code).toBe(1);
+      expect(result.out).toBe("");
+      expect(result.err).toContain(`unknown command '${name}'`);
+      expect(readFileSync(configPath, "utf8")).toBe(before);
+      expect(latestTaskOf(dataRoot, "codeguru42/tasker#1")).toEqual(taskBefore);
+      expect(eventsOf(dataRoot, "codeguru42/tasker#1")).toEqual(eventsBefore);
+    }
+  });
+
+  it("shows root help for both help flags after each old task name", async () => {
+    for (const name of [...TASK_COMMANDS, ...TASK_VIEWS]) {
+      for (const flag of ["--help", "-h"]) {
+        const result = await runCli([name, flag]);
+        expect(result.code).toBe(0);
+        expect(result.out).toContain("Usage: tasker [options] [command]");
+        expect(result.err).toBe("");
+      }
+    }
+  });
   it("prints the package version for --version", async () => {
     const io = captureIo();
 

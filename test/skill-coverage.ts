@@ -1,11 +1,18 @@
-export function commandsInHelp(helpText: string): string[] {
+export function commandsInHelp(helpText: string, prefix: readonly string[] = []): string[] {
   const lines = helpText.split("\n");
-  const start = lines.indexOf("Commands:");
+  const usage = `Usage: tasker${prefix.length === 0 ? "" : ` ${prefix.join(" ")}`}`;
+  const scopedLines = lines.slice(
+    Math.max(
+      0,
+      lines.findIndex((line) => line.startsWith(usage)),
+    ),
+  );
+  const start = scopedLines.indexOf("Commands:");
   if (start === -1) {
     return [];
   }
   const names: string[] = [];
-  for (const line of lines.slice(start + 1)) {
+  for (const line of scopedLines.slice(start + 1)) {
     if (line.trim() === "") {
       break;
     }
@@ -17,9 +24,9 @@ export function commandsInHelp(helpText: string): string[] {
   return names;
 }
 
-function entryOf(skillText: string, name: string): string | undefined {
+function entryOf(skillText: string, name: string, prefix: readonly string[] = []): string | undefined {
   const lines = skillText.split("\n");
-  const start = lines.findIndex((line) => line.trim() === `### \`tasker ${name}\``);
+  const start = lines.findIndex((line) => line.trim() === `### \`tasker ${[...prefix, name].join(" ")}\``);
   if (start === -1) {
     return undefined;
   }
@@ -32,13 +39,15 @@ export function commandsWithoutReference(
   helpText: string,
   skillText: string,
   readReference: (file: string) => string | undefined,
+  prefix: readonly string[] = [],
 ): string[] {
-  return commandsInHelp(helpText).filter((name) => {
-    const entry = entryOf(skillText, name);
+  return commandsInHelp(helpText, prefix).filter((name) => {
+    const fullName = [...prefix, name].join("-");
+    const entry = entryOf(skillText, name, prefix);
     const file =
       entry === undefined
         ? undefined
-        : new RegExp(`\\]\\((references/[a-z-]+\\.md)#tasker-${name}\\)`).exec(entry)?.[1];
+        : new RegExp(`\\]\\((references/[a-z-]+\\.md)#tasker-${fullName}\\)`).exec(entry)?.[1];
     if (file === undefined) {
       return true;
     }
@@ -46,10 +55,14 @@ export function commandsWithoutReference(
     if (reference === undefined) {
       return true;
     }
-    return !reference.split("\n").some((line) => line.trim() === `## \`tasker ${name}\``);
+    return !reference.split("\n").some((line) => line.trim() === `## \`tasker ${[...prefix, name].join(" ")}\``);
   });
 }
 
-export function commandsMissingFromSkill(helpText: string, skillText: string): string[] {
-  return commandsInHelp(helpText).filter((name) => entryOf(skillText, name) === undefined);
+export function commandsMissingFromSkill(
+  helpText: string,
+  skillText: string,
+  prefix: readonly string[] = [],
+): string[] {
+  return commandsInHelp(helpText, prefix).filter((name) => entryOf(skillText, name, prefix) === undefined);
 }

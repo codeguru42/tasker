@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
+import { Command } from "commander";
 import { describe, expect, it } from "vitest";
 import type { RegisterCommand } from "../src/cli.js";
-import { greet, helpText } from "./helpers/cli.js";
+import { greet, helpText, runTaskCommand } from "./helpers/cli.js";
 import { commandsInHelp, commandsMissingFromSkill, commandsWithoutReference } from "./skill-coverage.js";
 
 function readSkill(): string {
@@ -33,8 +34,9 @@ async function missingReferences(
   skill: string,
   readReference: (file: string) => string | undefined,
   commands?: readonly RegisterCommand[],
+  prefix: readonly string[] = [],
 ): Promise<string[]> {
-  return commandsWithoutReference(await helpText(commands), skill, readReference);
+  return commandsWithoutReference(await helpText([...prefix, "--help"], commands), skill, readReference, prefix);
 }
 
 describe("skills/tasker/SKILL.md", () => {
@@ -143,12 +145,12 @@ describe("skills/tasker/SKILL.md", () => {
   });
 
   it("reports a command in --help that the skill does not list", async () => {
-    expect(commandsMissingFromSkill(await helpText([greet]), "## Commands\n")).toEqual(["greet"]);
+    expect(commandsMissingFromSkill(await helpText(["--help"], [greet]), "## Commands\n")).toEqual(["greet"]);
   });
 
   it("accepts a skill that lists each command in --help", async () => {
     const skill = "## Commands\n\n### `tasker greet`\n";
-    expect(commandsMissingFromSkill(await helpText([greet]), skill)).toEqual([]);
+    expect(commandsMissingFromSkill(await helpText(["--help"], [greet]), skill)).toEqual([]);
   });
 
   it("does not read a wrapped description line as a command", () => {
@@ -168,11 +170,33 @@ describe("skills/tasker/SKILL.md", () => {
     const greetWithAlias: RegisterCommand = (program) => {
       program.command("greet").alias("g").description("Say hello");
     };
-    expect(commandsInHelp(await helpText([greetWithAlias]))).toEqual(["greet"]);
+    expect(commandsInHelp(await helpText(["--help"], [greetWithAlias]))).toEqual(["greet"]);
   });
 
   it("lists each command in tasker --help", async () => {
     expect(commandsMissingFromSkill(await helpText(), readSkill())).toEqual([]);
+  });
+
+  it("checks root and task help separately", async () => {
+    const root = await helpText();
+    const task = await runTaskCommand("--help");
+
+    expect(commandsMissingFromSkill(root, readSkill())).toEqual([]);
+    expect(commandsMissingFromSkill(task.out, readSkill(), ["task"])).toEqual([]);
+  });
+
+  it("reports a missing nested entry, link, and target heading", async () => {
+    const fake: RegisterCommand = (program) => {
+      program.command("task").addCommand(new Command("greet").description("Say hello"));
+    };
+    const help = await helpText(["task", "--help"], [fake]);
+    const noEntry = "## Commands\n";
+    const noLink = "### `tasker task greet`\n\nSays hello.\n";
+    const link = "### `tasker task greet`\n\nSee [reference](references/setup.md#tasker-task-greet).\n";
+
+    expect(commandsMissingFromSkill(help, noEntry, ["task"])).toEqual(["greet"]);
+    expect(await missingReferences(noLink, () => undefined, [fake], ["task"])).toEqual(["greet"]);
+    expect(await missingReferences(link, () => "## `tasker other`\n", [fake], ["task"])).toEqual(["greet"]);
   });
 
   it("reports a command whose entry has no link to a reference file", async () => {

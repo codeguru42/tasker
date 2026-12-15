@@ -1,4 +1,5 @@
 import { expect } from "vitest";
+import { commands as defaultCommands } from "../../src/commands/index.js";
 import { type Io, type RegisterCommand, run } from "../../src/cli.js";
 
 export interface CapturedIo extends Io {
@@ -36,29 +37,58 @@ export const greet: RegisterCommand = (program) => {
 
 // Runs argv with these commands and gives the exit code and the whole stdout and stderr.
 export async function runCommand(
-  command: RegisterCommand | readonly RegisterCommand[],
+  command: RegisterCommand | readonly RegisterCommand[] | undefined,
   ...argv: string[]
 ): Promise<{ code: number; out: string; err: string }> {
-  const io = captureIo();
-  const commands = Array.isArray(command) ? command : [command];
-  const code = await run(argv, { commands, io });
-  return { code, out: io.out.join(""), err: io.err.join("") };
+  const { code, out, err } = await runCli(argv, {
+    commands: command === undefined ? undefined : Array.isArray(command) ? command : [command],
+  });
+  return { code, out, err };
+}
+
+export interface CliResult {
+  code: number;
+  out: string;
+  err: string;
+  questions: string[];
+}
+
+export async function runCli(
+  argv: readonly string[],
+  options: { commands?: readonly RegisterCommand[]; answers?: string[] } = {},
+): Promise<CliResult> {
+  const io = captureIo({ answers: options.answers });
+  const code = await run(argv, { commands: options.commands ?? defaultCommands, io });
+  return { code, out: io.out.join(""), err: io.err.join(""), questions: io.questions };
+}
+
+export async function runTaskCommand(...argv: string[]): Promise<CliResult> {
+  return runCli(["task", ...argv]);
+}
+
+export async function runTaskHelp(name: string): Promise<{ code: number; help: string }> {
+  const { code, out } = await runTaskCommand(name, "--help");
+  return { code, help: out.replace(/\s+/g, " ") };
 }
 
 // Runs <name> --help with these commands and gives the exit code and the help text. Commander wraps the long
 // lines of the help, so the help joins each run of white space to one space.
 export async function runHelp(
-  command: RegisterCommand | readonly RegisterCommand[],
+  command: RegisterCommand | readonly RegisterCommand[] | undefined,
   name: string,
 ): Promise<{ code: number; help: string }> {
-  const { code, out } = await runCommand(command, name, "--help");
+  const { code, out } = await runCli([name, "--help"], {
+    commands: command === undefined ? undefined : Array.isArray(command) ? command : [command],
+  });
   return { code, help: out.replace(/\s+/g, " ") };
 }
 
 // Runs --help with these commands (all commands when none are given) and gives the stdout.
-export async function helpText(commands?: readonly RegisterCommand[]): Promise<string> {
-  const io = captureIo();
-  const code = await run(["--help"], { commands, io });
+export async function helpText(
+  argv: readonly string[] = ["--help"],
+  commands?: readonly RegisterCommand[],
+): Promise<string> {
+  const { code, out } = await runCli(argv, { commands });
   expect(code).toBe(0);
-  return io.out.join("");
+  return out;
 }

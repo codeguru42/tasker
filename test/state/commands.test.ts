@@ -9,7 +9,7 @@ import {
   stateCommands,
   type TaskCommand,
 } from "../../src/state/commands.js";
-import { helpText } from "../helpers/cli.js";
+import { runTaskCommand } from "../helpers/cli.js";
 import { expectedStateCommands } from "../helpers/state-commands.js";
 import { commandsInHelp } from "../skill-coverage.js";
 
@@ -99,8 +99,8 @@ describe("stateCommands", () => {
     }
   });
 
-  it("names only commands that tasker --help lists", async () => {
-    const listed = commandsInHelp(await helpText());
+  it("names only commands that tasker task --help lists", async () => {
+    const listed = commandsInHelp((await runTaskCommand("--help")).out);
     const named = new Set(ACTIVE_STATES.flatMap((state) => stateCommands(state)?.commands ?? []));
     for (const name of named) {
       expect(listed).toContain(name);

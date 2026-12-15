@@ -83,6 +83,15 @@ describe("show-config-schema", () => {
     expect(actualPaths).toContain("repos.<key>.vcs.config.authorName");
   });
 
+  it("uses nested task command names in tracker descriptions", async () => {
+    const entries = entriesOf((await showConfigSchemaRun()).out);
+    const byPath = new Map(entries.map((entry) => [entry.path, entry]));
+
+    expect(byPath.get("repos.<key>.issueTracker.doneStatus")?.description).toContain("tasker task finish");
+    expect(byPath.get("repos.<key>.issueTracker.reviewStatus")?.description).toContain("tasker task open-pr");
+    expect(byPath.get("repos.<key>.issueTracker.reviewLabel")?.description).toContain("tasker task open-pr");
+  });
+
   it("prints the selected path and all descendants in schema order", async () => {
     const entries = entriesOf((await showConfigSchemaRun("repos.<key>.forge")).out);
 
