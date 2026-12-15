@@ -6,6 +6,21 @@ export interface HerdrErrorDetails {
   message: string;
 }
 
+export interface HerdrCommandReportItem {
+  command: string;
+  stage: string;
+  exitCode: number | null;
+  signal: NodeJS.Signals | null;
+  stdout: string;
+  stderr: string;
+}
+
+export interface HerdrSessionReadReport {
+  attempt: number;
+  sessionValue?: string;
+  status: string;
+}
+
 export class HerdrCommandError extends Error {
   readonly command: string;
   readonly code: string;
@@ -14,6 +29,14 @@ export class HerdrCommandError extends Error {
   readonly stderr: string;
   readonly exitCode: number | null;
   readonly signal: NodeJS.Signals | null;
+  readonly paneId?: string;
+  readonly tabId?: string;
+  readonly commandResults?: readonly HerdrCommandReportItem[];
+  readonly startError?: HerdrErrorDetails & { command: string };
+  readonly oldSessionValue?: string;
+  readonly newSessionValue?: string;
+  readonly readsAfterClear?: readonly HerdrSessionReadReport[];
+  readonly details?: HerdrErrorDetails;
 
   constructor(input: {
     command: string;
@@ -24,6 +47,14 @@ export class HerdrCommandError extends Error {
     exitCode: number | null;
     signal: NodeJS.Signals | null;
     message: string;
+    paneId?: string;
+    tabId?: string;
+    commandResults?: readonly HerdrCommandReportItem[];
+    startError?: HerdrErrorDetails & { command: string };
+    oldSessionValue?: string;
+    newSessionValue?: string;
+    readsAfterClear?: readonly HerdrSessionReadReport[];
+    details?: HerdrErrorDetails;
   }) {
     super(`${input.stage}: herdr ${input.command} failed (${input.code}): ${input.message}`);
     this.name = "HerdrCommandError";
@@ -34,6 +65,14 @@ export class HerdrCommandError extends Error {
     this.stderr = input.stderr;
     this.exitCode = input.exitCode;
     this.signal = input.signal;
+    this.paneId = input.paneId;
+    this.tabId = input.tabId;
+    this.commandResults = input.commandResults;
+    this.startError = input.startError;
+    this.oldSessionValue = input.oldSessionValue;
+    this.newSessionValue = input.newSessionValue;
+    this.readsAfterClear = input.readsAfterClear;
+    this.details = input.details;
   }
 }
 
@@ -56,9 +95,10 @@ export function herdrErrorDetails(result: Pick<ChildResult, "stdout" | "stderr">
   return errorFromText(result.stderr) ?? errorFromText(result.stdout);
 }
 
-export function commandText(args: readonly string[], textArgument = false): string {
+export function commandText(args: readonly string[], textArgument: boolean | number = false): string {
   const shown = [...args];
-  if (textArgument && shown.length > 0) shown[shown.length - 1] = "<text>";
+  const textIndex = typeof textArgument === "number" ? textArgument : textArgument ? shown.length - 1 : -1;
+  if (textIndex >= 0 && textIndex < shown.length) shown[textIndex] = "<text>";
   return shown.map((part) => (/[\s'"\\]/.test(part) ? JSON.stringify(part) : part)).join(" ");
 }
 
@@ -76,7 +116,7 @@ export function buildHerdrAgentStartArgs(input: {
 export async function runHerdrCommand(
   args: readonly string[],
   stage: string,
-  options: { textArgument?: boolean; allowFailure?: boolean } = {},
+  options: { textArgument?: boolean | number; allowFailure?: boolean } = {},
 ): Promise<ChildResult> {
   const command = commandText(args, options.textArgument);
   let result: ChildResult;
@@ -102,7 +142,7 @@ export function makeHerdrError(
   args: readonly string[],
   stage: string,
   result: ChildResult,
-  textArgument = false,
+  textArgument: boolean | number = false,
 ): HerdrCommandError {
   const details = herdrErrorDetails(result);
   const output = [result.stderr.trim(), result.stdout.trim()].filter(Boolean).join("\n");
@@ -116,6 +156,7 @@ export function makeHerdrError(
     exitCode: result.code,
     signal: result.signal,
     message: details?.message ?? (output || "no error text"),
+    details,
   });
 }
 
@@ -160,6 +201,7 @@ export function requiredFieldError(
   result: ChildResult,
   stage: string,
   field: string,
+  paneId?: string,
 ): HerdrCommandError {
   return new HerdrCommandError({
     command: commandText(args),
@@ -170,5 +212,6 @@ export function requiredFieldError(
     exitCode: result.code,
     signal: result.signal,
     message: `required field ${field} is missing or invalid`,
+    paneId,
   });
 }

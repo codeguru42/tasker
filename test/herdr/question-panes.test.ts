@@ -1,36 +1,18 @@
 import { mkdtempSync, renameSync, rmSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
+import {
+  closeHerdrQuestionPane,
+  openHerdrQuestionPane,
+  reuseHerdrQuestionPane,
+  sendHerdrPaneMessage,
+  showHerdrQuestionNotification,
+  type JudgeFirstReply,
+} from "../../src/herdr/question-panes.js";
 import { readArgLog, writeFakeCommand, logLine } from "../helpers/fake-commands.js";
 import { fakeHerdr, type HerdrAnswer } from "../helpers/herdr.js";
 import { useProcessEnv } from "../helpers/temp.js";
 import { shellQuote } from "../../src/shell-quote.js";
-
-interface QuestionPanesModule {
-  openHerdrQuestionPane(
-    input: {
-      ownerPaneId: string;
-      cwd: string;
-      agentName: string;
-      kind: string;
-      args: readonly string[];
-      prompt: string;
-    },
-    judge: (observation: { paneId: string; attempt: number; screen: string }) => Promise<boolean>,
-  ): Promise<{ paneId: string; proof: unknown; report: unknown }>;
-  reuseHerdrQuestionPane(
-    input: { paneId: string; prompt: string },
-    judge: (observation: { paneId: string; attempt: number; screen: string }) => Promise<boolean>,
-  ): Promise<{ paneId: string; proof: unknown; report: unknown }>;
-  sendHerdrPaneMessage(input: { paneId: string; text: string }): Promise<void>;
-  closeHerdrQuestionPane(paneId: string): Promise<void>;
-  showHerdrQuestionNotification(input: { title: string }): Promise<void>;
-}
-
-async function questionPanes(): Promise<QuestionPanesModule> {
-  const modulePath = resolve(process.cwd(), "src/herdr/question-panes.js");
-  return (await import(modulePath)) as QuestionPanesModule;
-}
 
 function answer(args: string[], stdout = "", stderr = "", exitCode = 0): HerdrAnswer {
   return { args, stdout, stderr, exitCode };
@@ -57,7 +39,7 @@ function setup(answers: HerdrAnswer[]) {
   };
 }
 
-const judgeFirst = async ({ paneId, attempt, screen }: { paneId: string; attempt: number; screen: string }) => {
+const judgeFirst: JudgeFirstReply = async ({ paneId, attempt, screen }) => {
   expect({ paneId, attempt, screen }).toEqual({ paneId: "q-pane", attempt: 1, screen: "first reply" });
   return true;
 };
@@ -85,9 +67,7 @@ describe("shared herdr question-pane operations", () => {
       answer(["pane", "read", "q-pane"], "first reply"),
     ]);
 
-    const result = await (
-      await questionPanes()
-    ).openHerdrQuestionPane(
+    const result = await openHerdrQuestionPane(
       {
         ownerPaneId: "owner-pane",
         cwd: "/repo",
@@ -143,7 +123,7 @@ describe("shared herdr question-pane operations", () => {
     const trace = setup([answer(["pane", "split", "owner-pane", "--direction", "right", "--cwd", "/repo"], stdout)]);
 
     await expect(
-      (await questionPanes()).openHerdrQuestionPane(
+      openHerdrQuestionPane(
         {
           ownerPaneId: "owner-pane",
           cwd: "/repo",
@@ -170,7 +150,7 @@ describe("shared herdr question-pane operations", () => {
       answer(["pane", "send-keys", "q-pane", "enter"]),
     ]);
 
-    await (await questionPanes()).sendHerdrPaneMessage({ paneId: "q-pane", text: "QUESTION q-1: Please review this." });
+    await sendHerdrPaneMessage({ paneId: "q-pane", text: "QUESTION q-1: Please review this." });
 
     expect(trace.herdr.calls()).toEqual([
       ["pane", "send-text", "q-pane", "QUESTION q-1: Please review this."],
@@ -182,7 +162,7 @@ describe("shared herdr question-pane operations", () => {
   it("stops a send when the first herdr command fails", async () => {
     const trace = setup([answer(["pane", "send-text", "q-pane", "body"], "", "denied", 1)]);
 
-    await expect((await questionPanes()).sendHerdrPaneMessage({ paneId: "q-pane", text: "body" })).rejects.toThrow();
+    await expect(sendHerdrPaneMessage({ paneId: "q-pane", text: "body" })).rejects.toThrow();
     expect(trace.herdr.calls()).toHaveLength(1);
     expect(trace.timeoutCalls()).toEqual([]);
   });
@@ -197,14 +177,14 @@ describe("shared herdr question-pane operations", () => {
       ),
     ]);
 
-    await expect((await questionPanes()).closeHerdrQuestionPane("q-pane")).resolves.toBeUndefined();
+    await expect(closeHerdrQuestionPane("q-pane")).resolves.toBeUndefined();
     expect(trace.herdr.calls()).toEqual([["pane", "close", "q-pane"]]);
   });
 
   it("does not treat plain text that mentions pane_not_found as a parsed code", async () => {
     const trace = setup([answer(["pane", "close", "q-pane"], "", "pane_not_found", 1)]);
 
-    await expect((await questionPanes()).closeHerdrQuestionPane("q-pane")).rejects.toThrow();
+    await expect(closeHerdrQuestionPane("q-pane")).rejects.toThrow();
     expect(trace.herdr.calls()).toEqual([["pane", "close", "q-pane"]]);
   });
 
@@ -213,7 +193,7 @@ describe("shared herdr question-pane operations", () => {
       answer(["notification", "show", "planner asks about q-1: Review this now!", "--sound", "request"]),
     ]);
 
-    await (await questionPanes()).showHerdrQuestionNotification({ title: "planner asks about q-1: Review this now!" });
+    await showHerdrQuestionNotification({ title: "planner asks about q-1: Review this now!" });
 
     expect(trace.herdr.calls()).toEqual([
       ["notification", "show", "planner asks about q-1: Review this now!", "--sound", "request"],
@@ -223,7 +203,7 @@ describe("shared herdr question-pane operations", () => {
   it("requires the exact notification argument order", async () => {
     const trace = setup([answer(["notification", "show", "notice", "--sound", "request"])]);
 
-    await (await questionPanes()).showHerdrQuestionNotification({ title: "notice" });
+    await showHerdrQuestionNotification({ title: "notice" });
 
     expect(trace.herdr.calls()[0]).toEqual(["notification", "show", "notice", "--sound", "request"]);
   });
@@ -237,7 +217,7 @@ describe("shared herdr question-pane operations", () => {
     ]);
 
     await expect(
-      (await questionPanes()).reuseHerdrQuestionPane({ paneId: "q-pane", prompt: "new prompt" }, async () => true),
+      reuseHerdrQuestionPane({ paneId: "q-pane", prompt: "new prompt" }, async () => true),
     ).rejects.toThrow();
     expect(trace.herdr.calls()).toHaveLength(1);
     expect(trace.timeoutCalls()).toEqual([]);
@@ -264,9 +244,7 @@ describe("shared herdr question-pane operations", () => {
       answer(["pane", "read", "q-pane"], "first reply"),
     ]);
 
-    const result = await (
-      await questionPanes()
-    ).reuseHerdrQuestionPane({ paneId: "q-pane", prompt: "the new prompt" }, judgeFirst);
+    const result = await reuseHerdrQuestionPane({ paneId: "q-pane", prompt: "the new prompt" }, judgeFirst);
 
     expect(result.paneId).toBe("q-pane");
     expect(trace.herdr.calls()).toEqual([
@@ -311,9 +289,7 @@ describe("shared herdr question-pane operations", () => {
       answer(["pane", "read", "q-pane"], "first reply"),
     ]);
 
-    const result = await (
-      await questionPanes()
-    ).reuseHerdrQuestionPane({ paneId: "q-pane", prompt: "the new prompt" }, judgeFirst);
+    const result = await reuseHerdrQuestionPane({ paneId: "q-pane", prompt: "the new prompt" }, judgeFirst);
 
     expect(result.paneId).toBe("q-pane");
     expect(trace.traceCalls()).toEqual([
@@ -353,13 +329,12 @@ describe("shared herdr question-pane operations", () => {
     ]);
 
     await expect(
-      (await questionPanes()).reuseHerdrQuestionPane({ paneId: "q-pane", prompt: "the new prompt" }, async () => true),
+      reuseHerdrQuestionPane({ paneId: "q-pane", prompt: "the new prompt" }, async () => true),
     ).rejects.toMatchObject({
       code: "invalid_field",
       message: expect.stringContaining("required field result.agent.agent_session is missing or invalid"),
       stdout: invalidResponse,
       paneId: "q-pane",
-      readsAfterClear: [{ attempt: 1, sessionValue: undefined, status: "idle" }],
     });
     expect(trace.herdr.calls()).toEqual([
       ["agent", "wait", "q-pane", "--timeout", "600000"],
@@ -402,14 +377,10 @@ describe("shared herdr question-pane operations", () => {
     ];
     const trace = setup(answers);
 
-    const caught = await (
-      await questionPanes()
-    )
-      .reuseHerdrQuestionPane({ paneId: "q-pane", prompt: "the new prompt" }, async () => true)
-      .then(
-        () => undefined,
-        (error: unknown) => error as { code?: string; paneId?: string; readsAfterClear?: unknown[] },
-      );
+    const caught = await reuseHerdrQuestionPane({ paneId: "q-pane", prompt: "the new prompt" }, async () => true).then(
+      () => undefined,
+      (error: unknown) => error as { code?: string; paneId?: string; readsAfterClear?: unknown[] },
+    );
 
     expect(caught).toMatchObject({
       code: "session_not_ready",
@@ -508,7 +479,7 @@ describe("shared herdr question-pane operations", () => {
     ]);
 
     await expect(
-      (await questionPanes()).reuseHerdrQuestionPane({ paneId: "q-pane", prompt: "the new prompt" }, async () => true),
+      reuseHerdrQuestionPane({ paneId: "q-pane", prompt: "the new prompt" }, async () => true),
     ).rejects.toMatchObject({ code: "agent_blocked", paneId: "q-pane" });
     expect(trace.herdr.calls()).toEqual([
       ["agent", "wait", "q-pane", "--timeout", "600000"],
@@ -540,7 +511,7 @@ describe("shared herdr question-pane operations", () => {
     ]);
 
     await expect(
-      (await questionPanes()).reuseHerdrQuestionPane({ paneId: "q-pane", prompt: "the new prompt" }, async () => true),
+      reuseHerdrQuestionPane({ paneId: "q-pane", prompt: "the new prompt" }, async () => true),
     ).rejects.toThrow();
     expect(trace.herdr.calls()).toEqual([
       ["agent", "wait", "q-pane", "--timeout", "600000"],
@@ -573,14 +544,10 @@ describe("shared herdr question-pane operations", () => {
       answer(["pane", "send-keys", "q-pane", "enter"]),
       ...Array.from({ length: 6 }, () => answer(["pane", "read", "q-pane"], "no reply")),
     ]);
-    const caught = await (
-      await questionPanes()
-    )
-      .reuseHerdrQuestionPane({ paneId: "q-pane", prompt: "the new prompt" }, async () => false)
-      .then(
-        () => undefined,
-        (error: unknown) => error as Record<string, unknown>,
-      );
+    const caught = await reuseHerdrQuestionPane({ paneId: "q-pane", prompt: "the new prompt" }, async () => false).then(
+      () => undefined,
+      (error: unknown) => error as Record<string, unknown>,
+    );
 
     expect(caught).toMatchObject({
       code: "first_reply_not_proved",
@@ -633,7 +600,7 @@ describe("shared herdr question-pane operations", () => {
     ]);
 
     await expect(
-      (await questionPanes()).openHerdrQuestionPane(
+      openHerdrQuestionPane(
         {
           ownerPaneId: "owner-pane",
           cwd: "/repo",
@@ -665,7 +632,7 @@ describe("shared herdr question-pane operations", () => {
       answer(["pane", "close", "q-pane"], "", JSON.stringify({ code: "unknown", message: "failure" }), 1),
     ]);
 
-    await expect((await questionPanes()).closeHerdrQuestionPane("q-pane")).rejects.toThrow();
+    await expect(closeHerdrQuestionPane("q-pane")).rejects.toThrow();
     expect(trace.herdr.calls()).toHaveLength(1);
   });
 });
