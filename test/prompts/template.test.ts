@@ -26,6 +26,23 @@ describe("fillTemplate", () => {
     expect(prompt).toBe('```example```\n\n```json\n{"count": 2}\n```');
   });
 
+  it("keeps a fence open after backticks followed by a nonbreaking space", () => {
+    const nonbreakingSpace = String.fromCodePoint(0xa0);
+    const template = ["```text", `\`\`\`${nonbreakingSpace}`, "```json", '{"value": {{VALUE}}}', "```"].join("\n");
+
+    expect(fill(template, { VALUE: "plain" })).toBe(
+      ["```text", `\`\`\`${nonbreakingSpace}`, "```json", '{"value": plain}', "```"].join("\n"),
+    );
+  });
+
+  it("uses ordinary substitution in a tilde json fence", () => {
+    expect(fill('~~~json\n{"count": {{COUNT}}}\n~~~', { COUNT: "2" })).toBe('~~~json\n{"count": 2}\n~~~');
+  });
+
+  it("accepts spaces and tabs after a closing fence marker", () => {
+    expect(fill('```json\n{"count": {{COUNT}}}\n``` \t', { COUNT: 2 })).toBe('```json\n{"count": 2}\n``` \t');
+  });
+
   it("rejects a placeholder in a JSON field name", () => {
     expect(() => fill('```json\n{"{{KEY}}": {{VALUE}}}\n```', { KEY: 'bad"key', VALUE: "hello" })).toThrow(
       "prompt t has a placeholder in a JSON field name",
