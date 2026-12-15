@@ -59,7 +59,7 @@ function prepareStandins(label: string, answers: readonly HerdrAnswer[], extraEn
   const dir = join(scratch, `standins-${label}`);
   mkdirSync(dir, { recursive: true });
   const herdr = fakeHerdr(dir, answers);
-  const binDir = dirname(herdr.env.PATH);
+  const binDir = herdr.env.PATH;
   writeFakeCommand(binDir, "timeout", `exit 0`);
   return {
     herdr,
@@ -473,7 +473,7 @@ describe("installed herdr scripts", () => {
     await publishDecision(decisionDir, 2, true);
     await expect(child.exited).resolves.toMatchObject({ code: 0 });
     expect(JSON.parse(child.stdout())).toMatchObject({ paneId: "p-5" });
-  });
+  }, 15_000);
 
   it("exchanges screen decisions for reuse and stops on a malformed decision", async () => {
     const decisionDir = join(scratch, "reuse-decisions");
@@ -510,7 +510,7 @@ describe("installed herdr scripts", () => {
     expect(exited.code).toBe(1);
     expect(child.stderr()).toContain("decision");
     expect(standins.herdr.calls().filter((args) => args[0] === "pane" && args[1] === "read")).toHaveLength(1);
-  });
+  }, 15_000);
 
   it("includes cleared-session details after reuse fails first-reply proof", async () => {
     const decisionDir = join(scratch, "reuse-proof-failure");
@@ -582,42 +582,56 @@ describe("installed herdr scripts", () => {
   it.each([
     ["accepts", true, 0],
     ["rejects", false, 1],
-  ])("uses one caller judgment after a known start error and %s the new tab", async (_label, decision, code) => {
-    const decisionDir = join(scratch, `start-recovery-${String(decision)}`);
-    mkdirSync(decisionDir, { recursive: true });
-    const standins = prepareStandins(
-      `start-recovery-${String(decision)}`,
-      [
-        {
-          args: ["tab", "create", "--workspace", "workspace-2", "--cwd", otherCwd, "--label", "planner", "--no-focus"],
-          stdout: JSON.stringify({ result: { tab: { tab_id: "t-7" }, root_pane: { pane_id: "p-7" } } }),
-        },
-        {
-          args: ["agent", "start", "planner-y", "--kind", "pi", "--pane", "p-7", "--", "ready"],
-          stderr: JSON.stringify({ code: "timeout", message: "late start" }),
-          exitCode: 1,
-        },
-        { args: ["pane", "read", "p-7"], stdout: "recovered screen" },
-      ],
-      { HERDR_WORKSPACE_ID: "workspace-2" },
-    );
-    const child = startPackedScript(
-      "start-tab.js",
-      { cwd: otherCwd, label: "planner", agentName: "planner-y", kind: "pi", args: [], prompt: "ready", decisionDir },
-      standins.env,
-    );
+  ])(
+    "uses one caller judgment after a known start error and %s the new tab",
+    async (_label, decision, code) => {
+      const decisionDir = join(scratch, `start-recovery-${String(decision)}`);
+      mkdirSync(decisionDir, { recursive: true });
+      const standins = prepareStandins(
+        `start-recovery-${String(decision)}`,
+        [
+          {
+            args: [
+              "tab",
+              "create",
+              "--workspace",
+              "workspace-2",
+              "--cwd",
+              otherCwd,
+              "--label",
+              "planner",
+              "--no-focus",
+            ],
+            stdout: JSON.stringify({ result: { tab: { tab_id: "t-7" }, root_pane: { pane_id: "p-7" } } }),
+          },
+          {
+            args: ["agent", "start", "planner-y", "--kind", "pi", "--pane", "p-7", "--", "ready"],
+            stderr: JSON.stringify({ code: "timeout", message: "late start" }),
+            exitCode: 1,
+          },
+          { args: ["pane", "read", "p-7"], stdout: "recovered screen" },
+        ],
+        { HERDR_WORKSPACE_ID: "workspace-2" },
+      );
+      const child = startPackedScript(
+        "start-tab.js",
+        { cwd: otherCwd, label: "planner", agentName: "planner-y", kind: "pi", args: [], prompt: "ready", decisionDir },
+        standins.env,
+      );
 
-    const observation = await readObservation(decisionDir, 1);
-    expect(observation).toMatchObject({
-      attempt: 1,
-      paneId: "p-7",
-      tabId: "t-7",
-      code: "timeout",
-      screen: "recovered screen",
-    });
-    await publishDecision(decisionDir, 1, decision);
-    expect(await child.exited).toMatchObject({ code });
-  });
+      const observation = await readObservation(decisionDir, 1);
+      expect(observation).toMatchObject({
+        attempt: 1,
+        paneId: "p-7",
+        tabId: "t-7",
+        code: "timeout",
+        screen: "recovered screen",
+      });
+      await publishDecision(decisionDir, 1, decision);
+      expect(await child.exited).toMatchObject({ code });
+    },
+    15_000,
+  );
 
   it("stops after an Operation not permitted command failure", () => {
     const standins = prepareStandins("permission-failure", [

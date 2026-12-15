@@ -36,6 +36,7 @@ export class HerdrCommandError extends Error {
   readonly oldSessionValue?: string;
   readonly newSessionValue?: string;
   readonly readsAfterClear?: readonly HerdrSessionReadReport[];
+  readonly screen?: string;
   readonly details?: HerdrErrorDetails;
 
   constructor(input: {
@@ -54,6 +55,7 @@ export class HerdrCommandError extends Error {
     oldSessionValue?: string;
     newSessionValue?: string;
     readsAfterClear?: readonly HerdrSessionReadReport[];
+    screen?: string;
     details?: HerdrErrorDetails;
   }) {
     super(`${input.stage}: herdr ${input.command} failed (${input.code}): ${input.message}`);
@@ -72,6 +74,7 @@ export class HerdrCommandError extends Error {
     this.oldSessionValue = input.oldSessionValue;
     this.newSessionValue = input.newSessionValue;
     this.readsAfterClear = input.readsAfterClear;
+    this.screen = input.screen;
     this.details = input.details;
   }
 }
