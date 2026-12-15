@@ -1,13 +1,15 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import * as layoutModule from "../../src/store/layout.js";
 import {
   assistantSchemaPath,
   createDataRoot,
   dataRootLayout,
   doctorProbePath,
   executeTranscriptPath,
+  milestoneDir,
+  milestonePlannerLayout,
+  type MilestonePlannerLayout,
   planRevisionPath,
   planTranscriptPath,
   reviewTranscriptPath,
@@ -23,13 +25,8 @@ import { pathSlug } from "../../src/issue-key/path-slug.js";
 import { repoSlug } from "../../src/vcs/git/repo-paths.js";
 import { useTempDir } from "../helpers/temp.js";
 
-const layoutExports: Record<string, unknown> = layoutModule;
-
-function makeMilestoneDir(dataRoot: string, slug: string, plannerSlug: string): string | undefined {
-  const build = layoutExports.milestoneDir as
-    ((dataRoot: string, slug: string, plannerSlug: string) => string) | undefined;
-  expect(build).toBeTypeOf("function");
-  return build?.(dataRoot, slug, plannerSlug);
+function makeMilestoneDir(dataRoot: string, slug: string, plannerSlug: string): string {
+  return milestoneDir(dataRoot, slug, plannerSlug);
 }
 
 function makeMilestonePlannerLayout(
@@ -37,11 +34,8 @@ function makeMilestonePlannerLayout(
   slug: string,
   initialName: string,
   specPlannerNumber: number,
-): unknown {
-  const build = layoutExports.milestonePlannerLayout as
-    ((dataRoot: string, slug: string, initialName: string, specPlannerNumber: number) => unknown) | undefined;
-  expect(build).toBeTypeOf("function");
-  return build?.(dataRoot, slug, initialName, specPlannerNumber);
+): MilestonePlannerLayout {
+  return milestonePlannerLayout(dataRoot, slug, initialName, specPlannerNumber);
 }
 
 function makeAssistantSchemaPath(sessionDir: string, sessionId: string): string {

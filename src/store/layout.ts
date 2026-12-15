@@ -12,6 +12,62 @@ export interface DataRootLayout {
   database: string;
 }
 
+export interface MilestonePlannerLayout {
+  root: string;
+  specPlanners: {
+    root: string;
+    approvedSpecLink: string;
+  };
+  specPlanner: {
+    root: string;
+    spec: string;
+    drafts: string;
+    proposals: string;
+    questions: string;
+    final: string;
+  };
+  ticketPlanner: {
+    root: string;
+    questions: string;
+  };
+}
+
+export function milestoneDir(dataRoot: string, repoSlug: string, plannerSlug: string): string {
+  return join(dataRoot, repoSlug, plannerSlug);
+}
+
+export function milestonePlannerLayout(
+  dataRoot: string,
+  repoSlug: string,
+  initialName: string,
+  specPlannerNumber: number,
+): MilestonePlannerLayout {
+  const root = milestoneDir(dataRoot, repoSlug, pathSlug(initialName));
+  const specPlannersRoot = join(root, "spec-planners");
+  const specPlannerRoot = join(specPlannersRoot, String(specPlannerNumber));
+  const ticketPlannerRoot = join(root, "ticket-planner");
+
+  return {
+    root,
+    specPlanners: {
+      root: specPlannersRoot,
+      approvedSpecLink: join(specPlannersRoot, "final"),
+    },
+    specPlanner: {
+      root: specPlannerRoot,
+      spec: join(specPlannerRoot, "spec"),
+      drafts: join(specPlannerRoot, "drafts"),
+      proposals: join(specPlannerRoot, "proposals"),
+      questions: join(specPlannerRoot, "questions"),
+      final: join(specPlannerRoot, "final"),
+    },
+    ticketPlanner: {
+      root: ticketPlannerRoot,
+      questions: join(ticketPlannerRoot, "questions"),
+    },
+  };
+}
+
 export function dataRootLayout(dataRoot: string): DataRootLayout {
   return {
     root: dataRoot,
