@@ -15,7 +15,7 @@ const PI_MODEL = "openrouter/deepseek/deepseek-v4.1-flash";
 
 // The report lines of the session roles in a file with no entry for them.
 const NONE_SESSIONS =
-  "planner: none\norchestrator: none\nquestion: none\n" +
+  "planner: none\norchestrator: none\nquestion: none\nspec-planner: none\n" +
   "issue-draft: none\nissue-review: none\nissue-post: none\nwrite: none\nopener: none\nreuse: none\ntask: none\n";
 
 // Makes sure that the file still holds before and that its folder holds no other file.
@@ -69,6 +69,7 @@ describe("model", () => {
             planner: { model: "opus", effort: "xhigh" },
             orchestrator: { model: "sonnet", effort: "max" },
             question: { model: "opus", effort: "max" },
+            "spec-planner": { model: "sonnet", effort: "high" },
             write: { model: "opus", effort: "max" },
           },
         };
@@ -82,7 +83,7 @@ describe("model", () => {
         out:
           "plan: opus (effort high)\nexecute: sonnet (effort medium)\nreview: opus (effort high)\n" +
           "planner: opus (effort xhigh)\norchestrator: sonnet (effort max)\n" +
-          "question: opus (effort max)\n" +
+          "question: opus (effort max)\nspec-planner: sonnet (effort high)\n" +
           "issue-draft: none\nissue-review: none\nissue-post: none\nwrite: opus (effort max)\nopener: none\nreuse: none\ntask: none\n",
         err: "",
       });
@@ -99,7 +100,7 @@ describe("model", () => {
       expect(result.out).toBe("");
       expect(result.err).toContain("argument 'operator' is invalid");
       expect(result.err).toContain(
-        "Allowed choices are plan, execute, review, planner, orchestrator, question, issue-draft, issue-review, issue-post, write, opener, reuse, task.",
+        "Allowed choices are plan, execute, review, planner, orchestrator, question, spec-planner, issue-draft, issue-review, issue-post, write, opener, reuse, task.",
       );
       expectNothingChanged(file, before);
     });
@@ -114,11 +115,13 @@ describe("model", () => {
       const none = await runCommand(model, "model", KEY, "--role", "planner");
       const entry = await runCommand(model, "model", KEY, "--role", "orchestrator");
       const question = await runCommand(model, "model", KEY, "--role", "question");
+      const specPlanner = await runCommand(model, "model", KEY, "--role", "spec-planner");
       const subagent = await runCommand(model, "model", KEY, "--role", "issue-post");
 
       expect(none).toEqual({ code: 0, out: "planner: none\n", err: "" });
       expect(entry).toEqual({ code: 0, out: "orchestrator: opus (effort xhigh)\n", err: "" });
       expect(question).toEqual({ code: 0, out: "question: none\n", err: "" });
+      expect(specPlanner).toEqual({ code: 0, out: "spec-planner: none\n", err: "" });
       expect(subagent).toEqual({ code: 0, out: "issue-post: none\n", err: "" });
     });
 
@@ -252,6 +255,7 @@ describe("model", () => {
       "planner",
       "orchestrator",
       "question",
+      "spec-planner",
       "issue-draft",
       "issue-review",
       "issue-post",
@@ -330,6 +334,36 @@ describe("model", () => {
       const result = await runCommand(model, "model", KEY, "--role", "orchestrator", "--effort", "max");
 
       expect(result).toEqual({ code: 0, out: "orchestrator: opus (effort max)\n", err: NOTE });
+      expectNothingChanged(file, printedJson(expected));
+    });
+
+    it("sets a spec-planner model and effort and then reads the entry", async () => {
+      const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
+      const expected = rawFile(file.dataRoot);
+      expected.repos.tasker.sessions = {
+        models: { "spec-planner": { model: "opus", effort: "high" } },
+      };
+
+      const write = await runCommand(model, "model", KEY, "--role", "spec-planner", "opus", "--effort", "high");
+      expect(write).toEqual({ code: 0, out: "spec-planner: opus (effort high)\n", err: NOTE });
+      expectNothingChanged(file, printedJson(expected));
+
+      const read = await runCommand(model, "model", KEY, "--role", "spec-planner");
+      expect(read).toEqual({ code: 0, out: "spec-planner: opus (effort high)\n", err: "" });
+    });
+
+    it("keeps the spec-planner model when only the effort is given", async () => {
+      const file = useConfigFile((dataRoot) => {
+        const raw = rawFile(dataRoot);
+        raw.repos.tasker.sessions = { models: { "spec-planner": { model: "opus", effort: "low" } } };
+        return printedJson(raw);
+      });
+      const expected = rawFile(file.dataRoot);
+      expected.repos.tasker.sessions = { models: { "spec-planner": { model: "opus", effort: "high" } } };
+
+      const result = await runCommand(model, "model", KEY, "--role", "spec-planner", "--effort", "high");
+
+      expect(result).toEqual({ code: 0, out: "spec-planner: opus (effort high)\n", err: NOTE });
       expectNothingChanged(file, printedJson(expected));
     });
 
@@ -451,6 +485,20 @@ describe("model", () => {
       expectNothingChanged(file, before);
     });
 
+    it("requires a spec-planner entry when only the model is given", async () => {
+      const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
+      const before = readFileSync(file.path, "utf8");
+
+      const result = await runCommand(model, "model", KEY, "--role", "spec-planner", "opus");
+
+      expect(result).toEqual({
+        code: 1,
+        out: "",
+        err: "the role spec-planner has no entry: give the model and --effort\n",
+      });
+      expectNothingChanged(file, before);
+    });
+
     it.each(["task", "opener", "reuse"])("prints the none line for the role %s with no entry", async (role) => {
       useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
 
@@ -544,7 +592,7 @@ describe("model", () => {
 
       expect(code).toBe(0);
       expect(help).toContain(
-        "The role to print or to set: an assistant role (plan, execute, review), a session role (planner, orchestrator, question) or a subagent role (issue-draft, issue-review, issue-post, write, opener, reuse, task)",
+        "The role to print or to set: an assistant role (plan, execute, review), a session role (planner, orchestrator, question, spec-planner) or a subagent role (issue-draft, issue-review, issue-post, write, opener, reuse, task)",
       );
       expect(help).toContain("xhigh and max are for a session role or a subagent role only");
       expect(help).toContain("each subagent role");

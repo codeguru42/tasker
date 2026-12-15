@@ -658,7 +658,7 @@ describe("parseConfig assistant", () => {
 });
 
 describe("parseConfig sessions", () => {
-  const sessionRoles = ["planner", "orchestrator", "question"];
+  const sessionRoles = ["planner", "orchestrator", "question", "spec-planner"];
 
   it("fills in the defaults when sessions is missing", () => {
     expect(parsedRepo(validConfig()).sessions).toEqual({
@@ -734,6 +734,16 @@ describe("parseConfig sessions", () => {
       question: { model: "opus", effort: "max" },
     };
     raw.repos.tasker.sessions = { models };
+    expect(parsedRepo(raw).sessions.models).toEqual(models);
+  });
+
+  it("keeps the spec planner model next to a distinct planner model under claude", () => {
+    const raw = validConfig();
+    const models = {
+      planner: { model: "sonnet", effort: "low" },
+      "spec-planner": { model: "opus", effort: "high" },
+    };
+    raw.repos.tasker.sessions = { kind: "claude", models };
     expect(parsedRepo(raw).sessions.models).toEqual(models);
   });
 
@@ -890,6 +900,24 @@ describe("parseConfig sessions", () => {
     const effort = validConfig();
     effort.repos.tasker.sessions = { models: { question: { model: "opus", effort: "extreme" } } };
     expectIssueAt(issuesOf(effort), "repos.tasker.sessions.models.question.effort");
+  });
+
+  it("reports spec-planner model entry faults at their paths", () => {
+    const missingModel = validConfig();
+    missingModel.repos.tasker.sessions = { models: { "spec-planner": { effort: "high" } } };
+    expectIssueAt(issuesOf(missingModel), "repos.tasker.sessions.models.spec-planner.model");
+
+    const missingEffort = validConfig();
+    missingEffort.repos.tasker.sessions = { models: { "spec-planner": { model: "opus" } } };
+    expectIssueAt(issuesOf(missingEffort), "repos.tasker.sessions.models.spec-planner.effort");
+
+    const effort = validConfig();
+    effort.repos.tasker.sessions = { models: { "spec-planner": { model: "opus", effort: "extreme" } } };
+    expectIssueAt(issuesOf(effort), "repos.tasker.sessions.models.spec-planner.effort");
+
+    const extra = validConfig();
+    extra.repos.tasker.sessions = { models: { "spec-planner": { model: "opus", effort: "high", x: 1 } } };
+    expect(issuesOf(extra)).toContain("repos.tasker.sessions.models.spec-planner.x: unrecognized key");
   });
 
   it("rejects a role given as a bare string", () => {

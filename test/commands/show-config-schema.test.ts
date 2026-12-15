@@ -106,6 +106,26 @@ describe("show-config-schema", () => {
     for (const entry of entries) expect(entry.description).not.toBe("");
   });
 
+  it("prints the optional spec-planner role and its required fields", async () => {
+    const result = await showConfigSchemaRun("repos.<key>.sessions.models.spec-planner");
+    expect(result.code).toBe(0);
+    expect(result.err).toBe("");
+    const entries = entriesOf(result.out);
+
+    expect(entries.map((entry) => entry.path)).toEqual([
+      "repos.<key>.sessions.models.spec-planner",
+      "repos.<key>.sessions.models.spec-planner.model",
+      "repos.<key>.sessions.models.spec-planner.effort",
+    ]);
+    expect(entries[0]).toMatchObject({ required: false });
+    expect(entries[1]).toMatchObject({ required: true });
+    expect(entries[2]).toMatchObject({ required: true, acceptedValues: ["low", "medium", "high", "xhigh", "max"] });
+    expect(entries[0]?.description).toMatch(/spec planner/i);
+
+    const sessions = entriesOf((await showConfigSchemaRun("repos.<key>.sessions")).out);
+    expect(sessions.find((entry) => entry.path === "repos.<key>.sessions")?.description).toMatch(/spec planner/i);
+  });
+
   it("prints the counts of planner subagents and task subagents", async () => {
     const entries = entriesOf((await showConfigSchemaRun("repos.<key>.sessions")).out);
     const byPath = new Map(entries.map((entry) => [entry.path, entry]));
