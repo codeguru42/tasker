@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
+import { fieldsOf } from "../../helpers/prompts.js";
 import { fillSubagentTemplate, subagentTemplateBody, subagentTemplatePath } from "../../helpers/subagent-prompts.js";
 
 const sample: Record<string, string> = {
@@ -37,6 +38,19 @@ describe("prompt template subagents/task-restart", () => {
     expect(filled).toContain("codeguru42-tasker-108-2");
     expect(filled).toContain("state: executing");
     expect(filled).toContain("../tasker-worktrees/codeguru42-tasker-108-2");
+  });
+
+  it("captures the restart fields", () => {
+    const values = { ...sample, WORKTREE_PATH: "../work 'tree' \\\\path\nnext" };
+    const filled = fillSubagentTemplate("task-restart", values);
+    const expected = {
+      issue_key: sample.ISSUE_KEY,
+      session_name: sample.SESSION_NAME,
+      task_state: "executing",
+      worktree_path: values.WORKTREE_PATH,
+    };
+    expect(fieldsOf(filled)).toEqual(expected);
+    expect(fieldsOf(filled.split("\n").join(" "))).toEqual(expected);
   });
 
   it("says that it is a second session and names the suffix", () => {

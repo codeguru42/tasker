@@ -4,7 +4,7 @@ import { readFragment, taskerPrompt } from "../../src/prompts/tasker-template.js
 import { fillTemplate } from "../../src/prompts/template.js";
 import type { PlanRevision, Review } from "../../src/store/store.js";
 import { validPlanAnswer } from "../helpers/plan.js";
-import { rulesOf } from "../helpers/prompts.js";
+import { fieldsOf, rulesOf } from "../helpers/prompts.js";
 import { findingText, reviewFinding } from "../helpers/review.js";
 import { dayAt, newReview } from "../helpers/store.js";
 
@@ -50,6 +50,16 @@ describe("REVIEW_PROMPT", () => {
     expect(filled).toContain(`<earlier-reviews>${VALUES.EARLIER_REVIEWS}</earlier-reviews>`);
     expect(filled).toContain(`<base-revision>${VALUES.BASE_REVISION}</base-revision>`);
     expect(filled).toContain(`<tip-revision>${VALUES.TIP_REVISION}</tip-revision>`);
+  });
+
+  it("captures both full revisions as fields", () => {
+    const filled = fillReview();
+    const expected = {
+      base_revision: VALUES.BASE_REVISION,
+      tip_revision: VALUES.TIP_REVISION,
+    };
+    expect(fieldsOf(filled)).toEqual(expected);
+    expect(fieldsOf(filled.split("\n").join(" "))).toEqual(expected);
   });
 
   it.each([["EARLIER_REVIEWS", "earlier-reviews"]])("escapes a closing %s tag in the value", (token, tag) => {

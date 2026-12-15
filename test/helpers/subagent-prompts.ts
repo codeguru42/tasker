@@ -12,6 +12,6 @@ export function subagentTemplateBody(name: string): string {
 }
 
 /** Fill the template `prompt-templates/subagents/<name>.md` with the values. */
-export function fillSubagentTemplate(name: string, values: Record<string, string>): string {
+export function fillSubagentTemplate(name: string, values: Parameters<typeof fillFamilyTemplate>[2]): string {
   return fillFamilyTemplate("subagents", name, values);
 }

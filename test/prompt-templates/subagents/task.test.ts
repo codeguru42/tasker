@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
+import { fieldsOf } from "../../helpers/prompts.js";
 import { fillSubagentTemplate, subagentTemplateBody, subagentTemplatePath } from "../../helpers/subagent-prompts.js";
 
 const ONE_WRITE =
@@ -55,6 +56,26 @@ describe("prompt template subagents/task", () => {
     const filled = fill();
     expect(filled).not.toContain("{{");
     expect(filled).toContain("codeguru42/tasker#108");
+  });
+
+  it("captures the structured task fields", () => {
+    const values = { ...sample, ISSUE_KEY: "issue '108' \\\\key\nnext" };
+    const filled = fillSubagentTemplate("task", values);
+    const expected = {
+      issue_key: values.ISSUE_KEY,
+      milestone: sample.MILESTONE,
+      off_limits: sample.OFF_LIMITS,
+      landing_order: sample.LANDING_ORDER,
+      parent: sample.PARENT,
+      quota_slot: sample.QUOTA_SLOT,
+      quota_job: false,
+      session_name: sample.SESSION_NAME,
+      agent_folder: sample.AGENT_FOLDER,
+      comment_links: sample.COMMENT_LINKS,
+      ticket_docs: sample.TICKET_DOCS,
+    };
+    expect(fieldsOf(filled)).toEqual(expected);
+    expect(fieldsOf(filled.split("\n").join(" "))).toEqual(expected);
   });
 
   it("names each path of the base list", () => {

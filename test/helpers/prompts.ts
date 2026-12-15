@@ -11,6 +11,17 @@ export function rulesOf(prompt: string): string[] {
   return prompt.split("\n").filter((line) => /^\d+\. /.test(line));
 }
 
+// The single JSON object in a filled prompt's json fence.
+export function fieldsOf(prompt: string): Record<string, unknown> {
+  const fences = [...prompt.matchAll(/```json\s*([\s\S]*?)\s*```/gu)];
+  if (fences.length !== 1) throw new Error(`expected one json fence, found ${fences.length}`);
+  const value: unknown = JSON.parse(fences[0][1]);
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("the json fence must hold an object");
+  }
+  return value as Record<string, unknown>;
+}
+
 // The RULE_ names of the shared fragment files, in the order of the plan prompt.
 export const SHARED_RULE_NAMES: readonly string[] = [
   "RULE_SKILLS",

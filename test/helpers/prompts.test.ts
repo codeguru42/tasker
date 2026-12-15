@@ -10,6 +10,7 @@ import {
   commitText,
   EXECUTE_TURN_RULE_NAMES,
   executePrompts,
+  fieldsOf,
   rulesOf,
   SHARED_RULE_NAMES,
   templateCopyWithout,
@@ -42,6 +43,22 @@ describe("rulesOf", () => {
 
   it.each(["x 1. y", "1.x"])("does not count the line %j", (line) => {
     expect(rules(line)).toEqual([]);
+  });
+});
+
+describe("fieldsOf", () => {
+  it("reads one json fence in a filled prompt", () => {
+    expect(fieldsOf('before\n```json\n{"key":"value"}\n```\nafter')).toEqual({ key: "value" });
+  });
+
+  it("reads one json fence after prompt lines are joined", () => {
+    expect(fieldsOf('before ```json {"key":"value"} ``` after')).toEqual({ key: "value" });
+  });
+
+  it("throws when the prompt has no json fence", () => {
+    expect(thrownBy(() => fieldsOf("no fields"))).toMatchObject({
+      message: "expected one json fence, found 0",
+    });
   });
 });
 

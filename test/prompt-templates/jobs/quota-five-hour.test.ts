@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
 import { orchestratorDocWordRuns, promptWordCount } from "../../helpers/orchestrator-prompts.js";
 import { familyTemplateBody, familyTemplatePath, fillFamilyTemplate } from "../../helpers/prompt-templates.js";
+import { fieldsOf } from "../../helpers/prompts.js";
 
 const path = familyTemplatePath("jobs", "quota-five-hour");
 const body = (): string => familyTemplateBody("jobs", "quota-five-hour");
@@ -27,6 +28,16 @@ describe("prompt-templates/jobs/quota-five-hour.md", () => {
     expect(filled).toContain("codeguru42/tasker#1000");
     expect(filled).toContain("task-1000");
     expect(filled).toContain("When the job fires");
+  });
+
+  it("captures the job fields before and after joining prompt lines", () => {
+    const filled = fillFamilyTemplate("jobs", "quota-five-hour", {
+      ISSUE: "issue 'quoted'\\path\nnext",
+      TASK_SUBAGENT: "task-1000",
+    });
+    const expected = { issue: "issue 'quoted'\\path\nnext", task_subagent: "task-1000" };
+    expect(fieldsOf(filled)).toEqual(expected);
+    expect(fieldsOf(filled.split("\n").join(" "))).toEqual(expected);
   });
 
   it("has at most 150 words", () => {

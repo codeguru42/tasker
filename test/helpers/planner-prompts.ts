@@ -23,7 +23,7 @@ export function plannerTemplateBody(name: string): string {
 }
 
 /** Fill the template `prompt-templates/planner/<name>.md` with the values. */
-export function fillPlannerTemplate(name: string, values: Record<string, string>): string {
+export function fillPlannerTemplate(name: string, values: Parameters<typeof fillFamilyTemplate>[2]): string {
   return fillFamilyTemplate("planner", name, values);
 }
 

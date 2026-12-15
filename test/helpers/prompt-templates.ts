@@ -21,9 +21,7 @@ export function familyTemplateBody(family: string, name: string): string {
 }
 
 /** Fill the template `prompt-templates/<family>/<name>.md` with the values. */
-type TemplateValue = string | number | boolean | null;
-
-export function fillFamilyTemplate(family: string, name: string, values: Record<string, TemplateValue>): string {
+export function fillFamilyTemplate(family: string, name: string, values: Parameters<typeof fillTemplate>[2]): string {
   return fillTemplate(`${family}/${name}`, familyTemplateBody(family, name), values);
 }
 
