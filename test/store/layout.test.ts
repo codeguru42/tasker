@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
+import * as layoutModule from "../../src/store/layout.js";
+const layoutExports = layoutModule as Record<string, unknown>;
 import {
   assistantSchemaPath,
   createDataRoot,
@@ -29,6 +31,13 @@ function makeMilestoneDir(dataRoot: string, slug: string, plannerSlug: string): 
   return milestoneDir(dataRoot, slug, plannerSlug);
 }
 
+function makeApprovedSpecLinkPath(dataRoot: string, slug: string, plannerSlug: string): string {
+  const build = layoutExports.approvedSpecLinkPath as
+    ((dataRoot: string, repoSlug: string, plannerSlug: string) => string) | undefined;
+  expect(build).toBeTypeOf("function");
+  return build?.(dataRoot, slug, plannerSlug) ?? "";
+}
+
 function makeMilestonePlannerLayout(
   dataRoot: string,
   slug: string,
@@ -52,6 +61,14 @@ describe("milestoneDir", () => {
     expect(slug).toBe("codeguru42-tasker");
     expect(plannerSlug).toBe("M32-Initial-Planner");
     expect(makeMilestoneDir("/data", slug, plannerSlug)).toBe("/data/codeguru42-tasker/M32-Initial-Planner");
+  });
+});
+
+describe("approvedSpecLinkPath", () => {
+  it("gives the approved spec link path from the milestone slugs", () => {
+    expect(makeApprovedSpecLinkPath("/data", repoSlug("codeguru42/tasker"), pathSlug("M32 — Initial Planner"))).toBe(
+      "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/final",
+    );
   });
 });
 
