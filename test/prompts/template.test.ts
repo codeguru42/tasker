@@ -6,7 +6,6 @@ function fill(template: string, values: Record<string, string>): string {
 }
 
 function fillJson(template: string, values: Record<string, string | number | boolean | null>): string {
-  // @ts-expect-error The implementation will widen fillTemplate values in the next todo.
   return fillTemplate("t", template, values);
 }
 

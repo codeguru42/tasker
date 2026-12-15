@@ -1,4 +1,125 @@
 const TOKEN = /\{\{([A-Z][A-Z0-9_]*)\}\}/g;
+const TOKEN_AT_START = /^\{\{([A-Z][A-Z0-9_]*)\}\}/;
+
+type JsonValue = string | number | boolean | null;
+interface JsonField {
+  name: string;
+  token: string;
+  offset: number;
+}
+
+function readJsonString(text: string, start: number): { value: string; end: number } | undefined {
+  if (text[start] !== '"') return undefined;
+  let escaped = false;
+  for (let index = start + 1; index < text.length; index += 1) {
+    const character = text[index];
+    if (escaped) {
+      escaped = false;
+    } else if (character === "\\") {
+      escaped = true;
+    } else if (character === '"') {
+      const literal = text.slice(start, index + 1);
+      try {
+        return { value: JSON.parse(literal) as string, end: index + 1 };
+      } catch {
+        return undefined;
+      }
+    }
+  }
+  return undefined;
+}
+
+function parseFieldBlock(name: string, body: string, offset: number): JsonField[] | undefined {
+  const fields: JsonField[] = [];
+  const names = new Set<string>();
+  let hasDuplicateName = false;
+  let index = 0;
+  const whitespace = (): void => {
+    while (/[ \t\r\n]/.test(body[index] ?? "")) index += 1;
+  };
+
+  whitespace();
+  if (body[index] !== "{") return undefined;
+  index += 1;
+  whitespace();
+  while (true) {
+    const key = readJsonString(body, index);
+    if (key === undefined) return undefined;
+    index = key.end;
+    whitespace();
+    if (body[index] !== ":") return undefined;
+    index += 1;
+    whitespace();
+    const match = TOKEN_AT_START.exec(body.slice(index));
+    if (match === null) return undefined;
+    if (names.has(key.value)) hasDuplicateName = true;
+    names.add(key.value);
+    fields.push({ name: key.value, token: match[1], offset: offset + index });
+    index += match[0].length;
+    whitespace();
+    if (body[index] === "}") {
+      index += 1;
+      break;
+    }
+    if (body[index] !== ",") return undefined;
+    index += 1;
+    whitespace();
+  }
+  whitespace();
+  if (index !== body.length || fields.length === 0) return undefined;
+  if (hasDuplicateName) throw new Error(`prompt ${name} has duplicate JSON field name`);
+  return fields;
+}
+
+function jsonFieldBlocks(name: string, template: string): Map<number, string> {
+  const lines: { text: string; start: number; end: number }[] = [];
+  let cursor = 0;
+  for (const line of template.matchAll(/[^\n]*(?:\n|$)/g)) {
+    if (line[0] === "") continue;
+    const text = line[0].replace(/\n$/, "").replace(/\r$/, "");
+    lines.push({ text, start: cursor, end: cursor + line[0].length });
+    cursor += line[0].length;
+  }
+  const blocks = new Map<number, string>();
+  let index = 0;
+  let fieldBlockCount = 0;
+  while (index < lines.length) {
+    const line = lines[index];
+    const opener = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line.text);
+    if (opener === null) {
+      index += 1;
+      continue;
+    }
+    const marker = opener[1];
+    const info = opener[2].trim();
+    let close = index + 1;
+    for (; close < lines.length; close += 1) {
+      const closing = /^ {0,3}(`+|~+)\s*$/.exec(lines[close].text);
+      if (closing !== null && closing[1].startsWith(marker[0]) && closing[1].length >= marker.length) break;
+    }
+    if (close === lines.length) break;
+    if (marker.startsWith("`") && info === "json") {
+      const bodyStart = line.end;
+      const bodyEnd = lines[close].start;
+      const fields = parseFieldBlock(name, template.slice(bodyStart, bodyEnd), bodyStart);
+      if (fields !== undefined) {
+        fieldBlockCount += 1;
+        for (const field of fields) blocks.set(field.offset, field.token);
+      }
+    }
+    index = close + 1;
+  }
+  if (fieldBlockCount > 1) throw new Error(`prompt ${name} has more than one JSON field block`);
+  return blocks;
+}
+
+function encodeJsonValue(name: string, token: string, value: JsonValue): string {
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new Error(`prompt ${name} cannot encode {{${token}}} as JSON`);
+    if (Object.is(value, -0)) return "-0";
+  }
+  return JSON.stringify(value);
+}
 
 // The names of the placeholders in text. A name has capital letters, digits and _, so {{a}} is plain text.
 export function placeholderNames(text: string): Set<string> {
@@ -38,7 +159,8 @@ export function harmlessClosingTags(value: string, namePattern: string): string 
   return value.replace(new RegExp(`<(\\s*\\/\\s*${namePattern})`, "gi"), "&lt;$1");
 }
 
-export function fillTemplate(name: string, template: string, values: Readonly<Record<string, string>>): string {
+export function fillTemplate(name: string, template: string, values: Readonly<Record<string, JsonValue>>): string {
+  const jsonFields = jsonFieldBlocks(name, template);
   const tokens = placeholderNames(template);
   for (const token of tokens) {
     if (!Object.hasOwn(values, token)) throw new Error(`prompt ${name} needs a value for {{${token}}}`);
@@ -54,8 +176,10 @@ export function fillTemplate(name: string, template: string, values: Readonly<Re
     }
   }
 
-  return template.replace(TOKEN, (_match, token: string) => {
+  return template.replace(TOKEN, (_match, token: string, offset: number) => {
     const value = values[token];
+    if (jsonFields.get(offset) === token) return encodeJsonValue(name, token, value);
+    if (typeof value !== "string") throw new Error(`prompt ${name} needs a string value for {{${token}}} in prose`);
     const tag = UNTRUSTED_TOKENS[token];
     if (tag === undefined) return value;
     return harmlessClosingTags(value, `${escapeRegExp(tag)}\\b`);
