@@ -40,23 +40,40 @@ interface PlannerRow {
   pane_id: string | null;
   parent_pane_id: string | null;
   ended: number;
+}
+
+interface PlannerJoinedRow extends PlannerRow {
   approved_at: string | null;
 }
 
-function toRecord(rows: PlannerRow[]): SpecPlannerRecord | undefined {
+function rowToRecord(row: PlannerRow, approvals: string[]): SpecPlannerRecord {
+  return {
+    repoKey: row.repo_key,
+    slug: row.slug,
+    initialName: row.initial_name,
+    number: row.number,
+    tabId: row.tab_id,
+    paneId: row.pane_id,
+    parentPaneId: row.parent_pane_id,
+    approvals,
+    ended: row.ended !== 0,
+  };
+}
+
+function rowsToRecord(rows: PlannerJoinedRow[]): SpecPlannerRecord | undefined {
   const first = rows[0];
   if (first === undefined) return undefined;
-  return {
-    repoKey: first.repo_key,
-    slug: first.slug,
-    initialName: first.initial_name,
-    number: first.number,
-    tabId: first.tab_id,
-    paneId: first.pane_id,
-    parentPaneId: first.parent_pane_id,
-    approvals: rows.flatMap((row) => (row.approved_at === null ? [] : [row.approved_at])),
-    ended: first.ended !== 0,
-  };
+  const approvals = rows.flatMap((row) => (row.approved_at === null ? [] : [row.approved_at]));
+  return rowToRecord(first, approvals);
+}
+
+function requireRunningSpecPlannerId(db: DatabaseSync, repoKey: string, slug: string): number {
+  const row = db
+    .prepare("SELECT id, ended FROM spec_planner_records WHERE repo_key = ? AND slug = ? ORDER BY id DESC LIMIT 1")
+    .get(repoKey, slug) as { id: number; ended: number } | undefined;
+  if (row === undefined) throw new Error(`Repo ${repoKey} slug ${slug} has no start record`);
+  if (row.ended !== 0) throw new Error(`Repo ${repoKey} slug ${slug} work ended`);
+  return row.id;
 }
 
 function setUp(db: DatabaseSync) {
@@ -95,7 +112,7 @@ export function openPlannerStore(dataRoot: string): PlannerStore {
 
   return {
     findSpecPlanner(repoKey, initialName) {
-      return toRecord(statements.find.all(repoKey, initialName) as unknown as PlannerRow[]);
+      return rowsToRecord(statements.find.all(repoKey, initialName) as unknown as PlannerJoinedRow[]);
     },
     insertSpecPlanner(record) {
       const row = statements.insert.get(
@@ -106,45 +123,23 @@ export function openPlannerStore(dataRoot: string): PlannerStore {
         record.tabId,
         record.paneId,
         record.parentPaneId,
-      ) as Omit<PlannerRow, "approved_at">;
-      return {
-        repoKey: row.repo_key,
-        slug: row.slug,
-        initialName: row.initial_name,
-        number: row.number,
-        tabId: row.tab_id,
-        paneId: row.pane_id,
-        parentPaneId: row.parent_pane_id,
-        approvals: [],
-        ended: row.ended !== 0,
-      };
+      ) as unknown as PlannerRow;
+      return rowToRecord(row, []);
     },
     newestSpecPlanner(repoKey, slug) {
-      return toRecord(statements.newest.all(repoKey, slug) as unknown as PlannerRow[]);
+      return rowsToRecord(statements.newest.all(repoKey, slug) as unknown as PlannerJoinedRow[]);
     },
     approveSpec(repoKey, slug) {
       immediateTransaction(db, () => {
-        const row = db
-          .prepare(
-            "SELECT id, ended FROM spec_planner_records WHERE repo_key = ? AND slug = ? ORDER BY id DESC LIMIT 1",
-          )
-          .get(repoKey, slug) as { id: number; ended: number } | undefined;
-        if (row === undefined) throw new Error(`Repo ${repoKey} slug ${slug} has no start record`);
-        if (row.ended !== 0) throw new Error(`Repo ${repoKey} slug ${slug} work ended`);
+        const id = requireRunningSpecPlannerId(db, repoKey, slug);
         const approvedAt = new Date().toISOString();
-        statements.approve.run(row.id, approvedAt);
+        statements.approve.run(id, approvedAt);
       });
     },
     endSpecPlanner(repoKey, slug) {
       immediateTransaction(db, () => {
-        const row = db
-          .prepare(
-            "SELECT id, ended FROM spec_planner_records WHERE repo_key = ? AND slug = ? ORDER BY id DESC LIMIT 1",
-          )
-          .get(repoKey, slug) as { id: number; ended: number } | undefined;
-        if (row === undefined) throw new Error(`Repo ${repoKey} slug ${slug} has no start record`);
-        if (row.ended !== 0) throw new Error(`Repo ${repoKey} slug ${slug} work ended`);
-        statements.end.run(row.id);
+        const id = requireRunningSpecPlannerId(db, repoKey, slug);
+        statements.end.run(id);
       });
     },
     close() {
