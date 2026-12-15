@@ -1,3 +1,8 @@
+---
+name: rebase-conflicts
+description: Load this procedure when `tasker update-branch` reports a rebase conflict.
+---
+
 # Rebase conflicts
 
 This page gives the procedure for a rebase conflict that `tasker update-branch` reports.
@@ -69,15 +74,17 @@ Run each git command in the clone of the driver or in its worktree.
    [the local-commit rule](../shared/limits.md#the-local-commit-rule) of `docs/dev/shared/limits.md` holds. At the new
    conflict of step 11, the rule holds with no break through the loop.
 
-   A conflict in the migration array of `src/store/migrations.ts` has one fix. Keep all the migrations. Put the
-   migrations of the base first, in their order, then the migrations of the task. Each number of a migration of the task
-   goes up by the count of the new migrations of the base. This holds in the tests and in `docs/dev/code/data-root.md`.
+   A conflict in either migration array has the same fix. For `src/store/migrations.ts`, keep all task migrations. For
+   `src/store/planner-migrations.ts`, keep all planner migrations. In the affected array, put the migrations of the base
+   first in their order, then the migrations of the task. Increase each task migration's version reference by the number
+   of new base migrations in that array. Change only version references for the affected database in its tests and in
+   `docs/dev/code/data-root.md`.
 
-   Examples of the forms are `migrations[N]`, `migrations.slice(0, N)`, `makeOldDatabase(<path>, N)` and
-   `schemaVersion(...)` with `.toBe(N)`. A check of `migrations.length` holds the new total of the migrations. The
-   reason is in [Schema versions](../code/data-root.md#schema-versions): a migration never changes its place after it
-   lands. If step 8 then fails, for example because two migrations add the same column, stop. A person decides the next
-   step, as step 10 describes.
+   Examples include `migrations[N]`, `plannerMigrations[N]`, their `.slice(0, N)` forms, `makeOldDatabase(<path>, N)`,
+   and `schemaVersion(...)` with `.toBe(N)`. A check of the affected array's `.length` must use its new migration count.
+   The reason is in [Schema versions](../code/data-root.md#schema-versions): a migration never changes its place after
+   it lands. If step 8 then fails, for example because two migrations add the same column, stop. A person decides the
+   next step, as step 10 describes.
 
 8. In the worktree, run `npm run check`. The command must pass.
 9. In the worktree, run `git rev-parse --verify <task branch>`. If the read fails, stop before the push. A person
