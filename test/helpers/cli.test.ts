@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { taskCommands } from "../../src/commands/index.js";
 import type { RegisterCommand } from "../../src/cli.js";
 import { captureIo, greet, helpText, runCli, runCommand, runHelp, runTaskCommand, runTaskHelp } from "./cli.js";
 import { failureOf } from "./errors.js";
@@ -8,6 +9,23 @@ const farewell: RegisterCommand = (program) => {
 };
 
 describe("runCommand", () => {
+  it("routes a production task command and a same-name fixture to their own help", async () => {
+    const fixtureStatus: RegisterCommand = (program) => {
+      program.command("status").description("Fixture status");
+    };
+    const production = await runCommand(taskCommands, "status", "--help");
+    const fixture = await runCommand(fixtureStatus, "status", "--help");
+    const productionHelp = await runHelp(taskCommands, "status");
+    const fixtureHelp = await runHelp(fixtureStatus, "status");
+
+    expect(production.out).toContain("Usage: tasker task status");
+    expect(productionHelp.help).toContain("Usage: tasker task status");
+    expect(fixture.out).toContain("Usage: tasker status");
+    expect(fixture.out).toContain("Fixture status");
+    expect(fixtureHelp.help).toContain("Usage: tasker status");
+    expect(fixtureHelp.help).toContain("Fixture status");
+  });
+
   it("runs a command from a list", async () => {
     const result = await runCommand([greet, farewell], "farewell", "--help");
 

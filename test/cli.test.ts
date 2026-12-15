@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createDefaultIo, type RegisterCommand, run } from "../src/cli.js";
 import { captureIo, greet, runCli, runTaskCommand } from "./helpers/cli.js";
 import { packageVersion } from "./helpers/package-version.js";
+import { commandsInHelp } from "./skill-coverage.js";
 import { eventsOf, latestTaskOf, seedTasks } from "./helpers/store.js";
 import { useProcessEnv, useTempDir, writeFileWithParents } from "./helpers/temp.js";
 
@@ -51,26 +52,13 @@ const TASK_VIEWS = [
   "show-verify",
 ];
 
-function commandNames(text: string): string[] {
-  const section = text.split("Commands:\n")[1]?.split("\n\n")[0] ?? "";
-  return section.split("\n").flatMap((line) => /^ {2}([^\s|]+)/.exec(line)?.[1] ?? []);
-}
-
 describe("run", () => {
   it("lists the root and nested task command sets", async () => {
     const root = await runCli(["--help"]);
     const task = await runTaskCommand("--help");
 
-    expect(
-      commandNames(root.out)
-        .filter((name) => name !== "help")
-        .sort(),
-    ).toEqual([...ROOT_COMMANDS].sort());
-    expect(
-      commandNames(task.out)
-        .filter((name) => name !== "help")
-        .sort(),
-    ).toEqual([...TASK_COMMANDS, ...TASK_VIEWS].sort());
+    expect(commandsInHelp(root.out).sort()).toEqual([...ROOT_COMMANDS].sort());
+    expect(commandsInHelp(task.out, ["task"]).sort()).toEqual([...TASK_COMMANDS, ...TASK_VIEWS].sort());
   });
 
   it("uses the same help for help task and task --help", async () => {

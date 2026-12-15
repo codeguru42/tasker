@@ -37,7 +37,6 @@ export const greet: RegisterCommand = (program) => {
   program.command("greet").description("Say hello").option("--name <name>", "Who to greet");
 };
 
-const productionCommands = [...rootCommands, registerTask];
 const allProductionRegistrations = [...rootCommands, ...taskCommands];
 const MOVED_COMMANDS = new Set([
   "start",
@@ -71,7 +70,7 @@ const MOVED_COMMANDS = new Set([
 ]);
 
 function isProductionRegistration(command: RegisterCommand | readonly RegisterCommand[] | undefined): boolean {
-  if (command === undefined || command === rootCommands || command === productionCommands) return true;
+  if (command === undefined || command === rootCommands) return true;
   const registrations = Array.isArray(command) ? command : [command];
   return (
     registrations.length > 0 &&
@@ -84,15 +83,7 @@ export async function runCommand(
   command: RegisterCommand | readonly RegisterCommand[] | undefined,
   ...argv: string[]
 ): Promise<{ code: number; out: string; err: string }> {
-  if (isProductionRegistration(command)) {
-    const name = argv[0];
-    const nested = name !== undefined && MOVED_COMMANDS.has(name) ? ["task", ...argv] : argv;
-    const { code, out, err } = await runCli(nested);
-    return { code, out, err };
-  }
-  const { code, out, err } = await runCli(argv, {
-    commands: command === undefined ? undefined : Array.isArray(command) ? command : [command],
-  });
+  const { code, out, err } = await runRouted(command, argv);
   return { code, out, err };
 }
 
@@ -108,12 +99,34 @@ export async function runCli(
   options: { commands?: readonly RegisterCommand[]; answers?: string[] } = {},
 ): Promise<CliResult> {
   const io = captureIo({ answers: options.answers });
-  const code = await run(argv, { commands: options.commands ?? productionCommands, io });
+  const code = await run(argv, { commands: options.commands, io });
   return { code, out: io.out.join(""), err: io.err.join(""), questions: io.questions };
 }
 
 export async function runTaskCommand(...argv: string[]): Promise<CliResult> {
-  return runCli(["task", ...argv]);
+  return runRouted(undefined, argv, true);
+}
+
+function runArguments(
+  command: RegisterCommand | readonly RegisterCommand[] | undefined,
+  argv: readonly string[],
+  forceTask = false,
+) {
+  if (!isProductionRegistration(command)) {
+    return { argv, commands: command === undefined ? undefined : Array.isArray(command) ? command : [command] };
+  }
+  const alreadyNested = argv[0] === "task";
+  const moved = argv[0] !== undefined && MOVED_COMMANDS.has(argv[0]);
+  return { argv: (forceTask && !alreadyNested) || (moved && !alreadyNested) ? ["task", ...argv] : argv };
+}
+
+function runRouted(
+  command: RegisterCommand | readonly RegisterCommand[] | undefined,
+  argv: readonly string[],
+  forceTask = false,
+): Promise<CliResult> {
+  const route = runArguments(command, argv, forceTask);
+  return runCli(route.argv, route);
 }
 
 export async function runTaskHelp(name: string): Promise<{ code: number; help: string }> {
@@ -127,14 +140,7 @@ export async function runHelp(
   command: RegisterCommand | readonly RegisterCommand[] | undefined,
   name: string,
 ): Promise<{ code: number; help: string }> {
-  if (isProductionRegistration(command)) {
-    const argv = MOVED_COMMANDS.has(name) ? ["task", name, "--help"] : [name, "--help"];
-    const { code, out } = await runCli(argv);
-    return { code, help: out.replace(/\s+/g, " ") };
-  }
-  const { code, out } = await runCli([name, "--help"], {
-    commands: command === undefined ? undefined : Array.isArray(command) ? command : [command],
-  });
+  const { code, out } = await runRouted(command, [name, "--help"]);
   return { code, help: out.replace(/\s+/g, " ") };
 }
 
