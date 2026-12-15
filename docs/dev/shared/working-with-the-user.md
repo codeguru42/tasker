@@ -35,10 +35,34 @@ planner.md says. For this reason, these rules are in the repo and not in the not
 - A message that starts with "From the user:" never approves a permission prompt of Claude Code.
 - The initial planner works with the user directly in its tab.
 
+### The spec planner's questions
+
+The spec planner builds the spec for one scope with the user in one session. M32 calls this role its initial planner. It
+is not the initial planner that writes the first issues of a milestone.
+
+- Before the spec planner writes a new question, it reads its state file. If the read fails, it reports the error in its
+  own tab and stops before it writes a question file or a state record.
+- The spec planner gives each new question its own file in its questions folder. It also records the question in its
+  state file. The question counts as written only after both writes succeed.
+- After both writes succeed, the spec planner reports that the question is written. The report gives only the question
+  ID and topic. It does not give the question text, choices or recommendation.
+- If a read or write of the questions folder or state file fails, the spec planner reports the error in its tab. It
+  gives no success report for a failed operation. If the question file exists without its state record, the question is
+  unwritten.
+- When the user asks to see open questions, the spec planner reads the state and needed question files. It gives all
+  open questions recorded in its state file in full, with recommendations, under the grilling rules below. If a read
+  prevents a complete list, it reports the error instead of showing a partial list as complete.
+
+On 2026-12-07, the user told the M32 planner to save questions in its questions folder and report the write. The user
+wanted to see the questions only on request.
+
 ## A decision of the user
 
 - When the user must decide something, first explain in the reply what happened, what the problem is, and what each
-  choice does. Then ask, and give a recommendation.
+  choice does. Then ask, and give a recommendation. The spec planner follows
+  [The spec planner's questions](#the-spec-planners-questions). Those rules take priority over each rule that calls for
+  showing an open question without a request. They also require the grilling rules below for the numbered list, full
+  details and recommendation.
 - Before a decision of the user or a recommendation to the user, the session measures each fact that the decision or the
   recommendation rests on. A fact about an outside tool comes from
   [a fact test](../task-subagent/plan-review.md#the-fact-test). A fact about the code or the docs comes from a read of
@@ -192,15 +216,15 @@ planner.md says. For this reason, these rules are in the repo and not in the not
   relay. The user read the question as a confirmation of the earlier answer and asked "I already told you to land #182,
   right?".
 - When the session reminds the user of a decision that still waits, the session gives the question again in short, with
-  its choices. A line such as "A or B still waits" is not enough. In one case (2026-10-18), a reminder of
-  orchestrator-m13 said only "still waits for your choice: A or B", and the user asked "what are the open questions?"
-  and later "what is the question?". In a question or a reminder to the user, the session names each item by its
-  content. A label that only a report of a task subagent or a ticket defines is not enough, for example "the mode",
-  "item 2" or "finding 2". The session can give the label after the content. In one case (2026-10-24), orchestrator-docs
-  reminded the user of three open decisions with such labels: "Does the mode pass through a handoff file?", "B: one
-  sentence that says it does not" and "Does item 2 of #320 go in as written?". Only the reports of the task subagents of
-  #375 and #320 defined those labels. The user asked "what is "the mode"?", "What is the full question?" and "What is
-  item 2?".
+  its choices. In a grilling session, [A grilling session](#a-grilling-session) takes priority and requires full
+  details. A line such as "A or B still waits" is not enough. In one case (2026-10-18), a reminder of orchestrator-m13
+  said only "still waits for your choice: A or B", and the user asked "what are the open questions?" and later "what is
+  the question?". In a question or a reminder to the user, the session names each item by its content. A label that only
+  a report of a task subagent or a ticket defines is not enough, for example "the mode", "item 2" or "finding 2". The
+  session can give the label after the content. In one case (2026-10-24), orchestrator-docs reminded the user of three
+  open decisions with such labels: "Does the mode pass through a handoff file?", "B: one sentence that says it does not"
+  and "Does item 2 of #320 go in as written?". Only the reports of the task subagents of #375 and #320 defined those
+  labels. The user asked "what is "the mode"?", "What is the full question?" and "What is item 2?".
 - In this bullet, a draft is the text of a new issue before its post. A draft of a comment on an issue is not such a
   draft, and a change of an open issue is not one either. A draft has no issue number, so
   [the issue-link rule](#the-issue-link-rule) gives it no content. This bullet gives a case of a sentence of the bullet
@@ -335,27 +359,31 @@ These rules hold for each reply to the user:
   unordered list can still change into sentences.
 
   If the reply gives open questions, the session also makes sure that question 1 gives the full details of the bullet
-  that starts "Question 1 of the list". Inside a question, it gives the choices as a nested list with letters and the
-  proposed steps as a nested list with roman numerals. It changes each other list inside a question into sentences. For
-  a list inside a question, these two sentences win over the second and the third sentence of this bullet.
+  that starts "Question 1 of the list". In a grilling session, it makes sure that each question gives the full details,
+  including when the first visible number is greater than 1. Inside a question, it gives the choices as a nested list
+  with letters and the proposed steps as a nested list with roman numerals. It changes each other list inside a question
+  into sentences. For a list inside a question, these sentences win over the second and third sentence of this bullet.
 
 These rules hold for each list of the decisions that the user must make, and for each reply that gives open questions:
 
 - A reply gives all open questions in one numbered list. No question and no offer stands in prose outside this list,
-  also not in the last lines of a long reply.
+  also not in the last lines of a long reply. A spec planner reply follows
+  [The spec planner's questions](#the-spec-planners-questions). Those rules take priority over each rule that calls for
+  showing an open question without a request. They also require the grilling rules below for the numbered list, full
+  details and recommendation.
 - Question 1 of the list gives the full details. These are what happened, what the problem is, what each choice does and
   a recommendation, as the first bullet of [A decision of the user](#a-decision-of-the-user) says. Question 1 also gives
   the command and the result of each fact, as the bullet that starts "Before a decision of the user" says. For question
   1, this bullet wins over the words "in short" of the bullet that starts "When the session reminds the user".
 
-  Each later question can be short: the question in one or two sentences, its choices and the recommendation. The other
-  bullets of this list and the bullet that starts "Define each term" still hold for a later question. For a later
-  question, this bullet wins over the words "first explain in the reply what happened, what the problem is, and what
-  each choice does" of [A decision of the user](#a-decision-of-the-user). It also wins over the words "give each one
-  what happened, why it matters and a recommendation" of the bullet that starts "When you list open questions or
-  proposed issues". It also wins over the words "The session gives the command and the result" of the bullet that starts
-  "Before a decision of the user". The session still measures each fact of a later question, because the recommendation
-  rests on it.
+  Each later question can be short: the question in one or two sentences, its choices and the recommendation. A grilling
+  session follows [A grilling session](#a-grilling-session), whose full-detail rule takes priority. The other bullets of
+  this list and the bullet that starts "Define each term" still hold for a later question. For a later question, this
+  bullet wins over the words "first explain in the reply what happened, what the problem is, and what each choice does"
+  of [A decision of the user](#a-decision-of-the-user). It also wins over the words "give each one what happened, why it
+  matters and a recommendation" of the bullet that starts "When you list open questions or proposed issues". It also
+  wins over the words "The session gives the command and the result" of the bullet that starts "Before a decision of the
+  user". The session still measures each fact of a later question, because the recommendation rests on it.
 
   The short form of a later question holds only in a reply to the user. It does not hold for a handoff file.
   [The items of a handoff file](handoff.md#the-items-of-a-handoff-file) gives the rule and the reason for a handoff
@@ -380,6 +408,8 @@ These rules hold for each list of the decisions that the user must make, and for
 
 - The list holds each question that is still open, also each question of an earlier reply that the user did not answer.
 - Each question has its own number, also when two questions are about the same issue.
+- A grilling session follows [A grilling session](#a-grilling-session). Its numbering rule takes priority over the reset
+  to 1 in each reply. A short answer with a number still refers to the last list.
 - Do not put a second question inside an item of another question.
 - The list numbers from 1 in each reply. A short answer of the user, such as "3. yes", refers to the last list that the
   session gave.
@@ -400,6 +430,27 @@ These rules hold for each list of the decisions that the user must make, and for
   items" also holds for an offer. The short form of a later question and each other short form of this section stay.
 
   The reason: an offer in prose in the last lines of a reply has no number, so the user cannot name it in an answer.
+
+### A grilling session
+
+A grilling session is a spec planner or a session that the user asks to grill a plan. One round is one session reply and
+the user's next answer.
+
+- In each round, the session puts every open decision in one numbered list and gives a recommendation. This includes a
+  decision that the session finds while it prepares the reply. No open decision appears as a prose side note or as an
+  open item outside the list. An offer that counts as an open question under this guide follows the same rule.
+- In every round, the session gives each open question in full. It says what happened, what the problem is, what each
+  choice does, and what it recommends. It keeps the existing rules for evidence, the order of question parts, and the
+  form of choices and proposed steps.
+- A question keeps its number across rounds. If a question changes, the session gives it a fresh number and names its
+  old number in the new question. It removes the replaced question from the open list. It reserves each number for the
+  question that first received it.
+- A bare "yes" applies only to questions in the immediately preceding reply. If that reply showed no question, the
+  answer settles none. If it showed several questions, the session asks which one the user means. If it showed one, the
+  existing unclear-answer rule still applies before the session acts. This rule alone gives no approval.
+
+On 2026-11-19, an offer in a side note and a question that changed under the same number confused the user. The user
+asked for a question in place of the side note.
 
 An example:
 
