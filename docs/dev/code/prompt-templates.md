@@ -42,6 +42,29 @@ is a problem. A family issue that needs another form must widen the parser in it
 The body is all text after the closing `---` line. The code gives the body with nothing removed or added. A final
 newline stays, and a missing final newline stays missing.
 
+Use a closed `json` fence for fields that need JSON values. Each field has a quoted name and one bare placeholder as its
+whole value:
+
+```json
+{
+  "repo_key": {{REPO_KEY}},
+  "issue_number": {{ISSUE_NUMBER}},
+  "optional_note": {{OPTIONAL_NOTE}}
+}
+```
+
+The field block is one flat object with at least one field. Use a distinct field name for each field. The fill code
+encodes each value as JSON, so a string gets quotes and escapes, and a number, boolean or `null` keeps its JSON type.
+Pass `null` for an optional value that has no value. JSON string escapes such as `\n` keep a newline inside the value.
+The code accepts only one field block in a prompt.
+
+Keep free text in ordinary placeholders outside the field block. Put untrusted text inside its required tag, such as
+`<issue-text>{{ISSUE_TEXT}}</issue-text>`. The fill code keeps ordinary placeholders as text and escapes matching
+closing tags in untrusted values.
+
+If you fill a field block by hand, encode each value as JSON before you join prompt lines or apply shell quoting. This
+keeps embedded newlines and other special characters in the field value.
+
 The `placeholders` list names each placeholder of the body and no other. A placeholder in the list that the body does
 not use is a problem. A placeholder in the body that the list lacks is a problem too. One list is the one home of this
 fact, so the code needs no second list.
