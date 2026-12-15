@@ -271,12 +271,11 @@ describe("model", () => {
     ] as const)("sets a new entry of the role %s in a file with no sessions key", async (role) => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
       const expected = rawFile(file.dataRoot);
-      const modelName = role === "spec-planner" ? "opus" : "claude-opus-5-5";
-      expected.repos.tasker.sessions = { models: { [role]: { model: modelName, effort: "high" } } };
+      expected.repos.tasker.sessions = { models: { [role]: { model: "opus", effort: "high" } } };
 
-      const result = await runCommand(model, "model", KEY, "--role", role, modelName, "--effort", "high");
+      const result = await runCommand(model, "model", KEY, "--role", role, "opus", "--effort", "high");
 
-      expect(result).toEqual({ code: 0, out: `${role}: ${modelName} (effort high)\n`, err: NOTE });
+      expect(result).toEqual({ code: 0, out: `${role}: opus (effort high)\n`, err: NOTE });
       expectNothingChanged(file, printedJson(expected));
     });
 
