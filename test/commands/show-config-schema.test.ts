@@ -239,7 +239,7 @@ describe("show-config-schema", () => {
     expect(byPath.get("repos.<key>.assistant.trustedExtensions")?.description).toMatch(/only pi/i);
     expect(byPath.get("repos.<key>.assistant.models.plan.model")?.description).toMatch(/provider/i);
     expect(byPath.get("repos.<key>.sessions")?.description).toMatch(
-      /planner.*orchestrator.*models of question sessions/i,
+      /planner.*orchestrator.*models of question and spec planner sessions/i,
     );
     expect(byPath.get("repos.<key>.sessions.models.planner.model")?.description).toMatch(/provider/i);
     expect(
