@@ -24,6 +24,22 @@ describe("fillTemplate", () => {
     expect(JSON.parse(body ?? "")).toEqual({ number: -12.5, yes: true, no: false, empty: null, text: value });
   });
 
+  it("fills a JSON field block after inline backticks", () => {
+    const prompt = fillJson('```example```\n\n```json\n{"count": {{COUNT}}}\n```', { COUNT: 2 });
+
+    expect(prompt).toBe('```example```\n\n```json\n{"count": 2}\n```');
+  });
+
+  it("rejects a placeholder in a JSON field name", () => {
+    expect(() => fillJson('```json\n{"{{KEY}}": {{VALUE}}}\n```', { KEY: 'bad"key', VALUE: "hello" })).toThrow(
+      "prompt t has a placeholder in a JSON field name",
+    );
+  });
+
+  it("uses ordinary substitution for a placeholder in a non-field JSON fence", () => {
+    expect(fillJson('```json\n{"{{KEY}}": "fixed"}\n```', { KEY: "count" })).toBe('```json\n{"count": "fixed"}\n```');
+  });
+
   it("keeps JSON field values after joining prompt lines", () => {
     const value = "quote \" slash \\ LF\n CR\r tab\t control\u0001 single ' $HOME";
     const prompt = fillJson('```json\n{"text": {{TEXT}}, "number": {{NUMBER}}}\n```', {
