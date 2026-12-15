@@ -123,7 +123,6 @@ export function openPlannerStore(dataRoot: string): PlannerStore {
       return toRecord(statements.newest.all(repoKey, slug) as unknown as PlannerRow[]);
     },
     approveSpec(repoKey, slug) {
-      const approvedAt = new Date().toISOString();
       immediateTransaction(db, () => {
         const row = db
           .prepare(
@@ -132,6 +131,7 @@ export function openPlannerStore(dataRoot: string): PlannerStore {
           .get(repoKey, slug) as { id: number; ended: number } | undefined;
         if (row === undefined) throw new Error(`Repo ${repoKey} slug ${slug} has no start record`);
         if (row.ended !== 0) throw new Error(`Repo ${repoKey} slug ${slug} work ended`);
+        const approvedAt = new Date().toISOString();
         statements.approve.run(row.id, approvedAt);
       });
     },
