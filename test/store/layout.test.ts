@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
+import * as layoutModule from "../../src/store/layout.js";
 import {
   assistantSchemaPath,
   createDataRoot,
@@ -18,11 +19,89 @@ import {
   verifyCommandLogPath,
   verifyRunDir,
 } from "../../src/store/layout.js";
+import { pathSlug } from "../../src/issue-key/path-slug.js";
+import { repoSlug } from "../../src/vcs/git/repo-paths.js";
 import { useTempDir } from "../helpers/temp.js";
+
+const layoutExports: Record<string, unknown> = layoutModule;
+
+function makeMilestoneDir(dataRoot: string, slug: string, plannerSlug: string): string | undefined {
+  const build = layoutExports.milestoneDir as
+    ((dataRoot: string, slug: string, plannerSlug: string) => string) | undefined;
+  expect(build).toBeTypeOf("function");
+  return build?.(dataRoot, slug, plannerSlug);
+}
+
+function makeMilestonePlannerLayout(
+  dataRoot: string,
+  slug: string,
+  initialName: string,
+  specPlannerNumber: number,
+): unknown {
+  const build = layoutExports.milestonePlannerLayout as
+    ((dataRoot: string, slug: string, initialName: string, specPlannerNumber: number) => unknown) | undefined;
+  expect(build).toBeTypeOf("function");
+  return build?.(dataRoot, slug, initialName, specPlannerNumber);
+}
 
 function makeAssistantSchemaPath(sessionDir: string, sessionId: string): string {
   return assistantSchemaPath(sessionDir, sessionId);
 }
+
+describe("milestoneDir", () => {
+  it("puts the planner folder under the repo slug", () => {
+    const repoKey = "codeguru42/tasker";
+    const initialName = "M32 — Initial Planner";
+    const slug = repoSlug(repoKey);
+    const plannerSlug = pathSlug(initialName);
+
+    expect(slug).toBe("codeguru42-tasker");
+    expect(plannerSlug).toBe("M32-Initial-Planner");
+    expect(makeMilestoneDir("/data", slug, plannerSlug)).toBe("/data/codeguru42-tasker/M32-Initial-Planner");
+  });
+});
+
+describe("milestonePlannerLayout", () => {
+  it("builds all planner paths from the initial name", () => {
+    expect(makeMilestonePlannerLayout("/data", "codeguru42-tasker", "M32 — Initial Planner", 1)).toEqual({
+      root: "/data/codeguru42-tasker/M32-Initial-Planner",
+      specPlanners: {
+        root: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners",
+        approvedSpecLink: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/final",
+      },
+      specPlanner: {
+        root: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1",
+        spec: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/spec",
+        drafts: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/drafts",
+        proposals: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/proposals",
+        questions: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/questions",
+        final: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/final",
+      },
+      ticketPlanner: {
+        root: "/data/codeguru42-tasker/M32-Initial-Planner/ticket-planner",
+        questions: "/data/codeguru42-tasker/M32-Initial-Planner/ticket-planner/questions",
+      },
+    });
+  });
+
+  it("uses the supplied spec planner number", () => {
+    expect(makeMilestonePlannerLayout("/data", "codeguru42-tasker", "M32 — Initial Planner", 2)).toMatchObject({
+      specPlanner: { root: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/2" },
+    });
+  });
+
+  it("shows the original name when it cannot make a slug", () => {
+    expect(() => makeMilestonePlannerLayout("/data", "codeguru42-tasker", "— —", 1)).toThrow(
+      'cannot make a path slug from "— —"',
+    );
+  });
+
+  it("makes no folder or link", () => {
+    const root = useTempDir("tasker-milestone-");
+    makeMilestonePlannerLayout(root, "codeguru42-tasker", "M32 — Initial Planner", 1);
+    expect(readdirSync(root)).toEqual([]);
+  });
+});
 
 describe("dataRootLayout", () => {
   it("puts the folders and the database directly under the data root", () => {
