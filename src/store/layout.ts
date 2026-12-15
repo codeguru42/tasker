@@ -95,6 +95,10 @@ export function dataRootLayout(dataRoot: string): DataRootLayout {
   };
 }
 
+export function plannerDatabasePath(dataRoot: string): string {
+  return join(dataRoot, "planner.db");
+}
+
 // Creates the folders that are missing. It does not create the database file.
 export function createDataRoot(dataRoot: string): DataRootLayout {
   const layout = dataRootLayout(dataRoot);

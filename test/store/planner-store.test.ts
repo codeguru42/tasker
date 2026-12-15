@@ -1,66 +1,23 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { schemaVersion } from "../../src/store/migrate.js";
 import { createDataRoot } from "../../src/store/layout.js";
 import { openStore } from "../../src/store/store.js";
+import { openPlannerStore } from "../../src/store/planner-store.js";
 import { tableNames, withRawDatabase } from "../helpers/store.js";
 import { startWriteLockHolder } from "../helpers/processes.js";
 import { useTempDir } from "../helpers/temp.js";
 
-interface PlannerInput {
-  repoKey: string;
-  slug: string;
-  initialName: string;
-  number: number;
-  tabId: string | null;
-  paneId: string | null;
-  parentPaneId: string | null;
-}
-
-interface PlannerRecord extends PlannerInput {
-  id: number;
-  approvals: string[];
-  ended: boolean;
-}
-
-interface PlannerStore {
-  openPlannerStore(dataRoot: string): {
-    close(): void;
-    insertSpecPlanner(record: PlannerInput): PlannerRecord;
-    findSpecPlanner(repoKey: string, initialName: string): PlannerRecord | undefined;
-    newestSpecPlanner(repoKey: string, slug: string): PlannerRecord | undefined;
-  };
-}
-
-type PlannerModule = PlannerStore;
-
-async function plannerModule(): Promise<PlannerModule | undefined> {
-  try {
-    return await vi.importActual<PlannerModule>("../../src/store/planner-store.js");
-  } catch {
-    return undefined;
-  }
-}
-
 describe("planner store records", () => {
-  it("exports openPlannerStore", async () => {
-    const planner = await plannerModule();
-    expect(typeof planner?.openPlannerStore).toBe("function");
-  });
-
-  it("keeps the planner database separate and persists its records", async () => {
-    const planner = await plannerModule();
-    expect(typeof planner?.openPlannerStore).toBe("function");
-    if (!planner) return;
-
+  it("keeps the planner database separate and persists its records", () => {
     const root = join(useTempDir("tasker-planner-"), "data");
     const taskPath = createDataRoot(root).database;
     const taskStore = openStore(taskPath);
     const taskState = withRawDatabase(taskPath, (db) => ({ tables: tableNames(db), version: schemaVersion(db) }));
     expect(existsSync(join(root, "planner.db"))).toBe(false);
 
-    const store = planner.openPlannerStore(root);
+    const store = openPlannerStore(root);
     const plannerPath = join(root, "planner.db");
     const initialState = withRawDatabase(plannerPath, (db) => ({
       version: schemaVersion(db),
@@ -80,7 +37,7 @@ describe("planner store records", () => {
     store.close();
     taskStore.close();
 
-    const reopened = planner.openPlannerStore(root);
+    const reopened = openPlannerStore(root);
     expect(reopened.findSpecPlanner("R", "Spec Work")).toEqual(record);
     reopened.close();
     expect(withRawDatabase(taskPath, (db) => ({ tables: tableNames(db), version: schemaVersion(db) }))).toEqual(
@@ -88,22 +45,16 @@ describe("planner store records", () => {
     );
   });
 
-  it("creates missing parent folders on first open", async () => {
-    const planner = await plannerModule();
-    expect(typeof planner?.openPlannerStore).toBe("function");
-    if (!planner) return;
+  it("creates missing parent folders on first open", () => {
     const root = join(useTempDir("tasker-planner-"), "missing", "root");
-    const store = planner.openPlannerStore(root);
+    const store = openPlannerStore(root);
     expect(existsSync(join(root, "planner.db"))).toBe(true);
     store.close();
   });
 
-  it("returns the newest start by repo and slug and keeps each start field", async () => {
-    const planner = await plannerModule();
-    expect(typeof planner?.openPlannerStore).toBe("function");
-    if (!planner) return;
+  it("returns the newest start by repo and slug and keeps each start field", () => {
     const root = useTempDir("tasker-planner-");
-    const store = planner.openPlannerStore(root);
+    const store = openPlannerStore(root);
     const firstInput = {
       repoKey: "R",
       slug: "s",
@@ -145,9 +96,9 @@ describe("planner store records", () => {
       withRawDatabase(join(root, "planner.db"), (db) =>
         db
           .prepare(
-            "SELECT repo_key, slug, initial_name, number, tab_id, pane_id, parent_pane_id FROM spec_planner_records WHERE id = ?",
+            "SELECT repo_key, slug, initial_name, number, tab_id, pane_id, parent_pane_id FROM spec_planner_records ORDER BY id LIMIT 1",
           )
-          .get(first.id),
+          .get(),
       ),
     ).toEqual({
       repo_key: "R",
@@ -161,11 +112,8 @@ describe("planner store records", () => {
     store.close();
   });
 
-  it("finds the newest exact initial name with binary equality", async () => {
-    const planner = await plannerModule();
-    expect(typeof planner?.openPlannerStore).toBe("function");
-    if (!planner) return;
-    const store = planner.openPlannerStore(useTempDir("tasker-planner-"));
+  it("finds the newest exact initial name with binary equality", () => {
+    const store = openPlannerStore(useTempDir("tasker-planner-"));
     const input = {
       repoKey: "R",
       slug: "s",
@@ -184,20 +132,16 @@ describe("planner store records", () => {
     store.close();
   });
 
-  it("refuses invalid and newer planner databases without changing newer data", async () => {
-    const planner = await plannerModule();
-    expect(typeof planner?.openPlannerStore).toBe("function");
-    if (!planner) return;
-    const dir = useTempDir("tasker-planner-");
-    const invalid = join(dir, "invalid.db");
+  it("refuses invalid and newer planner databases without changing newer data", () => {
+    const invalid = join(useTempDir("tasker-planner-invalid-"), "planner.db");
     writeFileSync(invalid, "not sqlite");
-    expect(() => planner.openPlannerStore(invalid)).toThrow();
+    expect(() => openPlannerStore(join(invalid, ".."))).toThrow();
 
-    const newer = join(dir, "newer.db");
+    const newer = join(useTempDir("tasker-planner-newer-"), "planner.db");
     withRawDatabase(newer, (db) => {
       db.exec("CREATE TABLE keep (value TEXT); INSERT INTO keep VALUES ('kept'); PRAGMA user_version = 2");
     });
-    expect(() => planner.openPlannerStore(newer)).toThrow();
+    expect(() => openPlannerStore(join(newer, ".."))).toThrow();
     withRawDatabase(newer, (db) => {
       expect(schemaVersion(db)).toBe(2);
       expect(db.prepare("SELECT value FROM keep").get()).toEqual({ value: "kept" });
@@ -205,12 +149,9 @@ describe("planner store records", () => {
   });
 
   it("opens while another connection holds a rollback-mode write lock", async () => {
-    const planner = await plannerModule();
-    expect(typeof planner?.openPlannerStore).toBe("function");
-    if (!planner) return;
     const path = join(useTempDir("tasker-planner-"), "planner.db");
     await startWriteLockHolder(path, 500);
-    const store = planner.openPlannerStore(join(path, ".."));
+    const store = openPlannerStore(join(path, ".."));
     expect(
       withRawDatabase(path, (db) => ({ version: schemaVersion(db), mode: db.prepare("PRAGMA journal_mode").get() })),
     ).toEqual({ version: 1, mode: { journal_mode: "wal" } });

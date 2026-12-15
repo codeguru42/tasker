@@ -15,6 +15,7 @@ import { type LockStore, tryLockIn, unlockIn } from "./locks.js";
 import { migrate } from "./migrate.js";
 import { migrations } from "./migrations.js";
 import { pidIsLive } from "./pid.js";
+import { configureSqlite } from "./sqlite.js";
 import { immediateTransaction } from "./transaction.js";
 
 // A task is active when its state is not terminal. The state names are fixed words with no quote.
@@ -777,9 +778,6 @@ function keyParams(key: SessionKey): [string, number | null, number | null] {
 }
 
 // The time that a process waits for a lock that another process holds.
-const BUSY_TIMEOUT_MS = 5000;
-const SQLITE_BUSY = 5;
-
 // The error of a task id that the store does not hold.
 export function taskNotFound(id: number): Error {
   return new Error(`task not found: ${id}`);
@@ -789,33 +787,8 @@ function noPlanRevision(taskId: number, version: number): Error {
   return new Error(`task ${taskId} has no plan revision ${version}`);
 }
 
-// errcode can be an extended code, and its low byte is the primary code.
-function isBusy(error: unknown): boolean {
-  const code = (error as { errcode?: unknown }).errcode;
-  return typeof code === "number" && (code & 0xff) === SQLITE_BUSY;
-}
-
-// On a new file, the switch to WAL upgrades a read lock to a write lock, and SQLite does not call
-// the busy handler for that upgrade. So the switch tries again until the busy timeout ends.
-function switchToWal(db: DatabaseSync): void {
-  const end = Date.now() + BUSY_TIMEOUT_MS;
-  const pause = new Int32Array(new SharedArrayBuffer(4));
-  for (;;) {
-    try {
-      db.exec("PRAGMA journal_mode = WAL");
-      return;
-    } catch (error) {
-      if (!isBusy(error) || Date.now() >= end) throw error;
-      Atomics.wait(pause, 0, 0, 10);
-    }
-  }
-}
-
 function setUp(db: DatabaseSync) {
-  // The busy timeout comes first, because the commit of the switch to WAL and the migrations wait on it.
-  db.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`);
-  switchToWal(db);
-  db.exec("PRAGMA foreign_keys = ON");
+  configureSqlite(db);
   migrate(db, migrations);
   // The tables exist now, so the statements can be prepared.
   return {
