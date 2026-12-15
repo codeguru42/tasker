@@ -176,6 +176,19 @@ describe("planner store writes", () => {
       parentPaneId: null,
     });
 
+  const afterNewestRecordRead = <T>(path: string, run: () => T, afterRead: () => void): T =>
+    withSqlitePrepare(run, (sql, statement) => {
+      if (!sql.includes("spec_planner_records") || !sql.includes("ended")) return;
+      const originalGet = statement.get.bind(statement);
+      Object.defineProperty(statement, "get", {
+        value: (...params: Parameters<typeof originalGet>) => {
+          const row = originalGet(...params);
+          afterRead();
+          return row;
+        },
+      });
+    });
+
   it("keeps approval history in timestamp order on the newest start", () => {
     vi.useFakeTimers();
     const root = useTempDir("tasker-planner-approvals-");
@@ -201,17 +214,41 @@ describe("planner store writes", () => {
     store.close();
   });
 
+  it("records approval time after reading the newest start under the write lock", () => {
+    vi.useFakeTimers();
+    const root = useTempDir("tasker-planner-approval-time-");
+    const path = join(root, "planner.db");
+    const store = openPlannerStore(root);
+    start(store);
+    vi.setSystemTime(new Date("2026-01-01T00:00:01.000Z"));
+
+    afterNewestRecordRead(
+      path,
+      () => approveSpec(store, "R", "s"),
+      () => {
+        vi.setSystemTime(new Date("2026-01-01T00:00:03.000Z"));
+      },
+    );
+
+    expect(store.newestSpecPlanner("R", "s")?.approvals).toEqual(["2026-01-01T00:00:03.000Z"]);
+    store.close();
+  });
+
   it("ends the newest start and preserves the state of other starts", () => {
     const root = useTempDir("tasker-planner-end-");
     const store = openPlannerStore(root);
-    const old = start(store, "s", "Spec Work", 1);
+    start(store, "s", "Spec Work", 1);
     const newest = start(store, "s", "Spec Work", 1);
     const otherRepoStore = openPlannerStore(root);
     start(otherRepoStore, "t", "Other", 3);
     endSpecPlanner(store, "R", "s");
     expect(store.findSpecPlanner("R", "Spec Work")).toMatchObject({ ...newest, ended: true });
     expect(store.newestSpecPlanner("R", "s")).toMatchObject({ ...newest, ended: true });
-    expect(store.findSpecPlanner("R", "Spec Work")).not.toEqual(old);
+    expect(
+      withRawDatabase(join(root, "planner.db"), (db) =>
+        db.prepare("SELECT ended FROM spec_planner_records WHERE repo_key = ? AND slug = ? ORDER BY id").all("R", "s"),
+      ),
+    ).toEqual([{ ended: 0 }, { ended: 1 }]);
     expect(store.newestSpecPlanner("other", "s")).toBeUndefined();
     expect(store.newestSpecPlanner("R", "t")).toEqual(otherRepoStore.newestSpecPlanner("R", "t"));
     const fresh = start(store, "s", "Spec Work", 1);
@@ -288,29 +325,22 @@ describe("planner store writes", () => {
     ] as const) {
       let lockError: unknown;
       let guardRead = false;
-      withSqlitePrepare(
+      afterNewestRecordRead(
+        path,
         () => write(store, "R", "s"),
-        (sql, statement) => {
-          if (!sql.includes("spec_planner_records") || !sql.includes("ended")) return;
-          const originalGet = statement.get.bind(statement);
-          Object.defineProperty(statement, "get", {
-            value: (...params: Parameters<typeof originalGet>) => {
-              const row = originalGet(...params);
-              guardRead = true;
-              withRawDatabase(path, (db) => {
-                db.exec("PRAGMA busy_timeout = 0");
-                let locked = false;
-                try {
-                  db.exec("BEGIN IMMEDIATE");
-                  locked = true;
-                } catch (error) {
-                  lockError = error;
-                } finally {
-                  if (locked) db.exec("ROLLBACK");
-                }
-              });
-              return row;
-            },
+        () => {
+          guardRead = true;
+          withRawDatabase(path, (db) => {
+            db.exec("PRAGMA busy_timeout = 0");
+            let locked = false;
+            try {
+              db.exec("BEGIN IMMEDIATE");
+              locked = true;
+            } catch (error) {
+              lockError = error;
+            } finally {
+              if (locked) db.exec("ROLLBACK");
+            }
           });
         },
       );
