@@ -1,9 +1,8 @@
 const TOKEN = /\{\{([A-Z][A-Z0-9_]*)\}\}/g;
-const TOKEN_AT_START = /^\{\{([A-Z][A-Z0-9_]*)\}\}/;
+const TOKEN_AT_START = new RegExp(`^${TOKEN.source}`);
 
 type JsonValue = string | number | boolean | null;
 interface JsonField {
-  name: string;
   token: string;
   offset: number;
 }
@@ -33,6 +32,7 @@ function parseFieldBlock(name: string, body: string, offset: number): JsonField[
   const fields: JsonField[] = [];
   const names = new Set<string>();
   let hasDuplicateName = false;
+  let hasPlaceholderName = false;
   let index = 0;
   const whitespace = (): void => {
     while (/[ \t\r\n]/.test(body[index] ?? "")) index += 1;
@@ -45,6 +45,7 @@ function parseFieldBlock(name: string, body: string, offset: number): JsonField[
   while (true) {
     const key = readJsonString(body, index);
     if (key === undefined) return undefined;
+    if (placeholderNames(body.slice(index, key.end)).size > 0) hasPlaceholderName = true;
     index = key.end;
     whitespace();
     if (body[index] !== ":") return undefined;
@@ -54,7 +55,7 @@ function parseFieldBlock(name: string, body: string, offset: number): JsonField[
     if (match === null) return undefined;
     if (names.has(key.value)) hasDuplicateName = true;
     names.add(key.value);
-    fields.push({ name: key.value, token: match[1], offset: offset + index });
+    fields.push({ token: match[1], offset: offset + index });
     index += match[0].length;
     whitespace();
     if (body[index] === "}") {
@@ -68,6 +69,7 @@ function parseFieldBlock(name: string, body: string, offset: number): JsonField[
   whitespace();
   if (index !== body.length || fields.length === 0) return undefined;
   if (hasDuplicateName) throw new Error(`prompt ${name} has duplicate JSON field name`);
+  if (hasPlaceholderName) throw new Error(`prompt ${name} has a placeholder in a JSON field name`);
   return fields;
 }
 
@@ -92,6 +94,10 @@ function jsonFieldBlocks(name: string, template: string): Map<number, string> {
     }
     const marker = opener[1];
     const info = opener[2].trim();
+    if (marker.startsWith("`") && opener[2].includes("`")) {
+      index += 1;
+      continue;
+    }
     let close = index + 1;
     for (; close < lines.length; close += 1) {
       const closing = /^ {0,3}(`+|~+)\s*$/.exec(lines[close].text);
