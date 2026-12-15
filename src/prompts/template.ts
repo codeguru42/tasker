@@ -1,11 +1,8 @@
 const TOKEN = /\{\{([A-Z][A-Z0-9_]*)\}\}/g;
 const TOKEN_AT_START = new RegExp(`^${TOKEN.source}`);
+const TOKEN_MATCHER = new RegExp(TOKEN.source);
 
 type JsonValue = string | number | boolean | null;
-interface JsonField {
-  token: string;
-  offset: number;
-}
 
 function readJsonString(text: string, start: number): { value: string; end: number } | undefined {
   if (text[start] !== '"') return undefined;
@@ -28,8 +25,8 @@ function readJsonString(text: string, start: number): { value: string; end: numb
   return undefined;
 }
 
-function parseFieldBlock(name: string, body: string, offset: number): JsonField[] | undefined {
-  const fields: JsonField[] = [];
+function parseFieldBlock(name: string, body: string, offset: number): number[] | undefined {
+  const fields: number[] = [];
   const names = new Set<string>();
   let hasDuplicateName = false;
   let hasPlaceholderName = false;
@@ -45,7 +42,7 @@ function parseFieldBlock(name: string, body: string, offset: number): JsonField[
   while (true) {
     const key = readJsonString(body, index);
     if (key === undefined) return undefined;
-    if (placeholderNames(body.slice(index, key.end)).size > 0) hasPlaceholderName = true;
+    if (TOKEN_MATCHER.test(body.slice(index, key.end))) hasPlaceholderName = true;
     index = key.end;
     whitespace();
     if (body[index] !== ":") return undefined;
@@ -55,7 +52,7 @@ function parseFieldBlock(name: string, body: string, offset: number): JsonField[
     if (match === null) return undefined;
     if (names.has(key.value)) hasDuplicateName = true;
     names.add(key.value);
-    fields.push({ token: match[1], offset: offset + index });
+    fields.push(offset + index);
     index += match[0].length;
     whitespace();
     if (body[index] === "}") {
@@ -67,13 +64,13 @@ function parseFieldBlock(name: string, body: string, offset: number): JsonField[
     whitespace();
   }
   whitespace();
-  if (index !== body.length || fields.length === 0) return undefined;
+  if (index !== body.length) return undefined;
   if (hasDuplicateName) throw new Error(`prompt ${name} has duplicate JSON field name`);
   if (hasPlaceholderName) throw new Error(`prompt ${name} has a placeholder in a JSON field name`);
   return fields;
 }
 
-function jsonFieldBlocks(name: string, template: string): Map<number, string> {
+function jsonFieldBlocks(name: string, template: string): Set<number> {
   const lines: { text: string; start: number; end: number }[] = [];
   let cursor = 0;
   for (const line of template.matchAll(/[^\n]*(?:\n|$)/g)) {
@@ -82,7 +79,7 @@ function jsonFieldBlocks(name: string, template: string): Map<number, string> {
     lines.push({ text, start: cursor, end: cursor + line[0].length });
     cursor += line[0].length;
   }
-  const blocks = new Map<number, string>();
+  const blocks = new Set<number>();
   let index = 0;
   let fieldBlockCount = 0;
   while (index < lines.length) {
@@ -100,7 +97,7 @@ function jsonFieldBlocks(name: string, template: string): Map<number, string> {
     }
     let close = index + 1;
     for (; close < lines.length; close += 1) {
-      const closing = /^ {0,3}(`+|~+)\s*$/.exec(lines[close].text);
+      const closing = /^ {0,3}(`+|~+)[ \t]*$/.exec(lines[close].text);
       if (closing !== null && closing[1].startsWith(marker[0]) && closing[1].length >= marker.length) break;
     }
     if (close === lines.length) break;
@@ -110,7 +107,7 @@ function jsonFieldBlocks(name: string, template: string): Map<number, string> {
       const fields = parseFieldBlock(name, template.slice(bodyStart, bodyEnd), bodyStart);
       if (fields !== undefined) {
         fieldBlockCount += 1;
-        for (const field of fields) blocks.set(field.offset, field.token);
+        for (const field of fields) blocks.add(field);
       }
     }
     index = close + 1;
@@ -184,7 +181,7 @@ export function fillTemplate(name: string, template: string, values: Readonly<Re
 
   return template.replace(TOKEN, (_match, token: string, offset: number) => {
     const value = values[token];
-    if (jsonFields.get(offset) === token) return encodeJsonValue(name, token, value);
+    if (jsonFields.has(offset)) return encodeJsonValue(name, token, value);
     if (typeof value !== "string") throw new Error(`prompt ${name} needs a string value for {{${token}}} in prose`);
     const tag = UNTRUSTED_TOKENS[token];
     if (tag === undefined) return value;
