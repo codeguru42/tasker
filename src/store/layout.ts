@@ -36,14 +36,23 @@ export function milestoneDir(dataRoot: string, repoSlug: string, plannerSlug: st
   return join(dataRoot, repoSlug, plannerSlug);
 }
 
+function specPlannersDir(milestoneRoot: string): string {
+  return join(milestoneRoot, "spec-planners");
+}
+
+export function approvedSpecLinkPath(dataRoot: string, repoSlug: string, plannerSlug: string): string {
+  return join(specPlannersDir(milestoneDir(dataRoot, repoSlug, plannerSlug)), "final");
+}
+
 export function milestonePlannerLayout(
   dataRoot: string,
   repoSlug: string,
   initialName: string,
   specPlannerNumber: number,
 ): MilestonePlannerLayout {
-  const root = milestoneDir(dataRoot, repoSlug, pathSlug(initialName));
-  const specPlannersRoot = join(root, "spec-planners");
+  const plannerSlug = pathSlug(initialName);
+  const root = milestoneDir(dataRoot, repoSlug, plannerSlug);
+  const specPlannersRoot = specPlannersDir(root);
   const specPlannerRoot = join(specPlannersRoot, String(specPlannerNumber));
   const ticketPlannerRoot = join(root, "ticket-planner");
 
@@ -51,7 +60,7 @@ export function milestonePlannerLayout(
     root,
     specPlanners: {
       root: specPlannersRoot,
-      approvedSpecLink: join(specPlannersRoot, "final"),
+      approvedSpecLink: approvedSpecLinkPath(dataRoot, repoSlug, plannerSlug),
     },
     specPlanner: {
       root: specPlannerRoot,

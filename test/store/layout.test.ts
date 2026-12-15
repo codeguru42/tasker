@@ -1,9 +1,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import * as layoutModule from "../../src/store/layout.js";
-const layoutExports = layoutModule as Record<string, unknown>;
 import {
+  approvedSpecLinkPath,
   assistantSchemaPath,
   createDataRoot,
   dataRootLayout,
@@ -32,10 +31,7 @@ function makeMilestoneDir(dataRoot: string, slug: string, plannerSlug: string): 
 }
 
 function makeApprovedSpecLinkPath(dataRoot: string, slug: string, plannerSlug: string): string {
-  const build = layoutExports.approvedSpecLinkPath as
-    ((dataRoot: string, repoSlug: string, plannerSlug: string) => string) | undefined;
-  expect(build).toBeTypeOf("function");
-  return build?.(dataRoot, slug, plannerSlug) ?? "";
+  return approvedSpecLinkPath(dataRoot, slug, plannerSlug);
 }
 
 function makeMilestonePlannerLayout(
