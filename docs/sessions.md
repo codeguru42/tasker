@@ -1,3 +1,8 @@
+---
+name: sessions
+description: Load this document when you start, name or close a tasker session.
+---
+
 # Sessions
 
 This page gives the terms that name the sessions of a slug, and the steps with which a session reads its own name. It
@@ -98,6 +103,25 @@ session is the session that runs these steps.
 
    If the kind is `pi` and the start returned, the starting session goes on to
    [The start gate of a pi session](#the-start-gate-of-a-pi-session).
+
+### The planner start scripts
+
+The planner resolves `command -v tasker` with `realpath`. If the result is `<package>/dist/main.js`, it uses
+`<package>/herdr-scripts/`. Run `start-tab.js` once as a background shell tool call with one JSON argument and a private
+`decisionDir`. The script reads `HERDR_WORKSPACE_ID`, creates the tab and starts the session. If start returns a known
+error, `start-tab.js` writes `observation-1.json` in `decisionDir`. The planner reads that file, writes JSON `true` or
+`false` to a temporary file in `decisionDir`, then renames the temporary file to `decision-1.json`. A positive decision
+accepts the start; a negative decision reports the original error. Other start errors fail. The script reports the tab
+id, pane id and start-return time on success.
+
+The planner runs `wait-session-name.js` only after a successful `pi` start or an accepted `pi` recovery. It passes the
+pane id, expected session name and a deadline within 300 seconds of the start return. The script runs `herdr agent list`
+and checks the session record in the file named by the matching row. A missing row, path, file or record stays pending
+until the deadline. A wrong name or another read error fails. The planner keeps the tab open on failure.
+
+After the script creates a tab, each later failure report includes both the tab id and pane id. The script leaves the
+tab open. If the caller ends the operation before it writes a decision, it stops its own background job by its task ID
+and waits for it to end before it removes `decisionDir`.
 
 ### The facts of a herdr start
 

@@ -1,3 +1,8 @@
+---
+name: code-conventions
+description: Load this document when you change the layout or coding rules of tasker.
+---
+
 # Code conventions
 
 This page describes how the code of tasker is laid out and how to test it. [rules.md](../shared/rules.md#code) gives the
@@ -22,6 +27,7 @@ rule for when one function serves several cases.
   [assistants.md](assistants.md).
 - `src/process/` holds the code that starts a child process. Every child process starts from a module in this folder.
   The git, GitHub and ssh callers start their processes through its shared helper.
+- `src/herdr/` holds silent functions that use the shared child-process boundary for herdr commands.
 - `src/phases/` holds the code that runs the commands of a phase. See [phases.md](phases.md).
 - `src/vcs/` holds the version control layer. See [version-control.md](version-control.md).
 - `src/vcs/git/` holds the git code. See [version-control.md](version-control.md).
@@ -48,6 +54,9 @@ rule for when one function serves several cases.
 - `scripts/` holds the scripts that run with `node`, for example the scripts that `package.json` runs. Each script
   imports only `node:` modules. The reason: `scripts/install-global.ts` runs `npm ci` itself, so Node runs it when
   `node_modules` can be missing.
+- `herdr-scripts/` holds executable package entry points for the planner's herdr workflow. It ships because the package
+  omits `scripts/`. Each wrapper imports the built entry point `dist/herdr/script.js` through `../dist/herdr/script.js`
+  and holds no herdr command.
 - `dist/` holds the build output. Git ignores it.
 
 ## Add a command

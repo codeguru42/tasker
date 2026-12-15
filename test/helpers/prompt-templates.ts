@@ -21,7 +21,9 @@ export function familyTemplateBody(family: string, name: string): string {
 }
 
 /** Fill the template `prompt-templates/<family>/<name>.md` with the values. */
-export function fillFamilyTemplate(family: string, name: string, values: Record<string, string>): string {
+type TemplateValue = string | number | boolean | null;
+
+export function fillFamilyTemplate(family: string, name: string, values: Record<string, TemplateValue>): string {
   return fillTemplate(`${family}/${name}`, familyTemplateBody(family, name), values);
 }
 
@@ -59,7 +61,7 @@ export function fragmentProblems(path: string, text: string): string[] {
 // placeholder.
 export function promptFileProblems(
   name: string,
-  values: Record<string, string>,
+  values: Record<string, TemplateValue>,
   root: string = packagePath("prompt-templates"),
 ): string[] {
   const path = join(root, TASKER_FAMILY, `${name}.md`);
@@ -74,15 +76,15 @@ export function promptFileProblems(
 // The problems of the question-pane template at path, and of its text after a fill with values. The body ends with
 // FIRST-REPLY {{FIRST_REPLY}}, the filled text ends with FIRST-REPLY and the first reply, and the filled text holds no
 // {{ before the first reply.
-export function questionPaneTemplateProblems(path: string, values: Record<string, string>): string[] {
+export function questionPaneTemplateProblems(path: string, values: Record<string, TemplateValue>): string[] {
   const problems = checkPromptTemplate(path);
   if (problems.length > 0) return problems;
   const template = readPromptTemplate(path);
   if (!template.body.endsWith("FIRST-REPLY {{FIRST_REPLY}}")) {
     problems.push("the body does not end with FIRST-REPLY {{FIRST_REPLY}}");
   }
-  const filled = fillTemplate(template.name, template.body, values);
-  const end = `FIRST-REPLY ${values.FIRST_REPLY}`;
+  const filled = fillTemplate(template.name, template.body, { ...values, FIRST_REPLY: "__FIRST_REPLY__" });
+  const end = "FIRST-REPLY __FIRST_REPLY__";
   let head = filled;
   if (filled.endsWith(end)) {
     head = filled.slice(0, filled.length - end.length);
@@ -98,9 +100,13 @@ export function questionPaneTemplateProblems(path: string, values: Record<string
 export function sessionReadProblems(path: string): string[] {
   const problems: string[] = [];
   const body = readPromptTemplate(path).body;
-  if (!body.includes("git -C {{LOCAL_CLONE}} show origin/main:prompt-templates/question-pane/session.md")) {
+  if (
+    !body.includes("show origin/main:prompt-templates/question-pane/session.md") ||
+    (!body.includes('"local_clone"') && !body.includes("{{LOCAL_CLONE}}"))
+  ) {
     problems.push("the body does not read prompt-templates/question-pane/session.md");
   }
-  if (/^\s*```/m.test(body)) problems.push("the body has a line that starts with three backticks");
+  const withoutJsonBlock = body.replace(/```json\r?\n[\s\S]*?\r?\n```/g, "");
+  if (/^\s*```/m.test(withoutJsonBlock)) problems.push("the body has a line that starts with three backticks");
   return problems;
 }

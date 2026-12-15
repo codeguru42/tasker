@@ -68,8 +68,11 @@ Keep free text in ordinary placeholders outside the field block. Put untrusted t
 `<issue-text>{{ISSUE_TEXT}}</issue-text>`. The fill code keeps ordinary placeholders as text and escapes matching
 closing tags in untrusted values.
 
-If you fill a field block by hand, encode each value as JSON before you join prompt lines or apply shell quoting. This
-keeps embedded newlines and other special characters in the field value.
+The opener or reuse prompt has a JSON field block for structured inputs. Its fields use JSON values. The session prompt
+uses plain session placeholders; fill them with the decoded strings from that block. Replace first-reply newlines with
+`LINE-BREAK`, fill the first-reply placeholder, then join the prompt lines with one space. The orchestrator applies
+shell quoting after the join. The planner encodes the finished prompt as a JSON script argument with the other script
+inputs, after it joins the prompt lines.
 
 The `placeholders` list names each placeholder of the body and no other. A placeholder in the list that the body does
 not use is a problem. A placeholder in the body that the list lacks is a problem too. One list is the one home of this

@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../src/package-path.js";
 import { readPromptTemplate } from "../../src/prompts/template-file.js";
+import { fillTemplate } from "../../src/prompts/template.js";
 import {
   fillFamilyTemplate,
   familyTemplateBody,
@@ -138,12 +139,27 @@ function questionPaneFile(placeholders: string[], body: string): string {
 }
 
 describe("questionPaneTemplateProblems", () => {
-  const names = ["NAME", "FIRST_REPLY"];
-  const body = "You are {{NAME}}. FIRST-REPLY {{FIRST_REPLY}}";
-  const values = { NAME: "question-x", FIRST_REPLY: "Issue: x\nThe text {{NAME}} stays." };
+  const names = ["NAME", "LOCAL_CLONE", "SCRIPTS_DIR", "FIRST_REPLY"];
+  const body =
+    'You are {{NAME}}.\n```json\n{"local_clone": {{LOCAL_CLONE}}, "scripts_dir": {{SCRIPTS_DIR}}}\n```\nFIRST-REPLY {{FIRST_REPLY}}';
+  const values = {
+    NAME: "question-x",
+    LOCAL_CLONE: 'repo "quoted" \\ path',
+    SCRIPTS_DIR: null,
+    FIRST_REPLY: "Issue: x\nThe text {{NAME}} stays.",
+  };
 
   it("gives no problem for a valid template", () => {
     expect(questionPaneTemplateProblems(questionPaneFile(names, body), values)).toEqual([]);
+  });
+
+  it("fills decoded JSON fields before the plain first reply", () => {
+    const path = questionPaneFile(names, body);
+    expect(questionPaneTemplateProblems(path, values)).toEqual([]);
+    const filled = fillTemplate("q", readPromptTemplate(path).body, values);
+    const json = /```json\n([\s\S]*?)\n```/.exec(filled)?.[1];
+    expect(JSON.parse(json ?? "null")).toEqual({ local_clone: 'repo "quoted" \\ path', scripts_dir: null });
+    expect(filled.endsWith(`FIRST-REPLY ${values.FIRST_REPLY}`)).toBe(true);
   });
 
   it("reports a problem of the file check", () => {
@@ -167,7 +183,7 @@ describe("questionPaneTemplateProblems", () => {
 
   it("reports a filled text that does not end with the first reply", () => {
     const problems = questionPaneTemplateProblems(
-      questionPaneFile(names, "You are {{NAME}}. FIRST-REPLY {{FIRST_REPLY}} x"),
+      questionPaneFile(["NAME", "FIRST_REPLY"], "You are {{NAME}}. FIRST-REPLY {{FIRST_REPLY}} x"),
       { NAME: "question-x", FIRST_REPLY: "Issue: x" },
     );
     expect(problems).toContain("the body does not end with FIRST-REPLY {{FIRST_REPLY}}");

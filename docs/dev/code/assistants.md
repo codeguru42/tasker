@@ -1,8 +1,17 @@
+---
+name: assistants
+description: Load this document when you change an assistant provider, its limits or its session behavior.
+---
+
 # Assistants
 
 An assistant is a coding-agent program. Tasker starts it in the worktree of a task to plan, to execute and to review.
 The assistant interface lets tasker run each assistant program in the same way. A command never imports the module of
 one assistant.
+
+Standalone herdr scripts and the functions they call run within the same provider limits as the caller. Existing
+measures of direct herdr commands and shell wrappers still describe those forms. No measure covers the new script paths
+for the deny rule, sandbox or auto-mode classifier.
 
 tasker stores a value that an assistant gives for a session in one form for each provider. The code that stores and
 passes the value has no case for one provider. Each provider turns the report of its program into that form, and a

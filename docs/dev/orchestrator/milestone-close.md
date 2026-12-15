@@ -1,3 +1,8 @@
+---
+name: milestone-close
+description: Load this document when you close a milestone or a session that owns its tab.
+---
+
 # The close of a milestone
 
 This page gives the parts of the close of a milestone that the orchestrator uses.
@@ -89,6 +94,16 @@ The own-session closure has these states.
 | Running                  | Does the checks above, then runs `herdr tab close` as its last call                  | None                                                  |
 | Ended: the tab is closed | No session runs                                                                      | None. The last report came before closure.            |
 | Ended: no closure        | Stays open when the session cannot close itself, or when a check or a command fails. | The session tells the user. The user closes its pane. |
+
+## Planner closure
+
+After its final report, the planner first decides that it can close its own tab. A planner that was resumed, restarted,
+opened in a pane, or cannot establish its own pane, tab and one-pane tab stays open and reports why. Only after this
+eligibility decision, it makes `<scripts_dir>/close-own-tab.js` its last tool call, with one JSON argument containing
+its own name. The script reads `HERDR_TAB_ID` and `HERDR_PANE_ID`, checks the matching agent row and one-pane count,
+then runs `herdr tab close` last. On failure, the planner stays open and reports the command and captured output. On
+success, the tab can close before any success message. The live measurement covered a herdr-started one-pane tab; it did
+not measure resumed or restarted sessions, sessions opened by hand, or tabs with more panes.
 
 ## The table of the close
 

@@ -41,7 +41,9 @@ The initial planner is the planner that writes the first issues of a milestone w
   it runs the rounds of [Session-review rounds](shared/session-review-rounds.md).
 
   It posts each draft of a finding of its rounds after that draft's reviews. Only then does it give the report of the
-  rounds to the user in its own tab. Then it ends its work. The user closes its tab.
+  rounds to the user in its own tab. Then it ends its work. After its eligibility judgment, the planner closes its own
+  tab under [Planner closure](orchestrator/milestone-close.md#planner-closure). In the other cases, the user closes the
+  tab.
 
   For the initial planner, a finding of a round that the user wants posted is a draft of
   [The initial planner](#the-initial-planner).
@@ -50,7 +52,8 @@ The initial planner is the planner that writes the first issues of a milestone w
   - (a) The user asks the initial planner in its tab to run its rounds of
     [Session-review rounds](shared/session-review-rounds.md).
   - (b) The user waits for the report of the rounds in its tab.
-  - (c) The user closes the tab.
+  - (c) After its eligibility judgment, the planner closes its own tab under
+    [Planner closure](orchestrator/milestone-close.md#planner-closure). In the other cases, the user closes the tab.
 - The issue-draft subagent of each planner session writes each draft to `/tmp/tasker/<slug>/drafts/<file>.md`.
 - For a draft that waits for a decision of the user, [The escape hatch](#the-escape-hatch) says what the answer of the
   user does.

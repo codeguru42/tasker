@@ -1,3 +1,8 @@
+---
+name: permissions
+description: Load this document when you read or change the permission model of orchestration actors.
+---
+
 # The permission model
 
 This page gives the permission model of the actors of the orchestration. An actor is a session or a subagent that runs
@@ -7,6 +12,10 @@ The page also gives the place of the rules, the report chain and the facts of a 
 
 The reader of this page is the orchestrator. It reads the table and the lists of
 [the allowed commands](allowed-commands.md). Each actor reads its own row when a step needs it.
+
+A planner's own call to a herdr script follows the normal Claude Code permission decision for that shell call. A
+matching permission rule decides it when one applies. Otherwise the auto-mode classifier decides. The script functions
+still run the herdr commands through the same provider limits.
 
 ## Terms
 

@@ -1,3 +1,8 @@
+---
+name: question-pane
+description: Load this document when you work on question panes, their prompts or their rules.
+---
+
 # Question panes
 
 This page gives the rules of a question pane. The readers of this page are each pane owner and each question session.
@@ -6,7 +11,8 @@ For a step that needs a rule of this page, the orchestrator reads it as a read o
 [The question session](#the-question-session) says. The reason for this page: on 2026-11-13, the user said "pull out the
 rules for the question pane from the rules for the operator into its own doc".
 
-The orchestrator is the only top-level role of this page.
+The orchestrator and planner are readers of this page. The orchestrator and planner are top-level roles for their own
+question-pane forms.
 
 ## A question pane
 
@@ -99,6 +105,11 @@ herdr pane send-text <receiver pane id> "$MSG" && timeout 20 bash -c 'sleep 1' &
 The pane owner uses the same lines, with `MSG="PANE-OWNER <owner name> <question id>: $BODY"` in place of the `MSG`
 line. A message with no effective Enter stays in the pane and stops the work, and a header with the literal text
 `$HERDR_PANE_ID` names no pane.
+
+The planner resolves `command -v tasker` with `realpath`. If the result is `<package>/dist/main.js`, it uses
+`<package>/herdr-scripts/`. The planner sends one JSON argument to `send-pane-message.js` for a message to its owner.
+The script sends the text, waits one second, then sends Enter. It sends the complete header and body as one line, with
+`LINE-BREAK` in place of each body newline. The planner uses the script for `/clear` and for a reuse prompt as well.
 
 A message of the question session starts with the header `QUESTION-PANE <own pane id> <question id> m<n>:`. The own pane
 id is `$HERDR_PANE_ID` in the shell of the question session. The header is the first words of a message, up to and with
@@ -472,13 +483,17 @@ orchestrator is open" do not apply to it.
 Before each pane start, each start of a reuse subagent, each [close request](#the-rounds-before-the-close) and each
 close, the orchestrator reads this page again.
 
-At each pane start and each reuse, the orchestrator runs `herdr notification show` with `--sound request`. The text
-names the orchestrator and the question id. If the command fails, the orchestrator follows
-[the failure rule](../shared/limits.md#the-failure-rule) and leaves the pane open.
+At each pane start and each reuse, the owner shows a notice with `--sound request`. The planner runs
+`show-question-notification.js` with the complete text as `title`. The function runs
+`herdr notification show <text> --sound request`, with the text as one argument. The orchestrator runs that herdr
+command directly. The text names the owner and question id. If the command fails, the owner reports the command and
+error and leaves any open pane in place.
 
 For each pane, the orchestrator starts an opener subagent with the opener prompt of [The prompts](#the-prompts). The
-opener subagent opens the question pane next to the pane of the orchestrator, in the local clone, a folder that Claude
-Code trusts. It starts the question session and ends with a report to the orchestrator.
+planner opens a pane with `open-question-pane.js`; the script splits the owner pane, starts the session and waits for
+the caller to judge numbered screen observations. The opener subagent opens the question pane next to the pane of the
+orchestrator, in the local clone, a folder that Claude Code trusts. It starts the question session and ends with a
+report to the orchestrator.
 
 While the opener subagent runs, the question pane counts as open. If the opener subagent ends with no report, the
 orchestrator tells the user in its tab and stops the run until the user speaks. The question pane then counts as open
@@ -1184,11 +1199,12 @@ prompt is the prompt of the question session. These files hold the words of the 
 [The prompt templates](../code/prompt-templates.md) gives the form of each file. The `placeholders` list of each file
 gives the meaning of each value.
 
-The pane owner reads the opener file or the reuse file as [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule)
-says, at the step that sends the prompt. It takes the body, puts a value in place of each placeholder and gives the
-result as the prompt of the subagent. It fills `{{FIRST_REPLY}}` last, because the first-reply text can hold text such
-as `{{NAME}}`. It adds no other words. The pane owner does not write or fill the session prompt. No herdr output of a
-reuse goes into the context of the pane owner, apart from the report of the reuse subagent.
+The pane owner puts the structured values in the opener or reuse JSON block. The subagent reads those values and inserts
+the decoded strings as plain text in the session prompt's plain placeholders. It fills every value except
+`{{FIRST_REPLY}}` first. Then it replaces only first-reply newlines with `LINE-BREAK`, fills `{{FIRST_REPLY}}`, and
+joins the prompt lines with one space. The pane owner reads the opener file or the reuse file as
+[the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) says, at the step that sends the prompt. No herdr output
+of a reuse goes into the context of the pane owner, apart from the report of the reuse subagent.
 
 The values of the prompts have these homes:
 
@@ -1197,10 +1213,20 @@ The values of the prompts have these homes:
 - The question id: [Terms](#terms).
 - The issue line of the first reply: [The question session](#the-question-session).
 
-The opener subagent and the reuse subagent read `session.md` from `origin/main`, take its body and fill it. `session.md`
-holds no single quote. Step 4 of the opener prompt writes each single quote of the first-reply text so that the shell
-keeps it. Step 7 of the reuse prompt keeps each single quote. The send command types the text into the session, not into
-a shell.
+The opener subagent and the reuse subagent read `session.md` from `origin/main`, take its body and fill its plain
+placeholders with the decoded strings from the opener or reuse JSON block. They replace first-reply newlines with
+`LINE-BREAK`, fill the first-reply placeholder, then join the prompt lines with one space. The orchestrator then applies
+shell quoting. The planner gives the completed prompt to the opener or reuse script as a JSON value. The send command
+types the text into the session, not into a shell.
+
+For planner open and reuse, run `open-question-pane.js` or `reuse-question-pane.js` once as a background shell tool call
+through the normal permission flow. Pass one JSON argument and a fresh private decision directory. The script publishes
+numbered screen observations as JSON. Read each observation as data, judge whether the screen proves a first reply, and
+atomically write the matching decision file with JSON `true` or `false`. The script waits for that decision before its
+next read. A positive judgment completes the operation. A failed exchange or an unproved first reply leaves the pane
+open and belongs in the report. Open reports include the pane id and any start error; reuse reports include the old and
+new session values and the reads after `/clear`. If the caller ends the operation before it writes a decision, it stops
+its own background job by its task ID and waits for it to end before it removes `decisionDir`.
 
 The three files are the only place of the words of the three prompts. The rules of "A question pane" stay the home of
 each rule that the files state. Step 3 of
@@ -2325,6 +2351,10 @@ The pane owner makes a reuse only in one case, with each of these conditions:
 In each other case, the pane owner closes the pane. Under a kind other than `claude`, the owner closes the pane, and the
 next question gets a new pane. A close with no rounds stays a close. Examples are a close that the user asks for and the
 close after a report that the pane owner refuses.
+
+For the planner, `close-question-pane.js` closes a question pane and treats only a parsed `pane_not_found` error as an
+already successful close. The planner leaves the pane open and reports the command and error for any other failure. The
+orchestrator runs `herdr pane close` directly.
 
 In this section, the report is the final report. An open finding has the meaning that
 [The rounds before the close](#the-rounds-before-the-close) gives. An accepted proposal is no open finding, so it does

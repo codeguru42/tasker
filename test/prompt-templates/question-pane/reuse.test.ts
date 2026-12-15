@@ -4,7 +4,7 @@ import { questionPaneTemplateProblems, sessionReadProblems } from "../../helpers
 
 const path = packagePath("prompt-templates/question-pane/reuse.md");
 
-function problems(values: Record<string, string>): string[] {
+function problems(values: Record<string, string | null>): string[] {
   return questionPaneTemplateProblems(path, values);
 }
 
@@ -15,6 +15,7 @@ const sample = {
   OWNER_PANE_ID: "value-OWNER_PANE_ID",
   LOCAL_CLONE: "value-LOCAL_CLONE",
   QUESTION_ID: "value-QUESTION_ID",
+  SCRIPTS_DIR: null,
   FIRST_REPLY: "Issue: x\nSecond line",
 };
 

@@ -1,3 +1,8 @@
+---
+name: allowed-commands
+description: Load this document when you decide which commands an orchestration actor can run.
+---
+
 # The allowed commands
 
 The reader of this page is the orchestrator. The plan session of a task that changes a list also reads it. A planner
@@ -14,6 +19,9 @@ The form of the send is open. A later ticket decides it. Until then, the lists a
 [the place of the rules](permissions.md#the-place-of-the-rules) says. A rule page of an actor gives no copy of a list.
 
 ## The rules for the lists
+
+A call to a herdr script counts as each command that its function runs. The script path does not reduce the command
+list.
 
 - Each command comes from the rule text of the doc that the section names. No command is invented. If no doc names a
   command for a kind, the actor has no list for that kind. The cell of the table then says "never runs".
@@ -411,6 +419,12 @@ Source: the opener prompt in
 - Named other commands: `timeout 20 bash -c 'sleep 10'`.
 - Each other kind: no list.
 
+The planner calls `<scripts_dir>/open-question-pane.js` for its own opener workflow. It resolves `command -v tasker`
+with `realpath`. If the result is `<package>/dist/main.js`, the script folder is `<package>/herdr-scripts/`. Run the
+script once as a background shell tool call through the normal permission flow, with one JSON argument and a fresh
+private decision directory. Read each numbered observation and write the matching decision file atomically. The script's
+herdr commands count as K8 and K9 commands above; the screen decision exchange is part of the caller's script call.
+
 ## The reuse subagent
 
 Source: the reuse prompt in
@@ -423,6 +437,11 @@ Source: the reuse prompt in
 - K9: `herdr pane send-text` and `herdr pane send-keys`.
 - Named other commands: `timeout 20 bash -c 'sleep 10'` and `timeout 20 bash -c 'sleep 1'`.
 - Each other kind: no list.
+
+The planner calls `<scripts_dir>/reuse-question-pane.js` for its own reuse workflow. It uses the same path lookup and
+runs the script once as a background shell tool call through the normal permission flow, with one JSON argument and a
+fresh private decision directory. It reads each numbered observation and writes the matching decision file atomically.
+The function commands count as the corresponding K8 and K9 commands above.
 
 ## A question session
 
@@ -437,7 +456,10 @@ Sources: [The question session](../question-pane/question-pane.md#the-question-s
 - K4: `git fetch origin` and `git pull --ff-only origin main`, in its local clone.
 - K9 and K10: only the herdr path to its pane owner, for the messages that
   [Send a decision](../question-pane/question-pane.md#send-a-decision) gives, and for the check request of
-  [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner).
+  [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner). The planner uses
+  `<scripts_dir>/send-pane-message.js` for these sends. It resolves the path with `command -v tasker` and `realpath`,
+  then uses the sibling `herdr-scripts/` folder. The one script call runs `herdr pane send-text`, waits one second and
+  runs `herdr pane send-keys`.
 - Named other commands: `timeout 20 bash -c 'sleep 1'`, a Read call on a file of the local clone, `wc -l <path>`,
   `timeout 20 bash -c 'sleep 5'` and a Read call on the saved output of its own tool call. It also has these reads, each
   named by its source:

@@ -182,7 +182,7 @@ describe("question-pane prompt workflow", () => {
 
     expect(sessions).toMatch(/wait-session-name\.js[\s\S]*?only after a successful `pi` start or an accepted `pi` recovery/);
     expect(sessions).toContain("wait-session-name.js");
-    for (const body of docs) expect(body).toContain(cleanupSentence);
+    for (const body of docs) expect(body.replace(/\s+/g, " ")).toContain(cleanupSentence);
   });
 
   it("documents the package-root scripts path and background planner launch", () => {
@@ -256,15 +256,20 @@ describe("question-pane prompt workflow", () => {
     expect(promptAt).toBeGreaterThan(promptBlockAt);
     expect(promptCall).toBeGreaterThan(promptAt);
     expect(readAt).toBeGreaterThan(promptCall);
-    expect(body).toContain("keep each apostrophe as it is");
+    expect(body).toContain("Keep each apostrophe as it is");
   });
 
   it("names the start observation and atomically renamed decision", () => {
     const sessions = readFileSync(packagePath("docs/sessions.md"), "utf8").replace(/\s+/g, " ");
     const plannerStart = sessions.slice(sessions.indexOf("### The planner start scripts"), sessions.indexOf("### The facts of a herdr start"));
 
-    expect(plannerStart).toContain("start-tab.js writes `observation-1.json` in `decisionDir`");
-    expect(plannerStart).toMatch(/The planner reads `observation-1\.json`[\s\S]*writes JSON `true` or `false` to a temporary file in `decisionDir`[\s\S]*renames the file to `decision-1\.json`/);
+    expect(plannerStart).toContain("`start-tab.js` writes `observation-1.json` in `decisionDir`");
+    const readAt = plannerStart.indexOf("The planner reads that file");
+    const writeAt = plannerStart.indexOf("writes JSON `true` or `false` to a temporary file in `decisionDir`", readAt);
+    const renameAt = plannerStart.indexOf("renames the temporary file to `decision-1.json`", writeAt);
+    expect(readAt).toBeGreaterThan(-1);
+    expect(writeAt).toBeGreaterThan(readAt);
+    expect(renameAt).toBeGreaterThan(writeAt);
   });
 
   it("places planner closure after the orchestrator state table", () => {
@@ -282,7 +287,7 @@ describe("question-pane prompt workflow", () => {
   });
 
   it("documents the built herdr wrapper import", () => {
-    const conventions = readFileSync(packagePath("docs/dev/code/code-conventions.md"), "utf8");
+    const conventions = readFileSync(packagePath("docs/dev/code/code-conventions.md"), "utf8").replace(/\s+/g, " ");
     const entry = conventions.slice(conventions.indexOf("- `herdr-scripts/`"), conventions.indexOf("- `dist/`"));
 
     expect(entry).toContain("the package omits `scripts/`");
