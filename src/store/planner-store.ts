@@ -4,6 +4,7 @@ import { plannerDatabasePath } from "./layout.js";
 import { migrate } from "./migrate.js";
 import { plannerMigrations } from "./planner-migrations.js";
 import { configureSqlite } from "./sqlite.js";
+import { immediateTransaction } from "./transaction.js";
 
 export interface NewSpecPlannerRecord {
   repoKey: string;
@@ -24,6 +25,8 @@ export interface PlannerStore {
   findSpecPlanner(repoKey: string, initialName: string): SpecPlannerRecord | undefined;
   insertSpecPlanner(record: NewSpecPlannerRecord): SpecPlannerRecord;
   newestSpecPlanner(repoKey: string, slug: string): SpecPlannerRecord | undefined;
+  approveSpec(repoKey: string, slug: string): void;
+  endSpecPlanner(repoKey: string, slug: string): void;
   close(): void;
 }
 
@@ -73,6 +76,8 @@ function setUp(db: DatabaseSync) {
       FROM (SELECT * FROM spec_planner_records WHERE repo_key = ? AND slug = ? ORDER BY id DESC LIMIT 1) r
       LEFT JOIN spec_planner_approvals a ON a.record_id = r.id
       ORDER BY a.approved_at, a.id`),
+    approve: db.prepare("INSERT INTO spec_planner_approvals (record_id, approved_at) VALUES (?, ?)"),
+    end: db.prepare("UPDATE spec_planner_records SET ended = 1 WHERE id = ?"),
   };
 }
 
@@ -116,6 +121,31 @@ export function openPlannerStore(dataRoot: string): PlannerStore {
     },
     newestSpecPlanner(repoKey, slug) {
       return toRecord(statements.newest.all(repoKey, slug) as unknown as PlannerRow[]);
+    },
+    approveSpec(repoKey, slug) {
+      const approvedAt = new Date().toISOString();
+      immediateTransaction(db, () => {
+        const row = db
+          .prepare(
+            "SELECT id, ended FROM spec_planner_records WHERE repo_key = ? AND slug = ? ORDER BY id DESC LIMIT 1",
+          )
+          .get(repoKey, slug) as { id: number; ended: number } | undefined;
+        if (row === undefined) throw new Error(`Repo ${repoKey} slug ${slug} has no start record`);
+        if (row.ended !== 0) throw new Error(`Repo ${repoKey} slug ${slug} work ended`);
+        statements.approve.run(row.id, approvedAt);
+      });
+    },
+    endSpecPlanner(repoKey, slug) {
+      immediateTransaction(db, () => {
+        const row = db
+          .prepare(
+            "SELECT id, ended FROM spec_planner_records WHERE repo_key = ? AND slug = ? ORDER BY id DESC LIMIT 1",
+          )
+          .get(repoKey, slug) as { id: number; ended: number } | undefined;
+        if (row === undefined) throw new Error(`Repo ${repoKey} slug ${slug} has no start record`);
+        if (row.ended !== 0) throw new Error(`Repo ${repoKey} slug ${slug} work ended`);
+        statements.end.run(row.id);
+      });
     },
     close() {
       db.close();

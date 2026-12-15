@@ -9,16 +9,8 @@ import { tableNames, withRawDatabase, withSqlitePrepare } from "../helpers/store
 import { startWriteLockHolder } from "../helpers/processes.js";
 import { useTempDir } from "../helpers/temp.js";
 
-type PlannerStoreWithWrites = PlannerStore & {
-  approveSpec?: (repoKey: string, slug: string) => void;
-  endSpecPlanner?: (repoKey: string, slug: string) => void;
-};
-
-const asWriteStore = (store: PlannerStore): PlannerStoreWithWrites => store;
-const approveSpec = (store: PlannerStoreWithWrites, repoKey: string, slug: string) =>
-  store.approveSpec?.(repoKey, slug);
-const endSpecPlanner = (store: PlannerStoreWithWrites, repoKey: string, slug: string) =>
-  store.endSpecPlanner?.(repoKey, slug);
+const approveSpec = (store: PlannerStore, repoKey: string, slug: string) => store.approveSpec(repoKey, slug);
+const endSpecPlanner = (store: PlannerStore, repoKey: string, slug: string) => store.endSpecPlanner(repoKey, slug);
 
 afterEach(() => vi.useRealTimers());
 
@@ -190,15 +182,12 @@ describe("planner store writes", () => {
     const store = openPlannerStore(root);
     const older = start(store);
     start(store, "s", "Spec Work", 2);
-    const writable = asWriteStore(store);
-    expect(typeof writable.approveSpec).toBe("function");
-
     vi.setSystemTime(new Date("2026-01-01T00:00:03.000Z"));
-    approveSpec(writable, "R", "s");
+    approveSpec(store, "R", "s");
     vi.setSystemTime(new Date("2026-01-01T00:00:01.000Z"));
-    approveSpec(writable, "R", "s");
+    approveSpec(store, "R", "s");
     vi.setSystemTime(new Date("2026-01-01T00:00:03.000Z"));
-    approveSpec(writable, "R", "s");
+    approveSpec(store, "R", "s");
 
     const ordered = ["2026-01-01T00:00:01.000Z", "2026-01-01T00:00:03.000Z", "2026-01-01T00:00:03.000Z"];
     expect(store.findSpecPlanner("R", "Spec Work")?.approvals).toEqual(ordered);
@@ -219,9 +208,7 @@ describe("planner store writes", () => {
     const newest = start(store, "s", "Spec Work", 1);
     const otherRepoStore = openPlannerStore(root);
     start(otherRepoStore, "t", "Other", 3);
-    const writable = asWriteStore(store);
-    expect(typeof writable.endSpecPlanner).toBe("function");
-    endSpecPlanner(writable, "R", "s");
+    endSpecPlanner(store, "R", "s");
     expect(store.findSpecPlanner("R", "Spec Work")).toMatchObject({ ...newest, ended: true });
     expect(store.newestSpecPlanner("R", "s")).toMatchObject({ ...newest, ended: true });
     expect(store.findSpecPlanner("R", "Spec Work")).not.toEqual(old);
@@ -229,8 +216,7 @@ describe("planner store writes", () => {
     expect(store.newestSpecPlanner("R", "t")).toEqual(otherRepoStore.newestSpecPlanner("R", "t"));
     const fresh = start(store, "s", "Spec Work", 1);
     expect(fresh.ended).toBe(false);
-    expect(typeof writable.approveSpec).toBe("function");
-    approveSpec(writable, "R", "s");
+    approveSpec(store, "R", "s");
     expect(store.newestSpecPlanner("R", "s")?.approvals).toHaveLength(1);
     store.close();
     otherRepoStore.close();
@@ -239,20 +225,17 @@ describe("planner store writes", () => {
   it("refuses writes for missing and ended records without changing rows", () => {
     const root = useTempDir("tasker-planner-refusal-");
     const store = openPlannerStore(root);
-    const writable = asWriteStore(store);
-    expect(typeof writable.approveSpec).toBe("function");
-    expect(typeof writable.endSpecPlanner).toBe("function");
-    expect(() => approveSpec(writable, "missing", "missing")).toThrow(/missing.*missing.*has no start record/);
-    expect(() => endSpecPlanner(writable, "missing", "missing")).toThrow(/missing.*missing.*has no start record/);
+    expect(() => approveSpec(store, "missing", "missing")).toThrow(/missing.*missing.*has no start record/);
+    expect(() => endSpecPlanner(store, "missing", "missing")).toThrow(/missing.*missing.*has no start record/);
 
     start(store);
-    endSpecPlanner(writable, "R", "s");
+    endSpecPlanner(store, "R", "s");
     const before = withRawDatabase(join(root, "planner.db"), (db) => ({
       records: db.prepare("SELECT * FROM spec_planner_records ORDER BY id").all(),
       approvals: db.prepare("SELECT * FROM spec_planner_approvals ORDER BY id").all(),
     }));
-    expect(() => approveSpec(writable, "R", "s")).toThrow(/R.*s.*work ended/);
-    expect(() => endSpecPlanner(writable, "R", "s")).toThrow(/R.*s.*work ended/);
+    expect(() => approveSpec(store, "R", "s")).toThrow(/R.*s.*work ended/);
+    expect(() => endSpecPlanner(store, "R", "s")).toThrow(/R.*s.*work ended/);
     expect(
       withRawDatabase(join(root, "planner.db"), (db) => ({
         records: db.prepare("SELECT * FROM spec_planner_records ORDER BY id").all(),
@@ -266,7 +249,6 @@ describe("planner store writes", () => {
     const root = useTempDir("tasker-planner-read-failure-");
     const path = join(root, "planner.db");
     const store = openPlannerStore(root);
-    const writable = asWriteStore(store);
     start(store);
     const before = withRawDatabase(path, (db) => ({
       records: db.prepare("SELECT * FROM spec_planner_records").all(),
@@ -275,10 +257,8 @@ describe("planner store writes", () => {
     withRawDatabase(path, (db) => db.exec("ALTER TABLE spec_planner_records RENAME TO renamed_records"));
     expect(() => store.findSpecPlanner("R", "Spec Work")).toThrow(/no such table/);
     expect(() => store.newestSpecPlanner("R", "s")).toThrow(/no such table/);
-    expect(typeof writable.approveSpec).toBe("function");
-    expect(typeof writable.endSpecPlanner).toBe("function");
-    expect(() => approveSpec(writable, "R", "s")).toThrow(/no such table/);
-    expect(() => endSpecPlanner(writable, "R", "s")).toThrow(/no such table/);
+    expect(() => approveSpec(store, "R", "s")).toThrow(/no such table/);
+    expect(() => endSpecPlanner(store, "R", "s")).toThrow(/no such table/);
     withRawDatabase(path, (db) => db.exec("ALTER TABLE renamed_records RENAME TO spec_planner_records"));
     expect(
       withRawDatabase(path, (db) => ({
@@ -291,9 +271,7 @@ describe("planner store writes", () => {
     expect(() => store.findSpecPlanner("R", "Spec Work")).toThrow(/no such table/);
     expect(() => store.newestSpecPlanner("R", "s")).toThrow(/no such table/);
     withRawDatabase(path, (db) => db.exec("ALTER TABLE renamed_approvals RENAME TO spec_planner_approvals"));
-    expect(typeof writable.approveSpec).toBe("function");
-    expect(typeof writable.endSpecPlanner).toBe("function");
-    approveSpec(writable, "R", "s");
+    approveSpec(store, "R", "s");
     expect(store.newestSpecPlanner("R", "s")?.approvals).toHaveLength(1);
     store.close();
   });
@@ -303,9 +281,7 @@ describe("planner store writes", () => {
     const path = join(root, "planner.db");
     const store = openPlannerStore(root);
     start(store);
-    const writable = asWriteStore(store);
-    expect(typeof writable.approveSpec).toBe("function");
-    expect(typeof writable.endSpecPlanner).toBe("function");
+    let approvalCount = 0;
     for (const [write, expectedChange] of [
       [approveSpec, "approval"],
       [endSpecPlanner, "end"],
@@ -313,7 +289,7 @@ describe("planner store writes", () => {
       let lockError: unknown;
       let guardRead = false;
       withSqlitePrepare(
-        () => write(writable, "R", "s"),
+        () => write(store, "R", "s"),
         (sql, statement) => {
           if (!sql.includes("spec_planner_records") || !sql.includes("ended")) return;
           const originalGet = statement.get.bind(statement);
@@ -340,9 +316,10 @@ describe("planner store writes", () => {
       );
       expect(guardRead).toBe(true);
       expect((lockError as { errcode?: number } | undefined)?.errcode).toBe(5);
+      if (expectedChange === "approval") approvalCount += 1;
       const newest = store.newestSpecPlanner("R", "s");
       expect(newest?.ended).toBe(expectedChange === "end");
-      expect(newest?.approvals).toHaveLength(expectedChange === "approval" ? 1 : 0);
+      expect(newest?.approvals).toHaveLength(approvalCount);
     }
     store.close();
   });
