@@ -1,10 +1,17 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { buildHerdrAgentStartArgs } from "../../src/herdr/command.js";
+import { closeOwnHerdrTab, openHerdrTab, startHerdrSession, waitForHerdrSessionName } from "../../src/herdr/tabs.js";
 import { fakeHerdr, type HerdrAnswer } from "../helpers/herdr.js";
 import { useProcessEnv } from "../helpers/temp.js";
 
-const streamProbe = vi.hoisted(() => ({ path: "", bytesRead: 0, closed: false }));
+const streamProbe = vi.hoisted(() => ({
+  pathSeen: "",
+  bytesRead: 0,
+  closed: false,
+  onClose: null as (() => void) | null,
+}));
 
 vi.mock("node:fs", async (importOriginal) => {
   const fs = await importOriginal<typeof import("node:fs")>();
@@ -12,41 +19,16 @@ vi.mock("node:fs", async (importOriginal) => {
     ...fs,
     createReadStream: (...args: Parameters<typeof fs.createReadStream>) => {
       const stream = fs.createReadStream(...args);
-      if (String(args[0]) === streamProbe.path) {
-        stream.on("close", () => {
-          streamProbe.bytesRead = stream.bytesRead;
-          streamProbe.closed = true;
-        });
-      }
+      streamProbe.pathSeen = String(args[0]);
+      stream.on("close", () => {
+        streamProbe.bytesRead = stream.bytesRead;
+        streamProbe.closed = true;
+        streamProbe.onClose?.();
+      });
       return stream;
     },
   };
 });
-
-interface TabsModule {
-  openHerdrTab(input: { workspaceId: string; cwd: string; label: string }): Promise<{ tabId: string; paneId: string }>;
-  startHerdrSession(input: {
-    agentName: string;
-    kind: string;
-    paneId: string;
-    args: readonly string[];
-    prompt: string;
-  }): Promise<{ status: "started" } | { status: "known-error"; code: string; error: string; screen: string }>;
-  closeOwnHerdrTab(input: { ownName: string; tabId: string | undefined; paneId: string | undefined }): Promise<void>;
-  waitForHerdrSessionName(input: { paneId: string; expectedName: string; deadlineAt: number }): Promise<void>;
-  buildHerdrAgentStartArgs(input: {
-    agentName: string;
-    kind: string;
-    paneId: string;
-    args: readonly string[];
-    prompt: string;
-  }): string[];
-}
-
-async function tabs(): Promise<TabsModule> {
-  const modulePath = resolve(process.cwd(), "src/herdr/tabs.js");
-  return (await import(modulePath)) as TabsModule;
-}
 
 function command(args: string[], stdout = "", stderr = "", exitCode = 0): HerdrAnswer {
   return { args, stdout, stderr, exitCode };
@@ -74,7 +56,7 @@ describe("shared herdr tab operations", () => {
       ),
     ]);
 
-    await expect((await tabs()).openHerdrTab({ workspaceId: "ws-1", cwd: "/repo", label: "plan" })).resolves.toEqual({
+    await expect(openHerdrTab({ workspaceId: "ws-1", cwd: "/repo", label: "plan" })).resolves.toEqual({
       tabId: "t-1",
       paneId: "p-1",
     });
@@ -92,7 +74,7 @@ describe("shared herdr tab operations", () => {
       ),
     ]);
 
-    await expect((await tabs()).openHerdrTab({ workspaceId: "ws", cwd: "/repo", label: "x" })).rejects.toThrow();
+    await expect(openHerdrTab({ workspaceId: "ws", cwd: "/repo", label: "x" })).rejects.toThrow();
   });
 
   it("rejects a non-object tab create response with the captured output", async () => {
@@ -101,9 +83,9 @@ describe("shared herdr tab operations", () => {
       command(["tab", "create", "--workspace", "ws", "--cwd", "/repo", "--label", "x", "--no-focus"], stdout),
     ]);
 
-    await expect((await tabs()).openHerdrTab({ workspaceId: "ws", cwd: "/repo", label: "x" })).rejects.toMatchObject({
+    await expect(openHerdrTab({ workspaceId: "ws", cwd: "/repo", label: "x" })).rejects.toMatchObject({
       code: "invalid_json",
-      command: "herdr tab create --workspace ws --cwd /repo --label x --no-focus",
+      command: "tab create --workspace ws --cwd /repo --label x --no-focus",
       stage: "open tab",
       stdout,
       stderr: "",
@@ -121,7 +103,7 @@ describe("shared herdr tab operations", () => {
     ]);
 
     await expect(
-      (await tabs()).startHerdrSession({ agentName: "a", kind: "pi", paneId: "p", args: ["--x"], prompt: "one\ntwo" }),
+      startHerdrSession({ agentName: "a", kind: "pi", paneId: "p", args: ["--x"], prompt: "one\ntwo" }),
     ).resolves.toEqual({
       status: "known-error",
       code: "agent_name_not_found",
@@ -139,7 +121,7 @@ describe("shared herdr tab operations", () => {
     const prompt = 'first\r\nsecond\rthird\nfourth "quoted" \\\\ tail';
 
     expect(
-      (await tabs()).buildHerdrAgentStartArgs({
+      buildHerdrAgentStartArgs({
         agentName: "a",
         kind: "pi",
         paneId: "p",
@@ -167,7 +149,7 @@ describe("shared herdr tab operations", () => {
 
     let caught: unknown;
     try {
-      await (await tabs()).openHerdrTab({ workspaceId: "ws", cwd: "/repo", label: "x" });
+      await openHerdrTab({ workspaceId: "ws", cwd: "/repo", label: "x" });
     } catch (error) {
       caught = error;
     }
@@ -188,7 +170,7 @@ describe("shared herdr tab operations", () => {
       command(["pane", "read", "p"], "screen"),
     ]);
     await expect(
-      (await tabs()).startHerdrSession({ agentName: "a", kind: "pi", paneId: "p", args: [], prompt: "hello" }),
+      startHerdrSession({ agentName: "a", kind: "pi", paneId: "p", args: [], prompt: "hello" }),
     ).resolves.toMatchObject({ status: "known-error", code: "timeout", screen: "screen" });
     expect(herdr.calls()).toHaveLength(2);
   });
@@ -204,7 +186,7 @@ describe("shared herdr tab operations", () => {
       command(["pane", "read", "p"], "screen"),
     ]);
     await expect(
-      (await tabs()).startHerdrSession({ agentName: "a", kind: "pi", paneId: "p", args: [], prompt: "hello" }),
+      startHerdrSession({ agentName: "a", kind: "pi", paneId: "p", args: [], prompt: "hello" }),
     ).resolves.toMatchObject({ status: "known-error", code: "timeout", screen: "screen" });
     expect(herdr.calls()).toHaveLength(2);
   });
@@ -218,9 +200,7 @@ describe("shared herdr tab operations", () => {
       command(["tab", "get", "t"], JSON.stringify({ result: { tab: { pane_count: 1 } } })),
       command(["tab", "close", "t"]),
     ]);
-    await expect(
-      (await tabs()).closeOwnHerdrTab({ ownName: "planner", tabId: "t", paneId: "p" }),
-    ).resolves.toBeUndefined();
+    await expect(closeOwnHerdrTab({ ownName: "planner", tabId: "t", paneId: "p" })).resolves.toBeUndefined();
     expect(herdr.calls().map((call) => call.slice(0, 2))).toEqual([
       ["agent", "list"],
       ["tab", "get"],
@@ -239,7 +219,7 @@ describe("shared herdr tab operations", () => {
     ["stale IDs", [{ terminal_title_stripped: "planner", tab_id: "old", pane_id: "old" }]],
   ])("keeps the tab open for %s", async (_case, agents) => {
     const herdr = setup([command(["agent", "list"], JSON.stringify({ result: { agents } }))]);
-    await expect((await tabs()).closeOwnHerdrTab({ ownName: "planner", tabId: "t", paneId: "p" })).rejects.toThrow();
+    await expect(closeOwnHerdrTab({ ownName: "planner", tabId: "t", paneId: "p" })).rejects.toThrow();
     expect(herdr.calls()).toHaveLength(1);
   });
 
@@ -251,18 +231,16 @@ describe("shared herdr tab operations", () => {
       ),
       command(["tab", "get", "t"], JSON.stringify({ result: { tab: { pane_count: 2 } } })),
     ]);
-    await expect((await tabs()).closeOwnHerdrTab({ ownName: "planner", tabId: "t", paneId: "p" })).rejects.toThrow();
+    await expect(closeOwnHerdrTab({ ownName: "planner", tabId: "t", paneId: "p" })).rejects.toThrow();
     expect(herdr.calls()).toHaveLength(2);
   });
 
   it("stops tab close when the first agent list response is not an object", async () => {
     const stdout = "null";
     const herdr = setup([command(["agent", "list"], stdout)]);
-    await expect(
-      (await tabs()).closeOwnHerdrTab({ ownName: "planner", tabId: "t", paneId: "p" }),
-    ).rejects.toMatchObject({
+    await expect(closeOwnHerdrTab({ ownName: "planner", tabId: "t", paneId: "p" })).rejects.toMatchObject({
       code: "invalid_json",
-      command: "herdr agent list",
+      command: "agent list",
       stage: "check own session identity",
       stdout,
     });
@@ -278,11 +256,9 @@ describe("shared herdr tab operations", () => {
       ),
       command(["tab", "get", "t"], stdout),
     ]);
-    await expect(
-      (await tabs()).closeOwnHerdrTab({ ownName: "planner", tabId: "t", paneId: "p" }),
-    ).rejects.toMatchObject({
+    await expect(closeOwnHerdrTab({ ownName: "planner", tabId: "t", paneId: "p" })).rejects.toMatchObject({
       code: "invalid_json",
-      command: "herdr tab get t",
+      command: "tab get t",
       stage: "check tab pane count",
       stdout,
     });
@@ -293,20 +269,19 @@ describe("shared herdr tab operations", () => {
   });
 
   it("waits for a valid name record and rejects a wrong name", async () => {
-    const herdr = setup([
+    const dir = worktreeTempDir();
+    const sessionPath = resolve(dir, "session.jsonl");
+    const herdr = fakeHerdr(dir, [
       command(
         ["agent", "list"],
-        JSON.stringify({ result: { agents: [{ pane_id: "p", agent_session: { value: "/session" } }] } }),
-      ),
-      command(
-        ["agent", "list"],
-        JSON.stringify({ result: { agents: [{ pane_id: "p", agent_session: { value: "/session" } }] } }),
+        JSON.stringify({ result: { agents: [{ pane_id: "p", agent_session: { value: sessionPath } }] } }),
       ),
     ]);
-    // The session record is read from the supplied session path by the operation; a missing record remains pending.
+    useProcessEnv({ PATH: herdr.env.PATH });
+    writeFileSync(sessionPath, '{"type":"session_info","name":"other"}\n');
     await expect(
-      (await tabs()).waitForHerdrSessionName({ paneId: "p", expectedName: "wanted", deadlineAt: Date.now() }),
-    ).rejects.toThrow();
+      waitForHerdrSessionName({ paneId: "p", expectedName: "wanted", deadlineAt: Date.now() + 1_000 }),
+    ).rejects.toThrow("expected wanted, found other");
     expect(herdr.calls()).toHaveLength(1);
   });
 
@@ -323,7 +298,7 @@ describe("shared herdr tab operations", () => {
     writeFileSync(sessionPath, 'not json\n{"type" : "session_info","name":"wanted"}\n');
 
     await expect(
-      (await tabs()).waitForHerdrSessionName({ paneId: "p", expectedName: "wanted", deadlineAt: Date.now() + 1_000 }),
+      waitForHerdrSessionName({ paneId: "p", expectedName: "wanted", deadlineAt: Date.now() + 1_000 }),
     ).resolves.toBeUndefined();
     expect(herdr.calls()).toHaveLength(1);
   });
@@ -341,7 +316,7 @@ describe("shared herdr tab operations", () => {
     writeFileSync(sessionPath, '{"type":"session_info","name":"other"}\n{"type":"session_info","name":"wanted"}\n');
 
     await expect(
-      (await tabs()).waitForHerdrSessionName({ paneId: "p", expectedName: "wanted", deadlineAt: Date.now() + 1_000 }),
+      waitForHerdrSessionName({ paneId: "p", expectedName: "wanted", deadlineAt: Date.now() + 1_000 }),
     ).rejects.toThrow("expected wanted, found other");
     expect(herdr.calls()).toHaveLength(1);
   });
@@ -350,10 +325,10 @@ describe("shared herdr tab operations", () => {
     const stdout = "null";
     const herdr = setup([command(["agent", "list"], stdout)]);
     await expect(
-      (await tabs()).waitForHerdrSessionName({ paneId: "p", expectedName: "wanted", deadlineAt: Date.now() + 1_000 }),
+      waitForHerdrSessionName({ paneId: "p", expectedName: "wanted", deadlineAt: Date.now() + 1_000 }),
     ).rejects.toMatchObject({
       code: "invalid_json",
-      command: "herdr agent list",
+      command: "agent list",
       stage: "read session name",
       stdout,
     });
@@ -367,7 +342,7 @@ describe("shared herdr tab operations", () => {
 
     try {
       await expect(
-        (await tabs()).waitForHerdrSessionName({ paneId: "p", expectedName: "wanted", deadlineAt: 10_000 }),
+        waitForHerdrSessionName({ paneId: "p", expectedName: "wanted", deadlineAt: 10_000 }),
       ).rejects.toThrow("the session name did not appear before the deadline");
       expect(herdr.calls()).toEqual([]);
     } finally {
@@ -390,7 +365,7 @@ describe("shared herdr tab operations", () => {
 
     try {
       await expect(
-        (await tabs()).waitForHerdrSessionName({ paneId: "p", expectedName: "wanted", deadlineAt: 11_000 }),
+        waitForHerdrSessionName({ paneId: "p", expectedName: "wanted", deadlineAt: 11_000 }),
       ).rejects.toThrow("the session name did not appear before the deadline");
       expect(herdr.calls()).toHaveLength(1);
     } finally {
@@ -407,7 +382,7 @@ describe("shared herdr tab operations", () => {
 
     try {
       await expect(
-        (await tabs()).waitForHerdrSessionName({ paneId: "p", expectedName: "wanted", deadlineAt: 11_000 }),
+        waitForHerdrSessionName({ paneId: "p", expectedName: "wanted", deadlineAt: 11_000 }),
       ).rejects.toThrow("the session name did not appear before the deadline");
       expect(herdr.calls()).toHaveLength(1);
     } finally {
@@ -420,9 +395,14 @@ describe("shared herdr tab operations", () => {
     const sessionPath = resolve(dir, "session.jsonl");
     const contents = '{"type":"session_info","name":"wanted"}\n' + `${"x".repeat(2 * 1024 * 1024)}\n`;
     writeFileSync(sessionPath, contents);
-    streamProbe.path = sessionPath;
+    streamProbe.pathSeen = "";
     streamProbe.bytesRead = 0;
     streamProbe.closed = false;
+    let resolveClosed!: () => void;
+    const closed = new Promise<void>((resolve) => {
+      resolveClosed = resolve;
+    });
+    streamProbe.onClose = resolveClosed;
     const list = fakeHerdr(dir, [
       command(
         ["agent", "list"],
@@ -434,13 +414,15 @@ describe("shared herdr tab operations", () => {
 
     try {
       await expect(
-        (await tabs()).waitForHerdrSessionName({ paneId: "p", expectedName: "wanted", deadlineAt: 11_000 }),
+        waitForHerdrSessionName({ paneId: "p", expectedName: "wanted", deadlineAt: 11_000 }),
       ).resolves.toBeUndefined();
+      await closed;
+      expect(streamProbe.pathSeen).toBe(sessionPath);
       expect(streamProbe.closed).toBe(true);
       expect(streamProbe.bytesRead).toBeLessThan(Buffer.byteLength(contents));
     } finally {
       now.mockRestore();
-      streamProbe.path = "";
+      streamProbe.onClose = null;
     }
   });
 });
