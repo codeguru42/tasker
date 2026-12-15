@@ -376,14 +376,15 @@ These rules hold for each list of the decisions that the user must make, and for
   the command and the result of each fact, as the bullet that starts "Before a decision of the user" says. For question
   1, this bullet wins over the words "in short" of the bullet that starts "When the session reminds the user".
 
-  Each later question can be short: the question in one or two sentences, its choices and the recommendation. A grilling
-  session follows [A grilling session](#a-grilling-session), whose full-detail rule takes priority. The other bullets of
-  this list and the bullet that starts "Define each term" still hold for a later question. For a later question, this
-  bullet wins over the words "first explain in the reply what happened, what the problem is, and what each choice does"
-  of [A decision of the user](#a-decision-of-the-user). It also wins over the words "give each one what happened, why it
-  matters and a recommendation" of the bullet that starts "When you list open questions or proposed issues". It also
-  wins over the words "The session gives the command and the result" of the bullet that starts "Before a decision of the
-  user". The session still measures each fact of a later question, because the recommendation rests on it.
+  Outside a grilling session, each later question can be short: the question in one or two sentences, its choices and
+  the recommendation. A grilling session follows [A grilling session](#a-grilling-session), whose full-detail rule takes
+  priority. The other bullets of this list and the bullet that starts "Define each term" still hold for a later
+  question. For a later question outside a grilling session, this bullet wins over the words "first explain in the reply
+  what happened, what the problem is, and what each choice does" of [A decision of the user](#a-decision-of-the-user).
+  It also wins over the words "give each one what happened, why it matters and a recommendation" of the bullet that
+  starts "When you list open questions or proposed issues". It also wins over the words "The session gives the command
+  and the result" of the bullet that starts "Before a decision of the user". The session still measures each fact of a
+  later question, because the recommendation rests on it.
 
   The short form of a later question holds only in a reply to the user. It does not hold for a handoff file.
   [The items of a handoff file](handoff.md#the-items-of-a-handoff-file) gives the rule and the reason for a handoff
@@ -431,27 +432,6 @@ These rules hold for each list of the decisions that the user must make, and for
 
   The reason: an offer in prose in the last lines of a reply has no number, so the user cannot name it in an answer.
 
-### A grilling session
-
-A grilling session is a spec planner or a session that the user asks to grill a plan. One round is one session reply and
-the user's next answer.
-
-- In each round, the session puts every open decision in one numbered list and gives a recommendation. This includes a
-  decision that the session finds while it prepares the reply. No open decision appears as a prose side note or as an
-  open item outside the list. An offer that counts as an open question under this guide follows the same rule.
-- In every round, the session gives each open question in full. It says what happened, what the problem is, what each
-  choice does, and what it recommends. It keeps the existing rules for evidence, the order of question parts, and the
-  form of choices and proposed steps.
-- A question keeps its number across rounds. If a question changes, the session gives it a fresh number and names its
-  old number in the new question. It removes the replaced question from the open list. It reserves each number for the
-  question that first received it.
-- A bare "yes" applies only to questions in the immediately preceding reply. If that reply showed no question, the
-  answer settles none. If it showed several questions, the session asks which one the user means. If it showed one, the
-  existing unclear-answer rule still applies before the session acts. This rule alone gives no approval.
-
-On 2026-11-19, an offer in a side note and a question that changed under the same number confused the user. The user
-asked for a question in place of the side note.
-
 An example:
 
 ```text
@@ -486,6 +466,28 @@ said: "proposed steps can be numbered with roman numerals i, ii, iii, etc." The 
 with the question, don't move it above".
 
 For this rule, the user said: "Always us numbered lists, not verbal ordinals."
+
+### A grilling session
+
+A grilling session is a spec planner or a session that the user asks to grill a plan. One round is one session reply and
+the user's next answer.
+
+- In each round, the session puts every open decision in one numbered list and gives a recommendation. This includes a
+  decision that the session finds while it prepares the reply. No open decision appears as a prose side note or as an
+  open item outside the list. An offer that counts as an open question under this guide follows the same rule.
+- In every round, the session gives each open question in full. It says what happened, what the problem is, what each
+  choice does, and what it recommends. For each fact that its recommendation rests on, it gives the command and result,
+  or says next to that fact that it did not measure it. It keeps the order of question parts and the form of choices and
+  proposed steps.
+- A question keeps its number across rounds. If a question changes, the session gives it a fresh number and names its
+  old number in the new question. It removes the replaced question from the open list. It reserves each number for the
+  question that first received it.
+- A bare "yes" applies only to questions in the immediately preceding reply. If that reply showed no question, the
+  answer settles none. If it showed several questions, the session asks which one the user means. If it showed one, the
+  existing unclear-answer rule still applies before the session acts. This rule alone gives no approval.
+
+On 2026-11-19, an offer in a side note and a question that changed under the same number confused the user. The user
+asked for a question in place of the side note.
 
 ## A question of the user
 
