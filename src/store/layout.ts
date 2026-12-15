@@ -40,8 +40,16 @@ function specPlannersDir(milestoneRoot: string): string {
   return join(milestoneRoot, "spec-planners");
 }
 
+function ticketPlannerDir(milestoneRoot: string): string {
+  return join(milestoneRoot, "ticket-planner");
+}
+
 export function approvedSpecLinkPath(dataRoot: string, repoSlug: string, plannerSlug: string): string {
   return join(specPlannersDir(milestoneDir(dataRoot, repoSlug, plannerSlug)), "final");
+}
+
+export function ticketPlannerQuestionsDir(dataRoot: string, repoSlug: string, plannerSlug: string): string {
+  return join(ticketPlannerDir(milestoneDir(dataRoot, repoSlug, plannerSlug)), "questions");
 }
 
 export function milestonePlannerLayout(
@@ -54,7 +62,7 @@ export function milestonePlannerLayout(
   const root = milestoneDir(dataRoot, repoSlug, plannerSlug);
   const specPlannersRoot = specPlannersDir(root);
   const specPlannerRoot = join(specPlannersRoot, String(specPlannerNumber));
-  const ticketPlannerRoot = join(root, "ticket-planner");
+  const ticketPlannerRoot = ticketPlannerDir(root);
 
   return {
     root,
@@ -72,7 +80,7 @@ export function milestonePlannerLayout(
     },
     ticketPlanner: {
       root: ticketPlannerRoot,
-      questions: join(ticketPlannerRoot, "questions"),
+      questions: ticketPlannerQuestionsDir(dataRoot, repoSlug, plannerSlug),
     },
   };
 }

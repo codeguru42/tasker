@@ -1,7 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import * as layout from "../../src/store/layout.js";
 import {
   approvedSpecLinkPath,
   assistantSchemaPath,
@@ -18,6 +17,7 @@ import {
   taskArtifactsDir,
   taskLogsDir,
   taskPlansDir,
+  ticketPlannerQuestionsDir,
   taskSessionsDir,
   taskTranscriptsDir,
   verifyCommandLogPath,
@@ -27,13 +27,8 @@ import { pathSlug } from "../../src/issue-key/path-slug.js";
 import { repoSlug } from "../../src/vcs/git/repo-paths.js";
 import { useTempDir } from "../helpers/temp.js";
 
-const layoutExports: Record<string, unknown> = layout;
-
 function makeTicketPlannerQuestionsDir(dataRoot: string, slug: string, plannerSlug: string): string {
-  const build = layoutExports.ticketPlannerQuestionsDir as
-    ((dataRoot: string, repoSlug: string, plannerSlug: string) => string) | undefined;
-  expect(build).toBeTypeOf("function");
-  return build?.(dataRoot, slug, plannerSlug) ?? "";
+  return ticketPlannerQuestionsDir(dataRoot, slug, plannerSlug);
 }
 
 function makeMilestoneDir(dataRoot: string, slug: string, plannerSlug: string): string {
