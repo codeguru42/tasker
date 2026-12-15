@@ -1,3 +1,8 @@
+---
+name: config
+description: Load this document when you read or change the tasker configuration or its schema.
+---
+
 # Configuration reference
 
 tasker reads one JSON configuration file. Every tasker session on the machine shares this file.
@@ -331,10 +336,15 @@ The key `sessions` gives the agent kind of these sessions, the model and the eff
 of planner subagents and task subagents that run at the same time. It is separate from `assistant`, because `assistant`
 configures the runs that tasker starts.
 
-A session role is one of `planner`, `orchestrator` and `question`. The session role `question` is for a
+A session role is one of `planner`, `orchestrator`, `question` and `spec-planner`. The session role `question` is for a
 [question session](dev/shared/GLOSSARY.md). A question session has no role in the terms of
 [docs/dev/shared/GLOSSARY.md](dev/shared/GLOSSARY.md), so `question` names only a key of `models`. The agent kind is the
 program of a session, in the form that herdr names it in `herdr agent start --kind`.
+
+The `spec-planner` role is for a session that builds the spec for one scope with the user. The initial milestone
+planner, which writes the first issues of a milestone with the user, uses the `planner` role described in
+[`docs/dev/planner.md`](dev/planner.md#the-start-of-the-initial-planner). The `planner` key also sets the model and
+effort of planner subagents.
 
 A subagent is a helper that a Claude Code session starts with its `Agent` tool. A subagent runs inside the session that
 starts it. A subagent role is one of `issue-draft`, `issue-review`, `issue-post`, `write`, `opener`, `reuse` and `task`.
@@ -367,12 +377,12 @@ tool.
 [The model of an opener subagent or a reuse subagent](dev/question-pane/question-pane.md#the-model-of-an-opener-subagent-or-a-reuse-subagent)
 gives the steps of the start.
 
-| Key                   | Type                 | Default    | Notes                                                                                                                                            |
-| --------------------- | -------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `kind`                | `"claude"` or `"pi"` | `"claude"` | The agent kind of each session role and each subagent role.                                                                                      |
-| `models`              | object               | `{}`       | Has the optional keys `planner`, `orchestrator`, `question`, `issue-draft`, `issue-review`, `issue-post`, `write`, `opener`, `reuse` and `task`. |
-| `maxPlannerSubagents` | whole number above 0 | `3`        | The highest count of planner subagents of one orchestrator that run at the same time.                                                            |
-| `maxTaskSubagents`    | whole number above 0 | `3`        | The highest count of task subagents of one orchestrator that run at the same time.                                                               |
+| Key                   | Type                 | Default    | Notes                                                                                                                                                            |
+| --------------------- | -------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`                | `"claude"` or `"pi"` | `"claude"` | The agent kind of each session role and each subagent role.                                                                                                      |
+| `models`              | object               | `{}`       | Has the optional keys `planner`, `orchestrator`, `question`, `spec-planner`, `issue-draft`, `issue-review`, `issue-post`, `write`, `opener`, `reuse` and `task`. |
+| `maxPlannerSubagents` | whole number above 0 | `3`        | The highest count of planner subagents of one orchestrator that run at the same time.                                                                            |
+| `maxTaskSubagents`    | whole number above 0 | `3`        | The highest count of task subagents of one orchestrator that run at the same time.                                                                               |
 
 The keys `maxPlannerSubagents` and `maxTaskSubagents` are not session roles, so `tasker model` does not set them. The
 names say what they limit: the planner subagents and the task subagents that run at the same time. The default 3 is the
@@ -390,6 +400,7 @@ Each key of `models` sets the model and the effort of one role:
 | `planner`      | The model and the effort of the planner subagent and of a planner session. |
 | `orchestrator` | The model and the effort of an orchestrator session.                       |
 | `question`     | The model and the effort of a question session.                            |
+| `spec-planner` | The model and the effort of a spec planner session.                        |
 | `issue-draft`  | The model and the effort of a draft subagent.                              |
 | `issue-review` | The model and the effort of a review subagent.                             |
 | `issue-post`   | The model and the effort of a post subagent.                               |
