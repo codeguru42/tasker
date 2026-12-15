@@ -56,7 +56,12 @@ whole value:
 The field block is one flat object with at least one field. Use a distinct field name for each field. The fill code
 encodes each value as JSON, so a string gets quotes and escapes, and a number, boolean or `null` keeps its JSON type.
 Pass `null` for an optional value that has no value. JSON string escapes such as `\n` keep a newline inside the value.
-The code accepts only one field block in a prompt.
+The code accepts only one field block in a prompt. Each field name must be a fixed, quoted JSON string. Put placeholders
+in field values, not in field names. JSON escapes in a fixed field name are allowed; the code compares decoded names
+when it checks for duplicates.
+
+For a fenced block that starts with backticks, keep backticks out of the text after the opening marker. A backtick in
+that text makes the line ordinary text, not a fence opener. Tilde fences keep their existing behavior.
 
 Keep free text in ordinary placeholders outside the field block. Put untrusted text inside its required tag, such as
 `<issue-text>{{ISSUE_TEXT}}</issue-text>`. The fill code keeps ordinary placeholders as text and escapes matching
