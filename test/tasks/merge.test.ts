@@ -251,7 +251,7 @@ describe("mergeTask", () => {
 
     expect(result).toEqual({ exitCode: 1 });
     expect(io.err.join("")).toBe(
-      `merging failed: PR #${fixture.prNumber} is not merged. Retry after the merge completes. CAUTION: tasker abort deletes the PR head branch\n`,
+      `merging failed: PR #${fixture.prNumber} is not merged. Retry after the merge completes. CAUTION: tasker task abort deletes the PR head branch\n`,
     );
     expect(fake.calls.queried).toHaveLength(2);
     expect(fake.calls.merged).toHaveLength(1);
@@ -345,7 +345,7 @@ describe("mergeTask", () => {
     {
       state: "accepted",
       message:
-        "has not landed; land the parent first, then run tasker update-branch codeguru42/tasker#5 before merging its PR",
+        "has not landed; land the parent first, then run tasker task update-branch codeguru42/tasker#5 before merging its PR",
     },
     {
       state: "cancelled",
@@ -386,7 +386,7 @@ describe("mergeTask", () => {
       Error,
     );
     expect(error.message).toBe(
-      `cannot merge ${fixture.key}: recorded PR number and published revision are required. If the work merged externally, run tasker mark-landed ${fixture.key}`,
+      `cannot merge ${fixture.key}: recorded PR number and published revision are required. If the work merged externally, run tasker task mark-landed ${fixture.key}`,
     );
     expect(eventsOf(fixture.dataRoot, fixture.key)).toEqual(before);
     expect(fake.calls.queried).toEqual([]);

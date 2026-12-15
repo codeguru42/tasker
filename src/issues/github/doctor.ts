@@ -125,21 +125,21 @@ function labelsToRead(repo: IssueDoctorRepo): LabelToRead[] {
     labels.push({
       configKey: "issueTracker.inProgressLabel",
       name: inProgressLabel,
-      reason: "the in-progress write of each tasker start fails and only warns",
+      reason: "the in-progress write of each tasker task start fails and only warns",
     });
   }
   if (updateOnFinish && doneLabel !== undefined) {
     labels.push({
       configKey: "issueTracker.doneLabel",
       name: doneLabel,
-      reason: "the done write of each tasker finish fails and only warns",
+      reason: "the done write of each tasker task finish fails and only warns",
     });
   }
   if (reviewLabel !== undefined) {
     labels.push({
       configKey: "issueTracker.reviewLabel",
       name: reviewLabel,
-      reason: "the review write of each tasker open-pr fails and only warns",
+      reason: "the review write of each tasker task open-pr fails and only warns",
     });
   }
   return labels;

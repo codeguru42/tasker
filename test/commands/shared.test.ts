@@ -509,7 +509,7 @@ describe("numberedRowOrFail", () => {
 
     expect(error).toBeInstanceOf(CommanderError);
     expect((error as CommanderError).exitCode).toBe(1);
-    expect(io.err).toEqual(["the task of o/r#1 has no thing; run tasker make first\n"]);
+    expect(io.err).toEqual(["the task of o/r#1 has no thing; run tasker task make first\n"]);
     expect(io.out).toEqual([]);
   });
 

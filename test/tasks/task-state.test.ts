@@ -47,7 +47,7 @@ describe("assertTaskState", () => {
     const { dataRoot, id } = seeded("failed");
     withDataRootStore(dataRoot, (store) =>
       expect(() => assertTaskState(taskById(store, id), "execute")).toThrow(
-        "the task of codeguru42/tasker#5 is in failed; tasker execute needs approved",
+        "the task of codeguru42/tasker#5 is in failed; tasker task execute needs approved",
       ),
     );
   });
@@ -71,7 +71,7 @@ describe("assertTaskState error", () => {
     withDataRootStore(dataRoot, (store) => {
       const task = taskById(store, id);
       expect(() => assertTaskState(task, "execute")).toThrow(
-        new Error(`the task of ${KEY} is in finished; tasker execute needs approved`),
+        new Error(`the task of ${KEY} is in finished; tasker task execute needs approved`),
       );
     });
   });
@@ -89,7 +89,7 @@ describe("assertTaskState with more than one state", () => {
     const { dataRoot, id } = seeded("failed");
     withDataRootStore(dataRoot, (store) =>
       expect(() => assertTaskState(taskById(store, id), "mark-landed")).toThrow(
-        "the task of codeguru42/tasker#5 is in failed; tasker mark-landed needs accepted, pushed or in_peer_review",
+        "the task of codeguru42/tasker#5 is in failed; tasker task mark-landed needs accepted, pushed or in_peer_review",
       ),
     );
   });
@@ -98,7 +98,7 @@ describe("assertTaskState with more than one state", () => {
     const { dataRoot, id } = seeded("failed");
     withDataRootStore(dataRoot, (store) =>
       expect(() => assertTaskState(taskById(store, id), "finish")).toThrow(
-        "the task of codeguru42/tasker#5 is in failed; tasker finish needs landed or cleanup_failed",
+        "the task of codeguru42/tasker#5 is in failed; tasker task finish needs landed or cleanup_failed",
       ),
     );
   });
@@ -113,7 +113,7 @@ describe("taskInState for a command with more than one state", () => {
     const failed = seeded("failed");
     withDataRootStore(failed.dataRoot, (store) =>
       expect(() => taskInState(store, failed.id, "mark-landed")).toThrow(
-        "the task of codeguru42/tasker#5 is in failed; tasker mark-landed needs accepted, pushed or in_peer_review",
+        "the task of codeguru42/tasker#5 is in failed; tasker task mark-landed needs accepted, pushed or in_peer_review",
       ),
     );
   });
@@ -130,7 +130,7 @@ describe("taskInState", () => {
     withDataRootStore(dataRoot, (store) => {
       expect(() => taskInState(store, 999, "execute")).toThrow("task not found: 999");
       expect(() => taskInState(store, id, "execute")).toThrow(
-        "the task of codeguru42/tasker#5 is in failed; tasker execute needs approved",
+        "the task of codeguru42/tasker#5 is in failed; tasker task execute needs approved",
       );
     });
   });

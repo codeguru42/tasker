@@ -167,7 +167,7 @@ export function replaceStartGh(
   fakeGh(dirname(fixture.gh.logPath), {}, startGhAnswers(fixture.repoKey, issueTracker, options));
 }
 
-// The setup of the tests of tasker start: a local origin with main, one repo codeguru42/tasker that
+// The setup of the tests of tasker task start: a local origin with main, one repo codeguru42/tasker that
 // uses it as the remote, and a fake gh that answers the token call and the read of each issue.
 // The default issue is codeguru42/tasker#5. A key of options.repo that is undefined is removed.
 // options.limits changes the limits of the configuration file.
@@ -216,7 +216,7 @@ export async function useStartFixture(
 
 export interface StartedTask extends StartFixture {
   key: string;
-  // The result of tasker start for the key.
+  // The result of tasker task start for the key.
   result: { code: number; out: string; err: string };
   branch: string;
   worktree: string;
@@ -224,8 +224,8 @@ export interface StartedTask extends StartFixture {
   env: NodeJS.ProcessEnv;
 }
 
-// Runs tasker start for codeguru42/tasker#<number> in the fixture and gives the key, the result and the names of
-// its clone, branch and worktree. args are more arguments of tasker start. It makes no assertion. The fake gh of the fixture must answer the read of the
+// Runs tasker task start for codeguru42/tasker#<number> in the fixture and gives the key, the result and the names of
+// its clone, branch and worktree. args are more arguments of tasker task start. It makes no assertion. The fake gh of the fixture must answer the read of the
 // issue (see the issues option of useStartFixture).
 export async function startIssueTask(
   fixture: StartFixture,
@@ -284,7 +284,7 @@ export async function expectCommandRefused(
   expect(eventsOf(dataRoot, key)).toEqual(events);
 }
 
-// Runs useStartFixture(options), then tasker start for issue 5. It makes no assertion, so a test
+// Runs useStartFixture(options), then tasker task start for issue 5. It makes no assertion, so a test
 // with a failing bootstrap can use it. Call it inside a test.
 export async function useStartedTask(options: Parameters<typeof useStartFixture>[0] = {}): Promise<StartedTask> {
   const fixture = await useStartFixture(options);
@@ -292,14 +292,14 @@ export async function useStartedTask(options: Parameters<typeof useStartFixture>
 }
 
 // Starts the task of codeguru42/tasker#<number> in the fixture with startIssueTask, then commits each file of files
-// on its task branch, one commit each. It throws when tasker start fails.
+// on its task branch, one commit each. It throws when tasker task start fails.
 export async function startTaskWithCommits(
   fixture: StartFixture,
   number: number,
   files: readonly string[],
 ): Promise<Task> {
   const { key, result, worktree } = await startIssueTask(fixture, number);
-  if (result.code !== 0) throw new Error(`tasker start failed for ${key}: ${result.err}`);
+  if (result.code !== 0) throw new Error(`tasker task start failed for ${key}: ${result.err}`);
   for (const file of files) await commitInWorktree(worktree, fixture.origin.env, { file });
   return withDataRootStore(fixture.dataRoot, (store) => store.findLatestTask(fixture.repoKey, key)!);
 }
@@ -398,7 +398,7 @@ export interface PlanFixture {
   claude: FakeClaude;
 }
 
-// The setup of the tests of tasker plan: a started task (see useStartedTask()) that stays in workspace_ready,
+// The setup of the tests of tasker task plan: a started task (see useStartedTask()) that stays in workspace_ready,
 // and a fake claude with the control, first on PATH. HOME and XDG_CONFIG_HOME are temp folders.
 // It does not start a run. The fake bwrap and socat come with the fake claude (see useFakeClaudeOnPath()).
 // Call it inside a test.
@@ -451,7 +451,7 @@ export interface RefineFixture extends PlanFixture {
   session: StoredSession;
 }
 
-// The setup of the tests of tasker refine: usePlanFixture(control, { repo, limits }), then the task moves to planning
+// The setup of the tests of tasker task refine: usePlanFixture(control, { repo, limits }), then the task moves to planning
 // and gets revision v1 with its plan file (the answer of options.answer on top of validPlanAnswer), so it is in
 // awaiting_plan_review, and a plan session (options.session on top of seedPlanSession). Call it inside a test.
 export async function useRefineFixture(
@@ -531,7 +531,7 @@ export interface ExecuteFixture extends PlanFixture {
   env: NodeJS.ProcessEnv;
 }
 
-// The setup of the tests of tasker execute: usePlanFixture(control, { repo, limits }), then the task moves to
+// The setup of the tests of tasker task execute: usePlanFixture(control, { repo, limits }), then the task moves to
 // planning, gets revision v1 with its plan file (the answer of options.answer on top of validPlanAnswer) and v1 is
 // approved, so the task is in approved with v1 pinned. config is the configuration of the started task and env is
 // process.env after the stubs. Call it inside a test.
@@ -674,12 +674,12 @@ export async function useStackedTasks(
   const { repoKey, dataRoot } = fixture;
   const parentStart = await startIssueTask(fixture, 5);
   if (parentStart.result.code !== 0)
-    throw new Error(`tasker start failed for ${parentStart.key}: ${parentStart.result.err}`);
+    throw new Error(`tasker task start failed for ${parentStart.key}: ${parentStart.result.err}`);
   for (const commit of parentCommits) await commitInWorktree(parentStart.worktree, fixture.origin.env, commit);
   const parent = walkTask(dataRoot, repoKey, parentStart.key, TO_WORK_REVIEW);
   const stackedStart = await startIssueTask(fixture, 6, "--base", `refs/heads/${parentStart.branch}`);
   if (stackedStart.result.code !== 0) {
-    throw new Error(`tasker start failed for ${stackedStart.key}: ${stackedStart.result.err}`);
+    throw new Error(`tasker task start failed for ${stackedStart.key}: ${stackedStart.result.err}`);
   }
   if (stackedCommit) await commitInWorktree(stackedStart.worktree, fixture.origin.env, { file: "stacked.txt" });
   const stacked = walkTask(dataRoot, repoKey, stackedStart.key, TO_WORK_REVIEW.slice(0, 5));
@@ -711,7 +711,7 @@ export async function useChainedTasks(options: Parameters<typeof useStackedTasks
   );
   const chainedStart = await startIssueTask(fixture, 7, "--base", `refs/heads/${fixture.stacked.branch}`);
   if (chainedStart.result.code !== 0) {
-    throw new Error(`tasker start failed for ${chainedStart.key}: ${chainedStart.result.err}`);
+    throw new Error(`tasker task start failed for ${chainedStart.key}: ${chainedStart.result.err}`);
   }
   await commitInWorktree(chainedStart.worktree, fixture.env, { file: "chained.txt" });
   const chained = walkTask(fixture.dataRoot, fixture.repoKey, chainedStart.key, TO_WORK_REVIEW.slice(0, 5));
@@ -759,7 +759,7 @@ export async function landParent(fixture: StackedTasks, states: readonly TaskSta
   withDataRootStore(fixture.dataRoot, (store) => moveTaskThrough(store, fixture.parent.task.id, states));
 }
 
-// Records the PR number of the task, 42 by default, as tasker open-pr does. The state of the task stays as it is.
+// Records the PR number of the task, 42 by default, as tasker task open-pr does. The state of the task stays as it is.
 export function recordPr(dataRoot: string, taskId: number, prNumber = 42): Task {
   return withDataRootStore(dataRoot, (store) => store.updateTask(taskId, { prNumber }));
 }
@@ -800,21 +800,21 @@ export function seedAcceptedTask(
 }
 
 export interface AcceptedTask extends WorkReviewTask {
-  // The tip of the task branch that tasker accept recorded.
+  // The tip of the task branch that tasker task accept recorded.
   revision: string;
 }
 
-// Runs useWorkReviewTask(options), then tasker accept for the task, and gives the task in accepted. It throws when the
+// Runs useWorkReviewTask(options), then tasker task accept for the task, and gives the task in accepted. It throws when the
 // accept fails. Call it inside a test.
 export async function useAcceptedTask(options?: Parameters<typeof useWorkReviewTask>[0]): Promise<AcceptedTask> {
   const work = await useWorkReviewTask(options);
   const result = await runCommand(accept, "accept", work.key, "--repo", work.repoKey);
-  if (result.code !== 0) throw new Error(`tasker accept failed: ${result.err}`);
+  if (result.code !== 0) throw new Error(`tasker task accept failed: ${result.err}`);
   const event = eventsOf(work.dataRoot, work.key)
     .filter((e) => e.type === "accepted")
     .at(-1);
   const revision = (event?.data as { revision?: unknown } | undefined)?.revision;
-  if (typeof revision !== "string") throw new Error("tasker accept wrote no accepted event");
+  if (typeof revision !== "string") throw new Error("tasker task accept wrote no accepted event");
   return { ...work, task: latestTaskOf(work.dataRoot, work.key), revision };
 }
 
@@ -868,12 +868,12 @@ export interface PublishedStartedTask extends StartedTask {
   publishedRevision: string;
 }
 
-// Runs useAcceptedTask(options), then tasker merge for the task, and gives the task in landed. It throws when the
+// Runs useAcceptedTask(options), then tasker task merge for the task, and gives the task in landed. It throws when the
 // merge fails. Call it inside a test.
 export async function useLandedTask(options?: Parameters<typeof useWorkReviewTask>[0]): Promise<LandedTask> {
   const accepted = await useAcceptedTask(options);
   const result = await runCommand(merge, "merge", accepted.key, "--repo", accepted.repoKey);
-  if (result.code !== 0) throw new Error(`tasker merge failed: ${result.err}`);
+  if (result.code !== 0) throw new Error(`tasker task merge failed: ${result.err}`);
   const task = latestTaskOf(accepted.dataRoot, accepted.key);
   if (task.worktreePath === null || task.branch === null) throw new Error("the landed task has no worktree or branch");
   return { ...accepted, task, worktree: task.worktreePath, branch: task.branch };
@@ -938,7 +938,7 @@ export interface ReviewFixture extends WorkReviewTask {
   claude: FakeClaude;
 }
 
-// The setup of the tests of tasker review: useWorkReviewTask(options), then a fake claude with the control, first on
+// The setup of the tests of tasker task review: useWorkReviewTask(options), then a fake claude with the control, first on
 // PATH (see useFakeClaudeOnPath()). Call it inside a test.
 export async function useReviewFixture(
   control: FakeClaudeControl,
@@ -957,7 +957,7 @@ export interface VerifyFixture {
   env: NodeJS.ProcessEnv;
 }
 
-// The setup of the tests of tasker verify: a started task with the verify commands in its repo and the limits in
+// The setup of the tests of tasker task verify: a started task with the verify commands in its repo and the limits in
 // the configuration, moved through the states to executed. It throws when the start failed. Call it inside a test.
 export async function useVerifyFixture(options: {
   commands: string[];
@@ -967,7 +967,7 @@ export async function useVerifyFixture(options: {
     repo: { verify: { commands: options.commands, env: [] } },
     limits: options.limits,
   });
-  if (started.result.code !== 0) throw new Error(`tasker start failed: ${started.result.err}`);
+  if (started.result.code !== 0) throw new Error(`tasker task start failed: ${started.result.err}`);
   const task = walkTask(started.dataRoot, started.repoKey, started.key, TO_WORK_REVIEW.slice(0, 5));
   return { started, task, config: started.config, env: started.env };
 }
@@ -975,5 +975,5 @@ export async function useVerifyFixture(options: {
 // The error of a land of a tip that is not the accepted revision, with no newline.
 // A refused command prints this text with a final newline.
 export function unacceptedTipError(branch: string, tip: string, accepted: string): string {
-  return `the tip of ${branch} (${tip}) is not the accepted revision (${accepted}); run tasker update-branch and review the work again`;
+  return `the tip of ${branch} (${tip}) is not the accepted revision (${accepted}); run tasker task update-branch and review the work again`;
 }

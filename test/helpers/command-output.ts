@@ -27,24 +27,24 @@ export function reviewedLinePrefix(key: string, number: number): string {
   return `reviewed ${key}: review ${number}`;
 }
 
-// The first line of tasker resume and tasker approve-credits after the move. Unlike the lines above, it ends with a
+// The first line of tasker task resume and tasker task approve-credits after the move. Unlike the lines above, it ends with a
 // newline, because the next command goes on in the line after it.
 export function resumedLine(key: string, origin: string, target: string): string {
   return `resumed ${key}: paused in ${origin}, back in ${target}\n`;
 }
 
-// The note on stderr of tasker update-branch for a task branch that origin does not have.
+// The note on stderr of tasker task update-branch for a task branch that origin does not have.
 export function absentRemoteNote(branch: string): string {
   return `note: origin/${branch} does not exist; nothing to sync from\n`;
 }
 
-// The hint line of tasker update-branch after a run that moved the head. It ends with a newline, because the next line
+// The hint line of tasker task update-branch after a run that moved the head. It ends with a newline, because the next line
 // follows it.
 export function undoHint(key: string, head: string): string {
-  return `previous HEAD was ${head}; run tasker update-branch ${key} --undo to restore it\n`;
+  return `previous HEAD was ${head}; run tasker task update-branch ${key} --undo to restore it\n`;
 }
 
-// The note on stderr of tasker update-branch when the forge step cannot change the base of the recorded PR.
+// The note on stderr of tasker task update-branch when the forge step cannot change the base of the recorded PR.
 export function prBaseNote(prNumber: number, target: string, reason: string): string {
   return `note: tasker could not change the base of PR #${String(prNumber)} to ${target}: ${reason}; the operator must change it on the forge\n`;
 }

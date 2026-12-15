@@ -389,7 +389,7 @@ describe.each(STARTS)("$name", ({ start, feedback, from }) => {
     expect(planRevisionOf(fixture.started.dataRoot, fixture.task.id, 2)).toBeUndefined();
   });
 
-  it("warns of a shared file with the last line of tasker plan", async () => {
+  it("warns of a shared file with the last line of tasker task plan", async () => {
     const fixture = await start({
       stream: answerStream(validPlanAnswer({ files_changed: ["src/a.ts"] })),
     });
@@ -666,7 +666,7 @@ describe("the help of refine", () => {
 
 describe("a check before any write", () => {
   const stream = answerStream(V2_ANSWER);
-  const NO_OPEN_FINDING = `the latest review of ${KEY} has no open finding; run tasker dismiss-review or tasker review`;
+  const NO_OPEN_FINDING = `the latest review of ${KEY} has no open finding; run tasker task dismiss-review or tasker task review`;
 
   const expectRefused = async (
     fixture: PlanFixture,
@@ -702,7 +702,7 @@ describe("a check before any write", () => {
       fixture,
       fixture.task,
       "awaiting_plan_review",
-      "the feedback is missing; tasker refine needs it unless the task is in reviewed",
+      "the feedback is missing; tasker task refine needs it unless the task is in reviewed",
       null,
     );
   });
@@ -767,7 +767,7 @@ describe("a check before any write", () => {
       fixture,
       task,
       "failed",
-      `the task of ${KEY} failed in planning and has no plan revision; run tasker retry ${KEY}`,
+      `the task of ${KEY} failed in planning and has no plan revision; run tasker task retry ${KEY}`,
     );
   });
 
@@ -779,7 +779,7 @@ describe("a check before any write", () => {
       fixture,
       fixture.task,
       "failed",
-      "the feedback is missing; tasker refine needs it unless the task is in reviewed",
+      "the feedback is missing; tasker task refine needs it unless the task is in reviewed",
       null,
     );
   });

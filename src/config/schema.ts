@@ -174,7 +174,7 @@ const IssueTrackerSchema = z.strictObject({
   doneStatus: nonEmpty
     .optional()
     .describe(
-      "For Jira, the status that tasker moves the issue to when it finishes. The configuration loads without this key. If `updateOnFinish` is true and this key is missing, doctor warns, and the done write of `tasker finish` fails and only warns.",
+      "For Jira, the status that tasker moves the issue to when it finishes. The configuration loads without this key. If `updateOnFinish` is true and this key is missing, doctor warns, and the done write of `tasker task finish` fails and only warns.",
     )
     .meta({ provider: "jira" }),
   abortStatus: nonEmpty
@@ -184,13 +184,13 @@ const IssueTrackerSchema = z.strictObject({
   reviewStatus: nonEmpty
     .optional()
     .describe(
-      "For Jira, the status that tasker open-pr moves the issue to after it records the PR. GitHub refuses this field.",
+      "For Jira, the status that tasker task open-pr moves the issue to after it records the PR. GitHub refuses this field.",
     )
     .meta({ provider: "jira" }),
   reviewLabel: nonEmpty
     .optional()
     .describe(
-      "For GitHub, the label that tasker open-pr adds after it records the PR. GitHub refuses commas, and Jira refuses this field.",
+      "For GitHub, the label that tasker task open-pr adds after it records the PR. GitHub refuses commas, and Jira refuses this field.",
     )
     .meta({ provider: "github" }),
 });

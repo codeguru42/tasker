@@ -705,7 +705,7 @@ export function seedTask(store: TaskStore): Task {
   return store.createTask({ issueKey: "a/b#1", repoKey: "a/b", state: "planning" });
 }
 
-// Records the approval of the quota window that resets at resetsAt, as tasker approve-credits does. It gives back the
+// Records the approval of the quota window that resets at resetsAt, as tasker task approve-credits does. It gives back the
 // event as the store holds it.
 export function seedCreditsApproval(store: TaskStore, taskId: number, resetsAt: number): TaskEvent {
   return store.appendEvent(taskId, "credits_approved", { resetsAt });

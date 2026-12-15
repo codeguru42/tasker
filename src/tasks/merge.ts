@@ -60,7 +60,7 @@ async function mergeAccepted(store: TaskStore, task: ReturnType<typeof taskInSta
   const base = requireBase(task);
   if (isLocalBase(base)) {
     throw new Error(
-      `the base of ${task.issueKey} is a local branch of the clone: ${base}; tasker merge pushes only to a branch on origin`,
+      `the base of ${task.issueKey} is a local branch of the clone: ${base}; tasker task merge pushes only to a branch on origin`,
     );
   }
   const { vcs, ctx } = vcsForRepo(config, task.repoKey, env);
@@ -98,12 +98,12 @@ async function mergePullRequest(store: TaskStore, task: ReturnType<typeof taskIn
   assertParentLanded(store, task, "pr");
   if (isLocalBase(base)) {
     throw new Error(
-      `the base of ${task.issueKey} is a local branch of the clone: ${base}; tasker merge requires a remote base for a PR`,
+      `the base of ${task.issueKey} is a local branch of the clone: ${base}; tasker task merge requires a remote base for a PR`,
     );
   }
   if (task.prNumber === null || task.publishedRevision === null) {
     throw new Error(
-      `cannot merge ${task.issueKey}: recorded PR number and published revision are required. If the work merged externally, run tasker mark-landed ${task.issueKey}`,
+      `cannot merge ${task.issueKey}: recorded PR number and published revision are required. If the work merged externally, run tasker task mark-landed ${task.issueKey}`,
     );
   }
   const selectedForge = forgeForRepo(config, task.repoKey);
@@ -133,7 +133,7 @@ async function mergePullRequest(store: TaskStore, task: ReturnType<typeof taskIn
             store,
             task,
             io,
-            `merging failed: PR #${prNumber} is not merged. Retry after the merge completes. CAUTION: tasker abort deletes the PR head branch`,
+            `merging failed: PR #${prNumber} is not merged. Retry after the merge completes. CAUTION: tasker task abort deletes the PR head branch`,
           );
         }
       }

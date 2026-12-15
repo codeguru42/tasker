@@ -63,10 +63,10 @@ const TODOS = [planTodo("a"), planTodo("b", ["a"])];
 
 const runRetry = (key = KEY, ...extra: string[]) => runCommand(retry, "retry", key, ...extra);
 
-// The first line of the output of tasker retry.
+// The first line of the output of tasker task retry.
 const firstLine = (origin: string, target: string) => `retried ${KEY}: failed in ${origin}, back in ${target}\n`;
 
-describe("tasker retry", () => {
+describe("tasker task retry", () => {
   it("uses the stored peer-review origin and recovers a PR merged before retry", async () => {
     const fixture = await usePeerReviewTask({ repo: { forge: { provider: "github", account: FORGE_ACCOUNT } } });
     withDataRootStore(fixture.dataRoot, (store) => {
@@ -100,7 +100,7 @@ describe("tasker retry", () => {
     const result = await runRetry(KEY, "--repo", REPO);
 
     expect(result.code).toBe(1);
-    expect(result.err).toContain("tasker mark-landed");
+    expect(result.err).toContain("tasker task mark-landed");
     expect(latestTaskOf(fixture.dataRoot, KEY).state).toBe("failed");
   });
 
@@ -184,7 +184,7 @@ describe("tasker retry", () => {
     expect(adoptedAfterFailure.calls().map(({ args }) => args)).toEqual([tokenAnswer.args, listArgs]);
   });
 
-  it("runs tasker start for a task that failed in provisioning", async () => {
+  it("runs tasker task start for a task that failed in provisioning", async () => {
     const started = await useStartedTask();
     withDataRootStore(started.dataRoot, (store) => {
       const task = store.findLatestTask(started.repoKey, KEY)!;
@@ -203,7 +203,7 @@ describe("tasker retry", () => {
     ]);
   });
 
-  it("runs tasker plan in a new session for a task that failed in planning", async () => {
+  it("runs tasker task plan in a new session for a task that failed in planning", async () => {
     const fixture = await usePlanFixture({ stream: answerStream(validPlanAnswer()) });
     const { dataRoot, repoKey } = fixture.started;
     withDataRootStore(dataRoot, (store) => {
@@ -227,7 +227,7 @@ describe("tasker retry", () => {
     ]);
   });
 
-  it("runs tasker review in a new session for a task that failed in reviewing", async () => {
+  it("runs tasker task review in a new session for a task that failed in reviewing", async () => {
     const work = await useReviewFixture({
       turns: [
         { stream: answerStream({ findings: [], error: "The diff read failed." }) },
@@ -272,7 +272,7 @@ describe("tasker retry", () => {
     ]);
   });
 
-  it("runs tasker merge for a task that failed in merging", async () => {
+  it("runs tasker task merge for a task that failed in merging", async () => {
     const accepted = await useAcceptedTask();
     withDataRootStore(accepted.dataRoot, (store) => failTaskVia(store, accepted.task.id, "accepted", "merging"));
 
@@ -289,7 +289,7 @@ describe("tasker retry", () => {
     ]);
   });
 
-  it("runs tasker push for a task that failed in pushing", async () => {
+  it("runs tasker task push for a task that failed in pushing", async () => {
     const accepted = await useAcceptedTask();
     withDataRootStore(accepted.dataRoot, (store) => failTaskVia(store, accepted.task.id, "accepted", "pushing"));
 
@@ -392,22 +392,22 @@ describe("tasker retry", () => {
     {
       refineOrigin: "awaiting_plan_review",
       target: "awaiting_plan_review",
-      hint: `run tasker refine ${KEY} "<feedback>" again\n`,
+      hint: `run tasker task refine ${KEY} "<feedback>" again\n`,
     },
     {
       refineOrigin: "failed",
       target: "awaiting_plan_review",
-      hint: `run tasker refine ${KEY} "<feedback>" again\n`,
+      hint: `run tasker task refine ${KEY} "<feedback>" again\n`,
     },
     {
       refineOrigin: "reviewed",
       target: "reviewed",
-      hint: `run tasker refine ${KEY} again to act on the findings, or tasker dismiss-review ${KEY} "<reason>"\n`,
+      hint: `run tasker task refine ${KEY} again to act on the findings, or tasker task dismiss-review ${KEY} "<reason>"\n`,
     },
     {
       refineOrigin: "awaiting_work_review",
       target: "awaiting_work_review",
-      hint: `run tasker review ${KEY} "<feedback>" again\n`,
+      hint: `run tasker task review ${KEY} "<feedback>" again\n`,
     },
   ];
 
@@ -422,7 +422,7 @@ describe("tasker retry", () => {
 
       expect(result).toEqual({
         code: 0,
-        out: `${firstLine("refining", origin)}run tasker reopen ${KEY} "<feedback>" again\n`,
+        out: `${firstLine("refining", origin)}run tasker task reopen ${KEY} "<feedback>" again\n`,
         err: "",
       });
       expect(fixture.claude.calls()).toEqual([]);
@@ -465,7 +465,7 @@ describe("tasker retry", () => {
     { origin: "quota_blocked", before: "executing" },
     { origin: "interrupted", before: "executing" },
   ] as { origin: TaskState; before?: TaskState }[])(
-    "runs tasker execute in a new session for the todos that are not done, for a task that failed in $origin",
+    "runs tasker task execute in a new session for the todos that are not done, for a task that failed in $origin",
     async ({ origin, before }) => {
       const fixture = await useExecuteFixture({ stream: turnResultStream("done") }, { answer: { todos: TODOS } });
       const { dataRoot } = fixture.started;
@@ -494,7 +494,7 @@ describe("tasker retry", () => {
     },
   );
 
-  it("runs tasker verify for a task that failed in verifying", async () => {
+  it("runs tasker task verify for a task that failed in verifying", async () => {
     const fixture = await useVerifyFixture({ commands: ["true"] });
     const { dataRoot } = fixture.started;
     withDataRootStore(dataRoot, (store) => failTaskFrom(store, fixture.task.id, "verifying"));

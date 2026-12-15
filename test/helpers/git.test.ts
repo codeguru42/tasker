@@ -212,7 +212,7 @@ describe("taskNames", () => {
   });
 
   it("uses the title for the branch", () => {
-    expect(taskNames("/w", 5, "Add tasker show").branch).toBe(taskBranchName("issue-5", "Add tasker show"));
+    expect(taskNames("/w", 5, "Add tasker task show").branch).toBe(taskBranchName("issue-5", "Add tasker task show"));
   });
 
   it("gives a branch with the shape of a task branch", () => {

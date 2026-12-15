@@ -60,7 +60,7 @@ async function verifyLocked(store: TaskStore, request: VerifyRequest): Promise<V
 
   // The outcome step reads and runs. It writes nothing to the store, except the pid of the command in the marker.
   const outcomeStep = async (): Promise<VerifyOutcome> => {
-    const resumeHint = `tasker retry ${task.issueKey} --resume-execute`;
+    const resumeHint = `tasker task retry ${task.issueKey} --resume-execute`;
     const dirty = (changes: UncommittedChange[]) => changes.map(uncommittedChangeText).join(", ");
     let before: UncommittedChange[];
     try {
@@ -101,7 +101,7 @@ async function verifyLocked(store: TaskStore, request: VerifyRequest): Promise<V
         to: "failed",
         message:
           `${verifyFailureMessage(result, log, config.limits.verifyTimeoutMin)}\n` +
-          `Run tasker refine ${task.issueKey} "<feedback>" to plan the fix, or tasker retry ${task.issueKey} to run the commands again.`,
+          `Run tasker task refine ${task.issueKey} "<feedback>" to plan the fix, or tasker task retry ${task.issueKey} to run the commands again.`,
       };
     }
     const allCommands = [...commands];
@@ -123,7 +123,7 @@ async function verifyLocked(store: TaskStore, request: VerifyRequest): Promise<V
         to: "failed",
         message:
           `the verify commands left uncommitted changes in the worktree: ${dirty(after)}\n` +
-          `A plain tasker retry runs the commands on the same tree and fails again. ` +
+          `A plain tasker task retry runs the commands on the same tree and fails again. ` +
           `Run ${resumeHint}, so that the fix turn ignores or removes these files.`,
       };
     }

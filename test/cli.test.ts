@@ -7,7 +7,16 @@ import { packageVersion } from "./helpers/package-version.js";
 import { eventsOf, latestTaskOf, seedTasks } from "./helpers/store.js";
 import { useProcessEnv, useTempDir, writeFileWithParents } from "./helpers/temp.js";
 
-const ROOT_COMMANDS = ["show-config", "show-config-schema", "show-quota", "doctor", "install-skills", "model"];
+const ROOT_COMMANDS = [
+  "show-config",
+  "show-config-schema",
+  "show-quota",
+  "doctor",
+  "install-skills",
+  "model",
+  "plan-spec",
+  "task",
+];
 const TASK_COMMANDS = [
   "start",
   "plan",
@@ -31,7 +40,16 @@ const TASK_COMMANDS = [
   "finish",
   "abort",
 ];
-const TASK_VIEWS = ["status", "show", "show-bootstrap", "show-plan", "show-questions", "show-review", "show-verify"];
+const TASK_VIEWS = [
+  "status",
+  "show",
+  "show-events",
+  "show-bootstrap",
+  "show-plan",
+  "show-questions",
+  "show-review",
+  "show-verify",
+];
 
 function commandNames(text: string): string[] {
   const section = text.split("Commands:\n")[1]?.split("\n\n")[0] ?? "";
@@ -43,8 +61,16 @@ describe("run", () => {
     const root = await runCli(["--help"]);
     const task = await runTaskCommand("--help");
 
-    expect(commandNames(root.out).filter((name) => name !== "help")).toEqual(ROOT_COMMANDS);
-    expect(commandNames(task.out).filter((name) => name !== "help")).toEqual([...TASK_COMMANDS, ...TASK_VIEWS]);
+    expect(
+      commandNames(root.out)
+        .filter((name) => name !== "help")
+        .sort(),
+    ).toEqual([...ROOT_COMMANDS].sort());
+    expect(
+      commandNames(task.out)
+        .filter((name) => name !== "help")
+        .sort(),
+    ).toEqual([...TASK_COMMANDS, ...TASK_VIEWS].sort());
   });
 
   it("uses the same help for help task and task --help", async () => {
@@ -183,13 +209,15 @@ describe("run", () => {
     expect(io.out.join("")).toContain("Say hello");
   });
 
-  it("lists open-pr in the tasker command help", async () => {
+  it("lists task in root help and open-pr in task help", async () => {
     const io = captureIo();
 
     const code = await run(["--help"], { io });
 
     expect(code).toBe(0);
-    expect(io.out.join("")).toContain("open-pr");
+    expect(io.out.join("")).toContain("task");
+    const task = await runTaskCommand("--help");
+    expect(task.out).toContain("open-pr");
   });
 
   it("lists the options of a command in <command> --help", async () => {

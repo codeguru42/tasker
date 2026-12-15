@@ -55,7 +55,7 @@ export async function runResumed(
   if (next === "update-branch") {
     // A resume from updating_branch always gives the restored head.
     io.stdout(`restored the worktree of ${key} to ${head!}\n`);
-    io.stdout(`run tasker update-branch ${key} again\n`);
+    io.stdout(`run tasker task update-branch ${key} again\n`);
     return;
   }
   // A move into refining for the feedback form of review always records its feedback.

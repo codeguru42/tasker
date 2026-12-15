@@ -32,7 +32,7 @@ export const start: RegisterCommand = (program, io) => {
     });
 };
 
-// The steps and the output of tasker start. tasker retry runs them too.
+// The steps and the output of tasker task start. tasker task retry runs them too.
 export async function startIssue(
   io: Io,
   config: Config,
@@ -46,7 +46,7 @@ export async function startIssue(
     io.prompt === undefined
       ? Promise.reject(
           new Error(
-            `no base branch for ${ref.repoKey}: pass --base <branch> to tasker start, or set repos.${ref.repoKey}.defaultBaseBranch`,
+            `no base branch for ${ref.repoKey}: pass --base <branch> to tasker task start, or set repos.${ref.repoKey}.defaultBaseBranch`,
           ),
         )
       : io.prompt(`Base branch for ${ref.repoKey}: `);

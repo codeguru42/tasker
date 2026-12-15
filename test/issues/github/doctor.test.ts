@@ -414,7 +414,7 @@ describe("gh doctor checks", () => {
       const repo = githubRepo("main", { updateOnStart: true, inProgressLabel: "wip" });
       expect(await doctor.ghLabelsCheck(repo).run(fake.env)).toEqual({
         status: "warn",
-        detail: `main:\nthe label "wip" of ${IN_PROGRESS} does not exist in octo/repo: the in-progress write of each tasker start fails and only warns`,
+        detail: `main:\nthe label "wip" of ${IN_PROGRESS} does not exist in octo/repo: the in-progress write of each tasker task start fails and only warns`,
         remediation: `Create each missing label in octo/repo on GitHub, or change ${IN_PROGRESS}.`,
       });
       expect(argLists(fake)).toEqual([tokenArgs, labelArgs("wip")]);
@@ -425,7 +425,7 @@ describe("gh doctor checks", () => {
       const repo = githubRepo("main", { updateOnStart: false, updateOnFinish: false, reviewLabel: "peer-review" });
       expect(await doctor.ghLabelsCheck(repo).run(fake.env)).toEqual({
         status: "warn",
-        detail: `main:\nthe label "peer-review" of ${REVIEW} does not exist in octo/repo: the review write of each tasker open-pr fails and only warns`,
+        detail: `main:\nthe label "peer-review" of ${REVIEW} does not exist in octo/repo: the review write of each tasker task open-pr fails and only warns`,
         remediation: `Create each missing label in octo/repo on GitHub, or change ${REVIEW}.`,
       });
       expect(argLists(fake)).toEqual([tokenArgs, labelArgs("peer-review")]);
@@ -437,7 +437,7 @@ describe("gh doctor checks", () => {
         status: "warn",
         detail:
           `main:\nthe label "wip" of ${IN_PROGRESS} exists\n` +
-          `the label "done" of ${DONE} does not exist in octo/repo: the done write of each tasker finish fails and only warns`,
+          `the label "done" of ${DONE} does not exist in octo/repo: the done write of each tasker task finish fails and only warns`,
         remediation: `Create each missing label in octo/repo on GitHub, or change ${DONE}.`,
       });
       expect(argLists(fake)).toEqual([tokenArgs, labelArgs("wip"), labelArgs("done")]);
@@ -448,8 +448,8 @@ describe("gh doctor checks", () => {
       expect(await doctor.ghLabelsCheck(bothLabels).run(fake.env)).toEqual({
         status: "warn",
         detail:
-          `main:\nthe label "wip" of ${IN_PROGRESS} does not exist in octo/repo: the in-progress write of each tasker start fails and only warns\n` +
-          `the label "done" of ${DONE} does not exist in octo/repo: the done write of each tasker finish fails and only warns`,
+          `main:\nthe label "wip" of ${IN_PROGRESS} does not exist in octo/repo: the in-progress write of each tasker task start fails and only warns\n` +
+          `the label "done" of ${DONE} does not exist in octo/repo: the done write of each tasker task finish fails and only warns`,
         remediation: `Create each missing label in octo/repo on GitHub, or change ${IN_PROGRESS} and ${DONE}.`,
       });
       expect(argLists(fake)).toEqual([tokenArgs, labelArgs("wip"), labelArgs("done")]);

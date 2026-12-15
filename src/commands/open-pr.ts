@@ -27,7 +27,7 @@ export const openPr: RegisterCommand = (program, io) => {
     });
 };
 
-// The steps and output of tasker open-pr. Recovery calls this same runner after its lock is free.
+// The steps and output of tasker task open-pr. Recovery calls this same runner after its lock is free.
 export async function openPrIssue(
   io: Io,
   config: Config,

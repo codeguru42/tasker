@@ -244,7 +244,7 @@ describe("show-plan", () => {
     expect(result).toEqual({
       code: 1,
       out: "",
-      err: `the task of ${KEY} has no plan revision; run tasker plan first\n`,
+      err: `the task of ${KEY} has no plan revision; run tasker task plan first\n`,
     });
   });
 

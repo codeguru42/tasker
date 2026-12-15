@@ -33,13 +33,13 @@ const REPO = "codeguru42/tasker";
 const PARENT = "codeguru42/tasker#5";
 const STACKED = "codeguru42/tasker#6";
 
-const NOT_LANDED = `the parent ${PARENT} of ${STACKED} has not landed; land the parent first, then run tasker update-branch ${STACKED}\n`;
-const LANDED = `the parent ${PARENT} of ${STACKED} has landed; run tasker update-branch ${STACKED} to move the task onto main first\n`;
+const NOT_LANDED = `the parent ${PARENT} of ${STACKED} has not landed; land the parent first, then run tasker task update-branch ${STACKED}\n`;
+const LANDED = `the parent ${PARENT} of ${STACKED} has landed; run tasker task update-branch ${STACKED} to move the task onto main first\n`;
 const CANCELLED = `the parent ${PARENT} of ${STACKED} is cancelled; ${STACKED} cannot land on it\n`;
 
 const run = (command: typeof merge, name: string) => () => runCommand(command, name, STACKED, "--repo", REPO);
 
-describe("tasker merge for a stacked task", () => {
+describe("tasker task merge for a stacked task", () => {
   const runIt = run(merge, "merge");
 
   // Expects a refusal that changes nothing and leaves main on origin where it was.
@@ -82,7 +82,7 @@ describe("tasker merge for a stacked task", () => {
   });
 });
 
-describe("tasker open-pr for a stacked task", () => {
+describe("tasker task open-pr for a stacked task", () => {
   it("refuses a task whose parent landed", async () => {
     const gh = installForgeGh([], "tasker-stacked-open-pr-gh-");
     const fixture = await useStackedTasks({
@@ -102,7 +102,7 @@ describe("tasker open-pr for a stacked task", () => {
   });
 });
 
-describe("tasker push for a stacked task whose parent landed", () => {
+describe("tasker task push for a stacked task whose parent landed", () => {
   it("publishes the task but keeps it in pushed", async () => {
     const gh = installForgeGh([openPrTokenAnswer()], "tasker-stacked-push-gh-");
     const fixture = await useStackedTasks({
@@ -124,7 +124,7 @@ describe("tasker push for a stacked task whose parent landed", () => {
   });
 });
 
-describe("tasker mark-landed for a stacked task", () => {
+describe("tasker task mark-landed for a stacked task", () => {
   const runIt = run(markLanded, "mark-landed");
 
   async function expectDeclaredLanded(fixture: StackedTasks): Promise<void> {
@@ -168,7 +168,7 @@ describe("tasker mark-landed for a stacked task", () => {
   });
 });
 
-describe("tasker merge after tasker update-branch", () => {
+describe("tasker task merge after tasker task update-branch", () => {
   it("lands a stacked task after update-branch moved it", async () => {
     const fixture = await useStackedTasks();
     withDataRootStore(fixture.dataRoot, (store) => placeTask(store, fixture.stacked.task.id, "awaiting_work_review"));
@@ -278,7 +278,7 @@ describe.each(MOVED_BASE_ROWS)("tasker $name for a stacked task", (row) => {
   });
 });
 
-describe("tasker accept for a stacked task whose parent is cancelled", () => {
+describe("tasker task accept for a stacked task whose parent is cancelled", () => {
   it("still accepts the task", async () => {
     const fixture = await useStackedTasks();
     withDataRootStore(fixture.dataRoot, (store) => {

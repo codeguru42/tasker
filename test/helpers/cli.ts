@@ -1,6 +1,8 @@
 import { expect } from "vitest";
-import { commands as defaultCommands } from "../../src/commands/index.js";
+import { commands as rootCommands, registerTask, taskCommands } from "../../src/commands/index.js";
 import { type Io, type RegisterCommand, run } from "../../src/cli.js";
+
+export { spawnTasker, spawnTaskerWithPathAndHome } from "./processes.js";
 
 export interface CapturedIo extends Io {
   out: string[];
@@ -35,11 +37,59 @@ export const greet: RegisterCommand = (program) => {
   program.command("greet").description("Say hello").option("--name <name>", "Who to greet");
 };
 
+const productionCommands = [...rootCommands, registerTask];
+const allProductionRegistrations = [...rootCommands, ...taskCommands];
+const MOVED_COMMANDS = new Set([
+  "start",
+  "plan",
+  "refine",
+  "reopen",
+  "approve",
+  "unapprove",
+  "execute",
+  "verify",
+  "review",
+  "dismiss-review",
+  "retry",
+  "resume",
+  "approve-credits",
+  "accept",
+  "merge",
+  "push",
+  "open-pr",
+  "mark-landed",
+  "update-branch",
+  "finish",
+  "abort",
+  "status",
+  "show",
+  "show-bootstrap",
+  "show-plan",
+  "show-questions",
+  "show-review",
+  "show-verify",
+]);
+
+function isProductionRegistration(command: RegisterCommand | readonly RegisterCommand[] | undefined): boolean {
+  if (command === undefined || command === rootCommands || command === productionCommands) return true;
+  const registrations = Array.isArray(command) ? command : [command];
+  return (
+    registrations.length > 0 &&
+    registrations.every((register) => allProductionRegistrations.includes(register) || register === registerTask)
+  );
+}
+
 // Runs argv with these commands and gives the exit code and the whole stdout and stderr.
 export async function runCommand(
   command: RegisterCommand | readonly RegisterCommand[] | undefined,
   ...argv: string[]
 ): Promise<{ code: number; out: string; err: string }> {
+  if (isProductionRegistration(command)) {
+    const name = argv[0];
+    const nested = name !== undefined && MOVED_COMMANDS.has(name) ? ["task", ...argv] : argv;
+    const { code, out, err } = await runCli(nested);
+    return { code, out, err };
+  }
   const { code, out, err } = await runCli(argv, {
     commands: command === undefined ? undefined : Array.isArray(command) ? command : [command],
   });
@@ -58,7 +108,7 @@ export async function runCli(
   options: { commands?: readonly RegisterCommand[]; answers?: string[] } = {},
 ): Promise<CliResult> {
   const io = captureIo({ answers: options.answers });
-  const code = await run(argv, { commands: options.commands ?? defaultCommands, io });
+  const code = await run(argv, { commands: options.commands ?? productionCommands, io });
   return { code, out: io.out.join(""), err: io.err.join(""), questions: io.questions };
 }
 
@@ -77,6 +127,11 @@ export async function runHelp(
   command: RegisterCommand | readonly RegisterCommand[] | undefined,
   name: string,
 ): Promise<{ code: number; help: string }> {
+  if (isProductionRegistration(command)) {
+    const argv = MOVED_COMMANDS.has(name) ? ["task", name, "--help"] : [name, "--help"];
+    const { code, out } = await runCli(argv);
+    return { code, help: out.replace(/\s+/g, " ") };
+  }
   const { code, out } = await runCli([name, "--help"], {
     commands: command === undefined ? undefined : Array.isArray(command) ? command : [command],
   });

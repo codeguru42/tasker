@@ -22,7 +22,7 @@ export const refine: RegisterCommand = (program, io) => {
     });
 };
 
-// The steps and the output of tasker refine. tasker resume runs them too.
+// The steps and the output of tasker task refine. tasker task resume runs them too.
 export async function refineIssue(
   io: Io,
   config: Config,

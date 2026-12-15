@@ -453,7 +453,7 @@ describe("reviewTask checks", () => {
   it("refuses a task that is not in awaiting_work_review", async () => {
     const target = await useSeededTask({ state: "executed" });
 
-    await expectRefused(target, `the task of ${KEY} is in executed; tasker review needs awaiting_work_review`);
+    await expectRefused(target, `the task of ${KEY} is in executed; tasker task review needs awaiting_work_review`);
   });
 
   it("refuses a task with no worktree", async () => {
@@ -520,7 +520,7 @@ describe("reviewTask checks", () => {
 
     await expectRefused(
       target,
-      `the parent ${fixture.parent.key} of ${fixture.stacked.key} has landed; run tasker update-branch ${fixture.stacked.key} to move the task onto main first`,
+      `the parent ${fixture.parent.key} of ${fixture.stacked.key} has landed; run tasker task update-branch ${fixture.stacked.key} to move the task onto main first`,
     );
   });
 

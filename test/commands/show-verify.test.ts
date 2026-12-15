@@ -11,7 +11,7 @@ import { dayAt, seedTasks, seedVerifyRun, withDataRootStore } from "../helpers/s
 const TASKER = "codeguru42/tasker";
 const KEY = `${TASKER}#5`;
 
-// Runs tasker show-verify for key, with the repo of key as --repo, then the extra arguments.
+// Runs tasker task show-verify for key, with the repo of key as --repo, then the extra arguments.
 function showVerifyOf(key: string, ...extra: string[]) {
   return runCommand(showVerify, "show-verify", key, "--repo", key.split("#")[0], ...extra);
 }
@@ -93,7 +93,7 @@ describe("show-verify", () => {
     expect(result).toEqual({
       code: 1,
       out: "",
-      err: `the task of ${KEY} has no verify run; run tasker verify first\n`,
+      err: `the task of ${KEY} has no verify run; run tasker task verify first\n`,
     });
   });
 

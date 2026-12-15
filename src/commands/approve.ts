@@ -10,10 +10,10 @@ import {
   withIssueTaskAsync,
 } from "./shared.js";
 
-// The last lines of the overlap warning of tasker approve: the warning does not stop the approval, and the second
+// The last lines of the overlap warning of tasker task approve: the warning does not stop the approval, and the second
 // line names the command that takes the approval back.
 function approveOverlapLastLines(issueKey: string): readonly string[] {
-  return ["tasker approves the plan anyway.", `To take the approval back, run: tasker unapprove ${issueKey}`];
+  return ["tasker approves the plan anyway.", `To take the approval back, run: tasker task unapprove ${issueKey}`];
 }
 
 function approvalText(approved: Approved): string {

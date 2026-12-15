@@ -74,15 +74,15 @@ describe("skills/tasker/SKILL.md", () => {
     expect(section).toContain("It can be in the current request or in a standing instruction");
   });
 
-  it("uses a separate tasker show call after each successful command", () => {
+  it("uses a separate tasker task show call after each successful command", () => {
     const section = runCommandText();
-    expect(section).toContain("run `tasker show <issue>` in a separate shell call");
+    expect(section).toContain("run `tasker task show <issue>` in a separate shell call");
     expect(section).toContain("Read its `next:` line");
   });
 
   it("uses the plain form of each chained command", () => {
     const section = runCommandText();
-    expect(section).toContain("Each later call has the form `tasker <command> <issue key>`");
+    expect(section).toContain("Each later task call has the form `tasker task <command> <issue key>`");
     expect(section).toContain("as `--repo <key>` or as `--repo=<key>`");
     expect(section).toContain("Keep that option and its value in every later call");
     expect(section).toContain("Never choose from `also:`");
@@ -95,7 +95,7 @@ describe("skills/tasker/SKILL.md", () => {
   it("reports every tasker call", () => {
     const section = runCommandText();
     expect(section).toContain("each call's exit code, stdout, and stderr");
-    expect(section).toContain("including each `tasker show` call");
+    expect(section).toContain("including each `tasker task show` call");
   });
 
   it("stops when a command exits with a nonzero code", () => {
@@ -108,12 +108,12 @@ describe("skills/tasker/SKILL.md", () => {
     );
   });
 
-  it("stops when tasker show has no next line", () => {
-    expect(runCommandText()).toContain("Stop when `tasker show` prints no `next:` line");
+  it("stops when tasker task show has no next line", () => {
+    expect(runCommandText()).toContain("Stop when `tasker task show` prints no `next:` line");
   });
 
   it("stops before approve-credits", () => {
-    expect(runCommandText()).toContain("when the next command is `approve-credits`");
+    expect(runCommandText()).toContain("when the next command is `tasker task approve-credits`");
   });
 
   it("stops when the next step needs the user's content", () => {

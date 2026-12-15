@@ -247,7 +247,7 @@ async function backAtStart(
   }
 }
 
-// The values that tasker update-branch --undo reads: the head and the synced base tip before the run, and the head after.
+// The values that tasker task update-branch --undo reads: the head and the synced base tip before the run, and the head after.
 function undoRecord(before: BranchSnapshot, after: BranchSnapshot) {
   return { beforeHead: before.head, afterHead: after.head, syncedBaseTip: before.syncedBaseTip };
 }
@@ -272,7 +272,7 @@ function divergedTake(
       [
         `${branch} and origin/${branch} have diverged, and origin/${branch} has no copy of these commits:`,
         ...atRisk.map((c) => `${c.revision.slice(0, 7)} ${c.subject}`),
-        `run tasker update-branch ${issueKey} --take-remote to take origin/${branch} and drop them`,
+        `run tasker task update-branch ${issueKey} --take-remote to take origin/${branch} and drop them`,
       ].join("\n"),
     );
   }
@@ -305,7 +305,7 @@ async function updateBranchLocked(store: TaskStore, request: UpdateBranchRequest
   const failedIn = origin === "failed" ? transitionFromEvents(store.listEvents(task.id), "failed") : undefined;
   if (failedIn === "pushing") {
     throw new Error(
-      `the task of ${task.issueKey} failed in pushing; run tasker retry ${task.issueKey} first, so that tasker records what the push published`,
+      `the task of ${task.issueKey} failed in pushing; run tasker task retry ${task.issueKey} first, so that tasker records what the push published`,
     );
   }
   const branch = requireBranch(task);
@@ -321,7 +321,7 @@ async function updateBranchLocked(store: TaskStore, request: UpdateBranchRequest
       [
         `the worktree has uncommitted changes: ${path}`,
         ...start.changes.map(uncommittedChangeText),
-        "tasker update-branch needs a clean worktree",
+        "tasker task update-branch needs a clean worktree",
       ].join("\n"),
     );
   }

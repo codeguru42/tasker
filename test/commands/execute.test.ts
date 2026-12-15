@@ -17,7 +17,7 @@ const runExecute = (key = KEY, ...extra: string[]) => runCommand(execute, "execu
 const transcriptOf = (fixture: ExecuteFixture): string =>
   executeTranscriptPath(fixture.started.dataRoot, latestTaskOf(fixture.started.dataRoot, KEY), 1);
 
-describe("tasker execute", () => {
+describe("tasker task execute", () => {
   it("prints the result of a run of two todos and moves the task to executed", async () => {
     const fixture = await useExecuteFixture({ stream: turnResultStream("done") }, { answer: { todos: TODOS } });
 

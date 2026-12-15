@@ -22,11 +22,11 @@ export function parentOf(store: TaskStore, task: Task): Task | undefined {
   return task.parentTaskId === null ? undefined : store.getTask(task.parentTaskId);
 }
 
-// The parent id that tasker start stores for a task with this base: the highest id of an active task of the repo
+// The parent id that tasker task start stores for a task with this base: the highest id of an active task of the repo
 // whose branch is the local base. It gives null when the base is not a local branch or when no such task exists.
 // A cancelled task never lands, and a finished task is done and its branch is gone or left over. In both cases a new
 // start on that branch has a plain local base and no parent. A task in landed, finishing or cleanup_failed is active,
-// so it is a parent and the moved-base guard refuses the child until tasker update-branch moves it.
+// so it is a parent and the moved-base guard refuses the child until tasker task update-branch moves it.
 export function newParentId(store: TaskStore, repoKey: string, base: string): number | null {
   if (!isLocalBase(base)) return null;
   const branch = base.slice(LOCAL_PREFIX.length);
@@ -83,11 +83,11 @@ export function walkLandedParents(store: TaskStore, task: Task): ParentWalk | un
 // The error for a task whose parent has landed: the task must move onto the base that the walk ends on first.
 function landedParentError(walk: ParentWalk, task: Task): Error {
   return new Error(
-    `the parent ${walk.landedParents[0]} of ${task.issueKey} has landed; run tasker update-branch ${task.issueKey} to move the task onto ${walk.base} first`,
+    `the parent ${walk.landedParents[0]} of ${task.issueKey} has landed; run tasker task update-branch ${task.issueKey} to move the task onto ${walk.base} first`,
   );
 }
 
-// Refuses to land a stacked task before each parent in its chain landed and tasker update-branch moved the task. A task
+// Refuses to land a stacked task before each parent in its chain landed and tasker task update-branch moved the task. A task
 // with no parent passes. The checks run in the order landed, cancelled, not landed.
 export function assertParentLanded(store: TaskStore, task: Task, path: "trunk" | "pr" = "trunk"): void {
   assertBaseMoved(store, task);
@@ -96,11 +96,11 @@ export function assertParentLanded(store: TaskStore, task: Task, path: "trunk" |
   const messages = {
     trunk: {
       cancelled: `is cancelled; ${task.issueKey} cannot land on it`,
-      pending: `has not landed; land the parent first, then run tasker update-branch ${task.issueKey}`,
+      pending: `has not landed; land the parent first, then run tasker task update-branch ${task.issueKey}`,
     },
     pr: {
       cancelled: "is cancelled; this PR needs a landed parent and an updated base before it can be merged",
-      pending: `has not landed; land the parent first, then run tasker update-branch ${task.issueKey} before merging its PR`,
+      pending: `has not landed; land the parent first, then run tasker task update-branch ${task.issueKey} before merging its PR`,
     },
   };
   const message = messages[path][parent.state === "cancelled" ? "cancelled" : "pending"];

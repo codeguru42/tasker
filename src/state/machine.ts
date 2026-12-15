@@ -346,7 +346,7 @@ export function transitionWithPlanApproval(store: TaskStore, id: number, version
   );
 }
 
-// The head of the worktree and the base of the task, as tasker update-branch reads them.
+// The head of the worktree and the base of the task, as tasker task update-branch reads them.
 export interface BranchSnapshot {
   head: string;
   base: string;
@@ -354,7 +354,7 @@ export interface BranchSnapshot {
   syncedBaseTip: string | null;
 }
 
-// How the sync step of tasker update-branch found the copy of the task branch on origin: "absent" when origin has no
+// How the sync step of tasker task update-branch found the copy of the task branch on origin: "absent" when origin has no
 // such branch, "fast-forward" when the step moved the task branch to it, "take-remote" when the step moved the task
 // branch to a remote tip that diverged from it, and "none" when nothing moved.
 export type BranchSync = "absent" | "none" | "fast-forward" | "take-remote";

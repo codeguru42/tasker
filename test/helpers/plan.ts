@@ -341,7 +341,7 @@ export function sessionsOf(dataRoot: string, task: Task) {
   }));
 }
 
-// Runs tasker approve for key in the repo codeguru42/tasker, the repo of the task of seedPlanReviewTask, with extra
+// Runs tasker task approve for key in the repo codeguru42/tasker, the repo of the task of seedPlanReviewTask, with extra
 // after the repo option.
 export function runApprove(key = "codeguru42/tasker#5", ...extra: string[]) {
   return runCommand(approve, "approve", key, "--repo", "codeguru42/tasker", ...extra);

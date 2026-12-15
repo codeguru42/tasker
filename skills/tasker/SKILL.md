@@ -1,6 +1,6 @@
 ---
 name: tasker
-description: Use when you run tasker, the command-line tool that drives an AI coding assistant through an issue. An index of the tasker commands. tasker <command> --help gives the options, and one reference file for each phase gives the output and the errors.
+description: Use when you run tasker, the command-line tool that drives an AI coding assistant through an issue. An index of the tasker commands. `tasker task <name> --help` gives task options, and one reference file for each phase gives output and errors.
 argument-hint: <command> [arguments]
 ---
 
@@ -91,9 +91,9 @@ If the command line of the user is not empty, follow these rules:
 
 1. Run `tasker` with the command line exactly as the user typed it, in one shell call. Do not add, remove, quote or
    change a word.
-2. Run no other command and read no file before the run. Examples: no `tasker status`, no `tasker doctor`, no
-   `tasker <command> --help`, no `git` command. The reason: the user gives the exact command, and a read before the run
-   can change what the assistant runs.
+2. Run no other command and read no file before the run. Examples: no `tasker task status`, no `tasker doctor`, no
+   `tasker task <name> --help`, no `git` command. The reason: the user gives the exact command, and a read before the
+   run can change what the assistant runs.
 3. A command can run longer than the time limit of the shell tool. If so, run it in the background. Then wait for its
    end. Do not poll its output.
 4. After the run, give the user the exit code, and stdout and stderr as tasker printed them. Do not shorten an error.
@@ -101,22 +101,23 @@ If the command line of the user is not empty, follow these rules:
 
    The user can opt in to the next commands. The opt-in is an explicit word of the user. It can be in the current
    request or in a standing instruction, for example a memory note or `CLAUDE.md`. With the opt-in, run the next tasker
-   command. After the first command succeeds, run `tasker show <issue>` in a separate shell call. Read its `next:` line,
-   then run that command in another shell call. After each successful task command, repeat the `tasker show` call. Rule
-   2 applies before the user's first command. Each later call has the form `tasker <command> <issue key>`. The first
-   command of the user can have the option `--repo`, as `--repo <key>` or as `--repo=<key>`. Keep that option and its
-   value in every later call, also in `tasker show`. Add no other option. Never choose from `also:`.
+   command. After the first command succeeds, run `tasker task show <issue>` in a separate shell call. Read its `next:`
+   line, then run that command in another shell call. After each successful task command, repeat the `tasker task show`
+   call. Rule 2 applies before the user's first command. Each later task call has the form
+   `tasker task <command> <issue key>`. The first command of the user can have the option `--repo`, as `--repo <key>` or
+   as `--repo=<key>`. Keep that option and its value in every later call, also in `tasker task show`. Add no other
+   option. Never choose from `also:`.
 
    Stop if any of these conditions apply:
 
-   - Stop when a command exits with a code other than 0, including a `tasker show` call.
+   - Stop when a command exits with a code other than 0, including a `tasker task show` call.
    - Stop when the user's command takes no issue key or is a read-only show command.
-   - Stop when `tasker show` prints no `next:` line.
-   - Stop when the next command is `approve-credits`.
+   - Stop when `tasker task show` prints no `next:` line.
+   - Stop when the next command is `tasker task approve-credits`.
    - Stop when the next step needs the user's own content.
 
    A `commands:` line gives choices and has no `next:` line. At each stop, report the `next:` or `commands:` line if
-   tasker printed one. Report each call's exit code, stdout, and stderr, including each `tasker show` call.
+   tasker printed one. Report each call's exit code, stdout, and stderr, including each `tasker task show` call.
 
 For the command line of the user, these rules win over the rule "Use only the commands that this skill lists" of
 [Rules](#rules). tasker itself reports an unknown command.
@@ -125,9 +126,10 @@ If the command line of the user is empty, the skill is a reference only. Then th
 
 ## Rules
 
-- Use only the commands that this skill lists, and the options that `tasker <command> --help` prints. If a command or an
-  option is in neither source, do not run it.
-- Run `tasker <command> --help` for the options of a command. This skill does not list options.
+- Use only the commands that this skill lists, and the options that help prints. If a command or an option is in neither
+  source, do not run it.
+- Run `tasker help <command>` or `tasker <command> --help` for root command options.
+- Run `tasker help task`, `tasker task --help`, or `tasker task <name> --help` for task command options.
 
 ## Global options
 
@@ -167,37 +169,39 @@ reference file names a shared error only when the command handles it in a differ
 
 - The issue key does not resolve.
 - The task is in a state that the command does not accept. The error is
-  `the task of <issue key> is in <state>; tasker <command> needs <states>`. For a state with a primary command, a
-  sentence follows: `next: tasker <primary> <issue key> (also: tasker <other> <issue key>, ...)`. For a state with no
-  primary command, this sentence follows: `commands: tasker <a> <issue key>, tasker <b> <issue key>, ...`. For
-  `finished` and `cancelled`, no sentence follows.
-  [The commands of each state](../../docs/statemachine.md#the-commands-of-each-state) gives the table.
+  `the task of <issue key> is in <state>; tasker task <command> needs <states>`. For a state with a primary command, a
+  sentence follows: `next: tasker task <primary> <issue key> (also: tasker task <other> <issue key>, ...)`. For a state
+  with no primary command, this sentence follows:
+  `commands: tasker task <a> <issue key>, tasker task <b> <issue key>, ...`. For `finished` and `cancelled`, no sentence
+  follows. [The commands of each state](../../docs/statemachine.md#the-commands-of-each-state) gives the table.
 - The issue has no task. The error names the issue and the repo.
 - The configuration is missing or invalid.
 - Another command holds the task lock of the issue. The error says that the lock is busy. Wait until it ends.
 - Another command holds the clone for more than 5 minutes. The error says that the lock is busy. Run the command again.
 - The prompt cannot be archived. Fix the cause, then run the command again. The task keeps its state.
 - A quota limit stops the run. The task goes to the state `quota_blocked`. The command prints the reset time on stdout.
-  Run `tasker resume <issue>` to continue the task, or `tasker abort <issue>` to leave the state. If the stop is at the
-  overage boundary and names a quota window, you can also run `tasker approve-credits <issue>` (see
-  [the reference](references/recovery.md#tasker-approve-credits)).
+  Run `tasker task resume <issue>` to continue the task, or `tasker task abort <issue>` to leave the state. If the stop
+  is at the overage boundary and names a quota window, you can also run `tasker task approve-credits <issue>` (see
+  [the reference](references/recovery.md#tasker-task-approve-credits)).
 - A signal that tasker passes to the run of the assistant (for example a Ctrl-C) stops the run. The task goes to the
-  state `interrupted`. The command prints `<phase> interrupted by <signal>; run tasker resume <issue key> to continue`
-  on stdout. Run `tasker resume <issue>` to continue the task. A quota stop that the events show wins over the signal.
+  state `interrupted`. The command prints
+  `<phase> interrupted by <signal>; run tasker task resume <issue key> to continue` on stdout. Run
+  `tasker task resume <issue>` to continue the task. A quota stop that the events show wins over the signal.
 - The quota pause: under `overagePolicy: "ask"`, the use of the quota window reaches `quotaApprovalThreshold`. The run
-  ends first (for `tasker execute`, the turn ends first). Then the task goes to the state `awaiting_quota_approval`. The
-  command prints the use of the quota window and its reset time on stdout, or says that the reset time is unknown. Run
-  `tasker approve-credits <issue>` to approve paid usage in that window and continue the task (see
-  [the reference](references/recovery.md#tasker-approve-credits)), or run `tasker abort <issue>` to leave the state.
+  ends first (for `tasker task execute`, the turn ends first). Then the task goes to the state
+  `awaiting_quota_approval`. The command prints the use of the quota window and its reset time on stdout, or says that
+  the reset time is unknown. Run `tasker task approve-credits <issue>` to approve paid usage in that window and continue
+  the task (see [the reference](references/recovery.md#tasker-task-approve-credits)), or run `tasker task abort <issue>`
+  to leave the state.
 - An unexpected error occurs after the run has started. The task goes to the state `failed`. The error is
   `<step> failed: <error>`. The step is `planning`, `refining`, `executing`, `verifying` or `reviewing`.
 
 ### A dead run
 
 A run is dead when the task is in a spawning state and its tasker process is gone. The next command that reads the task
-moves it to `interrupted`. `tasker status` does this for each task in a spawning state. The command prints this line on
-stderr before its own output: `note: the run of <issue key> died in <state>; the task is now interrupted`. If the child
-of the run still ran, a second line follows: `note: stopped the process group <pid> of the dead run`, or
+moves it to `interrupted`. `tasker task status` does this for each task in a spawning state. The command prints this
+line on stderr before its own output: `note: the run of <issue key> died in <state>; the task is now interrupted`. If
+the child of the run still ran, a second line follows: `note: stopped the process group <pid> of the dead run`, or
 `note: cannot stop the process group <pid> of the dead run: <error>`. After a failed stop, the task stays in
 `interrupted`. Then the command goes on with the task in `interrupted`. A command that does not accept `interrupted`
 prints the error of the item [The task is in a state that the command does not accept](#shared-errors).
@@ -216,11 +220,15 @@ the active task of the issue. If the issue has no active task, they use the newe
 ## States
 
 Task commands use a task state. Each task command entry names the state that it needs.
-[docs/statemachine.md](../../docs/statemachine.md) gives the states and the edges. `tasker show` and `tasker status`
-print the commands of the state of a task.
+[docs/statemachine.md](../../docs/statemachine.md) gives the states and the edges. `tasker task show` and
+`tasker task status` print the commands of the state of a task.
 [The commands of each state](../../docs/statemachine.md#the-commands-of-each-state) gives the table.
 
 ## Commands
+
+### `tasker task`
+
+Lists the task commands and views. See [the reference](references/inspect.md#tasker-task).
 
 ### `tasker show-config`
 
@@ -261,148 +269,151 @@ Records approval for a running spec planner. See [the reference](references/plan
 Prints or sets the model and the effort of each assistant role, each session role and each subagent role for a repo. It
 needs no task and changes no task. See [the reference](references/setup.md#tasker-model).
 
-### `tasker start`
+### `tasker task start`
 
 Makes a task for an issue and takes it to `workspace_ready`, or changes nothing when the active task of the issue is
-already past `workspace_ready`. See [the reference](references/start.md#tasker-start).
+already past `workspace_ready`. See [the reference](references/start.md#tasker-task-start).
 
-### `tasker plan`
+### `tasker task plan`
 
 Runs the assistant in plan mode for a task in `workspace_ready`, and records the first plan revision. See
-[the reference](references/plan.md#tasker-plan).
+[the reference](references/plan.md#tasker-task-plan).
 
-### `tasker refine`
+### `tasker task refine`
 
 Continues the plan session of a task in `awaiting_plan_review`, `reviewed` or `failed`, and records the next plan
-revision. See [the reference](references/plan.md#tasker-refine).
+revision. See [the reference](references/plan.md#tasker-task-refine).
 
-### `tasker approve`
+### `tasker task approve`
 
 Approves the newest plan revision of a task in `awaiting_plan_review`. See
-[the reference](references/plan.md#tasker-approve).
+[the reference](references/plan.md#tasker-task-approve).
 
-### `tasker unapprove`
+### `tasker task unapprove`
 
 Takes back the approval of the pinned plan revision of a task in `approved`. See
-[the reference](references/plan.md#tasker-unapprove).
+[the reference](references/plan.md#tasker-task-unapprove).
 
-### `tasker show-plan`
+### `tasker task show-plan`
 
 Prints one plan revision of the task of an issue, in any state. See
-[the reference](references/plan.md#tasker-show-plan).
+[the reference](references/plan.md#tasker-task-show-plan).
 
-### `tasker show-questions`
+### `tasker task show-questions`
 
 Prints the questions of one plan revision, each with its state, in any state. See
-[the reference](references/plan.md#tasker-show-questions).
+[the reference](references/plan.md#tasker-task-show-questions).
 
-### `tasker execute`
+### `tasker task execute`
 
 Carries out the pinned plan revision of a task in `approved`, one turn for each todo. See
-[the reference](references/build.md#tasker-execute).
+[the reference](references/build.md#tasker-task-execute).
 
-### `tasker verify`
+### `tasker task verify`
 
 Runs the verify commands of the repo for a task in `executed`, and records the run. See
-[the reference](references/build.md#tasker-verify).
+[the reference](references/build.md#tasker-task-verify).
 
-### `tasker show-verify`
+### `tasker task show-verify`
 
 Prints one verify run and the log of each command, in any state. See
-[the reference](references/build.md#tasker-show-verify).
+[the reference](references/build.md#tasker-task-show-verify).
 
-### `tasker review`
+### `tasker task review`
 
 Reviews the committed work of a task in `awaiting_work_review`, and records a completed or failed outcome. With your
 feedback, it continues the plan session instead and records the next plan revision. See
-[the reference](references/work-review.md#tasker-review).
+[the reference](references/work-review.md#tasker-task-review).
 
-### `tasker dismiss-review`
+### `tasker task dismiss-review`
 
 Dismisses open findings of the latest review of a task in `reviewed`, with one reason. See
-[the reference](references/work-review.md#tasker-dismiss-review).
+[the reference](references/work-review.md#tasker-task-dismiss-review).
 
-### `tasker show-review`
+### `tasker task show-review`
 
 Prints one review and its findings or failure text, in any state. See
-[the reference](references/work-review.md#tasker-show-review).
+[the reference](references/work-review.md#tasker-task-show-review).
 
-### `tasker accept`
+### `tasker task accept`
 
-Accepts the work of a task in `awaiting_work_review`. See [the reference](references/work-review.md#tasker-accept).
+Accepts the work of a task in `awaiting_work_review`. See [the reference](references/work-review.md#tasker-task-accept).
 
-### `tasker reopen`
+### `tasker task reopen`
 
 Resyncs accepted, pushed or peer-reviewed work to its stored base, then continues the plan session with feedback. See
-[the reference](references/landing.md#tasker-reopen).
+[the reference](references/landing.md#tasker-task-reopen).
 
-### `tasker merge`
+### `tasker task merge`
 
 For a task in `accepted`, lands its work on the base branch of `origin`. For a task in `in_peer_review`, merges its
-recorded PR. See [the reference](references/landing.md#tasker-merge).
+recorded PR. See [the reference](references/landing.md#tasker-task-merge).
 
-### `tasker push`
+### `tasker task push`
 
-Publishes the task branch of a task in `accepted` to `origin`. See [the reference](references/landing.md#tasker-push).
+Publishes the task branch of a task in `accepted` to `origin`. See
+[the reference](references/landing.md#tasker-task-push).
 
-### `tasker open-pr`
+### `tasker task open-pr`
 
 Opens or adopts a pull request against the stored base of a task in `pushed`. With `--draft` or the key `forge.draftPr`,
-it creates a new PR as a draft. See [the reference](references/landing.md#tasker-open-pr).
+it creates a new PR as a draft. See [the reference](references/landing.md#tasker-task-open-pr).
 
-### `tasker mark-landed`
+### `tasker task mark-landed`
 
 Records an operator declaration that work in `accepted`, `pushed` or `in_peer_review` landed outside tasker. It also
-accepts a task in `failed` whose last failure came from `opening_pr`. Only `tasker show` lists `mark-landed` for this
-failure origin. See [the reference](references/landing.md#tasker-mark-landed).
+accepts a task in `failed` whose last failure came from `opening_pr`. Only `tasker task show` lists `mark-landed` for
+this failure origin. See [the reference](references/landing.md#tasker-task-mark-landed).
 
-### `tasker update-branch`
+### `tasker task update-branch`
 
 Brings the worktree of a task up to date with its base branch, and can change the base with `--base`. If the task
 records a PR, `--base` also changes the base of that PR on the forge. After the parent of a stacked task landed, the
 move onto the new base also changes the base of a recorded PR. See
-[the reference](references/keeping-current.md#tasker-update-branch).
+[the reference](references/keeping-current.md#tasker-task-update-branch).
 
-### `tasker finish`
+### `tasker task finish`
 
-Cleans up a task in `landed` or `cleanup_failed`. See [the reference](references/landing.md#tasker-finish).
+Cleans up a task in `landed` or `cleanup_failed`. See [the reference](references/landing.md#tasker-task-finish).
 
-### `tasker retry`
+### `tasker task retry`
 
 Moves a task in `failed` back to the state before the step that failed, and runs that step again. See
-[the reference](references/recovery.md#tasker-retry).
+[the reference](references/recovery.md#tasker-task-retry).
 
-### `tasker resume`
+### `tasker task resume`
 
 Moves a task in `quota_blocked` or `interrupted` back to the state before the run that stopped, and runs the same
-command again. A resume from `updating_branch` runs nothing. See [the reference](references/recovery.md#tasker-resume).
+command again. A resume from `updating_branch` runs nothing. See
+[the reference](references/recovery.md#tasker-task-resume).
 
-### `tasker approve-credits`
+### `tasker task approve-credits`
 
 Continues a task in `awaiting_quota_approval`, or in `quota_blocked` at the overage boundary, approves paid usage in its
-quota window, and runs the same command again. See [the reference](references/recovery.md#tasker-approve-credits).
+quota window, and runs the same command again. See [the reference](references/recovery.md#tasker-task-approve-credits).
 
-### `tasker abort`
+### `tasker task abort`
 
 Cancels an active task and removes its worktree and local branch. It deletes the published branch on origin first. Pass
 `--keep-remote` to keep the remote branch. It accepts any state except `finished` and `cancelled`. See
-[the reference](references/recovery.md#tasker-abort).
+[the reference](references/recovery.md#tasker-task-abort).
 
-### `tasker status`
+### `tasker task status`
 
-Lists the tasks by issue key and state, and needs no task. See [the reference](references/inspect.md#tasker-status).
+Lists the tasks by issue key and state, and needs no task. See
+[the reference](references/inspect.md#tasker-task-status).
 
-### `tasker show`
+### `tasker task show`
 
 Prints the details of the task of an issue, in any state, with the facts of a pause for a paused task. See
-[the reference](references/inspect.md#tasker-show).
+[the reference](references/inspect.md#tasker-task-show).
 
-### `tasker show-events`
+### `tasker task show-events`
 
 Prints each event of the task of an issue, oldest first, in any state. See
-[the reference](references/inspect.md#tasker-show-events).
+[the reference](references/inspect.md#tasker-task-show-events).
 
-### `tasker show-bootstrap`
+### `tasker task show-bootstrap`
 
 Prints the bootstrap log of the task of an issue, in any state. See
-[the reference](references/inspect.md#tasker-show-bootstrap).
+[the reference](references/inspect.md#tasker-task-show-bootstrap).

@@ -42,7 +42,7 @@ export function expectedStateCommands(state: string): Expected | undefined {
 }
 
 function tasker(name: string, issueKey: string): string {
-  return `tasker ${name} ${issueKey}`;
+  return `tasker task ${name} ${issueKey}`;
 }
 
 // The primary command, rendered, and the rendered list of the other commands (all commands without a primary).
@@ -53,7 +53,7 @@ function splitExpected(row: Expected, issueKey: string): { primary?: string; oth
   return row.primary === undefined ? { others } : { primary: tasker(row.primary, issueKey), others };
 }
 
-// The lines that tasker show prints after the fields, each with a line end. An empty string when the state has no row.
+// The lines that tasker task show prints after the fields, each with a line end. An empty string when the state has no row.
 export function expectedShowLines(state: string, issueKey: string): string {
   const row = expectedStateCommands(state);
   if (row === undefined) return "";
@@ -71,7 +71,7 @@ export function deadRunNote(issueKey: string, state: string): string {
 // The full wrong-state error, without a line end. needs is the text of the accepted states, for example
 // "landed or cleanup_failed".
 export function wrongStateError(state: string, issueKey: string, command: string, needs: string): string {
-  const base = `the task of ${issueKey} is in ${state}; tasker ${command} needs ${needs}`;
+  const base = `the task of ${issueKey} is in ${state}; tasker task ${command} needs ${needs}`;
   const row = expectedStateCommands(state);
   if (row === undefined) return base;
   const { primary, others } = splitExpected(row, issueKey);

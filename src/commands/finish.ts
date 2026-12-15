@@ -25,7 +25,7 @@ export const finish: RegisterCommand = (program, io) => {
     });
 };
 
-// The steps and the output of tasker finish. tasker retry and tasker resume run them too.
+// The steps and the output of tasker task finish. tasker task retry and tasker task resume run them too.
 export async function finishIssue(io: Io, config: Config, issue: string, options: { repo?: string }): Promise<void> {
   const result = await orFailAsync(io, () =>
     withIssueTaskAsync(io, config, issue, { repo: options.repo }, (store, found, ref) =>

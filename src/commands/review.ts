@@ -35,7 +35,7 @@ export const review: RegisterCommand = (program, io) => {
     });
 };
 
-// The steps and the output of tasker review with feedback. tasker resume runs them too.
+// The steps and the output of tasker task review with feedback. tasker task resume runs them too.
 export async function reviewFeedbackIssue(
   io: Io,
   config: Config,
@@ -50,7 +50,7 @@ export async function reviewFeedbackIssue(
   });
 }
 
-// The steps and the output of the automated review of tasker review. tasker retry and tasker resume run them too.
+// The steps and the output of the automated review of tasker task review. tasker task retry and tasker task resume run them too.
 export async function reviewIssue(io: Io, config: Config, issue: string, options: { repo?: string }): Promise<void> {
   const result = await orFailAsync(io, () =>
     withIssueTaskAsync(io, config, issue, { repo: options.repo }, (store, found, ref) =>

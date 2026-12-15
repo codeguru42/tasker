@@ -62,7 +62,7 @@ async function finishLocked(store: TaskStore, request: FinishRequest): Promise<F
             const reason =
               `the task branch ${moved.taskRef} moved on origin: tasker published ${moved.published}, ` +
               `origin has ${moved.tip.revision}; local cleanup already occurred; decide what to do with the extra ` +
-              `commits, then run tasker finish ${request.ref.key} again`;
+              `commits, then run tasker task finish ${request.ref.key} again`;
             return failRunTo(store, task, io, "cleanup_failed", `finishing failed: ${reason}`);
           }
           const message = errorMessage(error);

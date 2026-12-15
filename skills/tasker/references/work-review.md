@@ -1,3 +1,8 @@
+---
+name: work-review
+description: Load this reference when you need to review or accept task work.
+---
+
 # Work review commands
 
 These commands review the work, dismiss findings, accept the work and print a review.
@@ -6,16 +11,16 @@ These commands review the work, dismiss findings, accept the work and print a re
 apply to `show-review`. [The Work review section of docs/statemachine.md](../../../docs/statemachine.md#work-review)
 gives the states.
 
-## `tasker review`
+## `tasker task review`
 
 Reviews the committed work of a task in the state `awaiting_work_review` in a new session of the assistant, and records
-the findings: `tasker review <issue>`. With feedback, the command has [another form](#the-feedback-form). The task goes
-through `reviewing` to `reviewed`. When all required evidence reads succeed and the answer has no findings, the task
-goes back to `awaiting_work_review`. After the task enters `reviewing`, a failed review records its diagnostic and moves
-the task to `failed`. If the move into `reviewing` fails after tasker stores the session, tasker records a failed review
-and leaves the task in `awaiting_work_review`. The required reads are the commit list, net diff and patch for each
-listed commit. A successful empty commit list is complete. A failed optional file lookup, such as checking whether a
-removed module is absent, does not make the review fail; the reviewer can continue with valid findings.
+the findings: `tasker task review <issue>`. With feedback, the command has [another form](#the-feedback-form). The task
+goes through `reviewing` to `reviewed`. When all required evidence reads succeed and the answer has no findings, the
+task goes back to `awaiting_work_review`. After the task enters `reviewing`, a failed review records its diagnostic and
+moves the task to `failed`. If the move into `reviewing` fails after tasker stores the session, tasker records a failed
+review and leaves the task in `awaiting_work_review`. The required reads are the commit list, net diff and patch for
+each listed commit. A successful empty commit list is complete. A failed optional file lookup, such as checking whether
+a removed module is absent, does not make the review fail; the reviewer can continue with valid findings.
 
 Each review runs in a new session with the model of the review role. The review is an independent pass, and the
 conversation of the plan does not bias it. The assistant runs in plan mode in the worktree of the task. The time limit
@@ -33,7 +38,7 @@ earlier review shows its findings with their status, and the user feedback of ea
 The findings wait in `reviewed`, because the user reads them first. The command records the captured tip as the revision
 of the review, because the findings describe that tree. The task branch name can move during the run without changing
 the range under review. Staged, unstaged and untracked changes do not add commits or change committed contents read from
-the captured tip, as for [`tasker accept`](#tasker-accept).
+the captured tip, as for [`tasker task accept`](#tasker-task-accept).
 
 Each review attempt gets a number. The first attempt is review 1, and each later attempt uses the next number. A
 completed attempt has findings, which can be empty. A failed attempt keeps its diagnostic and has no findings. tasker
@@ -45,7 +50,7 @@ Feedback from a later plan revision stays after that review in the prompt, outsi
 uses that feedback as user guidance and treats the diagnostic as data.
 
 Before the run and after it, the command reads the tip of the task branch on the remote, as
-[`tasker plan`](plan.md#tasker-plan) says.
+[`tasker task plan`](plan.md#tasker-task-plan) says.
 
 On success, the command prints these lines on stdout:
 
@@ -63,10 +68,10 @@ These errors leave the task in its state. The command writes no event, no sessio
 of no task, of [the wrong state](../SKILL.md#shared-errors) and of the task lock belong to this group:
 
 - The task is stacked and its parent has landed. The error is
-  `the parent <parent key> of <issue key> has landed; run tasker update-branch <issue key> to move the task onto <base that the walk ends on> first`.
-  See [`tasker update-branch`](keeping-current.md#the-base-step-of-a-stacked-task).
+  `the parent <parent key> of <issue key> has landed; run tasker task update-branch <issue key> to move the task onto <base that the walk ends on> first`.
+  See [`tasker task update-branch`](keeping-current.md#the-base-step-of-a-stacked-task).
 - The walk of the parents fails. The errors are the loop error and the local-base error of
-  [`tasker update-branch`](keeping-current.md#errors).
+  [`tasker task update-branch`](keeping-current.md#errors).
 - The task has no worktree, no branch or no base revision. The error is `the task of <issue key> has no worktree`,
   `the task of <issue key> has no branch` or `the task of <issue key> has no base revision`.
 - The clone has no such task branch, or the task tip does not name a readable commit. The error is
@@ -89,7 +94,7 @@ leave the task paused. The shared unexpected error belongs to this group:
   session, transcript, diagnostic and usage event, but writes no `review` event. A failed read does not count as a
   findings loop. A failed optional file lookup does not cause this error and can leave valid findings in the answer.
 - The tip of the branch moved, or the remote cannot be read after the run. The error is the push error of
-  [`tasker plan`](plan.md#tasker-plan) or `cannot read the remote after the run: <error>`.
+  [`tasker task plan`](plan.md#tasker-task-plan) or `cannot read the remote after the run: <error>`.
 
 Each listed failure records a failed review row, with no findings or `review` event. A failure before the session write
 follows the refusal path and records no row. If the move into `reviewing` fails after the session write, tasker records
@@ -100,24 +105,25 @@ no failed row. If a pause message throws after the pause move, tasker records a 
 If you press Ctrl-C, the assistant stops and the task goes to the state `interrupted`. See the shared signal stop in
 [Shared errors](../SKILL.md#shared-errors).
 
-When the task is in `failed`, [`tasker retry`](recovery.md#tasker-retry) keeps the failed row and runs the next review
-number in a new session. [`tasker resume`](recovery.md#tasker-resume) clears the paused review session and reuses its
-number after a stop in `quota_blocked` or `interrupted`. [`tasker approve-credits`](recovery.md#tasker-approve-credits)
-does the same after a stop in `awaiting_quota_approval`. `tasker abort` is the other way to leave that state.
+When the task is in `failed`, [`tasker task retry`](recovery.md#tasker-task-retry) keeps the failed row and runs the
+next review number in a new session. [`tasker task resume`](recovery.md#tasker-task-resume) clears the paused review
+session and reuses its number after a stop in `quota_blocked` or `interrupted`.
+[`tasker task approve-credits`](recovery.md#tasker-task-approve-credits) does the same after a stop in
+`awaiting_quota_approval`. `tasker task abort` is the other way to leave that state.
 
 ### The feedback form
 
 Continues the plan session of a task in the state `awaiting_work_review` with your feedback on the committed work, and
-records the next plan revision: `tasker review <issue> [<feedback>]`. Quote the feedback as one argument. The task goes
-through `refining` to `awaiting_plan_review`. The command runs no automated review in this form.
+records the next plan revision: `tasker task review <issue> [<feedback>]`. Quote the feedback as one argument. The task
+goes through `refining` to `awaiting_plan_review`. The command runs no automated review in this form.
 
-The command works as [`tasker refine`](plan.md#tasker-refine) does. It continues the recorded plan session, and the new
-revision has the source `review-feedback`. The context in the prompt holds the revision that you read, which is the tip
-of the task branch, and the number of the latest verify run. If the task has no verify run, the context says so. The
-context names no review. The feedback block holds your feedback and nothing else. The new revision plans only the work
-that is still needed on top of the committed work.
+The command works as [`tasker task refine`](plan.md#tasker-task-refine) does. It continues the recorded plan session,
+and the new revision has the source `review-feedback`. The context in the prompt holds the revision that you read, which
+is the tip of the task branch, and the number of the latest verify run. If the task has no verify run, the context says
+so. The context names no review. The feedback block holds your feedback and nothing else. The new revision plans only
+the work that is still needed on top of the committed work.
 
-On success, the command prints the lines of [`tasker plan`](plan.md#tasker-plan). The first line is
+On success, the command prints the lines of [`tasker task plan`](plan.md#tasker-task-plan). The first line is
 `refined <issue key> as revision v<N>`. The overlap warning follows on stderr.
 
 The command stops with exit code 1 and prints the error on stderr in these cases:
@@ -125,22 +131,22 @@ The command stops with exit code 1 and prints the error on stderr in these cases
 - The feedback is empty or has only white space. The error is `the feedback is empty`. The task stays in its state.
 - The task is not in `awaiting_work_review`. The error is the [wrong state](../SKILL.md#shared-errors) error.
 - The task is stacked and its parent has landed. The error is
-  `the parent <parent key> of <issue key> has landed; run tasker update-branch <issue key> to move the task onto <base that the walk ends on> first`.
-  See [`tasker update-branch`](keeping-current.md#the-base-step-of-a-stacked-task).
+  `the parent <parent key> of <issue key> has landed; run tasker task update-branch <issue key> to move the task onto <base that the walk ends on> first`.
+  See [`tasker task update-branch`](keeping-current.md#the-base-step-of-a-stacked-task).
 - The walk of the parents fails. The errors are the loop error and the local-base error of
-  [`tasker update-branch`](keeping-current.md#errors).
+  [`tasker task update-branch`](keeping-current.md#errors).
 - The task has no worktree, no branch or no base revision, or the clone has no such task branch. The errors are the
   branch errors of the automated review above.
 - The remote cannot be read before the run. The error is `cannot read the remote before the run: <error>`. The task
   stays in its state.
-- The run step fails. The errors are those of [`tasker refine`](plan.md#tasker-refine), and the exit code of a failed
-  run is the exit code of a failed review.
+- The run step fails. The errors are those of [`tasker task refine`](plan.md#tasker-task-refine), and the exit code of a
+  failed run is the exit code of a failed review.
 
-## `tasker dismiss-review`
+## `tasker task dismiss-review`
 
 Dismisses open findings of the latest review of a task in the state `reviewed`, with one reason:
-`tasker dismiss-review <issue> <reason> [--finding <ids>]`. The task goes back to `awaiting_work_review` only when no
-finding of the review is open after the command.
+`tasker task dismiss-review <issue> <reason> [--finding <ids>]`. The task goes back to `awaiting_work_review` only when
+no finding of the review is open after the command.
 
 `<reason>` is why you dismiss the findings. Quote it as one argument. It must not be empty or only spaces. tasker stores
 it as you typed it.
@@ -159,8 +165,8 @@ shared errors of no task, of the wrong state and of the task lock belong to this
 before tasker reads the configuration. The command reports each error of `--finding` on its own line, in one run.
 
 A failed latest review is refused with `the latest review of <issue key> failed`, before tasker checks finding
-positions. It has no findings to dismiss. A promotion with `tasker refine` from `reviewed` gives the same error for a
-failed latest review.
+positions. It has no findings to dismiss. A promotion with `tasker task refine` from `reviewed` gives the same error for
+a failed latest review.
 
 - `--finding` is given more than once. The error is
   `--finding given more than once; give all positions in one list, for example --finding 1,3`.
@@ -175,9 +181,9 @@ failed latest review.
   `finding <n> of <issue key> is already dismissed: <reason>`.
 - No finding is open and `--finding` is absent. The error is `the latest review of <issue key> has no open finding`.
 
-## `tasker accept`
+## `tasker task accept`
 
-Accepts the work of a task in the state `awaiting_work_review`: `tasker accept <issue>`. The task goes to the state
+Accepts the work of a task in the state `awaiting_work_review`: `tasker task accept <issue>`. The task goes to the state
 `accepted`.
 
 The command fetches `origin`. Then it makes sure that the branch of the task contains the tip of the base on `origin`.
@@ -193,10 +199,10 @@ and nothing is written. The shared errors of no task, of the wrong state, of the
 to this group:
 
 - The task is stacked and its parent has landed. The error is
-  `the parent <parent key> of <issue key> has landed; run tasker update-branch <issue key> to move the task onto <base that the walk ends on> first`.
-  See [`tasker update-branch`](keeping-current.md#the-base-step-of-a-stacked-task).
+  `the parent <parent key> of <issue key> has landed; run tasker task update-branch <issue key> to move the task onto <base that the walk ends on> first`.
+  See [`tasker task update-branch`](keeping-current.md#the-base-step-of-a-stacked-task).
 - The walk of the parents fails. The errors are the loop error and the local-base error of
-  [`tasker update-branch`](keeping-current.md#errors).
+  [`tasker task update-branch`](keeping-current.md#errors).
 - The task has no worktree. The error is `the task of <issue key> has no worktree`.
 - The task has no branch. The error is `the task of <issue key> has no branch`.
 - The task has no base revision. The error is `the task of <issue key> has no base revision`.
@@ -207,10 +213,10 @@ to this group:
 
 A fetch that ran still moves the refs of `origin` in the clone, also when the command stops with an error.
 
-## `tasker show-review`
+## `tasker task show-review`
 
-Prints one review of the task of an issue: its findings with their status: `tasker show-review <issue>`. The command
-only reads, and it works in each state.
+Prints one review of the task of an issue: its findings with their status: `tasker task show-review <issue>`. The
+command only reads, and it works in each state.
 
 A bad `--review` value is an error, and the command stops before it reads the configuration.
 
@@ -223,8 +229,8 @@ The command prints this output for a completed review:
 
 The count is `no findings`, `1 finding` or `<n> findings`. It counts all findings, open and dismissed. The revision is
 the tip of the task branch that the review read. The time is the time when the review ended. The findings use the text
-form of [`tasker review`](#tasker-review), with the status `open` or `dismissed: <reason>`. If the review has no
-findings, the line `no findings` follows the header line. Each line ends with a line end.
+form of [`tasker task review`](#tasker-task-review), with the status `open` or `dismissed: <reason>`. If the review has
+no findings, the line `no findings` follows the header line. Each line ends with a line end.
 
 For a failed review with a captured revision, it prints this header, then the diagnostic and a final line end:
 
@@ -245,7 +251,7 @@ prints as stored. A completed review keeps the output above, including `no findi
 
 The command prints an error and exits with code 1 in these cases:
 
-- The task has no review. The error is `the task of <issue key> has no review; run tasker review first`. This error also
-  comes with `--review`.
+- The task has no review. The error is `the task of <issue key> has no review; run tasker task review first`. This error
+  also comes with `--review`.
 - The task has no review `N` of `--review <N>`. The error is
   `the task of <issue key> has no review <N>; it has <total>`.

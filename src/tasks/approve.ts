@@ -46,7 +46,7 @@ async function approveLocked(store: TaskStore, request: ApproveRequest): Promise
   if (revision === undefined) throw new Error(`the task of ${task.issueKey} has no plan revision`);
   if (planIsOlderThanLastMove(store.listEvents(task.id))) {
     throw new Error(
-      `the plan v${revision.version} of ${task.issueKey} is older than the last move of the worktree; run tasker refine ${task.issueKey} "<feedback>" first`,
+      `the plan v${revision.version} of ${task.issueKey} is older than the last move of the worktree; run tasker task refine ${task.issueKey} "<feedback>" first`,
     );
   }
   const openQuestions = revision.answer.questions;

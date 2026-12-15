@@ -327,7 +327,7 @@ describe("abortTask", () => {
         withDataRootStore(started.dataRoot, (store) =>
           abortWith(store, { config, ref: taskRefOf(started), taskId: started.task.id, env: pushLog.env }),
         ),
-      `cannot abort ${started.key}: cannot delete the task branch ${started.branch} on origin: ${providerError}; run tasker abort ${started.key} again, or delete the branch from a clone of your own`,
+      `cannot abort ${started.key}: cannot delete the task branch ${started.branch} on origin: ${providerError}; run tasker task abort ${started.key} again, or delete the branch from a clone of your own`,
       pushLog,
       0,
     );
@@ -349,7 +349,7 @@ describe("abortTask", () => {
             env: pushLog.env,
           }),
         ),
-      `cannot abort ${started.key}: cannot delete the task branch ${started.branch} on origin: ${providerReason}; run tasker abort ${started.key} again, or delete the branch from a clone of your own`,
+      `cannot abort ${started.key}: cannot delete the task branch ${started.branch} on origin: ${providerReason}; run tasker task abort ${started.key} again, or delete the branch from a clone of your own`,
       pushLog,
       1,
     );
@@ -393,7 +393,7 @@ describe("abortTask", () => {
             env: pushLog.env,
           }),
         ),
-      `the task of ${started.key} is cancelled: tasker abort works only on an active task`,
+      `the task of ${started.key} is cancelled: tasker task abort works only on an active task`,
       pushLog,
       0,
     );
@@ -415,7 +415,7 @@ describe("abortTask", () => {
             env: pushLog.env,
           }),
         ),
-      `the worktree has uncommitted changes: ${canonicalPath(started.worktree)}\n?? changed.txt\ntasker abort --force discards them`,
+      `the worktree has uncommitted changes: ${canonicalPath(started.worktree)}\n?? changed.txt\ntasker task abort --force discards them`,
       pushLog,
       0,
     );

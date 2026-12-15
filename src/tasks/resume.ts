@@ -87,8 +87,8 @@ const REFINE_RESUME_TABLE: Partial<Record<TaskState, ResumeRow>> = {
 };
 
 // The rows of a task that stopped in updating_branch: the origin of the update (the state that the task left when
-// tasker update-branch started) gives the row, and the task goes back to it. The resume first puts the worktree back at
-// the head from before the update, and then nothing runs after the move. The user runs tasker update-branch.
+// tasker task update-branch started) gives the row, and the task goes back to it. The resume first puts the worktree back at
+// the head from before the update, and then nothing runs after the move. The user runs tasker task update-branch.
 const UPDATE_BRANCH_RESUME_TABLE: Partial<Record<TaskState, ResumeRow>> = Object.fromEntries(
   STATES.filter((state) => acceptsState("update-branch", state)).map((state) => [
     state,
@@ -133,7 +133,9 @@ async function resumeLocked(store: TaskStore, request: ResumeRequest): Promise<R
   }
   const head = updateStartHeadOf(events);
   if (head === undefined) {
-    throw new Error(`the update of ${task.issueKey} recorded no start head; tasker resume cannot restore the worktree`);
+    throw new Error(
+      `the update of ${task.issueKey} recorded no start head; tasker task resume cannot restore the worktree`,
+    );
   }
   // The restore is a write, so it comes after all checks. The repo lock comes after the task lock, and it covers the
   // restore because the move of the task branch changes the clone.
@@ -197,11 +199,11 @@ function resumeMoveOf(task: Task, events: readonly TaskEvent[], command: "resume
   if (origin === undefined || row === undefined || !canTransition(origin, pause)) {
     if (origin === "merging" && mergeRow === undefined) {
       throw new Error(
-        `the task of ${task.issueKey} has no valid stored merge origin; use tasker mark-landed to record an external landing`,
+        `the task of ${task.issueKey} has no valid stored merge origin; use tasker task mark-landed to record an external landing`,
       );
     }
     throw new Error(
-      `the task of ${task.issueKey} was paused from ${originText(events, pause)}; tasker ${command} has no step for it`,
+      `the task of ${task.issueKey} was paused from ${originText(events, pause)}; tasker task ${command} has no step for it`,
     );
   }
   return { origin, row };

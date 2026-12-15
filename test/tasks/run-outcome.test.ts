@@ -242,7 +242,7 @@ describe("applyRunOutcome with an interrupted run", () => {
       { type: "usage", data: { usage: USAGE } },
       { type: "transition", data: { from: "planning", to: "interrupted", cause: "signal", signal } },
     ]);
-    expect(io.out).toEqual([`planning interrupted by ${signal}; run tasker resume ${KEY} to continue\n`]);
+    expect(io.out).toEqual([`planning interrupted by ${signal}; run tasker task resume ${KEY} to continue\n`]);
     expect(io.err).toEqual([]);
   });
 

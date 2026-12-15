@@ -181,7 +181,7 @@ export interface PlanRevision {
   createdAt: string;
 }
 
-// The result of a verify run. tasker verify decides it, and the store only keeps it. The table refuses another value.
+// The result of a verify run. tasker task verify decides it, and the store only keeps it. The table refuses another value.
 export type VerifyRunResult = "passed" | "failed" | "timed_out" | "dirty_before" | "dirty_after";
 
 export interface NewVerifyRun {
@@ -295,7 +295,7 @@ export interface PullRequestRecord {
   adopted: boolean;
 }
 
-// The writes of tasker update-branch besides the move. base is the data of a base event.
+// The writes of tasker task update-branch besides the move. base is the data of a base event.
 // clearPlanApproval is the pinned version whose approval is cleared.
 // parentTaskId is the new parent of the task: a number, or null when the task is no longer stacked. After the parent
 // landed, the same write sets it with the base. A write with no parentTaskId keeps the link, and no other write changes
@@ -309,7 +309,7 @@ export interface BranchUpdateWrites {
   parentTaskId?: number | null;
   clearPlanApproval?: number;
   syncedBaseTip?: string | null;
-  // The values that tasker update-branch --undo reads. A null syncedBaseTip is written as NULL.
+  // The values that tasker task update-branch --undo reads. A null syncedBaseTip is written as NULL.
   undo?: {
     beforeHead: string;
     afterHead: string;
@@ -502,12 +502,12 @@ export interface TaskStore extends LockStore {
   // The todos of a plan revision in the order of the plan, each with its state. A todo with no row is not started.
   executeTodoProgress(taskId: number, version: number): ExecuteTodoProgress[];
   // Sets every todo of a plan revision to done, with one time, in one transaction. The revision must exist. This is a
-  // method of the store interface, and no code in src calls it: tasker retry runs the same step inside the transaction
+  // method of the store interface, and no code in src calls it: tasker task retry runs the same step inside the transaction
   // of the move, through retryTask. Code in src that changes a task must use retryTask, so that the move and the write
   // stay one step.
   markExecuteTodosDone(taskId: number, version: number): void;
   // Queues the fix turn of a plan revision. A new fix turn replaces the old one, also when the old one is done.
-  // The revision must exist. This is a method of the store interface, and no code in src calls it: tasker retry runs
+  // The revision must exist. This is a method of the store interface, and no code in src calls it: tasker task retry runs
   // the same step inside the transaction of the move, through retryTask. Code in src that changes a task must use
   // retryTask, so that the move and the write stay one step.
   queueExecuteFixTurn(taskId: number, version: number, turn: NewExecuteFixTurn): void;
@@ -520,20 +520,20 @@ export interface TaskStore extends LockStore {
   markExecuteFixTurnDone(taskId: number, version: number): void;
   // Deletes the plan session of a task. A missing row is not an error. A run that failed before its first turn recorded
   // an id that no conversation holds, so the next run must not continue that id. This is a method of the store
-  // interface, and no code in src calls it: tasker retry runs the same step inside the transaction of the move, through
+  // interface, and no code in src calls it: tasker task retry runs the same step inside the transaction of the move, through
   // retryTask. Code in src that changes a task must use retryTask, so that the move and the write stay one step.
   clearPlanSession(taskId: number): void;
   // Deletes the execute session of a plan revision. A missing row is not an error. The reason is the same as for
-  // clearPlanSession. This is a method of the store interface, and no code in src calls it: tasker retry runs the same
+  // clearPlanSession. This is a method of the store interface, and no code in src calls it: tasker task retry runs the same
   // step inside the transaction of the move, through retryTask. Code in src that changes a task must use retryTask, so
   // that the move and the write stay one step.
   clearExecuteSession(taskId: number, version: number): void;
   // Records the session of a review number, the same way as recordPlanSession. It needs no review row,
-  // because tasker review records the session before its run, for the rule of docs/dev/code/assistants.md that
+  // because tasker task review records the session before its run, for the rule of docs/dev/code/assistants.md that
   // each session is recorded before its run. A task has one review session for each number.
   recordReviewSession(taskId: number, number: number, session: NewSession): StoredSession;
   // Deletes the review session of a review number. A missing row is not an error. The reason is the same as for
-  // clearPlanSession. This is a method of the store interface, and no code in src calls it: tasker retry runs the same
+  // clearPlanSession. This is a method of the store interface, and no code in src calls it: tasker task retry runs the same
   // step inside the transaction of the move, through retryTask. Code in src that changes a task must use retryTask, so
   // that the move and the write stay one step.
   clearReviewSession(taskId: number, number: number): void;

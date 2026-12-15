@@ -1,6 +1,6 @@
 import { createInterface } from "node:readline";
 import { Command, CommanderError } from "commander";
-import { commands as defaultCommands } from "./commands/index.js";
+import { commands as rootCommands, registerTask } from "./commands/index.js";
 import { readVersion } from "./version.js";
 
 export interface Io {
@@ -57,6 +57,7 @@ export function createDefaultIo(
 }
 
 const defaultIo: Io = createDefaultIo();
+const defaultCommands = [...rootCommands, registerTask];
 
 export function buildProgram(commands: readonly RegisterCommand[], io: Io): Command {
   const program = new Command("tasker")

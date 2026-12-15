@@ -145,25 +145,25 @@ describe("showLines", () => {
 
   it("gives the next and also lines for a state with a primary command", () => {
     expect(showLines("approved", key)).toEqual([
-      "next: tasker execute codeguru42/tasker#5",
-      "also: tasker unapprove codeguru42/tasker#5, tasker update-branch codeguru42/tasker#5, tasker abort codeguru42/tasker#5",
+      "next: tasker task execute codeguru42/tasker#5",
+      "also: tasker task unapprove codeguru42/tasker#5, tasker task update-branch codeguru42/tasker#5, tasker task abort codeguru42/tasker#5",
     ]);
   });
 
   it("gives one commands line for a state with no primary command", () => {
     expect(showLines("reviewed", key)).toEqual([
-      "commands: tasker refine codeguru42/tasker#5, tasker dismiss-review codeguru42/tasker#5, tasker update-branch codeguru42/tasker#5, tasker abort codeguru42/tasker#5",
+      "commands: tasker task refine codeguru42/tasker#5, tasker task dismiss-review codeguru42/tasker#5, tasker task update-branch codeguru42/tasker#5, tasker task abort codeguru42/tasker#5",
     ]);
   });
 
   it("shows merge alongside landing and branch choices in peer review", () => {
     expect(showLines("in_peer_review", key)).toEqual([
-      "commands: tasker merge codeguru42/tasker#5, tasker mark-landed codeguru42/tasker#5, tasker update-branch codeguru42/tasker#5, tasker reopen codeguru42/tasker#5, tasker abort codeguru42/tasker#5",
+      "commands: tasker task merge codeguru42/tasker#5, tasker task mark-landed codeguru42/tasker#5, tasker task update-branch codeguru42/tasker#5, tasker task reopen codeguru42/tasker#5, tasker task abort codeguru42/tasker#5",
     ]);
   });
 
   it("gives the abort line for a state that only aborts", () => {
-    expect(showLines("executing", key)).toEqual(["commands: tasker abort codeguru42/tasker#5"]);
+    expect(showLines("executing", key)).toEqual(["commands: tasker task abort codeguru42/tasker#5"]);
   });
 
   it.each(["finished", "cancelled", "nonsense"])("gives no line for %s", (state) => {
@@ -195,19 +195,19 @@ describe("errorSentence", () => {
 
   it("gives the next command and the others for a state with a primary command", () => {
     expect(errorSentence("failed", key)).toBe(
-      "next: tasker retry codeguru42/tasker#5 (also: tasker refine codeguru42/tasker#5, tasker update-branch codeguru42/tasker#5, tasker abort codeguru42/tasker#5)",
+      "next: tasker task retry codeguru42/tasker#5 (also: tasker task refine codeguru42/tasker#5, tasker task update-branch codeguru42/tasker#5, tasker task abort codeguru42/tasker#5)",
     );
   });
 
   it("gives the commands for a state with no primary command", () => {
     expect(errorSentence("awaiting_plan_review", key)).toBe(
-      "commands: tasker refine codeguru42/tasker#5, tasker approve codeguru42/tasker#5, tasker update-branch codeguru42/tasker#5, tasker abort codeguru42/tasker#5",
+      "commands: tasker task refine codeguru42/tasker#5, tasker task approve codeguru42/tasker#5, tasker task update-branch codeguru42/tasker#5, tasker task abort codeguru42/tasker#5",
     );
   });
 
   it("includes merge in peer-review wrong-state choices", () => {
     expect(errorSentence("in_peer_review", key)).toBe(
-      "commands: tasker merge codeguru42/tasker#5, tasker mark-landed codeguru42/tasker#5, tasker update-branch codeguru42/tasker#5, tasker reopen codeguru42/tasker#5, tasker abort codeguru42/tasker#5",
+      "commands: tasker task merge codeguru42/tasker#5, tasker task mark-landed codeguru42/tasker#5, tasker task update-branch codeguru42/tasker#5, tasker task reopen codeguru42/tasker#5, tasker task abort codeguru42/tasker#5",
     );
   });
 

@@ -30,7 +30,7 @@ import {
 
 const REPO = "codeguru42/tasker";
 
-// Runs tasker update-branch for the stacked task, issue 6.
+// Runs tasker task update-branch for the stacked task, issue 6.
 const update = (fixture: StackedTasks, ...args: string[]) =>
   runCommand(updateBranch, "update-branch", fixture.stacked.key, "--repo", REPO, ...args);
 
@@ -89,7 +89,7 @@ const MERGE_NOTE_START = "note: tasker merged";
 const mergeNote = (fixture: StackedTasks, base: string) =>
   `note: tasker merged ${base} into ${fixture.stacked.key}, so the commits of the parent are now in its history; use --strategy rebase for a stacked task that has no merge move yet\n`;
 
-describe("tasker update-branch for a stacked task", () => {
+describe("tasker task update-branch for a stacked task", () => {
   it("resolves an explicit local base and keeps its matching parent", async () => {
     const fixture = await useStackedTasks();
     const count = eventsOf(fixture.dataRoot, fixture.stacked.key).length;
@@ -848,7 +848,7 @@ describe("tasker update-branch for a stacked task", () => {
   });
 });
 
-describe("tasker update-branch --undo for a stacked task", () => {
+describe("tasker task update-branch --undo for a stacked task", () => {
   it("restores a base-only change without moving the head and supports a second undo", async () => {
     const fixture = await useStackedTasks();
     const key = fixture.stacked.key;

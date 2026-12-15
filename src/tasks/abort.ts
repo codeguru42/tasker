@@ -40,7 +40,7 @@ async function abortLocked(store: TaskStore, request: AbortRequest): Promise<Tas
   const task = store.getTask(request.taskId);
   if (task === undefined) throw new Error(`no task with the id ${request.taskId}`);
   if (!acceptsState("abort", task.state)) {
-    throw new Error(`the task of ${task.issueKey} is ${task.state}: tasker abort works only on an active task`);
+    throw new Error(`the task of ${task.issueKey} is ${task.state}: tasker task abort works only on an active task`);
   }
   const run = store.runStatus(task.id);
   if (run.status === "running") {
@@ -55,9 +55,11 @@ async function abortLocked(store: TaskStore, request: AbortRequest): Promise<Tas
   if (changes.length > 0 && !request.force) {
     const lines = changes.map(uncommittedChangeText);
     throw new Error(
-      [`the worktree has uncommitted changes: ${entry!.path}`, ...lines, "tasker abort --force discards them"].join(
-        "\n",
-      ),
+      [
+        `the worktree has uncommitted changes: ${entry!.path}`,
+        ...lines,
+        "tasker task abort --force discards them",
+      ].join("\n"),
     );
   }
   return withRepoLock(store, ref.repoKey, request.repoLockWaitMs, async () => {
@@ -80,7 +82,7 @@ async function abortLocked(store: TaskStore, request: AbortRequest): Promise<Tas
         }
         const reason = errorMessage(error);
         throw new Error(
-          `cannot abort ${ref.key}: cannot delete the task branch ${task.branch} on origin: ${reason}; run tasker abort ${ref.key} again, or delete the branch from a clone of your own`,
+          `cannot abort ${ref.key}: cannot delete the task branch ${task.branch} on origin: ${reason}; run tasker task abort ${ref.key} again, or delete the branch from a clone of your own`,
           { cause: error },
         );
       }

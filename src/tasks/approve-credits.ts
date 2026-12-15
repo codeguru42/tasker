@@ -12,7 +12,7 @@ export interface ApproveCreditsResult extends ResumeResult {
 }
 
 // Moves a task in awaiting_quota_approval, or in quota_blocked at the overage boundary, back to the state before the
-// run that stopped, like tasker resume, and records the approved quota window in the same transaction. It runs under
+// run that stopped, like tasker task resume, and records the approved quota window in the same transaction. It runs under
 // the task lock, and the caller runs the next command after the lock is free.
 export async function approveCreditsTask(
   store: TaskStore,
@@ -31,12 +31,12 @@ async function approveCreditsLocked(store: TaskStore, request: ApproveCreditsReq
   if (pause === "quota_blocked") {
     if (record.cause !== "overage") {
       throw new Error(
-        `the task of ${task.issueKey} stopped at a subscription limit, and paid usage cannot continue it; run tasker resume ${task.issueKey} after the reset`,
+        `the task of ${task.issueKey} stopped at a subscription limit, and paid usage cannot continue it; run tasker task resume ${task.issueKey} after the reset`,
       );
     }
     if (record.resetsAt === undefined) {
       throw new Error(
-        `the task of ${task.issueKey} stopped at the overage boundary, but the stop named no window, so an approval cannot hold; run tasker resume ${task.issueKey} after the reset`,
+        `the task of ${task.issueKey} stopped at the overage boundary, but the stop named no window, so an approval cannot hold; run tasker task resume ${task.issueKey} after the reset`,
       );
     }
   }

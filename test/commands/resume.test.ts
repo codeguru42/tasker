@@ -92,7 +92,7 @@ const V2_ANSWER = validPlanAnswer({
   questions: [],
 });
 
-describe("tasker resume", () => {
+describe("tasker task resume", () => {
   it("uses the stored peer-review origin and recovers a PR merged before resume", async () => {
     const fixture = await usePeerReviewTask({ repo: { forge: { provider: "github", account: FORGE_ACCOUNT } } });
     withDataRootStore(fixture.dataRoot, (store) => {
@@ -145,7 +145,7 @@ describe("tasker resume", () => {
     const result = await runResume(KEY, "--repo", REPO);
 
     expect(result.code).toBe(1);
-    expect(result.err).toContain("tasker mark-landed");
+    expect(result.err).toContain("tasker task mark-landed");
     expect(latestTaskOf(fixture.dataRoot, KEY).state).toBe("interrupted");
   });
 
@@ -443,11 +443,11 @@ describe("tasker resume", () => {
 
   describe("a task paused in interrupted from updating_branch", () => {
     const restoredLine = (tip: string) => `restored the worktree of ${KEY} to ${tip}\n`;
-    const hint = `run tasker update-branch ${KEY} again\n`;
+    const hint = `run tasker task update-branch ${KEY} again\n`;
     const resumedOut = (tip: string) =>
       resumedLine(KEY, "updating_branch", "awaiting_work_review") + restoredLine(tip) + hint;
 
-    // Writes the move into updating_branch with the head tip, as tasker update-branch does. It writes the event only.
+    // Writes the move into updating_branch with the head tip, as tasker task update-branch does. It writes the event only.
     // seedDeadRun then leaves the state and the dead run marker of the crash.
     const recordUpdate = (work: WorkReviewTask, tip: string) =>
       withDataRootStore(work.dataRoot, (store) =>
@@ -532,7 +532,7 @@ describe("tasker resume", () => {
       expect(result).toEqual({
         code: 1,
         out: "",
-        err: `the update of ${KEY} recorded no start head; tasker resume cannot restore the worktree\n`,
+        err: `the update of ${KEY} recorded no start head; tasker task resume cannot restore the worktree\n`,
       });
       expect(latestTaskOf(work.dataRoot, KEY).state).toBe("interrupted");
       expect(eventsOf(work.dataRoot, KEY)).toHaveLength(count);
@@ -580,7 +580,7 @@ describe("tasker resume", () => {
     expect(latestTaskOf(dataRoot, KEY).state).toBe("reviewed");
   });
 
-  it("runs tasker merge for a task paused in interrupted from merging", async () => {
+  it("runs tasker task merge for a task paused in interrupted from merging", async () => {
     const accepted = await useAcceptedTask();
     withDataRootStore(accepted.dataRoot, (store) => pauseTaskVia(store, accepted.task.id, "accepted", "merging"));
 
@@ -594,7 +594,7 @@ describe("tasker resume", () => {
     expect(eventDataOf(accepted.dataRoot, KEY, "resume")).toEqual([{ origin: "merging", target: "accepted" }]);
   });
 
-  it("runs tasker push for a task paused in interrupted from pushing", async () => {
+  it("runs tasker task push for a task paused in interrupted from pushing", async () => {
     const accepted = await useAcceptedTask();
     withDataRootStore(accepted.dataRoot, (store) => pauseTaskVia(store, accepted.task.id, "accepted", "pushing"));
 
@@ -649,7 +649,7 @@ describe("tasker resume", () => {
     expect(latestTaskOf(accepted.dataRoot, KEY).state).toBe("executed");
   });
 
-  it("runs tasker finish for a task paused in interrupted from finishing", async () => {
+  it("runs tasker task finish for a task paused in interrupted from finishing", async () => {
     const landed = await useLandedTask();
     const { dataRoot, task, worktree, branch } = landed;
     withDataRootStore(dataRoot, (store) => pauseTaskFrom(store, task.id, "finishing", "interrupted"));

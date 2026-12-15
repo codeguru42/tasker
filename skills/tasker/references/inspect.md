@@ -1,3 +1,8 @@
+---
+name: inspect
+description: Load this reference when you need to inspect task state or saved output.
+---
+
 # Inspect commands
 
 These commands print the state of tasks, the events of a task and the last quota event of each repo. They change no
@@ -6,7 +11,11 @@ run on stderr. See [A dead run](../SKILL.md#a-dead-run). [Shared errors](../SKIL
 that many commands share. [The task of a show command](../SKILL.md#the-task-of-a-show-command) says which task `show`,
 `show-bootstrap` and `show-events` use.
 
-## `tasker status`
+## `tasker task`
+
+Lists the task commands and views.
+
+## `tasker task status`
 
 Lists the tasks by issue key and state. With no option, it lists the active tasks of all repos. A task is active when
 its state is not `finished` and not `cancelled`.
@@ -51,10 +60,10 @@ If no repo has a record, the command prints `[]` and exits with code 0.
 
 If the repo key does not exist, the command prints an error that names the key and exits with code 1.
 
-## `tasker show`
+## `tasker task show`
 
-Prints the details of the task of an issue: `tasker show <issue>`. If the run of the task is dead, the command moves the
-task to `interrupted` first and prints the notes on stderr. See [A dead run](../SKILL.md#a-dead-run).
+Prints the details of the task of an issue: `tasker task show <issue>`. If the run of the task is dead, the command
+moves the task to `interrupted` first and prints the notes on stderr. See [A dead run](../SKILL.md#a-dead-run).
 
 The command prints one line for each field, as `<field>: <value>`, in this order:
 
@@ -122,17 +131,17 @@ pinned revision, or no todo has a recorded state, the command prints no block an
 
 If the task is in `reviewed` and its latest review is completed, the command prints the line
 `review findings (review <n>, at <revision>):` after all other lines. Then it prints the findings of the latest review
-in [the text form of `tasker review`](work-review.md#tasker-review). If the latest review is failed or missing, it
-prints no findings block. In every other state, the command prints nothing more.
+in [the text form of `tasker task review`](work-review.md#tasker-task-review). If the latest review is failed or
+missing, it prints no findings block. In every other state, the command prints nothing more.
 
 Each field and each todo title stays on one line. A line end in a value prints as the two characters `\n`. The findings
-use [the text form of `tasker review`](work-review.md#tasker-review), so a line end in a finding starts a new line with
-the indent of its block.
+use [the text form of `tasker task review`](work-review.md#tasker-task-review), so a line end in a finding starts a new
+line with the indent of its block.
 
-## `tasker show-events`
+## `tasker task show-events`
 
-Prints each event of the task of an issue, oldest first: `tasker show-events <issue>`. An event is the stored record of
-one step of a task.
+Prints each event of the task of an issue, oldest first: `tasker task show-events <issue>`. An event is the stored
+record of one step of a task.
 
 The command prints one line for each event, as `<time> <type> <data>`:
 
@@ -150,9 +159,9 @@ writes no event and changes no task.
 If the issue has no task, the command prints an error that names the issue and the repo, and exits with code 1. See
 [Shared errors](../SKILL.md#shared-errors).
 
-## `tasker show-bootstrap`
+## `tasker task show-bootstrap`
 
-Prints the bootstrap log of the task of an issue: `tasker show-bootstrap <issue>`.
+Prints the bootstrap log of the task of an issue: `tasker task show-bootstrap <issue>`.
 
 The command prints the log as it is, with no change. The log holds every bootstrap run of the attempt of the task, in
 order. Each run starts with a line `=== bootstrap run <time> ===`. An empty log prints nothing.

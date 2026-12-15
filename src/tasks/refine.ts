@@ -51,7 +51,7 @@ function promotionContext(store: TaskStore, task: Task): string {
   const open = review?.findings.filter((entry) => entry.dismissed === null) ?? [];
   if (review === undefined || open.length === 0) {
     throw new Error(
-      `the latest review of ${task.issueKey} has no open finding; run tasker dismiss-review or tasker review`,
+      `the latest review of ${task.issueKey} has no open finding; run tasker task dismiss-review or tasker task review`,
     );
   }
   // A task reaches reviewed only after a passed verify run, so the latest run is the run of that work.
@@ -63,7 +63,7 @@ function failureContext(store: TaskStore, task: Task): string {
   const events = store.listEvents(task.id);
   if (store.latestPlanRevision(task.id) === undefined) {
     throw new Error(
-      `the task of ${task.issueKey} failed in ${originText(events, "failed")} and has no plan revision; run tasker retry ${task.issueKey}`,
+      `the task of ${task.issueKey} failed in ${originText(events, "failed")} and has no plan revision; run tasker task retry ${task.issueKey}`,
     );
   }
   return failureContextText(originText(events, "failed"), lastTransitionError(events, "failed") ?? "");
@@ -82,7 +82,7 @@ async function refineLocked(store: TaskStore, request: RefineRequest): Promise<P
   assertBaseMoved(store, task);
   const promotion = task.state === "reviewed";
   if (!promotion && feedback === undefined) {
-    throw new Error("the feedback is missing; tasker refine needs it unless the task is in reviewed");
+    throw new Error("the feedback is missing; tasker task refine needs it unless the task is in reviewed");
   }
   if (feedback?.trim() === "") throw new Error("the feedback is empty");
   const { context, source } = refineContext(store, task);

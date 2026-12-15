@@ -22,7 +22,7 @@ function statesText(states: readonly TaskState[]): string {
 export function assertTaskState(task: Task, command: TaskCommand): void {
   if (!acceptsState(command, task.state)) {
     const allowed = statesText(acceptedStates(command));
-    const message = `the task of ${task.issueKey} is in ${task.state}; tasker ${command} needs ${allowed}`;
+    const message = `the task of ${task.issueKey} is in ${task.state}; tasker task ${command} needs ${allowed}`;
     const sentence = errorSentence(task.state, task.issueKey);
     throw new Error(sentence === undefined ? message : `${message}. ${sentence}`);
   }
@@ -60,12 +60,12 @@ export function requireBaseRevision(vcs: VcsProvider, task: Task): string {
 }
 
 // Throws when tip, the revision of the branch, is not the accepted revision of the task. The accepted revision is the
-// one that the last tasker accept stored. The task needs one.
+// one that the last tasker task accept stored. The task needs one.
 export function requireAcceptedTip(task: Task, branch: string, tip: string): void {
   if (task.acceptedRevision === null) throw new Error(`the task of ${task.issueKey} has no accepted revision`);
   if (tip !== task.acceptedRevision) {
     throw new Error(
-      `the tip of ${branch} (${tip}) is not the accepted revision (${task.acceptedRevision}); run tasker update-branch and review the work again`,
+      `the tip of ${branch} (${tip}) is not the accepted revision (${task.acceptedRevision}); run tasker task update-branch and review the work again`,
     );
   }
 }

@@ -45,7 +45,7 @@ describe("verifyTask checks", () => {
     await expectRefusedWithoutChange(
       fixture.started,
       () => runVerifyTask(fixture),
-      "the task of codeguru42/tasker#5 is in updating_branch; tasker verify needs executed",
+      "the task of codeguru42/tasker#5 is in updating_branch; tasker task verify needs executed",
     );
 
     expect(verifyRunCount(fixture)).toBe(0);
@@ -126,7 +126,7 @@ function failedRunOf(fixture: VerifyFixture, number = 1) {
 
 // The last line of the error of a failing verify command.
 function refineHint(key: string): string {
-  return `Run tasker refine ${key} "<feedback>" to plan the fix, or tasker retry ${key} to run the commands again.`;
+  return `Run tasker task refine ${key} "<feedback>" to plan the fix, or tasker task retry ${key} to run the commands again.`;
 }
 
 describe("verifyTask command failure", () => {
@@ -205,7 +205,7 @@ describe("verifyTask uncommitted changes", () => {
 
     const message =
       "the worktree had uncommitted changes before the verify run: ?? left-over\n" +
-      "If the execute run left them, run tasker retry codeguru42/tasker#5 --resume-execute, " +
+      "If the execute run left them, run tasker task retry codeguru42/tasker#5 --resume-execute, " +
       "so that the execute run finishes them.";
     expect(result).toEqual({ exitCode: 1 });
     const found = failedRunOf(fixture);
@@ -235,8 +235,8 @@ describe("verifyTask uncommitted changes", () => {
 
     const message =
       "the verify commands left uncommitted changes in the worktree: ?? made-by-verify\n" +
-      "A plain tasker retry runs the commands on the same tree and fails again. " +
-      "Run tasker retry codeguru42/tasker#5 --resume-execute, " +
+      "A plain tasker task retry runs the commands on the same tree and fails again. " +
+      "Run tasker task retry codeguru42/tasker#5 --resume-execute, " +
       "so that the fix turn ignores or removes these files.";
     expect(result).toEqual({ exitCode: 1 });
     const found = failedRunOf(fixture);

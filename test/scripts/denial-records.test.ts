@@ -802,10 +802,10 @@ describe("denial records from transcripts", () => {
 describe("Bash denial comparisons", () => {
   const commands = {
     a: "tail -n +3 /tmp/tasker/m16/drafts/768-comment.md > /tmp/tasker/m16/drafts/768-comment-body.md && gh issue comment 768 --body-file /tmp/tasker/m16/drafts/768-comment-body.md",
-    b: `s=$(tasker status) && st=$(gh issue view 751 --repo codeguru42/tasker --json state -q .state) && if echo "$s" | grep -q 'codeguru42/tasker#751 '; then echo "IN FLIGHT: skip"; elif [ "$st" != OPEN ]; then echo "STATE $st: skip"; else gh issue edit 751 --repo codeguru42/tasker --add-blocked-by 800; fi`,
+    b: `s=$(tasker task status) && st=$(gh issue view 751 --repo codeguru42/tasker --json state -q .state) && if echo "$s" | grep -q 'codeguru42/tasker#751 '; then echo "IN FLIGHT: skip"; elif [ "$st" != OPEN ]; then echo "STATE $st: skip"; else gh issue edit 751 --repo codeguru42/tasker --add-blocked-by 800; fi`,
     d: "W=$HOME/src/mine/tasker-worktrees/codeguru42-tasker-722; B=issue-722-task-runs-add-three-secret-files-of-pi-to-the-read-deny-list-and-pass-the-folders-of-pi-to; cd $W || exit 1; git rev-parse --verify $B && git push -u origin $B",
     e: "for n in 723 725 726 731; do gh issue comment $n --repo codeguru42/tasker --body-file note$n.md; done",
-    f: `s=$(tasker status) && json=$(gh issue view 783 --repo codeguru42/tasker --json title,body) && h=$(printf '%s\\n' "$json" | sha256sum | cut -d' ' -f1) && if echo "$s" | grep -q 'codeguru42/tasker#783 '; then echo "IN FLIGHT: skip"; elif [ "$h" != 535678780812f3fcf62c67e6eac2557b881dda217bb357fa3438f4a43c79a714 ]; then echo "HASH CHANGED: skip ($h)"; else gh issue edit 783 --repo codeguru42/tasker --body-file /tmp/tasker/m16/drafts/783-hold-order-body.md; fi`,
+    f: `s=$(tasker task status) && json=$(gh issue view 783 --repo codeguru42/tasker --json title,body) && h=$(printf '%s\\n' "$json" | sha256sum | cut -d' ' -f1) && if echo "$s" | grep -q 'codeguru42/tasker#783 '; then echo "IN FLIGHT: skip"; elif [ "$h" != 535678780812f3fcf62c67e6eac2557b881dda217bb357fa3438f4a43c79a714 ]; then echo "HASH CHANGED: skip ($h)"; else gh issue edit 783 --repo codeguru42/tasker --body-file /tmp/tasker/m16/drafts/783-hold-order-body.md; fi`,
   };
 
   const cases = [
@@ -924,7 +924,7 @@ describe("Bash denial comparisons", () => {
       join(fixture.home, ".claude", "settings.json"),
       JSON.stringify({ permissions: { allow: ["Bash(tasker *)", "Bash(gh *)"] } }),
     );
-    const result = await scanOne(fixture, "tasker status && gh issue view 751");
+    const result = await scanOne(fixture, "tasker task status && gh issue view 751");
     const [record] = recordsFrom(fixture, result.stdout);
     const form = record.form as { parts: { text: string; allowRule: string | null }[] };
     expect(form.parts.map((part) => part.allowRule)).toEqual(["Bash(tasker *)", "Bash(gh *)"]);
@@ -933,7 +933,7 @@ describe("Bash denial comparisons", () => {
   it("ignores missing and invalid settings", async () => {
     const fixture = await useDenialRepo();
     writeFileWithParents(join(fixture.home, ".claude", "settings.json"), "not json");
-    const result = await scanOne(fixture, "tasker status");
+    const result = await scanOne(fixture, "tasker task status");
     const [record] = recordsFrom(fixture, result.stdout);
     expect((record.settings as { files: string[] }).files).toEqual([]);
   });
@@ -945,7 +945,7 @@ describe("Bash denial comparisons", () => {
       JSON.stringify({ permissions: { allow: ["Bash(*)"] } }),
     );
     const before = Date.now();
-    const result = await scanOne(fixture, "tasker status");
+    const result = await scanOne(fixture, "tasker task status");
     const after = Date.now();
     const [record] = recordsFrom(fixture, result.stdout);
     const settings = record.settings as { readAt: string; files: string[] };

@@ -1,12 +1,17 @@
+---
+name: start
+description: Load this reference when you need to start a task.
+---
+
 # Start command
 
 This file describes the command that begins a task. [Shared errors](../SKILL.md#shared-errors) lists the errors that
 many commands share. [The Main lifecycle section of docs/statemachine.md](../../../docs/statemachine.md#main-lifecycle)
 gives the states.
 
-## `tasker start`
+## `tasker task start`
 
-Makes a task for an issue and takes it to the state `workspace_ready`: `tasker start <issue>`. The command runs the
+Makes a task for an issue and takes it to the state `workspace_ready`: `tasker task start <issue>`. The command runs the
 doctor checks of the issue tracker first. Then it reads the issue, makes the clone and resolves the base branch. Last,
 it makes the worktree and runs bootstrap.
 
@@ -45,10 +50,10 @@ The field `base source` names the source that gave the base:
 - `ask`: your answer to the question.
 
 If a run stops before `workspace_ready`, run the same command again. The second run continues the same task. This holds
-for a task that failed in the steps of `tasker start`. The second run keeps the stored base. A `--base` option sets a
-new base. An issue hint also sets a new base, but only when the run has no `--base` option. The task keeps the new base.
-A second run with no stored base runs the blocker step. If the blocker step refuses, the task stays as the run found it.
-A new base does not move a task branch that already exists.
+for a task that failed in the steps of `tasker task start`. The second run keeps the stored base. A `--base` option sets
+a new base. An issue hint also sets a new base, but only when the run has no `--base` option. The task keeps the new
+base. A second run with no stored base runs the blocker step. If the blocker step refuses, the task stays as the run
+found it. A new base does not move a task branch that already exists.
 
 The command picks the base branch from the first source that has one:
 
@@ -137,7 +142,7 @@ The command stops with exit code 1 and prints the error on stderr in these cases
   again.
 - Another start of the same issue is running. The error says that the lock is busy. Wait until it ends.
 - The base branch is not known and stdin is not a terminal. The error is
-  `no base branch for <repo>: pass --base <branch> to tasker start, or set repos.<repo>.defaultBaseBranch`. Pass
+  `no base branch for <repo>: pass --base <branch> to tasker task start, or set repos.<repo>.defaultBaseBranch`. Pass
   `--base <branch>` or set `defaultBaseBranch` for the repo.
 - A step fails. The task goes to the state `failed` with the error. Fix the cause, then run the command again.
 - Bootstrap fails. The error names the number and the text of the command, then the exit code, the timeout or the

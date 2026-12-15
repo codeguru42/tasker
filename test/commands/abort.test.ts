@@ -44,7 +44,7 @@ import { useProcessEnv, useTempDir } from "../helpers/temp.js";
 const KEY = "codeguru42/tasker#5";
 const REPO = "codeguru42/tasker";
 
-// Runs tasker abort for the default issue of a command fixture.
+// Runs tasker task abort for the default issue of a command fixture.
 function runAbort(...args: string[]): Promise<{ code: number; out: string; err: string }> {
   return runCommand(abort, "abort", ...args);
 }
@@ -97,7 +97,7 @@ describe("abort", () => {
     expect(result).toEqual({
       code: 1,
       out: "",
-      err: `cannot abort ${KEY}: cannot delete the task branch ${started.branch} on origin: ${providerReason}; run tasker abort ${KEY} again, or delete the branch from a clone of your own\n`,
+      err: `cannot abort ${KEY}: cannot delete the task branch ${started.branch} on origin: ${providerReason}; run tasker task abort ${KEY} again, or delete the branch from a clone of your own\n`,
     });
   });
 
@@ -336,7 +336,7 @@ describe("abort", () => {
     expect(result).toEqual({
       code: 1,
       out: "",
-      err: `the task of ${KEY} is ${state}: tasker abort works only on an active task\n`,
+      err: `the task of ${KEY} is ${state}: tasker task abort works only on an active task\n`,
     });
     const after = withDataRootStore(fixture.dataRoot, (store) => store.findLatestTask(REPO, KEY)?.state);
     expect(after).toBe(state);
@@ -374,7 +374,7 @@ describe("abort", () => {
       expect(result).toEqual({
         code: 1,
         out: "",
-        err: `the worktree has uncommitted changes: ${canonicalPath(started.worktree)}\n M README.md\n?? new.txt\ntasker abort --force discards them\n`,
+        err: `the worktree has uncommitted changes: ${canonicalPath(started.worktree)}\n M README.md\n?? new.txt\ntasker task abort --force discards them\n`,
       });
       expect(await taskWorkspaceState(started)).toEqual(before);
       expect(readFileSync(join(started.worktree, "README.md"), "utf8")).toBe("changed\n");

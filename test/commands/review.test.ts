@@ -1172,7 +1172,7 @@ describe("review with feedback", () => {
     expectNoAssistantRun(fixture);
   });
 
-  it("warns of a shared file with the last line of tasker plan", async () => {
+  it("warns of a shared file with the last line of tasker task plan", async () => {
     const fixture = await startFeedback({
       stream: answerStream(validPlanAnswer({ files_changed: ["src/a.ts"] })),
     });

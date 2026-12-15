@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { run } from "../../src/cli.js";
 import { openPr } from "../../src/commands/open-pr.js";
-import { captureIo, runCommand, runHelp } from "../helpers/cli.js";
+import { captureIo, runCommand, runHelp, spawnTaskerWithPathAndHome } from "../helpers/cli.js";
 import { copyCloneBranchToOrigin, gitRecorderEnv, recordedPushCalls } from "../helpers/git.js";
 import { useFakeClaudeOnPath } from "../helpers/fake-claude.js";
 import {
@@ -22,7 +22,6 @@ import {
   writeRunMarker,
 } from "../helpers/store.js";
 import { useAcceptedTask, usePushedTask, type AcceptedTask } from "../helpers/task-fixtures.js";
-import { spawnTaskerWithPathAndHome } from "../helpers/processes.js";
 import { deadRunNote } from "../helpers/state-commands.js";
 import { useProcessEnv, useTempDir } from "../helpers/temp.js";
 import { fakeGh, ghTokenAnswer, githubWriteAnswer } from "../helpers/fake-gh.js";
@@ -52,7 +51,7 @@ function createArgsOf(accepted: AcceptedTask, draft: boolean) {
   ];
 }
 
-describe("tasker open-pr", () => {
+describe("tasker task open-pr", () => {
   it("uses PATH and HOME from the child environment for GitHub calls", async () => {
     const accepted = await useAcceptedTask({ repo: { forge: { provider: "github", account: ACCOUNT } } });
     await copyCloneBranchToOrigin({
@@ -82,7 +81,7 @@ describe("tasker open-pr", () => {
       ["PATH", "HOME"],
     );
     const { result, path, home } = await spawnTaskerWithPathAndHome(
-      ["open-pr", KEY, "--repo", REPO],
+      ["task", "open-pr", KEY, "--repo", REPO],
       accepted.configPath,
       fake.env.PATH!,
     );
@@ -121,13 +120,13 @@ describe("tasker open-pr", () => {
       "tasker-open-pr-forge-gh-",
     );
     const publishIo = captureIo();
-    const published = await run(["push", KEY, "--repo", REPO], { io: publishIo });
+    const published = await run(["task", "push", KEY, "--repo", REPO], { io: publishIo });
     expect(published).toBe(0);
     expect(publishIo.out.join("")).toBe(`pushed ${accepted.task.branch!} at ${accepted.revision}\nstate: pushed\n`);
     expect(latestTaskOf(accepted.dataRoot, KEY)).toMatchObject({ state: "pushed", prNumber: null });
     expect(fake.calls()).toEqual([]);
     const output = captureIo();
-    const opened = await run(["open-pr", KEY, "--repo", REPO], { io: output });
+    const opened = await run(["task", "open-pr", KEY, "--repo", REPO], { io: output });
 
     expect(opened).toBe(0);
     expect(output.out.join("")).toBe(`adopted PR #42: ${url}\nstate: in_peer_review\n`);
@@ -339,7 +338,7 @@ describe("tasker open-pr", () => {
 
     expect(result.code).toBe(1);
     expect(result.err).toBe(
-      `${deadRunNote(KEY, "opening_pr")}\nthe task of ${KEY} is in interrupted; tasker open-pr needs pushed. next: tasker resume ${KEY} (also: tasker abort ${KEY})\n`,
+      `${deadRunNote(KEY, "opening_pr")}\nthe task of ${KEY} is in interrupted; tasker task open-pr needs pushed. next: tasker task resume ${KEY} (also: tasker task abort ${KEY})\n`,
     );
     expect(latestTaskOf(accepted.dataRoot, KEY).state).toBe("interrupted");
     expect(readRunMarker(databasePathOf(accepted.dataRoot), accepted.task.id)).toBeUndefined();

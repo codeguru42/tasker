@@ -37,7 +37,7 @@ export interface RunOutcomeRequest {
 
 // The line that tells the user how to continue after a signal stopped the run.
 export function interruptedLine(phase: TaskState, signal: NodeJS.Signals, issueKey: string): string {
-  return `${phase} interrupted by ${signal}; run tasker resume ${issueKey} to continue\n`;
+  return `${phase} interrupted by ${signal}; run tasker task resume ${issueKey} to continue\n`;
 }
 
 // success: the caller makes its checks and its move. A success has a warning when the run reached the quota approval

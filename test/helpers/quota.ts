@@ -10,7 +10,7 @@ export function quotaPauseLineExpected(phase: string, percent: number, resetsAt?
   return `${phase} paused by a quota warning: the use of the quota window is ${percent}%; ${reset}\n`;
 }
 
-// The first line of tasker approve-credits. resetsAt is the reset time of the approved window in Unix seconds. The
+// The first line of tasker task approve-credits. resetsAt is the reset time of the approved window in Unix seconds. The
 // line has another form for a pause that named no window.
 export function approvedCreditsLineExpected(key: string, resetsAt?: number): string {
   const window =

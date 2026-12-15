@@ -12,7 +12,7 @@ import { reviewFeedbackIssue, reviewIssue } from "./review.js";
 import { startIssue } from "./start.js";
 import { verifyIssue } from "./verify.js";
 
-// The command that runs after the move of tasker retry or tasker resume. The refine commands need the feedback.
+// The command that runs after the move of tasker task retry or tasker task resume. The refine commands need the feedback.
 export type NextRun =
   | { command: "start" | "plan" | "execute" | "verify" | "review" | "merge" | "push" | "finish" | "open-pr" }
   | { command: "refine"; feedback: string | undefined }

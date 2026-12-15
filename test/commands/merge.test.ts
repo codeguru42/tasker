@@ -6,10 +6,10 @@ import { merge } from "../../src/commands/merge.js";
 import { updateBranch } from "../../src/commands/update-branch.js";
 import { failedFrom } from "../../src/state/machine.js";
 import { taskLockName } from "../../src/store/locks.js";
-import { runCommand, runHelp } from "../helpers/cli.js";
+import { runCommand, runHelp, spawnTaskerWithPathAndHome } from "../helpers/cli.js";
 import { commitInWorktree, gitOutput } from "../helpers/git.js";
 import { forgeGh, installForgeGh, openPrTokenAnswer } from "../helpers/forge-gh.js";
-import { spawnTaskerWithPathAndHome, startLockHolder } from "../helpers/processes.js";
+import { startLockHolder } from "../helpers/processes.js";
 import {
   databasePathOf,
   rejectEvent,
@@ -50,7 +50,7 @@ const expectRefused = async (fixture: Pick<StartFixture, "dataRoot" | "origin">,
   expect(await fixture.origin.branchHead("main")).toBe(head);
 };
 
-describe("tasker merge", () => {
+describe("tasker task merge", () => {
   it("uses PATH and HOME from the child environment for GitHub calls", async () => {
     const fixture = await usePeerReviewTask({ repo: { forge: { provider: "github", account: "forge-team" } } });
     const fake = forgeGh(
@@ -60,7 +60,7 @@ describe("tasker merge", () => {
       ["PATH", "HOME"],
     );
     const { result, path, home } = await spawnTaskerWithPathAndHome(
-      ["merge", KEY, "--repo", REPO],
+      ["task", "merge", KEY, "--repo", REPO],
       fixture.configPath,
       fake.env.PATH!,
     );
@@ -352,7 +352,7 @@ describe("tasker merge", () => {
 
       await expectRefused(
         fixture,
-        `the base of ${KEY} is a local branch of the clone: refs/heads/x; tasker merge pushes only to a branch on origin\n`,
+        `the base of ${KEY} is a local branch of the clone: refs/heads/x; tasker task merge pushes only to a branch on origin\n`,
       );
     });
 

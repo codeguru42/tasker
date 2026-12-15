@@ -59,7 +59,7 @@ export function numberedRowOrFail<T>(
     get: (number: number) => T | undefined;
   },
 ): T {
-  if (o.total === 0) fail(io, `the task of ${issueKey} has no ${o.name}; run tasker ${o.command} first`);
+  if (o.total === 0) fail(io, `the task of ${issueKey} has no ${o.name}; run tasker task ${o.command} first`);
   if (o.number !== undefined && Number(o.number) > o.total) {
     fail(io, `the task of ${issueKey} has no ${o.name} ${o.number}; it has ${o.total}`);
   }

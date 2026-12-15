@@ -22,7 +22,7 @@ import { useStartFixture } from "../helpers/task-fixtures.js";
 import { useProcessEnv, useTempDir } from "../helpers/temp.js";
 
 // The setup of a test of a Jira repo: a start fixture with a jira tracker and a fake acli that answers the calls
-// of tasker start and tasker finish for TEST-5. keys are extra keys of issueTracker. An answer in answers replaces
+// of tasker task start and tasker task finish for TEST-5. keys are extra keys of issueTracker. An answer in answers replaces
 // the default answer for the same args, or adds a new one.
 async function useJiraTask(
   keys: Record<string, unknown> = {},
@@ -57,7 +57,7 @@ async function useJiraTask(
 const argsOf = (acli: FakeAcli) => acli.calls().map((call) => call.args);
 
 describe("a Jira repo", () => {
-  it("tasker start reads the issue and writes to the tracker", async () => {
+  it("tasker task start reads the issue and writes to the tracker", async () => {
     const { dataRoot, acli } = await useJiraTask();
 
     const { code, out } = await runCommand(start, "start", "TEST-5");
@@ -121,7 +121,7 @@ describe("a Jira repo", () => {
     expect(latestTaskOf(dataRoot, "TEST-5").trackerMarked).toBe(false);
   });
 
-  it("tasker finish moves the issue to the done status", async () => {
+  it("tasker task finish moves the issue to the done status", async () => {
     const { dataRoot, acli } = await useJiraTask();
     await runCommand(start, "start", "TEST-5");
     const before = acli.calls().length;
@@ -136,7 +136,7 @@ describe("a Jira repo", () => {
     expect(updates.filter((data) => (data as { action: string }).action === "done")).toHaveLength(1);
   });
 
-  it("tasker abort makes no call to the tracker when abortStatus is not set", async () => {
+  it("tasker task abort makes no call to the tracker when abortStatus is not set", async () => {
     const { dataRoot, acli } = await useJiraTask();
     await runCommand(start, "start", "TEST-5");
     const before = acli.calls().length;
@@ -158,7 +158,7 @@ describe("a Jira repo", () => {
     const PREFIX =
       'warning: cannot move TEST-5 to the status "Cancelled" on the tracker: could not move TEST-5 to the status "Cancelled" of issueTracker.abortStatus: ';
 
-    it("tasker abort moves a marked issue to abortStatus", async () => {
+    it("tasker task abort moves a marked issue to abortStatus", async () => {
       const { dataRoot, acli } = await useJiraTask({ abortStatus: "Cancelled" }, [{ args: CANCELLED, stdout: MOVED }]);
       await runCommand(start, "start", "TEST-5");
       const before = acli.calls().length;

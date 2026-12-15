@@ -136,11 +136,11 @@ async function retryLocked(store: TaskStore, request: RetryRequest): Promise<Ret
   if (origin === undefined || row === undefined) {
     if (origin === "merging") {
       throw new Error(
-        `the task of ${task.issueKey} has no valid stored merge origin; use tasker mark-landed to record an external landing`,
+        `the task of ${task.issueKey} has no valid stored merge origin; use tasker task mark-landed to record an external landing`,
       );
     }
     throw new Error(
-      `the task of ${task.issueKey} failed in ${originText(events, "failed")}; tasker retry has no step for it`,
+      `the task of ${task.issueKey} failed in ${originText(events, "failed")}; tasker task retry has no step for it`,
     );
   }
   if (resumeExecute && origin !== "verifying") {
@@ -149,7 +149,7 @@ async function retryLocked(store: TaskStore, request: RetryRequest): Promise<Ret
   const chosen = resumeExecute ? RESUME_EXECUTE_ROW : row;
   const result = { origin, target: chosen.target, next: chosen.next };
   if (origin === "provisioning") {
-    // The steps of tasker start move the task from failed to provisioning.
+    // The steps of tasker task start move the task from failed to provisioning.
     store.appendEvent(taskId, "retry", { origin, target: chosen.target, resumeExecute: false });
     return result;
   }

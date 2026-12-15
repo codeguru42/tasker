@@ -45,7 +45,7 @@ async function reopenLocked(store: TaskStore, request: ReopenRequest): Promise<P
     config,
     env,
     task,
-    `the task of ${task.issueKey} has no plan revision; run tasker plan first`,
+    `the task of ${task.issueKey} has no plan revision; run tasker task plan first`,
   );
   assertBaseMoved(store, task);
 
@@ -144,7 +144,7 @@ async function cleanTaskWorkspace(
       [
         `the worktree has uncommitted changes: ${path}`,
         ...state.changes.map(uncommittedChangeText),
-        "tasker reopen needs a clean worktree",
+        "tasker task reopen needs a clean worktree",
       ].join("\n"),
     );
   }

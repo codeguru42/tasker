@@ -1,3 +1,8 @@
+---
+name: plan
+description: Load this reference when you need to plan or approve a task.
+---
+
 # Plan commands
 
 These commands make, refine and approve the plan, and print it. [Shared errors](../SKILL.md#shared-errors) lists the
@@ -5,10 +10,10 @@ errors that many commands share. [The task of a show command](../SKILL.md#the-ta
 [the number rule](../SKILL.md#the-number-rule) apply to `show-plan` and `show-questions`.
 [The Plan section of docs/statemachine.md](../../../docs/statemachine.md#plan) gives the states.
 
-## `tasker plan`
+## `tasker task plan`
 
 Runs the assistant in plan mode in the worktree of a task in the state `workspace_ready`, and records the first plan
-revision: `tasker plan <issue>`. The task goes to the state `planning`, then to `awaiting_plan_review`.
+revision: `tasker task plan <issue>`. The task goes to the state `planning`, then to `awaiting_plan_review`.
 
 On success, the command prints these lines:
 
@@ -32,7 +37,7 @@ The command stops with exit code 1 and prints the error on stderr in these cases
 These errors leave the task in its state. The command writes nothing. The shared errors of
 [the wrong state](../SKILL.md#shared-errors), of the task lock and of the prompt archive belong to this group:
 
-- The issue has no task. The error names the issue and the repo. Run `tasker start` first.
+- The issue has no task. The error names the issue and the repo. Run `tasker task start` first.
 - The issue cannot be read. Fix the cause (for example the gh login), then run the command again. A Jira issue with more
   comments than `acli` gives has no fix. The error is `acli gave <n> of <total> comments for <key>`.
 - The task has no branch. The error is `the task of <issue key> has no branch`.
@@ -52,11 +57,11 @@ pause are the exceptions:
 - The tip of the branch moved, or the remote cannot be read after the run. The error is the push error above or
   `cannot read the remote after the run: <error>`.
 
-For a task in `failed`, run `tasker retry <issue>`. For a task in `quota_blocked` or in `interrupted` after a signal,
-run `tasker resume <issue>`. For a task in `awaiting_quota_approval`, run `tasker approve-credits <issue>` (see
-[`tasker approve-credits`](recovery.md#tasker-approve-credits)), or run `tasker abort <issue>` to leave the state. After
-a crash of tasker, the next command that reads the task moves it to `interrupted`. See
-[A dead run](../SKILL.md#a-dead-run). Run `tasker resume <issue>` for it.
+For a task in `failed`, run `tasker task retry <issue>`. For a task in `quota_blocked` or in `interrupted` after a
+signal, run `tasker task resume <issue>`. For a task in `awaiting_quota_approval`, run
+`tasker task approve-credits <issue>` (see [`tasker task approve-credits`](recovery.md#tasker-task-approve-credits)), or
+run `tasker task abort <issue>` to leave the state. After a crash of tasker, the next command that reads the task moves
+it to `interrupted`. See [A dead run](../SKILL.md#a-dead-run). Run `tasker task resume <issue>` for it.
 
 If you press Ctrl-C, the assistant stops and the task goes to the state `interrupted`. See the shared signal stop in
 [Shared errors](../SKILL.md#shared-errors).
@@ -87,10 +92,10 @@ task still count. If the compare itself fails, the command prints the line
 The warning and the notes only inform. They never stop the command, and they never change the exit code or the state of
 a task.
 
-## `tasker refine`
+## `tasker task refine`
 
 Continues the plan session of a task in the state `awaiting_plan_review`, `reviewed` or `failed`, and records the next
-plan revision: `tasker refine <issue> [<feedback>]`. The task goes to the state `refining`, then to
+plan revision: `tasker task refine <issue> [<feedback>]`. The task goes to the state `refining`, then to
 `awaiting_plan_review`.
 
 In `reviewed`, promotion requires a completed latest review with open findings. Those findings go to the plan session,
@@ -104,8 +109,8 @@ error of the failure. Your feedback is the instruction for the fix. The revision
 `awaiting_plan_review` and in `failed`. In `reviewed`, it is optional and is your guidance on the open findings.
 
 Each revision is a complete plan. When the new revision leaves out a question of the revision before it, that question
-counts as answered by the feedback. `tasker show-questions` shows the answer. A promotion from `reviewed` with no
-feedback gives that question no answer text. `tasker show-questions` then prints `answered in v<N>`.
+counts as answered by the feedback. `tasker task show-questions` shows the answer. A promotion from `reviewed` with no
+feedback gives that question no answer text. `tasker task show-questions` then prints `answered in v<N>`.
 
 The session keeps the provider, model and effort that it started with, also after the configuration changed. A `pi`
 session runs on the model that pi reported, if pi reported one. tasker reads the plan file of the newest revision from
@@ -113,12 +118,12 @@ disk. The prompt holds that plan text and the full commit ids of the base and of
 and no diff. The assistant reads the commits, the diff and the committed files in its run. Under `pi`, it reads them
 with `review_git`. A read that fails shows as an open question.
 
-On success, the command prints the same lines as `tasker plan`, but the first line is
+On success, the command prints the same lines as `tasker task plan`, but the first line is
 `refined <issue> as revision v<N>`. Then it prints [the overlap warning](#the-overlap-warning) after its lines, with the
 same last line.
 
 Before the run and after it, the command reads the tip of the task branch on the remote, as
-[`tasker plan`](#tasker-plan) says.
+[`tasker task plan`](#tasker-task-plan) says.
 
 The command stops with exit code 1 and prints the error on stderr in these cases.
 
@@ -126,18 +131,18 @@ These errors leave the task in its state. The command writes nothing. The shared
 of the task lock and of the prompt archive belong to this group:
 
 - The task is stacked and its parent has landed. The error is
-  `the parent <parent key> of <issue key> has landed; run tasker update-branch <issue key> to move the task onto <base that the walk ends on> first`.
-  See [`tasker update-branch`](keeping-current.md#the-base-step-of-a-stacked-task).
+  `the parent <parent key> of <issue key> has landed; run tasker task update-branch <issue key> to move the task onto <base that the walk ends on> first`.
+  See [`tasker task update-branch`](keeping-current.md#the-base-step-of-a-stacked-task).
 - The walk of the parents fails. The errors are the loop error and the local-base error of
-  [`tasker update-branch`](keeping-current.md#errors).
+  [`tasker task update-branch`](keeping-current.md#errors).
 - The task is in `awaiting_plan_review` or `failed` and you give no feedback. The error is
-  `the feedback is missing; tasker refine needs it unless the task is in reviewed`.
+  `the feedback is missing; tasker task refine needs it unless the task is in reviewed`.
 - The feedback is empty or has only spaces. The error is `the feedback is empty`.
 - The task is in `reviewed`, and its latest review failed. The error is `the latest review of <issue key> failed`.
 - The task is in `reviewed`, and its latest review has no open finding or does not exist. The error is
-  `the latest review of <issue> has no open finding; run tasker dismiss-review or tasker review`.
+  `the latest review of <issue> has no open finding; run tasker task dismiss-review or tasker task review`.
 - The task is in `failed` and has no plan revision. The error is
-  `the task of <issue key> failed in <origin> and has no plan revision; run tasker retry <issue key>`.
+  `the task of <issue key> failed in <origin> and has no plan revision; run tasker task retry <issue key>`.
 - The task has no plan revision or no plan session. The error says which one is missing.
 - The provider refuses the recorded model. The error names the session, the model, the provider and the reason.
 - The plan file of the newest revision cannot be read. The error is
@@ -156,15 +161,15 @@ pause are the exceptions. The shared unexpected error belongs to this group:
 - The assistant returns a plan that tasker refuses. The error lists each problem.
 - The plan file cannot be written. The error is `cannot write the plan file of revision v<N>: <error>`.
 - The tip of the branch moved, or the remote cannot be read after the run. The error is the push error of
-  [`tasker plan`](#tasker-plan) or `cannot read the remote after the run: <error>`.
+  [`tasker task plan`](#tasker-task-plan) or `cannot read the remote after the run: <error>`.
 
 If you press Ctrl-C, the assistant stops and the task goes to the state `interrupted`. See the shared signal stop in
 [Shared errors](../SKILL.md#shared-errors).
 
-## `tasker approve`
+## `tasker task approve`
 
-Approves the newest plan revision of a task in the state `awaiting_plan_review`: `tasker approve <issue>`. The task goes
-to the state `approved`, and the newest revision is the one to build.
+Approves the newest plan revision of a task in the state `awaiting_plan_review`: `tasker task approve <issue>`. The task
+goes to the state `approved`, and the newest revision is the one to build.
 
 On success, the command prints the line `approved <issue> at revision v<N>` on stdout. Then it prints one of these:
 
@@ -173,10 +178,10 @@ On success, the command prints the line `approved <issue> at revision v<N>` on s
   order of the plan.
 
 Open questions do not stop an approval. The user decides, and the count makes the choice visible. All questions of the
-newest revision are open. Only a later revision answers them, so run `tasker refine` first to answer them.
+newest revision are open. Only a later revision answers them, so run `tasker task refine` first to answer them.
 
 Before it writes, the command prints [the overlap warning](#the-overlap-warning) on stderr. The warning ends with two
-lines: `tasker approves the plan anyway.` and `To take the approval back, run: tasker unapprove <issue key>`. The
+lines: `tasker approves the plan anyway.` and `To take the approval back, run: tasker task unapprove <issue key>`. The
 warning only informs. It never stops the command.
 
 An older approved revision stays approved. The new approval pins the newest revision, so a later command reads that one
@@ -187,16 +192,16 @@ and nothing is written. The shared errors of no task, of the wrong state and of 
 
 - The task is already approved. The error is `<issue key> is already approved at revision v<N>`.
 - The task has no plan revision. The error is `the task of <issue key> has no plan revision`.
-- The plan is older than the last move of the worktree. A `tasker update-branch` run that moved the head came after the
-  newest plan revision. The error is
-  `the plan v<N> of <issue key> is older than the last move of the worktree; run tasker refine <issue key> "<feedback>" first`.
-  See [`tasker update-branch`](keeping-current.md#tasker-update-branch).
+- The plan is older than the last move of the worktree. A `tasker task update-branch` run that moved the head came after
+  the newest plan revision. The error is
+  `the plan v<N> of <issue key> is older than the last move of the worktree; run tasker task refine <issue key> "<feedback>" first`.
+  See [`tasker task update-branch`](keeping-current.md#tasker-task-update-branch).
 
-## `tasker unapprove`
+## `tasker task unapprove`
 
-Takes back the approval of the pinned plan revision of a task in the state `approved`: `tasker unapprove <issue>`. The
-task goes back to the state `awaiting_plan_review`. The command works only before execute starts, because
-`tasker execute` moves the task out of `approved` first.
+Takes back the approval of the pinned plan revision of a task in the state `approved`: `tasker task unapprove <issue>`.
+The task goes back to the state `awaiting_plan_review`. The command works only before execute starts, because
+`tasker task execute` moves the task out of `approved` first.
 
 On success, the command prints the line `unapproved <issue key>: revision v<N> is no longer pinned` on stdout.
 
@@ -209,9 +214,9 @@ and nothing is written. The shared errors of no task, of the wrong state and of 
 - The task is approved, but no revision is pinned. The error is
   `the task of <issue key> is approved, but no revision is pinned`.
 
-## `tasker show-plan`
+## `tasker task show-plan`
 
-Prints one plan revision of the task of an issue: `tasker show-plan <issue>`.
+Prints one plan revision of the task of an issue: `tasker task show-plan <issue>`.
 
 `--path` prints only the path of the plan file `v<N>.md` of the revision, with a final line end. The command prints the
 path also when the file is missing, because it does not read the file.
@@ -252,20 +257,20 @@ questions:
 
 The command prints an error and exits with code 1 in these cases:
 
-- The task has no plan revision. The error is `the task of <issue key> has no plan revision; run tasker plan first`.
-  This error also comes with `--version`.
+- The task has no plan revision. The error is
+  `the task of <issue key> has no plan revision; run tasker task plan first`. This error also comes with `--version`.
 - The task has no revision `N` of `--version <N>`. The error is `the task of <issue key> has no plan revision v<N>`.
 - The plan file is missing. The error is `no plan file at <path>`. This does not apply to `--path`.
 - tasker cannot read the plan file. The error is `cannot read the plan file <path>: <error>`. `<error>` is the error
   code, for example `EISDIR`, or else the error message. This does not apply to `--path`.
 
-## `tasker show-questions`
+## `tasker task show-questions`
 
-Prints the questions of one plan revision of the task of an issue, each with its state: `tasker show-questions <issue>`.
-The command does not read the plan file.
+Prints the questions of one plan revision of the task of an issue, each with its state:
+`tasker task show-questions <issue>`. The command does not read the plan file.
 
 If the revision has questions, the command prints the header line `<issue key> plan v<N>`, then
-[the questions block of `tasker show-plan`](#tasker-show-plan):
+[the questions block of `tasker task show-plan`](#tasker-task-show-plan):
 
 ```
 <issue key> plan v<N>
@@ -276,12 +281,12 @@ questions:
 ```
 
 The state is `open`, `answered in v<N+1>: <answer>`, or `answered in v<N+1>` when the next revision `v<N+1>` has no
-feedback. The rule is [the same as for `tasker show-plan`](#tasker-show-plan): only the next revision `v<N+1>` decides
-the state. If the revision has no questions, the command prints one line: `<issue key> plan v<N> has no questions`. Each
-line ends with a line end.
+feedback. The rule is [the same as for `tasker task show-plan`](#tasker-task-show-plan): only the next revision `v<N+1>`
+decides the state. If the revision has no questions, the command prints one line:
+`<issue key> plan v<N> has no questions`. Each line ends with a line end.
 
 The command prints an error and exits with code 1 in these cases:
 
-- The task has no plan revision. The error is `the task of <issue key> has no plan revision; run tasker plan first`.
-  This error also comes with `--version`.
+- The task has no plan revision. The error is
+  `the task of <issue key> has no plan revision; run tasker task plan first`. This error also comes with `--version`.
 - The task has no revision `N` of `--version <N>`. The error is `the task of <issue key> has no plan revision v<N>`.

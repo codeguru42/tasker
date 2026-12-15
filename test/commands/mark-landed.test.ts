@@ -99,7 +99,7 @@ const expectMarkedFrom = async (states: Parameters<typeof moveTaskThrough>[2], f
   expect(readRunMarker(databasePathOf(accepted.dataRoot), accepted.task.id)).toBeUndefined();
 };
 
-describe("tasker mark-landed", () => {
+describe("tasker task mark-landed", () => {
   it("declares an accepted task landed", () => expectMarkedFrom([], "accepted"));
 
   it("records a landing for a task in pushed", () => expectMarkedFrom(["pushing", "pushed"], "pushed"));

@@ -14,11 +14,11 @@ const REPO = "codeguru42/tasker";
 
 const runPush = async (key = KEY) => {
   const io = captureIo();
-  const code = await run(["push", key, "--repo", REPO], { io });
+  const code = await run(["task", "push", key, "--repo", REPO], { io });
   return { code, out: io.out.join(""), err: io.err.join("") };
 };
 
-describe("tasker push", () => {
+describe("tasker task push", () => {
   it("publishes only the task branch and records the provider result", async () => {
     const accepted = await useAcceptedTask();
     withDataRootStore(accepted.dataRoot, (store) => store.updateTask(accepted.task.id, { base: null, prNumber: 73 }));

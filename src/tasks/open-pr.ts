@@ -21,7 +21,7 @@ export interface OpenPrRequest {
   env: NodeJS.ProcessEnv;
   io: Io;
   repoLockWaitMs: number;
-  // The --draft option of tasker open-pr. Without it, forge.draftPr decides.
+  // The --draft option of tasker task open-pr. Without it, forge.draftPr decides.
   draft?: boolean;
   // A provider override for task tests. Commands use the provider in config.
   forge?: ForgeProvider;
@@ -78,7 +78,7 @@ async function openPrLocked(store: TaskStore, request: OpenPrRequest): Promise<O
           store,
           task,
           request.io,
-          `opening_pr failed: open PR #${conflict.number} (${conflict.url}) for ${branch} has base ${conflict.base}; correct that PR base and run tasker retry`,
+          `opening_pr failed: open PR #${conflict.number} (${conflict.url}) for ${branch} has base ${conflict.base}; correct that PR base and run tasker task retry`,
         );
       } else {
         const summary = task.title ?? task.issueKey;

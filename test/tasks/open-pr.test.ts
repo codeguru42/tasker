@@ -324,7 +324,7 @@ describe("openPrTask", () => {
       Error,
     );
 
-    expect(failure.message).toContain("is in accepted; tasker open-pr needs pushed");
+    expect(failure.message).toContain("is in accepted; tasker task open-pr needs pushed");
     expect(fake.calls).toEqual({
       listed: [],
       created: [],
@@ -619,7 +619,7 @@ describe("openPrTask", () => {
 
     expect(result).toEqual({ exitCode: 1 });
     expect(io.err.join("")).toBe(
-      `opening_pr failed: open PR #28 (https://example.test/pull/28) for ${fixture.task.branch!} has base release; correct that PR base and run tasker retry\n`,
+      `opening_pr failed: open PR #28 (https://example.test/pull/28) for ${fixture.task.branch!} has base release; correct that PR base and run tasker task retry\n`,
     );
     expect(fake.calls.created).toEqual([]);
     expect(latestTaskOf(fixture.dataRoot, KEY).state).toBe("failed");

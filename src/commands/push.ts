@@ -23,7 +23,7 @@ export const push: RegisterCommand = (program, io) => {
     });
 };
 
-// The steps and output of tasker push. tasker retry and tasker resume run them too.
+// The steps and output of tasker task push. tasker task retry and tasker task resume run them too.
 export async function pushIssue(io: Io, config: Config, issue: string, options: { repo?: string }): Promise<void> {
   const result = await orFailAsync(io, () =>
     withIssueTaskAsync(io, config, issue, { repo: options.repo }, (store, found, ref) =>

@@ -118,7 +118,7 @@ describe("executeTask checks", () => {
 
     await expectRefused(
       fixture,
-      "the task of codeguru42/tasker#5 is in awaiting_plan_review; tasker execute needs approved",
+      "the task of codeguru42/tasker#5 is in awaiting_plan_review; tasker task execute needs approved",
     );
   });
 
@@ -478,7 +478,7 @@ describe("executeTask with a signal of tasker", () => {
     expect(latestTaskOf(fixture.started.dataRoot, fixture.started.key).state).toBe("interrupted");
     expect(todoStates(fixture)).toContainEqual(["a", "in_progress"]);
     expect(io.out.join("")).toBe(
-      "executing interrupted by SIGINT; run tasker resume codeguru42/tasker#5 to continue\n",
+      "executing interrupted by SIGINT; run tasker task resume codeguru42/tasker#5 to continue\n",
     );
     expect(fixture.claude.calls()).toHaveLength(1);
   });
@@ -716,7 +716,7 @@ describe("executeTask push guard", () => {
 
     expect(result).toEqual({ exitCode: 1 });
     expect(io.err.join("")).toContain(await pushMessage(fixture));
-    expect(io.out.join("")).not.toContain("run tasker resume");
+    expect(io.out.join("")).not.toContain("run tasker task resume");
     expect(latestTaskOf(fixture.started.dataRoot, fixture.started.key).state).toBe("failed");
     expect(todoStates(fixture)).toContainEqual(["a", "in_progress"]);
   });

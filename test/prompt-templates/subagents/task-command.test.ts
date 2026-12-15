@@ -4,7 +4,7 @@ import { fillSubagentTemplate, subagentTemplateBody, subagentTemplatePath } from
 
 const sample: Record<string, string> = {
   ISSUE_KEY: "codeguru42/tasker#108",
-  COMMAND: "tasker refine codeguru42/tasker#108",
+  COMMAND: "tasker task refine codeguru42/tasker#108",
   USER_WORDS: "Please refine the ticket again.",
   QUOTA_SLOT: "slot-1",
   SESSION_NAME: "codeguru42-tasker-108-2",

@@ -36,10 +36,9 @@ import { unapprove } from "./unapprove.js";
 import { verify } from "./verify.js";
 import { planSpec } from "./plan-spec.js";
 
-export const commands: RegisterCommand[] = [
-  showConfig,
-  showConfigSchema,
-  showQuota,
+export const commands: RegisterCommand[] = [showConfig, showConfigSchema, showQuota, doctor, installSkills, model];
+
+export const taskCommands: RegisterCommand[] = [
   show,
   showEvents,
   showBootstrap,
@@ -70,7 +69,9 @@ export const commands: RegisterCommand[] = [
   finish,
   abort,
   status,
-  doctor,
-  installSkills,
-  model,
 ];
+
+export const registerTask: RegisterCommand = (program, io) => {
+  const task = program.command("task").description("Work on tasks");
+  for (const register of taskCommands) register(task, io);
+};

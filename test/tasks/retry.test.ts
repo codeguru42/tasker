@@ -87,14 +87,18 @@ describe("retryTask checks", () => {
   it("refuses a task that is not in failed", async () => {
     const { dataRoot, task } = seedApprovedTaskWithSessions();
 
-    await expectRetryRefused(dataRoot, task, `the task of ${KEY} is in approved; tasker retry needs failed`);
+    await expectRetryRefused(dataRoot, task, `the task of ${KEY} is in approved; tasker task retry needs failed`);
   });
 
   it("refuses a task that failed in approved", async () => {
     const { dataRoot, task } = seedApprovedTaskWithSessions();
     withDataRootStore(dataRoot, (store) => failTaskFrom(store, task.id, "approved"));
 
-    await expectRetryRefused(dataRoot, task, `the task of ${KEY} failed in approved; tasker retry has no step for it`);
+    await expectRetryRefused(
+      dataRoot,
+      task,
+      `the task of ${KEY} failed in approved; tasker task retry has no step for it`,
+    );
   });
 
   it("recovers a task that failed in merging after a move from in_peer_review", async () => {
@@ -115,7 +119,7 @@ describe("retryTask checks", () => {
     await expectRetryRefused(
       dataRoot,
       task,
-      `the task of ${KEY} failed in interrupted; tasker retry has no step for it`,
+      `the task of ${KEY} failed in interrupted; tasker task retry has no step for it`,
     );
   });
 
@@ -299,7 +303,7 @@ describe("retryTask origins", () => {
 
       const error = await failureOf(retry(dataRoot, task), Error);
 
-      expect(error.message).toContain("tasker mark-landed");
+      expect(error.message).toContain("tasker task mark-landed");
       expect(latestTaskOf(dataRoot, KEY)).toEqual(beforeTask);
       expect(eventsOf(dataRoot, KEY)).toEqual(beforeEvents);
       expect(sessionsOf(dataRoot, task)).toEqual(beforeSessions);

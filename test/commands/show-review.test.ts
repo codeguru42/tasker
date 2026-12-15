@@ -13,7 +13,7 @@ const KEY = `${TASKER}#5`;
 
 const DEFAULT_FINDINGS = findingText("first", 1) + findingText("second", 2);
 
-// Runs tasker show-review for key, with the repo of key as --repo, then the extra arguments.
+// Runs tasker task show-review for key, with the repo of key as --repo, then the extra arguments.
 function showReviewOf(key: string, ...extra: string[]) {
   return runCommand(showReview, "show-review", key, "--repo", key.split("#")[0], ...extra);
 }
@@ -191,7 +191,7 @@ describe("show-review", () => {
     expect(result).toEqual({
       code: 1,
       out: "",
-      err: `the task of ${KEY} has no review; run tasker review first\n`,
+      err: `the task of ${KEY} has no review; run tasker task review first\n`,
     });
   });
 

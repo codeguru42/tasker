@@ -80,7 +80,7 @@ export function acceptedStates(command: TaskCommand): TaskState[] {
 
 // The command as the user types it for the task of the issue key.
 function render(command: TaskCommand, issueKey: string): string {
-  return `tasker ${command} ${issueKey}`;
+  return `tasker task ${command} ${issueKey}`;
 }
 
 // The primary command of a row and its other commands. Without a primary, the others are all commands.
@@ -93,7 +93,7 @@ function renderAll(commands: readonly TaskCommand[], issueKey: string): string {
   return commands.map((c) => render(c, issueKey)).join(", ");
 }
 
-// The lines that tasker show prints after the fields, and tasker update-branch prints after the state. No row gives no line.
+// The lines that tasker task show prints after the fields, and tasker task update-branch prints after the state. No row gives no line.
 export function showLines(state: string, issueKey: string, failureOrigin?: string): string[] {
   const row = stateCommands(state);
   if (row === undefined) return [];
@@ -106,7 +106,7 @@ export function showLines(state: string, issueKey: string, failureOrigin?: strin
   return [`next: ${render(primary, issueKey)}`, `also: ${renderAll(shownOthers, issueKey)}`];
 }
 
-// The NEXT cell of tasker status. No row gives an empty string.
+// The NEXT cell of tasker task status. No row gives an empty string.
 export function nextCell(state: string): string {
   const row = stateCommands(state);
   if (row === undefined) return "";

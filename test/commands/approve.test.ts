@@ -114,7 +114,10 @@ describe("approve", () => {
     expect(result.err).toBe(
       overlapWarningText(
         [{ issueKey: "codeguru42/tasker#6", state: "awaiting_plan_review", files: ["src/a.ts"] }],
-        ["tasker approves the plan anyway.", "To take the approval back, run: tasker unapprove codeguru42/tasker#5"],
+        [
+          "tasker approves the plan anyway.",
+          "To take the approval back, run: tasker task unapprove codeguru42/tasker#5",
+        ],
       ),
     );
     expect(latestTaskOf(dataRoot, KEY).state).toBe("approved");
@@ -200,7 +203,7 @@ describe("a plan older than the last move of the worktree", () => {
   const appendMove = (dataRoot: string, taskId: number, data: Record<string, string | undefined>) =>
     withDataRootStore(dataRoot, (store) => store.appendEvent(taskId, "branch_updated", data));
   const STALE_ERROR = (version: number) =>
-    `the plan v${version} of ${KEY} is older than the last move of the worktree; run tasker refine ${KEY} "<feedback>" first\n`;
+    `the plan v${version} of ${KEY} is older than the last move of the worktree; run tasker task refine ${KEY} "<feedback>" first\n`;
 
   it("refuses the approval when the head moved after the plan", async () => {
     const { dataRoot, task } = seedPlanReviewTask();

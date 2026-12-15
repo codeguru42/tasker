@@ -895,7 +895,7 @@ describe("plan push guard", () => {
     const result = await runPlan();
 
     expect(result.code).toBe(1);
-    expect(result.out).not.toContain("run tasker resume");
+    expect(result.out).not.toContain("run tasker task resume");
     expect(latestTaskOf(fixture.started.dataRoot, KEY).state).toBe("failed");
   });
 

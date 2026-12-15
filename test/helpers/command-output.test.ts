@@ -52,7 +52,7 @@ describe("command output lines", () => {
 
   it("builds the undo hint with a newline", () => {
     expect(undoHint("a/b#1", "abc")).toBe(
-      "previous HEAD was abc; run tasker update-branch a/b#1 --undo to restore it\n",
+      "previous HEAD was abc; run tasker task update-branch a/b#1 --undo to restore it\n",
     );
   });
 });

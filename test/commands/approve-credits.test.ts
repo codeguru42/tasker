@@ -35,7 +35,7 @@ const ASK = { repo: { overagePolicy: "ask" } };
 
 const runApprove = (key = KEY, ...extra: string[]) => runCommand(approveCredits, "approve-credits", key, ...extra);
 
-describe("tasker approve-credits", () => {
+describe("tasker task approve-credits", () => {
   describe("a refusal before any write", () => {
     it("refuses a task in a state that approve-credits does not accept", async () => {
       const fixture = await usePlanFixture({ stream: answerStream(validPlanAnswer()) });
@@ -65,7 +65,7 @@ describe("tasker approve-credits", () => {
       await expectCommandRefused(
         fixture.started,
         () => runApprove(),
-        `the task of ${KEY} stopped at a subscription limit, and paid usage cannot continue it; run tasker resume ${KEY} after the reset\n`,
+        `the task of ${KEY} stopped at a subscription limit, and paid usage cannot continue it; run tasker task resume ${KEY} after the reset\n`,
       );
 
       expectNoAssistantRun(fixture);
@@ -78,7 +78,7 @@ describe("tasker approve-credits", () => {
       await expectCommandRefused(
         fixture.started,
         () => runApprove(),
-        `the task of ${KEY} stopped at the overage boundary, but the stop named no window, so an approval cannot hold; run tasker resume ${KEY} after the reset\n`,
+        `the task of ${KEY} stopped at the overage boundary, but the stop named no window, so an approval cannot hold; run tasker task resume ${KEY} after the reset\n`,
       );
 
       expectNoAssistantRun(fixture);
@@ -91,7 +91,7 @@ describe("tasker approve-credits", () => {
       await expectCommandRefused(
         fixture.started,
         () => runApprove(),
-        `the task of ${KEY} was paused from refining; tasker approve-credits has no step for it\n`,
+        `the task of ${KEY} was paused from refining; tasker task approve-credits has no step for it\n`,
       );
 
       expectNoAssistantRun(fixture);
@@ -104,7 +104,7 @@ describe("tasker approve-credits", () => {
       await expectCommandRefused(
         fixture.started,
         () => runApprove(),
-        `the task of ${KEY} was paused from refining; tasker approve-credits has no step for it\n`,
+        `the task of ${KEY} was paused from refining; tasker task approve-credits has no step for it\n`,
       );
 
       expectNoAssistantRun(fixture);

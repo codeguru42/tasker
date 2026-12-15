@@ -52,7 +52,7 @@ const eventsAfter = (work: WorkReviewTask, count: number) => eventsOf(work.dataR
 const place = (work: WorkReviewTask, state: TaskState) =>
   withDataRootStore(work.dataRoot, (store) => placeTask(store, work.task.id, state));
 
-describe("tasker update-branch", () => {
+describe("tasker task update-branch", () => {
   describe("--base", () => {
     it("uses an explicit remote base and writes an undo record when the head does not move", async () => {
       const work = await useWorkReviewTask();
@@ -436,7 +436,7 @@ describe("tasker update-branch", () => {
   describe("the sync step", () => {
     const atRiskError = (work: WorkReviewTask, lines: string[]) => {
       const branch = String(work.task.branch);
-      return `${branch} and origin/${branch} have diverged, and origin/${branch} has no copy of these commits:\n${lines.join("\n")}\nrun tasker update-branch ${KEY} --take-remote to take origin/${branch} and drop them\n`;
+      return `${branch} and origin/${branch} have diverged, and origin/${branch} has no copy of these commits:\n${lines.join("\n")}\nrun tasker task update-branch ${KEY} --take-remote to take origin/${branch} and drop them\n`;
     };
     const takeLine = (branch: string, remote: string) =>
       `synced ${branch} from origin/${branch} at ${remote} by take-remote`;
@@ -1096,7 +1096,7 @@ describe("tasker update-branch", () => {
       await expectCommandRefused(
         work,
         () => runUpdateBranch(...args),
-        `the task of ${KEY} failed in pushing; run tasker retry ${KEY} first, so that tasker records what the push published\n`,
+        `the task of ${KEY} failed in pushing; run tasker task retry ${KEY} first, so that tasker records what the push published\n`,
       );
 
       expect(latestTaskOf(work.dataRoot, KEY)).toEqual(task);
@@ -1193,7 +1193,7 @@ describe("tasker update-branch", () => {
         work,
         runUpdateBranch,
         new RegExp(
-          `^the worktree has uncommitted changes: ${work.task.worktreePath!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n.*dirty\\.txt\\ntasker update-branch needs a clean worktree\\n$`,
+          `^the worktree has uncommitted changes: ${work.task.worktreePath!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n.*dirty\\.txt\\ntasker task update-branch needs a clean worktree\\n$`,
         ),
       );
     });
@@ -1255,8 +1255,8 @@ describe("the next step", () => {
     expect(lines.indexOf(hint) + 1).toBe(lines.indexOf("state: executed"));
   });
 
-  const NOTE = `the plan is stale; run tasker refine ${KEY} before tasker approve\n`;
-  const WARNING = "warning: tasker retry runs the old session and plan against the moved tree\n";
+  const NOTE = `the plan is stale; run tasker task refine ${KEY} before tasker task approve\n`;
+  const WARNING = "warning: tasker task retry runs the old session and plan against the moved tree\n";
 
   it("prints the stale note when the head moved and the task stays in awaiting_plan_review", async () => {
     const work = await useMovedBaseTask();
@@ -1391,7 +1391,7 @@ describe("the undo record", () => {
 });
 
 describe("--undo", () => {
-  // A task whose base moved. A first run of tasker update-branch rebased it, and the task is in executed.
+  // A task whose base moved. A first run of tasker task update-branch rebased it, and the task is in executed.
   const useRebasedTask = async () => {
     const work = await useMovedBaseTask();
     const head = await taskBranchTipOf(work);
@@ -1403,7 +1403,7 @@ describe("--undo", () => {
 
   const worktreeOf = (work: WorkReviewTask) => ({ cwd: work.task.worktreePath! });
   const COMBINED = "--undo cannot be combined with --strategy or --take-remote\n";
-  const NOTE = `the plan is stale; run tasker refine ${KEY} before tasker approve\n`;
+  const NOTE = `the plan is stale; run tasker task refine ${KEY} before tasker task approve\n`;
 
   it("puts the head, the branch and the synced base tip back after a rebase", async () => {
     const { work, head, start, newHead } = await useRebasedTask();
@@ -1471,7 +1471,7 @@ describe("--undo", () => {
     });
   });
 
-  it("prints the stale note and makes tasker approve refuse a plan that is older than the undo", async () => {
+  it("prints the stale note and makes tasker task approve refuse a plan that is older than the undo", async () => {
     const work = await useMovedBaseTask();
     place(work, "awaiting_plan_review");
     expect((await runUpdateBranch()).code).toBe(0);
@@ -1549,7 +1549,7 @@ describe("--undo", () => {
       await expectCommandRefused(
         work,
         () => runUpdateBranch("--undo"),
-        /^the worktree has uncommitted changes: .*dirty\.txt\ntasker update-branch needs a clean worktree\n$/s,
+        /^the worktree has uncommitted changes: .*dirty\.txt\ntasker task update-branch needs a clean worktree\n$/s,
       );
     });
 

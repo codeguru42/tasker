@@ -43,7 +43,7 @@ export const updateBranch: RegisterCommand = (program, io) => {
     )
     .option(
       "--undo",
-      "Put the task branch and the worktree back at the head before the last run of tasker update-branch that moved the head, and put the synced base tip back. After a run with --base, also restore the old base and parent. The option cannot go with --base, --strategy or --take-remote",
+      "Put the task branch and the worktree back at the head before the last run of tasker task update-branch that moved the head, and put the synced base tip back. After a run with --base, also restore the old base and parent. The option cannot go with --base, --strategy or --take-remote",
     )
     .action(async (issue: string, options: UpdateBranchOptions) => {
       if (
@@ -109,14 +109,14 @@ async function updateBranchIssue(io: Io, config: Config, issue: string, options:
   }
   if (result.undoRecorded && (result.how !== "undo" || result.undoWithBase)) {
     io.stdout(
-      `previous HEAD was ${result.startHead}; run tasker update-branch ${result.issueKey} --undo to restore it\n`,
+      `previous HEAD was ${result.startHead}; run tasker task update-branch ${result.issueKey} --undo to restore it\n`,
     );
   }
   if (result.moved && result.origin === "awaiting_plan_review") {
-    io.stdout(`the plan is stale; run tasker refine ${result.issueKey} before tasker approve\n`);
+    io.stdout(`the plan is stale; run tasker task refine ${result.issueKey} before tasker task approve\n`);
   }
   if (result.moved && result.state === "failed") {
-    io.stderr("warning: tasker retry runs the old session and plan against the moved tree\n");
+    io.stderr("warning: tasker task retry runs the old session and plan against the moved tree\n");
   }
   io.stdout(`state: ${result.state}\n`);
   for (const line of showLines(result.state, result.issueKey)) io.stdout(`${line}\n`);

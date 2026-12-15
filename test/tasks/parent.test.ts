@@ -104,7 +104,7 @@ const GUARDS: readonly (readonly [string, Guard])[] = [
 ];
 
 const movedError = (parent: number, child: number, base: string) =>
-  `the parent ${REPO}#${parent} of ${REPO}#${child} has landed; run tasker update-branch ${REPO}#${child} to move the task onto ${base} first`;
+  `the parent ${REPO}#${parent} of ${REPO}#${child} has landed; run tasker task update-branch ${REPO}#${child} to move the task onto ${base} first`;
 
 const loopError = (child: number, at: number) =>
   `the chain of parents of ${REPO}#${child} has a loop at ${REPO}#${at}; nothing moved`;
@@ -197,7 +197,7 @@ describe("assertParentLanded", () => {
   it("keeps the not-landed error", () => {
     const tasks = [task(5, "accepted", { branch: "b5" }), task(6, "executed", { base: "refs/heads/b5" })];
     expect(guardError(assertParentLanded, tasks)).toBe(
-      `the parent ${REPO}#5 of ${REPO}#6 has not landed; land the parent first, then run tasker update-branch ${REPO}#6`,
+      `the parent ${REPO}#5 of ${REPO}#6 has not landed; land the parent first, then run tasker task update-branch ${REPO}#6`,
     );
   });
 });

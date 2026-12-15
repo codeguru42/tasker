@@ -204,7 +204,7 @@ describe("finish", () => {
         `finishing failed: the task branch ${landed.branch} moved on origin: ` +
         `tasker published ${landed.publishedRevision}, origin has ${other}; ` +
         `local cleanup already occurred; decide what to do with the extra commits, ` +
-        `then run tasker finish ${KEY} again\n`,
+        `then run tasker task finish ${KEY} again\n`,
     });
     expect(await taskWorkspaceState(landed)).toEqual({
       state: "cleanup_failed",
@@ -218,7 +218,7 @@ describe("finish", () => {
       `finishing failed: the task branch ${landed.branch} moved on origin: ` +
         `tasker published ${landed.publishedRevision}, ` +
         `origin has ${other}; local cleanup already occurred; decide what to do with the extra commits, ` +
-        `then run tasker finish ${KEY} again`,
+        `then run tasker task finish ${KEY} again`,
     );
     expect(trackerWriteCalls(landed.gh)).toEqual([]);
     expect(eventDataOf(landed.dataRoot, KEY, "remote_cleanup_warning")).toEqual([]);

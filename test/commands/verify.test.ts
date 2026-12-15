@@ -23,7 +23,7 @@ const KEY = "codeguru42/tasker#5";
 
 const runVerify = (key = KEY, ...extra: string[]) => runCommand(verify, "verify", key, ...extra);
 
-describe("tasker verify", () => {
+describe("tasker task verify", () => {
   it("prints the run, the command count and the logs folder of a pass", async () => {
     const fixture = await useVerifyFixture({ commands: ["true", "echo hi"] });
 
@@ -64,7 +64,7 @@ describe("tasker verify", () => {
     await expectCommandRefused(
       { dataRoot: fixture.dataRoot, key },
       () => runVerify(key),
-      `the parent ${fixture.parent.key} of ${key} has landed; run tasker update-branch ${key} to move the task onto main first\n`,
+      `the parent ${fixture.parent.key} of ${key} has landed; run tasker task update-branch ${key} to move the task onto main first\n`,
     );
 
     expect((await runCommand(updateBranch, "update-branch", key)).code).toBe(0);
@@ -138,7 +138,7 @@ describe("tasker verify", () => {
       await expectCommandRefused(
         { dataRoot: fixture.dataRoot, key: CHILD },
         () => runVerify(CHILD),
-        `the parent ${PARENT} of ${CHILD} has landed; run tasker update-branch ${CHILD} to move the task onto main first\n`,
+        `the parent ${PARENT} of ${CHILD} has landed; run tasker task update-branch ${CHILD} to move the task onto main first\n`,
       );
 
       expect((await runCommand(updateBranch, "update-branch", CHILD)).code).toBe(0);

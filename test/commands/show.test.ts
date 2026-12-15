@@ -42,7 +42,7 @@ const OTHER = "codeguru42/other";
 
 const runShow = (...args: string[]) => runCommand(show, "show", ...args);
 
-// The clone: line of tasker show for the repo repoKey under dataRoot.
+// The clone: line of tasker task show for the repo repoKey under dataRoot.
 const cloneLine = (dataRoot: string, repoKey: string) => `clone: ${repoPaths(dataRoot, repoKey).clone}\n`;
 
 // The fields of the task that seedPinnedTask seeds in the state executed, with the fixed clock of the seed.
@@ -67,7 +67,7 @@ const PADDED_BLOCK =
   "  done         write-test    Add the a module\n" +
   "  not started  make-it-pass  Add the a module\n";
 
-// The text after the last event: line of the output of tasker show.
+// The text after the last event: line of the output of tasker task show.
 function afterLastEvent(out: string): string {
   const lines = out.split("\n");
   return lines.slice(lines.findIndex((line) => line.startsWith("last event:")) + 1).join("\n");
@@ -134,7 +134,7 @@ function seedPrTask(dataRoot: string, state: TaskState): void {
 
 describe("show", () => {
   it("prints the fields of a task in workspace_ready", async () => {
-    const names = taskNames("/tmp/wt", 5, "Add tasker show");
+    const names = taskNames("/tmp/wt", 5, "Add tasker task show");
     const { dataRoot } = useThreeRepoDataRoot();
     seedTasks(dataRoot, [
       {
@@ -142,7 +142,7 @@ describe("show", () => {
         repoKey: TASKER,
         state: "workspace_ready",
         at: dayAt(2),
-        title: "Add tasker show",
+        title: "Add tasker task show",
         base: "main",
         branch: names.branch,
         worktreePath: names.worktree,
@@ -157,7 +157,7 @@ describe("show", () => {
       out:
         "issue: codeguru42/tasker#5\n" +
         "repo: codeguru42/tasker\n" +
-        "title: Add tasker show\n" +
+        "title: Add tasker task show\n" +
         "state: workspace_ready\n" +
         "attempt: 1\n" +
         "base: main\n" +
@@ -251,7 +251,7 @@ describe("show", () => {
     expect(code).toBe(0);
     expect(out.endsWith(expectedShowLines("awaiting_work_review", `${TASKER}#5`))).toBe(true);
     expect(out).toContain(
-      "commands: tasker review codeguru42/tasker#5, tasker accept codeguru42/tasker#5, tasker update-branch codeguru42/tasker#5, tasker abort codeguru42/tasker#5\n",
+      "commands: tasker task review codeguru42/tasker#5, tasker task accept codeguru42/tasker#5, tasker task update-branch codeguru42/tasker#5, tasker task abort codeguru42/tasker#5\n",
     );
   });
 
@@ -428,7 +428,7 @@ describe("show", () => {
     const result = await runShow(`${TASKER}#5`, "--repo", TASKER);
 
     expect(result.out).toContain(
-      `also: tasker refine ${TASKER}#5, tasker update-branch ${TASKER}#5, tasker mark-landed ${TASKER}#5, tasker abort ${TASKER}#5\n`,
+      `also: tasker task refine ${TASKER}#5, tasker task update-branch ${TASKER}#5, tasker task mark-landed ${TASKER}#5, tasker task abort ${TASKER}#5\n`,
     );
   });
 

@@ -13,7 +13,7 @@ export const VERSION_OPTION_DESCRIPTION =
 // The revision of the task: the newest one, or the one of version.
 export function planRevisionOrFail(io: Io, store: TaskStore, task: Task, version: string | undefined): PlanRevision {
   const latest = store.latestPlanRevision(task.id);
-  if (latest === undefined) fail(io, `the task of ${task.issueKey} has no plan revision; run tasker plan first`);
+  if (latest === undefined) fail(io, `the task of ${task.issueKey} has no plan revision; run tasker task plan first`);
   if (version === undefined) return latest;
   return (
     store.getPlanRevision(task.id, Number(version)) ??
@@ -88,7 +88,7 @@ async function reportPlanRun(
 }
 
 // Finds the task of the issue, runs the step that records a plan revision, and prints its lines.
-// tasker plan, tasker refine, the feedback form of tasker review and tasker reopen use it.
+// tasker task plan, tasker task refine, the feedback form of tasker task review and tasker task reopen use it.
 export async function runPlanCommand(
   io: Io,
   config: Config,

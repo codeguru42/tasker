@@ -205,7 +205,7 @@ describe("resumeTask origins", () => {
 
       const error = await failureOf(resume(dataRoot, task), Error);
 
-      expect(error.message).toContain("tasker mark-landed");
+      expect(error.message).toContain("tasker task mark-landed");
       expect(latestTaskOf(dataRoot, KEY)).toEqual(beforeTask);
       expect(eventsOf(dataRoot, KEY)).toEqual(beforeEvents);
       expect(sessionsOf(dataRoot, task)).toEqual(beforeSessions);
@@ -356,7 +356,7 @@ describe("resumeTask opening PR recovery", () => {
     await expectRefusedWithoutChange(
       { dataRoot, key: KEY },
       () => resume(dataRoot, task),
-      `the task of ${KEY} was paused from opening_pr; tasker resume has no step for it`,
+      `the task of ${KEY} was paused from opening_pr; tasker task resume has no step for it`,
     );
   });
 });
@@ -372,7 +372,7 @@ describe("resumeTask checks", () => {
     await expectRefusedWithoutChange(
       { dataRoot, key: KEY },
       () => resume(dataRoot, task),
-      `the task of ${KEY} was paused from merging; tasker resume has no step for it`,
+      `the task of ${KEY} was paused from merging; tasker task resume has no step for it`,
     );
   });
   // Expects that resume refuses with message, and that the state, the events and the sessions stay the same.
@@ -382,7 +382,8 @@ describe("resumeTask checks", () => {
     expect(sessionsOf(dataRoot, task)).toEqual(sessions);
   }
 
-  const noStep = (state: string) => `the task of ${KEY} was paused from ${state}; tasker resume has no step for it`;
+  const noStep = (state: string) =>
+    `the task of ${KEY} was paused from ${state}; tasker task resume has no step for it`;
 
   it("refuses a task in executed", async () => {
     const { dataRoot, task } = seedApprovedTaskWithSessions();

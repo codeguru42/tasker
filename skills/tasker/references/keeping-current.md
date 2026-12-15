@@ -1,14 +1,19 @@
+---
+name: keeping-current
+description: Load this reference when you need to update a task branch.
+---
+
 # Keeping current
 
 This command brings the task branch current with its copy on origin and brings the worktree of the task up to date with
 its base branch. [Shared errors](../SKILL.md#shared-errors) lists the errors that many commands share.
 [The Update branch section of docs/statemachine.md](../../../docs/statemachine.md#update-branch) gives the states.
 
-## `tasker update-branch`
+## `tasker task update-branch`
 
 Brings the task branch current with its copy on origin and brings the worktree of the task up to date with its base
-branch: `tasker update-branch <issue> [--base <branch>] [--strategy rebase|merge] [--take-remote] [--undo]`. The task
-goes through the state `updating_branch`. The command accepts a task in `workspace_ready`, `awaiting_plan_review`,
+branch: `tasker task update-branch <issue> [--base <branch>] [--strategy rebase|merge] [--take-remote] [--undo]`. The
+task goes through the state `updating_branch`. The command accepts a task in `workspace_ready`, `awaiting_plan_review`,
 `approved`, `executed`, `awaiting_work_review`, `reviewed`, `accepted`, `pushed`, `in_peer_review`, `cleanup_failed` or
 `failed`.
 
@@ -83,7 +88,7 @@ subject:
 ```
 <task branch> and origin/<task branch> have diverged, and origin/<task branch> has no copy of these commits:
 <short hash> <subject>
-run tasker update-branch <issue key> --take-remote to take origin/<task branch> and drop them
+run tasker task update-branch <issue key> --take-remote to take origin/<task branch> and drop them
 ```
 
 The rule of a failure after the move applies as it is: the task goes back to its origin state, with the `branch_updated`
@@ -136,33 +141,33 @@ On success, the command prints these lines on stdout:
   head. `<head before>` is the head at the start of the base step. The value of `<how>` is `fast-forward`, `rebase` or
   `merge`.
 - `demoted <issue key> from <origin> to <target>` only when the target differs from the origin state.
-- `previous HEAD was <head before>; run tasker update-branch <issue key> --undo to restore it` after a run without
+- `previous HEAD was <head before>; run tasker task update-branch <issue key> --undo to restore it` after a run without
   `--base` that moved the head, and after each run with `--base`. This includes an undo of an explicit-base record.
   `<head before>` is the head before the run.
-- `the plan is stale; run tasker refine <issue key> before tasker approve` only when the head moved and the task stays
-  in `awaiting_plan_review`.
+- `the plan is stale; run tasker task refine <issue key> before tasker task approve` only when the head moved and the
+  task stays in `awaiting_plan_review`.
 - `state: <state>`.
-- The commands of that state as the last lines, in the form of `tasker show`. A state with a primary command gets
+- The commands of that state as the last lines, in the form of `tasker task show`. A state with a primary command gets
   `next: tasker <primary command> <issue key>` and `also: <the other commands>`. A state with no primary command gets
   `commands: <all commands>`.
 
 When the head moved and the task stays in `failed`, the command also writes the warning
-`warning: tasker retry runs the old session and plan against the moved tree` on stderr.
+`warning: tasker task retry runs the old session and plan against the moved tree` on stderr.
 
 ### The base step of a stacked task
 
-A stacked task is a task with a stored parent. `tasker start` stores the parent with the base. For a base
+A stacked task is a task with a stored parent. `tasker task start` stores the parent with the base. For a base
 `refs/heads/<x>`, the parent is the newest task of the same repo whose branch is `<x>`. The state of that task is not
 `cancelled` or `finished`. The parent has landed when its task is in `landed`, `finishing`, `cleanup_failed` or
 `finished`.
 
-A stacked task whose parent landed must move first. `tasker merge`, `tasker refine`, `tasker execute`, `tasker verify`,
-`tasker review`, `tasker accept` and `tasker open-pr` refuse it with
-`the parent <parent key> of <issue key> has landed; run tasker update-branch <issue key> to move the task onto <base that the walk ends on> first`.
+A stacked task whose parent landed must move first. `tasker task merge`, `tasker task refine`, `tasker task execute`,
+`tasker task verify`, `tasker task review`, `tasker task accept` and `tasker task open-pr` refuse it with
+`the parent <parent key> of <issue key> has landed; run tasker task update-branch <issue key> to move the task onto <base that the walk ends on> first`.
 These commands print the loop error or the local-base error of [Errors](#errors) when the walk fails. A cancelled parent
-stops `tasker merge`. For trunk merge, its error is
+stops `tasker task merge`. For trunk merge, its error is
 `the parent <parent key> of <issue key> is cancelled; <issue key> cannot land on it`. For the PR error, see
-[Merge a pull request](landing.md#tasker-merge).
+[Merge a pull request](landing.md#tasker-task-merge).
 
 The new tip depends on the parent:
 
@@ -242,14 +247,14 @@ the target of this table:
 
 For the origin `approved`, the command clears the approval of the pinned plan revision. It writes no `unapproved` event.
 
-After a move of the head, also a move of the sync step, `tasker approve` refuses a plan that is older than the move. The
-error is
-`the plan v<N> of <issue key> is older than the last move of the worktree; run tasker refine <issue key> "<feedback>" first`.
+After a move of the head, also a move of the sync step, `tasker task approve` refuses a plan that is older than the
+move. The error is
+`the plan v<N> of <issue key> is older than the last move of the worktree; run tasker task refine <issue key> "<feedback>" first`.
 
 ### Undo the last update
 
-`tasker update-branch <issue> --undo` puts the task branch and the worktree back at the head from before the last run
-that moved the head. It also puts the synced base tip back. After a run with `--base`, it restores the old base and
+`tasker task update-branch <issue> --undo` puts the task branch and the worktree back at the head from before the last
+run that moved the head. It also puts the synced base tip back. After a run with `--base`, it restores the old base and
 parent too. A base-only run with `--base` can be undone. The command reads these values from the task row. It fetches
 nothing and runs no sync step and no base step.
 
@@ -276,7 +281,7 @@ On success, the command prints these lines on stdout:
 
 - `undid the last update of <issue key>: <head before the undo> back to <head after the undo>`.
 - `demoted <issue key> from <origin> to <target>` only when the target differs from the origin state.
-- `the plan is stale; run tasker refine <issue key> before tasker approve` only when the task stays in
+- `the plan is stale; run tasker task refine <issue key> before tasker task approve` only when the task stays in
   `awaiting_plan_review`.
 - `state: <state>`, then the commands of that state, as for a plain run.
 
@@ -289,7 +294,7 @@ fails.
 
 These cases are out of scope:
 
-- A move that `tasker update-branch` did not make.
+- A move that `tasker task update-branch` did not make.
 - The run that unstacked the task after its parent landed, or moved it onto a new parent.
 - The next plain run after an undo of a sync move.
 
@@ -301,8 +306,8 @@ and of the clone lock belong to this group:
 
 - The task has no branch, no worktree or no base.
 - The task failed in `pushing`. The error is
-  `the task of <issue key> failed in pushing; run tasker retry <issue key> first, so that tasker records what the push published`.
-  Run `tasker retry <issue key>` to record the result of the push.
+  `the task of <issue key> failed in pushing; run tasker task retry <issue key> first, so that tasker records what the push published`.
+  Run `tasker task retry <issue key>` to record the result of the push.
 - The value of `--strategy` is not `rebase` or `merge`. The error is `--strategy must be rebase or merge: <value>`.
 - The options are `--undo` with `--base`, `--strategy` or `--take-remote`. With `--base`, the error is
   `--undo cannot be combined with --base, --strategy or --take-remote`. Without `--base`, the error is
@@ -315,7 +320,7 @@ and of the clone lock belong to this group:
 - The end task of the walk has a local base and no parent. This is the local-base error. The error is
   `the base <base> of <end task key> is a local branch with no parent task; nothing moved`.
 - The worktree has uncommitted changes. The error has the line `the worktree has uncommitted changes: <path>`, then one
-  line for each change, and the last line `tasker update-branch needs a clean worktree`.
+  line for each change, and the last line `tasker task update-branch needs a clean worktree`.
 
 When a step fails after the move to `updating_branch`, the command prints the error on stderr and stops with exit
 code 1. The step can be the fetch, the sync step, the move of the branch, a conflict, a failed restore or a failed
@@ -335,13 +340,14 @@ A stacked task fails in the same way when the branch of its parent is gone from 
 parent while it is in flight, or the new parent after the walk:
 `the branch of the parent <parent key> is gone: refs/heads/<new parent branch>`.
 
-A failed read of the state of the worktree counts as not back at the start. `tasker retry` has no row for a task that
-failed in `updating_branch`. After a failed restore, run the git commands that the error names. Then run
-`tasker update-branch` again from `failed`, or run `tasker abort` to end the task.
+A failed read of the state of the worktree counts as not back at the start. `tasker task retry` has no row for a task
+that failed in `updating_branch`. After a failed restore, run the git commands that the error names. Then run
+`tasker task update-branch` again from `failed`, or run `tasker task abort` to end the task.
 
 A crash during the command leaves the task in `updating_branch` with its run marker. The next command that reads the
 task moves it to `interrupted`.
 
-Run `tasker resume` for a task in `interrupted` that stopped in `updating_branch`. The command moves the task back to
-its origin state and prints `run tasker update-branch <issue key> again`. Before the move, `tasker resume` first puts
-the worktree back at the head from before the update. [`tasker resume`](recovery.md#tasker-resume) gives the details.
+Run `tasker task resume` for a task in `interrupted` that stopped in `updating_branch`. The command moves the task back
+to its origin state and prints `run tasker task update-branch <issue key> again`. Before the move, `tasker task resume`
+first puts the worktree back at the head from before the update. [`tasker task resume`](recovery.md#tasker-task-resume)
+gives the details.

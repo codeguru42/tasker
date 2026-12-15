@@ -42,18 +42,18 @@ export const retry: RegisterCommand = (program, io) => {
       const repo = { repo: options.repo };
       switch (next) {
         case "refine":
-          io.stdout(`run tasker refine ${key} "<feedback>" again\n`);
+          io.stdout(`run tasker task refine ${key} "<feedback>" again\n`);
           break;
         case "refine-findings":
           io.stdout(
-            `run tasker refine ${key} again to act on the findings, or tasker dismiss-review ${key} "<reason>"\n`,
+            `run tasker task refine ${key} again to act on the findings, or tasker task dismiss-review ${key} "<reason>"\n`,
           );
           break;
         case "review-feedback":
-          io.stdout(`run tasker review ${key} "<feedback>" again\n`);
+          io.stdout(`run tasker task review ${key} "<feedback>" again\n`);
           break;
         case "reopen-hint":
-          io.stdout(`run tasker reopen ${key} "<feedback>" again\n`);
+          io.stdout(`run tasker task reopen ${key} "<feedback>" again\n`);
           break;
         default:
           await runNextCommand(io, config, issue, repo, { command: next });

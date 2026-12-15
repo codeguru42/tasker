@@ -8,7 +8,7 @@ import type { TaskState } from "../../src/state/machine.js";
 import { repoLockName, taskLockName } from "../../src/store/locks.js";
 import { createDataRoot, taskLogsDir } from "../../src/store/layout.js";
 import { repoPaths } from "../../src/vcs/git/repo-paths.js";
-import { captureIo, runCommand, runHelp } from "../helpers/cli.js";
+import { captureIo, runCommand, runHelp, spawnTasker } from "../helpers/cli.js";
 import {
   boardMoveArgs,
   boardMoveCalls,
@@ -18,7 +18,7 @@ import {
   trackerWriteCalls,
 } from "../helpers/fake-gh.js";
 import { commitInWorktree, taskNames } from "../helpers/git.js";
-import { spawnTasker, startLockHolder, waitUntil, waitUntilGone } from "../helpers/processes.js";
+import { startLockHolder, waitUntil, waitUntilGone } from "../helpers/processes.js";
 import {
   dayAt,
   eventDataOf,
@@ -175,7 +175,7 @@ describe("start", () => {
     const fixture = await useStartFixture({ repo: { defaultBaseBranch: undefined } });
     const io = captureIo({ answers: ["main"] });
 
-    const code = await run(["start", KEY], { commands: [start], io });
+    const code = await run(["task", "start", KEY], { io });
 
     expect(code).toBe(0);
     expect(io.questions).toEqual(["Base branch for codeguru42/tasker: "]);
@@ -193,7 +193,7 @@ describe("start", () => {
     const result = await runCommand(start, "start", KEY);
 
     expect(expectFailed(fixture.dataRoot, result)).toBe(
-      "no base branch for codeguru42/tasker: pass --base <branch> to tasker start, or set repos.codeguru42/tasker.defaultBaseBranch",
+      "no base branch for codeguru42/tasker: pass --base <branch> to tasker task start, or set repos.codeguru42/tasker.defaultBaseBranch",
     );
   });
 
@@ -571,7 +571,10 @@ describe("start", () => {
         repo: { bootstrap: { commands: [command], env: [] } },
       });
 
-      const results = await Promise.all([spawnTasker(["start", `${REPO}#5`]), spawnTasker(["start", `${REPO}#6`])]);
+      const results = await Promise.all([
+        spawnTasker(["task", "start", `${REPO}#5`]),
+        spawnTasker(["task", "start", `${REPO}#6`]),
+      ]);
 
       expect(results.map((result) => result.code)).toEqual([0, 0]);
       expect(taskState(fixture.dataRoot, `${REPO}#5`)).toBe("workspace_ready");

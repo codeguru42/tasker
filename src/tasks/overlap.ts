@@ -41,7 +41,7 @@ export async function findOverlaps(o: {
     const theirs = [...(store.latestPlanRevision(other.id)?.answer.files_changed ?? [])];
     if (other.branch !== null && other.base !== null) {
       try {
-        // The branch of a landed parent can be gone, so the read uses the base that tasker update-branch moves the task to.
+        // The branch of a landed parent can be gone, so the read uses the base that tasker task update-branch moves the task to.
         const base = walkLandedParents(store, other)?.base ?? other.base;
         theirs.push(...(await vcs.changedPaths(ctx, { taskRef: other.branch, baseRevision: vcs.baseRevision(base) })));
       } catch (error) {
