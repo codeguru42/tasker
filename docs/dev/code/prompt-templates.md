@@ -42,8 +42,9 @@ is a problem. A family issue that needs another form must widen the parser in it
 The body is all text after the closing `---` line. The code gives the body with nothing removed or added. A final
 newline stays, and a missing final newline stays missing.
 
-Use a closed `json` fence for fields that need JSON values. Each field has a quoted name and one bare placeholder as its
-whole value:
+A field block must use a backtick fence with the language label `json`. A tilde `json` fence uses ordinary text
+substitution. Only spaces and tabs can follow a closing fence marker on its line. Each field has a quoted name and one
+bare placeholder as its whole value:
 
 ```json
 {
