@@ -1,0 +1,292 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { packagePath } from "../../../src/package-path.js";
+import { readPromptTemplate, checkPromptTemplate } from "../../../src/prompts/template-file.js";
+import { fillTemplate } from "../../../src/prompts/template.js";
+
+type JsonValue = string | number | boolean | null;
+
+const openerPath = packagePath("prompt-templates/question-pane/opener.md");
+const reusePath = packagePath("prompt-templates/question-pane/reuse.md");
+const sessionPath = packagePath("prompt-templates/question-pane/session.md");
+const cleanupSentence =
+  "If the caller ends the operation before it writes a decision, it stops its own background job by its task ID and waits for it to end before it removes `decisionDir`.";
+const openerSteps = [
+  "fetch origin",
+  "show origin/main:prompt-templates/question-pane/session.md",
+  "tasker show-config --repo",
+  "herdr pane split",
+  "herdr agent start",
+  "herdr pane read",
+];
+const reuseSteps = [
+  "fetch origin",
+  "show origin/main:prompt-templates/question-pane/session.md",
+  "herdr agent wait",
+  "herdr agent get",
+  "send-text",
+  "/clear",
+  "herdr agent get",
+  "send-text",
+  "herdr pane read",
+];
+
+function assertOrder(text: string, terms: readonly string[]): void {
+  let last = -1;
+  for (const term of terms) {
+    const next = text.indexOf(term, last + 1);
+    expect(next, `missing or out-of-order command text: ${term}`).toBeGreaterThan(last);
+    last = next;
+  }
+}
+
+function template(name: "opener" | "reuse") {
+  return readPromptTemplate(packagePath(`prompt-templates/question-pane/${name}.md`));
+}
+
+function orchestratorSteps(body: string): string {
+  const marker = "For an orchestrator, keep these steps in order:";
+  const start = body.indexOf(marker);
+  expect(start, `missing orchestrator section marker: ${marker}`).toBeGreaterThanOrEqual(0);
+  return body.slice(start + marker.length);
+}
+
+function values(name: "opener" | "reuse", scriptsDir: JsonValue): Record<string, JsonValue> {
+  return {
+    NAME: 'question "name" \\ one',
+    OWNER_NAME: "owner's name",
+    OWNER_PANE_ID: "pane-1",
+    LOCAL_CLONE: 'repo "quoted" \\ path',
+    QUESTION_ID: "question-9",
+    ...(name === "opener" ? { REPO_KEY: "codeguru42/tasker" } : { PANE_ID: "question-pane-1" }),
+    SCRIPTS_DIR: scriptsDir,
+    FIRST_REPLY: "Issue: #99\nThe text {{NAME}} stays.\\last line",
+  };
+}
+
+function filledAndJoined(
+  name: "opener" | "reuse",
+  scriptsDir: JsonValue,
+): { filled: string; joined: string; fields: Record<string, unknown> } {
+  const loaded = template(name);
+  const data = values(name, scriptsDir);
+  const filled = fillTemplate(name, loaded.body, data);
+  const firstReply = String(data.FIRST_REPLY).replace(/\r\n|\r|\n/g, " LINE-BREAK ");
+  const withReply = filled.replace(String(data.FIRST_REPLY), firstReply);
+  const joined = withReply.split(/\r\n|\r|\n/).join(" ");
+  const block = /```json\s+(\{.*?\})\s+```/s.exec(joined);
+  expect(block, "one JSON field block must remain after the prompt lines join").not.toBeNull();
+  return { filled, joined, fields: JSON.parse(block![1]) as Record<string, unknown> };
+}
+
+function fillSessionPrompt(fields: Record<string, unknown>, firstReply: string): string {
+  const loaded = readPromptTemplate(sessionPath);
+  const filled = fillTemplate("session", loaded.body, {
+    NAME: String(fields.name),
+    OWNER_NAME: String(fields.owner_name),
+    OWNER_PANE_ID: String(fields.owner_pane_id),
+    QUESTION_ID: String(fields.question_id),
+    LOCAL_CLONE: String(fields.local_clone),
+    FIRST_REPLY: firstReply.replace(/\r\n|\r|\n/g, " LINE-BREAK "),
+  });
+  return filled.split(/\r\n|\r|\n/).join(" ");
+}
+
+describe("question-pane prompt workflow", () => {
+  it("keeps valid front matter and the orchestrator command order in both prompts", () => {
+    for (const [name, path, steps] of [
+      ["opener", openerPath, openerSteps],
+      ["reuse", reusePath, reuseSteps],
+    ] as const) {
+      expect(checkPromptTemplate(path)).toEqual([]);
+      const loaded = template(name);
+      expect(loaded.name).toBe(name);
+      expect(loaded.description.startsWith("Load this template when ")).toBe(true);
+      assertOrder(orchestratorSteps(loaded.body), steps);
+    }
+  });
+
+  it("keeps the planner script path and one JSON input in each prompt", () => {
+    for (const [name, script] of [
+      ["opener", "open-question-pane.js"],
+      ["reuse", "reuse-question-pane.js"],
+    ] as const) {
+      const body = template(name).body;
+      const marker = "For an orchestrator, keep these steps in order:";
+      const start = body.indexOf(marker);
+      expect(start, `missing orchestrator section marker: ${marker}`).toBeGreaterThanOrEqual(0);
+      const planner = body.slice(0, start);
+      expect(planner).toContain(script);
+      expect(planner).toContain("scripts_dir");
+      expect(body.match(/```json\n/g)).toHaveLength(1);
+    }
+  });
+
+  it.each(["opener", "reuse"] as const)("fills %s JSON fields with escaped values and keeps the join parseable", (name) => {
+    const result = filledAndJoined(name, "/installed/tasker/herdr-scripts");
+    const expected: Record<string, unknown> = {
+      name: 'question "name" \\ one',
+      owner_name: "owner's name",
+      owner_pane_id: "pane-1",
+      local_clone: 'repo "quoted" \\ path',
+      question_id: "question-9",
+      scripts_dir: "/installed/tasker/herdr-scripts",
+    };
+    if (name === "opener") expected.repo_key = "codeguru42/tasker";
+    else expected.pane_id = "question-pane-1";
+    expect(result.fields).toEqual(expected);
+    expect(JSON.stringify(result.fields)).not.toContain("\n");
+    expect(result.filled).toContain("FIRST-REPLY Issue: #99");
+    expect(result.joined).toContain("The text {{NAME}} stays.");
+  });
+
+  it.each(["opener", "reuse"] as const)("fills the %s session prompt from decoded values as plain text", (name) => {
+    const result = filledAndJoined(name, "/installed/tasker/herdr-scripts");
+    const clonePath = 'repo "quoted" \\ path';
+    expect(result.fields.local_clone).toBe(clonePath);
+
+    const prompt = fillSessionPrompt(result.fields, "Issue: #99\nPlain first reply");
+    expect(prompt).toContain(`in ${clonePath}, run git branch --show-current`);
+    expect(prompt).toContain("FIRST-REPLY Issue: #99 LINE-BREAK Plain first reply");
+    const filledClonePath = /repo "quoted" (\\+) path/.exec(prompt);
+    expect(filledClonePath?.[1]).toBe("\\");
+  });
+
+  it.each(["opener", "reuse"] as const)("encodes a null planner script directory in %s as JSON null", (name) => {
+    const result = filledAndJoined(name, null);
+    expect(result.fields).toMatchObject({ scripts_dir: null });
+    expect(JSON.stringify(result.fields)).toContain('"scripts_dir":null');
+  });
+
+  it.each(["opener", "reuse"] as const)("places the complete %s first reply once at the end", (name) => {
+    const loaded = template(name);
+    const reply = "Issue: #314\nA unique first reply.\nLiteral token {{NAME}} stays here.";
+    const filled = fillTemplate(name, loaded.body, { ...values(name, null), FIRST_REPLY: reply.replace(/\r\n|\r|\n/g, " LINE-BREAK ") });
+    const renderedReply = reply.replace(/\r\n|\r|\n/g, " LINE-BREAK ");
+    expect(filled.endsWith(`FIRST-REPLY ${renderedReply}`)).toBe(true);
+    expect(filled.split(renderedReply)).toHaveLength(2);
+
+    const bodyWithoutJson = loaded.body.replace(/```json\n[\s\S]*?\n```/, "");
+    const bodyWithoutReply = bodyWithoutJson.replace(/FIRST-REPLY \{\{FIRST_REPLY\}\}$/, "");
+    expect(bodyWithoutReply).not.toMatch(/\{\{[^{}]+\}\}/);
+  });
+
+  it("documents the pi gate and caller cleanup in all four procedures", () => {
+    const docs = [
+      "docs/sessions.md",
+      "docs/dev/question-pane/question-pane.md",
+      "prompt-templates/question-pane/opener.md",
+      "prompt-templates/question-pane/reuse.md",
+    ].map((path) => readFileSync(packagePath(path), "utf8"));
+    const sessions = docs[0];
+
+    expect(sessions).toMatch(/wait-session-name\.js[\s\S]*?only after a successful `pi` start or an accepted `pi` recovery/);
+    expect(sessions).toContain("wait-session-name.js");
+    for (const body of docs) expect(body).toContain(cleanupSentence);
+  });
+
+  it("documents the package-root scripts path and background planner launch", () => {
+    const sessions = readFileSync(packagePath("docs/sessions.md"), "utf8").replace(/\s+/g, " ");
+    const questionPane = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8").replace(/\s+/g, " ");
+    const allowedCommands = readFileSync(packagePath("docs/dev/orchestrator/allowed-commands.md"), "utf8").replace(/\s+/g, " ");
+
+    for (const doc of [sessions, questionPane, allowedCommands]) {
+      expect(doc).toContain("<package>/dist/main.js");
+      expect(doc).toContain("<package>/herdr-scripts/");
+    }
+    expect(sessions).toMatch(/Run `start-tab\.js` once as a background shell tool call/);
+    expect(questionPane).toMatch(/background shell tool call/);
+    expect(allowedCommands).toMatch(/background shell tool call/);
+  });
+
+  it("keeps orchestrator and reference instructions clear about plain session values", () => {
+    const orchestratorSteps = [template("opener").body, template("reuse").body].map((body) =>
+      body.slice(body.indexOf("For an orchestrator, keep these steps in order:")).replace(/\s+/g, " "),
+    );
+    for (const steps of orchestratorSteps) {
+      expect(steps).toContain("decoded strings as plain text");
+      expect(steps).not.toMatch(/Encode (?:them|the structured values) as JSON first/);
+    }
+
+    const questionPane = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8").replace(/\s+/g, " ");
+    expect(questionPane).toContain("opener or reuse JSON block");
+    expect(questionPane).toContain("decoded strings as plain text");
+
+    const promptDocs = readFileSync(packagePath("docs/dev/code/prompt-templates.md"), "utf8").replace(/\s+/g, " ");
+    expect(promptDocs).toContain("plain session placeholders");
+    expect(promptDocs).toContain("finished prompt as a JSON script argument");
+    expect(promptDocs).not.toMatch(/encode the structured field values as JSON first/i);
+  });
+
+  it("documents both initial-planner tab closure decisions", () => {
+    const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8");
+    const closureReferences = planner.match(/Planner closure/g) ?? [];
+    expect(closureReferences).toHaveLength(2);
+  });
+
+  it("quotes apostrophes in the joined opener prompt", () => {
+    const openerSteps = template("opener").body.slice(template("opener").body.indexOf("For an orchestrator, keep these steps in order:"));
+    const escape = /write each single quote as `([^`]+)`/.exec(openerSteps)?.[1];
+    expect(escape).toBe("'\\''");
+
+    const fields = filledAndJoined("opener", null).fields;
+    const prompt = fillSessionPrompt(fields, "I'm ready");
+    expect(prompt.split("'").join(escape ?? "")).toContain("I'\\''m ready");
+  });
+
+  it("groups both reuse sends and keeps their order", () => {
+    const body = orchestratorSteps(template("reuse").body).replace(/\s+/g, " ");
+    const clear = "herdr pane send-text <pane_id> '/clear' && timeout 20 bash -c 'sleep 1' && herdr pane send-keys <pane_id> enter";
+    const prompt = 'herdr pane send-text <pane_id> "$PROMPT" && timeout 20 bash -c \'sleep 1\' && herdr pane send-keys <pane_id> enter';
+
+    const clearAt = body.indexOf(clear);
+    const clearCall = body.indexOf("Run these three commands in one call.", clearAt);
+    const pollAt = body.indexOf("Read `herdr agent get <pane_id>` at most six times");
+    const promptBlockAt = body.indexOf("<<'PROMPT'", pollAt);
+    const promptAt = body.indexOf(prompt);
+    const promptCall = body.indexOf("Write the here-document and run these three commands in one call.", promptAt);
+    const readAt = body.indexOf("Run `herdr pane read <pane_id>`");
+
+    expect(clearAt).toBeGreaterThan(-1);
+    expect(clearCall).toBeGreaterThan(clearAt);
+    expect(pollAt).toBeGreaterThan(clearCall);
+    expect(body.slice(pollAt, promptAt)).toContain("session value is nonempty and differs from the old value");
+    expect(promptBlockAt).toBeGreaterThan(pollAt);
+    expect(body.slice(pollAt, promptAt)).toContain("PROMPT");
+    expect(promptAt).toBeGreaterThan(promptBlockAt);
+    expect(promptCall).toBeGreaterThan(promptAt);
+    expect(readAt).toBeGreaterThan(promptCall);
+    expect(body).toContain("keep each apostrophe as it is");
+  });
+
+  it("names the start observation and atomically renamed decision", () => {
+    const sessions = readFileSync(packagePath("docs/sessions.md"), "utf8").replace(/\s+/g, " ");
+    const plannerStart = sessions.slice(sessions.indexOf("### The planner start scripts"), sessions.indexOf("### The facts of a herdr start"));
+
+    expect(plannerStart).toContain("start-tab.js writes `observation-1.json` in `decisionDir`");
+    expect(plannerStart).toMatch(/The planner reads `observation-1\.json`[\s\S]*writes JSON `true` or `false` to a temporary file in `decisionDir`[\s\S]*renames the file to `decision-1\.json`/);
+  });
+
+  it("places planner closure after the orchestrator state table", () => {
+    const close = readFileSync(packagePath("docs/dev/orchestrator/milestone-close.md"), "utf8");
+    const statesIntro = close.indexOf("The own-session closure has these states.");
+    const stateTable = close.indexOf("| State", statesIntro);
+    const plannerClosure = close.indexOf("## Planner closure");
+    const closeTable = close.indexOf("## The table of the close");
+
+    expect(statesIntro).toBeGreaterThan(-1);
+    expect(stateTable).toBeGreaterThan(statesIntro);
+    expect(plannerClosure).toBeGreaterThan(stateTable);
+    expect(closeTable).toBeGreaterThan(plannerClosure);
+    expect(close.slice(stateTable, plannerClosure)).toContain("| Ended: no closure");
+  });
+
+  it("documents the built herdr wrapper import", () => {
+    const conventions = readFileSync(packagePath("docs/dev/code/code-conventions.md"), "utf8");
+    const entry = conventions.slice(conventions.indexOf("- `herdr-scripts/`"), conventions.indexOf("- `dist/`"));
+
+    expect(entry).toContain("the package omits `scripts/`");
+    expect(entry).toContain("Each wrapper imports the built entry point `dist/herdr/script.js` through `../dist/herdr/script.js`");
+    expect(entry).toContain("holds no herdr command");
+  });
+});
