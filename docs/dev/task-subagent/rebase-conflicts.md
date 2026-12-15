@@ -134,8 +134,8 @@ Run each git command in the clone of the driver or in its worktree.
     worktree and the local task branch stay.
 
     On 2026-10-24, #409 pushed 816f63f6 at step 9, and step 11 recorded 816f63f6 as `<taken>`. Then `main` moved, and a
-    second `tasker task update-branch` stopped on a conflict. The task subagent fixed the branch as 526e9e5b, and the
-    normal push failed. The user said: "go ahead with the delete, no need to ask next time".
+    second `tasker update-branch` stopped on a conflict. The task subagent fixed the branch as 526e9e5b, and the normal
+    push failed. The user said: "go ahead with the delete, no need to ask next time".
 
 11. Run `tasker task update-branch <issue> --take-remote`. tasker resets its task branch to the task branch on `origin`.
     Then tasker rebases or merges that branch onto the newest base branch.

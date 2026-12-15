@@ -61,8 +61,8 @@ The readers of this page are the task subagent of a ticket, and the orchestrator
   After a `tasker task update-branch` that reports a rebase conflict, the start base of the last read stays. The first
   patch id of a stacked task and the case of step 7 of
   [docs/dev/task-subagent/rebase-conflicts.md](rebase-conflicts.md#procedure) use the start base of the last read. The
-  loop of step 11 is the exception for step 7 of that page. On #262, the task subagent ran `tasker task update-branch`
-  one time before the parent landed. The right start base was then the tip of the parent under the task branch, not the
+  loop of step 11 is the exception for step 7 of that page. On #262, the task subagent ran `tasker update-branch` one
+  time before the parent landed. The right start base was then the tip of the parent under the task branch, not the
   commit of the start. If a command of a read of the start base fails, the task subagent holds no start base. For the
   first patch id, that is a failed command of this rule, as the bullet "The review after `tasker task update-branch`
   counts as a loop" says; an incomplete-evidence failure of that review still adds zero. The second patch id: after
@@ -91,9 +91,9 @@ The readers of this page are the task subagent of a ticket, and the orchestrator
   `tasker task update-branch`, the task subagent runs all the reads again, also the denied read. If the answer of the
   orchestrator says otherwise, the answer wins. On #290, the classifier denied the second patch-id read once, the task
   subagent skipped the reads at the next update, and two reviews counted as loops. On #374, the diff read ran its first
-  `tasker task update-branch` with no first patch id, and the task subagent sent a read and an update in parallel. On
-  #443 (2026-10-25), the task subagent sent the patch-id read and the text-id read, each with its fetch, as parallel
-  calls of one message.
+  `tasker update-branch` with no first patch id, and the task subagent sent a read and an update in parallel. On #443
+  (2026-10-25), the task subagent sent the patch-id read and the text-id read, each with its fetch, as parallel calls of
+  one message.
 
   The comeback update is the update of [the comeback rule](run-one-ticket.md#the-comeback-rule) from `failed` when the
   line `failed in` of `tasker task show <issue>` prints `merging`. In the bullets of this section, the comeback update
@@ -243,7 +243,7 @@ The readers of this page are the task subagent of a ticket, and the orchestrator
 
   The reason: a stop for a small fix that is certain costs the user a decision. On 2026-11-20, on #962, #988 and #975,
   review 5 found only a leftover of the fix of an earlier review. The task subagent fixed it with an add-work refine and
-  its own diff read, and no sixth review ran. On #988, the fix used `tasker task review <issue> "<feedback>"` from
+  its own diff read, and no sixth review ran. On #988, the fix used `tasker review <issue> "<feedback>"` from
   `awaiting_work_review`.
 
 - On the 5th loop, the task subagent dismisses cosmetic findings with a reason.

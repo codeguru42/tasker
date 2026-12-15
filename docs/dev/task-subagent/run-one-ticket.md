@@ -110,8 +110,8 @@ gives the state of the task after its command succeeds.
    need no such list. If a statement is false or a file read fails, change the reason, or take the finding as real.
 
    On #857 (2026-11-11), a reason said wrongly that the gap of a test fixture came before the ticket. It said this for
-   each state that `tasker task reopen` accepts. #857 itself added the state `in_peer_review` to `tasker task reopen`,
-   with the same gap. A second comment had to correct the comment of step 11.
+   each state that `tasker reopen` accepts. #857 itself added the state `in_peer_review` to `tasker reopen`, with the
+   same gap. A second comment had to correct the comment of step 11.
 
 8. If real findings are still open, run one `tasker task refine <issue> "<feedback>"`. It acts on all the open findings.
    Add the repo-files rule to the feedback text. The task goes to `awaiting_plan_review`. After the refine, do steps 3
@@ -138,9 +138,9 @@ gives the state of the task after its command succeeds.
    `tasker task update-branch`, do each read of [the same-patch rule](review-findings.md#review-findings) that belongs
    to that update, for example the first patch id. Run `tasker task update-branch`. The task goes to `executed`. Then
    continue this step as it says after the first `tasker task update-branch`. On #286 (2026-10-18), #283 landed between
-   `tasker task accept` and `tasker task merge`, so `origin` refused the push as non-fast-forward, and the task went to
-   `failed`. If the exit code is 0, `tasker task merge` failed for another reason. In that case, follow the paragraph
-   "If a command fails" of [the verify-failure rule](verify-failures.md#the-verify-failure-rule). If `git fetch` or
+   `tasker accept` and `tasker merge`, so `origin` refused the push as non-fast-forward, and the task went to `failed`.
+   If the exit code is 0, `tasker task merge` failed for another reason. In that case, follow the paragraph "If a
+   command fails" of [the verify-failure rule](verify-failures.md#the-verify-failure-rule). If `git fetch` or
    `git merge-base` fails, or the exit code is not 0 and not 1, [stop](../shared/limits.md#the-answer-wait-rule). This
    stop does not cover the reads of the same-patch rule. That rule gives the result of a failed read. After a
    `tasker task merge` that succeeds, do [the CI wait](ci-wait.md#the-ci-wait). The task stays in `landed`. If the CI
@@ -405,10 +405,9 @@ full diff.
 
 A same patch id or a [same-patch review](review-findings.md#review-findings) does not replace this read. The patch id
 covers only the diff of the task. The diff read also reads whole files of the task after the update and searches each
-test file. On #543 (2026-10-30), the task subagent did not read the full diff again before its last
-`tasker task accept`, because the patch id stayed the same.
-[The docs-only update](review-findings.md#the-docs-only-update) gives the one case where the task subagent can skip this
-read.
+test file. On #543 (2026-10-30), the task subagent did not read the full diff again before its last `tasker accept`,
+because the patch id stayed the same. [The docs-only update](review-findings.md#the-docs-only-update) gives the one case
+where the task subagent can skip this read.
 
 If the full diff is too large for one context, the task subagent can split the read. This choice is open on purpose, and
 the task subagent makes it. The mechanical files of a commit are the files that the task subagent names as files with a

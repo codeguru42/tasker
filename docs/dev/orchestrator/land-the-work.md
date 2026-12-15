@@ -131,8 +131,8 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   the later task subagent runs `tasker task update-branch`. The later task subagent reads the state of the earlier task
   as the bullet "To wait" says. In `landed`, the work of the earlier ticket is already on `main`. The CI wait and
   `tasker task finish` of the earlier task subagent can still take up to 30 minutes. On 2026-10-17, the user told the
-  task subagent of #231 to run `tasker task update-branch` while the task of its parent #229 was in `landed` and waited
-  for its CI run. The task goes from `awaiting_work_review` to `executed`. For a stacked task,
+  task subagent of #231 to run `tasker update-branch` while the task of its parent #229 was in `landed` and waited for
+  its CI run. The task goes from `awaiting_work_review` to `executed`. For a stacked task,
   [the base rule](../task-subagent/run-one-ticket.md#the-base-rule) says what this update does. The later task subagent
   then reads the `base:` line again, as [the base rule](../task-subagent/run-one-ticket.md#the-base-rule) says. Then the
   later task subagent continues step 9 of "Run one ticket" from its `tasker task verify`. If `tasker task verify` fails,
@@ -146,7 +146,7 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   `git merge-base --is-ancestor origin/<base branch> tasker/<task branch>` of
   [the diff read](../task-subagent/run-one-ticket.md#the-diff-read) right before `tasker task accept` finds a later move
   of the base branch. On 2026-10-17, the task subagent of #248 updated its branch from `executed` after its parent #252
-  landed, and then asked the orchestrator about a second update.
+  landed, and then asked the orchestrator about a second `tasker update-branch`.
 - The later task subagent of a stacked task never runs `tasker task merge` or `tasker task mark-landed` before the issue
   of the parent is closed, because the landing guard refuses a stacked task whose parent did not land and whose task did
   not move (see [the stacked-task guards](../code/workspaces.md#stacked-task)).
@@ -176,8 +176,8 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   `awaiting_plan_review`. Then the task subagent runs the refine of step 4.
 - If a stacked task is in `approved` and its parent is in `landed`, `tasker task update-branch` moves the base of the
   task to the base that the walk ends on. On 2026-10-18 at 08:09, the parent #340 of #347 was in `landed`, and
-  `origin/main` was the tip of #340. `tasker task update-branch` of #347 printed that the parent landed, and it moved
-  the base to `main`. The head of the task did not move, so no demotion happened. The task stayed in `approved` with its
+  `origin/main` was the tip of #340. `tasker update-branch` of #347 printed that the parent landed, and it moved the
+  base to `main`. The head of the task did not move, so no demotion happened. The task stayed in `approved` with its
   approval, and no refine was needed.
 - If `tasker task update-branch` reports a rebase conflict, the task subagent follows
   [docs/dev/task-subagent/rebase-conflicts.md](../task-subagent/rebase-conflicts.md). The task subagent does not copy
@@ -288,7 +288,7 @@ are the list that the task subagent sends. `tasker task status` lists the tasks 
 At both moments, the files of each task in flight come from the diff of its branch. The reason: the text of a plan also
 names files that the plan does not change, for example a doc that the plan reads. On 2026-10-24, the task subagent of
 #406 built its list of shared files from the text of the other plans. The list held overlaps that did not exist, and the
-warning of `tasker task approve` named the right files.
+warning of `tasker approve` named the right files.
 
 The orchestrator that does the compare runs each git command of the compare in its local clone. First, the orchestrator
 that does the compare runs `git fetch --multiple tasker origin`. Right after the fetch, the orchestrator that does the
@@ -327,8 +327,8 @@ this one. For a stacked ticket and its parent, [the stacked-ticket rule](pick-th
 wins over the two paragraphs before this one.
 
 The user decided this rule on 2026-11-10. That day, the user answered "Whichever finishes first lands" for #847 and #359
-of `M19 — Polish`. The answer came after a ticket held before `tasker task accept` only for its landing order. Earlier
-the same day, the user overrode a fixed order with "Land 846 since it is ready".
+of `M19 — Polish`. The answer came after a ticket held before `tasker accept` only for its landing order. Earlier the
+same day, the user overrode a fixed order with "Land 846 since it is ready".
 
 ### The Docs rule
 
@@ -359,9 +359,9 @@ task subagent finds such a shared file itself. It reads the milestones of the ot
 the orchestrator sends the task subagent no message about such a file, and the task subagent does not stop because of a
 task of another milestone. The reason: before this change, the orchestrator told its task subagent about each such file,
 but only about the tasks in flight that the orchestrator knew of. On 2026-10-24, the prompt of #401 named the Docs tasks
-in flight at its start, #388 and #413. Later, `tasker task refine` showed shared files with #417 after plan v1, and with
-#387 after the add-work run. Both tasks started after the prompt. Each time, the task subagent stopped under the fourth
-case, and the answer was the Docs rule. For a stacked ticket and its parent,
+in flight at its start, #388 and #413. Later, `tasker refine` showed shared files with #417 after plan v1, and with #387
+after the add-work run. Both tasks started after the prompt. Each time, the task subagent stopped under the fourth case,
+and the answer was the Docs rule. For a stacked ticket and its parent,
 [the stacked-ticket rule](pick-the-tickets.md#the-stacked-ticket-rule) wins over this rule.
 
 On 2026-11-07, the user widened this rule to any two tickets of different milestones. Before that day, the rule covered

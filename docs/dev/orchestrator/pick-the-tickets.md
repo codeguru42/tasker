@@ -734,8 +734,8 @@ ready state with the refine of step 8 of [Run one ticket](../task-subagent/run-o
 moves its task out of a ready state with `tasker task review <issue> "<feedback>"` of
 [the add-work rule](../task-subagent/run-one-ticket.md#the-add-work-rule), `tasker task update-branch` or
 `tasker task merge`. `tasker task merge` moves the task from `accepted` to `merging` and `landed`. On #215, a refine of
-step 8 moved the parent out of a ready state before the task subagents of two stacked tickets ran `tasker task start`.
-`tasker task start` refused both of them (see
+step 8 moved the parent out of a ready state before the task subagents of two stacked tickets ran `tasker start`.
+`tasker start` refused both of them (see
 [the facts of the installed tasker](../shared/tasker-commands.md#the-facts-of-the-installed-tasker)).
 
 The orchestrator plans to start a stacked ticket on a parent that is not ready yet. It tells the task subagent of the
@@ -953,7 +953,7 @@ each body edit that the issue asks for, the ticket can start.
 To defer a ticket means that the user moves its issue to a later milestone, for example "Future". This rule covers a
 deferred ticket that has a task in flight. A parked task is the task of such a ticket. On 2026-10-14, the user moved #34
 from M5 to "Future" while its task was in `awaiting_plan_review`. The user did not want the task aborted, because
-`tasker task abort` deletes the work of the task subagent. When the user defers a ticket that has a task in flight, the
+`tasker abort` deletes the work of the task subagent. When the user defers a ticket that has a task in flight, the
 orchestrator does these steps:
 
 1. Tell the task subagent of the ticket to end its work. A message to a task subagent that has ended starts the task
@@ -1346,7 +1346,7 @@ landing rules still apply.
 - The prompt never tells the task subagent to take a path from the `worktree:` line of `tasker task show`. The reason:
   that line prints the worktree of tasker, and [the own-worktree rule](../shared/limits.md#the-own-worktree-rule) bans
   each read and each run there. On 2026-10-24 and 2026-10-25, the prompts of orchestrator-m21 for #395, #425 and #418
-  said "Take your task worktree from the `worktree:` line of `tasker task show`". The task subagent of #418 followed the
+  said "Take your task worktree from the `worktree:` line of `tasker show`". The task subagent of #418 followed the
   own-worktree rule and used `../tasker-worktrees/<session name>`.
 - A hint of the orchestrator can resolve a conflict. Before the orchestrator gives such a hint, it compares the hint
   with the Out of scope section of the issue. If the Out of scope section excludes what the hint asks for, the
@@ -1464,7 +1464,7 @@ landing rules still apply.
 
   The reason: the classifier of auto mode can deny a call that is not in the plain form, as
   [the plain-form rule](../shared/tasker-commands.md#the-plain-form-rule) says. On 2026-11-03, the report of the task
-  subagent of #563 called the denied call "plain form `tasker task merge codeguru42/tasker#563`". The denied call had
+  subagent of #563 called the denied call "plain form `tasker merge codeguru42/tasker#563`". The denied call had
   `2>&1 | tail -6` after the command. The same report gave the text of the denial with "..." in place of its end.
 
 - For all the rules, the prompt names the docs of "the base list". The base list is the list in

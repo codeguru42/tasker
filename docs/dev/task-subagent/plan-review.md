@@ -200,9 +200,9 @@ issue-subagents.md says. The task subagent says so in the feedback text of the r
 step 11. In both places, the task subagent names the issue as the source of the output. If the issue names no ticket and
 no date for the output, the task subagent has no evidence. The task subagent then reports the claim as a claim that it
 cannot test, in the feedback text of the refine of step 4 and in its final report. On #240, the task subagent had no
-task in `reviewed`, so the task subagent was unable to measure the output of `tasker task dismiss-review`. The issue
-check does not cover the hints in the prompt of the task subagent, the plan or the review findings. The fact test and
-the quote check cover the plan. The issue check runs one time, with one exception. After each comment that starts with
+task in `reviewed`, so the task subagent was unable to measure the output of `tasker dismiss-review`. The issue check
+does not cover the hints in the prompt of the task subagent, the plan or the review findings. The fact test and the
+quote check cover the plan. The issue check runs one time, with one exception. After each comment that starts with
 `## Change of scope`, the task subagent does the issue check again, as the section "The change-of-scope comment" says. A
 comment that starts with `## Design gap` does not start the issue check again, because the answer of a design gap is a
 requirement, not a claim. The issue check does not run again when the base branch moves after `tasker task start`, for
@@ -548,7 +548,7 @@ comment, and it does not copy the earlier comment again.
 A `## Design gap` comment is not a change of scope. As a result, the fifth case of [the stop rule](#the-stop-rule), the
 security report of ["Review findings"](review-findings.md#review-findings) and the open-question note of
 [the change-of-scope comment](#the-change-of-scope-comment) do not apply to it. On #257, the user answered three design
-gaps before `tasker task approve`, and review 1 still found that the rule "only the user ends a handoff" has no cancel.
+gaps before `tasker approve`, and review 1 still found that the rule "only the user ends a handoff" has no cancel.
 
 Before the orchestrator gives an answer that removes a [blocked-by link](../planner.md) for a case, it asks two
 questions. Can an issue of that case start before its blocker lands? If it starts first, is the body of that issue still

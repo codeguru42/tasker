@@ -156,8 +156,8 @@ them. A walk in an earlier call can be old at the write, and this rule accepts t
 for #572" closed a cycle of four issues, and GitHub took the link.
 
 On 2026-11-12, the classifier of auto mode denied the compound call for the link "#863 is blocked by #756". That call
-ran `tasker task status`, a state read, an `if` and the write. A compound call needs an allow rule for each part. A
-redirect gets its own check.
+ran `tasker status`, a state read, an `if` and the write. A compound call needs an allow rule for each part. A redirect
+gets its own check.
 
 A read in an earlier call can be old, because a task can start or the issue can close between the read and the write. On
 2026-10-18, a new link of the relinked Docs chains landed on #302, which started after the planning session read the
@@ -179,8 +179,8 @@ issue state. The question names the result, for example: "#863 is in flight in o
 rule does not apply to a session that already has the approval of the user and does not ask.
 
 On 2026-11-12, the main session asked the user to approve the link "#863 is blocked by #756". It said that no task ran
-for #863, but it did not read `tasker task status` first. The user said "do it", and the guard printed
-`IN FLIGHT: skip`. The session then needed a second question, and the user said "go ahead and add the link".
+for #863, but it did not read `tasker status` first. The user said "do it", and the guard printed `IN FLIGHT: skip`. The
+session then needed a second question, and the user said "go ahead and add the link".
 
 For a blocked-by link, the skip of an issue in flight covers only a soft blocker. A soft blocker is a link with no need
 of the work of the other ticket, for example for two tickets that edit one file. A hard blocker is a link for a ticket

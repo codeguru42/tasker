@@ -99,10 +99,10 @@ The reason: the install can change the tasker skill (see
 
 On 2026-10-25, on the word of the user, orchestrator-m21 asked orchestrator-docs and orchestrator-m22 for a hold.
 orchestrator-docs acted on the relayed hold at once and asked its own user about the hold. Both held, and
-`tasker task status` showed no run in progress. One task subagent of orchestrator-docs finished the CI wait of its task
-in `landed` and did not run `tasker task finish`. After `npm run install:global` and a passing `tasker doctor`,
-orchestrator-m21 ended the hold with the new version 2026.10.25-22cbbedd. No answer of the user came before the hold
-ended, and the hold took about 10 minutes.
+`tasker status` showed no run in progress. One task subagent of orchestrator-docs finished the CI wait of its task in
+`landed` and did not run `tasker finish`. After `npm run install:global` and a passing `tasker doctor`, orchestrator-m21
+ended the hold with the new version 2026.10.25-22cbbedd. No answer of the user came before the hold ended, and the hold
+took about 10 minutes.
 
 On 2026-10-25, the user said "we need a pause on all tasks to install", and operator-docs sent the hold to
 orchestrator-docs. operator-docs also relayed the hold to operator-m22, operator-m24, operator-m14 and operator-skills.

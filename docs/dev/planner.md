@@ -345,9 +345,9 @@ states a design fact".
 
 On 2026-11-22, the user said, word for word: "edit the body of 10123 since no task has started it yet and it is
 currently blocked." In this quote, "10123" names #1023. The same day, the user confirmed with "yes" a proposal with this
-rule: "when an open issue with wrong text has no task in `tasker task status`, a planner changes its body with its
-review loops and posts the reviewed body, and does not add a comment." The user accepted two guesses about the quote,
-and they stay guesses:
+rule: "when an open issue with wrong text has no task in `tasker status`, a planner changes its body with its review
+loops and posts the reviewed body, and does not add a comment." The user accepted two guesses about the quote, and they
+stay guesses:
 
 - Guess 1: the words give a general rule for each open issue, not a choice for #1023 only.
 - Guess 2: the condition is "no task exists for the issue", and "it is currently blocked" gives a reason for the case of

@@ -540,8 +540,8 @@ asked for a question in place of the side note.
   depends on, as [the doc-read rule](doc-reads.md#the-doc-read-rule) says. The session does not answer from files that
   it read earlier. The read is part of the answer, not an extra action. The reason: tickets land while the session runs,
   so an answer from an earlier read can be false. In one case (2026-10-18), the planner of M13 said that
-  `tasker task update-branch` did not exist in the rebuild. It answered after all the M13 tickets landed, from its read
-  of the code at its start, one day earlier. The user corrected it.
+  `tasker update-branch` did not exist in the rebuild. It answered after all the M13 tickets landed, from its read of
+  the code at its start, one day earlier. The user corrected it.
 - When the session looks for a change of Claude Code or of the subscription of the user, it does not search the program
   file of Claude Code. The program file is the executable file that runs Claude Code. The session searches the web for
   recent public news of the change instead, for example the release notes of Claude Code. If the user names a tool for
@@ -573,10 +573,10 @@ asked for a question in place of the side note.
   The reply gives the owned tasks in one table, and it holds no other table. If the orchestrator owns no task, the reply
   says so. This rule covers only a reply about the status of an orchestrator.
 
-  On 2026-10-30, the operator showed all eight tasks of `tasker task status` and guessed each owner. The user said:
-  "when I ask about a status check from an orchestrator, you must only return the tasks that orchestrator owns", "don't
-  care 'who likely runs it'. Don't speculate", "'no task yet' means the orchestrator doesn't own it yet" and "the only
-  table I want is the ones currently owned by the orchestrator".
+  On 2026-10-30, the operator showed all eight tasks of `tasker status` and guessed each owner. The user said: "when I
+  ask about a status check from an orchestrator, you must only return the tasks that orchestrator owns", "don't care
+  'who likely runs it'. Don't speculate", "'no task yet' means the orchestrator doesn't own it yet" and "the only table
+  I want is the ones currently owned by the orchestrator".
 
 ## A note for later
 
