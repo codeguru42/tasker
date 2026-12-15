@@ -500,4 +500,7 @@ this rule. [tasks.md](tasks.md) gives each event and its data in the section for
 each edge in the same transaction as the write. An illegal edge writes no state change and no event.
 
 Planner approval and end writes also use `BEGIN IMMEDIATE`. Each write selects the newest record after it takes the
-write lock, then changes that record inside the same transaction. Planner writes do not create task events.
+write lock, then changes that record inside the same transaction. Approval reads the clock after it selects the newest
+record and checks that the record is running, immediately before it stores the approval time. A process can wait for the
+write lock long enough for another start to become current, so the approval time follows the record read. Planner writes
+do not create task events.
