@@ -489,9 +489,9 @@ database locked waits instead of failing at once. SQLite has one case that does 
 WAL upgrades a read lock to a write lock, and SQLite does not wait for that upgrade. As a result, each store tries the
 switch again until the busy timeout ends. WAL lets readers work while the writer writes.
 
-Each write, and each migration, runs in a `BEGIN IMMEDIATE` transaction, which takes the write lock at the start. As a
-result, a read-check-write of a row is one step, and another process cannot change the row in between. Two processes
-that open a new database at the same time do not both run the same migration.
+Task database writes, planner approvals and ends, and migrations for either database use `BEGIN IMMEDIATE`. This takes
+the write lock before a read that guides a write, so another process cannot change the row between that read and its
+write. Two processes that open a new database at the same time do not both run the same migration.
 
 Task writes use `BEGIN IMMEDIATE` and keep each task event in the same transaction as its row change: the `created`
 event with the new task row, and the `transition` event with the state change. Some commands write their own event with
@@ -504,3 +504,6 @@ write lock, then changes that record inside the same transaction. Approval reads
 record and checks that the record is running, immediately before it stores the approval time. A process can wait for the
 write lock long enough for another start to become current, so the approval time follows the record read. Planner writes
 do not create task events.
+
+A planner start uses one `INSERT … RETURNING` statement and does no earlier database read in that operation. SQLite runs
+the statement in its own transaction and takes the write lock as part of the insert.
