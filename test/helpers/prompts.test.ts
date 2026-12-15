@@ -55,6 +55,20 @@ describe("fieldsOf", () => {
     expect(fieldsOf('before ```json {"key":"value"} ``` after')).toEqual({ key: "value" });
   });
 
+  it("keeps backticks and escaped text inside a multiline json field", () => {
+    const fields = { text: 'literal ``` fence, quote: " and slash: \\ and newline: \n' };
+    const prompt = `before\n  \`\`\`json\n  ${JSON.stringify(fields)}\n  \`\`\`\nafter`;
+
+    expect(fieldsOf(prompt)).toEqual(fields);
+  });
+
+  it("keeps backticks and escaped text inside joined json fields", () => {
+    const fields = { text: 'literal ``` fence, quote: " and slash: \\ and newline: \n' };
+    const prompt = `before\n  \`\`\`json\n  ${JSON.stringify(fields)}\n  \`\`\`\nafter`;
+
+    expect(fieldsOf(prompt.split("\n").join(" "))).toEqual(fields);
+  });
+
   it("throws when the prompt has no json fence", () => {
     expect(thrownBy(() => fieldsOf("no fields"))).toMatchObject({
       message: "expected one json fence, found 0",
