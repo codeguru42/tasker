@@ -1,4 +1,4 @@
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, type StatementSync } from "node:sqlite";
 import { makeParentFolders } from "../parent-folders.js";
 import { plannerDatabasePath } from "./layout.js";
 import { migrate } from "./migrate.js";
@@ -67,10 +67,8 @@ function rowsToRecord(rows: PlannerJoinedRow[]): SpecPlannerRecord | undefined {
   return rowToRecord(first, approvals);
 }
 
-function requireRunningSpecPlannerId(db: DatabaseSync, repoKey: string, slug: string): number {
-  const row = db
-    .prepare("SELECT id, ended FROM spec_planner_records WHERE repo_key = ? AND slug = ? ORDER BY id DESC LIMIT 1")
-    .get(repoKey, slug) as { id: number; ended: number } | undefined;
+function requireRunningSpecPlannerId(guard: StatementSync, repoKey: string, slug: string): number {
+  const row = guard.get(repoKey, slug) as { id: number; ended: number } | undefined;
   if (row === undefined) throw new Error(`Repo ${repoKey} slug ${slug} has no start record`);
   if (row.ended !== 0) throw new Error(`Repo ${repoKey} slug ${slug} work ended`);
   return row.id;
@@ -93,6 +91,9 @@ function setUp(db: DatabaseSync) {
       FROM (SELECT * FROM spec_planner_records WHERE repo_key = ? AND slug = ? ORDER BY id DESC LIMIT 1) r
       LEFT JOIN spec_planner_approvals a ON a.record_id = r.id
       ORDER BY a.approved_at, a.id`),
+    guard: db.prepare(
+      "SELECT id, ended FROM spec_planner_records WHERE repo_key = ? AND slug = ? ORDER BY id DESC LIMIT 1",
+    ),
     approve: db.prepare("INSERT INTO spec_planner_approvals (record_id, approved_at) VALUES (?, ?)"),
     end: db.prepare("UPDATE spec_planner_records SET ended = 1 WHERE id = ?"),
   };
@@ -131,14 +132,14 @@ export function openPlannerStore(dataRoot: string): PlannerStore {
     },
     approveSpec(repoKey, slug) {
       immediateTransaction(db, () => {
-        const id = requireRunningSpecPlannerId(db, repoKey, slug);
+        const id = requireRunningSpecPlannerId(statements.guard, repoKey, slug);
         const approvedAt = new Date().toISOString();
         statements.approve.run(id, approvedAt);
       });
     },
     endSpecPlanner(repoKey, slug) {
       immediateTransaction(db, () => {
-        const id = requireRunningSpecPlannerId(db, repoKey, slug);
+        const id = requireRunningSpecPlannerId(statements.guard, repoKey, slug);
         statements.end.run(id);
       });
     },
