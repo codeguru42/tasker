@@ -1,9 +1,9 @@
 ---
 name: data-root
-description: Load this document when you work on tasker data paths, folder setup, or the task store.
+description: Load this document when you work on tasker data paths, folder setup, or the task and planner stores.
 ---
 
-# Data root and task store
+# Data root and stores
 
 tasker keeps all of its data under one folder, the `dataRoot` of the configuration.
 
@@ -36,6 +36,7 @@ milestone tree, or the approved-spec link.
 | `<dataRoot>/prompts/`                                                                          | The prompt archive. It is outside `artifacts/` because one prompt version serves many tasks.                                                                                                                                                                                               |
 | `<dataRoot>/prompts/<version>.md`                                                              | One file for each prompt version.                                                                                                                                                                                                                                                          |
 | `<dataRoot>/tasker.db`                                                                         | The SQLite database of the task store.                                                                                                                                                                                                                                                     |
+| `<dataRoot>/planner.db`                                                                        | The SQLite database of the spec-planner store. The store creates it, and its parent folders, on first open.                                                                                                                                                                                |
 | `<dataRoot>/<repo slug>/<planner slug>/`                                                       | The milestone folder for one planned work item.                                                                                                                                                                                                                                            |
 | `<dataRoot>/<repo slug>/<planner slug>/spec-planners/`                                         | The folder for spec planners of the milestone.                                                                                                                                                                                                                                             |
 | `<dataRoot>/<repo slug>/<planner slug>/spec-planners/final`                                    | The path of the link to the approved spec. Callers can locate this link without a spec planner number. Path helpers return this path but make no folders or links.                                                                                                                         |
@@ -61,7 +62,31 @@ path helper gives the milestone paths without making folders or links. The setup
 clone folders under `clones/`. Provision makes those folders. tasker never changes or deletes a file in `prompts/`.
 
 SQLite runs in WAL mode (write-ahead log). It also makes `tasker.db-wal` and `tasker.db-shm` next to the database file.
-Do not delete these files while a tasker process runs.
+The planner store also uses WAL and makes `planner.db-wal` and `planner.db-shm` next to its database file. Do not delete
+these files while a tasker process runs.
+
+The task store and spec-planner store use separate database files and separate schema versions. Opening the task store
+does not create `planner.db`. Opening the planner store does not change `tasker.db`.
+
+## Spec-planner records
+
+The planner database has the `spec_planner_records` and `spec_planner_approvals` tables. The records table keeps one row
+for each spec-planner start. Each start gets a new row ID, including a resume. The row stores the repo key, planner
+slug, initial name, planner number, and optional tab, pane, and parent-pane IDs. A start from a new tab stores its tab
+and pane IDs. A start without a new tab stores NULL for both. A parent pane, such as `w11:pG`, is stored when supplied;
+otherwise it is NULL.
+
+The highest record ID for a repo and planner slug is the current record. No record means the planner has not started. A
+record with `ended = 0` is running. A record with `ended = 1` has ended. A new start after an ended record creates a new
+row and becomes current. The planner number does not set start order.
+
+The approvals table links approval times to a record ID. Times use ISO 8601 text in UTC with millisecond precision.
+Lookups return approvals in timestamp order, with approval ID breaking ties. Starting again does not move approvals from
+an earlier record.
+
+Tasker commands own writes to planner records. Approval adds a timestamp to the current running record. Ending marks the
+current running record as ended. Both operations reject a missing or ended current record. Question files and the spec
+planner's question state file own the question queue; the planner database does not store question state.
 
 ## `tasks` table
 
@@ -444,31 +469,35 @@ The marker uses the same check of a process as the [locks](#locks-table), so the
 
 Version N means that the first N migrations ran. SQLite keeps N in `PRAGMA user_version`.
 
-The store runs the migrations that are missing in one transaction. If one fails, the transaction rolls back and the
-version does not change.
+Each store runs the migrations that are missing from its database in one transaction. If one fails, the transaction
+rolls back and that database's version does not change.
 
-If the file has a newer version than tasker knows, tasker refuses it and does not change the file.
+If a database has a newer version than tasker knows, tasker refuses it and does not change the file. The task and
+planner databases keep independent versions.
 
-To add a version, append one migration. Never edit a migration that exists, because databases that already ran it do not
-run it again.
+To add a task schema version, append one migration to the task migration array. To add a planner schema version, append
+one migration to the planner migration array. Never edit a migration that exists, because databases that already ran it
+do not run it again.
 
 For a conflict in the migration array in a rebase, see
 [step 7 of the procedure](../task-subagent/rebase-conflicts.md#procedure).
 
 ## Writes from more than one process
 
-Two tasker processes can use the same database at once. A busy timeout makes a process that finds the database locked
-wait and not fail at once. SQLite has one case that does not use it. On a new file, the switch to WAL upgrades a read
-lock to a write lock, and SQLite does not wait for that upgrade. As a result, the store tries the switch again until the
-busy timeout ends. WAL lets readers work while the writer writes.
+Two tasker processes can use either database at once. Each connection uses a busy timeout, so a process that finds its
+database locked waits instead of failing at once. SQLite has one case that does not use it. On a new file, the switch to
+WAL upgrades a read lock to a write lock, and SQLite does not wait for that upgrade. As a result, each store tries the
+switch again until the busy timeout ends. WAL lets readers work while the writer writes.
 
 Each write, and each migration, runs in a `BEGIN IMMEDIATE` transaction, which takes the write lock at the start. As a
 result, a read-check-write of a row is one step, and another process cannot change the row in between. Two processes
 that open a new database at the same time do not both run the same migration.
 
-The store writes each event in the same transaction as its row change: the `created` event with the new task row, and
-the `transition` event with the state change. Some commands write their own event with `from` and `to` in place of the
-`transition` event, in the same transaction. The PR completion event `merged` follows this rule. [tasks.md](tasks.md)
-gives each such event and its data in the section of its command. The state machine checks the edge inside the same
-transaction as the write. As a result, the read, the write of the state and the event happen in one step, and an illegal
-edge writes no state change and no event.
+Task writes use `BEGIN IMMEDIATE` and keep each task event in the same transaction as its row change: the `created`
+event with the new task row, and the `transition` event with the state change. Some commands write their own event with
+`from` and `to` in place of the `transition` event, in the same transaction. The PR completion event `merged` follows
+this rule. [tasks.md](tasks.md) gives each event and its data in the section for its command. The state machine checks
+each edge in the same transaction as the write. An illegal edge writes no state change and no event.
+
+Planner approval and end writes also use `BEGIN IMMEDIATE`. Each write selects the newest record after it takes the
+write lock, then changes that record inside the same transaction. Planner writes do not create task events.
