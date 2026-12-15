@@ -1,11 +1,17 @@
+---
+name: data-root
+description: Load this document when you work on tasker data paths, folder setup, or the task store.
+---
+
 # Data root and task store
 
 tasker keeps all of its data under one folder, the `dataRoot` of the configuration.
 
 ## Folders
 
-tasker makes each folder that is missing, except the orchestrator folder of the table. It does not remove or change
-anything that exists, so a second start on the same `dataRoot` is safe.
+Provision makes each missing folder in the repo clone layout under `clones/`. It does not remove or change existing
+content, so a second provision on the same `dataRoot` is safe. Provision does not make the orchestrator tree, the
+milestone tree, or the approved-spec link.
 
 | Path                                                                                           | Content                                                                                                                                                                                                                                                                                    |
 | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -30,6 +36,17 @@ anything that exists, so a second start on the same `dataRoot` is safe.
 | `<dataRoot>/prompts/`                                                                          | The prompt archive. It is outside `artifacts/` because one prompt version serves many tasks.                                                                                                                                                                                               |
 | `<dataRoot>/prompts/<version>.md`                                                              | One file for each prompt version.                                                                                                                                                                                                                                                          |
 | `<dataRoot>/tasker.db`                                                                         | The SQLite database of the task store.                                                                                                                                                                                                                                                     |
+| `<dataRoot>/<repo slug>/<planner slug>/`                                                       | The milestone folder for one planned work item.                                                                                                                                                                                                                                            |
+| `<dataRoot>/<repo slug>/<planner slug>/spec-planners/`                                         | The folder for spec planners of the milestone.                                                                                                                                                                                                                                             |
+| `<dataRoot>/<repo slug>/<planner slug>/spec-planners/final`                                    | The path of the link to the approved spec.                                                                                                                                                                                                                                                 |
+| `<dataRoot>/<repo slug>/<planner slug>/spec-planners/<n>/`                                     | The folder of spec planner number `<n>`.                                                                                                                                                                                                                                                   |
+| `<dataRoot>/<repo slug>/<planner slug>/spec-planners/<n>/spec/`                                | The working spec of the spec planner.                                                                                                                                                                                                                                                      |
+| `<dataRoot>/<repo slug>/<planner slug>/spec-planners/<n>/drafts/`                              | The draft files, with the orchestrator layout. See [planner-subagent.md](../planner-subagent/planner-subagent.md#the-prompt).                                                                                                                                                              |
+| `<dataRoot>/<repo slug>/<planner slug>/spec-planners/<n>/proposals/`                           | The proposal files, with the orchestrator layout. See [planner-subagent.md](../planner-subagent/planner-subagent.md#the-proposal-file).                                                                                                                                                    |
+| `<dataRoot>/<repo slug>/<planner slug>/spec-planners/<n>/questions/`                           | A reserved path for the spec planner.                                                                                                                                                                                                                                                      |
+| `<dataRoot>/<repo slug>/<planner slug>/spec-planners/<n>/final/`                               | A reserved path for the spec planner.                                                                                                                                                                                                                                                      |
+| `<dataRoot>/<repo slug>/<planner slug>/ticket-planner/`                                        | The folder for the ticket planner of the milestone.                                                                                                                                                                                                                                        |
+| `<dataRoot>/<repo slug>/<planner slug>/ticket-planner/questions/`                              | The ticket planner's own questions folder.                                                                                                                                                                                                                                                 |
 | `<dataRoot>/<repo slug>/orchestrators/<orchestrator slug>/`                                    | The orchestrator folder of one orchestrator. The orchestrator makes and writes it. Its planner subagents, their issue-draft and issue-post subagents write only in `drafts/`. tasker makes, reads and changes nothing there. See [limits.md](../shared/limits.md#the-orchestrator-folder). |
 | `<dataRoot>/<repo slug>/orchestrators/<orchestrator slug>/questions/`                          | One question file for each open question of the orchestrator. See [question-pane/question-pane.md](../question-pane/question-pane.md#the-question-file).                                                                                                                                   |
 | `<dataRoot>/<repo slug>/orchestrators/<orchestrator slug>/proposals/`                          | One proposal file for each item of planning work that waits or runs. See [planner-subagent/planner-subagent.md](../planner-subagent/planner-subagent.md#the-proposal-file).                                                                                                                |
@@ -37,8 +54,11 @@ anything that exists, so a second start on the same `dataRoot` is safe.
 | `<dataRoot>/<repo slug>/orchestrators/<orchestrator slug>/handoffs/`                           | The handoff files of the orchestrator. See [handoff.md](../shared/handoff.md#the-handoff-file).                                                                                                                                                                                            |
 
 `<slug>` and `<repo slug>` come from the repo key, and they are the same path slug.
-[version-control.md](version-control.md) describes the slug. The setup of the data root does not make the folders of a
-repo. Provision makes them. tasker never changes or deletes a file in `prompts/`.
+[version-control.md](version-control.md) describes the repo slug. The planner slug is `pathSlug` of the first name of
+the planned work. For example, `M32 — Initial Planner` gives `M32-Initial-Planner`. The session slug `m32` is separate.
+The spec planner builds the spec with the user. The ticket planner drafts tickets from the approved spec. The shared
+path helper gives the milestone paths without making folders or links. The setup of the data root does not make the repo
+clone folders under `clones/`. Provision makes those folders. tasker never changes or deletes a file in `prompts/`.
 
 SQLite runs in WAL mode (write-ahead log). It also makes `tasker.db-wal` and `tasker.db-shm` next to the database file.
 Do not delete these files while a tasker process runs.
