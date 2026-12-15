@@ -267,7 +267,7 @@ describe("planner store writes", () => {
     vi.useFakeTimers();
     const root = useTempDir("tasker-planner-approval-time-");
     let store!: PlannerStore;
-    vi.setSystemTime(new Date("2026-01-01T00:00:01.000Z"));
+    vi.setSystemTime(new Date("2026-01-01T00:00:01.123Z"));
 
     afterNewestRecordRead(
       () => {
@@ -276,11 +276,11 @@ describe("planner store writes", () => {
         approveSpec(store, "R", "s");
       },
       () => {
-        vi.setSystemTime(new Date("2026-01-01T00:00:03.000Z"));
+        vi.setSystemTime(new Date("2026-01-01T00:00:03.456Z"));
       },
     );
 
-    expect(store.newestSpecPlanner("R", "s")?.approvals).toEqual(["2026-01-01T00:00:03.000Z"]);
+    expect(store.newestSpecPlanner("R", "s")?.approvals).toEqual(["2026-01-01T00:00:03.456Z"]);
     store.close();
   });
 
@@ -291,11 +291,13 @@ describe("planner store writes", () => {
     const newest = start(store, "s", "Spec Work", 1);
     start(store, "t", "Other", 3);
     const path = join(root, "planner.db");
-    const unrelatedBefore = withRawDatabase(path, (db) =>
-      db
-        .prepare("SELECT ended FROM spec_planner_records WHERE repo_key = ? AND slug = ? ORDER BY id DESC LIMIT 1")
-        .get("R", "t"),
-    );
+    const readUnrelated = () =>
+      withRawDatabase(path, (db) =>
+        db
+          .prepare("SELECT ended FROM spec_planner_records WHERE repo_key = ? AND slug = ? ORDER BY id DESC LIMIT 1")
+          .get("R", "t"),
+      );
+    const unrelatedBefore = readUnrelated();
     expect(unrelatedBefore).toEqual({ ended: 0 });
     endSpecPlanner(store, "R", "s");
     expect(store.findSpecPlanner("R", "Spec Work")).toMatchObject({ ...newest, ended: true });
@@ -306,13 +308,7 @@ describe("planner store writes", () => {
       ),
     ).toEqual([{ ended: 0 }, { ended: 1 }]);
     expect(store.newestSpecPlanner("other", "s")).toBeUndefined();
-    expect(
-      withRawDatabase(path, (db) =>
-        db
-          .prepare("SELECT ended FROM spec_planner_records WHERE repo_key = ? AND slug = ? ORDER BY id DESC LIMIT 1")
-          .get("R", "t"),
-      ),
-    ).toEqual(unrelatedBefore);
+    expect(readUnrelated()).toEqual(unrelatedBefore);
     const fresh = start(store, "s", "Spec Work", 1);
     expect(fresh.ended).toBe(false);
     approveSpec(store, "R", "s");
@@ -339,8 +335,8 @@ describe("planner store writes", () => {
     start(store);
     refused(approveSpec, "B", "s");
     refused(endSpecPlanner, "B", "s");
-    refused(approveSpec, "A", "u");
-    refused(endSpecPlanner, "A", "u");
+    refused(approveSpec, "R", "u");
+    refused(endSpecPlanner, "R", "u");
     endSpecPlanner(store, "R", "s");
     const beforeEndedRefusals = snapshot();
     expect(() => approveSpec(store, "R", "s")).toThrow(/R.*s.*work ended/);
