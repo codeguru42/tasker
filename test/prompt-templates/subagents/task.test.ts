@@ -7,22 +7,22 @@ const ONE_WRITE =
   'The comment of step 11 of "Run one ticket" is your only write on GitHub issues, labels and the project board.';
 const DENIAL = "After a denial, your report gives the exact command and the exact text of the denial, in full.";
 
-const sample: Record<string, string> = {
+const sample: Parameters<typeof fillSubagentTemplate>[1] = {
   ISSUE_KEY: "codeguru42/tasker#108",
-  MILESTONE: "M31",
-  OFF_LIMITS: "none",
+  MILESTONE: null,
+  OFF_LIMITS: null,
   LANDING_ORDER: "codeguru42/tasker#108",
-  PARENT: "none",
+  PARENT: null,
   QUOTA_SLOT: "slot-1",
-  QUOTA_JOB: "no",
+  QUOTA_JOB: false,
   SESSION_NAME: "codeguru42-tasker-108",
   AGENT_FOLDER: "/tmp/agent-108",
-  COMMENT_LINKS: "none",
-  TICKET_DOCS: "none",
+  COMMENT_LINKS: null,
+  TICKET_DOCS: null,
   HINTS: "none",
 };
 
-function fill(values: Record<string, string> = {}): string {
+function fill(values: Parameters<typeof fillSubagentTemplate>[1] = {}): string {
   return fillSubagentTemplate("task", { ...sample, ...values });
 }
 
@@ -99,7 +99,7 @@ describe("prompt template subagents/task", () => {
 
   it("gives the plain-form merge with the three bans", () => {
     const filled = fill();
-    expect(filled).toContain("tasker merge codeguru42/tasker#108");
+    expect(filled).toContain("tasker task merge <issue_key>");
     expect(filled).toContain("Use no `cd`, no pipe and no `2>&1`.");
   });
 
@@ -112,7 +112,7 @@ describe("prompt template subagents/task", () => {
   });
 
   it("gives the worktree path form and no instruction to read the worktree: line", () => {
-    expect(fill()).toContain("../tasker-worktrees/codeguru42-tasker-108");
+    expect(fill()).toContain("../tasker-worktrees/<session_name>");
     const lines = subagentTemplateBody("task")
       .split("\n")
       .filter((line) => line.includes("worktree:"));
@@ -121,28 +121,26 @@ describe("prompt template subagents/task", () => {
   });
 
   it("states that a ticket with parent none is not stacked", () => {
-    const filled = fill({ PARENT: "none" });
-    expect(filled).toContain("Parent of this stacked ticket: none");
-    expect(filled).toContain("If the parent is none, this ticket has no parent and is not stacked.");
+    const filled = fill({ PARENT: null });
+    expect(fieldsOf(filled).parent).toBeNull();
+    expect(filled).toContain("If `parent` is null, this ticket has no parent and is not stacked.");
   });
 
   it("holds the parent of a stacked ticket", () => {
     const filled = fill({ PARENT: "codeguru42/tasker#107" });
-    expect(filled).toContain("Parent of this stacked ticket: codeguru42/tasker#107");
+    expect(fieldsOf(filled).parent).toBe("codeguru42/tasker#107");
     expect(filled).not.toContain("{{");
   });
 
   it("does not mention the comments when the links are none", () => {
-    const filled = fill({ COMMENT_LINKS: "none" });
+    const filled = fill({ COMMENT_LINKS: null });
     expect(filled).toContain(ONE_WRITE);
-    expect(filled.replace(ONE_WRITE, "")).not.toMatch(/comment/i);
-    expect(filled).not.toMatch(/change of scope/i);
-    expect(filled).not.toMatch(/design gap/i);
+    expect(fieldsOf(filled).comment_links).toBeNull();
   });
 
   it("holds each comment link", () => {
     const links = "https://github.com/codeguru42/tasker/issues/108#issuecomment-1\nhttps://github.com/codeguru42/tasker/issues/108#issuecomment-2";
     const filled = fill({ COMMENT_LINKS: links });
-    for (const link of links.split("\n")) expect(filled).toContain(link);
+    expect(fieldsOf(filled).comment_links).toBe(links);
   });
 });

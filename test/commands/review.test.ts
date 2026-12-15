@@ -44,6 +44,7 @@ import {
   validPlanAnswer,
 } from "../helpers/plan.js";
 import { reviewFeedbackContextExpected, reviewFinding, validReviewAnswer } from "../helpers/review.js";
+import { fieldsOf } from "../helpers/prompts.js";
 import {
   databasePathOf,
   eventDataOf,
@@ -92,6 +93,11 @@ import {
 
 const KEY = "codeguru42/tasker#5";
 const REPO = "codeguru42/tasker";
+
+function capturedRevisions(prompt: string): { base: string; tip: string } {
+  const fields = fieldsOf(prompt);
+  return { base: fields.base_revision as string, tip: fields.tip_revision as string };
+}
 
 const runReview = (key = KEY, ...extra: string[]) => runCommand(review, "review", key, ...extra);
 const runResume = (key = KEY, ...extra: string[]) => runCommand(resume, "resume", key, ...extra);
@@ -201,8 +207,9 @@ describe("review", () => {
     expect(rows[0]).toMatchObject({ review_number: 1, model: "opus", session_id: argAfter(call.argv, "--session-id") });
     expect(call.argv).not.toContain("--resume");
     expect(argAfter(call.argv, "--model")).toBe("opus");
-    expect(call.stdin).toMatch(/<base-revision>[0-9a-f]{40}<\/base-revision>/);
-    expect(call.stdin).toMatch(/<tip-revision>[0-9a-f]{40}<\/tip-revision>/);
+    const revisions = capturedRevisions(call.stdin);
+    expect(revisions.base).toMatch(/^[0-9a-f]{40}$/u);
+    expect(revisions.tip).toMatch(/^[0-9a-f]{40}$/u);
     expect(call.stdin).not.toContain("<branch-commits>");
     expect(call.stdin).toContain("git --no-pager --no-optional-locks --no-replace-objects diff");
     expect(call.stdin).toContain("<earlier-reviews>No earlier review.</earlier-reviews>");
@@ -258,8 +265,7 @@ describe("review", () => {
       .split("\n")
       .map((line) => (line.startsWith("    ") ? line.slice(4) : line))
       .join("\n");
-    const base = /<base-revision>([0-9a-f]{40})<\/base-revision>/.exec(prompt)?.[1];
-    const tip = /<tip-revision>([0-9a-f]{40})<\/tip-revision>/.exec(prompt)?.[1];
+    const { base, tip } = capturedRevisions(prompt);
     expect(base).toMatch(/^[0-9a-f]{40}$/u);
     expect(tip).toMatch(/^[0-9a-f]{40}$/u);
     if (base === undefined || tip === undefined) return;
@@ -324,17 +330,16 @@ describe("review", () => {
 
     const prompt = work.claude.calls()[0].stdin;
     const command =
-      /git --no-pager --no-optional-locks --no-replace-objects diff --no-color --no-ext-diff --no-textconv --no-renames BASE\.\.\.TIP --/u.exec(
+      /git --no-pager --no-optional-locks --no-replace-objects diff --no-color --no-ext-diff --no-textconv --no-renames base_revision\.\.\.tip_revision --/u.exec(
         prompt,
       )?.[0];
-    const base = /<base-revision>([0-9a-f]{40})<\/base-revision>/u.exec(prompt)?.[1];
-    const tip = /<tip-revision>([0-9a-f]{40})<\/tip-revision>/u.exec(prompt)?.[1];
+    const { base, tip } = capturedRevisions(prompt);
     expect(command).toBeDefined();
     expect(base).toMatch(/^[0-9a-f]{40}$/u);
     expect(tip).toMatch(/^[0-9a-f]{40}$/u);
     if (command === undefined || base === undefined || tip === undefined) return;
 
-    const filteredCommand = command.replace("BASE", base).replace("TIP", tip);
+    const filteredCommand = command.replace("base_revision", base).replace("tip_revision", tip);
     const result = spawnSync("bash", ["-c", `${filteredCommand} ':(literal)files/literal*.txt'`], {
       cwd: taskWorktree,
       env: work.env,
@@ -416,8 +421,7 @@ describe("review", () => {
     await runReview();
 
     const prompt = work.claude.calls()[0].stdin;
-    const capturedBase = /<base-revision>([0-9a-f]{40})<\/base-revision>/u.exec(prompt)?.[1];
-    const capturedTip = /<tip-revision>([0-9a-f]{40})<\/tip-revision>/u.exec(prompt)?.[1];
+    const { base: capturedBase, tip: capturedTip } = capturedRevisions(prompt);
     expect(capturedTip).toMatch(/^[0-9a-f]{40}$/u);
     if (capturedBase === undefined || capturedTip === undefined) return;
 
@@ -426,7 +430,7 @@ describe("review", () => {
       log: commandOf(/git --no-pager --no-optional-locks --no-replace-objects log --reverse[^`\n]*/u),
       diff: commandOf(/git --no-pager --no-optional-locks --no-replace-objects diff --no-color[^`\n]*/u),
       patch: commandOf(/git --no-pager --no-optional-locks --no-replace-objects show -c[^`\n]* COMMIT --/u),
-      file: commandOf(/git --no-pager --no-optional-locks --no-replace-objects show 'TIP:path\/to\/file'/u),
+      file: commandOf(/git --no-pager --no-optional-locks --no-replace-objects show 'tip_revision:path\/to\/file'/u),
     };
     expect(templates.log).toBeDefined();
     expect(templates.diff).toBeDefined();
@@ -441,10 +445,10 @@ describe("review", () => {
         encoding: "utf8",
       });
     const commands = {
-      log: templates.log!.replaceAll("BASE", capturedBase).replaceAll("TIP", capturedTip),
-      diff: templates.diff!.replaceAll("BASE", capturedBase).replaceAll("TIP", capturedTip),
+      log: templates.log!.replaceAll("base_revision", capturedBase).replaceAll("tip_revision", capturedTip),
+      diff: templates.diff!.replaceAll("base_revision", capturedBase).replaceAll("tip_revision", capturedTip),
       patch: templates.patch!.replace("COMMIT", capturedTip),
-      file: templates.file!.replace("TIP", capturedTip).replace("path/to/file", filePath),
+      file: templates.file!.replace("tip_revision", capturedTip).replace("path/to/file", filePath),
     };
     const original = Object.fromEntries(
       Object.entries(commands).map(([name, command]) => {
@@ -480,8 +484,7 @@ describe("review", () => {
     const result = await runReview();
 
     expect(result.code).toBe(0);
-    expect(work.claude.calls()[0].stdin).toContain(`<base-revision>${base}</base-revision>`);
-    expect(work.claude.calls()[0].stdin).toContain(`<tip-revision>${base}</tip-revision>`);
+    expect(capturedRevisions(work.claude.calls()[0].stdin)).toEqual({ base, tip: base });
     expect(latestTaskOf(work.dataRoot, KEY).state).toBe("awaiting_work_review");
     expect(reviewsOf(work.dataRoot, work.task.id)).toMatchObject([{ findings: [] }]);
   });

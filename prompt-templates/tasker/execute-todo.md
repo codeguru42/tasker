@@ -1,6 +1,6 @@
 ---
 name: execute-todo
-description: Load this template when you change the words of the execute-todo prompt that tasker execute sends in each todo turn.
+description: Load this template when you change the words of the execute-todo prompt that tasker task execute sends in each todo turn.
 placeholders:
   CURRENT_TODO: the todo of this turn, from currentTodoText
   RESULT_LEAD: the lead of the result rule, from EXECUTE_TURN_RULES.resultLead

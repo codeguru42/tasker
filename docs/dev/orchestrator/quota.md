@@ -1,3 +1,8 @@
+---
+name: quota
+description: Load this document when you schedule or handle a task quota job.
+---
+
 # Quota jobs
 
 The readers of this page are the orchestrator, and the task subagent for "What the task subagent does" and "A Codex
@@ -77,7 +82,7 @@ third job, the pi job. [A pi stop](#a-pi-stop) and [The pi wait](#the-pi-wait) g
   seven-day reset time yet".
 - The assistant sends a quota event early in each run, also when the usage is low. As a result, a reset time of each
   window of the account is known soon after a run starts.
-- If a task is in `quota_blocked`, `tasker show <issue>` prints the reset time of that stop in a line
+- If a task is in `quota_blocked`, `tasker task show <issue>` prints the reset time of that stop in a line
   `resets at: <ISO time>`.
 
 ### The delay of each task subagent
@@ -163,12 +168,15 @@ of the task subagent for that reset. The delays prevent a resume of all the task
 
 - The reason for this rule: on 2026-10-24 at 18:01:22, the orchestrator scheduled the five-hour job of #416 for 18:01,
   and the job did not fire (#431).
-- When the orchestrator schedules a job, the prompt of the job names the issue, the task subagent and
-  [When the job fires](#when-the-job-fires). At the step that makes a five-hour job, the orchestrator reads
+- When the orchestrator schedules a job, its template has one `json` fence with `issue` and `task_subagent`. The
+  orchestrator JSON-encodes both values, joins prompt lines with one space, and applies shell quoting after the join
+  when it sends the prompt through herdr. It fills each template before combining it with another template. The prompt
+  names the issue, the task subagent and [When the job fires](#when-the-job-fires). At the step that makes a five-hour
+  job, the orchestrator reads
   [`prompt-templates/jobs/quota-five-hour.md`](../../../prompt-templates/jobs/quota-five-hour.md). At the step that
   makes a seven-day job, it reads
-  [`prompt-templates/jobs/quota-seven-day.md`](../../../prompt-templates/jobs/quota-seven-day.md). It fills `{{ISSUE}}`
-  and `{{TASK_SUBAGENT}}` and gives the filled text as the prompt. [A pi stop](#a-pi-stop) gives the file of the pi job.
+  [`prompt-templates/jobs/quota-seven-day.md`](../../../prompt-templates/jobs/quota-seven-day.md). It fills each JSON
+  field with its string value. [A pi stop](#a-pi-stop) gives the file of the pi job.
 - The orchestrator must keep the id of each job of a ticket. A ticket has at most one five-hour job, one seven-day job
   and one [pi job](#a-pi-stop).
 - For a seven-day job, the orchestrator must keep the seven-day reset time of the job with its id.
@@ -212,8 +220,8 @@ The rule has three failure cases:
 ### When there is no reset time yet
 
 - Each task subagent must tell the orchestrator each time a tasker run ends. If a task subagent has no job, the task
-  subagent must also tell the orchestrator each time a tasker run starts. The runs are `tasker plan`, `tasker refine`,
-  `tasker execute`, `tasker review`, `tasker retry` and `tasker resume`.
+  subagent must also tell the orchestrator each time a tasker run starts. The runs are `tasker task plan`,
+  `tasker task refine`, `tasker task execute`, `tasker task review`, `tasker task retry` and `tasker task resume`.
 - If the orchestrator gets a run-start report and the ticket already has a job that has not fired, the orchestrator does
   not schedule another job.
 - While any task subagent has no job and the schedule-all rule does not leave it out, the orchestrator runs
@@ -247,7 +255,7 @@ The rule has three failure cases:
 - The earlier-reset rule applies to each run-end report of a task in `quota_blocked`, while the seven-day job of its
   task subagent counts as the job. It does not apply to the report of a [pi stop](#a-pi-stop). The report can be the
   final answer that ends the turn of the task subagent. The orchestrator runs `tasker show-quota` and
-  `tasker show <issue>`, in this order. If another rule of this section already read `tasker show-quota` for this
+  `tasker task show <issue>`, in this order. If another rule of this section already read `tasker show-quota` for this
   report, the orchestrator uses that read. Then exactly one of these cases applies:
   - If the case changed to a five-hour window, the bullet below that starts "A read can change" applies.
   - If the `resets at:` time is earlier than the seven-day reset time stored with the job id, the orchestrator schedules
@@ -258,7 +266,7 @@ The rule has three failure cases:
   - In each other case, nothing changes.
 - The interrupted rule applies to each report that a `tasker` command stopped in `interrupted`, while the seven-day job
   of the task subagent counts as the job. The report can be the final answer that ends the turn of the task subagent.
-  The orchestrator runs `tasker show <issue>`. If `tasker show` fails,
+  The orchestrator runs `tasker task show <issue>`. If `tasker task show` fails,
   [the failure rule](../shared/limits.md#the-failure-rule) applies, and the orchestrator goes on as if the task is in
   `interrupted`. If the task is not in `interrupted`, nothing changes. If the ticket has a five-hour job that has not
   fired, the orchestrator schedules no second one.
@@ -302,12 +310,13 @@ the seven-day job, and send a second resume message. If CronList or CronDelete f
 [the failure rule](../shared/limits.md#the-failure-rule) applies. Then the orchestrator does the steps of this section.
 
 When a job of a ticket fires, a five-hour job, a seven-day job or a [pi job](#a-pi-stop), the orchestrator runs
-`tasker status --issue <issue>` and `tasker show <issue>`. Apart from the CronList step of the paragraph above, the
-steps are the same for each kind of job. Then exactly one of these cases applies:
+`tasker task status --issue <issue>` and `tasker task show <issue>`. Apart from the CronList step of the paragraph
+above, the steps are the same for each kind of job. Then exactly one of these cases applies:
 
 - If the task is in `quota_blocked` and the `resets at:` line is missing or in the past, the orchestrator sends the task
   subagent a resume message with SendMessage. Then the orchestrator schedules the next job, as
-  [The next job](#the-next-job) says. The task stays in `quota_blocked` until the task subagent runs `tasker resume`.
+  [The next job](#the-next-job) says. The task stays in `quota_blocked` until the task subagent runs
+  `tasker task resume`.
 - If the task is in `quota_blocked` and its `resets at:` time is in the future, the stop is in a longer window, for
   example `seven_day`. The job of this case is the seven-day job for the job time of that `resets at:` time. If the
   ticket has no seven-day job for that time, the orchestrator applies the
@@ -335,9 +344,9 @@ steps are the same for each kind of job. Then exactly one of these cases applies
 
 - If the task is in `interrupted`, the orchestrator sends the task subagent a resume message, as in the first case of
   "When the job fires". Then the orchestrator schedules the next job, as [The next job](#the-next-job) says. The task
-  stays in `interrupted` until the task subagent runs `tasker resume`.
+  stays in `interrupted` until the task subagent runs `tasker task resume`.
 - If the task is in `awaiting_quota_approval`, the quota use passed the approval threshold. The orchestrator tells the
-  user and does not resume the task. The orchestrator does not run `tasker approve-credits` (see
+  user and does not resume the task. The orchestrator does not run `tasker task approve-credits` (see
   ["Limits"](../shared/limits.md#limits)). The orchestrator does not schedule another job for that task. The task stays
   in `awaiting_quota_approval` until the user decides.
 - If the task is in `failed` or `landed`, the orchestrator reads the last report of the task subagent. In `landed`, the
@@ -346,10 +355,10 @@ steps are the same for each kind of job. Then exactly one of these cases applies
   keeps its slot. A report of a failed run (step 11 of the CI wait) is not a stop, so the task subagent keeps its slot
   also then. If the task subagent stopped, the orchestrator schedules no new job and tells the user. The orchestrator
   frees the slot only in a case of "Delete the job".
-- If the task is in `finishing`, `cleanup_failed`, `finished` or `cancelled`, or `tasker status --issue <issue>` lists
-  no task, the orchestrator schedules no new job. The orchestrator frees the slot of the task subagent, as "Delete the
-  job" says. By default, `tasker status` lists only the tasks in flight, so it does not list a `finished` or `cancelled`
-  task.
+- If the task is in `finishing`, `cleanup_failed`, `finished` or `cancelled`, or `tasker task status --issue <issue>`
+  lists no task, the orchestrator schedules no new job. The orchestrator frees the slot of the task subagent, as "Delete
+  the job" says. By default, `tasker task status` lists only the tasks in flight, so it does not list a `finished` or
+  `cancelled` task.
 - If the task is in a state that no other case names, the task did not stop for the quota. For example, the task is in
   `planning`, `executing`, `awaiting_plan_review` or `reviewed`. The orchestrator schedules the next job, as
   [The next job](#the-next-job) says. The task subagent keeps its slot.
@@ -396,15 +405,15 @@ not tell the task subagent that it has no job.
 - If a tasker command of the task subagent stops in `quota_blocked` or `interrupted`, the task subagent ends its turn.
   The task subagent does not wait, sleep or schedule anything. The task stays in that state. This end of the turn is a
   wait point of [the answer-wait rule](../shared/limits.md#the-answer-wait-rule).
-- If the orchestrator tells the task subagent to resume, the task subagent runs `tasker status --issue <issue>`.
-- If the task is in `quota_blocked` or `interrupted`, the task subagent runs `tasker resume <issue>`. The task goes back
-  to the state before the run that stopped, and tasker runs the same command again. After that command, the task reaches
-  the state that ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket) gives for its step. Then the task
-  subagent continues with the next step of "Run one ticket".
-- If the task is in `awaiting_quota_approval`, the task subagent does not run `tasker resume` or
-  `tasker approve-credits`. The task subagent [stops](../shared/limits.md#the-answer-wait-rule).
-- If the task is in a different state, the task subagent does not run `tasker resume`. The task subagent continues from
-  that state.
+- If the orchestrator tells the task subagent to resume, the task subagent runs `tasker task status --issue <issue>`.
+- If the task is in `quota_blocked` or `interrupted`, the task subagent runs `tasker task resume <issue>`. The task goes
+  back to the state before the run that stopped, and tasker runs the same command again. After that command, the task
+  reaches the state that ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket) gives for its step. Then
+  the task subagent continues with the next step of "Run one ticket".
+- If the task is in `awaiting_quota_approval`, the task subagent does not run `tasker task resume` or
+  `tasker task approve-credits`. The task subagent [stops](../shared/limits.md#the-answer-wait-rule).
+- If the task is in a different state, the task subagent does not run `tasker task resume`. The task subagent continues
+  from that state.
 
 ### A pi stop
 
@@ -413,8 +422,8 @@ A pi stop is a stop of a task in `quota_blocked` with the cause `rate_limit`, in
 calls, for example `openrouter`. A 402 means that the account of the upstream has no budget left. A pi stop does not use
 up the quota of Claude Code, so the orchestrator still has tokens.
 
-To find a pi stop, the orchestrator reads the `repo:`, `cause:` and `resets at:` lines of `tasker show <issue>`. Then it
-reads the provider of that repo:
+To find a pi stop, the orchestrator reads the `repo:`, `cause:` and `resets at:` lines of `tasker task show <issue>`.
+Then it reads the provider of that repo:
 
 ```bash
 tasker show-config --repo <repo> | jq -r '.assistant.provider'
@@ -433,9 +442,9 @@ resume at once can get the same 402 again.
 
 The orchestrator does the test at each run-end report of a task in `quota_blocked`, before each other rule of this page
 for that report. The report can be the final answer that ends the turn of the task subagent. Each other rule of this
-page for this report uses the `tasker show <issue>` read of the test. If the stop is a pi stop, the orchestrator sends
-no resume message for the report. The task joins [the pi wait](#the-pi-wait). Each job of the ticket that has not fired
-stays.
+page for this report uses the `tasker task show <issue>` read of the test. If the stop is a pi stop, the orchestrator
+sends no resume message for the report. The task joins [the pi wait](#the-pi-wait). Each job of the ticket that has not
+fired stays.
 
 At a timed stop, the orchestrator schedules the pi job of the ticket. The pi job is a one-shot job for the job time of
 the `resets at:` time, with the delay and the rounding of
@@ -452,10 +461,10 @@ At a full stop, the orchestrator schedules no job. The task stays in `quota_bloc
 [The pi wait](#the-pi-wait) says.
 
 The resume message of a task of the pi wait is the resume message of the first case of "When the job fires". If the task
-is not in `quota_blocked` any more, the orchestrator still sends it, for example after the user ran `tasker resume`. The
-task subagent then does the steps of [What the task subagent does](#what-the-task-subagent-does). Then the orchestrator
-schedules the next job, as [The next job](#the-next-job) says. If the resumed run stops in a pi stop again, the task
-joins the pi wait again.
+is not in `quota_blocked` any more, the orchestrator still sends it, for example after the user ran
+`tasker task resume`. The task subagent then does the steps of
+[What the task subagent does](#what-the-task-subagent-does). Then the orchestrator schedules the next job, as
+[The next job](#the-next-job) says. If the resumed run stops in a pi stop again, the task joins the pi wait again.
 
 ### The pi wait
 
@@ -493,8 +502,8 @@ the report also names the failed read.
 
 For a full stop, the question gives the user two steps. In the first step, the user adds credits to the account of each
 upstream of the repo of the task. If the account has a limit that resets at a set time, the user can wait for that reset
-instead. In the second step, the user runs `tasker resume <key>` and answers after that run ends. The choices are (a)
-resume and (b) another step. For a timed stop, the report says that the task resumes at its reset with no answer.
+instead. In the second step, the user runs `tasker task resume <key>` and answers after that run ends. The choices are
+(a) resume and (b) another step. For a timed stop, the report says that the task resumes at its reset with no answer.
 
 An answer of the user to the question of a task has one of these outcomes:
 
@@ -520,15 +529,15 @@ report is no longer a possible Codex limit for that failure.
 #### The task subagent
 
 Before any `tasker` command that changes the task, keep the `repo:`, `attempt:`, `failed in:`, and `error:` lines from
-`tasker show <issue>`. Run `date -u +%FT%TZ` and `codex --version`. Keep each output, or the name of a failed read. Send
-the lines and outputs to the orchestrator with the words "a possible Codex limit." Wait under the
+`tasker task show <issue>`. Run `date -u +%FT%TZ` and `codex --version`. Keep each output, or the name of a failed read.
+Send the lines and outputs to the orchestrator with the words "a possible Codex limit." Wait under the
 [answer-wait rule](../shared/limits.md#the-answer-wait-rule). The task stays in `failed`.
 
 These steps take priority over retry instructions in [verify failures](../task-subagent/verify-failures.md),
 [tasker commands](../shared/tasker-commands.md), and the comeback rule of
 [Run one ticket](../task-subagent/run-one-ticket.md#the-comeback-rule). A retry can append a new run to the same
 transcript. On the orchestrator's answer, follow the existing "If a command fails" paragraph, wait, or run
-`tasker retry <issue>`, as directed. Keep the slot while waiting.
+`tasker task retry <issue>`, as directed. Keep the slot while waiting.
 
 #### The orchestrator's data root and questions
 
@@ -593,16 +602,16 @@ requests. If the user rejects or drops it, post nothing and keep it only in the 
 
 Do not edit a document to claim the form of the stop; the later quota-outcome issue owns that work. An answer of (b) no
 is not a capture, so this paragraph does not apply to that answer. For a capture, keep this task in `failed`. The reset
-time is unknown. After the answers of a capture, tell the task subagent to wait. Tell it to run `tasker retry <issue>`
-only on the word of the user. Say this in the report of the capture.
+time is unknown. After the answers of a capture, tell the task subagent to wait. Tell it to run
+`tasker task retry <issue>` only on the word of the user. Say this in the report of the capture.
 
 ### Delete the job
 
-- When the task subagent reports that it ran `tasker finish`, for example in its final report, the orchestrator must
-  delete each job of that ticket whose id still lives with CronDelete. A task in `landed` keeps its jobs and its slot
-  until then, unless another bullet of this section applies, for example after a stop in
+- When the task subagent reports that it ran `tasker task finish`, for example in its final report, the orchestrator
+  must delete each job of that ticket whose id still lives with CronDelete. A task in `landed` keeps its jobs and its
+  slot until then, unless another bullet of this section applies, for example after a stop in
   [the CI wait](../task-subagent/ci-wait.md#the-ci-wait). A report of a failed run is not a stop, so the jobs stay until
-  `tasker finish`.
+  `tasker task finish`.
 - When the orchestrator cancels a task subagent, the orchestrator must delete each job of that task subagent whose id
   still lives with CronDelete.
 - If a task subagent stops for another reason and the orchestrator does not start it again, the orchestrator must delete

@@ -1,6 +1,6 @@
 ---
 name: refine
-description: Load this template when you change the words of the refine prompt that tasker refine sends.
+description: Load this template when you change the words of the refine prompt that tasker task refine sends.
 placeholders:
   CURRENT_PLAN: the plan that the refine revises
   BASE_REVISION: the full commit ID of the base

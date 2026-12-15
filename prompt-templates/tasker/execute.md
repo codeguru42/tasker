@@ -1,6 +1,6 @@
 ---
 name: execute
-description: Load this template when you change the words of the execute prompt that tasker execute sends in the first turn of a new session.
+description: Load this template when you change the words of the execute prompt that tasker task execute sends in the first turn of a new session.
 placeholders:
   COMMIT_RULES: the commit rules from commit-rules.md, with {{BASE_REF}} filled
   PLAN_MARKDOWN: the approved plan, as Markdown

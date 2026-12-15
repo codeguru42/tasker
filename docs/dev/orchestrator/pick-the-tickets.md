@@ -1,3 +1,8 @@
+---
+name: pick-the-tickets
+description: Load this document when you select tickets for the orchestrator.
+---
+
 # Pick the tickets
 
 The reader of this page is the orchestrator.
@@ -53,18 +58,18 @@ The orchestrator does all the steps of this section.
   [the stacking rule](#the-stacking-rule) and the limit of the bullet "Run at most `maxTaskSubagents` task subagents at
   the same time". If the user says no, the orchestrator makes no new offer for that ticket and those blockers. The user
   can still ask the orchestrator to run them at any time. No orchestrator runs a blocker when two facts are true. First,
-  the output of `tasker status` lists no task for the full issue key of the blocker. Second, the session list of the
-  tools, for example `ListAgents`, has no session `orchestrator-<slug>`, with the slug of the milestone of the blocker
-  as [The slug](../../orchestrator.md#the-slug) gives it. [The notice rule](../shared/doc-reads.md#the-notice-rule)
-  gives the form of the name. `gh issue view <blocker> --json milestone -q '.milestone.title'` gives the milestone of
-  the blocker. A missing match is an answer and not a failure: no task for the key means "no task", and no such session
-  means "no session". If `tasker status` fails, [the failure rule](../shared/limits.md#the-failure-rule) applies, and
-  the orchestrator makes no offer at that moment. If the session list fails, the failure rule applies, and the
-  orchestrator makes no offer at that moment. If the read of the milestone fails, the failure rule applies, and the
-  orchestrator makes no offer at that moment. After a failure, the orchestrator does the check again at its next read of
-  the board. On 2026-10-18, each ticket of M20 waited on a ticket of M19 (#137, #61, #63, #47 and #236) that no
-  orchestrator ran, and the user told orchestrator-m20: "Go ahead and work on the issues from M19 that block M20
-  issues."
+  the output of `tasker task status` lists no task for the full issue key of the blocker. Second, the session list of
+  the tools, for example `ListAgents`, has no session `orchestrator-<slug>`, with the slug of the milestone of the
+  blocker as [The slug](../../orchestrator.md#the-slug) gives it.
+  [The notice rule](../shared/doc-reads.md#the-notice-rule) gives the form of the name.
+  `gh issue view <blocker> --json milestone -q '.milestone.title'` gives the milestone of the blocker. A missing match
+  is an answer and not a failure: no task for the key means "no task", and no such session means "no session". If
+  `tasker task status` fails, [the failure rule](../shared/limits.md#the-failure-rule) applies, and the orchestrator
+  makes no offer at that moment. If the session list fails, the failure rule applies, and the orchestrator makes no
+  offer at that moment. If the read of the milestone fails, the failure rule applies, and the orchestrator makes no
+  offer at that moment. After a failure, the orchestrator does the check again at its next read of the board. On
+  2026-10-18, each ticket of M20 waited on a ticket of M19 (#137, #61, #63, #47 and #236) that no orchestrator ran, and
+  the user told orchestrator-m20: "Go ahead and work on the issues from M19 that block M20 issues."
 - The outside-blocker offer: in a set scope, an issue of the set can wait for an open blocker outside the set that is
   not ready to stack. The set read of the board-read bullet gives the open blockers. The orchestrator does these steps
   for each such blocker:
@@ -104,7 +109,7 @@ The orchestrator does all the steps of this section.
   the scope, so the orchestrator owns it. A task of an issue of the scope that another session started is also a task of
   the scope, and the orchestrator owns it too.
   - The check is only for an orchestrator of a set scope. Before each start, it runs
-    `tasker status --issue <issue key>`. The read shows which task of the issue is in flight. The orchestrator of a
+    `tasker task status --issue <issue key>`. The read shows which task of the issue is in flight. The orchestrator of a
     milestone scope does no such read.
   - If no task of the issue is in flight, the ticket can start by the other rules of this section. A held issue does not
     start until the user answers, as [the move paragraph](#pick-the-tickets) of the first bullet says.
@@ -124,13 +129,13 @@ The orchestrator does all the steps of this section.
 
   The ownership rule covers a task that sits in one scope. The check covers an issue that sits in two scopes.
 
-  The check has a limit. Two orchestrators that read at the same moment can both start. Then `tasker start` prints
-  `task already started` (`src/commands/start.ts`), and two task subagents drive one task. If `tasker status` fails,
-  [the failure rule](../shared/limits.md#the-failure-rule) applies, and the ticket does not start at that moment.
+  The check has a limit. Two orchestrators that read at the same moment can both start. Then `tasker task start` prints
+  `task already started` (`src/commands/start.ts`), and two task subagents drive one task. If `tasker task status`
+  fails, [the failure rule](../shared/limits.md#the-failure-rule) applies, and the ticket does not start at that moment.
 
   Case 1: a set of #A and #B. #A is also in M31, and `orchestrator-m31` runs a task of #A with its card in In progress.
-  The orchestrator of the set reads `tasker status --issue` for #A, finds the task, does not start #A and asks the user
-  for a decision.
+  The orchestrator of the set reads `tasker task status --issue` for #A, finds the task, does not start #A and asks the
+  user for a decision.
 
   Case 2: the same set. #B is not a held issue. #B has a parked task, and its card is in Todo. The parked task is a task
   of the set. The orchestrator of the set starts a task subagent for it by the comeback rule.
@@ -143,8 +148,8 @@ The orchestrator does all the steps of this section.
 
 - A manual-steps issue is an issue whose body says that no assistant session runs it.
   [What goes in a ticket](../planner.md#what-goes-in-a-ticket) gives its form. The orchestrator starts no task for it
-  and runs no `tasker show` for it. Each ticket that it blocks waits until it closes. While it is open, its milestone is
-  not done. The earlier-blocker offer does not cover such an issue.
+  and runs no `tasker task show` for it. Each ticket that it blocks waits until it closes. While it is open, its
+  milestone is not done. The earlier-blocker offer does not cover such an issue.
 
   For an open issue of this kind, the orchestrator of its milestone asks the user in its question pane, as
   [Start](../question-pane/question-pane.md#start) says. If an open question of the orchestrator already asks for these
@@ -260,7 +265,7 @@ The orchestrator does all the steps of this section.
   outside Todo. So the orchestrator lists each such issue and raises it one time.
 
   An issue outside Todo is an open issue of the scope with at least one of these facts:
-  1. It has a card in a column other than Todo, and `tasker status` lists no task for its issue key.
+  1. It has a card in a column other than Todo, and `tasker task status` lists no task for its issue key.
   2. It has the label `on hold`, as [A ticket on hold](#a-ticket-on-hold) defines it.
   3. It has an open blocker outside the scope.
   4. It has no card on the project board.
@@ -283,7 +288,8 @@ The orchestrator does all the steps of this section.
   `gh issue list --milestone "<milestone>" --state open --limit 1000 --json number,labels,projectItems --jq '.[] | "\(.number)|\([.projectItems[].status.name] | join(","))|\([.labels[].name] | join(","))"'`.
   Each line of the output gives the number of an issue, the columns of its cards separated by commas, and its labels
   separated by commas. A `|` separates the three parts. On 2026-11-21, with gh 2.102.1, the command printed one line for
-  each of the 25 open issues of M31, for example `748|Todo|on hold`. It reads `tasker status` for the tasks in flight.
+  each of the 25 open issues of M31, for example `748|Todo|on hold`. It reads `tasker task status` for the tasks in
+  flight.
 
   On 2026-11-21, with gh 2.105.0, the filter of this read printed `748||on hold` for input with no card and the label
   `on hold`. So an empty second part shows an issue with no card.
@@ -309,8 +315,8 @@ The orchestrator does all the steps of this section.
 
   The find takes the label `on hold` from the read of [A ticket on hold](#a-ticket-on-hold). An issue of the set has the
   label when its number is in the output of that read. For fact 1, the task in flight comes from
-  [the set-scope status read](#pick-the-tickets), `tasker status --issue <issue key>`. A task of the set that another
-  session started counts as a task in flight, because it is a task of the scope.
+  [the set-scope status read](#pick-the-tickets), `tasker task status --issue <issue key>`. A task of the set that
+  another session started counts as a task in flight, because it is a task of the scope.
 
   For a set scope, an open blocker is outside the scope when the set does not name it. The milestone of the blocker does
   not decide this, so the find reads no milestone of a blocker. Such a blocker is fact 3 only when it is not ready to
@@ -370,7 +376,7 @@ The orchestrator does all the steps of this section.
   If a read of the find fails, [the failure rule](../shared/limits.md#the-failure-rule) applies. The find raises nothing
   and changes no entry, and it runs again at the next read of the board.
 
-  Case 1: the card of #A is in In progress, and `tasker status` lists no task for #A. At the start, after the start
+  Case 1: the card of #A is in In progress, and `tasker task status` lists no task for #A. At the start, after the start
   reads, the find puts #A in the question.
 
   Case 2: the user answers "leave it" for #A. A ticket lands, and #A has the same facts. The find after the read of the
@@ -397,8 +403,8 @@ The orchestrator does all the steps of this section.
   and #C is no longer an issue outside Todo. The next find drops the entry of #C. Later the user adds the label again.
   The next find raises #C again.
 
-  Case 10: the find raised #A for its card in In progress, and `tasker status` lists no task for #A. Later #A gets an
-  open blocker outside the scope. The next find raises #A again, and the entry of #A then holds the new facts.
+  Case 10: the find raised #A for its card in In progress, and `tasker task status` lists no task for #A. Later #A gets
+  an open blocker outside the scope. The next find raises #A again, and the entry of #A then holds the new facts.
 
   Case 11: #E has an open blocker of an earlier milestone that no orchestrator runs. The earlier-blocker offer asks the
   user about #E. This counts as the raise of #E, so the find raises nothing more for #E.
@@ -406,8 +412,9 @@ The orchestrator does all the steps of this section.
   Case 12: the user says no to the earlier-blocker offer for #E. A later find with the same facts of #E raises nothing
   for #E.
 
-  Case 13: a set scope of #H and #J. The card of #H is in In progress, and `tasker status --issue` lists no task for #H.
-  At the start, after the start reads, the find puts #H in the question. #J is closed, so the find covers only #H.
+  Case 13: a set scope of #H and #J. The card of #H is in In progress, and `tasker task status --issue` lists no task
+  for #H. At the start, after the start reads, the find puts #H in the question. #J is closed, so the find covers only
+  #H.
 
   Case 14: the same set. #H has an open blocker #K that the set does not name. #K is in the milestone of #H, and it is
   not ready to stack. #K is outside the scope. The outside-blocker offer asks the user about #K, and this counts as the
@@ -416,8 +423,8 @@ The orchestrator does all the steps of this section.
   Case 15: a set scope of #H and #J. #H has an open blocker #J, or an open blocker #E outside the set that is ready to
   stack. The find does not raise #H for that blocker.
 
-  Case 16: the same set. The card of #H is in In progress, and `tasker status --issue` lists a task of #H that another
-  session started. That task counts as a task in flight, so the find does not put #H in the question.
+  Case 16: the same set. The card of #H is in In progress, and `tasker task status --issue` lists a task of #H that
+  another session started. That task counts as a task in flight, so the find does not put #H in the question.
 
   Case 17: the same set. #H is a held issue, and its card is in Todo. The find raises nothing for #H.
 
@@ -523,7 +530,7 @@ The orchestrator does all the steps of this section.
   [the stacking rule](#the-stacking-rule) wins.
 
   If two tickets edit only different places of each shared file, the second ticket can start. The first ticket can still
-  be in flight then. The ticket that lands second runs `tasker update-branch`, as
+  be in flight then. The ticket that lands second runs `tasker task update-branch`, as
   [the overlap rule](land-the-work.md#the-overlap-rule) says. In this bullet, a place is a section or a list entry of a
   doc. A doc is a Markdown file of the repo, for example `AGENTS.md` or a file under `docs/`.
 
@@ -541,7 +548,7 @@ The orchestrator does all the steps of this section.
   The user decided the case of different places on 2026-11-12. The reason is in the bullet of
   [The blocked-by links](../issue-subagents.md#the-blocked-by-links) that starts "The planner gives each parallel line
   of work". The cost: a clash of meaning between two places shows late, in the review or the diff read of the ticket
-  that lands second. Two edits on lines next to each other can still give a conflict at `tasker update-branch`.
+  that lands second. Two edits on lines next to each other can still give a conflict at `tasker task update-branch`.
   [docs/dev/task-subagent/rebase-conflicts.md](../task-subagent/rebase-conflicts.md) gives the steps for such a
   conflict. Before that day, this bullet counted the whole file.
 
@@ -558,18 +565,18 @@ The orchestrator does all the steps of this section.
   (see [the defer rule](#the-defer-rule)). For the start of a moving ticket, this rule wins over the shared-file bullet.
   [The overlap rule](land-the-work.md#the-overlap-rule) gives the steps that list the tasks in flight and their files.
   The reason: a moving ticket changes each line of the file. As a result, a ticket that lands later in that file causes
-  a rebase conflict in each commit, or one more refine before `tasker approve`. [The stacking rule](#the-stacking-rule)
-  gives one exception for a parent.
+  a rebase conflict in each commit, or one more refine before `tasker task approve`.
+  [The stacking rule](#the-stacking-rule) gives one exception for a parent.
 - If a task in flight that changes the file of a moving ticket is far from landing, for example in
   `awaiting_plan_review`, the orchestrator asks the user. The user decides whether the orchestrator waits or starts the
   moving ticket now. The orchestrator follows
   [A decision of the user](../shared/working-with-the-user.md#a-decision-of-the-user). If the user answers "start now",
   [the overlap rule](land-the-work.md#the-overlap-rule) says whether the moving ticket and that task in flight get a
   landing order.
-- When a ticket starts, the orchestrator reads stdout from `tasker start`. If stdout contains
+- When a ticket starts, the orchestrator reads stdout from `tasker task start`. If stdout contains
   `moved the card of <issue key> to "<option>" on the tracker`, the orchestrator skips its own move. Otherwise, the
   orchestrator moves the card to In progress with the move command of
-  [The project board](../shared/issues.md#the-project-board). The board moves the card to Done when `tasker finish`
+  [The project board](../shared/issues.md#the-project-board). The board moves the card to Done when `tasker task finish`
   closes the issue.
 - The end: after the last work of the scope, the orchestrator does the steps of
   [The end of an orchestrator](#the-end-of-an-orchestrator). Do not write the issues of the next milestone.
@@ -599,15 +606,15 @@ tickets. Then the word of the user wins over the default stack until the user en
 are going slow right now to dogfood a couple of issues to test the new version".
 
 A ready state is one of these states: `awaiting_work_review`, `reviewing`, `reviewed` or `accepted`. A blocker is ready
-to stack when its issue is open, its task is in the same repo, and `tasker show <blocker issue>` prints a ready state.
-`tasker start` then bases the new task on the branch of the blocker.
+to stack when its issue is open, its task is in the same repo, and `tasker task show <blocker issue>` prints a ready
+state. `tasker task start` then bases the new task on the branch of the blocker.
 
 The orchestrator waits in these cases:
 
 - The blocker is in `executed`, `verifying`, `merging`, `landed`, `finishing` or `cleanup_failed`. Such a blocker is
   minutes from a ready state or from its close. A start now makes a task without the work of the blocker.
 - The blocker is in any other state.
-- Two or more blockers of the ticket are open. The ticket waits until at most one is open, because `tasker start`
+- Two or more blockers of the ticket are open. The ticket waits until at most one is open, because `tasker task start`
   refuses two ready blockers.
 
 Before the orchestrator starts a stacked ticket, it makes sure that the branch of the parent contains the tip of the
@@ -619,7 +626,7 @@ way with `git rev-parse --verify origin/<base branch>`, with the base of
 `git merge-base --is-ancestor` step of [the diff read](../task-subagent/run-one-ticket.md#the-diff-read) as
 `git merge-base --is-ancestor <base tip> <parent tip>`.
 
-If the exit code is 1, the orchestrator tells the task subagent of the parent to run `tasker update-branch`.
+If the exit code is 1, the orchestrator tells the task subagent of the parent to run `tasker task update-branch`.
 
 The commands of the check are the fetch, the two hash reads and `git merge-base --is-ancestor`. If a command of the
 check fails, or the exit code of `git merge-base --is-ancestor` is not 0 and not 1,
@@ -633,11 +640,12 @@ fixup, because a fixup rewrites the commits under the stacked ticket. While the 
 the orchestrator starts no stacked ticket on this parent. Other tickets start as the other rules say.
 
 The order of the orchestrator wins over the hold of [the parent-hold rule](#the-parent-hold-rule) for the
-`tasker update-branch` of the check and for the fix round. For the findings of review loop 1, the fix round is the
+`tasker task update-branch` of the check and for the fix round. For the findings of review loop 1, the fix round is the
 refine of step 8 of [Run one ticket](../task-subagent/run-one-ticket.md#run-one-ticket). It includes the commands after
-it, up to the next ready state. For the work of the diff read, the fix round is `tasker review <issue> "<feedback>"` of
-[the add-work rule](../task-subagent/run-one-ticket.md#the-add-work-rule) and the commands after it, up to the next
-ready state. After the next ready state, the hold stays for each later command.
+it, up to the next ready state. For the work of the diff read, the fix round is
+`tasker task review <issue> "<feedback>"` of [the add-work rule](../task-subagent/run-one-ticket.md#the-add-work-rule)
+and the commands after it, up to the next ready state. After the next ready state, the hold stays for each later
+command.
 
 On 2026-10-17, the user decided for #172: "do the `update-branch` before starting stacked children".
 
@@ -676,12 +684,12 @@ Two exceptions apply to a stacked ticket and its parent:
 
 ### The stacked-ticket rule
 
-A stacked ticket is a ticket that `tasker start` based on the branch of a blocker. Its parent is the ticket of that
+A stacked ticket is a ticket that `tasker task start` based on the branch of a blocker. Its parent is the ticket of that
 blocker. The stacked orchestrator is the orchestrator of the stacked ticket. The parent orchestrator is the orchestrator
 of the parent.
 
 Before a stacked ticket starts, [the parent-hold rule](#the-parent-hold-rule) can hold the parent. For the output of
-`tasker start` when the parent is not ready to stack, see
+`tasker task start` when the parent is not ready to stack, see
 [the facts of the installed tasker](../shared/tasker-commands.md#the-facts-of-the-installed-tasker).
 
 When a stacked ticket starts, the stacked orchestrator does these steps:
@@ -699,11 +707,11 @@ These rules apply to a stacked ticket and its parent. The user decided them on 2
   [the overlap rule](land-the-work.md#the-overlap-rule) sets. The stacked orchestrator sets the landing order with the
   parent first, and the wait rules of [Land the work](land-the-work.md#land-the-work) apply. The Docs rule still covers
   each other shared file.
-- The pair has no swap, because `tasker merge` refuses a stacked task. The bullet "If the orchestrator changes the
+- The pair has no swap, because `tasker task merge` refuses a stacked task. The bullet "If the orchestrator changes the
   landing order" and the bullet "Only the user changes a landing order of the overlap rule" do not apply to the pair.
 - If the user postpones the parent (see [the defer rule](#the-defer-rule)), the stacked task cannot land. The stacked
   orchestrator then asks the user to choose: wait, or abort the stacked task. On the choice of the abort, the stacked
-  orchestrator sends `tasker abort` to the task subagent of the stacked task, as
+  orchestrator sends `tasker task abort` to the task subagent of the stacked task, as
   [the orchestrator-command rule](../shared/tasker-commands.md#the-orchestrator-command-rule) says.
 - At the start of a stacked ticket, the parent is in `awaiting_work_review` or a later state, so
   [the hold rule](land-the-work.md#the-hold-rule) does not apply at once. If a refine of step 8 of
@@ -723,11 +731,12 @@ These rules apply to a stacked ticket and its parent. The user decided them on 2
 This rule covers the parent of a stacked ticket before the stacked ticket starts.
 [The stacking rule](#the-stacking-rule) gives the ready states. The task subagent of the parent moves its task out of a
 ready state with the refine of step 8 of [Run one ticket](../task-subagent/run-one-ticket.md#run-one-ticket). It also
-moves its task out of a ready state with `tasker review <issue> "<feedback>"` of
-[the add-work rule](../task-subagent/run-one-ticket.md#the-add-work-rule), `tasker update-branch` or `tasker merge`.
-`tasker merge` moves the task from `accepted` to `merging` and `landed`. On #215, a refine of step 8 moved the parent
-out of a ready state before the task subagents of two stacked tickets ran `tasker start`. `tasker start` refused both of
-them (see [the facts of the installed tasker](../shared/tasker-commands.md#the-facts-of-the-installed-tasker)).
+moves its task out of a ready state with `tasker task review <issue> "<feedback>"` of
+[the add-work rule](../task-subagent/run-one-ticket.md#the-add-work-rule), `tasker task update-branch` or
+`tasker task merge`. `tasker task merge` moves the task from `accepted` to `merging` and `landed`. On #215, a refine of
+step 8 moved the parent out of a ready state before the task subagents of two stacked tickets ran `tasker task start`.
+`tasker task start` refused both of them (see
+[the facts of the installed tasker](../shared/tasker-commands.md#the-facts-of-the-installed-tasker)).
 
 The orchestrator plans to start a stacked ticket on a parent that is not ready yet. It tells the task subagent of the
 parent to hold. The hold of a parent that belongs to another orchestrator is out of scope. The hold lasts until the
@@ -762,9 +771,10 @@ next read of the states of [the stacking rule](#the-stacking-rule). If the paren
 orchestrator sends the hold at that moment.
 
 While the hold runs, the task subagent of the parent continues
-["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket). After `tasker verify` passes, the task subagent
-of the parent continues with `tasker review`, because `reviewing` and `reviewed` are ready states. The task subagent of
-the parent also runs `tasker dismiss-review` and `tasker accept`, because the task stays in a ready state.
+["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket). After `tasker task verify` passes, the task
+subagent of the parent continues with `tasker task review`, because `reviewing` and `reviewed` are ready states. The
+task subagent of the parent also runs `tasker task dismiss-review` and `tasker task accept`, because the task stays in a
+ready state.
 
 Before a command that moves the task out of a ready state, the task subagent of the parent
 [stops](../shared/limits.md#the-answer-wait-rule). The report gives the state of the task and says that the task
@@ -776,35 +786,35 @@ This report is a report of a ready state of the stacking rule. The orchestrator 
 While the hold runs, the task subagent of the parent waits in place of the command at each of these places:
 
 - The refine of step 8 of [Run one ticket](../task-subagent/run-one-ticket.md#run-one-ticket)
-- `tasker review <issue> "<feedback>"` of the add-work rule, also when
+- `tasker task review <issue> "<feedback>"` of the add-work rule, also when
   [the diff read](../task-subagent/run-one-ticket.md#the-diff-read) finds work
-- `tasker update-branch` of step 9 and of the diff read
+- `tasker task update-branch` of step 9 and of the diff read
 - The early update of [Review findings](../task-subagent/review-findings.md#review-findings)
-- `tasker update-branch` of the bullet of [Land the work](land-the-work.md#land-the-work) that starts "If a refine, or
-  the `tasker review <issue> "<feedback>"` of the add-work rule, must change a file"
-- `tasker update-branch` of the bullet "When the issue of the earlier ticket is closed" of Land the work
-- `tasker update-branch` of [the comeback rule](../task-subagent/run-one-ticket.md#the-comeback-rule)
-- `tasker merge` of step 9
+- `tasker task update-branch` of the bullet of [Land the work](land-the-work.md#land-the-work) that starts "If a refine,
+  or the `tasker task review <issue> "<feedback>"` of the add-work rule, must change a file"
+- `tasker task update-branch` of the bullet "When the issue of the earlier ticket is closed" of Land the work
+- `tasker task update-branch` of [the comeback rule](../task-subagent/run-one-ticket.md#the-comeback-rule)
+- `tasker task merge` of step 9
 
-The orchestrator reads `tasker show <stacked issue>` of each stacked ticket after each report of the task subagent of
-that stacked ticket, for example the run-end report of `tasker plan` (see
-["When there is no reset time yet" in "Quota"](quota.md#when-there-is-no-reset-time-yet)). Before `tasker start`, the
-stacked ticket has no task, so the orchestrator waits for such a report before the read. The read does not follow a stop
-report of step 2 of ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket), because such a report ends
-the hold at once. If `tasker show <stacked issue>` fails, [the failure rule](../shared/limits.md#the-failure-rule)
-applies, and the hold stays.
+The orchestrator reads `tasker task show <stacked issue>` of each stacked ticket after each report of the task subagent
+of that stacked ticket, for example the run-end report of `tasker task plan` (see
+["When there is no reset time yet" in "Quota"](quota.md#when-there-is-no-reset-time-yet)). Before `tasker task start`,
+the stacked ticket has no task, so the orchestrator waits for such a report before the read. The read does not follow a
+stop report of step 2 of ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket), because such a report
+ends the hold at once. If `tasker task show <stacked issue>` fails,
+[the failure rule](../shared/limits.md#the-failure-rule) applies, and the hold stays.
 
 The orchestrator ends the hold in these cases:
 
-- `tasker show <stacked issue>` of each stacked ticket prints the branch of the parent on its `base:` line, in the form
-  `refs/heads/<parent branch>` of [the base rule](../task-subagent/run-one-ticket.md#the-base-rule).
+- `tasker task show <stacked issue>` of each stacked ticket prints the branch of the parent on its `base:` line, in the
+  form `refs/heads/<parent branch>` of [the base rule](../task-subagent/run-one-ticket.md#the-base-rule).
 - The start of a stacked ticket fails. A stop report of step 2 from the task subagent of a stacked ticket counts as a
-  failed start. The orchestrator then ends the hold at once, with no read of `tasker show <stacked issue>`. Examples are
-  the refusal `blocking issue is still open`, after which no task exists, and a missing `based on <key>'s branch` note,
-  after which the stacked task stays in `workspace_ready`.
+  failed start. The orchestrator then ends the hold at once, with no read of `tasker task show <stacked issue>`.
+  Examples are the refusal `blocking issue is still open`, after which no task exists, and a missing
+  `based on <key>'s branch` note, after which the stacked task stays in `workspace_ready`.
 - The issue of the parent closes.
 - The orchestrator drops the planned start of the stacked ticket, for any reason. The orchestrator then ends the hold at
-  once, as for a failed start, with no read of `tasker show <stacked issue>`. One example is a defer of the stacked
+  once, as for a failed start, with no read of `tasker task show <stacked issue>`. One example is a defer of the stacked
   ticket, as [the defer rule](#the-defer-rule) defines a defer. Another example is a stop of the start by the
   broken-test ban of [Pick the tickets](#pick-the-tickets). The ban does not stop the start of the broken-test issue
   itself.
@@ -814,10 +824,10 @@ It does this read after each report of the task subagent of the parent or of the
 also does this read each time it reads the board after a landing ([Pick the tickets](#pick-the-tickets)). The command
 prints `CLOSED` for a closed issue. If the command fails, the failure rule applies, and the hold stays.
 
-When the hold ends, the orchestrator reads the state of the parent task with `tasker show <parent issue>`, as the bullet
-of Land the work that starts "Before the orchestrator sends added work or an answer" says. If
-`tasker show <parent issue>` fails, the failure rule applies, and the hold stays. Otherwise, the orchestrator tells the
-task subagent of the parent that the hold ended. If the hold ended because the start of a stacked ticket failed, the
+When the hold ends, the orchestrator reads the state of the parent task with `tasker task show <parent issue>`, as the
+bullet of Land the work that starts "Before the orchestrator sends added work or an answer" says. If
+`tasker task show <parent issue>` fails, the failure rule applies, and the hold stays. Otherwise, the orchestrator tells
+the task subagent of the parent that the hold ended. If the hold ended because the start of a stacked ticket failed, the
 orchestrator also reports the failure to the user. After the message that the hold ended, the task subagent of the
 parent continues ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket) from the command where it
 stopped.
@@ -861,7 +871,7 @@ The orchestrator offers the user a link: the ticket is blocked by the issue of t
   sets the landing order, with the task first.
 - If `gh issue edit` fails, [the failure rule](../shared/limits.md#the-failure-rule) applies. The ticket has no new
   link.
-- If `tasker status`, the read of the state or a read of the walk fails, the ticket has no new link.
+- If `tasker task status`, the read of the state or a read of the walk fails, the ticket has no new link.
   [The failure rule](../shared/limits.md#the-failure-rule) applies, with the command and the error. Then the bullet that
   starts "If the user declines, or if `gh issue edit` fails" applies, as for a failed `gh issue edit`. As a result, the
   orchestrator makes no new offer for that ticket and that task.
@@ -943,7 +953,7 @@ each body edit that the issue asks for, the ticket can start.
 To defer a ticket means that the user moves its issue to a later milestone, for example "Future". This rule covers a
 deferred ticket that has a task in flight. A parked task is the task of such a ticket. On 2026-10-14, the user moved #34
 from M5 to "Future" while its task was in `awaiting_plan_review`. The user did not want the task aborted, because
-`tasker abort` deletes the work of the task subagent. When the user defers a ticket that has a task in flight, the
+`tasker task abort` deletes the work of the task subagent. When the user defers a ticket that has a task in flight, the
 orchestrator does these steps:
 
 1. Tell the task subagent of the ticket to end its work. A message to a task subagent that has ended starts the task
@@ -956,8 +966,8 @@ orchestrator does these steps:
    [The stopping-point case](handoff-orchestrator.md#the-stopping-point-case) of a handoff uses step 1 alone. The other
    steps of this rule do not apply there.
 
-2. Leave the task in its state. Run no `tasker abort` yourself. If the user asks for an abort, send
-   `tasker abort <issue>` to the task subagent of the ticket, as
+2. Leave the task in its state. Run no `tasker task abort` yourself. If the user asks for an abort, send
+   `tasker task abort <issue>` to the task subagent of the ticket, as
    [the orchestrator-command rule](../shared/tasker-commands.md#the-orchestrator-command-rule) says.
 3. Delete the jobs of the task subagent, as ["Delete the job" in "Quota"](quota.md#delete-the-job) says.
 4. Move the issue to the milestone that the user names: `gh issue edit <number> --milestone "<milestone>"`.
@@ -989,8 +999,8 @@ orchestrator does these steps:
 If a `gh` command of these steps fails, [the failure rule](../shared/limits.md#the-failure-rule) applies, and the
 orchestrator does the other steps. The task keeps its state.
 
-A parked task stays in flight in `tasker status`. A task in flight is a parked task when the card of its ticket is in
-Todo, because the card of a ticket that runs is in In progress. To read the column of the card, run
+A parked task stays in flight in `tasker task status`. A task in flight is a parked task when the card of its ticket is
+in Todo, because the card of a ticket that runs is in In progress. To read the column of the card, run
 `gh issue view <number> --json projectItems -q '.projectItems[].status.name'`. The command prints `Todo` for a parked
 task. [The overlap rule](land-the-work.md#the-overlap-rule), the move rule and the fourth case of
 [the stop rule](../task-subagent/plan-review.md#the-stop-rule) leave out a parked task.
@@ -1055,7 +1065,7 @@ at the word of the user. For a ticket with a task in flight, the steps come in p
    slot in use or kept. The freed issue can start only after a slot frees, and that event reads the board.
 
 If the list of step 1 fails, [the failure rule](../shared/limits.md#the-failure-rule) applies, and no link changes. A
-later word of the user can start the link removal again. If `tasker status` or the read of the state fails, the
+later word of the user can start the link removal again. If `tasker task status` or the read of the state fails, the
 orchestrator skips that removal and tells the user. If a removal fails, the failure rule applies.
 
 The task of an issue in flight already started, so its link no longer stops a start. A stacked task on the task of the
@@ -1193,7 +1203,7 @@ The end reads read these facts again:
   [A milestone hold](../shared/working-with-the-user.md#a-milestone-hold).
 - The open issues of the scope, with the column of each card, the label `on hold` and the open blockers. The reads are
   the reads of [the outside-Todo find](#pick-the-tickets) for each kind of scope.
-- The tasks in flight of the scope, with `tasker status`.
+- The tasks in flight of the scope, with `tasker task status`.
 
 The end reads count a ticket on hold and its parked task as one waiting issue. So a ticket on hold does not stop the
 start of the end or the rounds.
@@ -1303,8 +1313,12 @@ The words of the prompt stand in template files. [`task.md`](../../../prompt-tem
 ticket, [`task-command.md`](../../../prompt-templates/subagents/task-command.md) is for one task change, and
 [`task-restart.md`](../../../prompt-templates/subagents/task-restart.md) is for a second session. At the start of each
 task subagent, the orchestrator reads the file as [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) says, at
-that step only. It fills each placeholder and gives the result as the prompt. An absent fact has the value `none`. For a
-second session, the prompt is the filled `task.md` and then the filled `task-restart.md`.
+that step only. For `task.md` and `task-restart.md`, it JSON-encodes each field value before it joins prompt lines. It
+joins those lines with one space, then applies shell quoting to the joined prompt when it sends the prompt through
+herdr. A missing optional field is JSON `null`. A list of paths, keys, names or links is one string with one item on
+each line. The worktree path comes from `session_name`. It fills each template before it combines the filled templates.
+For a second session, the prompt is the filled `task.md` and then the filled `task-restart.md`. It fills
+`task-command.md` as prose because that template has no structured fields.
 
 A Codex orchestrator starts each task subagent with the native subagent tools of its own session. It does not start a
 ticket driver as a top-level Codex session through herdr.
@@ -1329,10 +1343,10 @@ landing rules still apply.
   ["Limits"](../shared/limits.md#limits)). [`task.md`](../../../prompt-templates/subagents/task.md) has one placeholder
   for each of these facts.
 
-- The prompt never tells the task subagent to take a path from the `worktree:` line of `tasker show`. The reason: that
-  line prints the worktree of tasker, and [the own-worktree rule](../shared/limits.md#the-own-worktree-rule) bans each
-  read and each run there. On 2026-10-24 and 2026-10-25, the prompts of orchestrator-m21 for #395, #425 and #418 said
-  "Take your task worktree from the `worktree:` line of `tasker show`". The task subagent of #418 followed the
+- The prompt never tells the task subagent to take a path from the `worktree:` line of `tasker task show`. The reason:
+  that line prints the worktree of tasker, and [the own-worktree rule](../shared/limits.md#the-own-worktree-rule) bans
+  each read and each run there. On 2026-10-24 and 2026-10-25, the prompts of orchestrator-m21 for #395, #425 and #418
+  said "Take your task worktree from the `worktree:` line of `tasker task show`". The task subagent of #418 followed the
   own-worktree rule and used `../tasker-worktrees/<session name>`.
 - A hint of the orchestrator can resolve a conflict. Before the orchestrator gives such a hint, it compares the hint
   with the Out of scope section of the issue. If the Out of scope section excludes what the hint asks for, the
@@ -1353,7 +1367,7 @@ landing rules still apply.
     orchestrator does not read the database.
   - For a stacked ticket, the base ref is `tasker/<parent branch>`, read after `git -C <local clone> fetch tasker`. A
     ticket with a parent in its prompt is stacked, as [the stacked-ticket rule](#the-stacked-ticket-rule) says.
-    `<parent branch>` is the `branch:` line of `tasker show <parent issue>`.
+    `<parent branch>` is the `branch:` line of `tasker task show <parent issue>`.
   - Right after the fetch, the orchestrator reads the hash of the base ref one time with
     `git -C <local clone> rev-parse --verify <base ref>`. Each later command of this step uses that hash, as
     [the shared-clone rule](../shared/limits.md#the-shared-clone-rule) says.
@@ -1408,16 +1422,16 @@ landing rules still apply.
     ticket, with the suffix of this bullet. The Claude Code `SendMessage` failure described above does not define Codex
     message behavior. The new task subagent follows
     [the comeback rule](../task-subagent/run-one-ticket.md#the-comeback-rule). The prompt of the new task subagent gives
-    the state of the task from `tasker show <issue>`. The prompt gives the task worktree of the new name, as the first
-    bullet of this section says. The comeback rule then finds the old task worktree through the branch-exists case of
-    [the own-worktree rule](../shared/limits.md#the-own-worktree-rule). The orchestrator moves the quota jobs of the
+    the state of the task from `tasker task show <issue>`. The prompt gives the task worktree of the new name, as the
+    first bullet of this section says. The comeback rule then finds the old task worktree through the branch-exists case
+    of [the own-worktree rule](../shared/limits.md#the-own-worktree-rule). The orchestrator moves the quota jobs of the
     ticket, as [Delete the job](quota.md#delete-the-job) says. On #409 (2026-10-24), a SendMessage failed in this way
     after a resume of the session of the orchestrator at a `/rename`.
   - The new task subagent of an entry of [the task list](handoff-orchestrator.md#the-task-list) is also a second session
     for the ticket. Its suffix follows
     [The start of the new orchestrator](handoff-orchestrator.md#the-start-of-the-new-orchestrator). The move of the
     quota jobs does not apply across a handoff, because the old jobs end with the old orchestrator. The prompt gives the
-    entry, the state from `tasker show <issue>` and each answer of the entry.
+    entry, the state from `tasker task show <issue>` and each answer of the entry.
   - If a task subagent already runs with no name, the orchestrator does not restart the task subagent only to give it a
     name. The reason: a new task subagent does not have the context of the old task subagent, for example the plans that
     it read and its review loops. For a task subagent with no name, the orchestrator puts the full issue key in the text
@@ -1440,7 +1454,7 @@ landing rules still apply.
   [`task.md`](../../../prompt-templates/subagents/task.md) holds this statement. In one case, a strong "never run a gh
   write" line in the prompt of a task subagent made the classifier of auto mode block the comment of step 11 (see
   [the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule)).
-- The prompt tells the task subagent to run `tasker merge` of step 9 of
+- The prompt tells the task subagent to run `tasker task merge` of step 9 of
   ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket) in
   [the plain form](../shared/tasker-commands.md#the-plain-form-rule), with its issue key. The first bullet of this
   section limits the prompt to the context of its ticket, and this bullet wins over it.
@@ -1450,7 +1464,7 @@ landing rules still apply.
 
   The reason: the classifier of auto mode can deny a call that is not in the plain form, as
   [the plain-form rule](../shared/tasker-commands.md#the-plain-form-rule) says. On 2026-11-03, the report of the task
-  subagent of #563 called the denied call "plain form `tasker merge codeguru42/tasker#563`". The denied call had
+  subagent of #563 called the denied call "plain form `tasker task merge codeguru42/tasker#563`". The denied call had
   `2>&1 | tail -6` after the command. The same report gave the text of the denial with "..." in place of its end.
 
 - For all the rules, the prompt names the docs of "the base list". The base list is the list in

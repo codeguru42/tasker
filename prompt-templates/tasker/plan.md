@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Load this template when you change the words of the plan prompt that tasker plan sends.
+description: Load this template when you change the words of the plan prompt that tasker task plan sends.
 placeholders:
   ISSUE_TEXT: the key, the title and the description of the issue, from planIssueText
   ISSUE_COMMENTS: the comments of the issue, from planIssueComments

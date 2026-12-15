@@ -1,6 +1,6 @@
 ---
 name: execute-fix
-description: Load this template when you change the words of the execute-fix prompt that tasker execute sends in the fix turn.
+description: Load this template when you change the words of the execute-fix prompt that tasker task execute sends in the fix turn.
 placeholders:
   VERIFY_FAILURE: the failure of the verify step
   VERIFY_LOG: the last lines of the verify log, or the text for no log

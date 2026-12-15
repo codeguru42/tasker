@@ -6,7 +6,7 @@ import { fillSubagentTemplate, subagentTemplateBody, subagentTemplatePath } from
 const sample: Record<string, string> = {
   ISSUE_KEY: "codeguru42/tasker#108",
   SESSION_NAME: "codeguru42-tasker-108-2",
-  TASK_STATE: "state: executing",
+  TASK_STATE: "executing",
   WORKTREE_PATH: "../tasker-worktrees/codeguru42-tasker-108-2",
 };
 
@@ -36,7 +36,7 @@ describe("prompt template subagents/task-restart", () => {
     const filled = fill();
     expect(filled).not.toContain("{{");
     expect(filled).toContain("codeguru42-tasker-108-2");
-    expect(filled).toContain("state: executing");
+    expect(fieldsOf(filled).task_state).toBe("executing");
     expect(filled).toContain("../tasker-worktrees/codeguru42-tasker-108-2");
   });
 
@@ -55,7 +55,7 @@ describe("prompt template subagents/task-restart", () => {
 
   it("says that it is a second session and names the suffix", () => {
     const body = subagentTemplateBody("task-restart");
-    expect(body).toContain("You are a second session for the ticket");
+    expect(body).toContain("You are a second session for a ticket");
     expect(body).toContain("has a suffix");
   });
 });
