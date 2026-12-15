@@ -1,3 +1,8 @@
+---
+name: workspaces
+description: Load this document when you change task workspaces or branches.
+---
+
 # Workspaces
 
 This page describes the base branch and the workspace of a task. It also gives the reasons for the git flags of the diff
@@ -44,23 +49,25 @@ rejects them, and its error names them.
 ### Stacked task
 
 A stacked task is a task whose column `parent_task_id` is not NULL. Its parent is the task of that id. The parent has
-landed when its task is in `landed`, `finishing`, `cleanup_failed` or `finished`. After `tasker update-branch` moves a
-task whose parent landed, the task has the base that the walk ends on, and it has the new parent, or none. The same
-store write sets the column (see [the base change after the parent landed](tasks.md#update-branch)).
+landed when its task is in `landed`, `finishing`, `cleanup_failed` or `finished`. After `tasker task update-branch`
+moves a task whose parent landed, the task has the base that the walk ends on, and it has the new parent, or none. The
+same store write sets the column (see [the base change after the parent landed](tasks.md#update-branch)).
 
-`tasker start` writes the column in the same store write as the base. For a base of the form `refs/heads/<x>`, the
+`tasker task start` writes the column in the same store write as the base. For a base of the form `refs/heads/<x>`, the
 parent is a task of the same repo whose branch is `<x>`. Its state is not `cancelled` or `finished`. Of such tasks, the
 parent is the one with the highest id. For each other base, or with no such task, the value is NULL.
 
 A cancelled task never lands. A finished task is done, and its branch is gone or left over. In both cases, a new start
 on that branch has a plain local base. A parent in `landed`, `finishing` or `cleanup_failed` gets the link on purpose.
-The landing guard applies to `tasker merge`. It refuses the merge until each parent in the chain landed and
-`tasker update-branch` moved the task. The moved-base guard refuses `tasker refine`, `tasker execute`, `tasker verify`,
-`tasker review`, `tasker accept` and `tasker open-pr` while the parent has landed and the task did not move.
+The landing guard applies to `tasker task merge`. It refuses the merge until each parent in the chain landed and
+`tasker task update-branch` moved the task. The moved-base guard refuses `tasker task refine`, `tasker task execute`,
+`tasker task verify`, `tasker task review`, `tasker task accept` and `tasker task open-pr` while the parent has landed
+and the task did not move.
 
-For `tasker merge`, each task in a chain lands on the base of the first task, after its parent. The guard refuses a task
-whose parent is in flight, with the error `has not landed`. It refuses a task whose parent is cancelled, so the user
-runs `tasker abort` for that task. The moved-base guard does not stop for a cancelled parent, so other work goes on.
+For `tasker task merge`, each task in a chain lands on the base of the first task, after its parent. The guard refuses a
+task whose parent is in flight, with the error `has not landed`. It refuses a task whose parent is cancelled, so the
+user runs `tasker task abort` for that task. The moved-base guard does not stop for a cancelled parent, so other work
+goes on.
 
 The synced base tip is the commit id of the base tip that the task branch was last built on. It lives in the column
 `synced_base_tip` of the task row. For a stacked task, it is the parent tip: the commit of the branch of the parent that
@@ -70,7 +77,7 @@ the task branch builds on.
 
 The checks that need no git run first, so a bad input causes no fetch and no write.
 
-For `tasker start`, the source order is `--base`, then the issue hint, then the stored base of the task, then the
+For `tasker task start`, the source order is `--base`, then the issue hint, then the stored base of the task, then the
 blocker step, then the learned default, then `defaultBaseBranch`, then a question.
 
 The reason: the user who passes `--base` names the base of this run on purpose. With `--base`, start does not read the
@@ -85,9 +92,9 @@ hint. As a result, a bad hint does not stop the start.
 - The hint comes from the issue tracker, so it is untrusted text. It cannot reach `refs/heads/*`, because the check uses
   `refs/remotes/origin/<hint>`, and `git show-ref --verify` matches only the exact ref.
 
-For `tasker update-branch --base`, the resolver uses only the explicit branch. It fetches origin and checks the exact
-ref before tasker enters `updating_branch`. A failed resolve writes no state, base, parent or event. After a successful
-resolve, tasker stores the base, matching parent, explicit base event and undo record before sync.
+For `tasker task update-branch --base`, the resolver uses only the explicit branch. It fetches origin and checks the
+exact ref before tasker enters `updating_branch`. A failed resolve writes no state, base, parent or event. After a
+successful resolve, tasker stores the base, matching parent, explicit base event and undo record before sync.
 
 ### Learned default
 
@@ -134,7 +141,7 @@ the name check. A detached HEAD has no branch and passes.
 
 ### Create
 
-Create is idempotent (safe to run again), so `tasker start` can continue a failed attempt. Create does not use the
+Create is idempotent (safe to run again), so `tasker task start` can continue a failed attempt. Create does not use the
 guard.
 
 - The check that the path is empty runs before `git worktree add`, because git makes the new branch before it reads the

@@ -59,8 +59,8 @@ stored one. Else it runs on the model that it recorded at its start. A router su
 answer with another model on each request. A change of the configuration must not switch a session that is under way.
 
 For now, tasker assumes that the user configures a model and not a router such as `openrouter/auto`. The turns of one
-`tasker execute` keep the model that the session recorded from the configuration when the execute started. A turn does
-not read a reported model, and the model check does not run again between turns.
+`tasker task execute` keep the model that the session recorded from the configuration when the execute started. A turn
+does not read a reported model, and the model check does not run again between turns.
 
 ## The limits of a run
 
@@ -1790,9 +1790,9 @@ run, and that run is the one that counts.
 
 ### The execute prompts
 
-The execute run uses three prompts: `execute`, `execute-todo` and `execute-fix`. `tasker execute` sends them: `execute`
-in the first turn of a new session, `execute-todo` for a todo and `execute-fix` for the fix turn. The words of the
-prompts live in the template files [`execute.md`](../../../prompt-templates/tasker/execute.md),
+The execute run uses three prompts: `execute`, `execute-todo` and `execute-fix`. `tasker task execute` sends them:
+`execute` in the first turn of a new session, `execute-todo` for a todo and `execute-fix` for the fix turn. The words of
+the prompts live in the template files [`execute.md`](../../../prompt-templates/tasker/execute.md),
 [`execute-todo.md`](../../../prompt-templates/tasker/execute-todo.md) and
 [`execute-fix.md`](../../../prompt-templates/tasker/execute-fix.md). The commit rules of `execute` live in
 [`commit-rules.md`](../../../prompt-templates/tasker/commit-rules.md).

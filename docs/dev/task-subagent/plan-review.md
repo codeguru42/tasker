@@ -1,3 +1,8 @@
+---
+name: plan-review
+description: Load this document when you review or approve a task plan.
+---
+
 # Plan review
 
 The readers of this page are the task subagent of a ticket, the orchestrator for the fact test, the stop rule and the
@@ -11,8 +16,8 @@ The task subagent adds this rule to the feedback text where a step,
 [the add-work rule](run-one-ticket.md#the-add-work-rule) or
 [the verify-failure rule](verify-failures.md#the-verify-failure-rule) says so. The rule tells the plan session (the
 session that tasker starts to make the plan) to read only the files in the worktree of the task. A file is outside the
-worktree when its path is not under the path on the `worktree:` line of `tasker show <issue>`. The plan session must not
-read or quote a file outside the worktree.
+worktree when its path is not under the path on the `worktree:` line of `tasker task show <issue>`. The plan session
+must not read or quote a file outside the worktree.
 
 The plan session also does not read a web page or a web search result. Examples of the tools are WebFetch and WebSearch.
 A web page and a web search result count like a file outside the worktree. On #430 (2026-10-25), the plan session read
@@ -43,8 +48,8 @@ subagent also tests each fact that a plan question asks about, and it answers th
 task subagent puts the commands and their results in the feedback text. A fact test that runs the code of the repo runs
 in the task worktree, after [the update rule](../shared/limits.md#the-update-rule).
 
-If no refine runs before the first `tasker approve`, the task subagent does the fact test before it. The task subagent
-then adds the commands and their results to the list of files that it sends after `tasker approve`, as
+If no refine runs before the first `tasker task approve`, the task subagent does the fact test before it. The task
+subagent then adds the commands and their results to the list of files that it sends after `tasker task approve`, as
 [Land the work](../orchestrator/land-the-work.md#land-the-work) says. It also puts them in the comment of step 11 of
 [Run one ticket](run-one-ticket.md#run-one-ticket). The reason: the plan session cannot do a test that reads outside the
 worktree, because [the repo-files rule](#the-repo-files-rule) bans such a command.
@@ -150,8 +155,8 @@ orchestrator has one of these outcomes:
 - The user declines the measure. The fact stays untested, and each text that uses the fact still says so. A requirement
   of the issue that asks for the measure is then a conflict of [the issue check](#the-issue-check). Then the fifth case
   of [the stop rule](#the-stop-rule) applies. Otherwise, if the plan cannot go on without the fact, the task subagent
-  stops for a [design gap](#the-design-gap-rule) before `tasker approve`. After `tasker approve`, the orchestrator asks
-  the user, as the sources bullet of [Limits](../shared/limits.md#limits) says.
+  stops for a [design gap](#the-design-gap-rule) before `tasker task approve`. After `tasker task approve`, the
+  orchestrator asks the user, as the sources bullet of [Limits](../shared/limits.md#limits) says.
 - The user gives another answer, for example a change of scope or an abort of the task. Then the orchestrator follows
   the rule of that answer, for example [the change-of-scope comment](#the-change-of-scope-comment).
 
@@ -166,8 +171,8 @@ the forms with harmless commands and to remove each test job.
 Before the first refine of step 4 of [Run one ticket](run-one-ticket.md#run-one-ticket), the task subagent makes sure
 that each claim of the issue is still true in the task worktree, for example in the code and the docs. In the same
 worktree, the task subagent also compares each requirement of the issue with the docs and the code, and looks for each
-conflict. The check covers the base branch of the task as it was at `tasker start`, for example `main`. Right after
-`tasker start`, the task branch holds no commit of the ticket yet, so the task worktree holds the files of the base
+conflict. The check covers the base branch of the task as it was at `tasker task start`, for example `main`. Right after
+`tasker task start`, the task branch holds no commit of the ticket yet, so the task worktree holds the files of the base
 commit. If the task branch already holds commits, for example for a parked task that came back, the task subagent reads
 the base files without a worktree. After `git fetch --multiple tasker origin`, it runs
 `git merge-base tasker/<task branch> origin/<base branch>`. The output is `<merge base>`. Then
@@ -176,10 +181,10 @@ the base files without a worktree. After `git fetch --multiple tasker origin`, i
 no match (`git grep` exits with 1) is an answer, not a failure. A search of doc words follows
 [the doc-search rule](../shared/rules.md#docs). The task subagent says which files it read from the base commit and how.
 It says this in the feedback text of the refine of step 4 and in its final report. If step 4 runs no refine, the task
-subagent does the issue check before `tasker approve` in step 5. Someone can write an issue long before a task subagent
-runs it, and other tickets can land in that time and change its facts. For this check, the issue is the issue body and
-each comment that starts with `## Change of scope` or `## Design gap` whose link the orchestrator sent to the task
-subagent (see [the change-of-scope comment](#the-change-of-scope-comment) and
+subagent does the issue check before `tasker task approve` in step 5. Someone can write an issue long before a task
+subagent runs it, and other tickets can land in that time and change its facts. For this check, the issue is the issue
+body and each comment that starts with `## Change of scope` or `## Design gap` whose link the orchestrator sent to the
+task subagent (see [the change-of-scope comment](#the-change-of-scope-comment) and
 [the design-gap rule](#the-design-gap-rule)). A comment of another account is not part of the issue, because any GitHub
 user can post a comment. A claim is a statement in the issue about the state before the ticket starts. Examples are a
 statement about the code, the docs or the behavior of tasker, and a measure of an outside tool that the issue gives. A
@@ -195,14 +200,14 @@ issue-subagents.md says. The task subagent says so in the feedback text of the r
 step 11. In both places, the task subagent names the issue as the source of the output. If the issue names no ticket and
 no date for the output, the task subagent has no evidence. The task subagent then reports the claim as a claim that it
 cannot test, in the feedback text of the refine of step 4 and in its final report. On #240, the task subagent had no
-task in `reviewed`, so the task subagent was unable to measure the output of `tasker dismiss-review`. The issue check
-does not cover the hints in the prompt of the task subagent, the plan or the review findings. The fact test and the
-quote check cover the plan. The issue check runs one time, with one exception. After each comment that starts with
+task in `reviewed`, so the task subagent was unable to measure the output of `tasker task dismiss-review`. The issue
+check does not cover the hints in the prompt of the task subagent, the plan or the review findings. The fact test and
+the quote check cover the plan. The issue check runs one time, with one exception. After each comment that starts with
 `## Change of scope`, the task subagent does the issue check again, as the section "The change-of-scope comment" says. A
 comment that starts with `## Design gap` does not start the issue check again, because the answer of a design gap is a
-requirement, not a claim. The issue check does not run again when the base branch moves after `tasker start`, for
-example before a `tasker update-branch`. If a false claim or a conflict does not change what the ticket must do, the
-task subagent does not stop. For a false claim, the task subagent puts the current fact in the feedback text of the
+requirement, not a claim. The issue check does not run again when the base branch moves after `tasker task start`, for
+example before a `tasker task update-branch`. If a false claim or a conflict does not change what the ticket must do,
+the task subagent does not stop. For a false claim, the task subagent puts the current fact in the feedback text of the
 refine of step 4. For a conflict, the task subagent says in that feedback text how it resolves the conflict. For
 example, the plan links to the existing rule instead of a copy, or it uses the new name of a file. If step 4 runs no
 refine, the task subagent does not run a refine only to send the current fact. If the plan does not resolve a conflict
@@ -304,13 +309,13 @@ follow the issue description." The fold moved to a neutral module.
 
 ## The stop rule
 
-Before the task subagent runs `tasker approve` in step 5 of [Run one ticket](run-one-ticket.md#run-one-ticket), it
+Before the task subagent runs `tasker task approve` in step 5 of [Run one ticket](run-one-ticket.md#run-one-ticket), it
 applies the first, second, third, fifth and sixth cases below. It also applies the fourth case to stderr from the last
-successful command that made a plan revision. This includes `tasker plan`, `tasker refine`, `tasker reopen`, and
-`tasker review <issue> "<feedback>"` when the add-work rule makes a revision. It includes `tasker retry` or
-`tasker resume` only when that command makes a revision. A retry that prints only a hint makes no revision. After
-`tasker approve <issue>` succeeds, the task subagent applies the fourth case again to its stderr, including every
-overlap warning and compare note. An approve failure follows the command failure rule.
+successful command that made a plan revision. This includes `tasker task plan`, `tasker task refine`,
+`tasker task reopen`, and `tasker task review <issue> "<feedback>"` when the add-work rule makes a revision. It includes
+`tasker task retry` or `tasker task resume` only when that command makes a revision. A retry that prints only a hint
+makes no revision. After `tasker task approve <issue>` succeeds, the task subagent applies the fourth case again to its
+stderr, including every overlap warning and compare note. An approve failure follows the command failure rule.
 
 The task subagent [stops](../shared/limits.md#the-answer-wait-rule) in each of these cases:
 
@@ -360,14 +365,14 @@ The task subagent [stops](../shared/limits.md#the-answer-wait-rule) in each of t
   exceptions above. This note can appear without a warning entry. If the plan changes only files that the issue names,
   this note does not stop the task.
 
-  Before approval, report a stop before running `tasker approve`. For the report fields and the rule for compare notes
-  that did not cause the stop, follow the first bullet of
+  Before approval, report a stop before running `tasker task approve`. For the report fields and the rule for compare
+  notes that did not cause the stop, follow the first bullet of
   ["Land the work"](../orchestrator/land-the-work.md#land-the-work).
 
   After approval, use the file list in the current approve warning. Reuse a milestone result only when the read came
   after the last plan revision. Even when reusing a result, inspect the current warning's files. If an unnecessary
-  shared edit that the fourth case counts appears in the warning, run `tasker unapprove <issue key>` before waiting for
-  an answer. If it succeeds, remove the edit in a step 4 refine and repeat steps 3 to 5. Keep any other overlap that
+  shared edit that the fourth case counts appears in the warning, run `tasker task unapprove <issue key>` before waiting
+  for an answer. If it succeeds, remove the edit in a step 4 refine and repeat steps 3 to 5. Keep any other overlap that
   still needs an answer open. If unapprove fails, stop and report the command and error.
 
   If a stop applies after approval, follow the answer-wait rule and send the stop report as the plan-file-list message
@@ -375,32 +380,32 @@ The task subagent [stops](../shared/limits.md#the-answer-wait-rule) in each of t
   `approved`. If an answer before or after approval omits a compare note that caused the stop, keep answers for the
   other notes, report each unanswered note under the first bullet of
   ["Land the work"](../orchestrator/land-the-work.md#land-the-work), and stop again under the answer-wait rule. Before
-  approval, keep the plan unchanged and run neither `tasker approve` nor `tasker refine` while waiting.
+  approval, keep the plan unchanged and run neither `tasker task approve` nor `tasker task refine` while waiting.
 
-  After a pre-approval answer, if it clears the stop and requests no plan change, continue to `tasker approve` once the
-  other applicable checks pass. If it changes the plan, run `tasker show <issue>` and read its `state:` line. When the
-  state is `awaiting_plan_review`, use step 4 to refine. If the state read fails or gives another state, stop and report
-  the error or state.
+  After a pre-approval answer, if it clears the stop and requests no plan change, continue to `tasker task approve` once
+  the other applicable checks pass. If it changes the plan, run `tasker task show <issue>` and read its `state:` line.
+  When the state is `awaiting_plan_review`, use step 4 to refine. If the state read fails or gives another state, stop
+  and report the error or state.
 
-  After a post-approval answer, run `tasker show <issue>` first and read its `state:` line. If the state is `approved`
-  and the answer keeps the edit, account for every counted task and file pair in the stop report before executing. An
-  existing decision or exception covers its own pair. An answer for one pair does not clear another pair that shares the
-  same file. If only some pairs have answers, keep those answers and stop again. Report each pair that still needs an
-  answer. Follow the first bullet of ["Land the work"](../orchestrator/land-the-work.md#land-the-work) for which compare
-  notes need answers. If the state is `approved` and the answer changes or removes the edit, unapprove before refining,
-  then repeat steps 3 to 5. If the state is `awaiting_plan_review`, refine with the answer and repeat steps 3 to 5
-  without unapproving. If the state is anything else, the read fails, or there is no usable `state:` line, stop and
-  report the state or error. Do not execute or unapprove in that case.
+  After a post-approval answer, run `tasker task show <issue>` first and read its `state:` line. If the state is
+  `approved` and the answer keeps the edit, account for every counted task and file pair in the stop report before
+  executing. An existing decision or exception covers its own pair. An answer for one pair does not clear another pair
+  that shares the same file. If only some pairs have answers, keep those answers and stop again. Report each pair that
+  still needs an answer. Follow the first bullet of ["Land the work"](../orchestrator/land-the-work.md#land-the-work)
+  for which compare notes need answers. If the state is `approved` and the answer changes or removes the edit, unapprove
+  before refining, then repeat steps 3 to 5. If the state is `awaiting_plan_review`, refine with the answer and repeat
+  steps 3 to 5 without unapproving. If the state is anything else, the read fails, or there is no usable `state:` line,
+  stop and report the state or error. Do not execute or unapprove in that case.
 
 - A claim of the issue is no longer true, or a requirement of the issue is a conflict, and this changes what the ticket
   must do (see [the issue check](#the-issue-check)). This case does not apply when the orchestrator already answered for
   that claim or that conflict. This case does not apply to a needed doc change either. See
   [the needed-doc-change rule](#the-issue-check).
 - Two reviews in a row each find a new edge case that the fix of the loop before drew. After the second such review, the
-  task subagent stops before its next `tasker approve`. The task subagent reports the two reviews and their edge cases
-  to the orchestrator. The words "a new edge case" are a judgment, open on purpose. The task subagent makes the
+  task subagent stops before its next `tasker task approve`. The task subagent reports the two reviews and their edge
+  cases to the orchestrator. The words "a new edge case" are a judgment, open on purpose. The task subagent makes the
   judgment. The reason: step 8 of [Run one ticket](run-one-ticket.md#run-one-ticket) runs the refine, then steps 3 and
-  4, then `tasker approve`. No step waits for the orchestrator, so a message of the orchestrator can come after the
+  4, then `tasker task approve`. No step waits for the orchestrator, so a message of the orchestrator can come after the
   approve. On #431 (2026-10-25), the stop of the orchestrator came after the task subagent approved and executed the
   next plan, so the patch cost one more review loop.
 
@@ -414,10 +419,10 @@ reviews with a new edge case each), the orchestrator does one of two things. It 
 first choice, as [Simplify over special rules](../shared/working-with-the-user.md#simplify-over-special-rules) says, and
 it sends the decision of the user to the task subagent. Or it finds that the two reviews are no such case, and it tells
 the task subagent to go on. For the sixth case, after the answer, the task subagent puts the answer in the feedback text
-of the refine of step 4. Then the task subagent continues with step 4 and runs `tasker approve` in step 5. An answer
-before `tasker approve` costs no review loop, but a later answer costs one or more review loops. The quote check and the
-security report of ["Review findings"](review-findings.md#review-findings) give more cases that stop before
-`tasker approve`.
+of the refine of step 4. Then the task subagent continues with step 4 and runs `tasker task approve` in step 5. An
+answer before `tasker task approve` costs no review loop, but a later answer costs one or more review loops. The quote
+check and the security report of ["Review findings"](review-findings.md#review-findings) give more cases that stop
+before `tasker task approve`.
 
 ## The change-of-scope comment
 
@@ -449,7 +454,7 @@ The orchestrator sends the link of the comment to the task subagent before the n
 bullet "When the orchestrator edits an issue body" of [Land the work](../orchestrator/land-the-work.md#land-the-work)
 says. After each such comment, the task subagent does [the issue check](#the-issue-check) again for the claims and the
 requirements of the changed scope. The task subagent does it before the refine, or the
-`tasker review <issue> "<feedback>"`, that sends the answer or the text of the comment.
+`tasker task review <issue> "<feedback>"`, that sends the answer or the text of the comment.
 
 The task subagent copies the full text of each comment whose link the orchestrator sent. For a comment that starts with
 `## Change of scope`, the task subagent makes the copy after the issue check of the paragraph above. The same copy step
@@ -467,7 +472,7 @@ open issues that have no task and that name the changed fact. The issues of the 
 issues that the ticket blocks, and the issues that they block.
 `gh issue view <number> --json blocking -q '.blocking.nodes[] | select(.state == "OPEN") | .number'` lists the open
 issues that an issue blocks. `gh issue list --state open --limit 1000 --json number,title,body` gives the open issues.
-An issue has no task when the output of `tasker status` lists no task for its full issue key.
+An issue has no task when the output of `tasker task status` lists no task for its full issue key.
 
 For each such issue, the orchestrator posts a comment on the issue at once. The comment starts with
 `## Open question after the change of scope of <issue key>`. `<issue key>` is the key of the ticket whose scope changed.
@@ -535,15 +540,15 @@ feedback text.
 Before the post of each `## Design gap` comment, the orchestrator follows [the self-check rule](../shared/rules.md#docs)
 of rules.md.
 
-The user can change the answer before `tasker approve`. In that case, the orchestrator applies the same cited-document
-read gate before it posts a new `## Design gap` comment and sends its link. The new comment gives the gap and the new
-answer, and it says that it replaces the earlier answer for that gap. The task subagent copies the new comment, and it
-does not copy the earlier comment again.
+The user can change the answer before `tasker task approve`. In that case, the orchestrator applies the same
+cited-document read gate before it posts a new `## Design gap` comment and sends its link. The new comment gives the gap
+and the new answer, and it says that it replaces the earlier answer for that gap. The task subagent copies the new
+comment, and it does not copy the earlier comment again.
 
 A `## Design gap` comment is not a change of scope. As a result, the fifth case of [the stop rule](#the-stop-rule), the
 security report of ["Review findings"](review-findings.md#review-findings) and the open-question note of
 [the change-of-scope comment](#the-change-of-scope-comment) do not apply to it. On #257, the user answered three design
-gaps before `tasker approve`, and review 1 still found that the rule "only the user ends a handoff" has no cancel.
+gaps before `tasker task approve`, and review 1 still found that the rule "only the user ends a handoff" has no cancel.
 
 Before the orchestrator gives an answer that removes a [blocked-by link](../planner.md) for a case, it asks two
 questions. Can an issue of that case start before its blocker lands? If it starts first, is the body of that issue still
@@ -591,8 +596,9 @@ task subagent and one item of the operator.
 
 If a plan or a finding quotes a file outside the worktree, the task subagent tells the orchestrator. Then the
 orchestrator tells the user. After this report, the task subagent can still do the steps that come before
-`tasker approve` or `tasker accept`. For example, it can run a refine of step 4 or step 8 of
+`tasker task approve` or `tasker task accept`. For example, it can run a refine of step 4 or step 8 of
 [Run one ticket](run-one-ticket.md#run-one-ticket), or dismiss a finding in step 7. If the next command of the task
-subagent is `tasker approve` or `tasker accept`, the task subagent [stops](../shared/limits.md#the-answer-wait-rule).
-After the orchestrator answers, the task subagent does the step that the answer gives. If the answer gives no step, the
-task subagent continues "Run one ticket" from the step where it stopped.
+subagent is `tasker task approve` or `tasker task accept`, the task subagent
+[stops](../shared/limits.md#the-answer-wait-rule). After the orchestrator answers, the task subagent does the step that
+the answer gives. If the answer gives no step, the task subagent continues "Run one ticket" from the step where it
+stopped.

@@ -1,3 +1,8 @@
+---
+name: jira
+description: Load this document when you change Jira integration code.
+---
+
 # Jira
 
 ## The Jira folder
@@ -59,8 +64,8 @@ that the caller passes, never `process.env`.
 - The email is `TASKER_JIRA_EMAIL` when it is set, by the same rule, else `issueTracker.email`, else the email of
   `readLogin()`. Without all three, the call fails with `no Jira email: set TASKER_JIRA_EMAIL or issueTracker.email`.
 - If the token or the email is missing, the check `jira token: <repo key>` gives `error`, as
-  [The doctor check](#the-doctor-check) says. As a result, `tasker start` stops at the doctor checks of the issue
-  tracker, before the task exists. The command `tasker plan` stops at the lookup.
+  [The doctor check](#the-doctor-check) says. As a result, `tasker task start` stops at the doctor checks of the issue
+  tracker, before the task exists. The command `tasker task plan` stops at the lookup.
 - The REST call uses the email and the token for basic auth.
 - tasker never writes the token or the email in a log, an event, an error message, a report or the doctor output. A
   failed REST call gives the HTTP status, the site and the issue key, never the reply body.
@@ -167,8 +172,8 @@ Each comment has three strings. `author` is `author.displayName` when it is a no
 `unknown`, for example a missing, `null` or non-object `author`. `created` is the time as the view gives it. `body` is
 `adfToText()` of the body. The function does not sort the comments. An issue with no comments gives `[]`.
 
-The reason for the `state` row: each team names its own statuses, but the category key `done` is fixed. `tasker start`
-refuses a closed issue.
+The reason for the `state` row: each team names its own statuses, but the category key `done` is fixed.
+`tasker task start` refuses a closed issue.
 
 The function does not read other parts of an issue. Examples are the content of the attachments, the sub-tasks, the
 parent, the fix versions, the priority, the assignee and the issue type.
@@ -206,7 +211,7 @@ The errors of the read:
 `<site>` is `issueTracker.site`, or the active site of `acli` when the repo sets no site. The `names` map of the reply
 maps each field id to its name. The id is the one key whose name is equal to `baseBranchFieldName`, with the same case.
 No such key, or more than one, fails the lookup with an error that names the field name and the issue key. As a result,
-`tasker start` stops before the task exists, and `tasker plan` stops.
+`tasker task start` stops before the task exists, and `tasker task plan` stops.
 
 The provider keeps the result of the first lookup of each repo, also a failure. As a result, the lookup runs at most one
 time for each repo in one process, and a second read of the same repo after a failure gives the same error.
@@ -304,7 +309,7 @@ It makes no `acli` call and no REST call.
 - An empty string or a string of white space only gives no hint.
 - Each other string is the hint, as it is. The function removes no white space, no `origin/` and no `refs/heads/`.
 - Each other value throws `BaseBranchFieldError`, a subclass of `BaseHintError`. Its message names the field id and the
-  issue key. `tasker start` handles it as it handles a bad `base:` label.
+  issue key. `tasker task start` handles it as it handles a bad `base:` label.
 
 The rules of [the resolve](workspaces.md#the-resolve) apply as they are: the hint must name a remote branch, the resolve
 fails for a branch that is not on `origin`, and tasker does not store the hint as the learned default.
@@ -319,7 +324,7 @@ message `the jira tracker has no in-progress clear`. Nothing calls it in a run.
 ## The abort write
 
 If `issueTracker.updateOnStart` is true, `issueTracker.abortStatus` is set and the task has `tracker_marked` set,
-`tasker abort` calls `markAborted` of [the provider](#the-provider). The call moves the issue to `abortStatus` with
+`tasker task abort` calls `markAborted` of [the provider](#the-provider). The call moves the issue to `abortStatus` with
 `markJiraAborted()`. The reason for the `tracker_marked` condition: another machine can work on an issue that this task
 did not mark, and its mark must stay. A failed move only warns, and the task still goes to `cancelled`. If one of the
 three conditions is false, the abort makes no `acli` call.
@@ -499,9 +504,9 @@ and `"total": 1010`. The ids are 10910 to 11009, oldest first of those 100. The 
 `--fields '*all'` gives the same 100 entries. Without `--fields`, the view gives no `comment` field.
 
 Nobody measured a count between 60 and 1,010. The expected limit is 100 entries, and the code does not hold it. As a
-result, tasker cannot read an issue with more comments than the view gives, and `tasker start` and `tasker plan` fail
-for it. The read fails for a short list, so that a plan never runs on a part of the comments without a word. The user
-chose this failure, because an issue with that many comments is unlikely.
+result, tasker cannot read an issue with more comments than the view gives, and `tasker task start` and
+`tasker task plan` fail for it. The read fails for a short list, so that a plan never runs on a part of the comments
+without a word. The user chose this failure, because an issue with that many comments is unlikely.
 
 Each entry has `author`, `body`, `created`, `id`, `jsdPublic`, `self`, `updateAuthor` and `updated`. `author` is an
 object, and its `displayName` is the name. `body` is a full ADF document. The `author` object also holds personal

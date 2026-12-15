@@ -73,8 +73,8 @@ The orchestrator runs the tickets with the installed `tasker`, as [docs/orchestr
    `skills/` of the repo. That command needs the configuration file.
 3. Run `tasker doctor`. It must pass. If a check fails, fix the cause that the check names. Then run `tasker doctor`
    again.
-4. If the tasker clone does not exist yet, run `tasker start` for one issue first. Then, in the local clone, add the
-   read-only `tasker` remote, as steps 1 and 2 of
+4. If the tasker clone does not exist yet, run `tasker task start` for one issue first. Then, in the local clone, add
+   the read-only `tasker` remote, as steps 1 and 2 of
    [docs/dev/task-subagent/rebase-conflicts.md](../task-subagent/rebase-conflicts.md#procedure) say.
 
 ## Claude Code
@@ -87,9 +87,9 @@ The exception is the ask rules of the steps below. They live in the user file an
 
 1. In `$HOME/.claude/settings.json`, set `permissions.defaultMode` to `"auto"`.
 2. Add these rules to `permissions.ask`, so that the user approves each such command:
-   - `Bash(tasker approve-credits)` and `Bash(tasker approve-credits *)`
-   - `Bash(tasker abort)` and `Bash(tasker abort *)`
-   - `Bash(tasker update-branch *--undo*)`
+   - `Bash(tasker task approve-credits)`, `Bash(tasker task approve-credits *)`, `Bash(tasker task abort)`,
+     `Bash(tasker task abort *)`, and `Bash(tasker task update-branch *--undo*)`. Keep the old ask rules until you
+     install the first version with `tasker task`.
    - `Bash(git push --force*)`, `Bash(git push * --force*)`, `Bash(git push -f *)`, `Bash(git push * -f *)` and
      `Bash(git push * +*)`
    - Each git command and each `cd` command that names the data root of the installed tasker, for example

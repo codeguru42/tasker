@@ -49,7 +49,7 @@ imports, the zod facts and the tests.
 
 - Before each commit, run `npm run format` and `npm run lint:fix`. Then run `npm run check`. Commit only the result. A
   `test:` commit must also pass the format check and the lint (see [Commits](#commits) for its failing tests).
-  `tasker verify` runs `npm run check`, so a format or lint problem fails it before any review.
+  `tasker task verify` runs `npm run check`, so a format or lint problem fails it before any review.
 - Run a tool of the repo through a script of `package.json`, not with `npx`. The tools are dev dependencies, so a script
   can call them by name. If a step needs a tool that has no script, add one.
 
@@ -145,8 +145,8 @@ task.
 - A `docs:` commit has no rule for `npm run check`. Before a `docs:` commit, the session still runs `npm run check`, as
   [Check](#check) says. Only step 8 of [the commit check](../task-subagent/verify-failures.md#the-commit-check) runs it
   on a `docs:` commit, and only at the tip of the task branch.
-- tasker does not check these rules. A task subagent checks each commit only after a failed `tasker verify`. When
-  `tasker verify` passes, nobody checks the commits under the tip. The steps are in
+- tasker does not check these rules. A task subagent checks each commit only after a failed `tasker task verify`. When
+  `tasker task verify` passes, nobody checks the commits under the tip. The steps are in
   [The broken-commit steps](../task-subagent/verify-failures.md#the-broken-commit-steps).
 
 ## Docs
@@ -211,8 +211,9 @@ task.
   descriptions and project field text. Examples are the comment of step 11 of
   [Run one ticket](../task-subagent/run-one-ticket.md#run-one-ticket) and the body of an issue. It also includes the
   title and the description of a pull request. It also includes the replies to the user, the reports and messages
-  between sessions, and the feedback texts of `tasker refine` and `tasker review <issue> "<feedback>"`. This rule does
-  not apply to the sessions that tasker starts for plan, execute and review, except for the docs that they write.
+  between sessions, and the feedback texts of `tasker task refine` and `tasker task review <issue> "<feedback>"`. This
+  rule does not apply to the sessions that tasker starts for plan, execute and review, except for the docs that they
+  write.
 
   The self-check rule: before a session of this bullet posts text on GitHub, it runs the self-check of the
   simple-english skill over that text. The text is each kind of text on GitHub that this bullet lists, for example a

@@ -28,11 +28,11 @@ milestone tree, or the approved-spec link.
 | `<dataRoot>/artifacts/<issue slug>/attempt-<N>/plans/v<N>.md`                                  | The plan text of revision N, a copy of the plan for people.                                                                                                                                                                                                                                |
 | `<dataRoot>/artifacts/<issue slug>/attempt-<N>/sessions/`                                      | The folder of the assistant sessions of one attempt.                                                                                                                                                                                                                                       |
 | `<dataRoot>/artifacts/<issue slug>/attempt-<N>/transcripts/`                                   | The transcripts of one attempt.                                                                                                                                                                                                                                                            |
-| `<dataRoot>/artifacts/<issue slug>/attempt-<N>/transcripts/plan-v<N>.jsonl`                    | The transcript of the planning run of plan version N. It has one JSON event on each line, and tasker opens it for append. `tasker plan` and `tasker refine` write it.                                                                                                                      |
-| `<dataRoot>/artifacts/<issue slug>/attempt-<N>/transcripts/execute-v<N>.jsonl`                 | The transcript of the execute runs of plan version N. It has one JSON event on each line, and tasker opens it for append. `tasker execute` writes it, and the runs of one revision share it.                                                                                               |
-| `<dataRoot>/artifacts/<issue slug>/attempt-<N>/transcripts/review-<N>.jsonl`                   | The transcript of review N. It has one JSON event on each line, and tasker opens it for append. `tasker review` writes it.                                                                                                                                                                 |
+| `<dataRoot>/artifacts/<issue slug>/attempt-<N>/transcripts/plan-v<N>.jsonl`                    | The transcript of the planning run of plan version N. It has one JSON event on each line, and tasker opens it for append. `tasker task plan` and `tasker task refine` write it.                                                                                                            |
+| `<dataRoot>/artifacts/<issue slug>/attempt-<N>/transcripts/execute-v<N>.jsonl`                 | The transcript of the execute runs of plan version N. It has one JSON event on each line, and tasker opens it for append. `tasker task execute` writes it, and the runs of one revision share it.                                                                                          |
+| `<dataRoot>/artifacts/<issue slug>/attempt-<N>/transcripts/review-<N>.jsonl`                   | The transcript of review N. It has one JSON event on each line, and tasker opens it for append. `tasker task review` writes it.                                                                                                                                                            |
 | `<dataRoot>/artifacts/<issue slug>/attempt-<N>/logs/verify-run-<number>/`                      | The logs of verify run `<number>` of one attempt.                                                                                                                                                                                                                                          |
-| `<dataRoot>/artifacts/<issue slug>/attempt-<N>/logs/verify-run-<number>/verify-<position>.log` | The log of the verify command at position `<position>` of the configured list, from 1. `tasker verify` writes it, and `tasker show-verify` reads it.                                                                                                                                       |
+| `<dataRoot>/artifacts/<issue slug>/attempt-<N>/logs/verify-run-<number>/verify-<position>.log` | The log of the verify command at position `<position>` of the configured list, from 1. `tasker task verify` writes it, and `tasker task show-verify` reads it.                                                                                                                             |
 | `<dataRoot>/prompts/`                                                                          | The prompt archive. It is outside `artifacts/` because one prompt version serves many tasks.                                                                                                                                                                                               |
 | `<dataRoot>/prompts/<version>.md`                                                              | One file for each prompt version.                                                                                                                                                                                                                                                          |
 | `<dataRoot>/tasker.db`                                                                         | The SQLite database of the task store.                                                                                                                                                                                                                                                     |
@@ -122,25 +122,25 @@ The column `synced_base_tip` holds the commit id of the base tip that the task b
 13 adds it. The rows that exist then hold NULL.
 
 The column `parent_task_id` holds the id of the parent of a stacked task, or NULL for a task that is not stacked. The
-column has no foreign key. Schema version 14 adds it. `tasker update-branch` changes the column after the parent landed:
-it sets the parent of the end task of the walk, or NULL.
+column has no foreign key. Schema version 14 adds it. `tasker task update-branch` changes the column after the parent
+landed: it sets the parent of the end task of the walk, or NULL.
 
 The migration fills it for each row that exists. In a row with the base `refs/heads/<x>`, the value is the highest id of
 a task of the repo whose branch is `<x>`. That task can be in any state. A task whose parent already finished keeps its
-link, so that `tasker update-branch` can still move it onto the base that the walk ends on. In each other row, or with
-no such task, the value is NULL.
+link, so that `tasker task update-branch` can still move it onto the base that the walk ends on. In each other row, or
+with no such task, the value is NULL.
 
-The column `accepted_revision` holds the revision that the last `tasker accept` of the task stored, or NULL for a task
-with no accept. `tasker accept` writes it in the same transaction as the `accepted` event, so the two agree. Nothing
-clears it. `tasker merge` compares the tip of the task branch with it. Schema version 15 adds it. The migration fills it
-once for each row that exists, from the revision of the newest `accepted` event of the task. Code reads the column and
-never the event, as the rule of the `events` table says.
+The column `accepted_revision` holds the revision that the last `tasker task accept` of the task stored, or NULL for a
+task with no accept. `tasker task accept` writes it in the same transaction as the `accepted` event, so the two agree.
+Nothing clears it. `tasker task merge` compares the tip of the task branch with it. Schema version 15 adds it. The
+migration fills it once for each row that exists, from the revision of the newest `accepted` event of the task. Code
+reads the column and never the event, as the rule of the `events` table says.
 
 The columns `undo_before_head`, `undo_after_head` and `undo_synced_base_tip` hold values that
-`tasker update-branch --undo` reads. A run that moves the head writes these columns. A run with `--base` also writes
-them when the head does not move. `undo_before_head` is the head before the sync step, and `undo_after_head` is the head
-after the run. `undo_synced_base_tip` is the synced base tip before the run, or NULL. Schema version 16 adds them. The
-migration writes no value, so the rows that exist hold NULL.
+`tasker task update-branch --undo` reads. A run that moves the head writes these columns. A run with `--base` also
+writes them when the head does not move. `undo_before_head` is the head before the sync step, and `undo_after_head` is
+the head after the run. `undo_synced_base_tip` is the synced base tip before the run, or NULL. Schema version 16 adds
+them. The migration writes no value, so the rows that exist hold NULL.
 
 The columns `undo_before_base`, `undo_before_parent_task_id`, `undo_after_base` and `undo_after_parent_task_id` hold
 base and parent values for an undo record from `--base`. A run with `--base` writes them even when the head does not
@@ -149,7 +149,7 @@ hold NULL, which keeps the undo behavior they had before.
 
 The column `tracker_marked` is 1 when the task marked the issue in progress on the tracker, and 0 if not. A passed
 `in_progress` write sets it in the same transaction as its `tracker_update` event. A passed `clear_in_progress` write
-sets it to 0 in the same transaction as its event. A failed clear keeps it at 1. For a GitHub issue, `tasker abort`
+sets it to 0 in the same transaction as its event. A failed clear keeps it at 1. For a GitHub issue, `tasker task abort`
 reads this column to decide whether to remove the in-progress label. After a passed clear, a later abort leaves the
 label alone because another task can add it. For a Jira issue, abort reads the column to decide whether to move the
 issue to `issueTracker.abortStatus`. Schema version 17 adds it. The migration fills it once for each row that exists: it
@@ -180,15 +180,15 @@ its origin, which can be `accepted`, `pushed` or `in_peer_review`. The retry eve
 NULL, the resync was recorded, so recovery keeps the current worktree state.
 
 The nullable integer column `pr_number` holds the number of the pull request tasker recorded for the task, or NULL when
-there is no record. Schema version 21 adds it. Existing task rows get NULL. `tasker open-pr` writes the number, the
+there is no record. Schema version 21 adds it. Existing task rows get NULL. `tasker task open-pr` writes the number, the
 `pr_opened` event, the move from `opening_pr` to `in_peer_review` and the run-marker removal in one transaction.
-`tasker push` writes the same data in one transaction when it moves the task from `pushed`. This keeps the PR number,
+`tasker task push` writes the same data in one transaction when it moves the task from `pushed`. This keeps the PR number,
 link, event, state and marker in sync. Later code reads `pr_number`, not the event, because events are an audit log and
 not data.
 
 The nullable text column `pr_url` holds the link of that pull request. When there is no record, the column holds NULL.
 Schema version 28 adds it. The migration fills it once from the newest `pr_opened` event of each task that has a PR
-number. tasker writes it in the same transaction as `pr_number`. `tasker show` reads the column, not the event.
+number. tasker writes it in the same transaction as `pr_number`. `tasker task show` reads the column, not the event.
 
 The nullable text column `merge_origin` holds the state that a merge started from: `accepted` for a trunk merge, or
 `in_peer_review` for a PR merge. Schema version 22 adds it. The migration backfills only tasks still in `merging`, and
@@ -217,7 +217,8 @@ The table is an append-only log. Each event belongs to one task. See
 - Each value that code reads back lives in a column of a table. A write of such a value can also copy it into its event,
   for audit.
 - The migration that adds such a column can fill it once from the events. The tasks that exist then keep their values.
-- A command that prints events for troubleshooting can read them, for example the `last event` line of `tasker show`.
+- A command that prints events for troubleshooting can read them, for example the `last event` line of
+  `tasker task show`.
 
 These reads of today break the rule. The issue of each read removes it:
 
@@ -227,7 +228,7 @@ These reads of today break the rule. The issue of each read removes it:
   [pause](../../statemachine.md#pauses), from the last move into a state (#604).
 - The verify run of a failure, from the `verify_run` event right before the last move into `failed` (#604).
 - The reset time of the last [credits approval](tasks.md#approve-credits) (#605).
-- The check "the plan is older than the last move" of [`tasker approve`](tasks.md#approve) (#608).
+- The check "the plan is older than the last move" of [`tasker task approve`](tasks.md#approve) (#608).
 
 Two triggers make the table append-only. An `UPDATE` or a `DELETE` on `events` fails. This holds for raw SQL too, not
 only for the store functions. A later cleanup of old events (`retentionDays`) must drop or replace these triggers in a
@@ -303,31 +304,31 @@ These rules hold:
   that session.
 - The version is the key of an execute session. A refine after an approval gives a new version, so a new plan never
   continues the session of an old plan.
-- The limit of this key: when the user runs `tasker unapprove` and then approves the same version again, the execute
-  runs continue the session of that version.
+- The limit of this key: when the user runs `tasker task unapprove` and then approves the same version again, the
+  execute runs continue the session of that version.
 - A task has one review session for each review number. A review session is never continued.
 - A review session is recorded for the rule of [assistants.md](assistants.md#the-session-id) that each session is
   recorded before its run. So the record can exist before the review row.
-- `tasker retry` deletes the plan or execute session that the next run must replace. It keeps review sessions, because a
-  failed review has its own row and the next review uses the next number. Resume or eligible credits approval deletes
-  the session of a paused review before it starts a new session under the same number. For plan and execute, a run that
-  failed before its first turn recorded an id that no conversation holds. The next run must not continue that id, so
-  retry deletes the row. A run of `tasker execute` with no turn records no session.
+- `tasker task retry` deletes the plan or execute session that the next run must replace. It keeps review sessions,
+  because a failed review has its own row and the next review uses the next number. Resume or eligible credits approval
+  deletes the session of a paused review before it starts a new session under the same number. For plan and execute, a
+  run that failed before its first turn recorded an id that no conversation holds. The next run must not continue that
+  id, so retry deletes the row. A run of `tasker task execute` with no turn records no session.
 
 ## `execute_todos` table
 
-The table holds the state of each todo of a plan revision. A todo is one step of the plan. `tasker execute` works on one
-todo in each turn of the execute session.
+The table holds the state of each todo of a plan revision. A todo is one step of the plan. `tasker task execute` works
+on one todo in each turn of the execute session.
 
 The states are in a table, as [the rule of the `events` table](#events-table) says. A todo is in progress or done. A
-todo with no row is not started, so the table stores only the two other states. Only `tasker execute` writes a state,
-one turn at a time.
+todo with no row is not started, so the table stores only the two other states. Only `tasker task execute` writes a
+state, one turn at a time.
 
 ## `execute_fix_turns` table
 
 The table holds the fix turn of a plan revision. A fix turn is one more turn of the execute session after each todo is
-done. It gives the assistant the error of a failed verify run. `tasker retry --resume-execute` queues it, and
-`tasker execute` runs it.
+done. It gives the assistant the error of a failed verify run. `tasker task retry --resume-execute` queues it, and
+`tasker task execute` runs it.
 
 These rules hold:
 
@@ -364,7 +365,8 @@ The result of a run is one of these values:
 | `dirty_before` | The worktree had uncommitted changes before the first command, so no command ran. |
 | `dirty_after`  | The commands passed but left uncommitted changes.                                 |
 
-`tasker verify` decides which result a run gets. The store only keeps it. The table refuses a result outside this list.
+`tasker task verify` decides which result a run gets. The store only keeps it. The table refuses a result outside this
+list.
 
 The table does not store the paths of the logs. The paths derive from the run number and the position of a command, so
 the store does not hold them.
@@ -406,7 +408,7 @@ The table has one row for each finding of a review.
 
 These rules hold:
 
-- The position of a finding, from 1, is the id that the user types in `tasker dismiss-review`.
+- The position of a finding, from 1, is the id that the user types in `tasker task dismiss-review`.
 - A finding is open until its dismissal.
 - A dismissal is written once and needs a reason, because the next review reads it. After that the row does not change,
   and no store write deletes a row.
@@ -441,8 +443,8 @@ The migration that adds the table follows [Schema versions](#schema-versions). E
 ## `locks` table
 
 The table holds the named locks. A named lock stops two tasker processes from changing the same thing at the same time.
-For example, two `tasker start` runs in one repo both write the configuration of the bare clone, and git then fails with
-a held `config.lock`.
+For example, two `tasker task start` runs in one repo both write the configuration of the bare clone, and git then fails
+with a held `config.lock`.
 
 There are two kinds of lock: one lock for the bare clone of a repo, and one lock for a task. Each change to the bare
 clone of a repo (provision, fetch, push, worktree add and remove, branch delete) must hold the lock of that clone. Each
@@ -473,11 +475,11 @@ the write lock too. So the end of a run in another process cannot come between t
 and a run that ended in the correct way never looks dead.
 
 A command finds a dead run. The shared task lookup of the task commands does it before it gives the task to a command,
-so `tasker show` and `tasker abort` find a dead run too. `tasker status` does it for each task in a spawning state
-before it lists the tasks. The step moves the task to `interrupted` and deletes the marker. If the child of the run
-still runs, the step sends SIGTERM to the process group of the child. If the group still runs five seconds later, the
-step sends SIGKILL. Then the step waits until the group is gone. [A dead run](tasks.md#a-dead-run) gives the reasons and
-the limits.
+so `tasker task show` and `tasker task abort` find a dead run too. `tasker task status` does it for each task in a
+spawning state before it lists the tasks. The step moves the task to `interrupted` and deletes the marker. If the child
+of the run still runs, the step sends SIGTERM to the process group of the child. If the group still runs five seconds
+later, the step sends SIGKILL. Then the step waits until the group is gone. [A dead run](tasks.md#a-dead-run) gives the
+reasons and the limits.
 
 These rules hold:
 

@@ -1,3 +1,8 @@
+---
+name: phases
+description: Load this document when you change task phases or their outputs.
+---
+
 # Phases
 
 This page describes the phases of a task. A phase is a step in which tasker runs the commands of a repo in the worktree
@@ -92,9 +97,9 @@ The error output does not go to the terminal. The runner keeps its last 64 KiB a
 
 ## The verify phase
 
-The verify phase runs the verify commands of a repo in the worktree of a task. `tasker verify` runs it. A verify run is
-one run of the whole list for one task. A task can have many verify runs. [data-root.md](data-root.md#verify_runs-table)
-gives the numbers and the results of the runs.
+The verify phase runs the verify commands of a repo in the worktree of a task. `tasker task verify` runs it. A verify
+run is one run of the whole list for one task. A task can have many verify runs.
+[data-root.md](data-root.md#verify_runs-table) gives the numbers and the results of the runs.
 
 The list stops at the first command that fails, times out or cannot start. This command is the failing command of the
 run. A run that passed has no failing command. The log of a later command is never created. If the deadline comes before
@@ -108,14 +113,14 @@ Each verify run has its own folder, and each command that the run tries to start
 starts with the command line, holds the output of the command, and ends with the outcome line. Each command has its own
 log for two reasons:
 
-- A reader can print the log of one command. `tasker show-verify` prints the logs.
+- A reader can print the log of one command. `tasker task show-verify` prints the logs.
 - A timeout between two commands opens no log for the command that timed out. As a result, the position of the last log
   does not name the failing command. The result of the run names it.
 
 Each run has its own folder, so each log opens for write, not for append.
 
-The verify phase has no marker. Each `tasker verify` runs the whole list again. Each verify counts, and a passed run is
-a result, not a step that is done.
+The verify phase has no marker. Each `tasker task verify` runs the whole list again. Each verify counts, and a passed
+run is a result, not a step that is done.
 
 ## The log and the marker
 

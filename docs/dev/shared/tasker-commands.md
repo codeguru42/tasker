@@ -17,14 +17,14 @@ question session. Each pane owner also reads this page for its own herdr calls. 
 This rule applies to each `tasker` command that the task subagent runs and that changes a task. Examples are `start`,
 `plan`, `refine`, `approve`, `execute`, `verify`, `review`, `dismiss-review`, `accept`, `merge`, `finish`,
 `update-branch`, `retry` and `resume`. The task subagent runs each such command alone in its own Bash call (one call of
-the Bash tool of the task subagent). The call has the plain form: `tasker <command> <issue>` and the options of the
-command, for example `tasker accept codeguru42/tasker#81`. The issue key has no quotes. No `cd` comes before the
+the Bash tool of the task subagent). The call has the plain form: `tasker task <command> <issue>` and the options of the
+command, for example `tasker task accept codeguru42/tasker#81`. The issue key has no quotes. No `cd` comes before the
 command, no pipe comes after it, and no other command is in the same call. A feedback text goes in as one argument, as
-in `tasker refine <issue> "<feedback>"`. Inside double quotes, the shell expands backticks and `$`. Put the feedback
-text in single quotes, or keep backticks and `$` out of it. For feedback text from a file, the one allowed form is
-`tasker refine <issue> "$(cat <absolute path of the file>)"`. `tasker review <issue> "<feedback>"` takes the same form.
-No other command substitution is allowed. The shell does not expand backticks or `$` in the text of the file. As a
-result, the warning above covers only the text on the command line.
+in `tasker task refine <issue> "<feedback>"`. Inside double quotes, the shell expands backticks and `$`. Put the
+feedback text in single quotes, or keep backticks and `$` out of it. For feedback text from a file, the one allowed form
+is `tasker task refine <issue> "$(cat <absolute path of the file>)"`. `tasker task review <issue> "<feedback>"` takes
+the same form. No other command substitution is allowed. The shell does not expand backticks or `$` in the text of the
+file. As a result, the warning above covers only the text on the command line.
 
 The reason: the repo file `.claude/settings.json` allows `Bash(tasker *)`. A Bash call matches this permission rule only
 when the call is one `tasker` command. Claude Code sends a call that does not match to the classifier of its auto mode
@@ -36,8 +36,8 @@ subagent follows [the tool-block rule](#the-tool-block-rule). The command did no
 
 The plain-form rule does not cover these:
 
-- A read-only `tasker` command, which does not change a task. Examples are `tasker show`, `tasker status`,
-  `tasker show-plan`, `tasker show-review`, `tasker show-quota` and `tasker doctor`.
+- A read-only `tasker` command, which does not change a task. Examples are `tasker task show`, `tasker task status`,
+  `tasker task show-plan`, `tasker task show-review`, `tasker show-quota` and `tasker doctor`.
   [The orchestrator-command rule](#the-orchestrator-command-rule) gives the list of read-only commands. Such a command
   can have a pipe, for example `tasker show-quota | jq` in ["Quota"](../orchestrator/quota.md#quota).
 - A change to `.claude/settings.json`. The rule does not change the permission rules of the repo.
@@ -54,9 +54,10 @@ The orchestrator runs only read-only commands itself. A task subagent runs each 
 
 These commands are read-only:
 
-- `tasker show-config`, `tasker show-config-schema`, `tasker show-quota` and `tasker status`.
-- `tasker show`, `tasker show-bootstrap`, `tasker show-events`, `tasker show-plan`, `tasker show-questions`,
-  `tasker show-verify` and `tasker show-review`.
+- `tasker show-config`, `tasker show-config-schema`, `tasker show-quota` and `tasker task status`.
+- `tasker task show`, `tasker task show-bootstrap`, `tasker task show-events`, `tasker task show-plan`,
+  `tasker task show-questions`, `tasker task show-verify` and `tasker task show-review`.
+- `tasker help <command>`, `tasker help task`, `tasker task --help`, and `tasker task <name> --help`.
 - `tasker doctor`.
 - `tasker model` with no new model and no `--effort`.
 - `tasker --version`, `tasker --help` and `tasker help`.
@@ -67,7 +68,7 @@ These commands are task changes: `start`, `plan`, `refine`, `reopen`, `approve`,
 
 A command that neither list names is not a read-only command. The orchestrator does not run it.
 
-`tasker status` and each `show-*` command that reads one task stay read-only after they find a dead run. They only
+`tasker task status` and each `show-*` command that reads one task stay read-only after they find a dead run. They only
 report the dead run, as [A dead run](../code/tasks.md#a-dead-run) says. A schema migration after an install also keeps a
 command read-only, because the migration comes from the install. See
 [Schema versions](../code/data-root.md#schema-versions).
@@ -435,7 +436,7 @@ These rules apply to each `tasker` command that the task subagent runs, also to 
 plain-form rule and do not change it.
 
 - Give the full issue key, for example `codeguru42/tasker#90`. A bare number such as `90` does not resolve to an issue.
-  As a result, each `tasker` command that takes an issue key fails, also `tasker status --issue`.
+  As a result, each `tasker` command that takes an issue key fails, also `tasker task status --issue`.
   [Issue keys](../../../skills/tasker/SKILL.md#issue-keys) gives the forms of a key, and
   [Shared errors](../../../skills/tasker/SKILL.md#shared-errors) gives the error and its exit code.
 - Never wrap a `tasker` command in `timeout`. At the end of the time, `timeout` sends SIGTERM, and tasker moves the task
@@ -444,13 +445,13 @@ plain-form rule and do not change it.
   `review` and `resume`. The task subagent sets the `run_in_background` option of its Bash tool. The call keeps the
   plain form.
 - To wait for the end of a long command, wait for the report of the Bash tool that the background job of the command
-  ended. Do not wait with a loop that reads the state in `tasker status`. Such a loop is not reliable. For example, a
-  review run can end in `awaiting_work_review` or in `reviewed`, so a loop that waits while the state is `reviewing`
+  ended. Do not wait with a loop that reads the state in `tasker task status`. Such a loop is not reliable. For example,
+  a review run can end in `awaiting_work_review` or in `reviewed`, so a loop that waits while the state is `reviewing`
   cannot tell the end from the start. The Bash tool gives its report after a Bash call of the task subagent ends. While
   the task subagent waits, it runs a short wait in another Bash call, for example
   `timeout 100 bash -c 'while :; do sleep 15; done'`. This call always exits with 124. If no report came, the task
-  subagent runs the same wait again. After the report, the task subagent reads the state with `tasker show <issue>`.
-  When the orchestrator starts the task subagent again, the task subagent follows
+  subagent runs the same wait again. After the report, the task subagent reads the state with
+  `tasker task show <issue>`. When the orchestrator starts the task subagent again, the task subagent follows
   ["What the task subagent does"](../orchestrator/quota.md#what-the-task-subagent-does) in
   ["Quota"](../orchestrator/quota.md#quota).
 - Do not wait for a process with `pgrep -f`.
@@ -469,8 +470,8 @@ plain-form rule and do not change it.
   a failed `tasker` command stops the chain. To keep only some lines, use `sed -n`, for example `sed -n '1,20p'`, not
   `head`. With `pipefail`, `head` can make the pipe exit with 141 when tasker succeeded, because `head` stops reading
   early.
-- The output of `tasker start` can say that it moved the card of the issue. If it does not say so, do not expect that
-  move.
+- The output of `tasker task start` can say that it moved the card of the issue. If it does not say so, do not expect
+  that move.
 
 ## The facts of the installed tasker
 
@@ -495,55 +496,55 @@ fact needs. Then the task subagent reports the fact as a fact that it cannot tes
 report. A ticket that only records such a fact does no fact test, as the user decided for #366. Such a ticket depends on
 no fact of the list. As a result, the rule that the task subagent first does the fact test does not apply to it.
 
-- `tasker plan` can fail with "planning returned no structured output; the assistant produced no plan object". The task
-  goes to `failed`. This failure does not come from the code. One `tasker retry <issue>` plans again.
-- When the login of the Claude account expires during `tasker execute`, the execute session ends. `tasker execute` then
-  fails with `executing todo '<todo>' ... failed: claude exited 1`. The task goes to `failed`, and the task branch is
-  unchanged. This failure does not come from the code. After the user logs in to Claude again, `tasker retry <issue>`
-  moves the task to `approved` and runs `tasker execute` again.
-- `tasker start` can wait about 10 minutes on `git ls-remote` over ssh and then fail with a git transport error. If
-  `tasker doctor` then passes, the task subagent runs `tasker start` again.
-- `tasker update-branch` prints `origin/<branch> does not exist; nothing to sync from` for a task branch that was never
-  pushed. This output is normal.
-- `tasker dismiss-review` prints `dismissed findings <positions> of review <number> of <issue key>`. This output is
+- `tasker task plan` can fail with "planning returned no structured output; the assistant produced no plan object". The
+  task goes to `failed`. This failure does not come from the code. One `tasker task retry <issue>` plans again.
+- When the login of the Claude account expires during `tasker task execute`, the execute session ends.
+  `tasker task execute` then fails with `executing todo '<todo>' ... failed: claude exited 1`. The task goes to
+  `failed`, and the task branch is unchanged. This failure does not come from the code. After the user logs in to Claude
+  again, `tasker task retry <issue>` moves the task to `approved` and runs `tasker task execute` again.
+- `tasker task start` can wait about 10 minutes on `git ls-remote` over ssh and then fail with a git transport error. If
+  `tasker doctor` then passes, the task subagent runs `tasker task start` again.
+- `tasker task update-branch` prints `origin/<branch> does not exist; nothing to sync from` for a task branch that was
+  never pushed. This output is normal.
+- `tasker task dismiss-review` prints `dismissed findings <positions> of review <number> of <issue key>`. This output is
   normal.
-- `tasker merge` prints `landed: <commit> on origin/main`. `tasker finish` prints that it marked the issue done on the
-  tracker, and it closes the issue.
-- `tasker start` can print a GraphQL warning that the assign of the issue on the tracker failed. The warning does no
-  harm.
-- `tasker start` refuses a ticket whose parent is not
+- `tasker task merge` prints `landed: <commit> on origin/main`. `tasker task finish` prints that it marked the issue
+  done on the tracker, and it closes the issue.
+- `tasker task start` can print a GraphQL warning that the assign of the issue on the tracker failed. The warning does
+  no harm.
+- `tasker task start` refuses a ticket whose parent is not
   [ready to stack](../orchestrator/pick-the-tickets.md#the-stacking-rule). It exits with 1 and prints
   `<parent issue key>: blocking issue is still open`. No task exists after the refusal.
-- `tasker refine`, `tasker execute`, `tasker verify`, `tasker review` and `tasker accept` refuse a stacked task whose
-  parent has landed. They print
-  `the parent <parent key> of <issue key> has landed; run tasker update-branch <issue key> to move the task onto <base that the walk ends on> first`.
-  The task keeps its state. `tasker merge` prints the same error, and it prints
-  `the parent <parent key> of <issue key> has not landed; land the parent first, then run tasker update-branch <issue key>`
+- `tasker task refine`, `tasker task execute`, `tasker task verify`, `tasker task review` and `tasker task accept`
+  refuse a stacked task whose parent has landed. They print
+  `the parent <parent key> of <issue key> has landed; run tasker task update-branch <issue key> to move the task onto <base that the walk ends on> first`.
+  The task keeps its state. `tasker task merge` prints the same error, and it prints
+  `the parent <parent key> of <issue key> has not landed; land the parent first, then run tasker task update-branch <issue key>`
   while the parent is in flight (see [the stacked-task guards](../code/workspaces.md#stacked-task)).
-  `tasker update-branch` rebases only the commits of the task onto the base that the walk ends on.
-- A stacked task in `awaiting_plan_review` loses its base when `tasker finish` of the parent deletes the branch of the
-  parent. `tasker refine` then fails with exit code 1 and the landed error of the moved-base guard, and it changes
-  nothing. `tasker update-branch` moves the task onto the base that the walk ends on, and the task stays in
-  `awaiting_plan_review`. tasker marks the plan as stale, so a refine comes before `tasker approve`, also when the new
-  base changes no fact of the plan.
+  `tasker task update-branch` rebases only the commits of the task onto the base that the walk ends on.
+- A stacked task in `awaiting_plan_review` loses its base when `tasker task finish` of the parent deletes the branch of
+  the parent. `tasker task refine` then fails with exit code 1 and the landed error of the moved-base guard, and it
+  changes nothing. `tasker task update-branch` moves the task onto the base that the walk ends on, and the task stays in
+  `awaiting_plan_review`. tasker marks the plan as stale, so a refine comes before `tasker task approve`, also when the
+  new base changes no fact of the plan.
 - A task can fail in `executing` while its base is `main` and its task branch holds no commit of the task. For such a
-  task, `tasker update-branch` moves the task branch by fast-forward. The approved plan of such a task stays approved,
-  and the task stays in `failed`. After the update, `tasker show` prints `next: tasker retry`.
-- `tasker update-branch <issue> --take-remote` of a stacked task whose parent landed moves the base of the task to the
-  base that the walk ends on, for example `base: main`, and the task to `executed`, in one run.
-- If a task is stacked on the same parent as another task, the shared-file warning of `tasker refine` and
-  `tasker approve` for that task lists the files of the parent too. The warning reads the files that the branch of the
-  other task changes against the base, and that branch holds the commits of the parent.
-- `tasker update-branch` prints the command that undoes the update after each run that moved the head, also with
+  task, `tasker task update-branch` moves the task branch by fast-forward. The approved plan of such a task stays
+  approved, and the task stays in `failed`. After the update, `tasker task show` prints `next: tasker task retry`.
+- `tasker task update-branch <issue> --take-remote` of a stacked task whose parent landed moves the base of the task to
+  the base that the walk ends on, for example `base: main`, and the task to `executed`, in one run.
+- If a task is stacked on the same parent as another task, the shared-file warning of `tasker task refine` and
+  `tasker task approve` for that task lists the files of the parent too. The warning reads the files that the branch of
+  the other task changes against the base, and that branch holds the commits of the parent.
+- `tasker task update-branch` prints the command that undoes the update after each run that moved the head, also with
   `--strategy` or `--take-remote`. A run moved the head when its base step or its sync step moved it. The output gives
-  `previous HEAD was <hash>`, and the command is `tasker update-branch <issue> --undo`.
-- When the rebase of `tasker update-branch` stops with a conflict, the output names each conflicting path.
-- After `tasker update-branch`, the bootstrap of the task does not run again. If the new base changes
-  `package-lock.json`, `tasker verify` fails on the old `node_modules` of the worktree of tasker. The fix is a refine
-  that tells the execute session to run `npm ci`. For
+  `previous HEAD was <hash>`, and the command is `tasker task update-branch <issue> --undo`.
+- When the rebase of `tasker task update-branch` stops with a conflict, the output names each conflicting path.
+- After `tasker task update-branch`, the bootstrap of the task does not run again. If the new base changes
+  `package-lock.json`, `tasker task verify` fails on the old `node_modules` of the worktree of tasker. The fix is a
+  refine that tells the execute session to run `npm ci`. For
   [the verify-failure rule](../task-subagent/verify-failures.md#the-verify-failure-rule), this failure comes from the
   code. The task subagent sends one refine whose feedback tells the execute session to run `npm ci`, and it runs no
-  `tasker retry`. A commit check that finds no broken commit does not change this case.
+  `tasker task retry`. A commit check that finds no broken commit does not change this case.
 
 ## The run times
 
@@ -551,11 +552,11 @@ Since #833, an execute run of a plan with many todos can reach the deadline of `
 todos are done. This timeout is expected. The run fails with an error that ends with `timed out after <n> min`, and the
 task goes to `failed`. A done todo stays done, as [Execute](../code/tasks.md#execute) of `docs/dev/code/tasks.md` says.
 
-If `tasker execute` fails with a timeout, run `tasker retry <issue>` one time for that run. Run it in the background, as
-[the command rules](#the-command-rules) say for a long command. The retry runs `tasker execute` again with a new
-deadline, and a done todo gets no turn. If the execute run of the retry also fails with a timeout,
-[stop](limits.md#the-answer-wait-rule). Otherwise, run `tasker show <issue>` after the retry. Follow the commands that
-it prints.
+If `tasker task execute` fails with a timeout, run `tasker task retry <issue>` one time for that run. Run it in the
+background, as [the command rules](#the-command-rules) say for a long command. The retry runs `tasker task execute`
+again with a new deadline, and a done todo gets no turn. If the execute run of the retry also fails with a timeout,
+[stop](limits.md#the-answer-wait-rule). Otherwise, run `tasker task show <issue>` after the retry. Follow the commands
+that it prints.
 
 The user can raise `limits.executeTimeoutMin` in the configuration file of tasker. [`limits`](../../config.md#limits) of
 `docs/config.md` gives the default of 90 minutes.

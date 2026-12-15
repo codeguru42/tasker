@@ -1,25 +1,30 @@
+---
+name: ci-wait
+description: Load this document when CI is still running for a task branch.
+---
+
 # CI wait
 
 The readers of this page are the task subagent of a ticket for the CI wait, and the orchestrator for "A failed CI run".
 
 ## The CI wait
 
-After `tasker merge` in step 9 of [Run one ticket](run-one-ticket.md#run-one-ticket), the task subagent of the ticket
-waits for the CI runs of the landed commit. `tasker verify` runs on the local machine, and the `Check` workflow on
-GitHub can still fail. For example, the local Node version can differ from the Node version of CI. The runs that count
-are the runs of the `Check` workflow on `main` for the landed commit, because they test the merged result. The task
-subagent runs each command of the CI wait in the local clone of the orchestrator. During the whole CI wait, the task
-stays in `landed`. The step numbers in the list below name the steps of the CI wait, not the steps of "Run one ticket".
-The task subagent does these steps:
+After `tasker task merge` in step 9 of [Run one ticket](run-one-ticket.md#run-one-ticket), the task subagent of the
+ticket waits for the CI runs of the landed commit. `tasker task verify` runs on the local machine, and the `Check`
+workflow on GitHub can still fail. For example, the local Node version can differ from the Node version of CI. The runs
+that count are the runs of the `Check` workflow on `main` for the landed commit, because they test the merged result.
+The task subagent runs each command of the CI wait in the local clone of the orchestrator. During the whole CI wait, the
+task stays in `landed`. The step numbers in the list below name the steps of the CI wait, not the steps of "Run one
+ticket". The task subagent does these steps:
 
-1. Right after `tasker merge`, run `git fetch --multiple tasker origin`. The `tasker` remote is the read-only remote of
-   [the diff read](run-one-ticket.md#the-diff-read). Then run `git rev-parse tasker/<task branch>`. The task branch is
-   on the `branch:` line of `tasker show <issue>`. `tasker merge` lands the work as a fast-forward, so the tip of the
-   task branch is the landed commit. The command prints the landed commit as a full hash of 40 characters. Use the full
-   hash in the next steps, because `gh run list --commit` finds no run for a short hash.
+1. Right after `tasker task merge`, run `git fetch --multiple tasker origin`. The `tasker` remote is the read-only
+   remote of [the diff read](run-one-ticket.md#the-diff-read). Then run `git rev-parse tasker/<task branch>`. The task
+   branch is on the `branch:` line of `tasker task show <issue>`. `tasker task merge` lands the work as a fast-forward,
+   so the tip of the task branch is the landed commit. The command prints the landed commit as a full hash of 40
+   characters. Use the full hash in the next steps, because `gh run list --commit` finds no run for a short hash.
 2. Make sure that `main` contains the landed commit: `git merge-base --is-ancestor <landed commit> origin/main`. The
-   check also passes when other tickets landed on top of the landed commit after `tasker merge`. If the exit code is not
-   0, `origin/main` does not contain the work of the ticket. In that case,
+   check also passes when other tickets landed on top of the landed commit after `tasker task merge`. If the exit code
+   is not 0, `origin/main` does not contain the work of the ticket. In that case,
    [stop](../shared/limits.md#the-answer-wait-rule) and report this.
 3. Find the run with this command:
    `timeout 300 bash -c 'while :; do n=$(gh run list --workflow Check --branch main --commit <landed commit> --json databaseId -q length) || exit 2; [ "$n" != 0 ] && exit 0; sleep 30; done'`.
@@ -87,10 +92,10 @@ The task subagent does these steps:
    wait, and go to step 8 of the CI wait.
 8. Run the failed tests on the local machine, on the landed commit, in the task worktree. Do not change `main`. Do
    [the update rule](../shared/limits.md#the-update-rule) in the task worktree. Then compare
-   `git rev-parse --verify HEAD` with the full hash of step 1 of the CI wait. After `tasker merge`, the tip of the task
-   branch is the landed commit, as step 1 says. If a step of the update rule fails, or HEAD is not the landed commit,
-   write down the error, skip the local run, and go to step 9 of the CI wait. Otherwise, run `node --version`. Then run
-   `npm ci` as the npm ci bullet of ["Limits"](../shared/limits.md#limits) says. Then run
+   `git rev-parse --verify HEAD` with the full hash of step 1 of the CI wait. After `tasker task merge`, the tip of the
+   task branch is the landed commit, as step 1 says. If a step of the update rule fails, or HEAD is not the landed
+   commit, write down the error, skip the local run, and go to step 9 of the CI wait. Otherwise, run `node --version`.
+   Then run `npm ci` as the npm ci bullet of ["Limits"](../shared/limits.md#limits) says. Then run
    `npm test -- <test file> -t "<test name>"` for each failed test. The report gives the Node version, because the Node
    version of CI can differ. The local run is evidence only, and a failure in this step does not stop the CI wait. If
    `npm ci` or the test command cannot run, write down the error, and go to step 9 of the CI wait. The commands of this
@@ -113,9 +118,9 @@ The task subagent does these steps:
     the CI wait. Then wait for the answer of the orchestrator, as
     [the answer-wait rule](../shared/limits.md#the-answer-wait-rule) says. While the task subagent waits, the task stays
     in `landed`. This wait is not a stop. The steps of the orchestrator are in "A failed CI run".
-12. When the orchestrator answers with the number of the new issue, run `tasker finish`. The task goes to `finished`,
-    and the issue closes. Then do steps 10 and 11 of "Run one ticket". The comment of step 11 also names the failed run,
-    the verdict and the new issue.
+12. When the orchestrator answers with the number of the new issue, run `tasker task finish`. The task goes to
+    `finished`, and the issue closes. Then do steps 10 and 11 of "Run one ticket". The comment of step 11 also names the
+    failed run, the verdict and the new issue.
 
 The Bash tool can still move a long call to the background, also with the `timeout` option at 600000. On #493 and #565
 (2026-10-30), it moved step 5 after 180 seconds, with Claude Code 2.1.310 and 2.1.314. Step 5 waits for 170 seconds,
@@ -194,8 +199,8 @@ repo has the label `broken-test`.
    wait".
 3. If the verdict is flaky, the new issue blocks nothing.
 4. Send the task subagent the number of the new issue. The bullet of
-   ["Land the work"](../orchestrator/land-the-work.md#land-the-work) that reads the state with `tasker show <issue>`
-   first applies to this message.
+   ["Land the work"](../orchestrator/land-the-work.md#land-the-work) that reads the state with
+   `tasker task show <issue>` first applies to this message.
 
 The broken-test rule: a broken-test issue is the new issue of step 1 when the verdict is broken. It has the label
 `broken-test`. The rule has two actors: the orchestrator that files the broken-test issue, and each other orchestrator.

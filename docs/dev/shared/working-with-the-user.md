@@ -118,7 +118,7 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   took the claim back.
 - Before a claim to the user about what an issue needs or whether an issue changes, the session reads the current state
   of the issue. Such a claim says whether the issue needs a change of its body or its scope, a comment or a follow-up
-  issue. The state is open or closed. The state also gives the task of the issue in `tasker status`, or no task.
+  issue. The state is open or closed. The state also gives the task of the issue in `tasker task status`, or no task.
 
   The read is current: the session reads the state for this reply. A read for an earlier reply does not count, because
   an issue can land and close at any time. The bullet that starts "A session with no role" of
@@ -324,8 +324,8 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   [peer message](../../orchestrator.md#the-kinds-of-peer-message), as
   [the request rule](../../orchestrator.md#the-request-rule) gives it, a
   [tool block](tasker-commands.md#the-tool-block-rule) and a read of a file of the data folder outside the
-  [orchestrator folder](limits.md#the-orchestrator-folder) of the orchestrator. A run of `tasker abort` and the meaning
-  of an unclear answer of the user are also such kinds.
+  [orchestrator folder](limits.md#the-orchestrator-folder) of the orchestrator. A run of `tasker task abort` and the
+  meaning of an unclear answer of the user are also such kinds.
 
   The mode holds for the session that got it, until the user ends it. The mode also passes through a handoff. The old
   session lists the mode as a decision of the user in its [handoff file](handoff.md#the-items-of-a-handoff-file). The
@@ -540,8 +540,8 @@ asked for a question in place of the side note.
   depends on, as [the doc-read rule](doc-reads.md#the-doc-read-rule) says. The session does not answer from files that
   it read earlier. The read is part of the answer, not an extra action. The reason: tickets land while the session runs,
   so an answer from an earlier read can be false. In one case (2026-10-18), the planner of M13 said that
-  `tasker update-branch` did not exist in the rebuild. It answered after all the M13 tickets landed, from its read of
-  the code at its start, one day earlier. The user corrected it.
+  `tasker task update-branch` did not exist in the rebuild. It answered after all the M13 tickets landed, from its read
+  of the code at its start, one day earlier. The user corrected it.
 - When the session looks for a change of Claude Code or of the subscription of the user, it does not search the program
   file of Claude Code. The program file is the executable file that runs Claude Code. The session searches the web for
   recent public news of the change instead, for example the release notes of Claude Code. If the user names a tool for
@@ -566,17 +566,17 @@ asked for a question in place of the side note.
   link and drafted a wrong issue. The user said "no, you misunderstood. By 'links' here I mean the URL for an issue.",
   and meant the heading [The issue-link rule](#the-issue-link-rule).
 - When the user asks for the status of an orchestrator, the session gives only the tasks that the orchestrator owns. An
-  issue with no task in `tasker status` has no owner. If no fact says that the orchestrator owns a task, the session
-  does not name the task. The facts are the milestone of the issue and a decision of the user. A decision of the user
-  wins over the milestone. The session does not guess the owner of a task.
+  issue with no task in `tasker task status` has no owner. If no fact says that the orchestrator owns a task, the
+  session does not name the task. The facts are the milestone of the issue and a decision of the user. A decision of the
+  user wins over the milestone. The session does not guess the owner of a task.
 
   The reply gives the owned tasks in one table, and it holds no other table. If the orchestrator owns no task, the reply
   says so. This rule covers only a reply about the status of an orchestrator.
 
-  On 2026-10-30, the operator showed all eight tasks of `tasker status` and guessed each owner. The user said: "when I
-  ask about a status check from an orchestrator, you must only return the tasks that orchestrator owns", "don't care
-  'who likely runs it'. Don't speculate", "'no task yet' means the orchestrator doesn't own it yet" and "the only table
-  I want is the ones currently owned by the orchestrator".
+  On 2026-10-30, the operator showed all eight tasks of `tasker task status` and guessed each owner. The user said:
+  "when I ask about a status check from an orchestrator, you must only return the tasks that orchestrator owns", "don't
+  care 'who likely runs it'. Don't speculate", "'no task yet' means the orchestrator doesn't own it yet" and "the only
+  table I want is the ones currently owned by the orchestrator".
 
 ## A note for later
 
@@ -776,9 +776,10 @@ The reason for the content: on 2026-11-14, the first reply of the question pane 
   fault of an edge case still waits until later. Its issue asks for a fix of the root cause, not for a workaround.
 - Some sessions do not fix a fault themselves, for example an orchestrator or a planner. Such a session files an issue
   or a finding. The issue or the finding asks for a fix of the root cause.
-- The single `tasker retry` of [the verify-failure rule](../task-subagent/verify-failures.md#the-verify-failure-rule)
-  stays as it is. It covers a failure that does not come from the code, and the verify-failure rule wins over this rule.
-  The reason: such a failure has no cause in the repo to fix.
+- The single `tasker task retry` of
+  [the verify-failure rule](../task-subagent/verify-failures.md#the-verify-failure-rule) stays as it is. It covers a
+  failure that does not come from the code, and the verify-failure rule wins over this rule. The reason: such a failure
+  has no cause in the repo to fix.
 - The `gh run rerun` of step 9 of [the CI wait](../task-subagent/ci-wait.md#the-ci-wait) stays as it is. The reason:
   step 1 of [A failed CI run](../task-subagent/ci-wait.md#a-failed-ci-run) then files an issue for each failed run, also
   for a flaky one. So the rerun hides no fault.
@@ -794,12 +795,12 @@ The reason for the content: on 2026-11-14, the first reply of the question pane 
   loop rules with one rule: "up to 5 loops, then report".
   [Review findings](../task-subagent/review-findings.md#review-findings) of review-findings.md holds it.
 - When the orchestrator gives the user the simpler rule as a choice, the orchestrator also tells the task subagent of
-  the ticket to wait. The task subagent does not run its next `tasker approve` or `tasker accept` until the user
-  decides. The task subagent waits as [the answer-wait rule](limits.md#the-answer-wait-rule) says. Then the orchestrator
-  sends the task subagent the decision of the user. The reason: if the user then picks the simpler rule, a landing with
-  the patch costs a second ticket. On 2026-10-17, the task subagent of #250 went on, and #250 landed with the patch
-  before the user chose the simpler rule. #306 undoes the patch. The task subagent also stops by itself under the case
-  "Two reviews in a row" of [the stop rule](../task-subagent/plan-review.md#the-stop-rule).
+  the ticket to wait. The task subagent does not run its next `tasker task approve` or `tasker task accept` until the
+  user decides. The task subagent waits as [the answer-wait rule](limits.md#the-answer-wait-rule) says. Then the
+  orchestrator sends the task subagent the decision of the user. The reason: if the user then picks the simpler rule, a
+  landing with the patch costs a second ticket. On 2026-10-17, the task subagent of #250 went on, and #250 landed with
+  the patch before the user chose the simpler rule. #306 undoes the patch. The task subagent also stops by itself under
+  the case "Two reviews in a row" of [the stop rule](../task-subagent/plan-review.md#the-stop-rule).
 
 ## The tools of a session
 

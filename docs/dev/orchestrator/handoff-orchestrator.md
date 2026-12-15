@@ -1,3 +1,8 @@
+---
+name: handoff-orchestrator
+description: Load this document when you hand work from one orchestrator session to another.
+---
+
 # Handoff of the orchestrator
 
 [docs/dev/shared/handoff.md](../shared/handoff.md) gives the common steps of a handoff. This page gives only what
@@ -403,7 +408,7 @@ At the end notification, the wait for that task ends. With no end notification, 
 If no report comes, the user can tell the old orchestrator to go on. The old orchestrator then tells the user that a
 task subagent with no report can still run a `tasker` command. After each end of the wait, the old orchestrator does the
 steps of [The wait and the reports](#the-wait-and-the-reports) for that task subagent. The entry says "no report". The
-new task subagent of that entry follows the comeback rule from `tasker show <issue>`.
+new task subagent of that entry follows the comeback rule from `tasker task show <issue>`.
 
 ### The panes and the write subagents
 
@@ -567,7 +572,7 @@ An entry gives these items:
 - The issue key
 - The state of the task from its stopping-point report
 - Each item of the stopping-point report apart from the lessons, because the lessons already went to the send: each
-  dismissed finding, each edge case, each claim of the issue that was no longer true and each `tasker retry` of the
+  dismissed finding, each edge case, each claim of the issue that was no longer true and each `tasker task retry` of the
   verify-failure rule
 - Each task worktree or local task branch that stays, with its path
 - For a stacked task, the start base of the last read, or the words that the task subagent held no start base
@@ -719,7 +724,7 @@ end of its start steps, it lists `questions/` and `proposals/`, as
 orchestrator runs no call on `drafts/`. A session whose start check failed does not list these folders. It reads no
 question file at its start.
 
-After these lists, it reads the tasks in flight with `tasker status`, also
+After these lists, it reads the tasks in flight with `tasker task status`, also
 [the parked tasks](pick-the-tickets.md#the-defer-rule). It reads the other sessions with `ListAgents`. Then, if all
 [the start checks](../../orchestrator.md#the-start-checks) passed, it makes its board watch job, as
 [the board watch rule](../../orchestrator.md#the-board-watch-job) says. The first read of the board can delete the job,
@@ -738,9 +743,9 @@ task of the list already holds work, so a new ticket does not take its slot. The
 about the entry, as the exception of "The In progress case" in [Pick the tickets](pick-the-tickets.md#pick-the-tickets)
 says. The steps are:
 
-1. If `tasker status` does not list the task of an entry in flight, start no task subagent for it, and tell the user in
-   one line in the tab.
-2. Read `tasker show <issue>` for the ticket of the entry.
+1. If `tasker task status` does not list the task of an entry in flight, start no task subagent for it, and tell the
+   user in one line in the tab.
+2. Read `tasker task show <issue>` for the ticket of the entry.
 3. Make the session name from the issue key, as the naming bullet "One task subagent runs one ticket" of
    [The prompt of a task subagent](pick-the-tickets.md#the-prompt-of-a-task-subagent) gives it. An example is
    `codeguru42-tasker-108` for `codeguru42/tasker#108`. Then add the suffix `-h<date><time>`. The digits come from the
@@ -752,7 +757,7 @@ says. The steps are:
    finds a task worktree that stays through the branch-exists case of
    [the own-worktree rule](../shared/limits.md#the-own-worktree-rule).
 5. Start the task subagent. The prompt gives the context of the first bullet of "The prompt of a task subagent", the
-   state from `tasker show <issue>`, the entry and each answer of the entry. The task subagent follows
+   state from `tasker task show <issue>`, the entry and each answer of the entry. The task subagent follows
    [the comeback rule](../task-subagent/run-one-ticket.md#the-comeback-rule). If the base holds a template file for the
    prompt of a second task subagent for the same ticket, the entry reaches the prompt through that template.
 6. Give the new task subagent the free slot with the lowest number, as "The delay of each task subagent" says. Schedule
@@ -767,9 +772,9 @@ file. The new orchestrator sends its answer to the new task subagent of the same
 start yet, its prompt gives the answer. A matching step of an open peer request is not such an answer.
 [The steps for the open peer requests](#the-steps-for-the-open-peer-requests) give its rule.
 
-If the entry says "no report", the new task subagent starts from the state that `tasker show <issue>` gives. If the read
-of `tasker status` or of `tasker show <issue>` for an entry fails, the new orchestrator starts no task subagent for that
-entry. It asks the user in its pane whether it starts it, as an open question of
+If the entry says "no report", the new task subagent starts from the state that `tasker task show <issue>` gives. If the
+read of `tasker task status` or of `tasker task show <issue>` for an entry fails, the new orchestrator starts no task
+subagent for that entry. It asks the user in its pane whether it starts it, as an open question of
 [Start](../question-pane/question-pane.md#start). If the start of a new task subagent fails, for example a refused Agent
 call, the task stays in flight with no task subagent. The new orchestrator asks the user in its pane whether it starts
 it again, in the same way.

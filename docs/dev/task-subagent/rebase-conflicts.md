@@ -5,10 +5,10 @@ description: Load this procedure when `tasker update-branch` reports a rebase co
 
 # Rebase conflicts
 
-This page gives the procedure for a rebase conflict that `tasker update-branch` reports.
+This page gives the procedure for a rebase conflict that `tasker task update-branch` reports.
 
 The page is for [the installed `tasker`](../../orchestrator.md) that drives the work on this repo. To see the flags of a
-command, run `tasker <command> --help`.
+task command, run `tasker task <name> --help`.
 
 ## Who runs the procedure
 
@@ -28,25 +28,25 @@ the tasker clone.
 Run each git command in the clone of the driver or in its worktree.
 
 1. Once for each clone of the driver, add a remote named `tasker`. Run the commands of this step in the clone of the
-   driver, not in a worktree and not in the tasker clone. Run `tasker show <issue>`. It prints the path of the tasker
-   clone on the `clone:` line. If `tasker show` fails, or if it prints no `clone:` line, stop. The clone of the driver
-   gets no new remote. A person decides the next step, as step 10 describes. Otherwise, run
+   driver, not in a worktree and not in the tasker clone. Run `tasker task show <issue>`. It prints the path of the
+   tasker clone on the `clone:` line. If `tasker task show` fails, or if it prints no `clone:` line, stop. The clone of
+   the driver gets no new remote. A person decides the next step, as step 10 describes. Otherwise, run
    `git remote add tasker <path>`, with the value of the `clone:` line as `<path>`.
 2. In the same clone, block each push to this remote: `git remote set-url --push tasker DISABLED-read-only`. As a
    result, no push can reach the tasker clone.
-3. Run `tasker show <issue>`. It prints the base branch of the task as `base:`. For most tasks, the base branch is
+3. Run `tasker task show <issue>`. It prints the base branch of the task as `base:`. For most tasks, the base branch is
    `main`.
 4. If the base branch is the branch of another task, the task is a stacked task. For a stacked task, the driver runs
-   `tasker show <parent issue>` in the clone of the driver. The parent issue is the key in the note
-   `based on <key>'s branch` that `tasker start` printed. For a task subagent, the prompt names the parent.
+   `tasker task show <parent issue>` in the clone of the driver. The parent issue is the key in the note
+   `based on <key>'s branch` that `tasker task start` printed. For a task subagent, the prompt names the parent.
 
-   If the driver cannot name the parent issue, stop. `tasker show` changes no task. If `tasker show` fails, stop. If the
-   `state:` line is not `landed`, `finishing` or `finished`, stop. If the `base:` line of the parent has the form
-   `refs/heads/<x>`, the parent is stacked too, so stop. In each of these cases, a person decides the next step, as step
-   10 describes.
+   If the driver cannot name the parent issue, stop. `tasker task show` changes no task. If `tasker task show` fails,
+   stop. If the `state:` line is not `landed`, `finishing` or `finished`, stop. If the `base:` line of the parent has
+   the form `refs/heads/<x>`, the parent is stacked too, so stop. In each of these cases, a person decides the next
+   step, as step 10 describes.
 
-   If the parent landed, go on to step 5. After a `tasker update-branch` with no conflict, a stacked task whose parent
-   landed is no longer stacked, or it stays stacked on the first parent that has not landed.
+   If the parent landed, go on to step 5. After a `tasker task update-branch` with no conflict, a stacked task whose
+   parent landed is no longer stacked, or it stays stacked on the first parent that has not landed.
 
 5. Run `git fetch --multiple tasker origin`. The fetch reads the task branch from the tasker clone. The fetch of
    `origin` also gets the base branch.
@@ -134,11 +134,11 @@ Run each git command in the clone of the driver or in its worktree.
     worktree and the local task branch stay.
 
     On 2026-10-24, #409 pushed 816f63f6 at step 9, and step 11 recorded 816f63f6 as `<taken>`. Then `main` moved, and a
-    second `tasker update-branch` stopped on a conflict. The task subagent fixed the branch as 526e9e5b, and the normal
-    push failed. The user said: "go ahead with the delete, no need to ask next time".
+    second `tasker task update-branch` stopped on a conflict. The task subagent fixed the branch as 526e9e5b, and the
+    normal push failed. The user said: "go ahead with the delete, no need to ask next time".
 
-11. Run `tasker update-branch <issue> --take-remote`. tasker resets its task branch to the task branch on `origin`. Then
-    tasker rebases or merges that branch onto the newest base branch.
+11. Run `tasker task update-branch <issue> --take-remote`. tasker resets its task branch to the task branch on `origin`.
+    Then tasker rebases or merges that branch onto the newest base branch.
 
     A new conflict of this step has these signs:
 
@@ -178,9 +178,9 @@ Run each git command in the clone of the driver or in its worktree.
     `<pushed>`. The tip of tasker can then be a rebase of `<pushed>`. Each other step 11 ends `<pushed>`. If no `synced`
     line prints, `<pushed>` ends. tasker can already hold it, and then `<pushed>` ends too.
 
-12. Run `tasker show <issue>`. It prints the state of the task and the next valid commands.
-13. If the task is in `executed`, run `tasker verify` and `tasker review` again. Then land the work as usual.
-14. If the task is in another state, follow the commands that `tasker show` prints.
+12. Run `tasker task show <issue>`. It prints the state of the task and the next valid commands.
+13. If the task is in `executed`, run `tasker task verify` and `tasker task review` again. Then land the work as usual.
+14. If the task is in another state, follow the commands that `tasker task show` prints.
 
 This paragraph applies to steps 15 to 21. If a command of these steps fails, or a step says to stop or not to do the
 next steps, the driver stops and deletes nothing more. In each of these cases, the worktree and the local task branch
@@ -189,18 +189,18 @@ not a stop. A hand-over goes from one check of step 17 to the next check, or fro
 only what differs.
 
 15. Keep the worktree and the local task branch until the work lands. For a task subagent, steps 18 to 20 are the only
-    remove of its task worktree, at the end of its work. After `tasker finish`, run `tasker show <issue>` in the clone
-    of the driver. If `tasker show` prints the line `state: finished`, do steps 16 to 21 in this order. Run them in the
-    clone of the driver, not in the worktree. As a result, the driver deletes nothing before step 17 passes. If the task
-    is in `cleanup_failed`, `tasker finish` stopped before its cleanup ended. In that case, do not do steps 16 to 21. If
-    `tasker show` fails or prints another state, do not do steps 16 to 21.
+    remove of its task worktree, at the end of its work. After `tasker task finish`, run `tasker task show <issue>` in
+    the clone of the driver. If `tasker task show` prints the line `state: finished`, do steps 16 to 21 in this order.
+    Run them in the clone of the driver, not in the worktree. As a result, the driver deletes nothing before step 17
+    passes. If the task is in `cleanup_failed`, `tasker task finish` stopped before its cleanup ended. In that case, do
+    not do steps 16 to 21. If `tasker task show` fails or prints another state, do not do steps 16 to 21.
 16. Run `git fetch origin`. The fetch gets the base branch with the landed work. If the fetch fails, stop.
 17. Make sure that the base branch contains the work of the task branch. First, read two hashes in your clone:
     `git rev-parse --verify <task branch>` gives `<tip>`, and `git rev-parse --verify origin/<base branch>` gives
     `<base>`. For a task subagent, `<tip>` is the tip of the local task branch after its last update rule (see
-    [the update rule](../shared/limits.md#the-update-rule) of `docs/dev/shared/limits.md`). `tasker merge` lands the tip
-    of tasker as a fast-forward, so the ancestor check then passes. If no update ran after step 11, `<tip>` is the
-    pushed tip, and the take check applies as it is written. If a read fails, stop. Then run
+    [the update rule](../shared/limits.md#the-update-rule) of `docs/dev/shared/limits.md`). `tasker task merge` lands
+    the tip of tasker as a fast-forward, so the ancestor check then passes. If no update ran after step 11, `<tip>` is
+    the pushed tip, and the take check applies as it is written. If a read fails, stop. Then run
     [the ancestor check](#the-ancestor-check). If it exits with 0, continue with step 18. If the ancestor check exits
     with 1, do [the patch check](#the-patch-check). If the ancestor check exits with a code that is not 0 and not 1,
     stop at once and do not run `git cherry`. If the patch check passes, continue with step 18. If `git cherry` exits
@@ -232,8 +232,8 @@ contains the tip. It exits with 1 when the base branch does not contain the tip.
 know one of the two names.
 
 If the exit code is 0, the check passes. The ancestor check exits with 1 when the work landed as new commits. For
-example, `tasker update-branch --take-remote` rebased the work again onto a newer base branch, or the work landed as a
-rebase merge or as a squash.
+example, `tasker task update-branch --take-remote` rebased the work again onto a newer base branch, or the work landed
+as a rebase merge or as a squash.
 
 ### The patch check
 
@@ -273,13 +273,13 @@ delete removed `origin/<task branch>` from the local clone. This check calls thi
 `<origin hash>` differs from `<tip>`, `origin` holds or held a commit other than the pushed tip.
 
 The first fact: `<taken>` from step 11 is the same hash as the pushed tip. Then tasker took the pushed tip. If `<taken>`
-differs from the pushed tip, the local task branch has a commit that tasker did not take. After `tasker finish`, the
-tasker clone has no task branch. A plain `git fetch tasker` does not prune `tasker/<task branch>`. For this reason, step
-11 reads `<taken>`, and this check does not read it.
+differs from the pushed tip, the local task branch has a commit that tasker did not take. After `tasker task finish`,
+the tasker clone has no task branch. A plain `git fetch tasker` does not prune `tasker/<task branch>`. For this reason,
+step 11 reads `<taken>`, and this check does not read it.
 
 The second fact: `git merge-base --is-ancestor <landed commit> <base>` exits with 0. Then the landed commit is on the
-base branch. The landed commit is the full hash that `tasker merge` prints. `tasker show <issue>` of a finished task
-does not print it.
+base branch. The landed commit is the full hash that `tasker task merge` prints. `tasker task show <issue>` of a
+finished task does not print it.
 
 The take check passes when `<origin hash>` is the same hash as `<tip>` and both facts hold. Each commit of the pushed
 tip went into the task branch of tasker at step 11. Each later change is a round of tasker, and tasker landed the

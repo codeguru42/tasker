@@ -38,9 +38,9 @@ For an update of a development version, run `git checkout main`, then `git pull 
 [docs/dev/code/release.md](docs/dev/code/release.md) gives the steps of a stable release and of a pre-release. For the
 pre-release steps, see [Install a pre-release](docs/dev/code/release.md#install-a-pre-release).
 
-`tasker --help` lists the options and the commands. `tasker --version` prints the version. `tasker` with no command
-prints the same usage to stderr and exits with code 1. An unknown command or option prints an error and exits with a
-non-zero code.
+`tasker --help` lists the root commands. `tasker help task` lists task commands and views. `tasker --version` prints the
+version. `tasker` with no command prints the same usage to stderr and exits with code 1. An unknown command or option
+prints an error and exits with a non-zero code.
 
 ## Configuration
 
@@ -56,21 +56,22 @@ defaults filled in. Run `tasker doctor` to make sure that the machine is set up.
 In each command, `<issue>` is the [issue key](skills/tasker/SKILL.md#issue-keys) of the issue, for example
 `owner/repo#N`.
 
-1. Run `tasker start <issue>` to make the task and its worktree.
-2. Run `tasker plan <issue>` to let the assistant write a plan.
-3. Run `tasker show-plan <issue>` to read the plan.
-4. Run `tasker approve <issue>` to approve the plan.
-5. Run `tasker execute <issue>` to let the assistant do the work.
-6. Run `tasker verify <issue>` to run the verify commands of the repo.
-7. Run `tasker review <issue>` to let the assistant review the work.
-8. Run `tasker accept <issue>` to accept the work.
-9. Run `tasker merge <issue>` to land the work on the base branch.
-10. Run `tasker finish <issue>` to remove the worktree and the task branch.
+1. Run `tasker task start <issue>` to make the task and its worktree.
+2. Run `tasker task plan <issue>` to let the assistant write a plan.
+3. Run `tasker task show-plan <issue>` to read the plan.
+4. Run `tasker task approve <issue>` to approve the plan.
+5. Run `tasker task execute <issue>` to let the assistant do the work.
+6. Run `tasker task verify <issue>` to run the verify commands of the repo.
+7. Run `tasker task review <issue>` to let the assistant review the work.
+8. Run `tasker task accept <issue>` to accept the work.
+9. Run `tasker task merge <issue>` to land the work on the base branch.
+10. Run `tasker task finish <issue>` to remove the worktree and the task branch.
 
-Run `tasker status` to list the tasks and their states. Run `tasker show <issue>` to see the details of one task.
+Run `tasker task status` to list the tasks and their states. Run `tasker task show <issue>` to see the details of one
+task.
 
-[The skill index](skills/tasker/SKILL.md) lists all the commands. `tasker <command> --help` gives the options of a
-command.
+[The skill index](skills/tasker/SKILL.md) lists all the commands. Use `tasker task <name> --help` for task command
+options.
 
 ## States
 

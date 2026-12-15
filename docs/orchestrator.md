@@ -1,3 +1,8 @@
+---
+name: orchestrator
+description: Load this document when you coordinate task work.
+---
+
 # Orchestrator
 
 [The orchestration pages](orchestrator.md) give the rules for an orchestrator. The orchestrator is the assistant session
@@ -359,7 +364,7 @@ The failed session does none of these steps:
   [The check of the handoff folder](dev/shared/handoff.md#the-check-of-the-handoff-folder). A new orchestrator after a
   handoff does this check only after all start checks pass. For the new session of a topic handoff of the role
   orchestrator, a run of the check before the failed step stays valid.
-- The read of the tasks in flight with `tasker status`.
+- The read of the tasks in flight with `tasker task status`.
 - The read of the other sessions with `ListAgents` in the start after a handoff. Steps 2 and 3 of the start checks are
   not this read.
 - The board watch job. [The board watch rule](#the-board-watch-job) gives the rule.
@@ -427,7 +432,7 @@ that order.
 
 The search for start duties found only these duties outside the pages that the handoff prompt names. The duties of a
 start after a handoff are in `docs/dev/orchestrator/handoff-orchestrator.md`, which that prompt names. They are the read
-of `tasker status`, the read of `ListAgents`, the task list and the open peer requests.
+of `tasker task status`, the read of `ListAgents`, the task list and the open peer requests.
 
 ### The states of a start
 
@@ -786,9 +791,9 @@ The rules:
     to the new task subagent of the same ticket either. Such a step needs its own context and its own rule, and this
     page gives none.
   - A [parked task](dev/orchestrator/pick-the-tickets.md#the-defer-rule) still exists after the handoff, and the new
-    orchestrator reads it with `tasker status`. So a matching step for a parked task that sends no message to its task
-    subagent can still apply. In each other case, whether a step still applies is a judgment of the new orchestrator.
-    This judgment is open on purpose.
+    orchestrator reads it with `tasker task status`. So a matching step for a parked task that sends no message to its
+    task subagent can still apply. In each other case, whether a step still applies is a judgment of the new
+    orchestrator. This judgment is open on purpose.
   - If the step no longer applies, the new orchestrator tells its own user in its own tab and names the step.
   - The reason: step 2 of
     [the steps of the old orchestrator](dev/orchestrator/handoff-orchestrator.md#the-steps-of-the-old-orchestrator)

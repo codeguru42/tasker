@@ -1,3 +1,8 @@
+---
+name: verify-failures
+description: Load this document when verification fails for a task.
+---
+
 # Verify failures
 
 The reader of this page is the task subagent of a ticket. [The base rule](run-one-ticket.md#the-base-rule) covers each
@@ -5,52 +10,53 @@ command of this page that uses `origin/<base branch>`.
 
 ## The verify-failure rule
 
-This rule applies to each `tasker verify` on [the orchestration pages](../../orchestrator.md), in step 5 of
-[Run one ticket](run-one-ticket.md#run-one-ticket), in step 9 and after `tasker update-branch` in
-["Land the work"](../orchestrator/land-the-work.md#land-the-work). If `tasker verify` fails, the task goes to `failed`.
-In `failed`, `tasker show <issue>` lists `refine`, `update-branch`, `retry` and `abort`. A fix of a failed
-`tasker verify` does not count as a loop of ["Review findings"](review-findings.md#review-findings). The limits of this
-rule count each refine and each retry after the last `tasker verify` that passed, for any cause. If the task is in
-`failed` after a command other than `tasker verify` or `tasker retry`, this rule does not apply. In that case, the task
-subagent follows the paragraph after this list, which starts "If a command fails". The task subagent reads the output of
-`tasker verify` and finds the cause of the failure. Then the task subagent does the first case of this list that
-applies:
+This rule applies to each `tasker task verify` on [the orchestration pages](../../orchestrator.md), in step 5 of
+[Run one ticket](run-one-ticket.md#run-one-ticket), in step 9 and after `tasker task update-branch` in
+["Land the work"](../orchestrator/land-the-work.md#land-the-work). If `tasker task verify` fails, the task goes to
+`failed`. In `failed`, `tasker task show <issue>` lists `refine`, `update-branch`, `retry` and `abort`. A fix of a
+failed `tasker task verify` does not count as a loop of ["Review findings"](review-findings.md#review-findings). The
+limits of this rule count each refine and each retry after the last `tasker task verify` that passed, for any cause. If
+the task is in `failed` after a command other than `tasker task verify` or `tasker task retry`, this rule does not
+apply. In that case, the task subagent follows the paragraph after this list, which starts "If a command fails". The
+task subagent reads the output of `tasker task verify` and finds the cause of the failure. Then the task subagent does
+the first case of this list that applies:
 
 - If the failure comes from the code and the task subagent already sent the refine of the next case, the task subagent
   [stops](../shared/limits.md#the-answer-wait-rule).
 - If the failure comes from the code, the task subagent finds the cause with
   [the bisect diagnosis](#the-bisect-diagnosis) before repair. Then the task subagent runs one
-  `tasker refine <issue> "<feedback>"`. `tasker refine` accepts a task in `failed` only when the task has a plan
-  revision. The feedback gives the cause of the failure. It tells the plan to fix each cause commit in that commit, not
-  in a new commit on top. More than one commit can be broken, so the refine covers all observed broken revisions. The
-  feedback links to the bisect diagnosis. The broken-commit steps give the git commands for this feedback. The task
+  `tasker task refine <issue> "<feedback>"`. `tasker task refine` accepts a task in `failed` only when the task has a
+  plan revision. The feedback gives the cause of the failure. It tells the plan to fix each cause commit in that commit,
+  not in a new commit on top. More than one commit can be broken, so the refine covers all observed broken revisions.
+  The feedback links to the bisect diagnosis. The broken-commit steps give the git commands for this feedback. The task
   subagent adds [the repo-files rule](plan-review.md#the-repo-files-rule) to the feedback text. The task goes to
   `awaiting_plan_review`. Then the task subagent does steps 3 and 4 for the new plan, and steps 5 to 8 again, starting
-  with `tasker approve`. As the other choice, the task subagent does not refine. The task subagent stops for a manual
-  fix. If the orchestrator then tells the task subagent to do the manual fix, the task subagent follows the
-  broken-commit steps. For a failure from the code, the task subagent does not run `tasker retry`, because the same
-  check fails again on the same code. The task subagent also does not run `tasker retry --resume-execute`. That flag
-  resumes execute with no new feedback, so the plan does not get the cause of the failure.
-- If the task subagent already ran `tasker retry`, the task subagent stops. If the `tasker verify` that `tasker retry`
-  ran failed, the task stays in `failed`. If `tasker retry` itself failed, the task stays in the state that
-  `tasker show <issue>` prints.
-- If the failure does not come from the code, the task subagent runs `tasker retry <issue>` one time. For example, a
-  test failed one time for a reason outside the code. `tasker retry` accepts a task in `failed`. By default,
-  `tasker retry` runs `tasker verify` again on the same code. If that verify passes, the task subagent runs
-  `tasker show <issue>`, and the task is in the state that it prints. Then the task subagent runs the command that comes
-  after `tasker verify` in the place that ran it. In each place on [the orchestration pages](../../orchestrator.md),
-  that command is `tasker review`.
+  with `tasker task approve`. As the other choice, the task subagent does not refine. The task subagent stops for a
+  manual fix. If the orchestrator then tells the task subagent to do the manual fix, the task subagent follows the
+  broken-commit steps. For a failure from the code, the task subagent does not run `tasker task retry`, because the same
+  check fails again on the same code. The task subagent also does not run `tasker task retry --resume-execute`. That
+  flag resumes execute with no new feedback, so the plan does not get the cause of the failure.
+- If the task subagent already ran `tasker task retry`, the task subagent stops. If the `tasker task verify` that
+  `tasker task retry` ran failed, the task stays in `failed`. If `tasker task retry` itself failed, the task stays in
+  the state that `tasker task show <issue>` prints.
+- If the failure does not come from the code, the task subagent runs `tasker task retry <issue>` one time. For example,
+  a test failed one time for a reason outside the code. `tasker task retry` accepts a task in `failed`. By default,
+  `tasker task retry` runs `tasker task verify` again on the same code. If that verify passes, the task subagent runs
+  `tasker task show <issue>`, and the task is in the state that it prints. Then the task subagent runs the command that
+  comes after `tasker task verify` in the place that ran it. In each place on
+  [the orchestration pages](../../orchestrator.md), that command is `tasker task review`.
 
-If a command fails or the task is in another state, run `tasker show <issue>` and follow the commands that it prints. If
-the task is a possible Codex limit, do the steps of [A Codex limit](../orchestrator/quota.md#a-codex-limit) before a
-command that `tasker show <issue>` prints. For a timeout of `tasker execute`, follow the paragraph of
-[the run times](../shared/tasker-commands.md#the-run-times) that starts "If `tasker execute` fails with a timeout".
+If a command fails or the task is in another state, run `tasker task show <issue>` and follow the commands that it
+prints. If the task is a possible Codex limit, do the steps of [A Codex limit](../orchestrator/quota.md#a-codex-limit)
+before a command that `tasker task show <issue>` prints. For a timeout of `tasker task execute`, follow the paragraph of
+[the run times](../shared/tasker-commands.md#the-run-times) that starts "If `tasker task execute` fails with a timeout".
 
 To find the next command, use these:
 
 - `tasker --help` lists the commands.
-- `tasker <command> --help` shows the states where the command is valid.
-- `tasker show <issue>` shows the state of the task and the next commands.
+- `tasker task <name> --help` shows the options for a task command.
+- `tasker task show <issue>` shows the state of the task and the next commands.
+- `tasker help task` lists the task commands and views.
 
 ## The bisect diagnosis
 
@@ -141,31 +147,32 @@ base. The Commits section of [docs/dev/shared/rules.md](../shared/rules.md) defi
 the rule. The fix of a broken commit goes into its cause commit, not into a new commit on top. The steps do not change
 the limits or the cases of the verify-failure rule.
 
-The base commit is the commit under the first commit of the task branch. `tasker update-branch` moves the task branch
-onto a newer base, so the base commit changes. For this reason, diagnosis preparation finds the base commit again. The
-refine feedback gives the base commit found during diagnosis preparation, and the session steps use that base. The one
-exception is the refine of step 4 of [Run one ticket](run-one-ticket.md#run-one-ticket) after a `tasker update-branch`:
-there the task subagent finds the base commit directly, as the next paragraph says, not from a commit check.
+The base commit is the commit under the first commit of the task branch. `tasker task update-branch` moves the task
+branch onto a newer base, so the base commit changes. For this reason, diagnosis preparation finds the base commit
+again. The refine feedback gives the base commit found during diagnosis preparation, and the session steps use that
+base. The one exception is the refine of step 4 of [Run one ticket](run-one-ticket.md#run-one-ticket) after a
+`tasker task update-branch`: there the task subagent finds the base commit directly, as the next paragraph says, not
+from a commit check.
 
 In the refine of the verify-failure rule, the task subagent uses [the bisect diagnosis](#the-bisect-diagnosis) on the
 reproduced failure before repair. Feedback gives the observed failure, bounds, candidates, skipped revisions, and
 current base hash. It does not call this a complete broken-commit list. If diagnosis uses the exhaustive audit fallback,
 feedback gives that audit's broken-commit list. The task subagent adds
 [the repo-files rule](plan-review.md#the-repo-files-rule) to the feedback text. If the task subagent runs
-`tasker update-branch` after it sends the refine and before `tasker approve`, the hashes and bounds become stale. The
-session diagnoses again on its current history and base. A history rewrite or base change also invalidates the diagnosis
-hashes and bounds. In the refine of step 4, the task subagent gives the new base commit. If the task stays stacked after
-`tasker update-branch`, the base commit is the start base of the last read, as
+`tasker task update-branch` after it sends the refine and before `tasker task approve`, the hashes and bounds become
+stale. The session diagnoses again on its current history and base. A history rewrite or base change also invalidates
+the diagnosis hashes and bounds. In the refine of step 4, the task subagent gives the new base commit. If the task stays
+stacked after `tasker task update-branch`, the base commit is the start base of the last read, as
 [the same-patch rule](review-findings.md#review-findings) defines it, and the task subagent runs no `git merge-base`. If
 the task subagent holds no start base for a stacked task, the task subagent
-[stops](../shared/limits.md#the-answer-wait-rule). A task stays stacked when the `base:` line of `tasker show <issue>`
-still has the form `refs/heads/<parent branch>`. Otherwise, the task subagent runs `git fetch --multiple tasker origin`,
-then `git merge-base tasker/<task branch> origin/<base branch>`. If a command fails, the task subagent
-[stops](../shared/limits.md#the-answer-wait-rule). This refine of step 4 is part of the same fix, not a new refine of
-the verify-failure rule, so the limits of that rule do not change. Then the task subagent continues as usual.
-`tasker verify` runs after `tasker approve` and `tasker execute`, as the steps of "Run one ticket" say. The feedback
-tells the session (the execute session that tasker starts) to diagnose again on its current history and base, then fix
-established cause commits with these steps:
+[stops](../shared/limits.md#the-answer-wait-rule). A task stays stacked when the `base:` line of
+`tasker task show <issue>` still has the form `refs/heads/<parent branch>`. Otherwise, the task subagent runs
+`git fetch --multiple tasker origin`, then `git merge-base tasker/<task branch> origin/<base branch>`. If a command
+fails, the task subagent [stops](../shared/limits.md#the-answer-wait-rule). This refine of step 4 is part of the same
+fix, not a new refine of the verify-failure rule, so the limits of that rule do not change. Then the task subagent
+continues as usual. `tasker task verify` runs after `tasker task approve` and `tasker task execute`, as the steps of
+"Run one ticket" say. The feedback tells the session (the execute session that tasker starts) to diagnose again on its
+current history and base, then fix established cause commits with these steps:
 
 1. Diagnose the current failure as [the bisect diagnosis](#the-bisect-diagnosis) says. If diagnosis is incomplete, stop
    without rewriting history.
@@ -195,27 +202,28 @@ established cause commits with these steps:
    rounds. Stop after an empty result, audit error, failed fixup, failed rebase, or a position that does not increase.
 
 If the session stops, the execute run fails. The task subagent then follows the verify-failure rule as it already says.
-For a task in `failed` after a command other than `tasker verify` or `tasker retry`, that rule sends the task subagent
-to the paragraph that starts "If a command fails".
+For a task in `failed` after a command other than `tasker task verify` or `tasker task retry`, that rule sends the task
+subagent to the paragraph that starts "If a command fails".
 
-After the refine, the task subagent continues as the verify-failure rule says. When the `tasker verify` after the fix
-passes, the task subagent does the commit check before `tasker review`, unless the task subagent ran
-`tasker update-branch` after the failed `tasker verify`. This check runs only because a `tasker verify` failed before
-the fix. When `tasker verify` passes and no failed `tasker verify` came before it, the task subagent runs no commit
-check. After `tasker update-branch`, the task subagent runs no commit check until `tasker verify` fails. `tasker verify`
-runs after `tasker update-branch` as step 9 and ["Land the work"](../orchestrator/land-the-work.md#land-the-work) say.
-If the commit check fails, the task subagent stops and reports the list of broken commits. The task subagent does not
-run another refine, because the verify-failure rule permits one refine.
+After the refine, the task subagent continues as the verify-failure rule says. When the `tasker task verify` after the
+fix passes, the task subagent does the commit check before `tasker task review`, unless the task subagent ran
+`tasker task update-branch` after the failed `tasker task verify`. This check runs only because a `tasker task verify`
+failed before the fix. When `tasker task verify` passes and no failed `tasker task verify` came before it, the task
+subagent runs no commit check. After `tasker task update-branch`, the task subagent runs no commit check until
+`tasker task verify` fails. `tasker task verify` runs after `tasker task update-branch` as step 9 and
+["Land the work"](../orchestrator/land-the-work.md#land-the-work) say. If the commit check fails, the task subagent
+stops and reports the list of broken commits. The task subagent does not run another refine, because the verify-failure
+rule permits one refine.
 
 The pushed-branch rule covers a task whose task branch was pushed to `origin` at step 9 of
 [docs/dev/task-subagent/rebase-conflicts.md](rebase-conflicts.md). After that push, a fixup commit and an autosquash
 rebase change the task branch of tasker, and `origin` keeps the pushed commits. The fix of a broken commit under the tip
-still goes into its cause commit. On #201, the next `tasker update-branch` worked again only after the old task branch
-on `origin` was deleted with a lease. The task subagent does the rule after a step 11 of that page that records a
+still goes into its cause commit. On #201, the next `tasker task update-branch` worked again only after the old task
+branch on `origin` was deleted with a lease. The task subagent does the rule after a step 11 of that page that records a
 [`<taken>`](rebase-conflicts.md#procedure). The rule does not run in [the loop](rebase-conflicts.md#procedure) of step
-11 of that page. The task subagent does the rule before each later `tasker update-branch` of the task, until step 21 of
-that page ends. The `tasker update-branch <issue> --take-remote` of step 11 is not a command of the rule. The rule
-applies to each change of the pushed commits, whatever its cause.
+11 of that page. The task subagent does the rule before each later `tasker task update-branch` of the task, until step
+21 of that page ends. The `tasker task update-branch <issue> --take-remote` of step 11 is not a command of the rule. The
+rule applies to each change of the pushed commits, whatever its cause.
 
 The task subagent of the ticket does each step in the local clone of the orchestrator. No step runs in the tasker clone
 or in a worktree of tasker. The git commands change no task, for example a task in `awaiting_work_review`, `reviewed`,
@@ -247,7 +255,7 @@ or in a worktree of tasker. The git commands change no task, for example a task 
    subagent holds no `<deleted>`. If the push succeeds, keep `<commit>` as `<deleted>`. `<deleted>` lives until step 21
    of rebase-conflicts.md ends, or until the next push of step 9 of that page. That push ends the old `<deleted>`, and
    the task subagent holds no `<deleted>` until a later delete of this rule.
-7. Run the `tasker update-branch` that the step that started the rule asked for, as
+7. Run the `tasker task update-branch` that the step that started the rule asked for, as
    [the plain-form rule](../shared/tasker-commands.md#the-plain-form-rule) says. That step gives the state of the task
    after the command.
 
@@ -304,7 +312,7 @@ verify-failure rule. The task subagent never changes the tasker clone (the clone
    stop and report the list. If an audit stops with an error, stop. In each case, the worktree and local task branch
    stay. Nothing reached tasker.
 5. Do steps 9 to 21 of [docs/dev/task-subagent/rebase-conflicts.md](rebase-conflicts.md): the push to `origin`,
-   `tasker update-branch <issue> --take-remote`, the next commands, and the cleanup after `tasker finish`.
+   `tasker task update-branch <issue> --take-remote`, the next commands, and the cleanup after `tasker task finish`.
 
 ## The commit check
 

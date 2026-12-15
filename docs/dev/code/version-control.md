@@ -1,3 +1,8 @@
+---
+name: version-control
+description: Load this document when you change Git or version control code.
+---
+
 # Version control
 
 All code that starts `git` lives in `src/vcs/git/`.
@@ -269,9 +274,9 @@ For `claude` and `pi`, layer 1 and layer 3 cover these cases. A run of `codex` h
 review and execute). An execute run has layer 2 and layer 3, so layer 3 covers these cases for such a run.
 
 The hook alone does not cover them. For `claude`, a caller that runs the assistant must apply the deny rule of layer 1.
-For `pi`, a caller must give the guard extension the entries of `deniedCommands`. `tasker execute`, `tasker plan`,
-`tasker refine` and `tasker review` compare the tips of the task branch for layer 3, as [tasks.md](tasks.md#execute)
-says.
+For `pi`, a caller must give the guard extension the entries of `deniedCommands`. `tasker task execute`,
+`tasker task plan`, `tasker task refine` and `tasker task review` compare the tips of the task branch for layer 3, as
+[tasks.md](tasks.md#execute) says.
 
 The token files are outside the bare clone and outside each worktree. The sandbox of the assistant must not have a write
 path that covers them. This doc makes no other promise about a sandbox.
@@ -339,7 +344,7 @@ ancestor before the push.
 - When the revision builds on the read tip, the push runs with the lease.
 - When the revision does not build on the read tip, the land fails before the push.
 - When the clone does not have the read tip, the land fails before the push. This occurs when the base moved on origin
-  after the last fetch of the clone, for example after `tasker accept`.
+  after the last fetch of the clone, for example after `tasker task accept`.
 - A push of a revision that origin already has succeeds and changes nothing.
 - When the clone does not have the revision, the land fails before the push.
 - A local base (`refs/heads/`) cannot land.

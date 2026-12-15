@@ -15,9 +15,10 @@ The row of the orchestrator and the rows of the task subagents in [the table](..
 give the kinds of command of the list of each of them. A read at a gap follows
 [the rules for the lists](../orchestrator/allowed-commands.md#the-rules-for-the-lists).
 
-- The task subagent reads the output of a task with the `tasker show` commands, for example `tasker show`,
-  `tasker show-plan`, `tasker show-verify` and `tasker show-review`. [The own-worktree rule](#the-own-worktree-rule)
-  gives the rule for a direct read of a file of the data folder of tasker, for example a transcript or a log file.
+- The task subagent reads the output of a task with the `tasker task show` commands, for example `tasker task show`,
+  `tasker task show-plan`, `tasker task show-verify` and `tasker task show-review`.
+  [The own-worktree rule](#the-own-worktree-rule) gives the rule for a direct read of a file of the data folder of
+  tasker, for example a transcript or a log file.
 - To read the commits of a task branch, the task subagent runs `git fetch tasker` in the local clone of the
   orchestrator. If the clone has no `tasker` remote, the task subagent adds it as
   [the own-worktree rule](#the-own-worktree-rule) says. Then the task subagent runs `git log` or `git show` on
@@ -29,9 +30,9 @@ give the kinds of command of the list of each of them. A read at a gap follows
   the task subagent runs the fetch one more time. If the fetch fails again, the task subagent
   [stops](#the-answer-wait-rule) and reports the command and the error. A step that gives its own failure path keeps it.
 - The task subagent installs dependencies in its local task worktree only before a direct npm script or test there. A
-  `tasker` command alone requires no dependency install in that worktree. Examples are `tasker execute`, `tasker verify`
-  and `tasker review`. The local task worktree is the worktree of [the own-worktree rule](#the-own-worktree-rule), not a
-  worktree of tasker.
+  `tasker` command alone requires no dependency install in that worktree. Examples are `tasker task execute`,
+  `tasker task verify` and `tasker task review`. The local task worktree is the worktree of
+  [the own-worktree rule](#the-own-worktree-rule), not a worktree of tasker.
 
   Before each direct npm script or test there, the task subagent applies both install cases below. If the worktree has
   no `node_modules`, the task subagent runs `npm ci` there. If `package-lock.json` differs from the copy of the last
@@ -44,20 +45,21 @@ give the kinds of command of the list of each of them. A read at a gap follows
 - The task subagent uses only the issue, the files of the repo, its own tests on the local machine and the answers of
   the orchestrator as sources. If the issue does not give a detail that the work needs, the task subagent asks the
   orchestrator. Then the task subagent waits for the answer, as [the answer-wait rule](#the-answer-wait-rule) says.
-  Before `tasker approve`, [the stop rule](../task-subagent/plan-review.md#the-stop-rule) and
+  Before `tasker task approve`, [the stop rule](../task-subagent/plan-review.md#the-stop-rule) and
   [the design-gap rule](../task-subagent/plan-review.md#the-design-gap-rule) give the steps and say who answers. After
-  `tasker approve`, a stop under the fourth case of the stop rule follows
+  `tasker task approve`, a stop under the fourth case of the stop rule follows
   [Land the work](../orchestrator/land-the-work.md#land-the-work). The missing-detail rule above still applies. The
   orchestrator asks the user when a missing detail needs the user's answer. When the task subagent asks the orchestrator
   a question, the task subagent gives the options, with its suggestion for each.
 - The task subagent changes only its own issue. On GitHub issues, labels and the project board, the comment of step 11
   of ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket) is the only write of the task subagent. The
   task subagent does not edit an issue body, a label or the project board. This rule does not cover the git commands and
-  the `tasker` commands of the steps on [the orchestration pages](../../orchestrator.md), for example `tasker merge` and
-  the delete of the task branch in step 10. On GitHub Actions, the rerun of step 9 of
+  the `tasker` commands of the steps on [the orchestration pages](../../orchestrator.md), for example
+  `tasker task merge` and the delete of the task branch in step 10. On GitHub Actions, the rerun of step 9 of
   [the CI wait](../task-subagent/ci-wait.md#the-ci-wait) (`gh run rerun <run id> --failed`) is the only write of the
   task subagent.
-- If tasker stops for a quota, follow ["Quota"](../orchestrator/quota.md#quota). Never run `tasker approve-credits`.
+- If tasker stops for a quota, follow ["Quota"](../orchestrator/quota.md#quota). Never run
+  `tasker task approve-credits`.
 - If a `tasker` run fails and the task is a possible Codex limit, do the steps of
   [A Codex limit](../orchestrator/quota.md#a-codex-limit). Do them before any `tasker` command that changes the task.
 - Do not install `tasker` from a task worktree, also not with `npm link`. Install `tasker` with
@@ -87,9 +89,9 @@ give the kinds of command of the list of each of them. A read at a gap follows
   reason: each task subagent of one orchestrator gets the same scratchpad folder as the orchestrator. This rule wins
   over the instruction of the system prompt of the task subagent to use the scratchpad folder for temporary files. For
   example, on #519 (2026-10-25), the task subagent wrote two files in the scratchpad folder and then moved them to the
-  folder of the task subagent. It overwrote nothing. Before a task subagent runs `tasker refine` or
-  `tasker review <issue> "<feedback>"` with feedback text from a file, the task subagent makes sure that the file holds
-  the text for its own ticket. [The plain-form rule](tasker-commands.md#the-plain-form-rule) gives the form of the
+  folder of the task subagent. It overwrote nothing. Before a task subagent runs `tasker task refine` or
+  `tasker task review <issue> "<feedback>"` with feedback text from a file, the task subagent makes sure that the file
+  holds the text for its own ticket. [The plain-form rule](tasker-commands.md#the-plain-form-rule) gives the form of the
   command. If two task subagents use the same file name, the refine or the review of one ticket can send the text of
   another ticket. The folder of the task subagent stays after the work. The task subagent removes only the task
   worktree, as the own-worktree rule says.
@@ -131,7 +133,7 @@ Without that permission, the `tasker` commands are the only way to read the stat
 first bullet of [Limits](#limits) names these commands. The reason: a `tasker` command does not give every fact, for
 example the time of an event, and a direct read without permission is a read of data that the user owns. On 2026-10-17,
 an orchestrator read event times from `tasker.db` with `sqlite3 -readonly`, and the user said: "you need to ask
-permission before accessing any tasker resources". `tasker show <issue>` prints the worktree of the task on its
+permission before accessing any tasker resources". `tasker task show <issue>` prints the worktree of the task on its
 `worktree:` line, and the rule of this paragraph covers that worktree.
 
 The orchestrator has a third exception for the files of its own orchestrator folder.
@@ -155,9 +157,9 @@ edits for this work. Existing tool gates still apply to each actor.
 To read or run the code of a task, the task subagent uses its task worktree. The task worktree is the one worktree of a
 task subagent for its task. It is a worktree of the local clone of the orchestrator, in the folder that the folder
 bullet of [Limits](#limits) gives for the task worktree. It is on a local branch with the same name as the task branch.
-The task branch is on the `branch:` line of `tasker show <issue>`.
+The task branch is on the `branch:` line of `tasker task show <issue>`.
 
-- Make: the task subagent makes the task worktree one time, after `tasker start` in step 2 of
+- Make: the task subagent makes the task worktree one time, after `tasker task start` in step 2 of
   ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket) or in
   [the comeback rule](../task-subagent/run-one-ticket.md#the-comeback-rule). If the local clone has no `tasker` remote,
   add it as steps 1 and 2 of [the remote setup](../task-subagent/run-one-ticket.md#the-diff-read) say. Then run
@@ -183,7 +185,7 @@ The task branch is on the `branch:` line of `tasker show <issue>`.
      branch that no worktree holds, this makes a worktree on the branch.
   6. Then do the update rule.
 - The remove: the task subagent removes the task worktree only at the end of its work. The end is after step 10 of "Run
-  one ticket", after `tasker abort`, or when the orchestrator tells the task subagent to end its work. Run
+  one ticket", after `tasker task abort`, or when the orchestrator tells the task subagent to end its work. Run
   `git worktree remove <path>`. Do not use `--force`. If the remove fails, stop, as step 19 of rebase-conflicts.md says.
   The worktree and the local task branch stay. Then delete the local task branch with `git branch -D <task branch>`. If
   the delete fails, stop. The worktree is gone, and the local task branch stays. The orchestrator reports to the user.
@@ -384,9 +386,9 @@ The files of the orchestrator folder are not memory, as [docs/orchestrator.md](.
 
 ### The update rule
 
-tasker changes the task branch in its own clone, for example with `tasker execute`, `tasker refine` and
-`tasker update-branch`. The task worktree does not follow by itself. Before each use, the task subagent does these steps
-in the task worktree:
+tasker changes the task branch in its own clone, for example with `tasker task execute`, `tasker task refine` and
+`tasker task update-branch`. The task worktree does not follow by itself. Before each use, the task subagent does these
+steps in the task worktree:
 
 1. Run `git fetch tasker`.
 2. Read `<hash>` with `git rev-parse --verify tasker/<task branch>`. The hash lives only for this update.
@@ -410,8 +412,8 @@ change no task.
 
 The local task branch holds no commit of its own, with two exceptions. The first is
 [the manual fix](../task-subagent/verify-failures.md#the-manual-fix), from its step 2 to step 11 of rebase-conflicts.md.
-The second is rebase-conflicts.md after a rebase conflict of `tasker update-branch`, from step 7 (the rebase) to step 11
-(`--take-remote`). In that time, the task subagent does not run the update rule. If the task subagent
+The second is rebase-conflicts.md after a rebase conflict of `tasker task update-branch`, from step 7 (the rebase) to
+step 11 (`--take-remote`). In that time, the task subagent does not run the update rule. If the task subagent
 [stops](#the-answer-wait-rule) in that time, for example after a failed push at step 10, the worktree and the local
 branch stay. The rule ends at each step 11 of
 [docs/dev/task-subagent/rebase-conflicts.md](../task-subagent/rebase-conflicts.md#procedure), except at the new conflict
@@ -442,8 +444,8 @@ The task subagent sends each message to the orchestrator with `SendMessage` and 
 example `orchestrator-m8`, is not the address. The rule covers each message that the task subagent sends while it works.
 Examples are the run-start and run-end reports of
 ["When there is no reset time yet"](../orchestrator/quota.md#when-there-is-no-reset-time-yet) in
-["Quota"](../orchestrator/quota.md#quota), the reports of the stop cases, the list of files after `tasker approve` and
-the questions.
+["Quota"](../orchestrator/quota.md#quota), the reports of the stop cases, the list of files after `tasker task approve`
+and the questions.
 
 The rule does not cover the final report (see [the final report](../task-subagent/run-one-ticket.md#the-final-report)),
 except after a [refused `SubagentHandback` call](#the-answer-wait-rule). The task subagent of #153 learned this rule on

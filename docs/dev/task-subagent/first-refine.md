@@ -1,9 +1,14 @@
+---
+name: first-refine
+description: Load this document when you refine a task plan or resolve plan feedback.
+---
+
 # First refine
 
 This page lists the hints for the first refine of a ticket, sorted by the kind of ticket.
 [orchestrator.md](../../orchestrator.md) defines the term "ticket". [GLOSSARY.md](../shared/GLOSSARY.md) defines the
 term "task subagent". [Review findings](review-findings.md#review-findings) defines a loop. The first refine is the
-first `tasker refine` of step 4 of [Run one ticket](run-one-ticket.md#run-one-ticket).
+first `tasker task refine` of step 4 of [Run one ticket](run-one-ticket.md#run-one-ticket).
 
 A hint states what to ask the plan for, and why. When the plan gets the hints in the first refine, the review does not
 have to find them one loop at a time.
@@ -40,8 +45,8 @@ compare for the orchestrator.
 - If a plan stores a value that code reads back, the task subagent compares the plan with
   [the rule of the `events` table](../code/data-root.md#events-table). The value lives in a column of a table. If the
   plan keeps the value in another place, for example a file, the first refine asks for a column.
-- Ask the plan for the side effects of each fix before `tasker approve`. A fix can cause a new finding about its own
-  side effect.
+- Ask the plan for the side effects of each fix before `tasker task approve`. A fix can cause a new finding about its
+  own side effect.
 - If a ticket adds a small exported helper, ask the plan for each place that does the same job
   ([rules.md](../shared/rules.md#tests)).
 - An issue can ask for the same behavior as existing code, for example with the words "as `<file>` does". Ask the plan
@@ -71,9 +76,9 @@ compare for the orchestrator.
   rebase, run `npm run check` and update those callers ([rules.md](../shared/rules.md#commits)).
 - A ticket can add lines to the output of a command. Then ask the plan to name each test that reads that output with
   `toEqual`, `toBe` or `endsWith`. Another ticket that lands first can add more such tests, also to a file that the plan
-  named. After each `tasker update-branch`, the task subagent searches `test/` again for such tests and names each new
-  test in the next refine. On #351 (2026-10-30), the update onto #233 brought four new tests that expected the output to
-  end at the `state:` line. The verify run failed, and the fix cost one refine.
+  named. After each `tasker task update-branch`, the task subagent searches `test/` again for such tests and names each
+  new test in the next refine. On #351 (2026-10-30), the update onto #233 brought four new tests that expected the
+  output to end at the `state:` line. The verify run failed, and the fix cost one refine.
 - In the first refine, compare each todo that makes a commit with [the Check rule](../shared/rules.md#check). Each such
   todo runs each command of the Check rule, in the order of the Check rule, with a pass condition for each command. For
   each todo of a red `test:` commit, [Commits](../shared/rules.md#commits) gives the pass condition of `npm run check`.
@@ -91,17 +96,17 @@ compare for the orchestrator.
   branch, as [the commit check](verify-failures.md#the-commit-check) does.
   [The broken-commit steps](verify-failures.md#the-broken-commit-steps) already rebase onto it for a verify failure. Ask
   the plan to rebase onto that commit, not onto `origin/<base branch>`, and to make sure after each rebase that the
-  merge base did not change. `origin/<base branch>` can move in the local clone after `tasker start`, and a rebase onto
-  it also moves the task branch onto the new base (#94). For a stacked task, give
+  merge base did not change. `origin/<base branch>` can move in the local clone after `tasker task start`, and a rebase
+  onto it also moves the task branch onto the new base (#94). For a stacked task, give
   [the start base of the last read](review-findings.md#review-findings) in place of
-  `git merge-base HEAD origin/<base branch>`. After `tasker update-branch`, the plan uses the new base commit that the
-  refine of step 4 of [Run one ticket](run-one-ticket.md#run-one-ticket) gives, as
+  `git merge-base HEAD origin/<base branch>`. After `tasker task update-branch`, the plan uses the new base commit that
+  the refine of step 4 of [Run one ticket](run-one-ticket.md#run-one-ticket) gives, as
   [the broken-commit steps](verify-failures.md#the-broken-commit-steps) say. The plan does not ask the execute session
   for `git merge-base` against a local branch in the worktree of tasker. On #419 (2026-10-25), the local `main` of the
   clone of tasker was an old commit, and plan v6 used the base commit 9ce3caa9 for this reason. If `origin` holds the
   task branch from step 9 of [docs/dev/task-subagent/rebase-conflicts.md](rebase-conflicts.md), the task subagent does
   the pushed-branch rule of [the broken-commit steps](verify-failures.md#the-broken-commit-steps) after step 11 of that
-  page. It does this before each later `tasker update-branch`. The parent of a
+  page. It does this before each later `tasker task update-branch`. The parent of a
   [stacked task](../orchestrator/pick-the-tickets.md#the-stacked-ticket-rule) can land with changed commits before the
   task has a commit of its own. Then the push of step 9 of
   [docs/dev/task-subagent/rebase-conflicts.md](rebase-conflicts.md#procedure) puts a commit of `origin/<base branch>` on
@@ -113,10 +118,10 @@ compare for the orchestrator.
   commit named. On #265, the amend kept one commit with no autosquash conflict. Do not ask for an amend when the task is
   the parent of a [stacked task](../orchestrator/pick-the-tickets.md#the-stacked-ticket-rule). The amend rewrites the
   base of the stacked task. Ask for a new commit on top instead.
-- If the feedback of a refine names the base commit of the task at `tasker start`, read it with `git fetch tasker` and
-  then `git rev-parse --verify tasker/<task branch>` right after `tasker start`. Do not read it from the local `main`,
-  because `main` can move after the start. On #150, the feedback said that `main` moved after plan v1, but the task had
-  started on a later commit.
+- If the feedback of a refine names the base commit of the task at `tasker task start`, read it with `git fetch tasker`
+  and then `git rev-parse --verify tasker/<task branch>` right after `tasker task start`. Do not read it from the local
+  `main`, because `main` can move after the start. On #150, the feedback said that `main` moved after plan v1, but the
+  task had started on a later commit.
 - A `git fetch` over ssh in the local clone can hang for many minutes. A `timeout` around a `git fetch` keeps it short.
   The ban on `timeout` of [the command rules](../shared/tasker-commands.md#the-command-rules) covers only a `tasker`
   command. On #327, one fetch hung 17 minutes, and the next fetch passed at once.
@@ -183,7 +188,7 @@ compare for the orchestrator.
 - If an issue says that a page or a bullet stays, ask the plan to change no line of it. For a needed doc change, this
   hint gives way to [the needed-doc-change rule](plan-review.md#the-issue-check). On #632, the Docs section said that a
   bullet of `docs/dev/operator-items.md` stays, and plan v1 still changed that section.
-- Before `tasker approve`, the task subagent reads the todos and the risks of the plan, and it looks for each claim
+- Before `tasker task approve`, the task subagent reads the todos and the risks of the plan, and it looks for each claim
   about the source of a text. Examples of such a claim are "the user dictated this text" and "the user decided that X".
   The task subagent tests each such claim against the issue and the feedback of each refine. If neither gives that
   source, the task subagent asks the plan in a refine to remove the claim. On #475 (2026-10-25), plan v2 called a text
@@ -212,7 +217,7 @@ compare for the orchestrator.
   ([rules.md](../shared/rules.md#docs)). Examples are "should" and "could". On #120, the plan copied "could" from the
   issue, and four reviews missed it. Ask the plan to run step 4 of the self-check of the simple-english skill over its
   text, not only a search for "should", "could" and "might". On #369, the word read missed "checks" as a verb, and it
-  cost one refine before `tasker approve`. Step 4 of the self-check replaces the words "config", "settings" and
+  cost one refine before `tasker task approve`. Step 4 of the self-check replaces the words "config", "settings" and
   "options" with "configuration". As a result, a hit of step 4 counts only in the meaning of the configuration. The word
   "option" in the meaning of a choice is not such a hit. On #435 (2026-10-25), the plan changed the word "option" of the
   issue to "choice". The change fit there, because the section already used "choice" for the same meaning. The skill
@@ -251,11 +256,11 @@ compare for the orchestrator.
 - Ask the plan to count the sentences again after each split of a sentence for the word limit of the simple-english
   skill. The plan compares the count with each requirement of the issue that sets a count, for example "in one
   sentence". On #432 (2026-10-25), the split of a sentence of 29 words made an example three sentences, but the issue
-  asked for one or two. This cost one more refine before `tasker approve`. An issue can ask for an example with a ticket
-  story "in one sentence". Such a sentence can fit the word limit of the simple-english skill only in a short form. Ask
-  the plan in the first refine for the word count of each such example sentence. A split of that sentence breaks the
-  requirement. On #450 (2026-10-25), plan v1 had an example sentence of 31 words, and its fallback split the sentence.
-  Each sentence of a numbered step of a procedure doc has the limit of Rule 5.1 of the simple-english skill
+  asked for one or two. This cost one more refine before `tasker task approve`. An issue can ask for an example with a
+  ticket story "in one sentence". Such a sentence can fit the word limit of the simple-english skill only in a short
+  form. Ask the plan in the first refine for the word count of each such example sentence. A split of that sentence
+  breaks the requirement. On #450 (2026-10-25), plan v1 had an example sentence of 31 words, and its fallback split the
+  sentence. Each sentence of a numbered step of a procedure doc has the limit of Rule 5.1 of the simple-english skill
   ([rules.md](../shared/rules.md#docs)). Ask the plan to count the words of each new step sentence. On #487
   (2026-10-25), two new step sentences went over the limit of Rule 5.1.
 - In a doc step, ask the plan to write a function name without its arguments, for example `doctorChecks()`, not
@@ -309,9 +314,10 @@ compare for the orchestrator.
   the plan to name the shape that the test data copies.
 
   If the code is a script, for example a script of `scripts/`, the task subagent also runs it end to end. The run comes
-  after the first `tasker verify` that passes, and before the first `tasker review`. The task subagent runs the script
-  file of the task worktree. Before the run, it applies [the update rule](../shared/limits.md#the-update-rule). If a
-  step of the update rule fails, the task subagent [stops](../shared/limits.md#the-answer-wait-rule).
+  after the first `tasker task verify` that passes, and before the first `tasker task review`. The task subagent runs
+  the script file of the task worktree. Before the run, it applies
+  [the update rule](../shared/limits.md#the-update-rule). If a step of the update rule fails, the task subagent
+  [stops](../shared/limits.md#the-answer-wait-rule).
 
   The task subagent makes up input in those shapes. The hint that starts "For
   [a fact test](plan-review.md#the-fact-test) in a scratch repo" gives the folder of that input. The run starts in that
@@ -320,13 +326,13 @@ compare for the orchestrator.
   [the state of the user](plan-review.md#the-state-of-the-user) follows the rules of that subsection.
 
   If the run finds a gap, the task subagent adds the work with [the add-work rule](run-one-ticket.md#the-add-work-rule).
-  Otherwise it runs `tasker review`, as step 5 of [Run one ticket](run-one-ticket.md#run-one-ticket) says. The reason:
-  if the tests and the code share one wrong form of the input, `tasker verify` still passes.
+  Otherwise it runs `tasker task review`, as step 5 of [Run one ticket](run-one-ticket.md#run-one-ticket) says. The
+  reason: if the tests and the code share one wrong form of the input, `tasker task verify` still passes.
 
   On #831 (2026-11-08), the section "Facts" of the issue gave the form of the lines of a transcript. The first execute
-  run invented another form, and the tests used that invented form, so `tasker verify` passed. Right after the first
-  execute run, the task subagent ran the script end to end on a made-up folder. The run found 8 or more defects, and
-  their fix cost about 4 hours and 6 plan and execute cycles. No one measured whether this hint prevents such a gap.
+  run invented another form, and the tests used that invented form, so `tasker task verify` passed. Right after the
+  first execute run, the task subagent ran the script end to end on a made-up folder. The run found 8 or more defects,
+  and their fix cost about 4 hours and 6 plan and execute cycles. No one measured whether this hint prevents such a gap.
 
 - If a ticket depends on the loaded copy of a skill that the task subagent must not run, the task subagent measures
   which copy loads. An example is `/session-review`, which [Limits](../shared/limits.md#limits) bans for a task
@@ -426,7 +432,7 @@ compare for the orchestrator.
   remote.
 - A refine can ask for a check that throws for a value that the code always has. Such a check cannot fail, and the
   dead-code rule of [rules.md](../shared/rules.md#code) bans it. Point the plan to the existing form, for example
-  `feedback!` in `runResumed()`. On #347, such a check cost one refine before `tasker approve`.
+  `feedback!` in `runResumed()`. On #347, such a check cost one refine before `tasker task approve`.
 - A ticket can change code to use a new export in place of an old one. If it does, ask the plan to name each old export
   that loses its last use in `src/`. Ask the plan to remove each one in the same change, because the dead-code rule of
   [rules.md](../shared/rules.md#code) bans an unused export. An example of a new export is a new list or a new schema.
@@ -552,7 +558,7 @@ compare for the orchestrator.
   missing export fails `npm run lint` with `no-unsafe-call`. Ask the plan to test the export through the command that
   uses it. That test needs no `eslint-disable-next-line` comment. If no command uses the export yet, the red commit uses
   the comment of the hint that starts "In a ticket that adds a method to an interface". On #599 (2026-10-30), the tests
-  of `newParentId()` ran through `tasker start`.
+  of `newParentId()` ran through `tasker task start`.
 - If a case cannot happen in a real run, ask the plan to test it through the function that builds the result or the
   message, not through a real run. On #132, a command that the deadline keeps from its start cannot occur in a real
   verify run. The reason: a command that runs at the deadline gets SIGTERM and is itself the failing command.
@@ -573,9 +579,9 @@ compare for the orchestrator.
   the fix cost one loop.
 - A new doc sentence can give the next command or the place of a check in a command. For a next command, ask the plan to
   test the sentence against each outcome of the step before that command. For a check, ask the plan to read the order of
-  the checks in the code. If `tasker update-branch` demotes the task, "run the next command" is false, so ask the plan
-  to write "read the state and the `next:` or `commands:` line". A check right after `taskInState()` is not "first" or
-  "before every other check", so ask the plan to write "right after the check of the state". On #600 (2026-10-31),
+  the checks in the code. If `tasker task update-branch` demotes the task, "run the next command" is false, so ask the
+  plan to write "read the state and the `next:` or `commands:` line". A check right after `taskInState()` is not "first"
+  or "before every other check", so ask the plan to write "right after the check of the state". On #600 (2026-10-31),
   review 1 found the first case in `skills/tasker/references/recovery.md`, and
   [the diff read](run-one-ticket.md#the-diff-read) found the second case in `docs/dev/tasks.md`.
 - In [the diff read](run-one-ticket.md#the-diff-read), read each sentence that starts with "The reason:" together with
@@ -586,24 +592,24 @@ compare for the orchestrator.
   reason argued against that fallback. No review reported it.
 - To find a copied test helper, search the exact form of a mapping step, for example `({ name, required, timeoutMs })`.
   On #47, this search found a copy after a review with no findings.
-- Read the doc diff right after `tasker execute`, before the first review. Then a fix of a copied rule, or of a reason
-  that the issue does not give, goes into the refine of loop 1. On #158, the first docs todo copied a shared rule and
-  added reasons, and the review did not find them.
-- After `tasker execute`, read the bytes of each test string outside ASCII, for example with `grep -P "\x{212A}"`. On
-  #61, the execute session wrote a raw Kelvin sign in place of the escape. If a ticket has tests that need a character
-  outside ASCII, ask the plan in its first refine to build the character with `String.fromCodePoint(<code point>)`, for
-  example `String.fromCodePoint(0x212a)`. The reason: the call has no backslash. On #61 and #540, an escape turned into
-  the raw character. On #540 (2026-10-25), plan v3 held the raw Kelvin sign where it said "the escape", and refine 3
-  asked for `String.fromCodePoint(0x212a)`.
+- Read the doc diff right after `tasker task execute`, before the first review. Then a fix of a copied rule, or of a
+  reason that the issue does not give, goes into the refine of loop 1. On #158, the first docs todo copied a shared rule
+  and added reasons, and the review did not find them.
+- After `tasker task execute`, read the bytes of each test string outside ASCII, for example with `grep -P "\x{212A}"`.
+  On #61, the execute session wrote a raw Kelvin sign in place of the escape. If a ticket has tests that need a
+  character outside ASCII, ask the plan in its first refine to build the character with
+  `String.fromCodePoint(<code point>)`, for example `String.fromCodePoint(0x212a)`. The reason: the call has no
+  backslash. On #61 and #540, an escape turned into the raw character. On #540 (2026-10-25), plan v3 held the raw Kelvin
+  sign where it said "the escape", and refine 3 asked for `String.fromCodePoint(0x212a)`.
 - In [the diff read](run-one-ticket.md#the-diff-read), do not filter the diff with a pattern such as
   `grep -v '^[-+][-+]'`. A changed bullet line of a doc starts with `+-` or `--`, so the filter also drops it. Read the
   full diff. On #208, the task subagent found this, and the orchestrator hit it again on the same day.
 - If [the diff read](run-one-ticket.md#the-diff-read) finds small work and the ticket must wait under a landing order,
   the task subagent adds the work before the wait. On #221, the fix landed in the loop before the wait. The review after
-  `tasker update-branch` then had nothing new to find.
+  `tasker task update-branch` then had nothing new to find.
 - For a [stacked task](../orchestrator/pick-the-tickets.md#the-stacked-ticket-rule) whose parent is in `landed` while
-  plan v1 is under review, wait for the close of the issue of the parent. Then run `tasker update-branch` before the
-  first refine. `tasker refine` refuses the task until the update, with the error of the moved-base guard
+  plan v1 is under review, wait for the close of the issue of the parent. Then run `tasker task update-branch` before
+  the first refine. `tasker task refine` refuses the task until the update, with the error of the moved-base guard
   ([the stacked-task guards](../code/workspaces.md#stacked-task)). A refine after the update is still needed, because
   the update marks the plan as stale
   ([the facts of the installed tasker](../shared/tasker-commands.md#the-facts-of-the-installed-tasker)). On #247, the
@@ -617,53 +623,53 @@ compare for the orchestrator.
   the start of the task. Then the task subagent can go at once to steps 5 to 11 of
   [the rebase-conflict procedure](rebase-conflicts.md#procedure), with the `--onto` case of step 7. See
   [step 7](rebase-conflicts.md#procedure) for the reason of the `--onto` case. The task subagent enters that page with
-  no conflict report. After step 11, the task subagent runs `tasker show <issue>`. If the state is
+  no conflict report. After step 11, the task subagent runs `tasker task show <issue>`. If the state is
   `awaiting_plan_review`, the task subagent continues with the first refine. If the state is `executed` and the task has
   no commit of its own, the task subagent does not do step 13 of that page. Instead, it
   [stops](../shared/limits.md#the-answer-wait-rule) and reports. Steps 15 to 21 of that page stay for the cleanup after
-  `tasker finish`. If the fetch fails, or the exit code is not 0 and not 1, the task subagent stops, as the next bullet
-  says. On #468 (2026-10-25), a plain `tasker update-branch` stopped on a conflict three times, and the `--onto` case of
-  step 7 moved the task.
+  `tasker task finish`. If the fetch fails, or the exit code is not 0 and not 1, the task subagent stops, as the next
+  bullet says. On #468 (2026-10-25), a plain `tasker task update-branch` stopped on a conflict three times, and the
+  `--onto` case of step 7 moved the task.
 - The task subagent of a [stacked task](../orchestrator/pick-the-tickets.md#the-stacked-ticket-rule) runs
   `git merge-base --is-ancestor tasker/<parent branch> tasker/<task branch>` before each command that depends on the
-  parent. These commands are `tasker refine`, `tasker approve` and `tasker execute`, not only the first refine. Before
-  the check, the task subagent runs `git fetch tasker`. The check uses the hash that
+  parent. These commands are `tasker task refine`, `tasker task approve` and `tasker task execute`, not only the first
+  refine. Before the check, the task subagent runs `git fetch tasker`. The check uses the hash that
   [steps 3 and 4 of the base rule](run-one-ticket.md#the-base-rule) give in place of `tasker/<parent branch>`. Exit code
   1 means that the branch of the parent holds a commit that the task branch does not hold. Then an update moves the
   head. [The base rule](run-one-ticket.md#the-base-rule) says where the task subagent meets a landed parent at
-  `tasker verify` and at `tasker refine`. The parent can land while the task is in `approved`. If the check then exits
-  with 1, the task subagent runs `tasker update-branch` from `approved`, because `tasker execute` refuses a task whose
-  parent landed ([the stacked-task guards](../code/workspaces.md#stacked-task)). An update that moves the head demotes
-  the task to `awaiting_plan_review` and costs a refine. The bullet of
+  `tasker task verify` and at `tasker task refine`. The parent can land while the task is in `approved`. If the check
+  then exits with 1, the task subagent runs `tasker task update-branch` from `approved`, because `tasker task execute`
+  refuses a task whose parent landed ([the stacked-task guards](../code/workspaces.md#stacked-task)). An update that
+  moves the head demotes the task to `awaiting_plan_review` and costs a refine. The bullet of
   [Land the work](../orchestrator/land-the-work.md#land-the-work) for a stacked task in `approved` gives the case where
   the head does not move. On #347, lesson 1 of the final report gave the demotion. On #346, the task subagent ran the
   update from `executed` after #47 landed. If the check exits with 1 in `awaiting_plan_review`, the task subagent runs
-  `tasker update-branch` before the refine, because the update marks the plan as stale
+  `tasker task update-branch` before the refine, because the update marks the plan as stale
   ([the facts of the installed tasker](../shared/tasker-commands.md#the-facts-of-the-installed-tasker)). If the check
   exits with another code, for example 128 for a ref that does not exist, the task subagent
   [stops](../shared/limits.md#the-answer-wait-rule) and reports the error. On #356, review 2 asked for both cases. The
   sentence that starts "If the check exits with 1 in `awaiting_plan_review`" has an exception. A parent can move again
-  and again in its own review loops before it lands. Right after the check before `tasker approve` exits with 1, the
-  task subagent runs `tasker show <full key of the parent>`. If the `state:` line is not `merging`, `landed`,
+  and again in its own review loops before it lands. Right after the check before `tasker task approve` exits with 1,
+  the task subagent runs `tasker task show <full key of the parent>`. If the `state:` line is not `merging`, `landed`,
   `finishing`, `cleanup_failed` or `finished`, the exception applies. Then the task subagent lists each file that the
   parent changed since the merge base, with `git diff --name-only tasker/<task branch>...tasker/<parent branch>`. A
-  rewrite of the parent adds more files to this list. The plan files are the files that the last `tasker show-plan`
+  rewrite of the parent adds more files to this list. The plan files are the files that the last `tasker task show-plan`
   changes, links to or quotes. If no listed file is a plan file, the task subagent follows
-  [step 5 of "Run one ticket"](run-one-ticket.md#run-one-ticket) through `tasker execute`, after the plan review of
-  step 3. In this case, an exit 1 of the check before `tasker execute` does not stop the execute. Then the task subagent
-  runs `tasker update-branch` from `executed`. On #460 (2026-10-25), the task stayed in `executed` after this update. If
-  a listed file is a plan file, the task subagent still runs `tasker update-branch` before the refine, as that sentence
-  says. If the update from `executed` reports a rebase conflict, the task subagent follows
+  [step 5 of "Run one ticket"](run-one-ticket.md#run-one-ticket) through `tasker task execute`, after the plan review of
+  step 3. In this case, an exit 1 of the check before `tasker task execute` does not stop the execute. Then the task
+  subagent runs `tasker task update-branch` from `executed`. On #460 (2026-10-25), the task stayed in `executed` after
+  this update. If a listed file is a plan file, the task subagent still runs `tasker task update-branch` before the
+  refine, as that sentence says. If the update from `executed` reports a rebase conflict, the task subagent follows
   [the rebase-conflict procedure](rebase-conflicts.md#procedure). If another command of this exception fails, the task
   subagent [stops](../shared/limits.md#the-answer-wait-rule) and reports the error. The update from `executed` does not
   take the place of the update after the parent lands, which
   [Land the work](../orchestrator/land-the-work.md#land-the-work) gives. This order has a cost: the parent can move
   again after the update. Then each later update of the task can cost a review loop, as
   [Review findings](review-findings.md#review-findings) says. On #460 (2026-10-25), this order saved the refines.
-- A docs ticket with a stacked parent can need one spare review loop. After the parent lands, `tasker update-branch`
-  moves the task onto `main`. If the changed lines change in the move, for example in a rebase conflict, the review
-  after the move counts as a loop when it has complete evidence. A review that fails because required evidence is
-  incomplete adds zero loops, as [Review findings](review-findings.md#review-findings) says.
+- A docs ticket with a stacked parent can need one spare review loop. After the parent lands,
+  `tasker task update-branch` moves the task onto `main`. If the changed lines change in the move, for example in a
+  rebase conflict, the review after the move counts as a loop when it has complete evidence. A review that fails because
+  required evidence is incomplete adds zero loops, as [Review findings](review-findings.md#review-findings) says.
 - The review of a [stacked task](../orchestrator/pick-the-tickets.md#the-stacked-ticket-rule) also reviews the lines of
   its parent. The task subagent compares each finding with the diff of the task branch against its start base.
   [The same-patch rule](review-findings.md#review-findings) defines the start base. A finding on a line of the parent is
@@ -765,10 +771,10 @@ compare for the orchestrator.
   refine removed a name from a list, and the other docs with the same list kept the old "and".
 - If a ticket writes files across the whole repo, for example a format run or a rename in each file, ask the plan to
   leave out the folder `.claude/`. The execute session cannot write some files under `.claude/`, for example
-  `.claude/settings.json`. On #148, the format run left `.claude/settings.json` as it was, and the first `tasker verify`
-  failed on it. The Write tool and the Edit tool of the execute session can write under `.claude/skills/`. Each other
-  path under `.claude/` stays blocked for them, and the shell cannot write under `.claude/skills/` (see
-  [the execute role](../code/assistants.md#the-execute-role)). On #413, the Write tool refused
+  `.claude/settings.json`. On #148, the format run left `.claude/settings.json` as it was, and the first
+  `tasker task verify` failed on it. The Write tool and the Edit tool of the execute session can write under
+  `.claude/skills/`. Each other path under `.claude/` stays blocked for them, and the shell cannot write under
+  `.claude/skills/` (see [the execute role](../code/assistants.md#the-execute-role)). On #413, the Write tool refused
   `.claude/skills/session-review/SKILL.md`, and the task failed in `executing`.
 - If two test helpers share a one-line rule, for example a PATH prefix, ask the plan to put the rule in one shared
   helper up front ([rules.md](../shared/rules.md#tests)). On #43, a new git wrapper helper copied the PATH rule of a
@@ -781,7 +787,7 @@ compare for the orchestrator.
   command.
 - If a page has two headings with the same name, the issue gives the exact anchor (#194).
 - If an issue asks for a heading "next to a bullet", ask the plan to put the heading after the bullet list, not inside
-  it. On #230, the orchestrator gave this answer before `tasker approve`.
+  it. On #230, the orchestrator gave this answer before `tasker task approve`.
 - A page can have no `##` heading. For example, `docs/orchestrator.md` had no `##` heading before #490. An issue can ask
   for a section after the intro of such a page. Then ask the plan to put the section at the end of the page. Ask the
   plan to give the reason: a section right after the intro takes the next paragraphs under its heading. On #490, the
@@ -834,8 +840,8 @@ compare for the orchestrator.
   #190, the lead-in repeated three facts of [the commit check](verify-failures.md#the-commit-check), and review 1 found
   the copy.
 - If a change makes an argument optional, ask the plan to list each doc sentence that depends on that argument, and to
-  say for each one if it changes. On #159, the feedback of [`tasker refine`](../code/tasks.md#refine) became optional.
-  Review 2 found the sentence "a left-out question counts as answered by the feedback".
+  say for each one if it changes. On #159, the feedback of [`tasker task refine`](../code/tasks.md#refine) became
+  optional. Review 2 found the sentence "a left-out question counts as answered by the feedback".
 - If a ticket adds an option that takes numbers, name the raw-string rule to the plan. The comment of the helper that
   reads whole-number options in `src/commands/shared.ts` gives the rule: an error prints the value as the user typed it.
   On #158, review 1 found that a very large `--finding` position printed a changed number.
@@ -849,7 +855,7 @@ compare for the orchestrator.
 - In a ticket that adds a command to the table of `src/state/commands.ts`, the rows of the command land in the same
   implementation commit as the registration of the command. Otherwise the test that each row names only a command that
   `tasker --help` lists fails in each implementation commit between the two. On #273, the execute session split the rows
-  and the registration, and `tasker verify` failed.
+  and the registration, and `tasker task verify` failed.
 - A `test:` commit that changes a shared test helper of `test/helpers/` also changes the test file of that helper,
   `test/helpers/<name>.test.ts`. In the first refine, name the test file of each helper that the plan changes. On #273,
   the session changed the expected rows in `test/helpers/state-commands.ts` and left the literal expectations in its
@@ -857,10 +863,10 @@ compare for the orchestrator.
 - A ticket can add several rules that refuse input, in pairs of a `test:` commit and a `feat:` commit. Ask the plan to
   give each new test data that passes the rules of the later commits. Otherwise a later rule refuses that data, and the
   `toEqual` of an earlier test fails. On #548 (2026-10-31), refine 1 asked for a valid `project` in each new test.
-- If a shared step prints a next command, for example "run tasker resume", ask the plan to print it after the last check
-  of the caller that can still change the state of the task. On #173, the shared result step printed "run tasker resume
-  <issue key> to continue", and then the push guard of `tasker execute` moved the task to `failed`, where resume
-  refuses.
+- If a shared step prints a next command, for example "run tasker task resume", ask the plan to print it after the last
+  check of the caller that can still change the state of the task. On #173, the shared result step printed "run tasker
+  task resume <issue key> to continue", and then the push guard of `tasker task execute` moved the task to `failed`,
+  where resume refuses.
 - If a refine removes the first sentence of a paragraph, the feedback gives the new lead-in of that paragraph. On #173,
   a doc fix removed the first sentence of a paragraph in `docs/dev/tasks.md`, and the paragraph lost its subject.
 - A test with one case is a plain `it`, not an `it.each`. On #262, a review flagged an `it.each` with only one case.
@@ -889,8 +895,8 @@ compare for the orchestrator.
   form "If X, Y" in the first refine. The simple-english skill bans "would". A plan that only drops the word loses the
   condition. On #365, this happened.
 - A search or a check command of the plan, for example a `grep` count or a claim that a doc does not hold some words, is
-  a fact of [the fact test](plan-review.md#the-fact-test). Before `tasker approve`, the task subagent runs it on each
-  form of the words, for example `--opt=value` next to `--opt value`. The search follows
+  a fact of [the fact test](plan-review.md#the-fact-test). Before `tasker task approve`, the task subagent runs it on
+  each form of the words, for example `--opt=value` next to `--opt value`. The search follows
   [the doc-search rule](../shared/rules.md#docs). On #392, a pattern of plan v2 needed a space before `$HOME`, and it
   counted 2 on the correct line. Refine 2 fixed it. On #388, plan v1 searched only for "the bullet before it" and missed
   "the bullet before this one" in `docs/dev/planner.md`. The issue check found it with
@@ -902,9 +908,10 @@ compare for the orchestrator.
   in the execute session.
 - For a fact test of the installed tasker, point `TASKER_CONFIG` to a scratch `config.json` with its own `dataRoot`, a
   local bare remote, and `updateOnStart` and `updateOnFinish` set to `false`. A `git clone --bare` of the local clone
-  copies its local task branches, so delete them in the scratch remote. Otherwise `tasker update-branch` reports that
-  the branches diverged. After the test, abort the scratch task, and make sure with `cmp` that the real configuration
-  did not change. On #370 (2026-10-24), the task subagent ran a fact test of the installed tasker this way.
+  copies its local task branches, so delete them in the scratch remote. Otherwise `tasker task update-branch` reports
+  that the branches diverged. After the test, abort the scratch task, and make sure with `cmp` that the real
+  configuration did not change. On #370 (2026-10-24), the task subagent ran a fact test of the installed tasker this
+  way.
 - A doc can link to `docs/statemachine.md`. In a ticket about the installed tasker, the task subagent takes each fact
   about the behavior of tasker from the output of the installed `tasker`. The task subagent does this with
   [the fact test](plan-review.md#the-fact-test), and it gives the fact in the feedback text. The task subagent asks the
@@ -917,13 +924,13 @@ compare for the orchestrator.
   [The installed skill](../shared/rules.md#the-installed-skill).
 
   On #356, plan v1 of a hint ticket took a fact from `docs/statemachine.md`. On #198, the plan took the output form of
-  `tasker status` from `skills/tasker/references/inspect.md`. On #229, the plan took the text of an empty-feedback error
-  from `src/tasks/refine.ts`.
+  `tasker task status` from `skills/tasker/references/inspect.md`. On #229, the plan took the text of an empty-feedback
+  error from `src/tasks/refine.ts`.
 
   The same reasons answer a review finding that takes a fact about the installed tasker from `docs/statemachine.md` or
   from the code of this repo (`src/`). The task subagent can expect such a finding in a ticket that records an output of
   the installed tasker. On #283, #290 and #302, the review did this with `docs/statemachine.md`. On #321, finding 1 of
-  review 1 said that `tasker review` reads only the commits of the task, with `src/vcs/git/changes.ts` and
+  review 1 said that `tasker task review` reads only the commits of the task, with `src/vcs/git/changes.ts` and
   `src/tasks/review.ts` as evidence. The issue said that the review of a stacked task also reviews the lines of its
   parent (#271). The task subagent dismissed the finding with the issue text.
 
@@ -1020,7 +1027,7 @@ compare for the orchestrator.
 
 ## A ticket that builds an assistant provider
 
-- The plan session and the execute session do not run the program of the provider. After `tasker execute`, the task
+- The plan session and the execute session do not run the program of the provider. After `tasker task execute`, the task
   subagent runs one real run with the final arguments, in [the diff read](run-one-ticket.md#the-diff-read). A fake
   program in the tests cannot show that the real program takes these arguments.
 - A measure can ask the model to run a command. A `$?` in a prompt on the command line expands in the outer shell. So
@@ -1054,23 +1061,23 @@ parser of the ticket.
   option form that the issue names. The table of the issue can miss some of them. Ask the plan to add a Block row for
   each one that it misses. Also ask for a Block row for each place of the check and each option form that the plan adds.
 
-  The reason: a check that misses a place or an option form with no Block row can still pass `tasker verify`.
+  The reason: a check that misses a place or an option form with no Block row can still pass `tasker task verify`.
 
   On #729 (2026-11-09), the check had to block each command line that runs a command that matches an entry of
   `deniedCommands`. Requirement 13 of the issue listed the places of the check, and requirement 21 listed the global
   options of `git`. The table of requirement 34 had 56 rows. Many places of the check and option forms had no row.
   Examples are such a command inside `if`, `while`, `case` or `$(( ))`, and the option `--git-dir` of `git`.
 
-  The first version of the check passed `tasker verify`, and review 1 found 6 ways to run such a command past the check.
-  The task subagent then ran 120 command lines against the built check, and the check did not block about half of them.
-  The ticket took 9 reviews and 7 review loops. No one measured whether this hint prevents such a gap.
+  The first version of the check passed `tasker task verify`, and review 1 found 6 ways to run such a command past the
+  check. The task subagent then ran 120 command lines against the built check, and the check did not block about half of
+  them. The ticket took 9 reviews and 7 review loops. No one measured whether this hint prevents such a gap.
 
 - The input run is a run in which the task subagent passes its own inputs to the check in the task worktree. The task
-  subagent does the input run one time, after the first `tasker verify` that passes and before the first
-  `tasker review`. If the first `tasker review` already ran, the task subagent does no input run. Before the run, the
-  task subagent applies [the update rule](../shared/limits.md#the-update-rule). The run is a direct test in the task
-  worktree, so both install cases of [Limits](../shared/limits.md#limits) apply. If a step of the update rule or of the
-  install fails, or the run cannot start, the task subagent [stops](../shared/limits.md#the-answer-wait-rule).
+  subagent does the input run one time, after the first `tasker task verify` that passes and before the first
+  `tasker task review`. If the first `tasker task review` already ran, the task subagent does no input run. Before the
+  run, the task subagent applies [the update rule](../shared/limits.md#the-update-rule). The run is a direct test in the
+  task worktree, so both install cases of [Limits](../shared/limits.md#limits) apply. If a step of the update rule or of
+  the install fails, or the run cannot start, the task subagent [stops](../shared/limits.md#the-answer-wait-rule).
 
   Each input is a text that the task subagent expects the check to block or refuse. The inputs combine places of the
   check with option forms. They also put one place of the check inside another, for example a command inside `$( )`
@@ -1087,7 +1094,7 @@ parser of the ticket.
   refuse. The issue gives that form, for example a result field or a named error. If the issue does not give that form,
   the form of the Block rows of the table test applies.
 
-  If the check blocks or refuses each input, the task subagent runs `tasker review`, as step 5 of
+  If the check blocks or refuses each input, the task subagent runs `tasker task review`, as step 5 of
   [Run one ticket](run-one-ticket.md#run-one-ticket) says. Otherwise, it compares each input that the check lets through
   with the Requirements of the issue. If the Requirements let such an input through, the input needs no work.
 
@@ -1098,12 +1105,12 @@ parser of the ticket.
 
   Then the task subagent adds the work with [the add-work rule](run-one-ticket.md#the-add-work-rule). The feedback lists
   each input that the check lets through but must block or refuse. It asks for a fix of the check and a Block row for
-  each such input. If no such input is left, the task subagent runs `tasker review`. It does no second input run. The
-  reason: the new Block rows run in each later `tasker verify`.
+  each such input. If no such input is left, the task subagent runs `tasker task review`. It does no second input run.
+  The reason: the new Block rows run in each later `tasker task verify`.
 
   The reason for the input run: the table test holds only the inputs that the plan named. A check that misses an input
-  that combines or nests places of the check can still pass `tasker verify`. The bullet before this one gives the case
-  of #729, where such a run came only after review 1. No one measured whether this hint prevents such a gap.
+  that combines or nests places of the check can still pass `tasker task verify`. The bullet before this one gives the
+  case of #729, where such a run came only after review 1. No one measured whether this hint prevents such a gap.
 
 ## A ticket that adds an interface
 
@@ -1169,7 +1176,7 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
 - A command test makes a commit on the task branch with `commitInWorktree`, not with `addCloneCommit`. `addCloneCommit`
   moves the branch ref in the clone and not the worktree that has the branch checked out. On #274, the issue named
   `addCloneCommit`, and the tests used `commitInWorktree` and `origin.addCommit()` instead.
-- If a ticket makes `tasker start` read a new source through `gh`, ask the plan to give `useStartFixture` a default
+- If a ticket makes `tasker task start` read a new source through `gh`, ask the plan to give `useStartFixture` a default
   answer for that source. Without it, each test built on that fixture fails with an unanswered `gh` call. The default
   answer comes after the answers of `ghAnswers`, because the first answer of the fake `gh` that matches wins. On #275,
   the plan found this for the read of the blockers.
@@ -1220,9 +1227,9 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
 - A ticket can define a common word. Then ask the plan to find each use of the word in another sense on the same pages.
   On #334, "stop" also meant the end of the work, and a link on "stops" narrowed a condition. This cost two review
   loops.
-- A rule that names `tasker review` covers each outcome: findings, no findings, all findings dismissed, and new findings
-  after `tasker update-branch`. Start a rule with the state ("If the task is in X ..."), not with the steps that lead to
-  it.
+- A rule that names `tasker task review` covers each outcome: findings, no findings, all findings dismissed, and new
+  findings after `tasker task update-branch`. Start a rule with the state ("If the task is in X ..."), not with the
+  steps that lead to it.
 - A rule that names an earlier and a later ticket covers the swap of the roles when the order changes.
 - For the side-effects hint of [All tickets](#all-tickets), ask for the side effects of each edit on the whole page.
 - Make sure that each numbered list still renders. An edit can join two items on one line. In a ticket that removes the
@@ -1245,8 +1252,8 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
   [Simplify over special rules](../shared/working-with-the-user.md#simplify-over-special-rules). On #302, loops 2 to 4
   each found a new edge case in the test, and the user dropped the exception.
 - If a ticket adds a rule that bans an action in the reply to the user, ask the plan for a scope bullet. Before
-  `tasker approve`, the task subagent decides whether the issue covers two cases: a request in the form of a question.
-  The other is an offer that another doc requires. On #259, review 1 found both cases, and the task subagent
+  `tasker task approve`, the task subagent decides whether the issue covers two cases: a request in the form of a
+  question. The other is an offer that another doc requires. On #259, review 1 found both cases, and the task subagent
   [dismissed them with the words of the issue](review-findings.md#review-findings).
 - If an issue names an example doc for a new rule, ask the plan to make the example sentence claim only the one fact
   that the rule needs. Also ask the plan to list the sentences of that doc that the rule still bans, so that the task
@@ -1383,7 +1390,7 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
 - If an issue adds a second trigger to a bullet, ask the plan how the two triggers fit together. A trigger is the event
   or state that starts the action of the bullet. On #244, review 1 found two moments to tell the user: "When the Todo
   column is empty" and "when the last ticket closes". The Out of scope section of the issue can keep the old trigger
-  sentence. Then, before `tasker approve`, the task subagent reports a possible conflict under the fifth case of
+  sentence. Then, before `tasker task approve`, the task subagent reports a possible conflict under the fifth case of
   [the stop rule](plan-review.md#the-stop-rule). On #439 (2026-10-25), refine 1 gave this hint, but the plan kept both
   trigger sentences, because the Out of scope section kept "the list of the findings". Review 1 found the conflict, and
   the user changed the scope.
@@ -1410,15 +1417,15 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
   landing". Review 1 found that no doc defines a landing report, and that a counted event that is not a landing has no
   such report. Review 2 found that the fix, "its next reply", clashed with the rule for an answer to a question of the
   user. The orchestrator answered each finding in its own design-gap comment on #399, one loop at a time.
-- If a ticket adds a fact that names a fix for a `tasker verify` failure, compare the fact with
+- If a ticket adds a fact that names a fix for a `tasker task verify` failure, compare the fact with
   [the verify-failure rule](verify-failures.md#the-verify-failure-rule) before the first refine. On #366, review 1 found
   that the rule sent such a failure to a retry and a stop. The user then added a sentence in a change of scope.
-- If a rule or a design-gap answer reads a value from a source, for example the `based on` note of `tasker start`, ask
-  for the case when the source is missing. On #344, review 3 found this gap, and it cost one loop. If a rule or a
+- If a rule or a design-gap answer reads a value from a source, for example the `based on` note of `tasker task start`,
+  ask for the case when the source is missing. On #344, review 3 found this gap, and it cost one loop. If a rule or a
   definition gives a default, ask the plan to test each case that uses the default. On #498 (2026-10-31), if the old
   session of [a topic handoff](../shared/handoff.md#a-topic-handoff) was the operator and the prompt named no operator,
   `planner-npm` got the default `operator-npm`. No session had that name, and the gap cost one stop before
-  `tasker approve`.
+  `tasker task approve`.
 - If a ticket lets an orchestrator run a ticket of another milestone, ask the plan to list each rule that finds the
   orchestrator of a task by the milestone of its issue, for example the bullet on a change to an issue in flight and the
   overlap rule. On #368, the review found such a rule after the plan.
@@ -1449,7 +1456,7 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
 - If a ticket adds a stop to one step, ask the plan to look for each other step that uses the same input. An example of
   an input is the base commit. The plan adds the same stop there. On #419, step 4 of
   [the commit check](verify-failures.md#the-commit-check) got its stop. Reviews 1 and 2 asked for the missing stop in
-  the refine of step 4 of [Run one ticket](run-one-ticket.md#run-one-ticket) after a `tasker update-branch`, which
+  the refine of step 4 of [Run one ticket](run-one-ticket.md#run-one-ticket) after a `tasker task update-branch`, which
   [the broken-commit steps](verify-failures.md#the-broken-commit-steps) describe.
 - If a rule leaves out one kind of task, ask the plan to count each task, not each file. On #427 (2026-10-25), an
   exception to [the stop rule](plan-review.md#the-stop-rule) for each file hid a file. The task shared that file with
@@ -1511,7 +1518,7 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
   `git grep -n '<words>' origin/main -- docs`. The search follows [the doc-search rule](../shared/rules.md#docs). A
   search of the files on disk can read another commit, as [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule)
   says. On #483 (2026-10-25), plan v1 searched the files on disk, and the fix cost a design-gap answer in a stop before
-  `tasker approve`. The hint gives no exit codes of the example commands. They are out of scope.
+  `tasker task approve`. The hint gives no exit codes of the example commands. They are out of scope.
 - If a ticket adds a new kind of handoff, for example [a topic handoff](../shared/handoff.md#a-topic-handoff), ask the
   plan in the first refine for two things. First, the plan gives the session name of the new session. Second, it names
   the session that starts the new session. On #438 (2026-10-25), plan v1 left open who starts the new session, and

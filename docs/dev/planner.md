@@ -264,9 +264,9 @@ approval.
 ### Wrong text of an open issue
 
 Wrong text is text in the body of an issue that states a wrong fact, rule or requirement, when the planner knows the
-right fact. An open issue has no task when `tasker status` lists no task for the full key of the issue. With no option,
-`tasker status` lists only the active tasks. These are the tasks that are not `finished` and not `cancelled`. In this
-subsection, "the planner" includes the planner subagent of an orchestrator.
+right fact. An open issue has no task when `tasker task status` lists no task for the full key of the issue. With no
+option, `tasker task status` lists only the active tasks. These are the tasks that are not `finished` and not
+`cancelled`. In this subsection, "the planner" includes the planner subagent of an orchestrator.
 
 If an open issue has wrong text and no task, the planner changes the body of the issue. The planner drafts the changed
 body and runs [The review loop of a draft](#the-review-loop-of-a-draft). Then it posts the reviewed body under
@@ -278,7 +278,7 @@ The body is the text that a later task reads. The plan session of a task reads o
 no comment that starts with a heading other than `## Change of scope` or `## Design gap`. As a result, a comment with a
 correction does not reach the plan of a later task.
 
-The rule adds no read and no command. Its test is the `tasker status` read and the read of the issue state of
+The rule adds no read and no command. Its test is the `tasker task status` read and the read of the issue state of
 [The reads before the write](shared/issues.md#the-reads-before-the-write). Each change of a body already runs these
 reads right before its write. The actor of the reads is the actor of the write. The issue-post subagent of the post runs
 the reads, in step 3 of [The steps of a post](issue-post.md#the-steps-of-a-post), for a planner session and for a
@@ -300,25 +300,25 @@ The rule adds no item to a list of allowed commands.
 
 The rule gives a different result in each state of the issue:
 
-- Not started: the issue is open, and `tasker status` lists no task for it. The rule applies.
-- Running: the issue is open, and `tasker status` lists a task for it, so the issue is in flight. The reads skip the
-  write, and the planner tells the user. The rule does not apply. The bullet for an issue in flight of
+- Not started: the issue is open, and `tasker task status` lists no task for it. The rule applies.
+- Running: the issue is open, and `tasker task status` lists a task for it, so the issue is in flight. The reads skip
+  the write, and the planner tells the user. The rule does not apply. The bullet for an issue in flight of
   [land-the-work.md](orchestrator/land-the-work.md) and the case "A change of scope of an issue in flight" of the escape
   hatch stay.
 - Ended and closed: the reads skip the write, and the planner tells the user. The rule does not apply. The bullet of
   [The order of the work](#the-order-of-the-work) that starts "If a ticket that landed needs a change" applies: a
   comment with the approval of the user, and no change of the body.
-- Ended and open, with a `finished` or `cancelled` task: `tasker status` lists no such task, so the test gives "no
+- Ended and open, with a `finished` or `cancelled` task: `tasker task status` lists no such task, so the test gives "no
   task". The test alone cannot tell this state from "Not started". This is a known limit of the test.
 
-An open issue can have a `finished` task. If `issueTracker.updateOnFinish` is not `true`, `tasker finish` does not mark
-the issue done. If the write to the tracker fails, the task still goes to `finished`. A task can also go to `cancelled`
-after `landed`, because `landed` is not terminal, as [docs/statemachine.md](../statemachine.md) shows. The bullet of
-[The order of the work](#the-order-of-the-work) that starts "If a ticket that landed needs a change" wins over the rule.
-If the planner knows that the work landed, it writes a new follow-up issue and does not change the body. It knows this
-from the source of the change or from a read that it already has. The rule adds no read for this case. The test does not
-use `tasker status --state finished` or `--state cancelled`, because the proposal that the user accepted gives the test
-with `tasker status`.
+An open issue can have a `finished` task. If `issueTracker.updateOnFinish` is not `true`, `tasker task finish` does not
+mark the issue done. If the write to the tracker fails, the task still goes to `finished`. A task can also go to
+`cancelled` after `landed`, because `landed` is not terminal, as [docs/statemachine.md](../statemachine.md) shows. The
+bullet of [The order of the work](#the-order-of-the-work) that starts "If a ticket that landed needs a change" wins over
+the rule. If the planner knows that the work landed, it writes a new follow-up issue and does not change the body. It
+knows this from the source of the change or from a read that it already has. The rule adds no read for this case. The
+test does not use `tasker task status --state finished` or `--state cancelled`, because the proposal that the user
+accepted gives the test with `tasker task status`.
 
 The reads run right before the write. A task that starts, or an issue that closes, before the reads gives its state of
 the list above. If the reads skip the write, the planner posts no comment under this rule, and the rule of the new state
@@ -345,9 +345,9 @@ states a design fact".
 
 On 2026-11-22, the user said, word for word: "edit the body of 10123 since no task has started it yet and it is
 currently blocked." In this quote, "10123" names #1023. The same day, the user confirmed with "yes" a proposal with this
-rule: "when an open issue with wrong text has no task in `tasker status`, a planner changes its body with its review
-loops and posts the reviewed body, and does not add a comment." The user accepted two guesses about the quote, and they
-stay guesses:
+rule: "when an open issue with wrong text has no task in `tasker task status`, a planner changes its body with its
+review loops and posts the reviewed body, and does not add a comment." The user accepted two guesses about the quote,
+and they stay guesses:
 
 - Guess 1: the words give a general rule for each open issue, not a choice for #1023 only.
 - Guess 2: the condition is "no task exists for the issue", and "it is currently blocked" gives a reason for the case of
@@ -776,7 +776,8 @@ The initial planner starts the issue subagents of each draft, as
 
 - If the user states a design fact or a rule, the planner puts it in a doc of the repo. This doc change follows
   [the tracked-change rule](shared/rules.md#changes) of rules.md. The change goes in the plan of a ticket in progress,
-  before `tasker approve` when possible. It can also go in the body of a ticket that has not started, or in a new issue.
+  before `tasker task approve` when possible. It can also go in the body of a ticket that has not started, or in a new
+  issue.
 - The work on this repo must continue on any machine. Each new rule, fact or preference goes to a doc of the repo, as
   the bullet before this one says. This includes the preferences of the user about how to work. No rule, fact or
   preference goes to memory, as [the memory rule](shared/rules.md#docs) of rules.md says.

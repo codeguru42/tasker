@@ -1,3 +1,8 @@
+---
+name: issues
+description: Load this document when you read or change issues.
+---
+
 # Filing issues
 
 This page gives the steps and the GitHub facts to file issues, blocked-by links and milestones on GitHub. Each session
@@ -102,7 +107,7 @@ This rule covers each session that adds a blocked-by link to an issue, or change
 session runs each read in its own Bash call before the write. The session reads each output itself. No shell test, `if`
 or `$(...)` decides the write.
 
-1. Run `tasker status` in its own call.
+1. Run `tasker task status` in its own call.
 2. Read the issue state in its own call, for example with `gh issue view <number> --json state -q .state`.
 3. For a title or body change, read the hash in its own call. The read can use
    `json=$(gh issue view <number> --json title,body) && printf '%s\n' "$json" | sha256sum` because it writes nothing.
@@ -127,8 +132,8 @@ becomes `--title 'It'\''s ready'`. A test with `printf` kept each of these chara
 `\` and `"`. The shell ran no command.
 
 If the issue is in flight or closed, the session skips the write, and the session tells the user. The issue is in flight
-when `tasker status` lists a task for the full key of the issue. If `tasker status` or a read of the issue fails, the
-session skips the write, and the session tells the user.
+when `tasker task status` lists a task for the full key of the issue. If `tasker task status` or a read of the issue
+fails, the session skips the write, and the session tells the user.
 
 If the hash read prints a hash that is not the start hash, the session skips the write, and the session tells the user.
 In that case, the issue changed after the start of the draft. The session starts the draft again from the new title and
@@ -151,8 +156,8 @@ them. A walk in an earlier call can be old at the write, and this rule accepts t
 for #572" closed a cycle of four issues, and GitHub took the link.
 
 On 2026-11-12, the classifier of auto mode denied the compound call for the link "#863 is blocked by #756". That call
-ran `tasker status`, a state read, an `if` and the write. A compound call needs an allow rule for each part. A redirect
-gets its own check.
+ran `tasker task status`, a state read, an `if` and the write. A compound call needs an allow rule for each part. A
+redirect gets its own check.
 
 A read in an earlier call can be old, because a task can start or the issue can close between the read and the write. On
 2026-10-18, a new link of the relinked Docs chains landed on #302, which started after the planning session read the
@@ -168,14 +173,14 @@ A link can still land on a task that started between the reads and the write. Th
 command of [The blocked-by links](#the-blocked-by-links). The session tells the user that the link was a race. In that
 case, the orchestrator did not skip a blocker.
 
-Before a session asks the user to approve a write that the reads can skip, it runs `tasker status` and reads the issue
-state. The question names the result, for example: "#863 is in flight in orchestrator-docs, in `awaiting_plan_review`.
-Do you want the link anyway?" One answer of the user then covers the case of a skip too. This rule does not apply to a
-session that already has the approval of the user and does not ask.
+Before a session asks the user to approve a write that the reads can skip, it runs `tasker task status` and reads the
+issue state. The question names the result, for example: "#863 is in flight in orchestrator-docs, in
+`awaiting_plan_review`. Do you want the link anyway?" One answer of the user then covers the case of a skip too. This
+rule does not apply to a session that already has the approval of the user and does not ask.
 
 On 2026-11-12, the main session asked the user to approve the link "#863 is blocked by #756". It said that no task ran
-for #863, but it did not read `tasker status` first. The user said "do it", and the guard printed `IN FLIGHT: skip`. The
-session then needed a second question, and the user said "go ahead and add the link".
+for #863, but it did not read `tasker task status` first. The user said "do it", and the guard printed
+`IN FLIGHT: skip`. The session then needed a second question, and the user said "go ahead and add the link".
 
 For a blocked-by link, the skip of an issue in flight covers only a soft blocker. A soft blocker is a link with no need
 of the work of the other ticket, for example for two tickets that edit one file. A hard blocker is a link for a ticket
@@ -223,7 +228,7 @@ defined above. This section covers each session, also during the work.
   the existing rules for those changes.
 - A change of the milestone follows [The milestone of an issue](../issue-subagents.md#the-milestone-of-an-issue) of
   issue-subagents.md. A change of the links follows [The blocked-by links](../issue-subagents.md#the-blocked-by-links)
-  of issue-subagents.md, as for any issue. That also covers the read of `tasker status` before a link.
+  of issue-subagents.md, as for any issue. That also covers the read of `tasker task status` before a link.
 
 On 2026-10-24, #406 showed the problem of #391 again during the work, not in a `/session-review`. The user said: "if we
 see a recurrence we can bump up its priority and adjust the milestone and blockers."
@@ -372,9 +377,9 @@ Then the session reads the open issues of the milestone and the tasks in flight 
 open issues with `gh issue list --milestone "<title>" --state open --limit 1000 --json number`. The title comes from the
 read above, because a title that no milestone has prints `[]` and exits with 0.
 
-It reads the tasks in flight with `tasker status --repo codeguru42/tasker`. The output has no milestone. For each listed
-task, the session takes the issue number from the issue key of the task. It reads the milestone of that issue with
-`gh issue view <number> --json milestone`. The task belongs to the milestone when that read gives the number of the
+It reads the tasks in flight with `tasker task status --repo codeguru42/tasker`. The output has no milestone. For each
+listed task, the session takes the issue number from the issue key of the task. It reads the milestone of that issue
+with `gh issue view <number> --json milestone`. The task belongs to the milestone when that read gives the number of the
 milestone of the close.
 
 If new work belongs to the milestone, the milestone stays open. For the orchestrator,

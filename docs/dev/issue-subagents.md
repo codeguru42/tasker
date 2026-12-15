@@ -217,7 +217,7 @@ planner links two issues when one issue needs", which names the planner.
   "Future", as the bullet that starts "An issue of the milestone "Future"" says.
 
   The cost: a clash of meaning between two tickets shows late, and two edits next to each other can give a conflict at
-  `tasker update-branch`. [docs/dev/task-subagent/rebase-conflicts.md](task-subagent/rebase-conflicts.md) gives the
+  `tasker task update-branch`. [docs/dev/task-subagent/rebase-conflicts.md](task-subagent/rebase-conflicts.md) gives the
   steps for such a conflict.
 
 - A ticket that changes the form or the layout of a file goes early in its chain. Each open ticket of its milestone that

@@ -1,3 +1,8 @@
+---
+name: tasks
+description: Load this document when you change task commands or task state handling.
+---
+
 # The task commands
 
 This page gives the reasons and limits of the task commands. It also explains the result of an assistant run. The
@@ -21,7 +26,7 @@ no-wait rule of the task lock in [The locks](#the-locks).
 
 ### The purpose of start
 
-`tasker start` makes a task for an issue and takes it to `workspace_ready`.
+`tasker task start` makes a task for an issue and takes it to `workspace_ready`.
 
 It has no option to take over a lock of a live process.
 
@@ -141,7 +146,7 @@ The start follows the check-before-write rule in the [intro](#the-task-commands)
   tracker.
 - When the in-progress target is set, the marker check runs before the task exists. The reason: a refused start leaves
   no task, as [The order of the steps](#the-order-of-the-steps) says. Without a target, start skips the check. See
-  [the start command](../../../skills/tasker/references/start.md#tasker-start).
+  [the start command](../../../skills/tasker/references/start.md#tasker-task-start).
 - The writes of start come after `workspace_ready`. The reason: a start that fails leaves the issue unmarked. tasker
   cannot undo the assign, and only an abort of the task that added the marker removes it.
 - The write of finish comes before the move to `finished`. The reason: a second run after a crash runs it again, and the
@@ -193,8 +198,8 @@ A run is dead when a task is in a spawning state and the tasker process of its r
 
 The step exists for these reasons:
 
-- The first command that sees a dead run records it. As a result, `tasker status` shows the truth, and an orchestrator
-  can read it.
+- The first command that sees a dead run records it. As a result, `tasker task status` shows the truth, and an
+  orchestrator can read it.
 - A resume would start a second assistant in the same worktree. So the step stops the child first.
 - The read of the run status and the move share one transaction. As a result, two commands at the same time cannot both
   write the move.
@@ -232,7 +237,7 @@ the outcome says so below:
   command prints the reset time on stdout, or says that it is unknown, and the exit code is 1.
 - An interrupted run moves the task to `interrupted`. This happens when tasker passed SIGINT or SIGTERM to the run, and
   no quota stop shows in the events. The event holds `{ from, to, cause: "signal", signal }`. The command prints
-  `<phase> interrupted by <signal>; run tasker resume <issue key> to continue` on stdout, and the exit code is 1.
+  `<phase> interrupted by <signal>; run tasker task resume <issue key> to continue` on stdout, and the exit code is 1.
 
 After a quota warning, the command pauses the task in `awaiting_quota_approval`. Plan, refine and review pause before
 they record the answer. Execute pauses after it records the result of the turn. The event holds the use and the reset
@@ -250,27 +255,27 @@ drops the answer, and the next run asks again. The commits of an execute turn ar
 the todo of that turn counts as done, and the next run starts at the next todo.
 
 After an interrupted run, the answer of a plan, refine or review run is dropped. The todo of an execute turn stays
-`in_progress`, because the turn did not end. As a result, `tasker resume` and the next run continue the session at that
-todo.
+`in_progress`, because the turn did not end. As a result, `tasker task resume` and the next run continue the session at
+that todo.
 
 A quota stop is not a failure. The run can continue after the reset, and the task keeps its session for that.
-`tasker resume` takes the task out of `quota_blocked` (see [Resume](#resume)). `tasker approve-credits` takes the task
-out of `awaiting_quota_approval`, or out of `quota_blocked` after a stop at the overage boundary with a known window
-(see [Approve-credits](#approve-credits)). `tasker abort` leaves either state.
+`tasker task resume` takes the task out of `quota_blocked` (see [Resume](#resume)). `tasker task approve-credits` takes
+the task out of `awaiting_quota_approval`, or out of `quota_blocked` after a stop at the overage boundary with a known
+window (see [Approve-credits](#approve-credits)). `tasker task abort` leaves either state.
 
 The usage event and the move are two writes, not one. A crash between them leaves the usage event and a task that is
 still in its spawning state. The run marker of the task stays, so tasker can find that the run died.
 
 ## The commands of each state
 
-`tasker show`, `tasker status` and the wrong-state error use one table and one wording, so they name the same commands
-for a state. The state check of each command reads the same table. The table and its rules are in
+`tasker task show`, `tasker task status` and the wrong-state error use one table and one wording, so they name the same
+commands for a state. The state check of each command reads the same table. The table and its rules are in
 [the commands of each state](../../statemachine.md#the-commands-of-each-state).
 
 ## Plan
 
-`tasker plan` runs the assistant in plan mode in the worktree of a task in `workspace_ready`, and records the first plan
-revision. The task goes to `planning`, then to `awaiting_plan_review`.
+`tasker task plan` runs the assistant in plan mode in the worktree of a task in `workspace_ready`, and records the first
+plan revision. The task goes to `planning`, then to `awaiting_plan_review`.
 
 The steps run in this order.
 
@@ -296,8 +301,8 @@ An error after the start of the run also moves the task to `failed`, with the pr
 of the plan file moves it to `failed` too, with its own message. After a crash of tasker, the next command that reads
 the task moves it to `interrupted`. See [A dead run](#a-dead-run).
 
-The plan prompt holds the title, the body and each comment of the issue that the tracker gives. A second `tasker plan`
-works only on a task in `workspace_ready`.
+The plan prompt holds the title, the body and each comment of the issue that the tracker gives. A second
+`tasker task plan` works only on a task in `workspace_ready`.
 
 After a successful plan, the command warns when the plan changes files that another active task of the same repo also
 changes. [What the plan prompt asks for](assistants.md#what-the-plan-prompt-asks-for) says that tasker compares
@@ -306,9 +311,9 @@ the approve, because the task that lands second can get merge conflicts and redo
 
 The warning reads the files of the newest plan of the other task and the files that its task branch changes. A task that
 already executed has files that its plan did not list, so the plan alone is not enough. If the other task is stacked and
-its parent landed, the warning reads its task branch against the base of the parent. The reason: `tasker finish` deletes
-the branch of the parent, and `tasker update-branch` moves the task to the base of the parent. In a chain of landed
-parents, the base is the base that the walk of `tasker update-branch` ends on.
+its parent landed, the warning reads its task branch against the base of the parent. The reason: `tasker task finish`
+deletes the branch of the parent, and `tasker task update-branch` moves the task to the base of the parent. In a chain
+of landed parents, the base is the base that the walk of `tasker task update-branch` ends on.
 
 The warning never refuses. Only a person can decide if an overlap is harmless and which task lands first. A failure
 inside the compare prints one note line on stderr and changes neither the exit code nor a state.
@@ -316,23 +321,23 @@ inside the compare prints one note line on stderr and changes neither the exit c
 The read takes no repo lock. It changes nothing in the clone, and a wait for the repo lock can hold the end of the
 command.
 
-`tasker refine` prints the same warning with the same last line as `tasker plan`. `tasker approve` prints the same
-warning before its write, with two last lines: `tasker approves the plan anyway.` and
-`To take the approval back, run: tasker unapprove <issue key>`.
+`tasker task refine` prints the same warning with the same last line as `tasker task plan`. `tasker task approve` prints
+the same warning before its write, with two last lines: `tasker approves the plan anyway.` and
+`To take the approval back, run: tasker task unapprove <issue key>`.
 
 ## Refine
 
-`tasker refine` continues the plan session of a task in `awaiting_plan_review` with the feedback of the user, and
+`tasker task refine` continues the plan session of a task in `awaiting_plan_review` with the feedback of the user, and
 records the next plan revision. The task goes to `refining`, then back to `awaiting_plan_review`.
 
-`tasker refine` also runs on a task in `reviewed`. This is a promotion: the open findings of the latest review go to the
-plan session, and the next revision has the source `review`. The feedback is optional in `reviewed`, and it is required
-in `awaiting_plan_review`.
+`tasker task refine` also runs on a task in `reviewed`. This is a promotion: the open findings of the latest review go
+to the plan session, and the next revision has the source `review`. The feedback is optional in `reviewed`, and it is
+required in `awaiting_plan_review`.
 
-`tasker refine` also runs on a task in `failed` that has a plan revision. A failure that needs a change of the plan goes
-through the same loop as a review finding. The context block gives the origin of the failure ([Retry](#retry) defines
-the origin) and the error of the failure. The feedback is required, because it is the instruction for the fix. The
-revision has the source `refine`.
+`tasker task refine` also runs on a task in `failed` that has a plan revision. A failure that needs a change of the plan
+goes through the same loop as a review finding. The context block gives the origin of the failure ([Retry](#retry)
+defines the origin) and the error of the failure. The feedback is required, because it is the instruction for the fix.
+The revision has the source `refine`.
 
 The steps run in this order.
 
@@ -340,8 +345,8 @@ The steps run in this order.
    of the session before it reads a file. For a `pi` session, this is the reported model, if the session stored one. In
    `reviewed`, it requires a completed latest review with an open finding. A failed latest review is refused with
    `the latest review of <issue key> failed`, before findings are counted. In `failed`, the error for a missing plan
-   revision names the origin and `tasker retry`. A refused refine changes nothing, as the intro says, so the user can
-   fix the cause and run the same command again. The branch of a landed parent is no base for a new plan (see
+   revision names the origin and `tasker task retry`. A refused refine changes nothing, as the intro says, so the user
+   can fix the cause and run the same command again. The branch of a landed parent is no base for a new plan (see
    [Stacked task](workspaces.md#stacked-task)).
 2. The command reads the plan file of the newest revision from disk, so an edit by hand counts. It reads the full commit
    IDs of the base revision and of the task branch tip. The refine run reads the commits itself. It then reads the tip
@@ -351,11 +356,11 @@ The steps run in this order.
    the recorded model and for the reported model of a `pi` session. The session is already recorded, so refine records
    no session.
 4. The command moves the task to `refining` and runs the assistant. The move records the feedback in its `transition`
-   event, as `{ feedback, from, to }`, so that `tasker resume` can run the same refine again (see [Resume](#resume)). A
-   promotion with no feedback records no `feedback` key. The run step is the one that `tasker plan` uses, with the
-   prefix `refining failed:` for an error. As in `tasker plan`, the run step writes one `sandbox_cleanup` event when the
-   outcome of the run holds a sandbox cleanup. The run step then reads the tip again. A moved tip or a failed read fails
-   the task, as in `tasker plan`.
+   event, as `{ feedback, from, to }`, so that `tasker task resume` can run the same refine again (see
+   [Resume](#resume)). A promotion with no feedback records no `feedback` key. The run step is the one that
+   `tasker task plan` uses, with the prefix `refining failed:` for an error. As in `tasker task plan`, the run step
+   writes one `sandbox_cleanup` event when the outcome of the run holds a sandbox cleanup. The run step then reads the
+   tip again. A moved tip or a failed read fails the task, as in `tasker task plan`.
 
 [The refine prompt](assistants.md#the-refine-prompt) says what the prompt asks for. The new revision is a complete plan.
 A question that it leaves out counts as answered by the feedback, and the store computes this. A promotion with no
@@ -366,14 +371,15 @@ A promotion keeps the findings out of the feedback and leaves them open:
 
 - The findings go in the context block, because the stored feedback holds only the words of the user. The feedback of a
   revision is the answer of a question ([the `plan_revisions` table](data-root.md#plan_revisions-table)), and
-  `tasker show-questions` prints that answer.
+  `tasker task show-questions` prints that answer.
 - The promoted findings stay open, because the next review decides if the work fixed them.
   [The review prompt and the findings answer](assistants.md#the-review-prompt-and-the-findings-answer) says how the next
   review reads them.
 
 ## Approve
 
-`tasker approve` approves the newest plan revision of a task in `awaiting_plan_review`. The task goes to `approved`.
+`tasker task approve` approves the newest plan revision of a task in `awaiting_plan_review`. The task goes to
+`approved`.
 
 Its checks cover the task, the state, the pinned revision and the newest plan revision. The overlap warning comes after
 the checks and before the write.
@@ -385,7 +391,7 @@ The write is one transaction. It sets the approval time of the revision, appends
 Open questions do not stop an approval. The user decides, and the count in the event and in the output makes the choice
 visible.
 
-A plan that is older than the last move of the worktree cannot be approved. `tasker approve` finds the newest
+A plan that is older than the last move of the worktree cannot be approved. `tasker task approve` finds the newest
 `branch_updated` event with a `how` other than `none` and the newest `plan_revision` event. If the move is newer, the
 command stops. The plan was written against the old tree.
 
@@ -394,23 +400,23 @@ approval stays when a newer revision is approved.
 
 ## Unapprove
 
-`tasker unapprove` takes back the approval of a task in `approved`. The task goes back to `awaiting_plan_review`. Its
-checks cover the task, the state and the pinned revision.
+`tasker task unapprove` takes back the approval of a task in `approved`. The task goes back to `awaiting_plan_review`.
+Its checks cover the task, the state and the pinned revision.
 
 The write is one transaction. It clears the approval time of the pinned revision, appends one `unapproved` event with
 the data `{ version, from, to }`, and moves the task to `awaiting_plan_review`. The `unapproved` event takes the place
 of the `transition` event for this move. An older approved revision stays approved, because the command clears only the
 pinned one.
 
-The command works only in `approved`. The state alone sets the limit "before execute starts", because `tasker execute`
-moves the task out of `approved` before it spends anything.
+The command works only in `approved`. The state alone sets the limit "before execute starts", because
+`tasker task execute` moves the task out of `approved` before it spends anything.
 
 ## Execute
 
-`tasker execute` carries out the pinned plan revision of a task in `approved` in the execute session of the assistant.
-The task goes to `executing`, then to `executed`. The command runs one turn for each todo that is not `done`, in the
-dependency order. Then it runs the queued fix turn of the revision, when the store has one. The command does not run the
-verify commands.
+`tasker task execute` carries out the pinned plan revision of a task in `approved` in the execute session of the
+assistant. The task goes to `executing`, then to `executed`. The command runs one turn for each todo that is not `done`,
+in the dependency order. Then it runs the queued fix turn of the revision, when the store has one. The command does not
+run the verify commands.
 
 The moved-base guard runs right after the check of the state. The branch of a landed parent is no base to build against
 (see [Stacked task](workspaces.md#stacked-task)).
@@ -438,7 +444,7 @@ The command also writes `todo_started` and `todo_done` with the data `{ id }`, a
 `fix_turn_done` with no data. It writes one `permission_denials` event with `{ denials }`, one `sandbox_cleanup` event
 for each turn that has one, and one `usage` event for each turn.
 
-A second `tasker execute` works only on a task in `approved`.
+A second `tasker task execute` works only on a task in `approved`.
 
 The reasons:
 
@@ -466,27 +472,27 @@ The reasons:
   for many times the configured limit.
 - A run with no turn records no execute session and archives no prompt. The rule of
   [the sessions table](data-root.md#sessions-table) says that an id that no conversation holds must not be continued. If
-  the run recorded one, a later fix turn from `tasker retry` continues an empty id and fails.
+  the run recorded one, a later fix turn from `tasker task retry` continues an empty id and fails.
 
 ## Verify
 
-`tasker verify` runs the verify commands of the repo in the worktree of a task in `executed`. These reasons explain its
-rules:
+`tasker task verify` runs the verify commands of the repo in the worktree of a task in `executed`. These reasons explain
+its rules:
 
 - The worktree must be clean before the commands. If it is not, the commands test code that the branch does not hold.
 - The worktree must be clean after the commands. The worktree goes to a person as ready. A dirty tree makes that claim
   false.
 - A task whose parent landed is refused by the moved-base guard. Such a run tests a tree without the current base. The
-  error tells the user to run `tasker update-branch` first (see [Stacked task](workspaces.md#stacked-task)).
+  error tells the user to run `tasker task update-branch` first (see [Stacked task](workspaces.md#stacked-task)).
 - Only the exit codes count, because tasker never reads the output of a command. As a result, no output can change a
   result. [phases.md](phases.md#the-verify-phase) gives the rule.
-- A failed run is recorded too. `tasker show-verify` prints the run, and the fix turn gets its log.
+- A failed run is recorded too. `tasker task show-verify` prints the run, and the fix turn gets its log.
 - The row of a run and the move of the task share one transaction. The bullet in
   [data-root.md](data-root.md#verify_runs-table) gives the reason.
 
 ## Review
 
-`tasker review` reviews the committed work of a task in `awaiting_work_review`. It runs in this order:
+`tasker task review` reviews the committed work of a task in `awaiting_work_review`. It runs in this order:
 
 1. Check the task: its state, the moved-base guard, its worktree, its branch and its base revision.
 2. Resolve the base and task branch tip to full commit IDs, and make sure both name readable commits. Read the tip of
@@ -535,23 +541,23 @@ These reasons explain its rules:
 - The review records the captured full commit ID of the task branch tip, because the findings describe one tree.
   [data-root.md](data-root.md#reviews-table) gives the reason. The review session reads the captured range. A local ref
   move during the run does not change the recorded revision. An uncommitted change or a commit that is not on the task
-  branch does not count, as for `tasker accept`.
+  branch does not count, as for `tasker task accept`.
 - tasker records the review session although no command continues it yet. [assistants.md](assistants.md#the-session-id)
   gives the rule of the session id.
 
-When the task is in `failed`, `tasker retry` runs the review again in a new session under the next review number (see
-[Retry](#retry)). `tasker resume` runs a stopped review again in a new session under the same number (see
+When the task is in `failed`, `tasker task retry` runs the review again in a new session under the next review number
+(see [Retry](#retry)). `tasker task resume` runs a stopped review again in a new session under the same number (see
 [Resume](#resume)).
 
 ### The feedback form of review
 
-`tasker review <issue> <feedback>` continues the plan session of a task in `awaiting_work_review` with the feedback of
-the user on the committed work. The plan session knows the plan and its decisions. The new revision plans only the work
-that is still needed: [assistants.md](assistants.md#the-refine-prompt) gives that rule. The task goes through `refining`
-to `awaiting_plan_review`.
+`tasker task review <issue> <feedback>` continues the plan session of a task in `awaiting_work_review` with the feedback
+of the user on the committed work. The plan session knows the plan and its decisions. The new revision plans only the
+work that is still needed: [assistants.md](assistants.md#the-refine-prompt) gives that rule. The task goes through
+`refining` to `awaiting_plan_review`.
 
-The command uses the run step of `tasker refine`, so [the steps of refine](#refine) apply from the plan revision on. It
-runs in this order:
+The command uses the run step of `tasker task refine`, so [the steps of refine](#refine) apply from the plan revision
+on. It runs in this order:
 
 1. Take the task lock, and check the state with the row of `review` in the table of
    [the commands of each state](#the-commands-of-each-state).
@@ -566,8 +572,8 @@ The context names no review, and the command reads no review.
 
 ## Dismiss-review
 
-`tasker dismiss-review` dismisses open findings of the latest review of a task in `reviewed`, with one reason. It runs
-in this order:
+`tasker task dismiss-review` dismisses open findings of the latest review of a task in `reviewed`, with one reason. It
+runs in this order:
 
 1. Read the task again, and make sure that it is in `reviewed`.
 2. Make sure that the reason is not empty.
@@ -593,18 +599,19 @@ The command has these limits:
 
 ## Retry
 
-`tasker retry` moves a task in `failed` back to the state before the step that failed, and runs that step again. The
-state that the task left when it failed is the origin. A fixed table gives the target and the next command for each
-origin. For `provisioning`, retry does not move the task. `tasker start` moves it from `failed` to `provisioning`.
+`tasker task retry` moves a task in `failed` back to the state before the step that failed, and runs that step again.
+The state that the task left when it failed is the origin. A fixed table gives the target and the next command for each
+origin. For `provisioning`, retry does not move the task. `tasker task start` moves it from `failed` to `provisioning`.
 
 For `refining`, the origin of the refine picks the row. For `merging`, retry reads the task's stored `merge_origin`
 value. For `pushing`, the state that the task left when the command started picks the row. For `quota_blocked`,
 `awaiting_quota_approval` and `interrupted`, the origin of the pause picks a row from the direct retry table. The origin
 is the `from` value of the last move into that state.
 
-A failure from `accepted`, or from `pushing` after `accepted`, returns to `accepted` and runs `tasker push`. A failure
-from `interrupted` after a push has no retry row and remains refused. A state without a matching row also has no retry
-step, so the command refuses it. A failure in `opening_pr` returns to `pushed` and runs `tasker open-pr` again.
+A failure from `accepted`, or from `pushing` after `accepted`, returns to `accepted` and runs `tasker task push`. A
+failure from `interrupted` after a push has no retry row and remains refused. A state without a matching row also has no
+retry step, so the command refuses it. A failure in `opening_pr` returns to `pushed` and runs `tasker task open-pr`
+again.
 
 A failed review keeps its failed row and session when retry moves the task back to `awaiting_work_review`. The review
 then runs under the next number. If a failure follows a review pause, tasker prints and records the pause state as the
@@ -632,19 +639,20 @@ These reasons explain its rules:
   instead of another assistant run. A pending resync can leave the branch and worktree between revisions. Retry restores
   the recorded starting HEAD before it changes the state. Retry and resume share the restore operation so both recovery
   paths follow the same rules.
-- A trunk merge that failed can leave the work on the base of origin. The on-base check of `tasker merge` finds the work
-  on the base, so a second run lands the task with no second push.
+- A trunk merge that failed can leave the work on the base of origin. The on-base check of `tasker task merge` finds the
+  work on the base, so a second run lands the task with no second push.
 - A PR merge can finish before tasker records its result. Retry uses the first status query to detect that completed
   action and prevent another request. See [Merge](#merge) for the PR operation.
 - Retry reads the `merge_origin` column because the last event into `failed` says that the merge failed, but does not
   identify whether it started from `accepted` or `in_peer_review`. Only those two saved values give a retry row. NULL or
-  another value makes retry refuse without a move and point to `tasker mark-landed` for an external landing declaration.
-  That command accepts only `accepted`, `pushed` or `in_peer_review`, so it cannot run directly from `failed`.
+  another value makes retry refuse without a move and point to `tasker task mark-landed` for an external landing
+  declaration. That command accepts only `accepted`, `pushed` or `in_peer_review`, so it cannot run directly from
+  `failed`.
 - A push can reach `origin` before tasker records the result. Retry calls the provider again with the stored published
   revision as the lease. If `origin` holds the current local task branch revision, the provider reports it without a
   second push.
-- After a turn that pushed, `tasker execute` moves the task to its pause first, and the push guard then fails the task.
-  So the last move into `failed` comes from the pause, and retry reads the origin of the pause.
+- After a turn that pushed, `tasker task execute` moves the task to its pause first, and the push guard then fails the
+  task. So the last move into `failed` comes from the pause, and retry reads the origin of the pause.
 - The move and the run are two steps with the lock free between them. The next command takes the task lock itself and
   does not wait, so retry must release the lock first.
 - The fix turn gets the tail of the log from tasker, not from the sandbox. The log is in the data root, outside the
@@ -655,10 +663,10 @@ These reasons explain its rules:
 
 ## Resume
 
-`tasker resume` moves a task in `quota_blocked` or `interrupted` back to the state before the run that stopped, and runs
-the same command again, except for a task that stopped in `updating_branch`. For that task, the command first restores
-the worktree, and then it runs nothing. The state that the task left when the run stopped is the origin. Resume has rows
-for `planning`, `executing`, `verifying`, `reviewing`, `merging`, `pushing`, `opening_pr`, `finishing` and
+`tasker task resume` moves a task in `quota_blocked` or `interrupted` back to the state before the run that stopped, and
+runs the same command again, except for a task that stopped in `updating_branch`. For that task, the command first
+restores the worktree, and then it runs nothing. The state that the task left when the run stopped is the origin. Resume
+has rows for `planning`, `executing`, `verifying`, `reviewing`, `merging`, `pushing`, `opening_pr`, `finishing` and
 `updating_branch`. It also has rows for `refining` when its origin is `awaiting_plan_review`, `failed`, `reviewed` or
 `awaiting_work_review`.
 
@@ -670,13 +678,13 @@ For `refining`, the refine origin picks the row, as in [Retry](#retry). For `mer
 `merge_origin` column. For `updating_branch`, the update origin picks the row, and the task returns to it. Resume
 refuses any other origin, a missing or unsupported merge origin, and an update origin with no row.
 
-An interruption from `opening_pr` returns the task to `pushed`, then runs `tasker open-pr`. This lets the lookup find a
-pull request that the earlier run created before it stored the PR number.
+An interruption from `opening_pr` returns the task to `pushed`, then runs `tasker task open-pr`. This lets the lookup
+find a pull request that the earlier run created before it stored the PR number.
 
 A guard in the shared move refuses a pause that the state machine cannot reach from the origin. The state machine has no
 edge from the origin into that pause, so no run stopped that way. As a result, `verifying`, `merging` or `finishing` in
-`quota_blocked` get the no-step error, and so does `updating_branch` in `quota_blocked`. `tasker approve-credits` calls
-the same move, so it gets the same guard.
+`quota_blocked` get the no-step error, and so does `updating_branch` in `quota_blocked`. `tasker task approve-credits`
+calls the same move, so it gets the same guard.
 
 The command makes all its checks before its first write, as [the intro](#the-task-commands) says. The move, the delete
 of the review session and the events share one transaction. The move writes a `transition` event `{ from, to }` with the
@@ -692,40 +700,40 @@ These reasons explain its rules:
 - A review always runs in a new session. The session row of the stopped review names a conversation that the resumed
   review must not continue, so resume deletes the session of the same review number.
 - A verify run has no session, so the verify runs again from the first command.
-- A trunk merge that stopped can leave the work on the base of origin. The on-base check of `tasker merge` finds the
-  work on the base, so a second run lands the task with no second push.
+- A trunk merge that stopped can leave the work on the base of origin. The on-base check of `tasker task merge` finds
+  the work on the base, so a second run lands the task with no second push.
 - A PR merge can complete before tasker records the result. Resume uses the same prior-completion query as
   [Retry](#retry). The stored origin identifies the path because the pause event only names `merging`. [Merge](#merge)
   gives the reasons for the PR queries.
 - A missing or unsupported `merge_origin` makes resume refuse without a recovery move. The error points to
-  `tasker mark-landed` for an external landing declaration. That command accepts a task in `accepted`, `pushed` or
+  `tasker task mark-landed` for an external landing declaration. That command accepts a task in `accepted`, `pushed` or
   `in_peer_review`, and a task in `failed` whose last failure came from `opening_pr`. It cannot run directly from
   `interrupted`.
-- If publication finished before a push stopped, resume runs `tasker push` again. If `origin` holds the current local
-  task branch revision, the provider reports it without another push. Tasker records that revision.
-- Each cleanup step of `tasker finish` skips what is done, so a second run finishes the rest. The target of `finishing`
-  is `landed`, also when the task came from `cleanup_failed`, because `tasker finish` runs from `landed` with the same
-  steps.
+- If publication finished before a push stopped, resume runs `tasker task push` again. If `origin` holds the current
+  local task branch revision, the provider reports it without another push. Tasker records that revision.
+- Each cleanup step of `tasker task finish` skips what is done, so a second run finishes the rest. The target of
+  `finishing` is `landed`, also when the task came from `cleanup_failed`, because `tasker task finish` runs from
+  `landed` with the same steps.
 - A resume from `updating_branch` puts the worktree back at the head from before the update, and then runs nothing. The
   restore comes before the move. If the restore fails, the command stops, the task stays in `interrupted` and nothing is
-  written, so `tasker resume` can run again. The restore loses no work: `tasker update-branch` refuses a dirty worktree
-  before it starts, and no other command runs while the task is in `updating_branch`. The repo lock covers the restore,
-  because the move of the branch changes the clone.
+  written, so `tasker task resume` can run again. The restore loses no work: `tasker task update-branch` refuses a dirty
+  worktree before it starts, and no other command runs while the task is in `updating_branch`. The repo lock covers the
+  restore, because the move of the branch changes the clone.
 - The move and the run are two steps with the lock free between them. The next command takes the task lock itself and
   does not wait (see [The locks](#the-locks)), so resume must release the lock first.
 
 The command has these limits:
 
 - It does not hold the task until the reset time of a quota limit. An orchestrator decides when to resume.
-- If the assistant never created the session that the next command continues, the resumed run fails. `tasker retry` then
-  starts a new session.
+- If the assistant never created the session that the next command continues, the resumed run fails. `tasker task retry`
+  then starts a new session.
 
 ## Approve-credits
 
-`tasker approve-credits` moves a task in `awaiting_quota_approval`, or in `quota_blocked` after a stop at the overage
-boundary with a known window, back to the state before the run that stopped. It records the approved quota window and
-runs the same command again. The move is the move of [Resume](#resume), and this page does not copy it. The command
-follows [the intro](#the-task-commands) for its checks and [The locks](#the-locks) for the task lock.
+`tasker task approve-credits` moves a task in `awaiting_quota_approval`, or in `quota_blocked` after a stop at the
+overage boundary with a known window, back to the state before the run that stopped. It records the approved quota
+window and runs the same command again. The move is the move of [Resume](#resume), and this page does not copy it. The
+command follows [the intro](#the-task-commands) for its checks and [The locks](#the-locks) for the task lock.
 
 The command writes the `resetsAt` of the pause record as a `credits_approved` event. This event shares the transaction
 of the move. The run that follows reads it as the approved window.
@@ -735,9 +743,9 @@ These reasons explain its rules:
 - An approval belongs to one task and one window. The event is on one task and holds the reset time of one window. A
   later window needs a new approval, and the last approval of the task wins.
 - A subscription limit cannot be approved. Paid usage does not continue a task that stopped at the subscription limit.
-  So the command refuses the stop and points to `tasker resume`.
+  So the command refuses the stop and points to `tasker task resume`.
 - A stop with no window cannot hold an approval. The approval matches a window by its reset time, and a stop with no
-  reset time has none to match. So the command refuses it and points to `tasker resume`.
+  reset time has none to match. So the command refuses it and points to `tasker task resume`.
 
 The command has this limit:
 
@@ -746,7 +754,8 @@ The command has this limit:
 
 ## Accept
 
-`tasker accept` records that a person accepts the work of a task in `awaiting_work_review`. The task goes to `accepted`.
+`tasker task accept` records that a person accepts the work of a task in `awaiting_work_review`. The task goes to
+`accepted`.
 
 It holds the repo lock for the fetch, as [the locks table](data-root.md#locks-table) requires. Its checks cover the
 task, the state, the moved-base guard, the worktree, the branch, the stored base revision and the fetch of `origin` with
@@ -762,17 +771,18 @@ These reasons explain its rules:
   before a person lands it.
 - The moved-base guard refuses a task whose parent landed. The branch of a landed parent is no base to judge the work
   against (see [Stacked task](workspaces.md#stacked-task)).
-- Accept records the decision to approve the reviewed tree. Publication with `tasker push` and landing with
-  `tasker merge` or `tasker mark-landed` stay separate decisions.
+- Accept records the decision to approve the reviewed tree. Publication with `tasker task push` and landing with
+  `tasker task merge` or `tasker task mark-landed` stay separate decisions.
 
-The base can move after the check of `tasker accept`. Then `tasker merge` fails, and nothing moves on `origin`.
+The base can move after the check of `tasker task accept`. Then `tasker task merge` fails, and nothing moves on
+`origin`.
 
 ## Reopen
 
-`tasker reopen <issue> <feedback>` starts a new plan from work in `accepted`, `pushed` or `in_peer_review`. It requires
-a stored base, a clean worktree on the task branch, the latest complete plan revision and its recorded plan session. The
-landed-parent guard must pass. It resyncs the worktree to the tip of the stored base before it continues that session
-with the exact feedback. The new complete plan revision is unapproved and waits in `awaiting_plan_review`.
+`tasker task reopen <issue> <feedback>` starts a new plan from work in `accepted`, `pushed` or `in_peer_review`. It
+requires a stored base, a clean worktree on the task branch, the latest complete plan revision and its recorded plan
+session. The landed-parent guard must pass. It resyncs the worktree to the tip of the stored base before it continues
+that session with the exact feedback. The new complete plan revision is unapproved and waits in `awaiting_plan_review`.
 
 Resync before the new plan keeps the plan on the current base. A full approval and review cycle follows acceptance
 because the work changes. Publication and PR records stay for later explicit commands.
@@ -791,22 +801,22 @@ See [Retry](#retry) for recovery after a failed reopen.
 
 ## Open PR
 
-`tasker open-pr` connects a published task to external review. Its base rule opens the PR against the stored task base,
-because a stacked task and a task on an epic branch need a PR on their own base. The moved-base guard runs right after
-the check of the state, because the branch of a landed parent is no base for a PR (see
+`tasker task open-pr` connects a published task to external review. Its base rule opens the PR against the stored task
+base, because a stacked task and a task on an epic branch need a PR on their own base. The moved-base guard runs right
+after the check of the state, because the branch of a landed parent is no base for a PR (see
 [Stacked task](workspaces.md#stacked-task)).
 
 Lookup precedes creation so recovery adopts a PR that tasker created before its record failed.
 
-`tasker open-pr` creates a draft PR when the run has `--draft` or when `forge.draftPr` is true. An adopted PR keeps its
-own draft state, and tasker changes no draft flag on it. `tasker merge` takes a draft PR out of draft before it merges,
-as [the landing reference](../../../skills/tasker/references/landing.md#recorded-pr) says.
+`tasker task open-pr` creates a draft PR when the run has `--draft` or when `forge.draftPr` is true. An adopted PR keeps
+its own draft state, and tasker changes no draft flag on it. `tasker task merge` takes a draft PR out of draft before it
+merges, as [the landing reference](../../../skills/tasker/references/landing.md#recorded-pr) says.
 
 The PR number and state share one transaction so `in_peer_review` always has its PR record. See
 [the tasks table](data-root.md#tasks-table) for storage rules.
 
-After that transaction, `tasker open-pr` makes the optional review write from `issueTracker.reviewLabel` (`github`) or
-`issueTracker.reviewStatus` (`jira`). A push that moves the task to `in_peer_review` makes the same write. After a
+After that transaction, `tasker task open-pr` makes the optional review write from `issueTracker.reviewLabel` (`github`)
+or `issueTracker.reviewStatus` (`jira`). A push that moves the task to `in_peer_review` makes the same write. After a
 successful GitHub review-label add, tasker removes the in-progress marker when `updateOnStart` is true,
 `inProgressLabel` is set and the task has `tracker_marked` set. The clear uses the same rule as the abort: a task
 removes only the marker that it added. It skips the clear when the label names match, including a case-only difference,
@@ -814,22 +824,23 @@ because GitHub treats those names as equal. The add must pass first because the 
 second start. A passed clear sets `tracker_marked` to 0, so a later abort leaves the label alone. A failed clear keeps
 `tracker_marked` at 1. Jira makes no clear call. A failed review write or marker removal warns. It does not undo the PR
 record or the move to `in_peer_review`. A failed add keeps the marker, while a failed clear can leave both labels.
-`tasker open-pr` and `tasker push` still exit with code 0 after either tracker write fails.
+`tasker task open-pr` and `tasker task push` still exit with code 0 after either tracker write fails.
 
-The [landing reference](../../../skills/tasker/references/landing.md#tasker-open-pr) gives the state path, output,
+The [landing reference](../../../skills/tasker/references/landing.md#tasker-task-open-pr) gives the state path, output,
 failures and publication cycle.
 
 ## Merge
 
-`tasker merge` selects a path from the task state. In `accepted`, it lands the work on the base branch of `origin`. In
-`in_peer_review`, it merges the recorded PR. Both paths go through `merging` to `landed`. The paths use separate
+`tasker task merge` selects a path from the task state. In `accepted`, it lands the work on the base branch of `origin`.
+In `in_peer_review`, it merges the recorded PR. Both paths go through `merging` to `landed`. The paths use separate
 functions because their operations differ.
 
 ### Trunk path
 
 For the trunk path, checks cover the task, the state, the landing guard, the branch, the stored base, the tip of the
 branch and the repo lock. The tip check compares the exact ref `refs/heads/<branch>` of the clone with the accepted
-revision of the task. [Landing commands](../../../skills/tasker/references/landing.md#tasker-merge) gives its errors.
+revision of the task. [Landing commands](../../../skills/tasker/references/landing.md#tasker-task-merge) gives its
+errors.
 
 After the checks, the command takes the repo lock and moves the task to `merging`. Then it fetches `origin` and reads
 the tip of the task branch and the tip of the base. If the base does not contain the work, the command pushes it with
@@ -837,8 +848,8 @@ the tip of the task branch and the tip of the base. If the base does not contain
 
 The last write is one transaction that appends one `landed` event with the data `{ revision, base, pushed, from, to }`
 and moves the task to `landed`. The `landed` event takes the place of the `transition` event for this move. If a step
-fails after the move to `merging`, the task goes to `failed` with `merging failed: <reason>`. `tasker merge` does not
-wait for CI.
+fails after the move to `merging`, the task goes to `failed` with `merging failed: <reason>`. `tasker task merge` does
+not wait for CI.
 
 These reasons explain its rules:
 
@@ -851,9 +862,9 @@ These reasons explain its rules:
 - The second compare: no lock covers a commit in the worktree. A commit can reach the branch during the fetch. The
   command compares again with the revision that it reads after the fetch, and it lands only the accepted revision. A
   failed second compare moves the task to `failed`, as any step after the move to `merging` does.
-- `tasker merge` runs no check of its own before the push for the base. The land fails before the push when the revision
-  does not build on the tip of the base on origin. The lease refuses the push when the base moves after the read. In
-  both cases nothing moves on origin. [version-control.md](version-control.md#land) gives the mechanism.
+- `tasker task merge` runs no check of its own before the push for the base. The land fails before the push when the
+  revision does not build on the tip of the base on origin. The lease refuses the push when the base moves after the
+  read. In both cases nothing moves on origin. [version-control.md](version-control.md#land) gives the mechanism.
 - The on-base check runs first, so a second run after a crash lands with no second push. The check reads the clone, so a
   missing worktree cannot cause a second push.
 - The repo lock covers the fetch and the push, because both change the refs of the clone.
@@ -869,19 +880,21 @@ the request and again after it.
 The first query avoids a duplicate request when a previous merge completed before tasker recorded the result. The second
 query separates a completed merge from a request that is still waiting in the forge queue. Tasker records `landed` only
 after the forge confirms completion. It does not wait for the queue. See the
-[landing reference](../../../skills/tasker/references/landing.md#tasker-merge) for the exact guards, errors and output.
+[landing reference](../../../skills/tasker/references/landing.md#tasker-task-merge) for the exact guards, errors and
+output.
 
 ## Push
 
-Publication and landing are separate decisions after acceptance. `tasker push` publishes the accepted task branch to
-`origin`. The task goes through `pushing` to `pushed`. It does not land the work on the base branch. If the task has a
-recorded PR and the forge reports it as open on the task branch and base, push then moves the task to `in_peer_review`.
+Publication and landing are separate decisions after acceptance. `tasker task push` publishes the accepted task branch
+to `origin`. The task goes through `pushing` to `pushed`. It does not land the work on the base branch. If the task has
+a recorded PR and the forge reports it as open on the task branch and base, push then moves the task to
+`in_peer_review`.
 
-Before it writes, the command compares the exact local task branch tip with the revision that `tasker accept` stored.
-Then it publishes only the task branch. Publication does not need the base branch, an assistant or a forge.
+Before it writes, the command compares the exact local task branch tip with the revision that `tasker task accept`
+stored. Then it publishes only the task branch. Publication does not need the base branch, an assistant or a forge.
 
-The push already updates the open PR, so an extra `tasker open-pr` step adds nothing. The PR step of push uses the base
-rule and the review write of `tasker open-pr`. A failed check or a forge error leaves the task in `pushed`.
+The push already updates the open PR, so an extra `tasker task open-pr` step adds nothing. The PR step of push uses the
+base rule and the review write of `tasker task open-pr`. A failed check or a forge error leaves the task in `pushed`.
 
 The review and the accept cover one tree. The push covers the same tree.
 
@@ -896,15 +909,15 @@ These reasons explain its rules:
 - If a task has a PR record, publication must preserve it.
 
 If a step fails after the task enters `pushing`, the task goes to `failed`. Retry returns it to `accepted` and runs
-`tasker push` again. A crash during the push leaves the task in `pushing` with a run marker. The dead-run step moves it
-to `interrupted`. Resume returns it to `accepted` and runs `tasker push` again. The provider checks the remote first. If
-the remote already has the revision, tasker records it without another push.
+`tasker task push` again. A crash during the push leaves the task in `pushing` with a run marker. The dead-run step
+moves it to `interrupted`. Resume returns it to `accepted` and runs `tasker task push` again. The provider checks the
+remote first. If the remote already has the revision, tasker records it without another push.
 
 ## Mark landed
 
-`tasker mark-landed` records an operator declaration that work in `accepted`, `pushed` or `in_peer_review` landed. It
-also accepts a task in `failed` whose last failure came from `opening_pr`. Only `tasker show` lists `mark-landed` for
-this failure origin.
+`tasker task mark-landed` records an operator declaration that work in `accepted`, `pushed` or `in_peer_review` landed.
+It also accepts a task in `failed` whose last failure came from `opening_pr`. Only `tasker task show` lists
+`mark-landed` for this failure origin.
 
 The command checks the task and its state under the task lock. It makes no Git or forge query and takes no repo lock.
 One transaction appends one `marked_landed` event with `{ from, to: "landed" }` and moves the task to `landed`. For a
@@ -915,9 +928,9 @@ The command records the operator declaration as given. It does not inspect branc
 
 ## Update branch
 
-`tasker update-branch` brings the task branch current with its copy on origin and brings the worktree of the task up to
-date with its base branch. The task goes through `updating_branch` and then to its origin state or to the target of the
-demotion table in [the state machine](../../statemachine.md#update-branch).
+`tasker task update-branch` brings the task branch current with its copy on origin and brings the worktree of the task
+up to date with its base branch. The task goes through `updating_branch` and then to its origin state or to the target
+of the demotion table in [the state machine](../../statemachine.md#update-branch).
 
 These reasons explain its rules:
 
@@ -929,7 +942,7 @@ These reasons explain its rules:
   the move of the branch change the clone. [The locks table](data-root.md#locks-table) requires it.
 - The `transition` event into `updating_branch` is `{ head, from, to }`. The `head` is a commit id of the task branch:
   the head before any step of the update. It has the same form as `before.head` of the `branch_updated` event.
-  `tasker resume` reads it.
+  `tasker task resume` reads it.
 - Without `--base`, the `base` event is `{ base, revision, source: "update" }`. The command writes it only when the head
   moved. The `revision` is the stored base revision, a ref. With `--base`, it writes
   `{ base, revision, source: "explicit" }` before sync, also when the head does not move. After the parent landed, the
@@ -954,9 +967,9 @@ These reasons explain its rules:
 - The base change after the parent landed: the command walks up the chain of landed parents, from the parent while the
   next parent has landed. The task where the walk stops is the end task. The command switches the base to the base of
   the end task, also when the head does not move. The task must not end on the branch of a parent that landed too,
-  because `tasker finish` can delete that branch. The same store write sets the column `parent_task_id` to the parent of
-  the end task, or to NULL when the end task has no parent. The command changes the column in no other case (see
-  [Stacked task](workspaces.md#stacked-task)).
+  because `tasker task finish` can delete that branch. The same store write sets the column `parent_task_id` to the
+  parent of the end task, or to NULL when the end task has no parent. The command changes the column in no other case
+  (see [Stacked task](workspaces.md#stacked-task)).
 
   If the task records a PR, the forge step then changes the base of the PR to the new base. The walk stores the base in
   the same write as the move. The PR base changes only after that write, so a failed run changes no PR.
@@ -984,7 +997,7 @@ These reasons explain its rules:
   moves nothing, prints a note and exits with 0. This case is not a failure. `origin` holds no commit that the local
   side lacks, so no commit of `origin` is at risk, and the base step still runs. A refine of a pushed task can replay
   the pushed commits with no change and add new commits. Each such refine puts the branch in this case. If this case is
-  a failure, each such update stops until the user rewrites `origin` by hand, for no gain. The next `tasker push`
+  a failure, each such update stops until the user rewrites `origin` by hand, for no gain. The next `tasker task push`
   publishes the branch again with its lease. On 2026-10-18, the user chose the exit code 0 with the note.
 - `--take-remote` acts only on a divergence: in each other case, a fast-forward or no move is already right, so the flag
   has nothing to take and cannot drop local work there.
@@ -1006,18 +1019,18 @@ These reasons explain its rules:
 - The demotion: when the head moved, the old approval or the old verify result no longer describes the tree.
 - The demotion of a head that is not the accepted revision: a task in `accepted`, or a task that failed in `merging`,
   goes to `executed` when its head is not the accepted revision, also when the command moved nothing. A commit that
-  reaches the branch after the accept moves no base and no copy on origin. Without this demotion, `tasker merge` refuses
-  the tip again and again with an error that names `tasker update-branch`, and that command does not help. This demotion
-  does not change `moved`, because `moved` also decides the `base` event, and the head did not move.
+  reaches the branch after the accept moves no base and no copy on origin. Without this demotion, `tasker task merge`
+  refuses the tip again and again with an error that names `tasker task update-branch`, and that command does not help.
+  This demotion does not change `moved`, because `moved` also decides the `base` event, and the head did not move.
 - The restore rule: the task goes back to its origin state when three facts hold. The head is the head of the start, the
   worktree is on the task branch, and the worktree is clean. Otherwise the task goes to `failed`.
-- The missing retry row: `tasker retry` has no row for a task that failed in `updating_branch`. The error of a failed
-  restore names the git commands that put the worktree back. After that, `tasker update-branch` runs from `failed`, or
-  `tasker abort` ends the task.
+- The missing retry row: `tasker task retry` has no row for a task that failed in `updating_branch`. The error of a
+  failed restore names the git commands that put the worktree back. After that, `tasker task update-branch` runs from
+  `failed`, or `tasker task abort` ends the task.
 
 ## Finish
 
-`tasker finish` cleans up a task in `landed` or `cleanup_failed`. It enters `finishing` before cleanup.
+`tasker task finish` cleans up a task in `landed` or `cleanup_failed`. It enters `finishing` before cleanup.
 
 Local cleanup runs first. If it fails, the remote branch stays available for recovery. Finish removes the remote branch
 before it updates the tracker, so a moved branch gets a decision before the issue closes. The remote delete uses a lease

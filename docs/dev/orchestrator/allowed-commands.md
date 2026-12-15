@@ -177,13 +177,16 @@ Sources: [Limits](../shared/limits.md#limits), [the own-worktree rule](../shared
 [The commit check](../task-subagent/verify-failures.md#the-commit-check),
 [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) and the ask rules of [Claude Code](setup.md#claude-code).
 
-- K1: `tasker show`, `tasker show-plan`, `tasker show-verify`, `tasker show-review` and the other read-only commands of
+- K1 covers `tasker show-config`, `tasker show-config-schema`, `tasker show-quota`, `tasker doctor`,
+  `tasker task status`, and the views for one task. It also covers `tasker model` with no new model and no `--effort`,
+  `tasker --version`, `tasker --help`, and `tasker help`. The help forms also include `tasker help <command>`,
+  `tasker help task`, `tasker task --help`, and `tasker task <name> --help`. See
   [the orchestrator-command rule](../shared/tasker-commands.md#the-orchestrator-command-rule).
-- K2: each task change of that rule, in the plain form, for example `tasker start`, `tasker plan`, `tasker approve`,
-  `tasker execute`, `tasker verify`, `tasker review`, `tasker accept`, `tasker merge` and `tasker finish`. It never runs
-  `tasker approve-credits`. `tasker abort` and `tasker update-branch` with `--undo` ask the user. The K2 cell says
-  "runs", because most task changes run with no word of the user. A cell says "asks the user" only when each command of
-  the list asks.
+- K2: each task change of that rule, in the plain form, for example `tasker task start`, `tasker task plan`,
+  `tasker task approve`, `tasker task execute`, `tasker task verify`, `tasker task review`, `tasker task accept`,
+  `tasker task merge` and `tasker task finish`. It never runs `tasker task approve-credits`. `tasker task abort` and
+  `tasker task update-branch` with `--undo` ask the user. The K2 cell says "runs", because most task changes run with no
+  word of the user. A cell says "asks the user" only when each command of the list asks.
 - K3: `git log`, `git show` and `git diff` on `tasker/<task branch>`, `git show origin/main:<path>`, and the other `git`
   reads of [Limits](../shared/limits.md#limits). It also has these reads, each named by its source:
   - The base check `git cat-file -e <base commit>^{commit}`
@@ -243,7 +246,7 @@ Sources: [Sessions](../../config.md#sessions), [the doc-read rule](../shared/doc
 subagent starts the draft, review and post subagents. The planner subagent keeps the record of the findings of each
 draft in the record file.
 
-- K1: `tasker status`, before a question of its result about a write that the reads before the write can skip.
+- K1: `tasker task status`, before a question of its result about a write that the reads before the write can skip.
 - K3: `git -C <local clone> show origin/main:<path>`, for each doc that it reads. Also
   `git -C <local clone> grep -n -E '<pattern>' origin/main -- <paths>` for a search of doc words, and
   `git -C <local clone> log origin/main` and `git -C <local clone> show <commit>` for what a closed issue of a match
@@ -345,7 +348,7 @@ Sources: [The writes of an issue-post subagent](../issue-post.md#the-writes-of-a
 [the defer rule](pick-the-tickets.md#the-defer-rule) and
 [The orchestrator folder](../shared/limits.md#the-orchestrator-folder).
 
-- K1: `tasker status`, in the reads before the write and in the in-flight check.
+- K1: `tasker task status`, in the reads before the write and in the in-flight check.
 - K3: `git branch --show-current`, `git status --porcelain --untracked-files=no`, `git rev-parse --verify`,
   `git merge-base --is-ancestor` and `git show origin/main:<path>`.
 - K4: `git pull --ff-only origin main` and `git fetch origin`, in the local clone. The pull is no write of a file, as

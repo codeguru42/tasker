@@ -64,24 +64,28 @@ rule for when one function serves several cases.
 1. Create `src/commands/<name>.ts`.
 2. Export a `RegisterCommand` from that file. A `RegisterCommand` is a function that adds one command to the Commander
    program. The command writes its output through the `Io`, not to `process.stdout`.
-3. Add the function to the `commands` array in `src/commands/index.ts`.
-4. Give the command a description. Give each option a description. Then `tasker --help` shows them.
-5. Add one entry to the Commands section of `skills/tasker/SKILL.md`. The entry has the heading
-   `` ### `tasker <name>` `` and one sentence: what the command does and the state that it needs. The sentence links to
-   the heading of the command in the reference file of its phase, for example `references/plan.md#tasker-refine`. Then
-   add the heading `` ## `tasker <name>` `` to that reference file, with the output, the errors and the behavior. If the
-   command has an alias, use the main name in both headings, not the alias. Do not list the options.
+3. For a root command, add the function to the `commands` array in `src/commands/index.ts`. For a task command or view,
+   add it to `taskCommands` there. `registerTask` adds those commands under `task`.
+4. Give the command a description. Give each option a description. Root commands appear in `tasker --help`. Task
+   commands and views appear in `tasker task --help`.
+5. Add one entry to the Commands section of `skills/tasker/SKILL.md`. A root command uses the heading
+   `` ### `tasker <name>` ``. A task command or view uses `` ### `tasker task <name>` ``. Add one sentence about what
+   the command does and the state it needs. Link to the matching heading in the phase reference file, for example
+   `references/plan.md#tasker-task-refine`. Then add the matching heading to that reference file, with the output, the
+   errors and the behavior. If the command has an alias, use the main name in both headings, not the alias. Do not list
+   the options.
 6. Name the command in the row of each state that it works from. Do this in `src/state/commands.ts` and in the table of
-   [the commands of each state](../../statemachine.md#the-commands-of-each-state). In the state check of the command,
-   call `taskInState` or `assertTaskState` with the name of the command, not with a list of states.
+   [the commands of each state](../../statemachine.md#the-commands-of-each-state). Task command rows use bare names.
+   `test/state/commands.test.ts` checks them against the help for `tasker task`. In the state check of the command, call
+   `taskInState` or `assertTaskState` with the name of the command, not with a list of states.
 7. Write the tests first (see "Tests").
 
 The program enables the positional options of Commander. As a result, a root option counts only before the command name.
 A command can have an option with the name of a root option, for example `--version`.
 
-Each new command must be in the skill and in the `--help` output. `test/skill.test.ts` enforces this rule and the link
-rule of step 5. The options live in `--help` only. `test/state/commands.test.ts` enforces the rule that each row of the
-table in `src/state/commands.ts` names only commands of `tasker --help`.
+Each new command must be in the skill and in the matching help output. `test/skill.test.ts` enforces this rule and the
+link rule of step 5. The options live in help only. `test/state/commands.test.ts` checks that each state row names only
+task commands from `tasker task --help`.
 
 ## Add a version control provider
 

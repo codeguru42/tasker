@@ -1,3 +1,8 @@
+---
+name: statemachine
+description: Load this document when you need to understand task states and transitions.
+---
+
 # Task state machine
 
 Each task is in one state. An edge is a permitted change from one state to another.
@@ -41,8 +46,8 @@ Each task is in one state. An edge is a permitted change from one state to anoth
 - A self-transition (an edge from a state to the same state) is never legal.
 - Each non-terminal state has an edge to `failed` and an edge to `cancelled`. `failed` has no edge to itself, because
   the self-transition rule wins.
-- `failed` has an edge to `landed`. Only `tasker mark-landed` uses it, and only for a task whose last failure came from
-  `opening_pr`.
+- `failed` has an edge to `landed`. Only `tasker task mark-landed` uses it, and only for a task whose last failure came
+  from `opening_pr`.
 
 ## Main lifecycle
 
@@ -64,8 +69,8 @@ flowchart LR
   class PL,B,WR,LA section;
 ```
 
-`tasker start` creates the task in `provisioning`, then clones, makes the worktree and runs bootstrap. Success moves it
-to `workspace_ready`.
+`tasker task start` creates the task in `provisioning`, then clones, makes the worktree and runs bootstrap. Success
+moves it to `workspace_ready`.
 
 Two loops go back to Plan, and the overview does not draw them: `refine` from Work review, and `reopen` from Landing.
 Each one writes a new plan revision, which goes through `approve`, Build and Work review again.
@@ -78,11 +83,11 @@ boxes show a state a second time, so that a loop does not stretch the layout.
 
 Two things that the diagrams do not show:
 
-- `failed` and `cancelled` can be reached from every non-terminal state. `tasker abort` goes to `cancelled`, and an
+- `failed` and `cancelled` can be reached from every non-terminal state. `tasker task abort` goes to `cancelled`, and an
   operation that fails goes to `failed`. See "Failure and retry".
-- `tasker update-branch` can run from 11 states. See "Update branch".
+- `tasker task update-branch` can run from 11 states. See "Update branch".
 
-There is no `awaiting_input` state, because `tasker start` asks about an ambiguous base branch while it runs.
+There is no `awaiting_input` state, because `tasker task start` asks about an ambiguous base branch while it runs.
 
 ## Plan
 
@@ -209,7 +214,7 @@ flowchart LR
   only after the forge confirms the merge. If the first query finds a completed PR, it records that result without
   sending another request. It does not wait for CI or a forge queue.
 
-  See [the landing reference](../skills/tasker/references/landing.md#tasker-merge) for guards, errors and output.
+  See [the landing reference](../skills/tasker/references/landing.md#tasker-task-merge) for guards, errors and output.
 
 - After `landed`, the path is the same as the trunk path. `finish` refuses a task in `in_peer_review`.
 - `reopen`, from `accepted`, `pushed` or `in_peer_review`, sends feedback back to `refining` in Plan. It resyncs the
@@ -243,10 +248,10 @@ flowchart LR
   Assistant -->|run died: detected, or tasker interrupted, or a signal that tasker passed| X[interrupted]
   NoAssistant -->|run died: detected, or tasker interrupted| X
 
-  Q -->|tasker resume| T{{resume target}}
-  Q -->|tasker approve-credits: only a stop with the cause overage and a known window| T
-  X -->|tasker resume| T
-  QA -->|tasker approve-credits| T
+  Q -->|tasker task resume| T{{resume target}}
+  Q -->|tasker task approve-credits: only a stop with the cause overage and a known window| T
+  X -->|tasker task resume| T
+  QA -->|tasker task approve-credits| T
 
   classDef pause fill:#d97706,color:#fff,stroke:#92400e;
   class Q,QA,X pause;
@@ -268,23 +273,23 @@ flowchart LR
 - A resume moves the task to the state before the spawn, then runs the same command again, except for `updating_branch`,
   which runs nothing. So the task goes straight back into a spawning state, except after `updating_branch`.
 
-| Paused from                                 | Resumes to                                                 | Then runs                                                                                                                    |
-| ------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `planning`                                  | `workspace_ready`                                          | `plan` (continues the session)                                                                                               |
-| `refining` (plain refine, or from `failed`) | `awaiting_plan_review`                                     | `refine`, with the recorded feedback                                                                                         |
-| `refining` (reopen from `accepted`)         | `accepted`                                                 | `reopen`, with the recorded feedback                                                                                         |
-| `refining` (reopen from `pushed`)           | `pushed`                                                   | `reopen`, with the recorded feedback                                                                                         |
-| `refining` (reopen from `in_peer_review`)   | `in_peer_review`                                           | `reopen`, with the recorded feedback                                                                                         |
-| `refining` (promoted from `reviewed`)       | `reviewed`                                                 | `refine`, with the recorded feedback or none                                                                                 |
-| `refining` (from `tasker review FEEDBACK`)  | `awaiting_work_review`                                     | `review`, with the recorded feedback                                                                                         |
-| `executing`                                 | `approved`                                                 | `execute` (continues the session)                                                                                            |
-| `verifying` (interrupted only)              | `executed`                                                 | `verify`                                                                                                                     |
-| `reviewing`                                 | `awaiting_work_review`                                     | `review` (in a new session)                                                                                                  |
-| `pushing` (interrupted only)                | `accepted`                                                 | `push`. No second push if `origin` already has the sha.                                                                      |
-| `opening_pr` (interrupted only)             | `pushed`                                                   | `open-pr`. It adopts a matching PR from an earlier create.                                                                   |
-| `merging` (interrupted only)                | the recorded merge origin (`accepted` or `in_peer_review`) | `merge`. It checks for a completed PR before another request. The trunk path checks whether the work is already on the base. |
-| `finishing` (interrupted only)              | `landed`                                                   | `finish`. Each cleanup step skips what is already done.                                                                      |
-| `updating_branch` (interrupted only)        | its origin state                                           | nothing. Run `update-branch` again.                                                                                          |
+| Paused from                                     | Resumes to                                                 | Then runs                                                                                                                    |
+| ----------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `planning`                                      | `workspace_ready`                                          | `plan` (continues the session)                                                                                               |
+| `refining` (plain refine, or from `failed`)     | `awaiting_plan_review`                                     | `refine`, with the recorded feedback                                                                                         |
+| `refining` (reopen from `accepted`)             | `accepted`                                                 | `reopen`, with the recorded feedback                                                                                         |
+| `refining` (reopen from `pushed`)               | `pushed`                                                   | `reopen`, with the recorded feedback                                                                                         |
+| `refining` (reopen from `in_peer_review`)       | `in_peer_review`                                           | `reopen`, with the recorded feedback                                                                                         |
+| `refining` (promoted from `reviewed`)           | `reviewed`                                                 | `refine`, with the recorded feedback or none                                                                                 |
+| `refining` (from `tasker task review FEEDBACK`) | `awaiting_work_review`                                     | `review`, with the recorded feedback                                                                                         |
+| `executing`                                     | `approved`                                                 | `execute` (continues the session)                                                                                            |
+| `verifying` (interrupted only)                  | `executed`                                                 | `verify`                                                                                                                     |
+| `reviewing`                                     | `awaiting_work_review`                                     | `review` (in a new session)                                                                                                  |
+| `pushing` (interrupted only)                    | `accepted`                                                 | `push`. No second push if `origin` already has the sha.                                                                      |
+| `opening_pr` (interrupted only)                 | `pushed`                                                   | `open-pr`. It adopts a matching PR from an earlier create.                                                                   |
+| `merging` (interrupted only)                    | the recorded merge origin (`accepted` or `in_peer_review`) | `merge`. It checks for a completed PR before another request. The trunk path checks whether the work is already on the base. |
+| `finishing` (interrupted only)                  | `landed`                                                   | `finish`. Each cleanup step skips what is already done.                                                                      |
+| `updating_branch` (interrupted only)            | its origin state                                           | nothing. Run `update-branch` again.                                                                                          |
 
 Merge start stores the origin. It stays stored if the task fails or is interrupted. Resume returns the task to
 `accepted` or `in_peer_review` from that value, then runs `merge`. For a PR, the first forge query detects a merge that
@@ -296,16 +301,17 @@ makes resume refuse the recovery move and point to `mark-landed`.
 ```mermaid
 flowchart LR
   ANY[any non-terminal state] -->|operation fails| FAIL[failed]
-  ANY -->|tasker abort| C([cancelled])
+  ANY -->|tasker task abort| C([cancelled])
 
-  FAIL -->|tasker retry| T{{retry target}}
-  FAIL -->|tasker refine FEEDBACK| RF[refining]
+  FAIL -->|tasker task retry| T{{retry target}}
+  FAIL -->|tasker task refine FEEDBACK| RF[refining]
 
   classDef terminal fill:#b91c1c,color:#fff,stroke:#7f1d1d;
   class C terminal;
 ```
 
-`tasker retry` picks the target from the state that the task failed in, then runs the command again. See [Code](#code).
+`tasker task retry` picks the target from the state that the task failed in, then runs the command again. See
+[Code](#code).
 
 | Failed in                                                   | Retries to                                                                                                                | Then runs                                                                                                                    |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -313,7 +319,7 @@ flowchart LR
 | `planning`                                                  | `workspace_ready`                                                                                                         | `plan` (new session)                                                                                                         |
 | `refining` (refine from `awaiting_plan_review` or `failed`) | `awaiting_plan_review`                                                                                                    | nothing runs. Retry prints a hint, and you give the next feedback to `refine`.                                               |
 | `refining` (promoted from `reviewed`)                       | `reviewed`                                                                                                                | nothing runs. Retry prints a hint: refine again to act on the findings, or dismiss-review.                                   |
-| `refining` (from `tasker review FEEDBACK`)                  | `awaiting_work_review`                                                                                                    | nothing runs. Retry prints a hint, and you give the next feedback to `review`.                                               |
+| `refining` (from `tasker task review FEEDBACK`)             | `awaiting_work_review`                                                                                                    | nothing runs. Retry prints a hint, and you give the next feedback to `review`.                                               |
 | `refining` (reopen from `accepted`)                         | `accepted`                                                                                                                | nothing runs. Retry prints the reopen hint. No assistant runs.                                                               |
 | `refining` (reopen from `pushed`)                           | `pushed`                                                                                                                  | nothing runs. Retry prints the reopen hint. No assistant runs.                                                               |
 | `refining` (reopen from `in_peer_review`)                   | `in_peer_review`                                                                                                          | nothing runs. Retry prints the reopen hint. No assistant runs.                                                               |
@@ -321,8 +327,8 @@ flowchart LR
 | `executing`                                                 | `approved`                                                                                                                | `execute` (new session). A done todo gets no turn.                                                                           |
 | `verifying`                                                 | `executed`                                                                                                                | `verify`. With `--resume-execute`: `approved`, every todo done, then `execute` continues the session with one fix turn.      |
 | `reviewing`                                                 | `awaiting_work_review`                                                                                                    | `review` (new session). Retry keeps the failed review and uses the next number (see [Review](dev/code/tasks.md#review)).     |
-| `accepted` (a failed `tasker push`)                         | `accepted`                                                                                                                | `push`                                                                                                                       |
-| `pushing` (a failed `tasker push`)                          | `accepted`                                                                                                                | `push`. No second push if `origin` already has the sha.                                                                      |
+| `accepted` (a failed `tasker task push`)                    | `accepted`                                                                                                                | `push`                                                                                                                       |
+| `pushing` (a failed `tasker task push`)                     | `accepted`                                                                                                                | `push`. No second push if `origin` already has the sha.                                                                      |
 | `opening_pr`                                                | `pushed`                                                                                                                  | `open-pr`. It adopts a matching PR from an earlier create.                                                                   |
 | `merging`                                                   | the recorded merge origin (`accepted` or `in_peer_review`)                                                                | `merge`. It checks for a completed PR before another request. The trunk path checks whether the work is already on the base. |
 | `quota_blocked`, `awaiting_quota_approval` or `interrupted` | after `planning`, `executing`, `verifying` or `reviewing`: the target of that row. After each other state, retry refuses. | the command of that row. Nothing runs after a refusal.                                                                       |
@@ -335,27 +341,28 @@ After either recovery, the PR path checks its status first, so it does not reque
 - If git refuses a merge because the base moved, the task also fails from `merging`. Do not retry it. Run
   `update-branch`, which demotes the task to `executed` (see "Update branch").
 - A stopped `finish` does not go to `failed`. It rests in `cleanup_failed`, and `finish` runs again from there.
-- `tasker refine FEEDBACK` from `failed` gives the assistant an instruction for a failed task. That sends the task
+- `tasker task refine FEEDBACK` from `failed` gives the assistant an instruction for a failed task. That sends the task
   through the plan-revision loop. `retry` never takes this edge.
-- `tasker abort` has no failure state. If teardown fails, the task stays where it was. Run `abort` again, with `--force`
-  if the worktree is dirty.
+- `tasker task abort` has no failure state. If teardown fails, the task stays where it was. Run `abort` again, with
+  `--force` if the worktree is dirty.
 
 ## Update branch
 
-With `--base`, `tasker update-branch` resolves the explicit branch before it enters `updating_branch`. A failed resolve
-writes no state, base, parent or event. After a successful resolve, it stores the new base, parent and undo record
-before sync. Without `--base`, the command enters `updating_branch` before sync. It then always leaves that state.
+With `--base`, `tasker task update-branch` resolves the explicit branch before it enters `updating_branch`. A failed
+resolve writes no state, base, parent or event. After a successful resolve, it stores the new base, parent and undo
+record before sync. Without `--base`, the command enters `updating_branch` before sync. It then always leaves that
+state.
 
-If a task failed in `pushing`, `tasker update-branch` refuses before it enters `updating_branch`. Run `tasker retry`
-first.
+If a task failed in `pushing`, `tasker task update-branch` refuses before it enters `updating_branch`. Run
+`tasker task retry` first.
 
 ```mermaid
 flowchart LR
-  O[origin state] -->|tasker update-branch| UB[updating_branch]
+  O[origin state] -->|tasker task update-branch| UB[updating_branch]
   UB -->|no demotion| O
   UB -->|worktree moved or head not accepted: demote| D{{demotion target}}
   UB -->|run died| X[interrupted]
-  X -->|tasker resume| O
+  X -->|tasker task resume| O
 ```
 
 - The 11 origin states: `workspace_ready`, `awaiting_plan_review`, `approved`, `executed`, `awaiting_work_review`,
@@ -380,17 +387,17 @@ flowchart LR
 
 - A task in `accepted`, or a task that failed from `merging`, whose head is not the accepted revision goes to
   `executed`, also when the command moved nothing. A task with no accepted revision counts the same way. A commit after
-  `tasker accept` has no review, and `tasker merge` refuses its tip.
+  `tasker task accept` has no review, and `tasker task merge` refuses its tip.
 - A failure after the move to `updating_branch` restores the worktree. If the head is the head of the start, the
   worktree is on the task branch and the worktree is clean, the task goes back to its origin state. Otherwise the task
   goes to `failed`.
-- `tasker approve` refuses a plan that is older than the last move of the worktree. The plan was written against the old
-  tree, so the user runs `tasker refine` first.
+- `tasker task approve` refuses a plan that is older than the last move of the worktree. The plan was written against
+  the old tree, so the user runs `tasker task refine` first.
 
 ## The commands of each state
 
-`tasker show`, `tasker status` and the wrong-state error name the commands that are valid from the state of a task. They
-read one table. The table lives in `src/state/commands.ts`.
+`tasker task show`, `tasker task status` and the wrong-state error name the commands that are valid from the state of a
+task. They read one table. The table lives in `src/state/commands.ts`.
 
 | State                                                                                                                                                                    | Primary command   | Commands, in order                                                 |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- | ------------------------------------------------------------------ |
@@ -413,7 +420,7 @@ read one table. The table lives in `src/state/commands.ts`.
 | each other state that is not terminal: `planning`, `refining`, `executing`, `verifying`, `reviewing`, `pushing`, `opening_pr`, `merging`, `finishing`, `updating_branch` | none              | `abort`                                                            |
 | `finished`, `cancelled`                                                                                                                                                  | no row            | no row                                                             |
 
-Only `tasker show` lists `mark-landed` for a failure from `opening_pr`, just before `abort`.
+Only `tasker task show` lists `mark-landed` for a failure from `opening_pr`, just before `abort`.
 
 The rules of the table:
 
@@ -433,10 +440,10 @@ The rules of the table:
 [data-root.md](dev/code/data-root.md#writes-from-more-than-one-process) gives the transaction rule of a move and of an
 illegal edge.
 
-The event of a failure records the state that the task failed in. `tasker retry` reads that state to pick its target.
-For the origin `refining`, it also reads the `from` of the last move into `refining`. For the origin `merging`, retry
-and resume read the task's stored `merge_origin` value to choose between `accepted` and `in_peer_review`. They accept no
-other value and write no recovery move when the value is missing or invalid. For the origins `quota_blocked`,
+The event of a failure records the state that the task failed in. `tasker task retry` reads that state to pick its
+target. For the origin `refining`, it also reads the `from` of the last move into `refining`. For the origin `merging`,
+retry and resume read the task's stored `merge_origin` value to choose between `accepted` and `in_peer_review`. They
+accept no other value and write no recovery move when the value is missing or invalid. For the origins `quota_blocked`,
 `awaiting_quota_approval` and `interrupted`, retry also reads the `from` of the last move into the pause, and only
 `planning`, `executing`, `verifying` and `reviewing` give a row.
 
@@ -446,6 +453,6 @@ event in one transaction. A trunk merge records `landed` with its revision, base
 
 A PR merge records `merged` with `{ forge, number, method, expectedHead, requested, from: "merging", to: "landed" }`.
 The configured provider id is `forge`, and the published SHA is `expectedHead`. See
-[the landing reference](../skills/tasker/references/landing.md#tasker-merge) for output and errors. The PR completion
-event is written only after the forge confirms that the PR is merged. If the first status query finds it already merged,
-the event records `requested: false` and tasker sends no merge request.
+[the landing reference](../skills/tasker/references/landing.md#tasker-task-merge) for output and errors. The PR
+completion event is written only after the forge confirms that the PR is merged. If the first status query finds it
+already merged, the event records `requested: false` and tasker sends no merge request.
