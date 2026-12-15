@@ -5,10 +5,102 @@ function fill(template: string, values: Record<string, string>): string {
   return fillTemplate("t", template, values);
 }
 
+function fillJson(template: string, values: Record<string, string | number | boolean | null>): string {
+  // @ts-expect-error The implementation will widen fillTemplate values in the next todo.
+  return fillTemplate("t", template, values);
+}
+
 const TAGGED = "<issue-text>{{ISSUE_TEXT}}</issue-text>";
 const NEEDS_TAG = "prompt t must put {{ISSUE_TEXT}} in <issue-text>...</issue-text>";
 
 describe("fillTemplate", () => {
+  it("fills a JSON field block", () => {
+    const value = "quote \" slash \\ LF\n CR\r tab\t control\u0001 single ' $HOME";
+    const prompt = fillJson(
+      'Before\n```json\n{"number": {{NUMBER}}, "yes": {{YES}}, "no": {{NO}}, "empty": {{EMPTY}},\n"text":\n {{TEXT}}}\n```\nAfter',
+      { NUMBER: -12.5, YES: true, NO: false, EMPTY: null, TEXT: value },
+    );
+    const body = prompt.split("```json\n")[1]?.split("\n```")[0];
+
+    expect(JSON.parse(body ?? "")).toEqual({ number: -12.5, yes: true, no: false, empty: null, text: value });
+  });
+
+  it("keeps JSON field values after joining prompt lines", () => {
+    const value = "quote \" slash \\ LF\n CR\r tab\t control\u0001 single ' $HOME";
+    const prompt = fillJson('```json\n{"text": {{TEXT}}, "number": {{NUMBER}}}\n```', {
+      TEXT: value,
+      NUMBER: -12.5,
+    });
+    const joined = prompt.split("\n").join(" ");
+    const body = joined.split("```json ")[1]?.split(" ```")[0];
+
+    expect(joined).toContain("```json");
+    expect(joined).toContain("```");
+    expect(JSON.parse(body ?? "")).toEqual({ text: value, number: -12.5 });
+  });
+
+  it("uses a string placeholder in prose and a JSON field", () => {
+    expect(fillJson('Text {{A}}\n```json\n{"value": {{A}}}\n```', { A: "hello" })).toBe(
+      'Text hello\n```json\n{"value": "hello"}\n```',
+    );
+  });
+
+  it("keeps a token in a JSON field value literal", () => {
+    expect(fillJson('```json\n{"value": {{A}}}\n```', { A: "{{B}}" })).toBe('```json\n{"value": "{{B}}"}\n```');
+  });
+
+  it("does not treat a field-shaped example inside another fence as a field block", () => {
+    expect(fill('~~~text\n```json\n{"value": {{A}}}\n```\n~~~', { A: "plain" })).toBe(
+      '~~~text\n```json\n{"value": plain}\n```\n~~~',
+    );
+  });
+
+  it("uses ordinary substitution for a whole-schema fence", () => {
+    expect(fill("```json\n{{SCHEMA}}\n```", { SCHEMA: '{"value":"hello"}' })).toBe('```json\n{"value":"hello"}\n```');
+  });
+
+  it("uses ordinary substitution for a quoted placeholder in a fence", () => {
+    expect(fill('```json\n{"value": "{{A}}"}\n```', { A: "hello" })).toBe('```json\n{"value": "hello"}\n```');
+  });
+
+  it("throws the existing tag error for an untrusted token in a JSON field", () => {
+    expect(() => fillJson('```json\n{"issue": {{ISSUE_TEXT}}}\n```', { ISSUE_TEXT: "x" })).toThrow(NEEDS_TAG);
+  });
+
+  it("preserves negative zero in a JSON field", () => {
+    const prompt = fillJson('```json\n{"value": {{VALUE}}}\n```', { VALUE: -0 });
+    const body = prompt.split("```json\n")[1]?.split("\n```")[0];
+
+    expect(Object.is(JSON.parse(body ?? "").value, -0)).toBe(true);
+  });
+
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    "rejects non-finite number %s with prompt and placeholder",
+    (value) => {
+      expect(() => fillJson('```json\n{"value": {{VALUE}}}\n```', { VALUE: value })).toThrow(
+        "prompt t cannot encode {{VALUE}} as JSON",
+      );
+    },
+  );
+
+  it("rejects duplicate decoded field names", () => {
+    expect(() => fillJson('```json\n{"a": {{A}}, "\\u0061": {{B}}}\n```', { A: "x", B: "y" })).toThrow(
+      "prompt t has duplicate JSON field name",
+    );
+  });
+
+  it("rejects a second JSON field block", () => {
+    expect(() => fillJson('```json\n{"a": {{A}}}\n```\n```json\n{"b": {{B}}}\n```', { A: "x", B: "y" })).toThrow(
+      "prompt t has more than one JSON field block",
+    );
+  });
+
+  it("rejects a non-string value in prose", () => {
+    expect(() => fillJson("Value: {{VALUE}}", { VALUE: 2 })).toThrow(
+      "prompt t needs a string value for {{VALUE}} in prose",
+    );
+  });
+
   it("fills two tokens", () => {
     expect(fill("Hello {{A}} and {{B_2}}.", { A: "x", B_2: "y" })).toBe("Hello x and y.");
   });
