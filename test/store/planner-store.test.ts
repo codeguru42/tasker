@@ -1,5 +1,6 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { schemaVersion } from "../../src/store/migrate.js";
 import { createDataRoot } from "../../src/store/layout.js";
@@ -11,6 +12,10 @@ import { useTempDir } from "../helpers/temp.js";
 
 const approveSpec = (store: PlannerStore, repoKey: string, slug: string) => store.approveSpec(repoKey, slug);
 const endSpecPlanner = (store: PlannerStore, repoKey: string, slug: string) => store.endSpecPlanner(repoKey, slug);
+const readPlannerSnapshot = (db: DatabaseSync) => ({
+  records: db.prepare("SELECT * FROM spec_planner_records ORDER BY id").all(),
+  approvals: db.prepare("SELECT * FROM spec_planner_approvals ORDER BY id").all(),
+});
 
 afterEach(() => vi.useRealTimers());
 
@@ -158,10 +163,7 @@ describe("planner store records", () => {
     approveSpec(seeded, "R", "s");
     seeded.close();
     const newerData = withRawDatabase(newer, (db) => {
-      const data = {
-        records: db.prepare("SELECT * FROM spec_planner_records ORDER BY id").all(),
-        approvals: db.prepare("SELECT * FROM spec_planner_approvals ORDER BY id").all(),
-      };
+      const data = readPlannerSnapshot(db);
       db.exec("PRAGMA user_version = 2");
       return data;
     });
@@ -175,10 +177,7 @@ describe("planner store records", () => {
     }
     withRawDatabase(newer, (db) => {
       expect(schemaVersion(db)).toBe(2);
-      expect({
-        records: db.prepare("SELECT * FROM spec_planner_records ORDER BY id").all(),
-        approvals: db.prepare("SELECT * FROM spec_planner_approvals ORDER BY id").all(),
-      }).toEqual(newerData);
+      expect(readPlannerSnapshot(db)).toEqual(newerData);
     });
   });
 
@@ -320,11 +319,7 @@ describe("planner store writes", () => {
     const root = useTempDir("tasker-planner-refusal-");
     const store = openPlannerStore(root);
     const path = join(root, "planner.db");
-    const snapshot = () =>
-      withRawDatabase(path, (db) => ({
-        records: db.prepare("SELECT * FROM spec_planner_records ORDER BY id").all(),
-        approvals: db.prepare("SELECT * FROM spec_planner_approvals ORDER BY id").all(),
-      }));
+    const snapshot = () => withRawDatabase(path, readPlannerSnapshot);
     const refused = (write: typeof approveSpec | typeof endSpecPlanner, repo: string, slug: string) => {
       const before = snapshot();
       expect(() => write(store, repo, slug)).toThrow(new RegExp(`${repo}.*${slug}.*has no start record`));
