@@ -10,20 +10,28 @@ also gives the sections "The start of a session by the user", "The start of a he
 start", "The herdr agent name in a handoff", "The start gate of a pi session", "Two sessions with one name" and "A
 blocked session". [The glossary](dev/shared/GLOSSARY.md) gives the other terms that the sessions use.
 
-The sessions of a slug are `planner-<slug>` and `orchestrator-<slug>`. The slug of a set scope names only
-`orchestrator-<slug>`, as [The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator) says.
+The sessions of a slug are `planner-<slug>`, `orchestrator-<slug>` and `spec-planner-<planner slug>`. The slug of a set
+scope names only `orchestrator-<slug>`, as [The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator)
+says.
 
 ## The read of the own name
 
 The [own name](dev/shared/GLOSSARY.md) of a session of the kind `claude` is in the first line of the output of
-`ListAgents`, in the form "This session is <name>". The own session ref comes from the first line of `ListAgents`.
+`ListAgents`, in the form "This session is <name>". The own session ref comes from the first line of `ListAgents`. The
+role and slug of the session come from its own name, as [the glossary](dev/shared/GLOSSARY.md) says.
 
 A pi session gets its own name from `-n <name>` at the start. Before its role work, it reads the name with
 `grep -m1 '"type":"session_info"' "$PI_SESSION_FILE"` and takes the value of `"name"`. Its role and its slug come from
-that name, in the form that [the glossary](dev/shared/GLOSSARY.md) gives for the own name. The own name and the herdr
-agent name relate in this way:
+that name, as [the glossary](dev/shared/GLOSSARY.md) says. The own name and the herdr agent name relate in this way:
 
 - A planner, an orchestrator and a session of a topic handoff have the same text for both.
+
+Tasker uses `spec-planner-<planner slug>` as the full own name of a spec planner. In a new tab, it uses the lowercase
+full name, cut to 32 characters, as the herdr agent name. Herdr allows up to 32 lowercase letters, numbers, underscores
+or hyphens, and the first character must be a letter. For example, the full name `spec-planner-M33-Spec-Planner-Resume`
+uses `spec-planner-m33-spec-planner-re` as its herdr agent name. The session gets its role and slug from the full own
+name, as the glossary says. To start a spec planner, use
+[`tasker plan-spec start`](../skills/tasker/references/plan-spec.md#tasker-plan-spec).
 
 If `PI_SESSION_FILE` is not set, the read fails, or the name is not the expected form, the pi session does no role work.
 It tells the user in its own tab. An orchestrator can have a first prompt that names a handoff file. Then the message
@@ -33,7 +41,7 @@ read uses the file form of pi 1.1.0 and was measured with a bash tool.
 
 ## The start of a session by the user
 
-This section gives the step with which the user opens a session.
+This section gives the direct steps with which a user opens a session.
 
 2. The user runs `tasker show-config --repo <key>` and reads the entry of the role in `sessions.models`. `<key>` is the
    repo key of the repo of the local clone, for example `codeguru42/tasker`. If the command fails, the user does not
@@ -49,8 +57,9 @@ This section gives the step with which the user opens a session.
 
 ## The start of a herdr session
 
-This section gives the steps with which a starting session starts another session in a new herdr tab. The starting
-session is the session that runs these steps.
+This section gives the direct steps with which a session starts another session in a new herdr tab. The starting session
+is the session that runs these steps. For spec planner starts, use
+[`tasker plan-spec start`](../skills/tasker/references/plan-spec.md#tasker-plan-spec).
 
 2. The starting session runs `herdr tab create` in its shell. The folder of `--cwd` is the local clone.
 
