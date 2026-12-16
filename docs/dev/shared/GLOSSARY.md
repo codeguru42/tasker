@@ -1,9 +1,16 @@
+---
+name: glossary
+description: Load this document when you need a term that tasker sessions use.
+---
+
 # Glossary
 
 This page gives the terms that the sessions of this repo use. [docs/sessions.md](../../sessions.md) keeps the terms that
 name the sessions of a slug.
 
 ## Language
+
+**Decision artifact**: A saved record of a decision of the user on a planner question.
 
 **Grilling session**: A spec planner or a session that the user asks to grill a plan. It follows
 [A grilling session](working-with-the-user.md#a-grilling-session). It is not the orchestrator's
@@ -25,9 +32,9 @@ subagent. It follows [issue-subagents.md](../issue-subagents.md), [issue-review.
 rules in [issue-text.md](../issue-text.md). A [planner subagent](../planner-subagent/planner-subagent.md), a planner
 session of the kind `claude` and the main session of an ad hoc draft start it.
 
-**Item of planning work**: One unit of work that goes to the planner of an orchestrator. It is one lesson, one measured
-fact, one finding, one recurrence, or one proposed issue (also a change of the title or the body of an issue). It is
-also one relay, request, open finding or accepted proposal of a question pane, or the answers of
+**Item of planning work**: One unit of work for a planner. It is one lesson, one measured fact, one finding, one
+recurrence, or one proposed issue (also a change of the title or the body of an issue). It is also one relay, request,
+open finding or accepted proposal of a question pane, or the answers of
 [A draft that needs the user](../planner-subagent/planner-subagent.md#a-draft-that-needs-the-user). An orchestrator of
 the kind `claude` starts one [planner subagent](../planner-subagent/planner-subagent.md) for each item of planning work.
 
@@ -51,12 +58,16 @@ request of the request rule.
 **Placeholder**: A name in double braces, for example `{{ISSUE_TEXT}}`, in the body of a prompt template. The code fills
 it with a value. [prompt-templates.md](../code/prompt-templates.md) gives the form.
 
-**Planner subagent**: A subagent that an orchestrator of the kind `claude` starts with the Agent tool for one item of
-planning work. It starts the issue-draft, issue-review and issue-post subagents as its work needs, and it returns one
-result. [planner-subagent/planner-subagent.md](../planner-subagent/planner-subagent.md) gives its rules.
+**Planner slug**: The identifier of a planner workspace within a repo. It is not the slug of the entry "Slug".
+
+**Planner subagent**: A subagent that handles one item of planning work. It starts the issue-draft, issue-review and
+issue-post subagents as its work needs, and it returns one result. An orchestrator of the kind `claude` starts it with
+the Agent tool. [planner-subagent/planner-subagent.md](../planner-subagent/planner-subagent.md) gives its rules.
 
 **Prompt template**: A file `prompt-templates/<family>/<name>.md` with front matter and a body. The body is the words of
 one prompt. [prompt-templates.md](../code/prompt-templates.md) gives the rules.
+
+**Question queue**: The ordered set of planner questions that wait for the user.
 
 **Question session**: The Claude Code session in a [question pane](../question-pane/question-pane.md#a-question-pane).
 It has no role and no slug, although its name starts with `question-`.
@@ -65,8 +76,7 @@ It has no role and no slug, although its name starts with `question-`.
 [The start of an orchestrator](../../orchestrator.md#the-start-of-an-orchestrator) gives the kinds of a scope. _Avoid_:
 Group, batch
 
-**Spec planner**: A planner that builds the spec for one scope with the user in one session. M32 calls this role its
-initial planner. It is not the initial planner that writes the first issues of a milestone. It follows
+**Spec planner**: The session that builds a milestone spec with the user. It follows
 [The spec planner's questions](working-with-the-user.md#the-spec-planners-questions). It is not the orchestrator's
 [question session](../question-pane/question-pane.md#the-question-session).
 

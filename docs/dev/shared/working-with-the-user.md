@@ -1,3 +1,8 @@
+---
+name: working-with-the-user
+description: Load this document when you work with the user or need the rules for questions, decisions, or reports.
+---
+
 # Working with the user
 
 This page gives the rules for an assistant session that works with the user of this repo. It also says which kinds of
@@ -37,8 +42,7 @@ planner.md says. For this reason, these rules are in the repo and not in the not
 
 ### The spec planner's questions
 
-The spec planner builds the spec for one scope with the user in one session. M32 calls this role its initial planner. It
-is not the initial planner that writes the first issues of a milestone.
+[GLOSSARY.md](GLOSSARY.md) defines the spec planner.
 
 - Before the spec planner writes a new question, it reads its state file. If the read fails, it reports the error in its
   own tab and stops before it writes a question file or a state record.

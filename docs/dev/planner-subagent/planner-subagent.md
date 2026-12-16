@@ -1,3 +1,8 @@
+---
+name: planner-subagent-rules
+description: Load this document when you start, prompt, or work as a planner subagent.
+---
+
 # Planner subagent
 
 This page gives the rules for a [planner subagent](../shared/GLOSSARY.md). The readers of this page are the orchestrator
@@ -451,9 +456,17 @@ The prompt of a planner subagent gives these facts:
   the orchestrator. Each new draft file name of the planner subagent starts with its own name and `-`, for example
   `plan-4-terms.md`.
 - The name of the planner subagent.
-- The docs to read: this page and [planner.md](../planner.md). The planner subagent reads each other doc of a kept rule
-  only for a step that needs it. It reads each doc with the commands of
-  [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule).
+- The docs to read are these paths, in this order, one path on each line:
+
+  ```text
+  docs/planner-subagent.md
+  docs/dev/planner-subagent/planner-subagent.md
+  docs/dev/planner.md
+  ```
+
+  The planner subagent reads each other doc of a kept rule only for a step that needs it. It reads each doc with the
+  commands of [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule).
+
 - The list of the planner subagent in [the allowed commands](../orchestrator/allowed-commands.md#the-planner-subagent).
 - The entries `sessions.models.issue-draft`, `sessions.models.issue-review` and `sessions.models.issue-post`, or the
   fact that a key has no entry. [The start of an issue subagent](#the-start-of-an-issue-subagent) uses them.

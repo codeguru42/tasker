@@ -1,10 +1,16 @@
+---
+name: doc-layout
+description: Load this document when you place, index, split, or move a repository doc.
+---
+
 # The doc layout
 
 ## The folders
 
-- `docs/` holds user docs and the role index. `config.md` explains configuration, `sessions.md` defines session terms,
-  `statemachine.md` describes task states and their edges, and `orchestrator.md` indexes the orchestrator docs. This doc
-  sets no new layout for these files.
+- `docs/` holds user docs and role indexes. `config.md` explains configuration, `sessions.md` defines session terms,
+  `statemachine.md` describes task states and their edges, and `orchestrator.md` indexes the orchestrator docs.
+  `planner.md`, `spec-planner.md` and `planner-subagent.md` are also role indexes. This doc sets no new layout for these
+  files.
 - `docs/dev/orchestrator/` holds docs with steps for the orchestrator. `pick-the-tickets.md` covers ticket choice,
   `land-the-work.md` covers landing work, `quota.md` covers quota limits, `handoff-orchestrator.md` covers handoff,
   `milestone-close.md` covers milestone closure, `setup.md` covers machine setup, `permissions.md` covers permissions,
@@ -14,6 +20,7 @@
   verification, `review-findings.md` covers review findings, `rebase-conflicts.md` covers rebase conflicts, and
   `ci-wait.md` covers waiting for CI.
 - `docs/dev/planner-subagent/` holds docs with steps for the planner subagent. `planner-subagent.md` gives those steps.
+- `docs/dev/spec-planner/` holds docs with steps for the spec planner. `spec-planner.md` gives those steps.
 - `docs/dev/issue-subagents/` holds docs with steps for the issue-draft, issue-review and issue-post subagents.
   `issue-subagents.md` gives their shared rules; `issue-draft.md`, `issue-review.md` and `issue-post.md` give their
   steps.

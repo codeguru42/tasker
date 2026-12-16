@@ -18,6 +18,8 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/shared/doc-rea
 
 - [docs/orchestrator.md](docs/orchestrator.md): the role index of the orchestrator.
 - [docs/planner.md](docs/planner.md): the role index of the planner.
+- [docs/spec-planner.md](docs/spec-planner.md): the role index of the spec planner.
+- [docs/planner-subagent.md](docs/planner-subagent.md): the role index of the planner subagent.
 - [docs/sessions.md](docs/sessions.md): the terms that name the sessions of a slug, the read of the own name, the start
   of a session by the user, the start of a herdr session, the herdr agent name in a handoff, the start gate of a pi
   session, two sessions with one name and a blocked session.
@@ -79,6 +81,10 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/shared/doc-rea
 
 - [docs/dev/planner-subagent/planner-subagent.md](docs/dev/planner-subagent/planner-subagent.md): the rules of a planner
   subagent of the orchestrator.
+
+## docs/dev/spec-planner/
+
+- [docs/dev/spec-planner/spec-planner.md](docs/dev/spec-planner/spec-planner.md): the rules of the spec planner.
 
 ## docs/dev/task-subagent/
 

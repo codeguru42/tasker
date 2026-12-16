@@ -11,8 +11,8 @@ For a step that needs a rule of this page, the orchestrator reads it as a read o
 [The question session](#the-question-session) says. The reason for this page: on 2026-11-13, the user said "pull out the
 rules for the question pane from the rules for the operator into its own doc".
 
-The orchestrator and planner are readers of this page. The orchestrator and planner are top-level roles for their own
-question-pane forms.
+The orchestrator and planner are readers of this page. The orchestrator, planner, and spec planner are top-level roles
+for their own question-pane forms.
 
 ## A question pane
 
@@ -26,8 +26,8 @@ The rows of the opener subagent, the reuse subagent and the write subagent in
 [the table](../orchestrator/permissions.md#the-table) give the kinds of command of the list of each of them. A read at a
 gap follows [the rules for the lists](../orchestrator/allowed-commands.md#the-rules-for-the-lists).
 
-The pane owner (short form: owner) is the session that starts a question pane. An orchestrator of each kind is a pane
-owner. Each pane owner has at most one open pane.
+The pane owner (short form: owner) is the session that starts a question pane. An orchestrator of each kind and a spec
+planner are pane owners. Each pane owner has at most one open pane.
 
 An open question of the orchestrator is a question for the user that the orchestrator or one of its sessions asks. The
 sessions are, for example, a task subagent. The orchestrator asks it in its own question pane.
