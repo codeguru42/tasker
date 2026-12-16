@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
@@ -6,14 +6,19 @@ import {
   childFailureMessage,
   CommandNotFoundError,
   runChild,
+  runTerminalChild,
   subcommandOf,
 } from "../../src/process/run-child.js";
 import { failureOf } from "../helpers/errors.js";
 import { writeFakeCommand } from "../helpers/fake-commands.js";
+import { readPidFile, signalListenerCounts, waitUntil } from "../helpers/processes.js";
+import { shellQuote } from "../../src/shell-quote.js";
 import { useTempDir } from "../helpers/temp.js";
 
 let dir: string;
 let bin: string;
+
+const runTerminal = (cwd: string, env: NodeJS.ProcessEnv) => runTerminalChild("terminal-child", [], { cwd, env });
 
 beforeEach(() => {
   dir = useTempDir("tasker-run-child-");
@@ -108,6 +113,48 @@ describe("runChild", () => {
       (e: unknown) => e as Error,
     );
     expect(error?.name).toBe("AbortError");
+  });
+});
+
+describe("runTerminalChild signals", () => {
+  it("waits after SIGINT and SIGTERM, then removes its listeners", { timeout: 15_000 }, async () => {
+    const pidPath = join(dir, "child.pid");
+    const eventsPath = join(dir, "events");
+    const termPath = join(dir, "term.seen");
+    const releasePath = join(dir, "release");
+    writeFakeCommand(
+      bin,
+      "terminal-child",
+      [
+        `printf '%s\\n' "$$" > ${shellQuote(pidPath)}`,
+        `trap 'printf I >> ${shellQuote(eventsPath)}' INT`,
+        `trap 'printf T > ${shellQuote(termPath)}; while [ ! -f ${shellQuote(releasePath)} ]; do sleep 0.02; done' TERM`,
+        `while [ ! -f ${shellQuote(releasePath)} ]; do sleep 0.02; done`,
+      ].join("\n"),
+    );
+    const before = signalListenerCounts();
+    let settled = false;
+    const run = runTerminal(dir, { PATH: [bin, process.env.PATH ?? ""].join(delimiter) }).then((result) => {
+      settled = true;
+      return result;
+    });
+    const pid = await readPidFile(pidPath, 5_000);
+
+    process.kill(pid, "SIGINT");
+    process.emit("SIGINT");
+    await waitUntil(() => existsSync(eventsPath), 5_000, "the child did not record SIGINT");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(settled).toBe(false);
+    expect(readFileSync(eventsPath, "utf8")).toBe("I");
+
+    process.emit("SIGTERM");
+    await waitUntil(() => existsSync(termPath), 5_000, "the child did not record SIGTERM");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(settled).toBe(false);
+    writeFileSync(releasePath, "done");
+
+    expect(await run).toEqual({ code: 0, signal: null });
+    expect(signalListenerCounts()).toEqual(before);
   });
 });
 
