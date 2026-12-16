@@ -33,6 +33,7 @@ import { start } from "./start.js";
 import { status } from "./status.js";
 import { unapprove } from "./unapprove.js";
 import { verify } from "./verify.js";
+import { planSpec } from "./plan-spec.js";
 
 export const commands: RegisterCommand[] = [
   showConfig,
@@ -45,6 +46,7 @@ export const commands: RegisterCommand[] = [
   showVerify,
   showReview,
   start,
+  planSpec,
   plan,
   refine,
   reopen,

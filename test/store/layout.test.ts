@@ -24,7 +24,7 @@ import {
   verifyRunDir,
 } from "../../src/store/layout.js";
 import { pathSlug } from "../../src/issue-key/path-slug.js";
-import { repoSlug } from "../../src/vcs/git/repo-paths.js";
+import { repoSlug } from "../../src/issue-key/path-slug.js";
 import { useTempDir } from "../helpers/temp.js";
 
 function makeTicketPlannerQuestionsDir(dataRoot: string, slug: string, plannerSlug: string): string {

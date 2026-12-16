@@ -90,6 +90,47 @@ export function runChild(command: string, args: readonly string[], options: RunC
   });
 }
 
+export interface RunTerminalChildOptions {
+  cwd: string;
+  env: NodeJS.ProcessEnv;
+}
+
+// Starts a child in the caller's process group and connects it to the same terminal streams.
+// The promise gives the child's close result, including a stop by signal.
+export function runTerminalChild(
+  command: string,
+  args: readonly string[],
+  options: RunTerminalChildOptions,
+): Promise<Pick<ChildResult, "code" | "signal">> {
+  return new Promise((resolve, reject) => {
+    try {
+      assertPathSet(command, options.env);
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    let child: ReturnType<typeof spawn>;
+    try {
+      child = spawn(command, [...args], {
+        cwd: options.cwd,
+        env: options.env,
+        stdio: "inherit",
+      });
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    child.once("error", (error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") {
+        reject(new CommandNotFoundError(command, "not-on-path"));
+      } else {
+        reject(error);
+      }
+    });
+    child.once("close", (code, signal) => resolve({ code, signal }));
+  });
+}
+
 // The error of a child command that stopped with a failure. A tool, such as git, extends it and sets its own name.
 export class ChildCommandError extends Error {
   readonly subcommand: string;

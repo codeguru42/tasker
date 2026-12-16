@@ -190,6 +190,10 @@ no task. See [the reference](references/setup.md#tasker-doctor).
 Copies the skills of the installed tasker into each folder of `skillsDirs`, and needs no task. See
 [the reference](references/setup.md#tasker-install-skills).
 
+### `tasker plan-spec`
+
+Starts or resumes a spec planner. See [the reference](references/plan-spec.md#tasker-plan-spec).
+
 ### `tasker model`
 
 Prints or sets the model and the effort of each assistant role, each session role and each subagent role for the repo of
