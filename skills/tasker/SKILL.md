@@ -158,7 +158,7 @@ task of the issue. If the issue has no active task, they use the newest task.
 
 ## States
 
-Each task is in one state. Each command entry names the state that the command needs.
+Task commands use a task state. Each task command entry names the state that it needs.
 [docs/statemachine.md](../../docs/statemachine.md) gives the states and the edges. `tasker show` and `tasker status`
 print the commands of the state of a task.
 [The commands of each state](../../docs/statemachine.md#the-commands-of-each-state) gives the table.
@@ -192,7 +192,8 @@ Copies the skills of the installed tasker into each folder of `skillsDirs`, and 
 
 ### `tasker plan-spec`
 
-Starts or resumes a spec planner. See [the reference](references/plan-spec.md#tasker-plan-spec).
+Starts or resumes a spec planner with `tasker plan-spec start`. See
+[the reference](references/plan-spec.md#tasker-plan-spec).
 
 ### `tasker model`
 
