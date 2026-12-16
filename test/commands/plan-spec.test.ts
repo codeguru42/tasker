@@ -1,8 +1,11 @@
 import { existsSync, mkdirSync } from "node:fs";
-import { delimiter, join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { delimiter, join, sep } from "node:path";
+import { describe, expect, it, vi } from "vitest";
 import { commands } from "../../src/commands/index.js";
+import { openHerdrTab, startHerdrSession } from "../../src/herdr/tabs.js";
 import { openPlannerStore } from "../../src/store/planner-store.js";
+import { milestonePlannerLayout } from "../../src/store/layout.js";
+import { pathSlug, repoSlug } from "../../src/issue-key/path-slug.js";
 import { runGit } from "../../src/vcs/git/run.js";
 import { makeGitOrigin } from "../helpers/git.js";
 import { useTempDir } from "../helpers/temp.js";
@@ -10,6 +13,11 @@ import { writeFakeCommand } from "../helpers/fake-commands.js";
 import { runCommand } from "../helpers/cli.js";
 import { useConfigFile, validConfig } from "../helpers/config.js";
 import { useProcessEnv } from "../helpers/temp.js";
+
+vi.mock("../../src/herdr/tabs.js", () => ({
+  openHerdrTab: vi.fn(),
+  startHerdrSession: vi.fn(),
+}));
 
 const runPlanSpec = (...args: string[]) => runCommand(commands, "plan-spec", ...args);
 
@@ -28,6 +36,62 @@ async function inFolder<T>(folder: string, run: () => Promise<T>): Promise<T> {
   } finally {
     process.chdir(before);
   }
+}
+
+function specPlannerRecord(dataRoot: string, initialName: string) {
+  const store = openPlannerStore(dataRoot);
+  try {
+    return store.findSpecPlanner("tasker", initialName);
+  } finally {
+    store.close();
+  }
+}
+
+function setHerdrStubs() {
+  vi.mocked(openHerdrTab).mockReset();
+  vi.mocked(startHerdrSession).mockReset();
+}
+
+function useNewTabFixture(initialName: string, paneId: string | undefined = "w11:p20") {
+  const config = validConfig();
+  const fixture = useConfigFile((dataRoot) => JSON.stringify({ ...config, dataRoot }));
+  const bin = useTempDir("tasker-plan-spec-new-tab-bin-");
+  const terminalMarker = join(bin, "terminal.called");
+  writeFakeCommand(bin, "claude", `printf called > '${terminalMarker}'`);
+  useProcessEnv({
+    HERDR_PANE_ID: paneId,
+    HERDR_TAB_ID: "old-tab",
+    HERDR_WORKSPACE_ID: "old-workspace",
+    PATH: [bin, process.env.PATH ?? ""].join(delimiter),
+  });
+  return {
+    ...fixture,
+    terminalMarker,
+    layout: milestonePlannerLayout(fixture.dataRoot, repoSlug("tasker"), initialName, 1),
+  };
+}
+
+function expectOpenBeforeInsert(
+  dataRoot: string,
+  initialName: string,
+  events: string[],
+  currentFolder: string,
+  reportTo?: string,
+  rejectWith?: string,
+) {
+  vi.mocked(openHerdrTab).mockImplementation(async (input) => {
+    events.push("open");
+    expect(input).toEqual({
+      workspaceId: "w11",
+      cwd: currentFolder,
+      label: `spec-planner-${pathSlug(initialName)}`,
+    });
+    expect(existsSync(milestonePlannerLayout(dataRoot, "tasker", initialName, 1).specPlanner.spec)).toBe(true);
+    expect(specPlannerRecord(dataRoot, initialName)).toBeUndefined();
+    if (reportTo !== undefined) expect(reportTo).toBe("w11:p20");
+    if (rejectWith !== undefined) throw new Error(rejectWith);
+    return { tabId: "t9", paneId: "p20" };
+  });
 }
 
 describe("plan-spec start", () => {
@@ -233,5 +297,145 @@ describe("plan-spec start", () => {
     } finally {
       origin.remove();
     }
+  });
+
+  it("opens a tab before it inserts and starts the named session", async () => {
+    setHerdrStubs();
+    const initialName = "M33 — Spec Planner Resume";
+    const fixture = useNewTabFixture(initialName);
+    const events: string[] = [];
+    const currentFolder = process.cwd();
+    expectOpenBeforeInsert(fixture.dataRoot, initialName, events, currentFolder, "w11:p20");
+    vi.mocked(startHerdrSession).mockImplementation(async (input) => {
+      events.push("start");
+      expect(specPlannerRecord(fixture.dataRoot, initialName)).toMatchObject({
+        repoKey: "tasker",
+        slug: "M33-Spec-Planner-Resume",
+        initialName,
+        number: 1,
+        tabId: "t9",
+        paneId: "p20",
+        parentPaneId: "w11:p20",
+      });
+      expect(input.agentName).toBe("spec-planner-m33-spec-planner-re");
+      expect(input.kind).toBe("claude");
+      expect(input.paneId).toBe("p20");
+      expect(input.args).toEqual(["-n", "spec-planner-M33-Spec-Planner-Resume"]);
+      const block = /```json\n([\s\S]*?)\n```/.exec(input.prompt)?.[1];
+      expect(JSON.parse(block ?? "null")).toEqual({
+        repo_key: "tasker",
+        initial_name: initialName,
+        planner_slug: "M33-Spec-Planner-Resume",
+        spec_planner_number: 1,
+        spec_planner_folder: `${fixture.layout.specPlanner.root}${sep}`,
+        tab: "t9",
+        report_pane_id: "w11:p20",
+      });
+      return { status: "started" };
+    });
+
+    const result = await runPlanSpec("start", initialName, "--repo", "tasker", "--new-tab", "--report-to", "w11:p20");
+
+    expect(result).toEqual({ code: 0, out: "tab: t9\npane: p20\n", err: "" });
+    expect(events).toEqual(["open", "start"]);
+    expect(openHerdrTab).toHaveBeenCalledTimes(1);
+    expect(startHerdrSession).toHaveBeenCalledTimes(1);
+    expect(existsSync(fixture.terminalMarker)).toBe(false);
+  });
+
+  it("fills an escaped initial name into the new-tab prompt", async () => {
+    setHerdrStubs();
+    const initialName = 'Say "hi" \\ now';
+    const fixture = useNewTabFixture(initialName);
+    const events: string[] = [];
+    expectOpenBeforeInsert(fixture.dataRoot, initialName, events, process.cwd());
+    vi.mocked(startHerdrSession).mockImplementation(async (input) => {
+      const block = /```json\n([\s\S]*?)\n```/.exec(input.prompt)?.[1];
+      expect(JSON.parse(block ?? "null")).toMatchObject({ initial_name: initialName, planner_slug: "Say-hi-now" });
+      expect(input.args).toEqual(["-n", "spec-planner-Say-hi-now"]);
+      return { status: "started" };
+    });
+
+    const result = await runPlanSpec("start", initialName, "--repo", "tasker", "--new-tab");
+
+    expect(result.code).toBe(0);
+    expect(specPlannerRecord(fixture.dataRoot, initialName)).toMatchObject({ tabId: "t9", paneId: "p20" });
+    expect(existsSync(fixture.terminalMarker)).toBe(false);
+  });
+
+  it("requires the caller pane for a new-tab start", async () => {
+    setHerdrStubs();
+    const initialName = "M33 — Spec Planner Resume";
+    const fixture = useNewTabFixture(initialName, undefined);
+
+    const result = await runPlanSpec("start", initialName, "--repo", "tasker", "--new-tab");
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain("HERDR_PANE_ID");
+    expect(existsSync(fixture.dataRoot)).toBe(false);
+    expect(openHerdrTab).not.toHaveBeenCalled();
+    expect(startHerdrSession).not.toHaveBeenCalled();
+  });
+
+  it("keeps folders and creates no row when opening the tab rejects", async () => {
+    setHerdrStubs();
+    const initialName = "M33 — Spec Planner Resume";
+    const fixture = useNewTabFixture(initialName);
+    const events: string[] = [];
+    expectOpenBeforeInsert(fixture.dataRoot, initialName, events, process.cwd(), undefined, "tab rejected");
+
+    const result = await runPlanSpec("start", initialName, "--repo", "tasker", "--new-tab");
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain("tab rejected");
+    expect(specPlannerRecord(fixture.dataRoot, initialName)).toBeUndefined();
+    expect(startHerdrSession).not.toHaveBeenCalled();
+    expect(existsSync(fixture.terminalMarker)).toBe(false);
+  });
+
+  it.each([
+    ["agent_name_not_found", "unknown agent", "agent could not start"],
+    ["timeout", "startup timed out", "startup timed out"],
+  ])("reports the pane after Herdr returns %s", async (code, error, screen) => {
+    setHerdrStubs();
+    const initialName = "M33 — Spec Planner Resume";
+    const fixture = useNewTabFixture(initialName);
+    const events: string[] = [];
+    expectOpenBeforeInsert(fixture.dataRoot, initialName, events, process.cwd());
+    vi.mocked(startHerdrSession).mockResolvedValue({ status: "known-error", code, error, screen });
+
+    const result = await runPlanSpec("start", initialName, "--repo", "tasker", "--new-tab", "--report-to", "w11:p20");
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain(code);
+    expect(result.err).toContain(error);
+    expect(result.err).toContain(screen);
+    expect(result.err).toContain("tab: t9");
+    expect(result.err).toContain("pane: p20");
+    expect(result.err).toMatch(/session can still run.*p20/i);
+    expect(specPlannerRecord(fixture.dataRoot, initialName)).toMatchObject({ tabId: "t9", paneId: "p20" });
+    expect(openHerdrTab).toHaveBeenCalledTimes(1);
+    expect(startHerdrSession).toHaveBeenCalledTimes(1);
+    expect(existsSync(fixture.terminalMarker)).toBe(false);
+  });
+
+  it("keeps the tab and row when starting the Herdr session rejects", async () => {
+    setHerdrStubs();
+    const initialName = "M33 — Spec Planner Resume";
+    const fixture = useNewTabFixture(initialName);
+    const events: string[] = [];
+    expectOpenBeforeInsert(fixture.dataRoot, initialName, events, process.cwd());
+    vi.mocked(startHerdrSession).mockRejectedValue(new Error("start rejected"));
+
+    const result = await runPlanSpec("start", initialName, "--repo", "tasker", "--new-tab", "--report-to", "w11:p20");
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain("start rejected");
+    expect(result.err).toContain("tab: t9");
+    expect(result.err).toContain("pane: p20");
+    expect(specPlannerRecord(fixture.dataRoot, initialName)).toMatchObject({ tabId: "t9", paneId: "p20" });
+    expect(openHerdrTab).toHaveBeenCalledTimes(1);
+    expect(startHerdrSession).toHaveBeenCalledTimes(1);
+    expect(existsSync(fixture.terminalMarker)).toBe(false);
   });
 });
