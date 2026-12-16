@@ -3,6 +3,7 @@ import { sep, join } from "node:path";
 import { CommanderError } from "commander";
 import type { Io, RegisterCommand } from "../cli.js";
 import { upstreamOf } from "../assistant/models.js";
+import { openHerdrTab, startHerdrSession } from "../herdr/tabs.js";
 import { loadConfigOrFail, fail, orFail, orFailAsync, repoKeyOrFail } from "./shared.js";
 import { pathSlug, repoSlug } from "../issue-key/path-slug.js";
 import { errorMessage } from "../error-message.js";
@@ -17,6 +18,7 @@ import { createVcsProvider } from "../vcs/provider.js";
 interface StartOptions {
   repo?: string;
   reportTo?: string;
+  newTab?: boolean;
 }
 
 interface ReportPane {
@@ -105,7 +107,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
   } catch (error) {
     fail(io, errorMessage(error));
   }
-  paneIdOrFail(io, "HERDR_PANE_ID", process.env.HERDR_PANE_ID);
+  const currentPane = paneIdOrFail(io, "HERDR_PANE_ID", process.env.HERDR_PANE_ID);
   let store: ReturnType<typeof openPlannerStore> | undefined = orFail(io, () => openPlannerStore(config.dataRoot));
   let record;
   try {
@@ -115,6 +117,21 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     const approvedFiles = record?.ended === true ? approvedFilesOrFail(io, layout.specPlanners.approvedSpecLink) : [];
     const templatePath = packagePath("prompt-templates/start/spec-planner.md");
     const template = orFail(io, () => readPromptTemplate(templatePath));
+    for (const folder of specPlannerFolders(layout)) mkdirSync(folder, { recursive: true });
+    for (const file of approvedFiles) writeFileSync(join(layout.specPlanner.spec, file.name), file.bytes);
+
+    let tabId: string | null = null;
+    let paneId: string | null = null;
+    if (options.newTab) {
+      const fullName = `spec-planner-${slug}`;
+      const herdrTab = await orFailAsync(
+        io,
+        () => openHerdrTab({ workspaceId: currentPane.workspaceId, cwd: process.cwd(), label: fullName }),
+        (error) => errorMessage(error),
+      );
+      tabId = herdrTab.tabId;
+      paneId = herdrTab.paneId;
+    }
     const prompt = orFail(io, () =>
       fillTemplate("start/spec-planner", template.body, {
         REPO_KEY: repoKey,
@@ -122,29 +139,52 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
         PLANNER_SLUG: slug,
         SPEC_PLANNER_NUMBER: number,
         SPEC_PLANNER_FOLDER: `${layout.specPlanner.root}${sep}`,
-        TAB: null,
+        TAB: tabId,
         REPORT_PANE_ID: options.reportTo ?? null,
       }),
     );
 
-    for (const folder of specPlannerFolders(layout)) mkdirSync(folder, { recursive: true });
-    for (const file of approvedFiles) writeFileSync(join(layout.specPlanner.spec, file.name), file.bytes);
-
     const model = config.repos[repoKey].sessions.models["spec-planner"];
-    const args = ["-n", `spec-planner-${slug}`];
-    if (model !== undefined) args.push(...launchArgs(config.repos[repoKey].sessions.kind, model.model, model.effort));
-    args.push(prompt);
+    const fullName = `spec-planner-${slug}`;
+    const kind = config.repos[repoKey].sessions.kind;
+    const args = ["-n", fullName];
+    if (model !== undefined) args.push(...launchArgs(kind, model.model, model.effort));
+    if (!options.newTab) args.push(prompt);
     store.insertSpecPlanner({
       repoKey,
       slug,
       initialName,
       number,
-      tabId: null,
-      paneId: null,
+      tabId,
+      paneId,
       parentPaneId: options.reportTo ?? null,
     });
     store.close();
     store = undefined;
+    if (options.newTab) {
+      if (tabId === null || paneId === null) fail(io, "Herdr did not return a tab and pane ID");
+      const herdrName = fullName.toLowerCase().slice(0, 32);
+      const result = await orFailAsync(
+        io,
+        () =>
+          startHerdrSession({
+            agentName: herdrName,
+            kind,
+            paneId,
+            args,
+            prompt,
+          }),
+        (error) => `${errorMessage(error)}\ntab: ${tabId}\npane: ${paneId}`,
+      );
+      if (result.status === "started") {
+        io.stdout(`tab: ${tabId}\npane: ${paneId}\n`);
+        return;
+      }
+      io.stderr(
+        `Herdr start failed: ${result.code}\n${result.error}\n${result.screen}\ntab: ${tabId}\npane: ${paneId}\nThe session can still run in pane ${paneId}.\n`,
+      );
+      throw new CommanderError(1, "tasker.herdr", `Herdr start failed: ${result.code}`);
+    }
     const result = await runTerminalChild(config.repos[repoKey].sessions.kind, args, {
       cwd: process.cwd(),
       env: process.env,
@@ -171,5 +211,6 @@ export const planSpec: RegisterCommand = (program, io) => {
     .argument("<initial name>", "The initial name of the planned work")
     .option("--repo <key>", "Use the repo with this key")
     .option("--report-to <pane-id>", "Report to this herdr pane")
+    .option("--new-tab", "Start the spec planner in a new herdr tab")
     .action(async (initialName: string, options: StartOptions) => startSpec(io, initialName, options));
 };

@@ -52,14 +52,14 @@ function setHerdrStubs() {
   vi.mocked(startHerdrSession).mockReset();
 }
 
-function useNewTabFixture(initialName: string, paneId: string | undefined = "w11:p20") {
+function useNewTabFixture(initialName: string, paneId: string | null = "w11:p20") {
   const config = validConfig();
   const fixture = useConfigFile((dataRoot) => JSON.stringify({ ...config, dataRoot }));
   const bin = useTempDir("tasker-plan-spec-new-tab-bin-");
   const terminalMarker = join(bin, "terminal.called");
   writeFakeCommand(bin, "claude", `printf called > '${terminalMarker}'`);
   useProcessEnv({
-    HERDR_PANE_ID: paneId,
+    HERDR_PANE_ID: paneId ?? undefined,
     HERDR_TAB_ID: "old-tab",
     HERDR_WORKSPACE_ID: "old-workspace",
     PATH: [bin, process.env.PATH ?? ""].join(delimiter),
@@ -366,7 +366,7 @@ describe("plan-spec start", () => {
   it("requires the caller pane for a new-tab start", async () => {
     setHerdrStubs();
     const initialName = "M33 — Spec Planner Resume";
-    const fixture = useNewTabFixture(initialName, undefined);
+    const fixture = useNewTabFixture(initialName, null);
 
     const result = await runPlanSpec("start", initialName, "--repo", "tasker", "--new-tab");
 
