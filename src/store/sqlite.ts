@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 
+// The time that a process waits for a lock that another process holds.
 const BUSY_TIMEOUT_MS = 5000;
 const SQLITE_BUSY = 5;
 

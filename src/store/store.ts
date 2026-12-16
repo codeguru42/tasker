@@ -777,7 +777,6 @@ function keyParams(key: SessionKey): [string, number | null, number | null] {
   return [key.role, key.role === "execute" ? key.planVersion : null, key.role === "review" ? key.reviewNumber : null];
 }
 
-// The time that a process waits for a lock that another process holds.
 // The error of a task id that the store does not hold.
 export function taskNotFound(id: number): Error {
   return new Error(`task not found: ${id}`);
