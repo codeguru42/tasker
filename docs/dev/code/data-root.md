@@ -61,6 +61,10 @@ The spec planner builds the spec with the user. The ticket planner drafts ticket
 path helper gives the milestone paths without making folders or links. The setup of the data root does not make the repo
 clone folders under `clones/`. Provision makes those folders. tasker never changes or deletes a file in `prompts/`.
 
+`tasker plan-spec start` creates the milestone folder and the numbered spec-planner folder with its five subfolders. It
+does not create `ticket-planner/` or `spec-planners/final`. For the start procedure, see
+[`tasker plan-spec start`](../../../skills/tasker/references/plan-spec.md#tasker-plan-spec).
+
 SQLite runs in WAL mode (write-ahead log). It also makes `tasker.db-wal` and `tasker.db-shm` next to the database file.
 The planner store also uses WAL and makes `planner.db-wal` and `planner.db-shm` next to its database file. Do not delete
 these files while a tasker process runs.
