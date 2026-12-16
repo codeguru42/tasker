@@ -5,53 +5,66 @@ description: Load this reference when you start or resume a spec planner with ta
 
 ## `tasker plan-spec`
 
-Use `tasker plan-spec start` to start or resume a session that builds a milestone spec with you. This command does not
-need an issue key or change a task state.
+Use `tasker plan-spec start` to start or resume a session that builds a milestone spec with you. This command needs no
+issue key and changes no task state.
 
 ```text
 tasker plan-spec start <initial name> [--repo <key>] [--new-tab] [--report-to <workspace:pane>]
 ```
 
-Use the exact initial name again to resume a running planner. The command keeps its planner number. After a planner
-ends, the next start uses the next number and copies its approved spec files into the new folder.
+Use the exact initial name again to resume a running planner. The planner keeps its number. After it ends, the next
+start uses the next number and copies its approved spec files into the new folder.
 
 ## Choose the repo
 
-If you pass `--repo <key>`, tasker uses that configured repo. An unknown key is an error. If you omit `--repo`, tasker
-reads the `origin` URL of the current Git folder. Tasker uses the repo whose configured remote exactly matches that URL.
-If Git cannot read the URL, no repo matches, or several repos match, the command exits with code 1. The error gives the
-reason and tells you to pass `--repo <key>`.
+If you pass `--repo <key>`, tasker uses that configured repo. If you omit `--repo`, tasker reads the current Git
+folder's `origin` URL. It selects the repo whose configured remote matches that URL exactly.
+
+## Where to run it
+
+Both start paths need a herdr pane. Startup fails outside one. A session starts a spec planner only with `--new-tab`.
+The default start uses tasker's terminal. A session's shell tool has no terminal.
 
 ## Start in the current terminal
 
-Run the command in a herdr pane. Tasker needs its `HERDR_PANE_ID` value to name the current workspace. For example:
+For example, run this command in a herdr pane:
 
 ```sh
-tasker plan-spec start "M32 — Initial Planner" --repo tasker
+tasker plan-spec start "M32 — Initial Planner" --repo codeguru42/tasker
 ```
 
-Tasker starts the configured session kind in your current terminal. It uses the configured
-`sessions.models.spec-planner` entry when one exists. Tasker waits for the session to end and returns its exit code.
-When the session exits with an error or a signal, tasker reports it on stderr.
+tasker starts the configured session kind in your current terminal. It uses `sessions.models.spec-planner` when present.
+tasker waits for the session to end and returns its exit code. It reports session errors and signals on stderr.
 
-The terminal sends SIGINT to tasker and its child. Tasker waits while the child handles SIGINT. If tasker receives
+The terminal sends SIGINT to tasker and its child. tasker waits while the child handles SIGINT. If tasker receives
 SIGTERM, it sends SIGTERM to the child and waits for it to end.
-
-Use `--new-tab` when your shell tool has no terminal.
 
 ## Start in a new tab
 
-Use `--new-tab` to open a tab in the workspace of your current herdr pane. Tasker starts the session in the new pane. On
+`--new-tab` opens a tab in the workspace of your current herdr pane. tasker starts the session in the new pane. On
 success, it prints the tab and pane IDs. If tab creation fails, tasker prints the error and exits with code 1.
 
-If Herdr reports a known start error, tasker prints the error, screen text, and both IDs. The message says that the
+If herdr reports a known start error, tasker prints the error, screen text, and both IDs. The message says that the
 session can still run in the new pane. Look at that pane before you retry the command. If session start fails in another
 way, tasker prints the error and both IDs, then exits with code 1. The new tab and planner record stay in place after a
 start failure.
 
-The `--report-to <workspace:pane>` option gives the planner a pane for reports. Pass a workspace and pane ID separated
-by one colon, with no spaces. For planner 2 or later, pass your own `$HERDR_PANE_ID` as `--report-to`.
+The `--report-to <workspace:pane>` option gives the planner a pane for reports. For planner 2 or later, pass your own
+`$HERDR_PANE_ID` as `--report-to`.
 
 The session name is `spec-planner-<planner slug>`. See
 [the session naming rule](../../../docs/sessions.md#the-read-of-the-own-name). Run `tasker plan-spec start --help` for
 the full option list.
+
+## Errors
+
+Each listed failure exits with code 1 before tasker starts a session.
+
+- `--report-to` needs a workspace and pane ID separated by one colon, with no spaces.
+- `--repo <key>` must name a configured repo. An unknown key gives `repo key not found: <key>`.
+- Without `--repo`, tasker must read the current Git origin and find exactly one matching repo. Pass `--repo <key>` if
+  it cannot.
+- The initial name must contain an ASCII letter or digit.
+- `HERDR_PANE_ID` must name a valid herdr pane.
+- The planner database must be readable.
+- After a planner ends, tasker must be able to read its approved spec.
