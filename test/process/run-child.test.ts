@@ -126,9 +126,9 @@ describe("runTerminalChild signals", () => {
       bin,
       "terminal-child",
       [
-        `printf '%s\\n' "$$" > ${shellQuote(pidPath)}`,
         `trap 'printf I >> ${shellQuote(eventsPath)}' INT`,
         `trap 'printf T > ${shellQuote(termPath)}; while [ ! -f ${shellQuote(releasePath)} ]; do sleep 0.02; done' TERM`,
+        `printf '%s\\n' "$$" > ${shellQuote(pidPath)}`,
         `while [ ! -f ${shellQuote(releasePath)} ]; do sleep 0.02; done`,
       ].join("\n"),
     );
