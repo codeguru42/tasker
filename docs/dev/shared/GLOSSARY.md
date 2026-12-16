@@ -10,6 +10,15 @@ name the sessions of a slug.
 
 ## Language
 
+**Issue planner**: The planner that receives a pane item and handles it through the issue-planning rules. The
+orchestrator uses its planner subagent. The spec planner starts a ticket set planner, which starts a planner subagent.
+
+**Pane owner**: The session that starts and owns a question pane. It is an orchestrator, the spec planner or the ticket
+set planner. [Question panes](../question-pane/question-pane.md#a-question-pane) gives the shared rules.
+
+**Ticket set planner**: A planner session that handles pane items sent by the spec planner. It asks the user in its own
+pane and sends each item to a planner subagent. The older docs also call it an ad hoc planner.
+
 **Decision artifact**: A saved record of a decision of the user on a planner question.
 
 **Grilling session**: A spec planner or a session that the user asks to grill a plan. It follows
@@ -17,26 +26,30 @@ name the sessions of a slug.
 [question session](../question-pane/question-pane.md#the-question-session).
 
 **Issue-draft subagent**: A subagent that writes one draft of an issue, or one draft of a comment of a planner subagent.
-It follows [issue-subagents.md](../issue-subagents.md), [issue-draft.md](../issue-draft.md) and the shared rules in
+It does not handle pane work when started by a ticket set planner. It follows
+[issue-subagents.md](../issue-subagents.md), [issue-draft.md](../issue-draft.md) and the shared rules in
 [issue-text.md](../issue-text.md). A [planner subagent](../planner-subagent/planner-subagent.md), a planner session of
 the kind `claude` and the main session of an ad hoc draft start it.
 
-**Issue-post subagent**: A subagent that posts one approved issue or comment on GitHub. For a recurrence comment, it
-also applies the priority rule under [A recurrence](issues.md#a-recurrence), as the user decided on 2026-11-30. It
-follows [issue-subagents.md](../issue-subagents.md) and [issue-post.md](../issue-post.md). A
+**Issue-post subagent**: A subagent that posts one approved issue or comment on GitHub. A ticket set planner does not
+start it for pane work. For a recurrence comment, it also applies the priority rule under
+[A recurrence](issues.md#a-recurrence), as the user decided on 2026-11-30. It follows
+[issue-subagents.md](../issue-subagents.md) and [issue-post.md](../issue-post.md). A
 [planner subagent](../planner-subagent/planner-subagent.md) or a planner session of the kind `claude` starts it. A
 session with no role uses its separate ad hoc post subagent for a recurrence comment.
 
 **Issue-review subagent**: A subagent that reviews one draft of an issue, or one draft of a comment of a planner
-subagent. It follows [issue-subagents.md](../issue-subagents.md), [issue-review.md](../issue-review.md) and the shared
-rules in [issue-text.md](../issue-text.md). A [planner subagent](../planner-subagent/planner-subagent.md), a planner
-session of the kind `claude` and the main session of an ad hoc draft start it.
+subagent. It does not handle pane work when started by a ticket set planner. It follows
+[issue-subagents.md](../issue-subagents.md), [issue-review.md](../issue-review.md) and the shared rules in
+[issue-text.md](../issue-text.md). A [planner subagent](../planner-subagent/planner-subagent.md), a planner session of
+the kind `claude` and the main session of an ad hoc draft start it.
 
 **Item of planning work**: One unit of work for a planner. It is one lesson, one measured fact, one finding, one
 recurrence, or one proposed issue (also a change of the title or the body of an issue). It is also one relay, request,
 open finding or accepted proposal of a question pane, or the answers of
 [A draft that needs the user](../planner-subagent/planner-subagent.md#a-draft-that-needs-the-user). An orchestrator of
-the kind `claude` starts one [planner subagent](../planner-subagent/planner-subagent.md) for each item of planning work.
+the kind `claude` or a ticket set planner starts a fresh [planner subagent](../planner-subagent/planner-subagent.md) for
+each pane item.
 
 **Orchestrator**: A top-level session that runs one scope. It picks tickets and starts task subagents.
 
@@ -64,16 +77,18 @@ it with a value. [prompt-templates.md](../code/prompt-templates.md) gives the fo
 **Planner slug**: The identifier of a planner workspace within a repo. It is not the slug of the entry "Slug".
 
 **Planner subagent**: A subagent that handles one item of planning work. It starts the issue-draft, issue-review and
-issue-post subagents as its work needs, and it returns one result. An orchestrator of the kind `claude` starts it with
-the Agent tool. [planner-subagent/planner-subagent.md](../planner-subagent/planner-subagent.md) gives its rules.
+issue-post subagents as its work needs, and it returns one result. An orchestrator of the kind `claude` or a ticket set
+planner starts it with the configured start path.
+[planner-subagent/planner-subagent.md](../planner-subagent/planner-subagent.md) gives its rules.
 
 **Prompt template**: A file `prompt-templates/<family>/<name>.md` with front matter and a body. The body is the words of
 one prompt. [prompt-templates.md](../code/prompt-templates.md) gives the rules.
 
 **Question queue**: The ordered set of planner questions that wait for the user.
 
-**Question session**: The Claude Code session in a [question pane](../question-pane/question-pane.md#a-question-pane).
-It has no role and no slug, although its name starts with `question-`.
+**Question session**: The configured-kind session in a
+[question pane](../question-pane/question-pane.md#a-question-pane). It has no role and no slug, although its name starts
+with `question-`.
 
 **Scope**: The issues that one orchestrator is responsible for, one milestone or a set of issues that the user names.
 [The start of an orchestrator](../../orchestrator.md#the-start-of-an-orchestrator) gives the kinds of a scope. _Avoid_:

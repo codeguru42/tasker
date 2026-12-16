@@ -19,7 +19,8 @@ planner.md says. For this reason, these rules are in the repo and not in the not
 
 - For an orchestrator, a rule that says "ask the user" means a question in its own
   [question pane](../question-pane/question-pane.md#a-question-pane). A rule that says "tell the user" means a report as
-  text in its own tab.
+  text in its own tab. A ticket set planner asks in its own pane and keeps reports in its own tab. A planner subagent
+  sends its questions and results to its starter.
 - The report of an orchestrator in its own tab is a progress report. A progress report gives the user a fact, needs no
   decision of the user and starts no step of another session. The first line starts with `Report:` and names the topic.
   Then the id follows, in the form `<own name>-<n>`, for example `orchestrator-m31-7`. The id takes the next number of
@@ -56,6 +57,10 @@ planner.md says. For this reason, these rules are in the repo and not in the not
 - When the user asks to see open questions, the spec planner reads the state and needed question files. It gives all
   open questions recorded in its state file in full, with recommendations, under the grilling rules below. If a read
   prevents a complete list, it reports the error instead of showing a partial list as complete.
+- The question ids, question file names, `question-states.md` table, four state names and planner stop rules are in
+  [The question file](../question-pane/question-pane.md#the-question-file). Two spec planner judgments remain open:
+  whether a missing state file after the first question is a failed read, and when a question no longer applies. Keep
+  both judgments open during a standalone grilling session; do not settle them here.
 
 On 2026-12-07, the user told the M32 planner to save questions in its questions folder and report the write. The user
 wanted to see the questions only on request.

@@ -1,3 +1,8 @@
+---
+name: doc-reads
+description: Load this document when you need to decide which tracked documents to read.
+---
+
 # Doc reads
 
 The readers of this page are the orchestrator, the task subagents, each planner, each question session, the issue
@@ -245,8 +250,9 @@ Only a session of the kind `claude` is covered. The covered sessions are:
 These sessions keep the old read, also for a doc that they reach by a link:
 
 - Each task subagent, for a whole ticket or for one task change. A task subagent never pulls in the shared local clone.
-- The planner subagent, the opener subagent, the reuse subagent and the write subagent of the orchestrator, if such a
-  subagent reads a doc. This covers each helper subagent of such a subagent, apart from the issue subagents.
+- A planner subagent started by a ticket set planner, and each pane owner's opener, reuse and write subagent, if the
+  configured kind is `claude` and the actor reads a doc. This covers each helper subagent of such a subagent, apart from
+  the issue subagents.
 - A read subagent that a session with no role starts for a read of code or docs.
 - A session of a kind other than `claude`, for example `pi`. The measured `pi` sessions had only `bash`. Such a session
   runs no pull.

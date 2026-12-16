@@ -1,3 +1,8 @@
+---
+name: shared-rules
+description: Load this document when you change repo rules or write tracked text.
+---
+
 # Rules of the repo
 
 This page gives the rules for each change to this repo and for all text that an assistant session writes.
@@ -10,7 +15,7 @@ imports, the zod facts and the tests.
   in this repo, for example a doc, a file under `src/` or `.claude/settings.json`. The rule does not say who makes the
   commit of a change. On 2026-11-04, about the commit of the key of #756 to `.claude/settings.json`, the user said: "I
   mean that a change to a tracked file requires an issue". A change of a tracked file that the user asks for in a
-  question pane goes to the planner of the orchestrator as a request for a new issue, as
+  question pane goes to its issue planner as a request for a new issue, as
   [The question session](../question-pane/question-pane.md#the-question-session) says.
 - The consistency rule: each issue change leaves no inconsistency among tracked Markdown files. For this rule, a tracked
   Markdown file is a `.md` file that git tracks in this repo. An inconsistency is a disagreement between two places, for

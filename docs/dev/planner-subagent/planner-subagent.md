@@ -50,8 +50,8 @@ Each send of the docs to an issue planner is a planning request. These rules giv
 - [The capture and the next step](../orchestrator/quota.md#the-capture-and-the-next-step) of quota.md.
 - The paragraph of [The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file) about an old
   orchestrator.
-- Each relay, request, open finding, accepted proposal and recurrence that a
-  [question pane](../question-pane/question-pane.md#a-question-pane) sends to the planner of the orchestrator.
+- Each relay, request, open finding, accepted proposal and recurrence that an orchestrator
+  [question pane](../question-pane/question-pane.md#a-question-pane) sends to its planner.
 - The planning request of late matches that
   [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner) gives.
 
@@ -1026,7 +1026,7 @@ The planner subagent drops these rules:
 5. The rounds of `/session-review`, as The result says.
 6. The denial records of [planner.md](../../planner.md) and
    [The denial records](../shared/tasker-commands.md#the-denial-records). They need a word of the user.
-7. Each rule only for the initial planner or the ad hoc planner. Examples are
+7. Each rule only for the initial planner or the ad hoc planner, not the ticket set planner. Examples are
    [The initial planner](../planner.md#the-initial-planner), the bullet that starts "A milestone can need manual steps"
    and the ad hoc name.
 8. Each change of metadata, as No metadata says.

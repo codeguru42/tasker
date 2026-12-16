@@ -1,6 +1,6 @@
 ---
 name: session-review
-description: Reviews the transcript of the session and each memory note. Sends each proposed change of a tracked doc to the target that the docs give. It writes no memory. Start it with /session-review.
+description: Load this skill when you want to review a session transcript and its memory notes with /session-review.
 ---
 
 # session-review
@@ -74,7 +74,7 @@ A question session runs this skill in the rounds of [The rounds before the close
    - (a) Do not list work that an issue already holds. Do not list the work of another session.
    - (b) Do not do the open work in this step. Do not answer a question for the user.
    - (c) The session can drop moot work, as [A decision of the user](../../../docs/dev/shared/working-with-the-user.md#a-decision-of-the-user) says. Step 8 names the drop.
-   - (d) An orchestrator asks each new open question in its question pane, as [Reports and questions of a session](../../../docs/dev/shared/working-with-the-user.md#reports-and-questions-of-a-session) says.
+   - (d) Each pane owner asks its new open question in its own question pane, as [The question file](../../../docs/dev/question-pane/question-pane.md#the-question-file) says. The question session follows its own round procedure.
    - (e) A list entry that an earlier round of the same session listed is not a new finding. A round that lists only such list entries finds nothing new, so it can end the rounds. A waiting decision whose wait did not end holds the next round, as step 2 of the list of [Session-review rounds](../../../docs/dev/shared/session-review-rounds.md) says. Other open work with no answer does not keep the rounds running, unless a hold rule says so.
 
    On 2026-10-30, a session asked "Do you want me to find out why #537 closed?". Then it ran two rounds of `/session-review`, and neither round named the question. On 2026-10-31, the user asked: "Does session review include a rule for checking for unanswered open questions or unfinished work?"

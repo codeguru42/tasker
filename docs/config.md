@@ -328,9 +328,12 @@ See [The environment of a pi child](dev/code/assistants.md#the-environment-of-a-
 The user starts each orchestrator by hand, as
 [The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator) says. In a handoff, the old orchestrator
 starts the new orchestrator. The user starts the initial planner by hand, as
-[The start prompts](dev/planner.md#the-start-prompts) says. The orchestrator starts each planner subagent with the
-`Agent` tool. A planner subagent is not a session of the key `sessions`, so this section names it only for its key
-`planner`. The orchestrator starts each question session, as [Start](dev/question-pane/question-pane.md#start) says.
+[The start prompts](dev/planner.md#the-start-prompts) says. The spec planner starts each ticket set planner in a new
+tab, as [The ticket set planner](dev/planner.md#the-ticket-set-planner) says. The orchestrator and ticket set planner
+start planner subagents with their configured-kind paths. A planner subagent is not a session role, so it uses the
+`planner` model key. Each pane owner starts its opener, reuse and write subagents under
+[The actor of each write action](dev/question-pane/question-pane.md#the-actor-of-each-write-action). The orchestrator
+starts each question session, as [Start](dev/question-pane/question-pane.md#start) says.
 
 The key `sessions` gives the agent kind of these sessions, the model and the effort of each role, and the highest counts
 of planner subagents and task subagents that run at the same time. It is separate from `assistant`, because `assistant`
@@ -355,11 +358,13 @@ the model and the effort of the planner subagent and of a planner session.
 
 The planner subagent and a planner session start the draft subagent, the review subagent and the post subagent. The main
 session of an ad hoc draft starts the draft subagent and the review subagent. They draft an issue, review a draft and
-post an approved issue. The orchestrator starts the write subagent to run an approved change of the metadata of an issue
-or of a user-level file, as [the actor table](dev/question-pane/question-pane.md#the-actor-of-each-write-action) says.
-The keys `issue-draft`, `issue-review` and `issue-post` also set the model and the effort of an issue subagent of a
-planner session. For an ad hoc draft, the keys `issue-draft` and `issue-review` also set them for an issue subagent of
-the main session.
+post an approved issue. The ticket set planner starts no issue helper for pane work; it sends each item to a planner
+subagent. Each pane owner starts the write subagent for approved write actions, as
+[the actor table](dev/question-pane/question-pane.md#the-actor-of-each-write-action) says. The write subagent can run an
+approved change of the metadata of an issue or of a user-level file, as
+[the actor table](dev/question-pane/question-pane.md#the-actor-of-each-write-action) says. The keys `issue-draft`,
+`issue-review` and `issue-post` also set the model and the effort of an issue subagent of a planner session. For an ad
+hoc draft, the keys `issue-draft` and `issue-review` also set them for an issue subagent of the main session.
 
 The orchestrator starts a task subagent for each ticket and for each task change. Only an orchestrator of the kind
 `claude` reads the key `task`. A read of the tool schema of the Claude Code `Agent` tool gives the parameters `model`
@@ -368,13 +373,13 @@ parameter of a native Codex subagent start, and no one measured one. No measure 
 subagent. [The start of a task subagent](dev/orchestrator/pick-the-tickets.md#the-start-of-a-task-subagent) gives the
 steps of the start.
 
-The orchestrator starts the opener subagent and the reuse subagent of a question pane, as
-[Start](dev/question-pane/question-pane.md#start) and
+Each pane owner can start an opener and reuse subagent for its own question pane. The orchestrator starts its own opener
+and reuse subagents, as [Start](dev/question-pane/question-pane.md#start) and
 [Close and continue](dev/question-pane/question-pane.md#close-and-continue) say. The keys `opener` and `reuse` set only
 these subagents, not the question session of the key `question`. Only an orchestrator of the kind `claude` reads
-`opener` and `reuse`. The reason: no one measured that an orchestrator of another kind, for example `pi`, can start
-these subagents. The parameters `model` and `effort` come from a read of the tool schema of the Claude Code `Agent`
-tool.
+`opener` and `reuse` entries when present, and each uses the configured kind's existing start path. Planner pane owners
+do not enter the permission table or command lists. For Claude starts, the parameters `model` and `effort` come from the
+tool schema of the Claude Code `Agent` tool.
 [The model of an opener subagent or a reuse subagent](dev/question-pane/question-pane.md#the-model-of-an-opener-subagent-or-a-reuse-subagent)
 gives the steps of the start.
 

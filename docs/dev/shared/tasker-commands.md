@@ -1,10 +1,16 @@
+---
+name: tasker-commands
+description: Load this document when an orchestration actor runs or is denied a tasker command.
+---
+
 # Tasker commands
 
 The readers of this page are the task subagent of a ticket, and the orchestrator for the plain-form rule, the
 orchestrator-command rule and the tool-block rule. Each other actor of
 [the table](../orchestrator/permissions.md#the-table) also reads the tool-block rule: the planner subagent, the
 issue-draft, issue-review and issue-post subagents, the write subagent, the opener subagent, the reuse subagent and a
-question session. The planner also reads it. The orchestrator also reads [A denied command](#a-denied-command).
+question session. Each pane owner also reads this page for its own herdr calls. The orchestrator also reads
+[A denied command](#a-denied-command).
 
 ## The plain-form rule
 
@@ -133,6 +139,11 @@ gives the exit code and the output. That choice comes from the user. It is not a
 with the word of the user, through [the report chain](../orchestrator/permissions.md#the-report-chain) to the actor
 whose step waits. If the command ran, the actor follows its steps after a run. If the command did not run, or no result
 reaches the actor, the step stays open. The actor then runs the action in no other form without a new word of the user.
+
+For its own denied `herdr` call, a planner pane owner stops the call and later ordered writes. It reports the exact
+command, denial, folder, step, purpose and skipped actions in its tab, then waits for a fresh word of the user. Step 1
+bars another form or a partial run. A helper denial passes through its starters to the pane owner. A planner subagent
+reports to its starter, including reports from its issue subagents.
 
 A task subagent runs a git command in the local clone of the orchestrator with `git -C <clone>`, not with
 `cd <clone> && git ...` in a chain.
@@ -346,21 +357,20 @@ name a list `form.kinds` or a write key. It names no write key of a record with 
 This section covers a [tool block](#the-tool-block-rule) of a call of a
 [write subagent](../question-pane/question-pane.md#terms), as
 [The pane owner handles a decision](../question-pane/question-pane.md#the-pane-owner-handles-a-decision) says. It also
-covers each chain of the orchestrator: a denied call of the orchestrator and of each actor of
-[the table](../orchestrator/permissions.md#the-table). A denied command of another session stays with the tool-block
-rule.
+covers each chain that starts from an orchestrator or a planner pane owner. A denied command of another session stays
+with the tool-block rule and passes through its starters to its pane owner.
 
-The choices that the orchestrator gives hold no `!` run, as the paragraph that starts "No session offers the user a
-command" says. A check failure keeps its own steps, as [the tool-block rule](#the-tool-block-rule) says. The first
-choice depends on the actor that got the denial:
+The orchestrator gives its choices under its own rules. A planner pane owner tells the user the exact command, denial,
+folder, step, purpose and skipped actions. It waits for a fresh word before another step. A check failure keeps its own
+steps, as [the tool-block rule](#the-tool-block-rule) says. The actor that got the denial runs only under its own rules:
 
 - Task subagent: the orchestrator relays the word, and the task subagent runs the call one time, in the form of the
   word. The orchestrator never runs a task change itself, as step 5 of the denial steps says.
 - Write subagent: The steps of the paragraph of
   [the question pane](../question-pane/question-pane.md#the-pane-owner-handles-a-decision) that starts "The commands
   after the denied call wait" apply.
-- Planner subagent, issue subagent, opener subagent, reuse subagent and question session: the orchestrator gives the
-  word to the actor that got the denial, through its starter where
+- Planner subagent, issue subagent, opener subagent, reuse subagent and question session: the pane owner gives the word
+  to the actor that got the denial, through its starter where
   [the report chain](../orchestrator/permissions.md#the-report-chain) says so. The orchestrator never runs that call
   itself.
 - The orchestrator itself, also for a `git` write in its local clone: the orchestrator runs the call again one time on

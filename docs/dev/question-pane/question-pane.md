@@ -11,8 +11,8 @@ For a step that needs a rule of this page, the orchestrator reads it as a read o
 [The question session](#the-question-session) says. The reason for this page: on 2026-11-13, the user said "pull out the
 rules for the question pane from the rules for the operator into its own doc".
 
-The orchestrator and planner are readers of this page. The orchestrator, planner, and spec planner are top-level roles
-for their own question-pane forms.
+The orchestrator, spec planner and ticket set planner are pane owners. Each reads this page for its pane rules. The
+orchestrator uses its own question path. Each planner pane owner uses its question queue and state file.
 
 ## A question pane
 
@@ -26,11 +26,13 @@ The rows of the opener subagent, the reuse subagent and the write subagent in
 [the table](../orchestrator/permissions.md#the-table) give the kinds of command of the list of each of them. A read at a
 gap follows [the rules for the lists](../orchestrator/allowed-commands.md#the-rules-for-the-lists).
 
-The pane owner (short form: owner) is the session that starts a question pane. An orchestrator of each kind and a spec
-planner are pane owners. Each pane owner has at most one open pane.
+The pane owner (short form: owner) is the session that starts a question pane. An orchestrator of each kind, the spec
+planner and the ticket set planner are pane owners. Each pane owner has at most one open pane. Each pane has one current
+question.
 
 An open question of the orchestrator is a question for the user that the orchestrator or one of its sessions asks. The
-sessions are, for example, a task subagent. The orchestrator asks it in its own question pane.
+sessions are, for example, a task subagent. The orchestrator asks it in its own question pane. A planner owner's open
+questions are the entries in its own queue, and its pane handles only the current entry.
 
 Each waiting decision and each open question of the rounds of the orchestrator is also an open question of the
 orchestrator. An example is a finding of
@@ -163,8 +165,8 @@ an ack with that number answers that message, whichever copy arrived. After each
 prompt for the ack. The wait has no time limit. If no ack comes, the user can ask the question session to send again. No
 one measured this wait.
 
-A report is a message that needs no answer from the user. The orchestrator shows each of its reports as text in its own
-tab. No pane starts for a report.
+A report is a message that needs no answer from the user. An orchestrator shows each report as text in its tab. A ticket
+set planner keeps its reports in its own tab. No pane starts for a report.
 
 A stop of a run is a case of [A question pane](#a-question-pane) that stops a run or makes it wait for the user. Two of
 these stops are the end of a run and a request for the chat of the orchestrator. These two stops hold until a new open
@@ -184,8 +186,8 @@ path. It asks for the rounds of `/session-review` before the close of the pane.
 An [opener subagent](#the-prompts) is a subagent of the pane owner that opens one question pane and starts its question
 session.
 
-A [write action](#the-question-session) is an action that the question session sends back to the pane owner. Each of
-these is a write action:
+A [write action](#the-question-session) is an action that the question session sends back to the pane owner. Each pane
+owner runs the approved action through its existing actor path. Each of these is a write action:
 
 - A write to GitHub, for example to a label, a milestone, the state of an issue, the project board or a pull request
 - A write of a file, apart from the pull of step 1 of [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule)
@@ -232,7 +234,7 @@ issue.
 A move of an issue into the milestone "Future" is not a metadata request. Such a move also removes the blocked-by links
 of the issue, as the "Future" bullet of [The blocked-by links](../issue-subagents.md#the-blocked-by-links) says. A
 blocked-by link is not metadata, so no new metadata request can undo that removal. A request to add the link back goes
-to the planner of the orchestrator as a request.
+to the issue planner.
 
 A metadata request is a write action, not a request of the paragraph that starts "These kinds are requests". A metadata
 change that the message of the sender proposes is a proposed step of the sender, not a metadata request.
@@ -248,6 +250,11 @@ The question session judges whether the item proposed the removal. This judgment
 A link-removal request is a write action, not a request. A blocked-by link stays outside the metadata of an issue. Apart
 from that, a link-removal request follows each rule of a metadata request on this page.
 
+Both planner pane owners can start a write subagent. The actor and input path follow the pane owner's role. The
+orchestrator keeps its slug-based path. A planner owner uses `/tmp/tasker/<own name>/drafts/`. A run of consecutive
+write actions uses the existing actor list and order. Metadata changes and link removals stay in the write path and keep
+their current approval and look-first rules.
+
 A look-first word is a word of the user that asks to see or to approve the command of a metadata request or of a
 link-removal request before it runs. Examples are "show me the command first", "ask me before you do it" and "let me
 approve it". The question session judges whether words are a look-first word. This judgment is open on purpose. If the
@@ -260,15 +267,12 @@ Each such file is outside the local clone and outside each worktree. An untracke
 `$HOME/.claude/skills/`. The user plans a separate repo for agent config. That repo can need a new write area, and this
 waits for a later decision.
 
-For an orchestrator of the kind `claude`, the planner of the orchestrator is a new
-[planner subagent](../planner-subagent/planner-subagent.md) for each
-[item of planning work](../planner-subagent/planner-subagent.md#the-start). A request, relay, open finding, accepted
-proposal or recurrence is such an item. So is the planning request of late matches of
-[The check of the pane owner](#the-check-of-the-pane-owner). On this page, a send to such a planner is the start of a
-planner subagent. After a failed start, the orchestrator asks the user in its question pane, as
-[The start](../planner-subagent/planner-subagent.md#the-start) says.
+Each pane owner sends pane requests to an issue planner. An orchestrator uses its existing planner subagent path. The
+spec planner starts a ticket set planner for each request or accepted pane proposal; the ticket set planner starts a
+fresh planner subagent for each item. A planner pane owner does not draft pane items itself.
 
-An input file is a file under `/tmp/tasker/<slug>/drafts/`, with the slug of the pane owner.
+An input file for an orchestrator is under its slug-based `drafts/` folder. An input file for a planner pane owner is
+under `/tmp/tasker/<own name>/drafts/`.
 
 The start hash of a user-level file is the output of `sha256sum <path>`, or the words "no file" for a file that does not
 exist.
@@ -317,11 +321,16 @@ The current question of a pane is the question of the last session prompt that w
 A question pane is open from its start until the pane owner closes it. The pane also stops being open if the user tells
 the pane owner that it is closed. A pane stays open through each reuse.
 
-A question with no automatic start is an open question that gets no automatic start by a rule of this page. Examples are
-a question with a **No decision** message and a question whose pane the user closed with no decision.
-[The question file](#the-question-file) gives each such case. The question of a receiving entry with a decision of the
-user, in [The open peer requests](../orchestrator/handoff-orchestrator.md#the-open-peer-requests), is not such a
-question.
+The orchestrator alone owns start words, held tickets, task subagent questions, peer requests, task changes through task
+subagents, the orchestrator folder and its fallback, pane handoff, its pane-owner check and the rounds gate. Its
+read-only tasker calls and settled `tasker model` calls keep their orchestrator rules. A planner pane owner does not use
+these orchestrator paths.
+
+A question with no automatic start is an open question that gets no automatic start by a rule of this page. For an
+orchestrator, examples are a question with a **No decision** message and a question whose pane the user closed with no
+decision. A planner question keeps its `open` row after either event. [The question file](#the-question-file) gives each
+such case. The question of a receiving entry with a decision of the user, in
+[The open peer requests](../orchestrator/handoff-orchestrator.md#the-open-peer-requests), is not such a question.
 
 A held ticket is a ticket of the scope that does not start until the user answers an open question of the orchestrator.
 That open question holds the start of the ticket. One example is a question of
@@ -336,9 +345,10 @@ names the ticket. The orchestrator judges whether a word is a start word, and th
 
 ### Start
 
-A pane is the default place of the conversation about an open question. Each orchestrator, of each kind, starts and owns
-its own panes. It starts a pane for each open question of the orchestrator and of its sessions. The orchestrator makes
-an automatic start each time that all of these hold:
+A pane is the default place of the conversation about an open question. Each orchestrator and planner pane owner starts
+and owns its own panes. An orchestrator starts a pane for each open question of itself and its sessions. A planner owner
+starts a pane for the next open question in its own queue. The following automatic-start conditions apply to an
+orchestrator:
 
 - No pane of this orchestrator is open.
 - No [stop of a run](#terms) holds.
@@ -347,7 +357,8 @@ an automatic start each time that all of these hold:
 - An open question can get an automatic start.
 
 Each pane owner has at most one open pane. Two orchestrators can each have one open pane. The pane of one orchestrator
-never holds a question of another orchestrator. A pane holds one question at a time.
+never holds a question of another orchestrator. A planner pane never shares another planner owner's queue. A pane holds
+one question at a time.
 
 The condition "No handoff of the orchestrator is due or running" holds through the whole handoff. Each open question
 stays open. Its question file stays, and the handoff file holds only a question with no file, as
@@ -376,8 +387,8 @@ An example of an automatic start comes at the arrival of an open question. A wor
 question starts a pane. A word of the user that asks to discuss the open questions starts a run. The orchestrator does
 not first ask the user to choose a pane or its own tab.
 
-The user can still type in the tab of the orchestrator. A word of the user that answers a question there starts no pane.
-A word of the user that asks for the tab starts no pane, and it stops the run. A request for the list of open questions
+The user can still type in the tab of the pane owner. A word of the user that answers a question there starts no pane. A
+word of the user that asks for the tab starts no pane, and it stops the run. A request for the list of open questions
 also starts no pane. The orchestrator judges which kind of word the user gave, and this judgment is open on purpose.
 
 The reason: on 2026-11-12, in the session operator-m16, the user said: "always open a pane for each question from now
@@ -553,10 +564,27 @@ session. A reuse keeps the model and the effort of the question session.
 
 ### The question file
 
-A question file is the file `questions/<question id>.md` in the
-[orchestrator folder](../shared/limits.md#the-orchestrator-folder), for example `questions/orchestrator-m31-161.md`.
-Each open question of the orchestrator gets its own question file. The orchestrator folder gives the reads, the calls
-and the fallback for this folder.
+A question file is the file that records one open question. An orchestrator uses `questions/<question id>.md` in its
+[orchestrator folder](../shared/limits.md#the-orchestrator-folder), for example `questions/orchestrator-m31-161.md`. The
+spec planner uses `<spec planner folder>/questions/`; the ticket set planner uses `/tmp/tasker/<own name>/questions/`. A
+planner file is named `<own name>-<n>.md`. Each planner owner also keeps `question-states.md`, a Markdown table with the
+columns `Question ID` and `State`. The allowed states are `open`, `settled`, `ended` and `no longer applies`. Only a
+question with an `open` row is in the queue. A question file with no row and a row with no question file do not form a
+queue entry.
+
+Before a planner owner writes a question or changes a row, it reads the entire state file with `fs.readFileSync` in Node
+through the configured kind's shell. The read must exit successfully, report the byte count and an end marker after the
+read, and deliver every byte. If displayed output is truncated, recover the complete saved output or read bounded byte
+ranges whose file size and digest agree. An incomplete read or malformed table fails. The owner reports the error in its
+tab and writes neither file nor row on that attempt. A missing state file is empty before the first question. After
+that, the spec planner judges whether a missing file is a failed read; the ticket set planner treats it as one.
+
+The owner starts the counter at 1. It chooses a number above every suffix in its state rows, question files and orphan
+files, and above every number already issued in the session. The suffix gives queue order. It writes the question file
+first, then adds the `open` row. It writes the table to a sibling temporary file and renames it only after the write
+succeeds. It preserves all other rows in their original order. The planner owner keeps its question files at every
+stopping point. After both writes succeed, the spec planner reports only the id and topic in its tab. It reads the full
+queue on request; if its reads cannot support a complete list, it reports the error in its tab.
 
 Each of these kinds of open question gets a question file:
 
@@ -726,17 +754,31 @@ A question stops being open at one of these points:
 - After a handoff, the new orchestrator sends the decision of a receiving entry with a decision of the user, as
   [The steps for the open peer requests](../orchestrator/handoff-orchestrator.md#the-steps-for-the-open-peer-requests)
   say. A failed send is also such a point.
-- An answer of the user in the tab of the orchestrator settles the question.
+- An answer of the user in the tab of the pane owner settles the question.
 - A word of the user ends or drops the question.
 - The question no longer applies, for example because its sender takes it back, or its ticket landed or was dropped.
 
-Whether a question no longer applies is a judgment of the orchestrator, open on purpose. The orchestrator then tells the
-user in its tab.
+Whether a question no longer applies is a judgment of its pane owner, open on purpose. The owner then tells the user in
+its tab.
 
-Right after that point, the orchestrator deletes the question file. A **No decision** message, a message that does not
-settle the question and a close of the pane with no decision delete no file. Such a question gets no automatic start, as
-the State table says. If the delete fails, the question still stops being open. The orchestrator tells the user the path
-of the file, and it does not count that file as an open question in its session. The fallback also applies.
+Right after that point, the orchestrator deletes its question file. A planner owner updates only that question's row in
+`question-states.md` and keeps the question file. Use `settled` for an accepted decision on the owner's question, a
+settled tab answer, or a settled decision sent to its sender. A failed send of that settled decision also reaches
+`settled`. An answer that still waits for the send stays `open`. Use `ended` for the user's end or drop, and
+`no longer applies` when the owner judges that the question no longer applies. **No decision** and a close alone leave
+it `open`. Do not delete a row or another question file.
+
+If the planner state write fails, the owner reports the error, keeps the accepted outcome for repair, and holds that
+question from automatic reopening in the session until the row reflects the outcome. It repairs the row without
+repeating approved actions. Apply this rule before advancing the affected question. For the spec planner, save each
+exact user decision and its source in `<milestone folder>/decisions/<question id>-<decision reference>.md`. Use the pane
+message number or a unique `tab-<n>` reference. Save each decision, including multiple decisions for one question. If
+the artifact write fails, report it and keep the outcome for repair without repeating the action.
+
+A **No decision** message, a message that does not settle the question and a close of the pane with no decision delete
+no orchestrator file. Such a question gets no automatic start, as the State table says. If the orchestrator delete
+fails, the question still stops being open. The orchestrator tells the user the path of the file, and it does not count
+that file as an open question in its session. The fallback also applies.
 
 A question with no file is a question that the orchestrator keeps in its session under the fallback. Its pane starts
 with the text from the session. At a handoff, the handoff file holds the full text of each such question, as
@@ -754,7 +796,7 @@ After a compaction of the context of the orchestrator or after a handoff, these 
   [The handoff file of the orchestrator](../orchestrator/handoff-orchestrator.md#the-handoff-file-of-the-orchestrator)
   keeps the rule. The limit stays for a question that gets its reason after the write of the handoff file.
 - A question whose delete failed can get a pane again.
-- A detail of a question that went to the tab of the orchestrator is lost.
+- A detail of a question that went to the tab of its pane owner is lost.
 
 The user can close the pane or end the question.
 
@@ -1045,7 +1087,7 @@ A question session starts no subagent that plans, drafts, reviews or posts an is
 pane owner for such work.
 
 For a request outside its question, the question session sends the request to the pane owner with the herdr path. The
-user can also type it in the tab of the orchestrator.
+user can also type it in the tab of the pane owner.
 
 The first reply gives no fact of the question session's own. Some bullets of “A decision of the user” ask the session to
 measure or to read a rule first. These bullets hold from the second reply on.
@@ -1077,7 +1119,7 @@ The pane asks no approval question. A direct pick and a yes to the confirm quest
 write action is approved only if the text of the picked choice says so in plain words, the action has no input file, and
 its command, path or text was in the first reply and did not change. The decision message marks each other write action
 "not approved", with its command and its undo step. The pane owner runs none of them, and the user can approve one later
-in a new pane message or in the tab of the orchestrator.
+in a new pane message or in the tab of the pane owner.
 
 A metadata request or a link-removal request with no look-first word is an exception to the approval rule of the
 paragraph before. The words of the user that ask for the change are the approval. The question session shows no command,
@@ -1088,7 +1130,7 @@ If the words of the user hold a look-first word for a metadata request or a link
 shows the exact command in the pane. It also shows the undo step of the change. It asks no approval question, as the
 paragraph that starts "The pane asks no approval question" says. The decision message gives the command and the undo
 step, and it marks the change "not approved". The pane owner does not run it. The user can approve it later in a new
-pane message or in the tab of the orchestrator.
+pane message or in the tab of the pane owner.
 
 A look-first word covers only the request that it names. The next metadata request or link-removal request of the same
 pane gets no second step unless it holds its own look-first word. A look-first word that comes after the question
@@ -1109,11 +1151,17 @@ choices". In the refine of the plan of #988, the user said about the approval: "
 the text if they approve the commands."
 
 After the user approves a proposed write, the question session asks no second approval of that write.
-[Send a decision](#send-a-decision) gives the time of the send and the confirm question of a discussion or a guess. A
-question that makes an unclear answer clear is not a second approval round. A pick that approves a proposed measure that
-changes user state needs no further approval round.
-[The pane owner handles a decision](#the-pane-owner-handles-a-decision) gives the rule for words that let the sender
-decide.
+
+Run each approved `herdr` command once, word for word, at its place in the message. The request in the pane approves one
+run. A script call counts as the herdr commands it runs. The plain call goes through the normal permission check. If a
+planner owner's own call is denied, it stops that call and every later ordered write. It reports the command, denial,
+folder, step, purpose and skipped actions in its tab, then waits for a fresh word of the user. Step 1 of
+[the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule) bars another form or a partial run of the denied
+action. Only the user can approve a permission prompt in the session that shows it. [Send a decision](#send-a-decision)
+gives the time of the send and the confirm question of a discussion or a guess. A question that makes an unclear answer
+clear is not a second approval round. A pick that approves a proposed measure that changes user state needs no further
+approval round. [The pane owner handles a decision](#the-pane-owner-handles-a-decision) gives the rule for words that
+let the sender decide.
 
 Before the question session shows a text for approval, it says in one sentence what the approval covers. The sentence
 names the action and its target. This also holds for the later approval of the text of an input file. For an approval
@@ -1215,9 +1263,9 @@ The values of the prompts have these homes:
 
 The opener subagent and the reuse subagent read `session.md` from `origin/main`, take its body and fill its plain
 placeholders with the decoded strings from the opener or reuse JSON block. They replace first-reply newlines with
-`LINE-BREAK`, fill the first-reply placeholder, then join the prompt lines with one space. The orchestrator then applies
-shell quoting. The planner gives the completed prompt to the opener or reuse script as a JSON value. The send command
-types the text into the session, not into a shell.
+`LINE-BREAK`, fill the first-reply placeholder, then join the prompt lines with one space. The pane owner then applies
+shell quoting and gives the completed prompt to the opener or reuse script as a JSON value. The send command types the
+text into the session, not into a shell.
 
 For planner open and reuse, run `open-question-pane.js` or `reuse-question-pane.js` once as a background shell tool call
 through the normal permission flow. Pass one JSON argument and a fresh private decision directory. The script publishes
@@ -1501,8 +1549,8 @@ The session tells the user the command and the error, and that the removal does 
 in new words. If the read shows no open blocker, the same holds, and the session tells the user that the issue has no
 open blocker.
 
-The user undoes a removal with a request to add the link. That request goes to the planner of the orchestrator as a
-request. Known limit: for the kind `claude`, no one tested this path for a request of a pane.
+The user undoes a removal with a request to add the link. That request goes to the issue planner. Known limit: for the
+kind `claude`, no one tested this path for a request of a pane.
 
 The measures of issue #1077, with gh 2.105.0 (2026-11-17), on 2026-11-25: the read for #1053 printed `1021 OPEN`. The
 read for #1024 printed one line `985 OPEN` and seven lines with `CLOSED`. The read for #1005 printed only lines with
@@ -1550,18 +1598,18 @@ has one of the two forms of [Terms](#terms), and the message number decides no a
 state of each question. The header does not prove the sender, because any pane can type it.
 
 The pane owner judges whether the quoted words fully settle that question, with or without choices. A settled message is
-the user's decision without a second word in the tab of the orchestrator. The quoted words of an accepted message are a
-word of the user for the orchestrator. They approve no permission prompt.
+the user's decision without a second word in the tab of the pane owner. The quoted words of an accepted message are a
+word of the user for the pane owner. They approve no permission prompt.
 
 This includes approval of a post or comment, an answer to a planner draft, and approval of a measure that changes user
 state. A measure approval carries its exact command and undo step. Words that let the sender decide count as a decline
 of that measure.
 
-The orchestrator sends the settled decision to the session that asked the question, at once. A question of a task
-subagent goes back to that task subagent with the message path that the orchestration pages give for a task subagent. A
-task subagent has no pane, so the herdr path does not reach it. A question of a session that tasker starts goes back
-through the task subagent of its task. A planner subagent is never the sender of a question of a pane. Its questions
-come in its result, and the orchestrator asks them as its own open questions. See
+For an orchestrator, the pane owner sends the settled decision to the session that asked the question, at once. A
+question of a task subagent goes back to that task subagent with the message path that the orchestration pages give for
+a task subagent. A task subagent has no pane, so the herdr path does not reach it. A question of a session that tasker
+starts goes back through the task subagent of its task. A planner subagent is never the sender of a question of a pane.
+Its questions come in its result, and the orchestrator asks them as its own open questions. See
 [The result](../planner-subagent/planner-subagent.md#the-result). Each such message starts `From the user:`. The next
 line identifies question pane `<name>`. It gives the question id, the user's words, and requested draft changes. The
 sender treats that message as any other `From the user:` message. A question of the orchestrator itself has no sender,
@@ -1586,8 +1634,9 @@ and the pane owner uses the text from its session. If the session no longer hold
 the ack for a decision message. It treats the message as a message that does not settle the question, and it tells the
 user in its tab. For a word of the user, it tells the user in its tab that it cannot read the question of that id.
 
-Right after it sends the settled decision, or after that send fails, the pane owner deletes the question file, as The
-question file says.
+Right after the question stops being open, the pane owner follows [The question file](#the-question-file). The
+orchestrator deletes its file after the settled decision send or a failed send. A planner owner updates its state row
+after a settled send or failed send and keeps its question file.
 
 A settled message can give [write actions](#terms), as [Send a decision](#send-a-decision) says. The approval of the
 user in the message covers one run of the command of each write action, word for word. Words of the user that let the
@@ -1605,25 +1654,25 @@ link-removal requests run in the order of the message, as the paragraph on the o
 
 Each kind of write or request of [Terms](#terms) has one actor.
 
-| Kind of write or request                                                       | Actor                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A new issue                                                                    | The planner of the orchestrator, as a request                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| A change of the title or the body of an issue that the message did not propose | The planner of the orchestrator, as a request                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| A comment on an issue that the message did not propose                         | The planner of the orchestrator, as a request                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| An add of a blocked-by link or a change of the field `Priority`                | The planner of the orchestrator, as a request                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| A removal of a blocked-by link of a link-removal request                       | The write subagent                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| A change of the metadata of an issue                                           | The write subagent                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| A write of a user-level file                                                   | The write subagent                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| A change of a tracked file of the repo                                         | The planner of the orchestrator, as a request for a new issue                                                                                                                                                                                                                                                                                                                                                                                                   |
-| A permission rule of an actor in `$HOME/.claude/settings.json`                 | The planner of the orchestrator, as a request for a new issue. No write subagent starts. See [A change of the rules](../orchestrator/permissions.md#a-change-of-the-rules)                                                                                                                                                                                                                                                                                      |
-| A `tasker` command, also `tasker model`                                        | A read-only command: the orchestrator. A task change: the task subagent of the task, after the orchestrator sends it. A task change of a task of a peer goes to the peer as a request of [the request rule](../../orchestrator.md#the-request-rule). `tasker model` with a new model or `--effort`: the orchestrator, only on the words of the settled message. See [the orchestrator-command rule](../shared/tasker-commands.md#the-orchestrator-command-rule) |
-| A message to another session                                                   | The orchestrator. A message to a peer is a request of [the request rule](../../orchestrator.md#the-request-rule)                                                                                                                                                                                                                                                                                                                                                |
-| A `herdr` command                                                              | The orchestrator                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| A git write                                                                    | No actor. The fetch and the pull of the doc-read rule are not write actions.                                                                                                                                                                                                                                                                                                                                                                                    |
-| Each other write                                                               | No actor                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Kind of write or request                                                       | Actor                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A new issue                                                                    | The issue planner, as a request                                                                                                                                                                                                                                                                                                                     |
+| A change of the title or the body of an issue that the message did not propose | The issue planner, as a request                                                                                                                                                                                                                                                                                                                     |
+| A comment on an issue that the message did not propose                         | The issue planner, as a request                                                                                                                                                                                                                                                                                                                     |
+| An add of a blocked-by link or a change of the field `Priority`                | The issue planner, as a request                                                                                                                                                                                                                                                                                                                     |
+| A removal of a blocked-by link of a link-removal request                       | The write subagent                                                                                                                                                                                                                                                                                                                                  |
+| A change of the metadata of an issue                                           | The write subagent                                                                                                                                                                                                                                                                                                                                  |
+| A write of a user-level file                                                   | The write subagent                                                                                                                                                                                                                                                                                                                                  |
+| A change of a tracked file of the repo                                         | The issue planner, as a request for a new issue                                                                                                                                                                                                                                                                                                     |
+| A permission rule of an actor in `$HOME/.claude/settings.json`                 | The issue planner, as a request for a new issue. No write subagent starts. See [A change of the rules](../orchestrator/permissions.md#a-change-of-the-rules)                                                                                                                                                                                        |
+| A `tasker` command, also `tasker model`                                        | For the orchestrator: a read-only command runs itself; a task change goes to the task subagent or peer under its rules; a new model or `--effort` runs only on the words of the settled message. Planner owners use no settled `tasker model` call. See [the orchestrator-command rule](../shared/tasker-commands.md#the-orchestrator-command-rule) |
+| A message to another session                                                   | The pane owner sends the relay or result required by its role. An orchestrator's message to a peer follows [the request rule](../../orchestrator.md#the-request-rule)                                                                                                                                                                               |
+| A `herdr` command                                                              | The pane owner, through its role's herdr path                                                                                                                                                                                                                                                                                                       |
+| A git write                                                                    | No actor. The fetch and the pull of the doc-read rule are not write actions.                                                                                                                                                                                                                                                                        |
+| Each other write                                                               | No actor                                                                                                                                                                                                                                                                                                                                            |
 
-The order rule below covers only the rows with the write subagent or the orchestrator as the actor. The send of a task
-change is an action of the orchestrator. The next actor starts only after the report of the task subagent.
+The order rule below covers the rows with the write subagent or pane owner as the actor. A task change is an action of
+the orchestrator. The next actor starts only after the report of the task subagent.
 
 The write subagent runs no other kind of write: no write to the text of an issue, no comment, no add of a link, no
 removal of a link other than the removal of a move into "Future" and the removals of a link-removal request, no git
@@ -1756,34 +1805,39 @@ outside its write actions. A write action of a settled message is a request of t
 request for a `tasker` command.
 
 A **No decision** message leaves the question open. The pane owner closes the pane or gives it a reuse, as
-[Close and continue](#close-and-continue) says. That question gets no automatic start. Only a word of the user that
-names it, or a [start word](#terms) for a ticket that it holds, starts its pane again, as [Start](#start) says.
+[Close and continue](#close-and-continue) says. For an orchestrator, that question gets no automatic start. Only a word
+of the user that names it, or a [start word](#terms) for a ticket that it holds, starts its pane again, as
+[Start](#start) says. A planner owner leaves the state row `open` and keeps the question file.
 
-The pane owner relays each [doc proposal](#send-a-decision) to the planner of the orchestrator as the message gave it.
-The relay gives the words of the user word for word, each doc and change that the user said or pointed to, and each
-guess that the user accepted, still marked as a guess. If the planner is the sender, the pane owner combines that relay
-with the answer. A failed relay invokes the failure rule. The orchestrator sends each relay one time. The pane does not
-wait for it.
+The pane owner relays each [doc proposal](#send-a-decision) as the message gave it, even when the message leaves the
+question open. An orchestrator sends it to its planner subagent. The spec planner accepts or drops it in its pane, then
+saves each accepted proposal in `pane-proposals/<pane item id>.md` and starts one ticket set planner. A ticket set
+planner sends an accepted proposal to a fresh planner subagent. The relay gives the words of the user word for word,
+each doc and change that the user said or pointed to, and each guess that the user accepted, still marked as a guess.
+The pane does not wait for the relay or the start. A failed relay or start invokes the failure rule and preserves the
+source item.
 
-The pane owner sends each [request for a new issue](#terms) of a decision message to the planner of the orchestrator. It
-does the same for each other request of [Terms](#terms): a change of the title or the body of an issue, a comment, an
-add of a blocked-by link, a change of the field `Priority`, and a change of a tracked file of the repo. It sends the
-request one time, also when the message does not settle the question. The pane does not wait for it. The message starts
-with `From the user:`. It names the question pane and the question id. It gives the words of the user word for word and
-each guess of the question session that the user accepted, still marked as a guess. A message from a pane that the user
-closed with a confirm question open holds no guess. For a title or body request, it gives the words of the user and each
-guess that the user accepted, with no exact text and no start hash. For a comment, an add of a blocked-by link or a
-change of the field `Priority`, it gives the exact text and the start hash.
+The pane owner sends each [request for a new issue](#terms) and each other request of [Terms](#terms) through the issue
+planner. This includes a title or body change, a comment, a blocked-by link, a `Priority` change and a tracked file
+change. It sends the request once, also when the message does not settle the question. The pane does not wait for it.
+The message starts with `From the user:`. It names the question pane and question id. It gives the words of the user
+word for word and each accepted guess with its label. A message from a pane that the user closed with a confirm question
+open holds no guess. For title or body requests, it gives no exact text or start hash. For a comment, blocked-by link or
+`Priority` change, it gives the exact text and start hash.
 
-The request goes in a message of its own. Such a message is a relay to the planner of the orchestrator, not an answer to
-the sender. So the rule that the pane owner sends nothing to the sender for a message that does not settle the question
-does not stop it.
+The request goes in a message of its own. For an orchestrator, it is a relay to its planner subagent. For a planner
+owner, it is a pane item for the ticket set planner path, not an answer to the sender. So the rule that the pane owner
+sends nothing to the sender for a message that does not settle the question does not stop it.
 
-The pane owner drafts no issue and starts no write subagent for a request. After the send, the orchestrator tells the
-user in one line in its tab that the planner of the orchestrator has the request. If the send fails,
-[the failure rule](../shared/limits.md#the-failure-rule) applies, as for the relay of a doc proposal. The planner
-handles the request as a proposed issue of the orchestrator, with its review loops and its post rules. The planner then
-reports the post or the drop to the orchestrator.
+The pane owner drafts no issue and starts no write subagent for a request. The spec planner saves the item in
+`pane-requests/<pane item id>.md` before starting the ticket set planner. The item id is
+`<question id>-m<message number>-<item index>`. The record includes the source pane and message, kind, target when
+present, exact words, accepted guesses and labels, full request and any required approval, hash or source reference. It
+reuses the record when the same source item returns. The spec planner tells the user the id and topic after both item
+writes succeed. A failed start or report keeps the source item. The ticket set planner handles questions in its own pane
+and sends one item to a fresh planner subagent. The result goes to the spec planner by `send-pane-message.js`, with
+`paneId` and `text`, after the ticket set planner saves the result. A failed result send reports the command and error
+and allows a later send of the saved result without drafting again.
 
 A planner subagent gives its report of the post or the drop and each question in its result instead, as
 [The result](../planner-subagent/planner-subagent.md#the-result) says.
@@ -1870,14 +1924,14 @@ events:
 - A decision message that settles the question, also a message with the go of a suggested handoff.
 - A failed send of the settled decision to the asking session.
 - A **No decision** message.
-- An answer of the user in the tab of the orchestrator.
+- An answer of the user in the tab of an orchestrator or a planner pane owner.
 
 In that turn, the close request comes after the steps that this page gives before it, for example the ack and the send
 of the settled decision to the asking session. The pane owner does not wait for a later word of the user before the
 close request, for example an approval word, a "go" or an answer to a question about the close. It asks the user no
 question about the close. The close request does not wait for a write subagent, as
-[Close and continue](#close-and-continue) says. It also does not wait for a request to the planner of the orchestrator,
-as [The pane owner handles a decision](#the-pane-owner-handles-a-decision) says.
+[Close and continue](#close-and-continue) says. It also does not wait for a pane item to reach its issue planner, as
+[The pane owner handles a decision](#the-pane-owner-handles-a-decision) says.
 
 The rules of this page that give no close request, or that stop it, win over this rule:
 
@@ -1895,7 +1949,7 @@ The close request is this message with the herdr path:
 `PANE-OWNER <owner name> <question id>: close. Run the rounds of docs/dev/shared/session-review-rounds.md until a round finds nothing new, then report.`
 It is a word of the pane owner, not a word of the user, so it does not start with "From the user:". The pane owner sends
 at most one close request for each question of a pane. Each question of a pane gets its own rounds before its context
-clear or its close. The report is not a later pane message that an answer in the tab of the orchestrator wins over.
+clear or its close. The report is not a later pane message that an answer in the pane owner's tab wins over.
 
 The reason for the words "until a round finds nothing new": the words ", then report" alone can read as a report after
 one round. On 2026-11-21, a question session got the earlier message and sent its report after round 1, before round 2
@@ -1920,10 +1974,11 @@ rounds end. [Close and continue](#close-and-continue) reads the final report. In
 other word names each report of a round and the final report. So the paragraph that starts "The report leaves out"
 covers each report.
 
-The first target of each proposal of step 6 is the user in the pane. The proposal goes there after the search of step 6
-of `/session-review` and after the check of [The check of the pane owner](#the-check-of-the-pane-owner). So each such
-proposal is a waiting decision of step 7 of `/session-review`. The user accepts, changes or drops it in the pane. The
-question session still drafts no issue and posts nothing.
+For an orchestrator pane, each proposal of step 6 first goes through the search and then the check of
+[The check of the pane owner](#the-check-of-the-pane-owner), before it goes to the user as a waiting decision of step 7
+of `/session-review`. For a planner pane, keep the search in step 6. Then show the proposal and available search facts
+to the user and follow the normal accept, change or drop step. Do not send a check request or wait for a check answer.
+The question session drafts no issue and posts nothing.
 
 A proposal of step 6 is not a doc proposal of [Send a decision](#send-a-decision), and it already names the file and the
 change. If such a proposal rests on words of the user, it gives those words word for word, beside the file and the
@@ -2027,7 +2082,7 @@ It also leaves out each finding of a pane handoff that got the ack. The close af
 section, as [the stopping-point case](../orchestrator/handoff-orchestrator.md#the-stopping-point-case) says. After the
 close request, the question session sends no decision message. A message can still give a word of the user about the
 pane or the run. If the user gives a new word on the question, the session tells the user to type it in the tab of the
-orchestrator. Examples of such a word are a write action, a metadata request and a request for a new issue.
+pane owner. Examples of such a word are a write action, a metadata request and a request for a new issue.
 
 If a round fails, the question session tells the user in the pane, its rounds end, and the final report names the
 failure. If the send of a report of a round fails, the failure rule of
@@ -2041,12 +2096,15 @@ request. It then sends the ack. For each other report, the pane owner tells the 
 keeps the state of the question. A check request is not a report. See
 [The check of the pane owner](#the-check-of-the-pane-owner).
 
-After it accepts a report of a round, the orchestrator sends each accepted proposal and recurrence of that report to the
-planner of the orchestrator. It sends no open finding then. After the final report that it accepts, it sends each open
-finding, and each accepted proposal and recurrence that only the final report gives. It gives the words of the user for
-each one. So the orchestrator sends each finding one time. The late matches of a check go to the planner as
-[The check of the pane owner](#the-check-of-the-pane-owner) says. After each report that it accepts, the orchestrator
-tells the user in one line how many findings it sent.
+After it accepts a report of a round, the orchestrator sends each accepted proposal and recurrence to its planner
+subagent. It sends no open finding then. After its final report, it sends each open finding and each accepted proposal
+or recurrence that only the final report gives. It sends each finding once. Late matches go to its planner as
+[The check of the pane owner](#the-check-of-the-pane-owner) says. A spec planner or ticket set planner shows each
+proposal and available search facts to the user at the same step, then follows the normal accept, change or drop step.
+It sends no check request and waits for no check answer. The spec planner saves each accepted proposal and starts one
+ticket set planner. The ticket set planner sends each accepted proposal or recurrence once to a fresh planner subagent.
+Open findings remain open until their approval is settled. Keep any approval still owed. After each report it accepts,
+the orchestrator tells the user how many findings it sent.
 
 The paragraph of [The pane owner handles a decision](#the-pane-owner-handles-a-decision) that starts "The pane owner
 relays each doc proposal" gives each such send and its failure. The pane owner decides between a reuse and a close only
@@ -2073,9 +2131,9 @@ of the list is a step of each round.
 A word of the user that a new open question stays open ends its wait, because the user can have no answer yet. The final
 report still gives the question as an open finding, so the work of the pane is not done. The reason for the open finding
 of unfinished work: a reuse clears the context of the question session, so the unfinished work is lost. So unfinished
-work makes the first sentence of the final report say "not done", blocks a reuse and goes to the planner of the
-orchestrator. [Session-review rounds](../shared/session-review-rounds.md) already counts it as open: "A finding that is
-not handled is open."
+work makes the first sentence of the final report say "not done" and blocks a reuse. In an orchestrator pane, it also
+goes to the orchestrator's planner. [Session-review rounds](../shared/session-review-rounds.md) already counts it as
+open: "A finding that is not handled is open."
 
 The reason for the report of each round: on 2026-11-22, the user said: "I misunderstood the timing of a report. Yes, you
 can gather all decisions from a review round into a single report for the owner of the question pane." Each round that
@@ -2088,6 +2146,10 @@ The reason: on 2026-11-13, the user said to operator-docs: "file an issue to run
 before closing". No one measured the tokens of the rounds in a question pane.
 
 ### The check of the pane owner
+
+This check applies only to an orchestrator pane. A planner pane keeps the search in step 6 of `/session-review`, shows
+the proposal and available search facts to the user, and follows the normal accept, change or drop step. It sends no
+check request and waits for no check answer.
 
 The folder of the draft files is each folder in which the planner subagents of the orchestrator write new draft files.
 Today that is `drafts/` of [the orchestrator folder](../shared/limits.md#the-orchestrator-folder), as
@@ -2284,7 +2346,7 @@ it refuses.
 
 After the accept, the old orchestrator writes the pane handoff file. The file holds the pane handoff word for word, the
 state of each send of this paragraph and each "not run" mark of the next paragraph. Then it sends each stated doc rule,
-fact or preference, and each request of [Terms](#terms), to the planner of the orchestrator one time, as
+fact or preference, and each request of [Terms](#terms), to its issue planner one time, as
 [The pane owner handles a decision](#the-pane-owner-handles-a-decision) gives these sends for a decision message. Each
 send gives the words of the user word for word and no guess. The question keeps its question file, because no decision
 settled it.
@@ -2338,19 +2400,20 @@ After a settled answer or **No decision**, the pane owner gets the final report 
 [The rounds before the close](#the-rounds-before-the-close). Then it gives the pane a reuse or closes it, as the next
 paragraphs say.
 
-The pane owner makes a reuse only in one case, with each of these conditions:
+For an orchestrator, the pane owner makes a reuse only when all these conditions hold:
 
-- The kind of the pane owner is `claude`. No one measured a context clear in a pi session.
+- Its kind is `claude`. No one measured a context clear in a pi session.
 - The rounds ended with a round that found nothing new, and the report names no failed round.
 - The report gives no open finding.
 - A next open question exists, as [Start](#start) defines it.
-- Each condition of an automatic start of [Start](#start) holds for that question, apart from the condition "No pane of
-  this orchestrator is open".
+- Each automatic-start condition of [Start](#start) holds for that question, except "No pane of this orchestrator is
+  open".
 - The user did not tell the pane owner to close the pane, or that it is closed.
 
-In each other case, the pane owner closes the pane. Under a kind other than `claude`, the owner closes the pane, and the
-next question gets a new pane. A close with no rounds stays a close. Examples are a close that the user asks for and the
-close after a report that the pane owner refuses.
+For a planner pane owner, the rounds must end with no failed round or open finding, another `open` queue row must be
+next, and the user must not have asked for a close. It follows the planner reuse procedure below. In each other case,
+the pane owner closes the pane. A close with no rounds stays a close. Examples are a close that the user asks for and
+the close after a report that the pane owner refuses.
 
 For the planner, `close-question-pane.js` closes a question pane and treats only a parsed `pane_not_found` error as an
 already successful close. The planner leaves the pane open and reports the command and error for any other failure. The
@@ -2500,17 +2563,19 @@ The user holds no state of its own in this table. The column "Who tells whom" gi
 | The settled decision goes back to the asking session                                                                                                     | Waits for the close request             | Sends it with `From the user:`. A task subagent gets it by the message path of the orchestration pages                                                                                                                                                                                                                                            | Decision restarts it | The pane owner tells the sender                                  |
 | The send of the decision to the asking session fails                                                                                                     | Waits for the close request             | The question stays decided. Sends the close request                                                                                                                                                                                                                                                                                               |                      | The pane owner tells the user                                    |
 | After a handoff, the question of a peer request whose entry gives a decision of the user                                                                 | Not started                             | Makes no automatic start, no reuse and no pane start at a word of the user. Does the change if the entry calls for it, sends the decision, then deletes the question file                                                                                                                                                                         |                      | The pane owner tells the sending orchestrator with `SendMessage` |
-| A question stops being open, as The question file says                                                                                                   | Any state                               | Deletes the question file right after that point                                                                                                                                                                                                                                                                                                  |                      |                                                                  |
-| The delete of a question file fails                                                                                                                      | Any state                               | The question stops being open. Does not count the file as open in its session. The fallback holds                                                                                                                                                                                                                                                 |                      | The pane owner tells the user                                    |
+| A planner question stops being open                                                                                                                      | Any state                               | Updates only its row to `settled`, `ended` or `no longer applies`. Keeps all planner question files                                                                                                                                                                                                                                               |                      | The pane owner tells the user                                    |
+| A planner state write fails                                                                                                                              | Any state                               | Reports the error, keeps the outcome for repair, and holds the question from automatic reopening until the row reflects the outcome                                                                                                                                                                                                               |                      | The pane owner tells the user                                    |
+| A question stops being open, as The question file says                                                                                                   | Any state                               | The orchestrator deletes its question file right after that point                                                                                                                                                                                                                                                                                 |                      |                                                                  |
+| The orchestrator delete of a question file fails                                                                                                         | Any state                               | The question stops being open. Does not count the file as open in its session. The fallback holds                                                                                                                                                                                                                                                 |                      | The pane owner tells the user                                    |
 | The decision message does not settle it                                                                                                                  | Running                                 | Sends the ack. Sends what stays open. The question stays open                                                                                                                                                                                                                                                                                     |                      | The pane owner tells the question session                        |
 | The send of what stays open fails                                                                                                                        | Running                                 | The question stays open. A run stops. The failure rule applies                                                                                                                                                                                                                                                                                    |                      | The pane owner tells the user                                    |
 | A send of the question session fails                                                                                                                     | Running                                 | The question stays open                                                                                                                                                                                                                                                                                                                           |                      | The question session tells the user                              |
 | A send of the herdr path of the pane owner fails                                                                                                         | Any                                     | The failure rule applies                                                                                                                                                                                                                                                                                                                          |                      | The pane owner tells the user                                    |
 | A "No decision" message                                                                                                                                  | Waits for the close request             | Sends the ack. Sends the close request. The question stays open                                                                                                                                                                                                                                                                                   |                      | The question session tells the pane owner                        |
-| A message gives a doc proposal                                                                                                                           | Waits at its prompt                     | Sends each doc proposal to the planner of the orchestrator as the message gave it. The pane does not wait                                                                                                                                                                                                                                         |                      | The pane owner tells the planner                                 |
-| The send to the planner of the orchestrator fails                                                                                                        | Waits at its prompt                     | The failure rule applies                                                                                                                                                                                                                                                                                                                          |                      | The pane owner tells the user                                    |
-| A decision message gives a request                                                                                                                       | Waits at its prompt, or running         | Sends the request to the planner of the orchestrator. Starts no write subagent                                                                                                                                                                                                                                                                    |                      | The question session tells the pane owner                        |
-| The send of a request to the planner of the orchestrator fails                                                                                           | Waits at its prompt, or running         | The failure rule applies                                                                                                                                                                                                                                                                                                                          |                      | The pane owner tells the user                                    |
+| A message gives a doc proposal                                                                                                                           | Waits at its prompt                     | Relays each proposal once to its issue planner, even if the question stays open. The spec planner saves and starts accepted proposals through a ticket set planner                                                                                                                                                                                |                      | The pane owner tells the issue planner                           |
+| The relay or start of a doc proposal fails                                                                                                               | Waits at its prompt                     | Reports the failure and keeps the source item                                                                                                                                                                                                                                                                                                     |                      | The pane owner tells the user                                    |
+| A decision message gives a request                                                                                                                       | Waits at its prompt, or running         | Sends the request once through its issue planner. Starts no write subagent                                                                                                                                                                                                                                                                        |                      | The question session tells the pane owner                        |
+| The send or start of a request fails                                                                                                                     | Waits at its prompt, or running         | Reports the failure and keeps the source item                                                                                                                                                                                                                                                                                                     |                      | The pane owner tells the user                                    |
 | A decision message gives a metadata request                                                                                                              | Waits at its prompt, or running         | Sends the ack. Runs the metadata requests of the message in the order of the message, with one write subagent for each run of them in a row. A message that does not settle the question starts that write subagent after the ack. A request with a guess that the user did not accept does not run. A request marked "not approved" does not run |                      | The question session tells the pane owner                        |
 | A settled decision message gives a write action                                                                                                          | Waits for the close request             | Starts each actor in the order of the message. Sends a message to another session itself                                                                                                                                                                                                                                                          |                      | The pane owner tells the user                                    |
 | A call of the write subagent gets a tool block that stops it                                                                                             | Any                                     | Follows "A denied command"                                                                                                                                                                                                                                                                                                                        |                      | The pane owner tells the user                                    |
@@ -2529,13 +2594,13 @@ The user holds no state of its own in this table. The column "Who tells whom" gi
 | A round finds something new and no finding needs a word of the user                                                                                      | Sends the report of the round           | Waits for the report. The pane stays open                                                                                                                                                                                                                                                                                                         |                      | The question session tells the pane owner                        |
 | The report of a round holds a guess                                                                                                                      | Asks the confirm question first         | Waits for the report. The pane stays open                                                                                                                                                                                                                                                                                                         |                      | The question session tells the user                              |
 | The wait of the last such finding ends                                                                                                                   | Sends the report of the round           | Waits for the report. The pane stays open                                                                                                                                                                                                                                                                                                         |                      | The user tells the question session                              |
-| A report of a round arrives                                                                                                                              | Starts the next round after the ack     | Sends the ack. Sends the accepted proposals and recurrences of the report to the planner of the orchestrator                                                                                                                                                                                                                                      |                      | The question session tells the pane owner                        |
+| A report of a round arrives                                                                                                                              | Starts the next round after the ack     | Sends the ack. An orchestrator relays accepted proposals and recurrences to its planner. A spec planner accepts, changes or drops each proposal and sends each accepted item once to a ticket set planner                                                                                                                                         |                      | The question session tells the pane owner                        |
 | The user ends the rounds before each wait ends                                                                                                           | Ends its rounds. Reports at once        | Waits for the final report. The pane stays open                                                                                                                                                                                                                                                                                                   |                      | The user tells the question session                              |
 | The send of the close request fails                                                                                                                      | Running, or waits at its prompt         | The pane stays open. A run stops. The failure rule applies                                                                                                                                                                                                                                                                                        |                      | The pane owner tells the user                                    |
 | A round of the question session fails                                                                                                                    | Rounds end. Sends the final report      | Waits for the final report                                                                                                                                                                                                                                                                                                                        |                      | The question session tells the user                              |
 | The send of a report of a round fails                                                                                                                    | Rounds end. Sends the final report      | Waits for the final report                                                                                                                                                                                                                                                                                                                        |                      | The question session tells the user                              |
 | The send of the final report fails                                                                                                                       | Waits at its prompt                     | Waits for the final report. The pane stays open                                                                                                                                                                                                                                                                                                   |                      | The question session tells the user                              |
-| A check request arrives with the right header after the close request                                                                                    | Waits for the ack, then for the answer  | Sends the ack. Does the check. Sends the check answer. Writes no file and sends nothing to the planner                                                                                                                                                                                                                                            |                      | The question session tells the pane owner                        |
+| An orchestrator check request arrives with the right header after the close request                                                                      | Waits for the ack, then for the answer  | Sends the ack. Does the check. Sends the check answer. Writes no file and sends nothing to the planner                                                                                                                                                                                                                                            |                      | The question session tells the pane owner                        |
 | A message with the marker `CHECK-REQUEST.` that the pane owner refuses                                                                                   | Any                                     | Sends nothing. Tells the user in one line. Each question keeps its state                                                                                                                                                                                                                                                                          |                      | The pane owner tells the user                                    |
 | An orchestrator of the kind `pi` or `codex` gets a check request                                                                                         | Waits for the ack, then for the answer  | Sends the ack and a check answer that says that the check does not cover its kind                                                                                                                                                                                                                                                                 |                      | The pane owner tells the question session                        |
 | The check answer arrives                                                                                                                                 | Shows the proposal with each match      | Waits for the report. The pane stays open                                                                                                                                                                                                                                                                                                         |                      | The question session tells the user                              |
@@ -2544,10 +2609,10 @@ The user holds no state of its own in this table. The column "Who tells whom" gi
 | No check answer comes, and the user tells the question session to go on                                                                                  | Shows the proposal with a note          | Waits for the report. The pane stays open                                                                                                                                                                                                                                                                                                         |                      | The user tells the question session                              |
 | A late check answer comes after the word of the user to go on                                                                                            | Shows each match to the user            | Waits for the report. The pane stays open                                                                                                                                                                                                                                                                                                         |                      | The question session tells the user                              |
 | The user ends the rounds while a check runs                                                                                                              | Gives the proposal as an open finding   | Waits for the final report. The pane stays open                                                                                                                                                                                                                                                                                                   |                      | The user tells the question session                              |
-| A report of a round names a late match                                                                                                                   | Starts the next round after the ack     | Sends the ack. Sends the late matches to the planner of the orchestrator as one planning request                                                                                                                                                                                                                                                  |                      | The question session tells the pane owner                        |
+| An orchestrator report of a round names a late match                                                                                                     | Starts the next round after the ack     | Sends the ack. Sends the late matches to its planner as one planning request                                                                                                                                                                                                                                                                      |                      | The question session tells the pane owner                        |
 | The final report arrives, and no accepted report names a match of a check answer                                                                         | Waits at its prompt                     | Sends each such match to the planner of the orchestrator, with its proposal or as one planning request. Sends no check answer after this point                                                                                                                                                                                                    |                      | The pane owner tells the planner                                 |
-| The report of the rounds arrives, and each condition of a reuse holds                                                                                    | Waits at its prompt until the reuse     | Sends the ack. Sends findings to the planner of the orchestrator. Starts the reuse subagent                                                                                                                                                                                                                                                       |                      | The question session tells the pane owner                        |
-| The report of the rounds arrives, and a condition of a reuse fails                                                                                       | Waits at its prompt until the close     | Sends the ack. Sends findings to the planner of the orchestrator. Closes the pane. A run goes on                                                                                                                                                                                                                                                  |                      | The question session tells the pane owner                        |
+| The report of the rounds arrives, and each condition of a reuse holds                                                                                    | Waits at its prompt until the reuse     | Sends the ack. Sends any findings through the owner's issue planner. Starts the reuse subagent                                                                                                                                                                                                                                                    |                      | The question session tells the pane owner                        |
+| The report of the rounds arrives, and a condition of a reuse fails                                                                                       | Waits at its prompt until the close     | Sends the ack. Sends any findings through the owner's issue planner. Closes the pane. A run goes on                                                                                                                                                                                                                                               |                      | The question session tells the pane owner                        |
 | The kind of the pane owner is not `claude`, and a reuse is due                                                                                           | Waits at its prompt until the close     | Closes the pane. The next question gets a new pane                                                                                                                                                                                                                                                                                                |                      |                                                                  |
 | The reuse subagent waits for the question session                                                                                                        | Waits at its prompt                     | Waits for the report of the reuse subagent. The pane stays open                                                                                                                                                                                                                                                                                   |                      | The pane owner tells the reuse subagent                          |
 | The question session is in `blocked` when the reuse subagent waits                                                                                       | `blocked`                               | Tells the user the name and the pane id. The pane stays open                                                                                                                                                                                                                                                                                      |                      | The pane owner tells the user                                    |
@@ -2566,7 +2631,7 @@ The user holds no state of its own in this table. The column "Who tells whom" gi
 | The branch check of the question session fails                                                                                                           | Running                                 | No change                                                                                                                                                                                                                                                                                                                                         |                      | The question session tells the user                              |
 | The pull of the question session is denied                                                                                                               | Running                                 | No change                                                                                                                                                                                                                                                                                                                                         |                      | The question session tells the user                              |
 | A decision message that [the pane owner refuses](#the-pane-owner-handles-a-decision)                                                                     | Any                                     | Sends nothing. The question keeps its state                                                                                                                                                                                                                                                                                                       |                      | The pane owner tells the user                                    |
-| The user answers in the tab of the orchestrator                                                                                                          | Running until the close                 | Handles the answer and sends the close request                                                                                                                                                                                                                                                                                                    | Answer restarts it   | The user tells the pane owner                                    |
+| The user answers in the tab of the pane owner                                                                                                            | Running until the close                 | Handles the answer, writes `settled` to the planner state row when the owner is a planner, and sends the close request                                                                                                                                                                                                                            | Answer restarts it   | The user tells the pane owner                                    |
 | The user closes the pane with no decision                                                                                                                | Ended                                   | The question stays open with no automatic start                                                                                                                                                                                                                                                                                                   |                      | The user tells the pane owner                                    |
 | herdr reports that the pane is already gone                                                                                                              | Ended                                   | Goes on                                                                                                                                                                                                                                                                                                                                           |                      |                                                                  |
 | The close fails in another way                                                                                                                           | Running or waits at its prompt          | A run stops until the word of the user                                                                                                                                                                                                                                                                                                            |                      | The pane owner tells the user                                    |
@@ -2612,12 +2677,12 @@ If two rows match, the rows of one bullet below follow its rule:
 - The row "A report of a round arrives" wins over the row "A message arrives with the header of the open pane and the
   current question".
 - The row "A report that the pane owner refuses" wins over the row "A report of a round arrives".
-- The row "A check request arrives with the right header after the close request" wins over the rows "A message arrives
-  with the header of the open pane and the current question" and "A report of a round arrives".
-- The row "A message with the marker `CHECK-REQUEST.` that the pane owner refuses" wins over the row "A check request
-  arrives with the right header after the close request".
-- The row "An orchestrator of the kind `pi` or `codex` gets a check request" wins over the row "A check request arrives
-  with the right header after the close request".
+- The row "An orchestrator check request arrives with the right header after the close request" wins over the rows "A
+  message arrives with the header of the open pane and the current question" and "A report of a round arrives".
+- The row "A message with the marker `CHECK-REQUEST.` that the pane owner refuses" wins over the row "An orchestrator
+  check request arrives with the right header after the close request".
+- The row "An orchestrator of the kind `pi` or `codex` gets a check request" wins over the row "An orchestrator check
+  request arrives with the right header after the close request".
 - The row "A report of a round names a late match" and the row "A report of a round arrives" both apply. The first row
   adds the send of the late matches.
 - The row "The user tells the pane owner to close the pane, or that it is closed, before the final report" wins over the
@@ -2643,12 +2708,16 @@ If two rows match, the rows of one bullet below follow its rule:
 - The row "After a handoff, the question of a peer request whose entry gives a decision of the user" wins over the rows
   "No word of the user. The conditions of an automatic start hold" and "A word of the user starts a pane or a run" for
   that question.
+- The row "A planner question stops being open" follows the rows "The settled decision goes back to the asking session"
+  and "The send of the decision to the asking session fails". The row also covers a settled answer in the planner
+  owner's tab, a user drop and a question that no longer applies.
 - The row "A question stops being open, as The question file says" follows the rows "The settled decision goes back to
   the asking session" and "The send of the decision to the asking session fails".
-- The row "The delete of a question file fails" wins over the row "A question stops being open, as The question file
-  says" for the state of the file.
-- The rows "A "No decision" message" and "The user closes the pane with no decision" delete no question file. The row "A
-  question stops being open, as The question file says" does not apply to them.
+- The row "The orchestrator delete of a question file fails" wins over the row "A question stops being open, as The
+  question file says" for the state of the file.
+- The rows "A "No decision" message" and "The user closes the pane with no decision" delete no orchestrator question
+  file. For a planner owner, they leave the state row `open` and keep the question file. The row "A question stops being
+  open, as The question file says" does not apply to them.
 - A row that starts with "In the stopping-point case," holds during the handoff of the old orchestrator in
   [the stopping-point case](../orchestrator/handoff-orchestrator.md#the-stopping-point-case). A row that starts with
   "After a handoff in the stopping-point case," holds for the new orchestrator after such a handoff. Each such row wins

@@ -1,3 +1,8 @@
+---
+name: items
+description: Load this document when you need the form of a message, question or answer.
+---
+
 # Messages, questions and answers
 
 This page gives the form of a message, the terms of the questions to the user and the answer.
@@ -6,18 +11,18 @@ This page gives the form of a message, the terms of the questions to the user an
 
 - The first line is one sentence that names the sender and the topic.
 - Then the id follows, in the form `<own name>-<n>`. A progress report and a question of a question pane each have an
-  id. The number `<n>` is the next number of the counter of the orchestrator, as
-  [Terms](../question-pane/question-pane.md#terms) says. After a handoff, the count goes on from the first free id of
-  the handoff file, as [The last item id](handoff.md#the-last-item-id) says.
+  id. An orchestrator uses its counter. A planner pane owner uses its own question counter and files, as
+  [The question file](../question-pane/question-pane.md#the-question-file) says. After an orchestrator handoff, its
+  count goes on from the first free id of the handoff file, as [The last item id](handoff.md#the-last-item-id) says.
 - Then the text follows the rules of [A decision of the user](working-with-the-user.md#a-decision-of-the-user) and
   [The form of a reply](working-with-the-user.md#the-form-of-a-reply).
 - The text of a message also gives the content of each issue that it names. The content stands next to the plain key, at
   the first mention of the issue in the message. [The issue-link rule](working-with-the-user.md#the-issue-link-rule)
   says what the content is.
-- A message about a draft gives a summary of the draft and the path of the draft file, not the draft. A draft of a
-  planner session has the path `/tmp/tasker/<slug>/drafts/<file>.md`. A draft of a planner subagent of an orchestrator
-  has its path in `drafts/` of [the orchestrator folder](limits.md#the-orchestrator-folder) or in the old folder
-  `/tmp/tasker/<own name>/drafts/`.
+- A message about a draft gives a summary of the draft and the path of the draft file, not the draft. A planner pane
+  owner uses `/tmp/tasker/<own name>/drafts/<file>.md`. A planner session with no pane role uses
+  `/tmp/tasker/<slug>/drafts/<file>.md`. A draft of a planner subagent of an orchestrator has its path in `drafts/` of
+  [the orchestrator folder](limits.md#the-orchestrator-folder) or in the old folder `/tmp/tasker/<own name>/drafts/`.
 - A progress report starts with the mark `Report:`, as
   [the rule of a progress report](working-with-the-user.md#reports-and-questions-of-a-session) says.
 

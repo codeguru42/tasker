@@ -1,3 +1,8 @@
+---
+name: orchestration-limits
+description: Load this document when you need orchestration limits, fallback rules or failure reports.
+---
+
 # Orchestration limits
 
 The readers of this page are the orchestrator and the task subagents.
@@ -130,7 +135,9 @@ permission before accessing any tasker resources". `tasker show <issue>` prints 
 `worktree:` line, and the rule of this paragraph covers that worktree.
 
 The orchestrator has a third exception for the files of its own orchestrator folder.
-[The orchestrator folder](#the-orchestrator-folder) gives this exception and its limits.
+[The orchestrator folder](#the-orchestrator-folder) gives this exception and its limits. The spec planner has an
+exception for its own `questions/` directory and the spec planner itself. It gets no access to other files in its spec
+planner folder.
 
 To read or run the code of a task, the task subagent uses its task worktree. The task worktree is the one worktree of a
 task subagent for its task. It is a worktree of the local clone of the orchestrator, in the folder that the folder

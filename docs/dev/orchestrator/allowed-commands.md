@@ -5,15 +5,15 @@ description: Load this document when you decide which commands an orchestration 
 
 # The allowed commands
 
-The reader of this page is the orchestrator. The plan session of a task that changes a list also reads it. A planner
-session and the main session of an ad hoc draft also read it, each for the list of each issue subagent that it starts.
-An actor does not read it.
+The reader of this page is each pane owner when it needs an actor list, and the plan session of a task that changes a
+list. A planner session and the main session of an ad hoc draft read the lists of the issue subagents they start. The
+ticket set planner reads the planner subagent list before it starts one. An actor does not read this page.
 
-For each actor of [the table](permissions.md#the-table), this page lists the commands that the orchestrator sends to
-that actor. The orchestrator looks the list up here. It sends the list in the prompt or in the message that starts the
-actor. The actor receives the list. It does not take a list by itself. A starter that starts an actor for the
-orchestrator passes the list of that actor on. Examples are the planner subagent and a planner session, which start an
-issue subagent. The main session of an ad hoc draft passes on the issue-draft and issue-review lists.
+For each actor of [the table](permissions.md#the-table), this page lists the commands. The orchestrator looks up and
+passes the list when it starts an actor. A starter passes the list on to its helper. Examples are the planner subagent
+and a planner session, which start an issue subagent. The ticket set planner passes the planner subagent list to its
+helper. The main session of an ad hoc draft passes the issue-draft and issue-review lists. Planner pane owners are not
+actors in the table and receive no command list.
 
 The form of the send is open. A later ticket decides it. Until then, the lists are docs only, as
 [the place of the rules](permissions.md#the-place-of-the-rules) says. A rule page of an actor gives no copy of a list.
@@ -454,9 +454,9 @@ Sources: [The question session](../question-pane/question-pane.md#the-question-s
 
 - K1, K3 and K5: the read-only commands, other than `herdr` commands.
 - K4: `git fetch origin` and `git pull --ff-only origin main`, in its local clone.
-- K9 and K10: only the herdr path to its pane owner, for the messages that
+- K9 and K10: only the orchestrator form uses the herdr path to its pane owner for the messages that
   [Send a decision](../question-pane/question-pane.md#send-a-decision) gives, and for the check request of
-  [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner). The planner uses
+  [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner). The orchestrator uses
   `<scripts_dir>/send-pane-message.js` for these sends. It resolves the path with `command -v tasker` and `realpath`,
   then uses the sibling `herdr-scripts/` folder. The one script call runs `herdr pane send-text`, waits one second and
   runs `herdr pane send-keys`.
