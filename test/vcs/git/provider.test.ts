@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { BaseBranchMemory } from "../../../src/vcs/provider.js";
+import type { BaseBranchMemory, VcsProvider } from "../../../src/vcs/provider.js";
 import { checkSummaries } from "../../helpers/doctor.js";
 import {
   DENIED_COMMANDS,
@@ -102,6 +102,23 @@ describe("createGitProvider", () => {
   describe("localCopyPath", () => {
     it("gives the clone path like repoPaths", () => {
       expect(provider().localCopyPath(fixture.context)).toBe(paths().clone);
+    });
+  });
+
+  describe("workspaceRemoteUrl", () => {
+    it("reads the origin URL like git remote get-url origin", async () => {
+      const operation = (
+        provider() as VcsProvider & {
+          workspaceRemoteUrl?: (input: { path: string; env: NodeJS.ProcessEnv }) => Promise<string>;
+        }
+      ).workspaceRemoteUrl;
+      expect(operation).toBeTypeOf("function");
+      if (operation === undefined) return;
+      const path = join(fixture.origin.dir, "work");
+
+      expect(await operation({ path, env: fixture.context.env })).toBe(
+        await gitOutput({ cwd: path }, fixture.context.env, "remote", "get-url", "origin"),
+      );
     });
   });
 
