@@ -81,6 +81,20 @@ describe("prompt-templates/start/spec-planner.md", () => {
     expect(body).toContain("grilling");
     expect(body).toContain("domain-modeling");
     expect(body).toContain("grill the user to determine the spec until you both come to a mutual understanding of the requirements.");
-    expect(body).toContain("Stop before the first design question.");
+  });
+
+  it("stops when a required skill is missing", () => {
+    const lines = familyTemplateBody("start", "spec-planner").split("\n");
+    expect(lines).toContain("If a required skill is missing, name it to the user and stop before the first design question.");
+  });
+
+  it("describes the tab field", () => {
+    const lines = familyTemplateBody("start", "spec-planner").split("\n");
+    expect(lines).toContain("The `tab` field gives the herdr tab that the start made, or `null`.");
+  });
+
+  it("describes the report pane field", () => {
+    const lines = familyTemplateBody("start", "spec-planner").split("\n");
+    expect(lines).toContain("The `report_pane_id` field gives the herdr pane that you report to, or `null`.");
   });
 });
