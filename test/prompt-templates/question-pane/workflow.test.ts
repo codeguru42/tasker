@@ -187,6 +187,59 @@ describe("question-pane prompt workflow", () => {
     expect.soft(itemRule).toMatch(/pane-requests\/.{0,120}not read back|does not read.{0,120}(?:request|proposal) files back/i);
   });
 
+  it("routes ticket set draft answers through one fresh planner subagent", () => {
+    const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8");
+    const ticketSetStart = planner.indexOf("### The ticket set planner");
+    const nextSection = planner.indexOf("### ", ticketSetStart + "### The ticket set planner".length);
+    const ticketSet = planner.slice(ticketSetStart, nextSection < 0 ? undefined : nextSection).replace(/\s+/g, " ");
+
+    expect.soft(ticketSet).toMatch(/another planner procedure.{0,180}issue-draft.{0,160}fresh planner subagent/i);
+    expect.soft(ticketSet).toMatch(/draft and match paths.{0,160}busy.{0,160}wait/i);
+    expect.soft(ticketSet).toMatch(/same draft file.{0,180}(?:answer|change).{0,180}(?:source|approval)/i);
+    expect.soft(ticketSet).toMatch(/approved command and its undo step|exact command and undo step/i);
+    expect.soft(ticketSet).toMatch(/user ran the measure.{0,100}result|supplied the result/i);
+  });
+
+  it("uses one decision for planner review proposals and routes accepted items", () => {
+    const pane = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8");
+    const roundsStart = pane.indexOf("### The rounds before the close");
+    const roundsEnd = pane.indexOf("### The check of the pane owner", roundsStart);
+    const rounds = pane.slice(roundsStart, roundsEnd).replace(/\s+/g, " ");
+    const stateTable = pane.slice(pane.indexOf("### State table"), pane.indexOf("### Close and continue"));
+    const reportRow = stateTable.split(/\r?\n/).find((line) => line.includes("| A report of a round arrives")) ?? "";
+    const precedence = stateTable.slice(stateTable.indexOf("If two rows match"));
+
+    expect.soft(rounds).toMatch(/planner pane.{0,220}question session.{0,180}(?:decision|accept, change or drop)/i);
+    expect.soft(rounds).toMatch(/planner pane owner.{0,200}(?:does not|asks for no).{0,100}second decision/i);
+    expect.soft(rounds).toMatch(/accepted recurrence.{0,180}fresh planner subagent/i);
+    expect.soft(rounds).toMatch(/final report.{0,220}accepted proposal or recurrence.{0,180}fresh planner subagent/i);
+    expect.soft(reportRow).toMatch(/planner.{0,180}(?:decision|already decided|no second prompt)/i);
+    expect.soft(precedence).toMatch(/report of a round arrives.{0,220}planner.{0,180}(?:accepted proposal|recurrence)/i);
+  });
+
+  it("reuses a planner pane only for a Claude owner", () => {
+    const pane = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8").replace(/\s+/g, " ");
+    const close = pane.slice(pane.indexOf("### Close and continue"));
+    const plannerReuse = close.slice(close.indexOf("For a planner pane owner"), close.indexOf("For the planner,"));
+
+    expect.soft(plannerReuse).toMatch(/kind.{0,80}`claude`/i);
+    expect.soft(plannerReuse).toMatch(/in each other case.{0,100}closes the pane/i);
+  });
+
+  it("keeps one ticket set planner name count", () => {
+    const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8");
+    const ticketSetStart = planner.indexOf("### The ticket set planner");
+    const nextSection = planner.indexOf("### ", ticketSetStart + "### The ticket set planner".length);
+    const ticketSet = planner.slice(ticketSetStart, nextSection < 0 ? undefined : nextSection).replace(/\s+/g, " ");
+    const plannerSubagent = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
+    const nameStart = plannerSubagent.indexOf("### The name");
+    const nameEnd = plannerSubagent.indexOf("### ", nameStart + 4);
+    const name = plannerSubagent.slice(nameStart, nameEnd < 0 ? undefined : nameEnd).replace(/\s+/g, " ");
+
+    expect.soft(ticketSet).toMatch(/\[The name\].{0,120}planner-subagent\.md#the-name/i);
+    expect.soft(name.match(/For a ticket set planner, count above existing draft names/g) ?? []).toHaveLength(0);
+  });
+
   it("keeps valid front matter and the orchestrator command order in both prompts", () => {
     for (const [name, path, steps] of [
       ["opener", openerPath, openerSteps],
