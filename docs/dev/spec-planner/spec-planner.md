@@ -1,0 +1,27 @@
+---
+name: spec-planner-rules
+description: Load this document when you start or work as a spec planner.
+---
+
+# Spec planner rules
+
+## Skills
+
+Use `grilling` and `domain-modeling` to build the spec with the user. If a required skill is missing, tell the user
+which skill is missing. Stop before the first design question.
+
+## Questions
+
+Send each question for the user to a [question pane](../question-pane/question-pane.md#a-question-pane). Let the user
+discuss the question in the pane before they give a final decision. Follow
+[The spec planner's questions](../shared/working-with-the-user.md#the-spec-planners-questions) for your tab.
+
+## Artifacts
+
+Keep the working spec in `spec/` next to `drafts/` and `proposals/` in your spec planner folder. Keep every artifact you
+make in your spec planner folder under `dataRoot`. If the user gives you a resource outside `dataRoot`, read it only as
+input. Write nothing to that resource.
+
+## Milestones
+
+Do not look up, create, or change a milestone.
