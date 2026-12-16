@@ -45,8 +45,10 @@ folders `questions/`, `proposals/` and `handoffs/`, and the folder `drafts/`. Th
 Its planner subagents and their issue-draft and issue-post subagents write only in `drafts/`.
 [The orchestrator folder](limits.md#the-orchestrator-folder) gives its rules.
 
-**Own name**: The name of a session. The role is the part of the own name before the first `-`, and the slug is the part
-after it.
+**Own name**: The name of a session. For names that start with `spec-planner-`, the role is `spec-planner`, and the rest
+is the slug. For other names, the role is the part before the first `-`, and the rest is the slug. For example,
+`spec-planner-M32-Initial-Planner` has role `spec-planner` and slug `M32-Initial-Planner`. `orchestrator-docs-fix` has
+role `orchestrator` and slug `docs-fix`.
 
 **Peer**: Each other orchestrator of an orchestrator: each session whose name starts with `orchestrator-`, except the
 own session.
