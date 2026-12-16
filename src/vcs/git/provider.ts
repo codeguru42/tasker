@@ -24,6 +24,7 @@ import { gitDoctorChecks } from "./doctor.js";
 import { installPushHook } from "./push-guard.js";
 import { provisionClone } from "./provision.js";
 import { remoteTip } from "./remote-tip.js";
+import { readWorkspaceRemoteUrl } from "./workspace-remote.js";
 import {
   moveWorktreeTo,
   reconcileWorktree,
@@ -204,6 +205,9 @@ export function createGitProvider({ remote, config }: { remote: string; config: 
     },
     localCopyPath(ctx) {
       return pathsOf(ctx).clone;
+    },
+    workspaceRemoteUrl(input) {
+      return readWorkspaceRemoteUrl(input);
     },
     assistantSurface(ctx) {
       const { clone, publishTokens } = pathsOf(ctx);

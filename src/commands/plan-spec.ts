@@ -3,7 +3,7 @@ import { sep, join } from "node:path";
 import { CommanderError } from "commander";
 import type { Io, RegisterCommand } from "../cli.js";
 import { upstreamOf } from "../assistant/models.js";
-import { loadConfigOrFail, fail, orFail, repoKeyOrFail } from "./shared.js";
+import { loadConfigOrFail, fail, orFail, orFailAsync, repoKeyOrFail } from "./shared.js";
 import { pathSlug, repoSlug } from "../issue-key/path-slug.js";
 import { errorMessage } from "../error-message.js";
 import { packagePath } from "../package-path.js";
@@ -12,6 +12,7 @@ import { readPromptTemplate } from "../prompts/template-file.js";
 import { runTerminalChild } from "../process/run-child.js";
 import { milestonePlannerLayout } from "../store/layout.js";
 import { openPlannerStore } from "../store/planner-store.js";
+import { createVcsProvider } from "../vcs/provider.js";
 
 interface StartOptions {
   repo?: string;
@@ -65,8 +66,32 @@ function launchArgs(kind: "claude" | "pi", model: string, effort: string): strin
 async function startSpec(io: Io, initialName: string, options: StartOptions): Promise<void> {
   if (options.reportTo !== undefined) paneIdOrFail(io, "--report-to", options.reportTo);
   const config = loadConfigOrFail(io);
-  if (options.repo === undefined) fail(io, "pass --repo <key>");
-  repoKeyOrFail(io, config, options.repo);
+  let repoKey: string;
+  if (options.repo !== undefined) {
+    repoKeyOrFail(io, config, options.repo);
+    repoKey = options.repo;
+  } else {
+    const repos = Object.entries(config.repos);
+    if (repos.length === 0) fail(io, "no configured repo matches because the repo map is empty; pass --repo <key>");
+    const remote = await orFailAsync(
+      io,
+      () => createVcsProvider(repos[0][1]).workspaceRemoteUrl({ path: process.cwd(), env: process.env }),
+      (error) => `cannot find a configured repo: ${errorMessage(error)}; pass --repo <key>`,
+    );
+    const matches = repos.filter(([, repo]) => repo.remote === remote);
+    if (matches.length === 0) {
+      fail(io, `no configured repo matches origin URL ${JSON.stringify(remote)}; pass --repo <key>`);
+    }
+    if (matches.length > 1) {
+      fail(
+        io,
+        `more than one configured repo matches origin URL ${JSON.stringify(remote)}: ${matches
+          .map(([key]) => key)
+          .join(", ")}; pass --repo <key>`,
+      );
+    }
+    repoKey = matches[0][0];
+  }
 
   let slug: string;
   let repoFolder: string;
@@ -76,7 +101,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     fail(io, errorMessage(error));
   }
   try {
-    repoFolder = repoSlug(options.repo);
+    repoFolder = repoSlug(repoKey);
   } catch (error) {
     fail(io, errorMessage(error));
   }
@@ -84,7 +109,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
   let store: ReturnType<typeof openPlannerStore> | undefined = orFail(io, () => openPlannerStore(config.dataRoot));
   let record;
   try {
-    record = orFail(io, () => store!.findSpecPlanner(options.repo!, initialName));
+    record = orFail(io, () => store!.findSpecPlanner(repoKey, initialName));
     const number = record === undefined ? 1 : record.ended ? record.number + 1 : record.number;
     const layout = milestonePlannerLayout(config.dataRoot, repoFolder, initialName, number);
     const approvedFiles = record?.ended === true ? approvedFilesOrFail(io, layout.specPlanners.approvedSpecLink) : [];
@@ -92,7 +117,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     const template = orFail(io, () => readPromptTemplate(templatePath));
     const prompt = orFail(io, () =>
       fillTemplate("start/spec-planner", template.body, {
-        REPO_KEY: options.repo!,
+        REPO_KEY: repoKey,
         INITIAL_NAME: initialName,
         PLANNER_SLUG: slug,
         SPEC_PLANNER_NUMBER: number,
@@ -105,13 +130,12 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     for (const folder of specPlannerFolders(layout)) mkdirSync(folder, { recursive: true });
     for (const file of approvedFiles) writeFileSync(join(layout.specPlanner.spec, file.name), file.bytes);
 
-    const model = config.repos[options.repo].sessions.models["spec-planner"];
+    const model = config.repos[repoKey].sessions.models["spec-planner"];
     const args = ["-n", `spec-planner-${slug}`];
-    if (model !== undefined)
-      args.push(...launchArgs(config.repos[options.repo].sessions.kind, model.model, model.effort));
+    if (model !== undefined) args.push(...launchArgs(config.repos[repoKey].sessions.kind, model.model, model.effort));
     args.push(prompt);
     store.insertSpecPlanner({
-      repoKey: options.repo,
+      repoKey,
       slug,
       initialName,
       number,
@@ -121,7 +145,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     });
     store.close();
     store = undefined;
-    const result = await runTerminalChild(config.repos[options.repo].sessions.kind, args, {
+    const result = await runTerminalChild(config.repos[repoKey].sessions.kind, args, {
       cwd: process.cwd(),
       env: process.env,
     });

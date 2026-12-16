@@ -279,6 +279,8 @@ export interface VcsProvider {
   assistantSurface(ctx: VcsContext): AssistantSurface;
   // The absolute path of the local copy of the remote. It only computes the path and reads nothing.
   localCopyPath(ctx: VcsContext): string;
+  // Reads the origin URL of a working folder. It makes no remote call.
+  workspaceRemoteUrl(input: { path: string; env: NodeJS.ProcessEnv }): Promise<string>;
   // The doctor checks of the repos. vcsDoctorChecks() calls it one time with all the repos of the
   // provider. Each repo of the list names its own remote and configuration. The provider that gets
   // the call comes from the first repo of the list, and the operation does not use the remote and
