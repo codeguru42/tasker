@@ -7,7 +7,7 @@ import { openPlannerStore } from "../../src/store/planner-store.js";
 import { milestonePlannerLayout } from "../../src/store/layout.js";
 import { pathSlug, repoSlug } from "../../src/issue-key/path-slug.js";
 import { runGit } from "../../src/vcs/git/run.js";
-import { makeGitOrigin } from "../helpers/git.js";
+import { makeGitOrigin, writeFakeGit } from "../helpers/git.js";
 import { useTempDir } from "../helpers/temp.js";
 import { writeFakeCommand } from "../helpers/fake-commands.js";
 import { runCommand } from "../helpers/cli.js";
@@ -473,6 +473,75 @@ describe("plan-spec start", () => {
       expect(result.code).toBe(1);
       expect(result.err).toContain("origin");
       expect(result.err).toContain("pass --repo <key>");
+    } finally {
+      origin.remove();
+    }
+  });
+
+  it.fails("does not expose credentials when no repo matches the origin", async () => {
+    useProcessEnv({ HERDR_PANE_ID: "w11:p20" });
+    const origin = await makeGitOrigin();
+    try {
+      const credentialUrl = "https://user:secret-token@example.invalid/x.git";
+      await runGit(["remote", "set-url", "origin", credentialUrl], { cwd: join(origin.dir, "work"), env: origin.env });
+      const fixture = planConfig("https://different.invalid/x.git");
+
+      const result = await inFolder(join(origin.dir, "work"), () => runPlanSpec("start", "M32 — Initial Planner"));
+
+      expect(result.code).toBe(1);
+      expect(result.out).toBe("");
+      expect(result.err).toBe("no configured repo matches the URL of origin; pass --repo <key>\n");
+      expect(result.out + result.err).not.toContain("secret-token");
+      expect(result.out + result.err).not.toContain(credentialUrl);
+      expect(existsSync(fixture.dataRoot)).toBe(false);
+    } finally {
+      origin.remove();
+    }
+  });
+
+  it.fails("does not expose credentials when multiple repos match the origin", async () => {
+    useProcessEnv({ HERDR_PANE_ID: "w11:p20" });
+    const origin = await makeGitOrigin();
+    try {
+      const credentialUrl = "https://user:secret-token@example.invalid/x.git";
+      await runGit(["remote", "set-url", "origin", credentialUrl], { cwd: join(origin.dir, "work"), env: origin.env });
+      const fixture = planConfig(credentialUrl, (repos) => {
+        repos.other = { ...(repos.tasker as Record<string, unknown>) };
+      });
+
+      const result = await inFolder(join(origin.dir, "work"), () => runPlanSpec("start", "M32 — Initial Planner"));
+
+      expect(result.code).toBe(1);
+      expect(result.out).toBe("");
+      expect(result.err).toBe(
+        "more than one configured repo matches the URL of origin: tasker, other; pass --repo <key>\n",
+      );
+      expect(result.out + result.err).not.toContain("secret-token");
+      expect(result.out + result.err).not.toContain(credentialUrl);
+      expect(existsSync(fixture.dataRoot)).toBe(false);
+    } finally {
+      origin.remove();
+    }
+  });
+
+  it.fails("does not expose credentials when reading the origin fails", async () => {
+    useProcessEnv({ HERDR_PANE_ID: "w11:p20" });
+    const origin = await makeGitOrigin();
+    try {
+      const credentialUrl = "https://user:secret-token@example.invalid/x.git";
+      const fixture = planConfig("https://different.invalid/x.git");
+      const bin = useTempDir("tasker-plan-spec-fake-git-");
+      writeFakeGit(bin, `printf '%s\\n' '${credentialUrl}' >&2\nexit 1`);
+      useProcessEnv({ PATH: [bin, process.env.PATH ?? ""].join(delimiter) });
+
+      const result = await inFolder(join(origin.dir, "work"), () => runPlanSpec("start", "M32 — Initial Planner"));
+
+      expect(result.code).toBe(1);
+      expect(result.out).toBe("");
+      expect(result.err).toBe("cannot read the URL of origin; pass --repo <key>\n");
+      expect(result.out + result.err).not.toContain("secret-token");
+      expect(result.out + result.err).not.toContain(credentialUrl);
+      expect(existsSync(fixture.dataRoot)).toBe(false);
     } finally {
       origin.remove();
     }
