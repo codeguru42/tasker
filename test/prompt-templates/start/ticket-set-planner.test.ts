@@ -20,7 +20,7 @@ const values = {
   NAME: 'ticket-set-\'single\'-"quoted"-\\name',
   REPO_KEY: 'owner/"repo"\\path',
   LOCAL_CLONE: "/tmp/clone\\repo",
-  REPORT_PANE_ID: null,
+  REPORT_PANE_ID: "w1:p2",
   PANE_ITEM_ID: "spec-planner-m32-1-1",
   ITEM_KIND: "request",
   SOURCE_PATH: "/tmp/source\\item.md",
@@ -32,7 +32,7 @@ const expected = {
   name: values.NAME,
   repo_key: values.REPO_KEY,
   local_clone: values.LOCAL_CLONE,
-  report_pane_id: null,
+  report_pane_id: "w1:p2",
   pane_item_id: values.PANE_ITEM_ID,
   item_kind: values.ITEM_KIND,
   source_path: values.SOURCE_PATH,
@@ -79,5 +79,16 @@ describe("prompt-templates/start/ticket-set-planner.md", () => {
     const itemTail = joined.slice(joined.indexOf("ITEM-TEXT ") + "ITEM-TEXT ".length);
     const encodedTail = itemTail.endsWith(" ") ? itemTail.slice(0, -1) : itemTail;
     expect(JSON.parse(`"${encodedTail}"`)).toBe("First line\\literal\nSecond line");
+  });
+
+  it("requires a nonempty return pane before delegation", () => {
+    const body = familyTemplateBody("start", "ticket-set-planner").replace(/\s+/g, " ");
+    expect(body).toMatch(/report_pane_id.{0,100}required.{0,80}nonempty|nonempty.{0,80}report_pane_id/);
+    expect(body).toMatch(/before.{0,100}(?:start|delegate).{0,100}(?:missing|empty|nonempty)/i);
+    expect(body).toMatch(/paneId.{0,80}report_pane_id/);
+    expect(readPromptFields(fillFamilyTemplate("start", "ticket-set-planner", values))).toMatchObject({
+      report_pane_id: "w1:p2",
+      target_issue_key: null,
+    });
   });
 });

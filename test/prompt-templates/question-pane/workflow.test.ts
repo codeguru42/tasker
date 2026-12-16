@@ -139,6 +139,54 @@ describe("question-pane prompt workflow", () => {
     expect(stateTable).toContain("ended");
   });
 
+  it("keeps pane item records, access, artifacts, and legacy IDs consistent", () => {
+    const limits = readFileSync(packagePath("docs/dev/shared/limits.md"), "utf8").replace(/\s+/g, " ");
+    const specPlanner = readFileSync(packagePath("docs/dev/spec-planner/spec-planner.md"), "utf8").replace(/\s+/g, " ");
+    const pane = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8").replace(/\s+/g, " ");
+    const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8").replace(/\s+/g, " ");
+    const ownWorktree = limits.slice(limits.indexOf("### The own-worktree rule"));
+    const artifacts = specPlanner.slice(specPlanner.indexOf("## Artifacts"), specPlanner.indexOf("## Milestones"));
+    const itemRule = pane.slice(pane.indexOf("The pane owner drafts no issue"), pane.indexOf("A planner subagent gives its report", pane.indexOf("The pane owner drafts no issue")));
+    const relayRule = pane.slice(pane.indexOf("The pane owner relays each"), pane.indexOf("The pane owner sends each", pane.indexOf("The pane owner relays each")));
+    const ticketPlanner = planner.slice(planner.indexOf("### The ticket set planner"));
+
+    expect.soft(ownWorktree).toContain("questions/` directory");
+    expect.soft(ownWorktree).toMatch(/opener.{0,100}reuse.{0,100}write.{0,100}question session|opener.{0,100}question session.{0,100}reuse.{0,100}write/i);
+    expect.soft(ownWorktree).not.toContain("It gets no access to other files in its spec planner folder");
+    expect.soft(artifacts).toContain("<milestone folder>/decisions/<question id>-<decision reference>.md");
+    expect.soft(artifacts).toMatch(/other artifacts.{0,100}spec planner folder/i);
+
+    expect.soft(itemRule).toContain("<question id>-m<message number>-<item index>");
+    expect.soft(itemRule).toContain("<question id>-m0-<item index>");
+    expect.soft(itemRule).toMatch(/exact unnumbered message text.{0,160}item ids|item ids.{0,160}exact unnumbered message text/i);
+    expect.soft(itemRule).toMatch(/same text.{0,120}(?:same|reuse).{0,80}ids/i);
+    expect.soft(itemRule).toMatch(/issue key.{0,120}when (?:the )?message supplies|when (?:the )?message supplies.{0,120}issue key/i);
+    expect.soft(itemRule).toMatch(/start hash.{0,120}when (?:the )?message supplies|when (?:the )?message supplies.{0,120}start hash/i);
+    expect.soft(relayRule).toMatch(/session.{0,120}contents|session copy/i);
+    expect.soft(planner).toMatch(/session copy.{0,160}(?:start prompt|prompt)/i);
+    expect.soft(ticketPlanner).toMatch(/REPORT_PANE_ID.{0,120}(?:own|parent).{0,80}pane id|pane id.{0,120}REPORT_PANE_ID/i);
+
+    const numbered = "spec-planner-m32-1";
+    const unnumbered = (index: number) => `${numbered}-m0-${index}`;
+    const repeatedText = "Please add the accepted setting.";
+    const distinctText = "Please update the readme.";
+    const saved = new Map<string, string>();
+    const getId = (message: string, index: number) => {
+      const prior = saved.get(message);
+      if (prior) return prior;
+      const id = unnumbered(index);
+      saved.set(message, id);
+      return id;
+    };
+    expect(numbered).toBe("spec-planner-m32-1");
+    expect(getId(repeatedText, 1)).toBe("spec-planner-m32-1-m0-1");
+    expect(getId(repeatedText, 2)).toBe("spec-planner-m32-1-m0-1");
+    expect(getId(distinctText, 2)).toBe("spec-planner-m32-1-m0-2");
+    expect.soft(itemRule).toMatch(/no start hash|start hash.{0,120}absent/i);
+    expect.soft(itemRule).toMatch(/issue-draft.{0,120}reads? the issue/i);
+    expect.soft(itemRule).toMatch(/pane-requests\/.{0,120}not read back|does not read.{0,120}(?:request|proposal) files back/i);
+  });
+
   it("keeps valid front matter and the orchestrator command order in both prompts", () => {
     for (const [name, path, steps] of [
       ["opener", openerPath, openerSteps],
