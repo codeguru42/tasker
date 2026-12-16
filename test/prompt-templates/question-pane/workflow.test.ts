@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { packagePath } from "../../../src/package-path.js";
 import { readPromptTemplate, checkPromptTemplate } from "../../../src/prompts/template-file.js";
 import { fillTemplate } from "../../../src/prompts/template.js";
+import { readPromptFields } from "../../helpers/prompt-blocks.js";
 
 type JsonValue = string | number | boolean | null;
 
@@ -74,9 +75,7 @@ function filledAndJoined(
   const firstReply = String(data.FIRST_REPLY).replace(/\r\n|\r|\n/g, " LINE-BREAK ");
   const withReply = filled.replace(String(data.FIRST_REPLY), firstReply);
   const joined = withReply.split(/\r\n|\r|\n/).join(" ");
-  const block = /```json\s+(\{.*?\})\s+```/s.exec(joined);
-  expect(block, "one JSON field block must remain after the prompt lines join").not.toBeNull();
-  return { filled, joined, fields: JSON.parse(block![1]) as Record<string, unknown> };
+  return { filled, joined, fields: readPromptFields(joined) };
 }
 
 function fillSessionPrompt(fields: Record<string, unknown>, firstReply: string): string {
