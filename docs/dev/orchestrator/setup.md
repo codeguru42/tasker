@@ -1,3 +1,8 @@
+---
+name: orchestrator-setup
+description: Load this document when you set up a new machine for an orchestrator.
+---
+
 # Set up a new machine
 
 This page gives the steps to set up a new machine, so that an orchestrator session can run the tickets of
@@ -98,6 +103,14 @@ The exception is the ask rules of the steps below. They live in the user file an
    the repo.
 6. Install the Claude Code plugin `superpowers`: `claude plugin install superpowers@claude-plugins-official`.
 7. In `$HOME/.claude/CLAUDE.md`, add the line `activate simple-english in all sessions`.
+8. Install the skills `grilling` and `domain-modeling` from the GitHub repository `mattpocock/skills`. The source of
+   `grilling` is `skills/productivity/grilling/`. The source of `domain-modeling` is
+   `skills/engineering/domain-modeling/`. On 2026-12-16, the first command below installed both skills at commit
+   `0cf239c83ccd814b53e8d526dd7bef0e9a49aca3`.
+   - Make an empty folder, run `git init` in it, and run
+     `npx skills@latest add mattpocock/skills --skill grilling --skill domain-modeling --agent claude-code --yes` there.
+   - Copy the folders `.claude/skills/grilling/` and `.claude/skills/domain-modeling/` of that folder to
+     `$HOME/.claude/skills/`.
 
 ## Codex
 
