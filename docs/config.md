@@ -334,7 +334,8 @@ starts the new orchestrator. The user starts the initial planner by hand, as
 
 The key `sessions` gives the agent kind of these sessions, the model and the effort of each role, and the highest counts
 of planner subagents and task subagents that run at the same time. It is separate from `assistant`, because `assistant`
-configures the runs that tasker starts.
+configures task phase runs. `tasker plan-spec start` uses `sessions.kind` and `sessions.models.spec-planner`. See
+[`tasker plan-spec start`](../skills/tasker/references/plan-spec.md#tasker-plan-spec) for its startup behavior.
 
 A session role is one of `planner`, `orchestrator`, `question` and `spec-planner`. The session role `question` is for a
 [question session](dev/shared/GLOSSARY.md). A question session has no role in the terms of
