@@ -20,8 +20,8 @@ discuss the question in the pane before they give a final decision. Follow
 
 Keep the working spec in `spec/` next to `drafts/` and `proposals/` in your spec planner folder. Save each exact user
 decision and its source in `<milestone folder>/decisions/<question id>-<decision reference>.md`, using the pane message
-number or a unique `tab-<n>` reference. Keep every artifact you make in your spec planner folder under `dataRoot`. If
-the user gives you a resource outside `dataRoot`, read it only as input. Write nothing to that resource.
+number or a unique `tab-<n>` reference. Keep all other artifacts you make in your spec planner folder under `dataRoot`.
+If the user gives you a resource outside `dataRoot`, read it only as input. Write nothing to that resource.
 
 ## Milestones
 

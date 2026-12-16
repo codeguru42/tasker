@@ -86,6 +86,17 @@ describe("prompt-templates/start/ticket-set-planner.md", () => {
     expect(body).toMatch(/report_pane_id.{0,100}required.{0,80}nonempty|nonempty.{0,80}report_pane_id/);
     expect(body).toMatch(/before.{0,100}(?:start|delegate).{0,100}(?:missing|empty|nonempty)/i);
     expect(body).toMatch(/paneId.{0,80}report_pane_id/);
+    const stopAt = body.indexOf("stop before you start a planner subagent");
+    const startAt = body.indexOf("Start one fresh planner subagent");
+    const sendAt = body.indexOf("send-pane-message.js");
+    expect(stopAt).toBeGreaterThan(-1);
+    expect(startAt).toBeGreaterThan(stopAt);
+    expect(sendAt).toBeGreaterThan(startAt);
+    for (const missingId of [null, ""]) {
+      const fields = readPromptFields(fillFamilyTemplate("start", "ticket-set-planner", { ...values, REPORT_PANE_ID: missingId }));
+      expect(fields.report_pane_id).toBe(missingId);
+      expect(body).toContain("If it is missing or empty, report");
+    }
     expect(readPromptFields(fillFamilyTemplate("start", "ticket-set-planner", values))).toMatchObject({
       report_pane_id: "w1:p2",
       target_issue_key: null,

@@ -1814,8 +1814,9 @@ question open. An orchestrator sends it to its planner subagent. The spec planne
 saves each accepted proposal in `pane-proposals/<pane item id>.md` and starts one ticket set planner. A ticket set
 planner sends an accepted proposal to a fresh planner subagent. The relay gives the words of the user word for word,
 each doc and change that the user said or pointed to, and each guess that the user accepted, still marked as a guess.
-The pane does not wait for the relay or the start. A failed relay or start invokes the failure rule and preserves the
-source item.
+The spec planner keeps the proposal contents, path and item id in its session. It uses that session copy to fill the
+start prompt. It does not read the proposal file back, including on a retry. The pane does not wait for the relay or the
+start. A failed relay or start invokes the failure rule and preserves the source item.
 
 The pane owner sends each [request for a new issue](#terms) and each other request of [Terms](#terms) through the issue
 planner. This includes a title or body change, a comment, a blocked-by link, a `Priority` change and a tracked file
@@ -1830,14 +1831,25 @@ owner, it is a pane item for the ticket set planner path, not an answer to the s
 sends nothing to the sender for a message that does not settle the question does not stop it.
 
 The pane owner drafts no issue and starts no write subagent for a request. The spec planner saves the item in
-`pane-requests/<pane item id>.md` before starting the ticket set planner. The item id is
-`<question id>-m<message number>-<item index>`. The record includes the source pane and message, kind, target when
-present, exact words, accepted guesses and labels, full request and any required approval, hash or source reference. It
-reuses the record when the same source item returns. The spec planner tells the user the id and topic after both item
-writes succeed. A failed start or report keeps the source item. The ticket set planner handles questions in its own pane
-and sends one item to a fresh planner subagent. The result goes to the spec planner by `send-pane-message.js`, with
-`paneId` and `text`, after the ticket set planner saves the result. A failed result send reports the command and error
-and allows a later send of the saved result without drafting again.
+`pane-requests/<pane item id>.md` before starting the ticket set planner. The normal item id is
+`<question id>-m<message number>-<item index>`. For an accepted header with no message number, the item id is
+`<question id>-m0-<item index>`. The spec planner keeps the exact unnumbered message text and its item ids in its
+session for each question. For each new unnumbered message, it assigns the next unused `m0` item index to each item in
+message order. The same text for that question uses the same ids, so a resend starts no item again. For example, two
+copies of the first unnumbered request for `spec-planner-m32-1` use `spec-planner-m32-1-m0-1`; a different request uses
+`spec-planner-m32-1-m0-2`.
+
+The record includes the source pane and message, kind, target when present, exact user words, accepted guesses and
+labels, and the full request. It includes an issue key, exact text, start hash, approval or source reference only when
+the message supplies that field. It preserves the request and the user's words when any of those fields are absent. A
+title or body request can have no start hash and no exact replacement text. The issue-draft subagent reads the issue and
+makes the start hash under [its existing rule](../issue-draft.md#a-change-of-an-open-issue). The spec planner keeps the
+item contents, path and id in its session. It uses that session copy to fill the start prompt and match a later copy of
+a message, and does not read request or proposal files back, including on a retry. The spec planner tells the user the
+id and topic after both item writes succeed. A failed start or report keeps the source item. The ticket set planner
+handles questions in its own pane and sends one item to a fresh planner subagent. The result goes to the spec planner by
+`send-pane-message.js`, with `paneId` and `text`, after the ticket set planner saves the result. A failed result send
+reports the command and error and allows a later send of the saved result without drafting again.
 
 A planner subagent gives its report of the post or the drop and each question in its result instead, as
 [The result](../planner-subagent/planner-subagent.md#the-result) says.

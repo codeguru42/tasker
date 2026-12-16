@@ -136,8 +136,10 @@ permission before accessing any tasker resources". `tasker show <issue>` prints 
 
 The orchestrator has a third exception for the files of its own orchestrator folder.
 [The orchestrator folder](#the-orchestrator-folder) gives this exception and its limits. The spec planner has an
-exception for its own `questions/` directory and the spec planner itself. It gets no access to other files in its spec
-planner folder.
+exception to read its own `questions/` directory. The opener, reuse and write subagents, and the question session have
+no access to other files in the spec planner folder. The spec planner can read and write its own request and proposal
+files. It keeps each file's contents, path and pane item id in its session. It uses that session copy to fill the start
+prompt and to match a later copy of a message. It does not read a request or proposal file back, including on a retry.
 
 To read or run the code of a task, the task subagent uses its task worktree. The task worktree is the one worktree of a
 task subagent for its task. It is a worktree of the local clone of the orchestrator, in the folder that the folder

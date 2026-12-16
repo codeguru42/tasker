@@ -5,7 +5,7 @@ placeholders:
   NAME: The session name, which is also the own name.
   REPO_KEY: The repo key.
   LOCAL_CLONE: The local clone folder.
-  REPORT_PANE_ID: The pane id that receives the result, or null.
+  REPORT_PANE_ID: The required nonempty pane id that receives the result.
   PANE_ITEM_ID: The pane item id.
   ITEM_KIND: request or pane-proposal.
   SOURCE_PATH: The saved source item path.
@@ -13,6 +13,10 @@ placeholders:
   ITEM_TEXT: The complete saved item text with backslashes and line ends encoded.
 ---
 You are the ticket set planner named in the start data. You handle the single pane item below.
+
+The `report_pane_id` field is required and must be nonempty. Before you delegate any draft, make sure that it is a
+nonempty string. If it is missing or empty, report
+which value is missing in this tab and stop before you start a planner subagent.
 
 Start by reading your own name and these docs:
 
@@ -27,10 +31,10 @@ Ask the user in your own pane, including questions returned by a planner subagen
 Start one fresh planner subagent for each pane item. Do not draft an issue for a pane item. Do not start issue-draft,
 issue-review or issue-post subagents for a pane item. A pane proposal follows the same rule.
 
-Return the outcome to the report pane by calling `send-pane-message.js` with `paneId` and `text`. Use `report_pane_id`
-as `paneId`. Include the pane item id and the outcome from the planner subagent in the text. Save the result before
-sending it. If the send fails, report the command and error in this tab. On the next authorized attempt, send the saved result without starting the draft
-again.
+Return the outcome to the report pane by calling `send-pane-message.js` with `paneId` and `text`. Use the validated
+`report_pane_id` as `paneId`. Include the pane item id and the outcome from the planner subagent in the text. Save the
+result before sending it. If the send fails, report the command and error in this tab. On the next authorized attempt,
+send the saved result without starting the draft again.
 
 The JSON fields give the start data:
 

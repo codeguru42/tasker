@@ -96,14 +96,21 @@ description of the milestone.
 ### The ticket set planner
 
 The spec planner saves each pane item before the start in `pane-requests/<pane item id>.md` or
-`pane-proposals/<pane item id>.md`. The pane item id is `<question id>-m<message number>-<item index>`. The record has
-the source, kind, target when present, exact user words, accepted guesses with their labels, full item text and required
-approval or source reference. For an issue change, it keeps the issue key and start hash. For a comment, it keeps the
-approved text and approval. It reuses the record when the same source item returns. It keeps the source on a failed
-start or failed report.
+`pane-proposals/<pane item id>.md`. The item id is `<question id>-m<message number>-<item index>`, or
+`<question id>-m0-<item index>` for an accepted header with no message number. For each question, the spec planner keeps
+the exact unnumbered message text and the assigned item ids in its session. A repeated text gets the same ids. Each
+different unnumbered message gets the next unused `m0` item index for each item, in message order. The record has the
+source, kind, target when present, exact user words, accepted guesses with their labels, and full item text. It saves an
+issue key, exact text, start hash, approval or source reference only when the pane message supplies that field. It keeps
+the request and the user's words when a field is absent. For a title or body request, the issue-draft subagent reads the
+issue and makes the start hash under its existing rule. The spec planner keeps the item contents, path and id in its
+session, uses that copy to fill the start prompt and match a later message copy, and never reads request or proposal
+files back, including on a retry. It keeps the source item on a failed start or failed report.
 
-The spec planner starts one ticket set planner in a new tab for each pane request or accepted pane proposal. It names
-the tab and session `ticket-set-<12 lowercase hex digits>`, and records that name with the item. It reads
+Before each start, the spec planner gets its own nonempty herdr pane id for the return report. It uses that value as
+`REPORT_PANE_ID`. If the id is missing, it reports the missing id in its tab, keeps the pane item and leaves the start
+pending. The spec planner starts one ticket set planner in a new tab for each pane request or accepted pane proposal. It
+names the tab and session `ticket-set-<12 lowercase hex digits>`, and records that name with the item. It reads
 `tasker show-config --repo <key>` for `sessions.kind` and `sessions.models.planner`. It uses the start flags for that
 kind and omits model and effort flags when the planner entry is absent. It uses the local clone as `cwd` and the
 existing `start-tab.js` flow in [Sessions](../sessions.md#the-planner-start-scripts). It runs the script once as a
@@ -119,9 +126,10 @@ counts. If the configured start path is missing or its call fails, it reports th
 the item open and retains its proposal file. It starts no work for that item after the failure.
 
 The start prompt is
-[`prompt-templates/start/ticket-set-planner.md`](../../prompt-templates/start/ticket-set-planner.md). The prompt
-includes the item text and source path. The ticket set planner reads its own name, this page, the question pane page,
-the planner subagent page and its start reads, and the planner subagent command list. It follows the doc-read rule.
+[`prompt-templates/start/ticket-set-planner.md`](../../prompt-templates/start/ticket-set-planner.md). The spec planner
+fills it from its session copy of the item contents, path and id. The prompt includes the item text and source path. The
+ticket set planner reads its own name, this page, the question pane page, the planner subagent page and its start reads,
+and the planner subagent command list. It follows the doc-read rule.
 
 The ticket set planner sends each pane item to a fresh planner subagent with the existing configured-kind start path. It
 passes its own name and the pane item's scope. It does not draft that item or start an issue-draft, issue-review or
