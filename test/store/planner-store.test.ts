@@ -346,22 +346,14 @@ describe("planner store writes", () => {
     const path = join(root, "planner.db");
     const store = openPlannerStore(root);
     start(store);
-    const before = withRawDatabase(path, (db) => ({
-      records: db.prepare("SELECT * FROM spec_planner_records").all(),
-      approvals: db.prepare("SELECT * FROM spec_planner_approvals").all(),
-    }));
+    const before = withRawDatabase(path, readPlannerSnapshot);
     withRawDatabase(path, (db) => db.exec("ALTER TABLE spec_planner_records RENAME TO renamed_records"));
     expect(() => store.findSpecPlanner("R", "Spec Work")).toThrow(/no such table/);
     expect(() => store.newestSpecPlanner("R", "s")).toThrow(/no such table/);
     expect(() => approveSpec(store, "R", "s")).toThrow(/no such table/);
     expect(() => endSpecPlanner(store, "R", "s")).toThrow(/no such table/);
     withRawDatabase(path, (db) => db.exec("ALTER TABLE renamed_records RENAME TO spec_planner_records"));
-    expect(
-      withRawDatabase(path, (db) => ({
-        records: db.prepare("SELECT * FROM spec_planner_records").all(),
-        approvals: db.prepare("SELECT * FROM spec_planner_approvals").all(),
-      })),
-    ).toEqual(before);
+    expect(withRawDatabase(path, readPlannerSnapshot)).toEqual(before);
 
     withRawDatabase(path, (db) => db.exec("ALTER TABLE spec_planner_approvals RENAME TO renamed_approvals"));
     expect(() => store.findSpecPlanner("R", "Spec Work")).toThrow(/no such table/);
