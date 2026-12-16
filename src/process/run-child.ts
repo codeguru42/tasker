@@ -109,7 +109,22 @@ export function runTerminalChild(
       reject(error);
       return;
     }
-    let child: ReturnType<typeof spawn>;
+    let child: ReturnType<typeof spawn> | undefined;
+    let settled = false;
+    const onInterrupt = () => {};
+    const onTerminate = () => child?.kill("SIGTERM");
+    const removeListeners = () => {
+      process.off("SIGINT", onInterrupt);
+      process.off("SIGTERM", onTerminate);
+    };
+    const fail = (error: NodeJS.ErrnoException) => {
+      if (settled) return;
+      settled = true;
+      removeListeners();
+      reject(error.code === "ENOENT" ? new CommandNotFoundError(command, "not-on-path") : error);
+    };
+    process.on("SIGINT", onInterrupt);
+    process.on("SIGTERM", onTerminate);
     try {
       child = spawn(command, [...args], {
         cwd: options.cwd,
@@ -117,17 +132,17 @@ export function runTerminalChild(
         stdio: "inherit",
       });
     } catch (error) {
+      removeListeners();
       reject(error);
       return;
     }
-    child.once("error", (error: NodeJS.ErrnoException) => {
-      if (error.code === "ENOENT") {
-        reject(new CommandNotFoundError(command, "not-on-path"));
-      } else {
-        reject(error);
-      }
+    child.once("error", fail);
+    child.once("close", (code, signal) => {
+      if (settled) return;
+      settled = true;
+      removeListeners();
+      resolve({ code, signal });
     });
-    child.once("close", (code, signal) => resolve({ code, signal }));
   });
 }
 
