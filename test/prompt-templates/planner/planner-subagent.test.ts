@@ -3,12 +3,14 @@ import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
 import { docPaths, markdownSection } from "../../helpers/doc-text.js";
+import { readPromptFields } from "../../helpers/prompt-blocks.js";
 import {
   fillPlannerTemplate,
   PLANNER_WAIT,
   plannerDocWordRuns,
   plannerTemplateBody,
 } from "../../helpers/planner-prompts.js";
+import { fillFamilyTemplate } from "../../helpers/prompt-templates.js";
 
 const path = packagePath("prompt-templates/planner/planner-subagent.md");
 
@@ -62,6 +64,40 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
       "MODEL_ISSUE_POST",
       "MATCH_STATES",
     ]);
+  });
+
+  it.each(["orchestrator", "ticket-set-planner"])("encodes structured values for a %s starter", (starterRole) => {
+    const fields = {
+      STARTER_NAME: 'starter "quoted" \\path',
+      STARTER_ROLE: starterRole,
+      SCOPE: "pane-item-1",
+      DRAFT_FOLDER: "/tmp/drafts",
+      SUBAGENT_NAME: "planner-1",
+      SENDER: "user",
+      DATE: "2026-11-23",
+      DOCS_TO_READ: null,
+      MODEL_ISSUE_DRAFT: '{ "model": "claude-opus-5-5", "effort": "high" }',
+      MODEL_ISSUE_REVIEW: null,
+      MODEL_ISSUE_POST: null,
+      MATCH_STATES: "plan-3-rules.md: waits for a decision",
+      ITEM: "Plan the item.",
+      SOURCES: "Source text.",
+    };
+    const filled = fillFamilyTemplate("planner", "planner-subagent", fields);
+    expect(readPromptFields(filled)).toEqual({
+      starter_name: fields.STARTER_NAME,
+      starter_role: starterRole,
+      scope: fields.SCOPE,
+      draft_folder: fields.DRAFT_FOLDER,
+      subagent_name: fields.SUBAGENT_NAME,
+      sender: fields.SENDER,
+      date: fields.DATE,
+      docs_to_read: null,
+      model_issue_draft: fields.MODEL_ISSUE_DRAFT,
+      model_issue_review: null,
+      model_issue_post: null,
+      match_states: fields.MATCH_STATES,
+    });
   });
 
   it("leaves no {{ after a fill and holds the result ask and the docs to read", () => {
