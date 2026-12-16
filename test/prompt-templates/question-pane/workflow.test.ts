@@ -10,6 +10,26 @@ type JsonValue = string | number | boolean | null;
 const openerPath = packagePath("prompt-templates/question-pane/opener.md");
 const reusePath = packagePath("prompt-templates/question-pane/reuse.md");
 const sessionPath = packagePath("prompt-templates/question-pane/session.md");
+const paneRuleMarkdownPaths = [
+  "docs/dev/question-pane/question-pane.md",
+  "docs/dev/planner.md",
+  "docs/dev/planner-subagent/planner-subagent.md",
+  "docs/dev/issue-subagents.md",
+  "docs/dev/issue-post.md",
+  "docs/dev/shared/GLOSSARY.md",
+  "docs/config.md",
+  "docs/dev/shared/working-with-the-user.md",
+  "docs/dev/shared/items.md",
+  "docs/dev/shared/rules.md",
+  "docs/dev/shared/limits.md",
+  "docs/dev/code/data-root.md",
+  "docs/dev/spec-planner/spec-planner.md",
+  "docs/dev/orchestrator/permissions.md",
+  "docs/dev/orchestrator/allowed-commands.md",
+  "docs/dev/shared/tasker-commands.md",
+  "docs/dev/shared/doc-reads.md",
+  ".claude/skills/session-review/SKILL.md",
+];
 const cleanupSentence =
   "If the caller ends the operation before it writes a decision, it stops its own background job by its task ID and waits for it to end before it removes `decisionDir`.";
 const openerSteps = [
@@ -92,6 +112,33 @@ function fillSessionPrompt(fields: Record<string, unknown>, firstReply: string):
 }
 
 describe("question-pane prompt workflow", () => {
+  it("gives each pane-rule Markdown file a name and load description", () => {
+    for (const path of paneRuleMarkdownPaths) {
+      const markdown = readFileSync(packagePath(path), "utf8");
+      const frontMatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(markdown)?.[1] ?? "";
+      const name = /^name:\s*\S.+$/m.exec(frontMatter)?.[0];
+      const description = /^description:\s*Load this .+$/m.exec(frontMatter)?.[0];
+
+      expect.soft(name, `${path} needs a name in its front matter`).toBeDefined();
+      expect.soft(description, `${path} needs a load description in its front matter`).toBeDefined();
+    }
+  });
+
+  it("keeps planner question records after each stopping point", () => {
+    const questionPane = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8").replace(/\s+/g, " ");
+    const stateTable = questionPane.slice(questionPane.indexOf("### State table"));
+
+    expect(questionPane).toMatch(/planner.{0,160}(?:state|record)|(?:state|record).{0,160}planner/i);
+    expect(questionPane).toMatch(/planner.{0,160}keep.{0,80}question files|keep.{0,80}question files.{0,160}planner/i);
+    expect(questionPane).toContain("no longer applies");
+    expect(questionPane).toMatch(/failed send.{0,160}settled|settled.{0,160}failed send/i);
+    expect(stateTable).toMatch(/planner.{0,160}(?:state|record)|(?:state|record).{0,160}planner/i);
+    expect(stateTable).toMatch(/keep.{0,80}question files|question files.{0,80}keep/i);
+    expect(stateTable).toContain("no longer applies");
+    expect(stateTable).toContain("settled");
+    expect(stateTable).toContain("ended");
+  });
+
   it("keeps valid front matter and the orchestrator command order in both prompts", () => {
     for (const [name, path, steps] of [
       ["opener", openerPath, openerSteps],
