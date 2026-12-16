@@ -7,8 +7,8 @@ description: Load this document when you start or work as a spec planner.
 
 ## Skills
 
-Use `grilling` and `domain-modeling` to build the spec with the user. If a required skill is missing, tell the user
-which skill is missing. Stop before the first design question.
+Use `grilling` and `domain-modeling` to build the spec with the user. If a required skill is missing, name it to the
+user and stop before the first design question.
 
 ## Questions
 
