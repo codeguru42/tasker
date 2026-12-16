@@ -70,20 +70,20 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     repoKey = options.repo;
   } else {
     const repos = Object.entries(config.repos);
-    if (repos.length === 0) fail(io, "no configured repo matches because the repo map is empty; pass --repo <key>");
+    if (repos.length === 0) fail(io, "no configured repo matches the URL of origin; pass --repo <key>");
     const remote = await orFailAsync(
       io,
       () => createVcsProvider(repos[0][1]).workspaceRemoteUrl({ path: process.cwd(), env: process.env }),
-      (error) => `cannot find a configured repo: ${errorMessage(error)}; pass --repo <key>`,
+      () => "cannot read the URL of origin; pass --repo <key>",
     );
     const matches = repos.filter(([, repo]) => repo.remote === remote);
     if (matches.length === 0) {
-      fail(io, `no configured repo matches origin URL ${JSON.stringify(remote)}; pass --repo <key>`);
+      fail(io, "no configured repo matches the URL of origin; pass --repo <key>");
     }
     if (matches.length > 1) {
       fail(
         io,
-        `more than one configured repo matches origin URL ${JSON.stringify(remote)}: ${matches
+        `more than one configured repo matches the URL of origin: ${matches
           .map(([key]) => key)
           .join(", ")}; pass --repo <key>`,
       );

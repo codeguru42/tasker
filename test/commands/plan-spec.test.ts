@@ -471,14 +471,13 @@ describe("plan-spec start", () => {
       const result = await inFolder(join(origin.dir, "work"), () => runPlanSpec("start", "M32 — Initial Planner"));
 
       expect(result.code).toBe(1);
-      expect(result.err).toContain("origin");
-      expect(result.err).toContain("pass --repo <key>");
+      expect(result.err).toBe("cannot read the URL of origin; pass --repo <key>\n");
     } finally {
       origin.remove();
     }
   });
 
-  it.fails("does not expose credentials when no repo matches the origin", async () => {
+  it("does not expose credentials when no repo matches the origin", async () => {
     useProcessEnv({ HERDR_PANE_ID: "w11:p20" });
     const origin = await makeGitOrigin();
     try {
@@ -499,7 +498,7 @@ describe("plan-spec start", () => {
     }
   });
 
-  it.fails("does not expose credentials when multiple repos match the origin", async () => {
+  it("does not expose credentials when multiple repos match the origin", async () => {
     useProcessEnv({ HERDR_PANE_ID: "w11:p20" });
     const origin = await makeGitOrigin();
     try {
@@ -524,7 +523,7 @@ describe("plan-spec start", () => {
     }
   });
 
-  it.fails("does not expose credentials when reading the origin fails", async () => {
+  it("does not expose credentials when reading the origin fails", async () => {
     useProcessEnv({ HERDR_PANE_ID: "w11:p20" });
     const origin = await makeGitOrigin();
     try {
@@ -555,8 +554,7 @@ describe("plan-spec start", () => {
     const result = await inFolder(folder, () => runPlanSpec("start", "M32 — Initial Planner"));
 
     expect(result.code).toBe(1);
-    expect(result.err).toMatch(/not a git repository/i);
-    expect(result.err).toContain("pass --repo <key>");
+    expect(result.err).toBe("cannot read the URL of origin; pass --repo <key>\n");
   });
 
   it("rejects a configured remote with different spelling", async () => {
@@ -568,8 +566,7 @@ describe("plan-spec start", () => {
       const result = await inFolder(join(origin.dir, "work"), () => runPlanSpec("start", "M32 — Initial Planner"));
 
       expect(result.code).toBe(1);
-      expect(result.err).toMatch(/no configured repo matches/i);
-      expect(result.err).toContain("pass --repo <key>");
+      expect(result.err).toBe("no configured repo matches the URL of origin; pass --repo <key>\n");
     } finally {
       origin.remove();
     }
@@ -586,8 +583,9 @@ describe("plan-spec start", () => {
       const result = await inFolder(join(origin.dir, "work"), () => runPlanSpec("start", "M32 — Initial Planner"));
 
       expect(result.code).toBe(1);
-      expect(result.err).toMatch(/more than one configured repo/i);
-      expect(result.err).toContain("pass --repo <key>");
+      expect(result.err).toBe(
+        "more than one configured repo matches the URL of origin: tasker, also; pass --repo <key>\n",
+      );
     } finally {
       origin.remove();
     }
@@ -604,8 +602,7 @@ describe("plan-spec start", () => {
       const result = await inFolder(join(origin.dir, "work"), () => runPlanSpec("start", "M32 — Initial Planner"));
 
       expect(result.code).toBe(1);
-      expect(result.err).toMatch(/no configured repo matches/i);
-      expect(result.err).toContain("pass --repo <key>");
+      expect(result.err).toBe("no configured repo matches the URL of origin; pass --repo <key>\n");
     } finally {
       origin.remove();
     }
