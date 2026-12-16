@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync } from "node:fs";
-import { delimiter, join, sep } from "node:path";
+import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { delimiter, dirname, join, sep } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { commands } from "../../src/commands/index.js";
 import { openHerdrTab, startHerdrSession } from "../../src/herdr/tabs.js";
@@ -13,6 +13,9 @@ import { writeFakeCommand } from "../helpers/fake-commands.js";
 import { runCommand } from "../helpers/cli.js";
 import { useConfigFile, validConfig } from "../helpers/config.js";
 import { useProcessEnv } from "../helpers/temp.js";
+import { logLine, readArgLog } from "../helpers/fake-commands.js";
+import { readPromptFields } from "../helpers/prompt-blocks.js";
+import { withRawDatabase } from "../helpers/store.js";
 
 vi.mock("../../src/herdr/tabs.js", () => ({
   openHerdrTab: vi.fn(),
@@ -71,6 +74,71 @@ function useNewTabFixture(initialName: string, paneId: string | null = "w11:p20"
   };
 }
 
+function useTerminalFixture(
+  options: {
+    repoKey?: string;
+    specPlannerModel?: { model: string; effort: string } | null;
+  } = {},
+) {
+  const repoKey = options.repoKey ?? "tasker";
+  const config = validConfig();
+  const repo = config.repos.tasker;
+  if (repoKey !== "tasker") {
+    config.repos[repoKey] = repo;
+    delete config.repos.tasker;
+  }
+  const sessions = (config.repos[repoKey].sessions ??= { kind: "claude", models: {} });
+  sessions.kind ??= "claude";
+  sessions.models ??= {};
+  if (options.specPlannerModel === null) delete sessions.models["spec-planner"];
+  else sessions.models["spec-planner"] = options.specPlannerModel ?? { model: "opus", effort: "high" };
+  const fixture = useConfigFile((dataRoot) => JSON.stringify({ ...config, dataRoot }));
+  const bin = useTempDir("tasker-plan-spec-terminal-bin-");
+  const argLog = join(bin, "claude.args");
+  writeFakeCommand(bin, "claude", logLine(argLog));
+  useProcessEnv({
+    HERDR_PANE_ID: "w11:p20",
+    HERDR_TAB_ID: "old-tab",
+    HERDR_WORKSPACE_ID: "old-workspace",
+    PATH: [bin, process.env.PATH ?? ""].join(delimiter),
+  });
+  return { ...fixture, repoKey, argLog };
+}
+
+function plannerRows(dataRoot: string) {
+  const dbPath = join(dataRoot, "planner.db");
+  if (!existsSync(dbPath)) throw new Error(`planner database does not exist: ${dbPath}`);
+  return withRawDatabase(
+    dbPath,
+    (db) => db.prepare("SELECT * FROM spec_planner_records ORDER BY id").all() as Record<string, unknown>[],
+  );
+}
+
+function seedSpecPlanner(
+  dataRoot: string,
+  repoKey: string,
+  initialName: string,
+  change: { ended?: boolean; parentPaneId?: string | null } = {},
+) {
+  const slug = pathSlug(initialName);
+  const store = openPlannerStore(dataRoot);
+  try {
+    store.insertSpecPlanner({
+      repoKey,
+      slug,
+      initialName,
+      number: 1,
+      tabId: null,
+      paneId: null,
+      parentPaneId: change.parentPaneId ?? null,
+    });
+    if (change.ended) store.endSpecPlanner(repoKey, slug);
+  } finally {
+    store.close();
+  }
+  return slug;
+}
+
 function expectOpenBeforeInsert(
   dataRoot: string,
   initialName: string,
@@ -117,14 +185,227 @@ describe("plan-spec start", () => {
 
   it.each(["w11", "w11:", ":pG", "w11:pG:x", "w11: pG"])("rejects malformed --report-to value %j", async (reportTo) => {
     useProcessEnv({ HERDR_PANE_ID: "w11:p20" });
-    const config = validConfig();
-    useConfigFile((dataRoot) => JSON.stringify({ ...config, dataRoot }));
+    const fixture = useTerminalFixture();
 
     const result = await runPlanSpec("start", "M32 — Initial Planner", "--repo", "tasker", "--report-to", reportTo);
 
     expect(result.code).toBe(1);
     expect(result.err).toContain(`--report-to`);
     expect(result.err).toContain(reportTo);
+    expect(existsSync(fixture.dataRoot)).toBe(false);
+    expect(readArgLog(fixture.argLog)).toEqual([]);
+  });
+
+  it("starts a terminal planner with the configured model and exact prompt fields", async () => {
+    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    const initialName = "M32 — Initial Planner";
+
+    const result = await runPlanSpec("start", initialName, "--repo", fixture.repoKey);
+
+    expect(result.code).toBe(0);
+    const [args] = readArgLog(fixture.argLog);
+    expect(args.slice(0, 5)).toEqual(["-n", "spec-planner-M32-Initial-Planner", "--model", "opus", "--effort"]);
+    expect(args[5]).toBe("high");
+    const prompt = args.at(-1)!;
+    expect(readPromptFields(prompt)).toEqual({
+      repo_key: "codeguru42/tasker",
+      initial_name: initialName,
+      planner_slug: "M32-Initial-Planner",
+      spec_planner_number: 1,
+      spec_planner_folder: `${milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1).specPlanner.root}${sep}`,
+      tab: null,
+      report_pane_id: null,
+    });
+    expect(args.slice(0, -1)).toEqual([
+      "-n",
+      "spec-planner-M32-Initial-Planner",
+      "--model",
+      "opus",
+      "--effort",
+      "high",
+    ]);
+    const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
+    for (const folder of [
+      layout.specPlanner.spec,
+      layout.specPlanner.drafts,
+      layout.specPlanner.proposals,
+      layout.specPlanner.questions,
+      layout.specPlanner.final,
+    ]) {
+      expect(existsSync(folder)).toBe(true);
+    }
+    expect(plannerRows(fixture.dataRoot)).toMatchObject([
+      {
+        repo_key: fixture.repoKey,
+        initial_name: initialName,
+        slug: "M32-Initial-Planner",
+        number: 1,
+        tab_id: null,
+        pane_id: null,
+        parent_pane_id: null,
+      },
+    ]);
+  });
+
+  it("omits model arguments when the spec-planner model is not configured", async () => {
+    const fixture = useTerminalFixture({ specPlannerModel: null });
+
+    const result = await runPlanSpec("start", "M32 — Initial Planner", "--repo", "tasker");
+
+    expect(result.code).toBe(0);
+    const [args] = readArgLog(fixture.argLog);
+    expect(args.slice(0, 2)).toEqual(["-n", "spec-planner-M32-Initial-Planner"]);
+    expect(readPromptFields(args.at(-1)!)).toMatchObject({ initial_name: "M32 — Initial Planner" });
+    expect(args.slice(0, -1)).toEqual(["-n", "spec-planner-M32-Initial-Planner"]);
+  });
+
+  it("stores the requested report pane in the row and terminal prompt", async () => {
+    const fixture = useTerminalFixture();
+
+    const result = await runPlanSpec("start", "M32 — Initial Planner", "--repo", "tasker", "--report-to", "w11:pG");
+
+    expect(result.code).toBe(0);
+    const [args] = readArgLog(fixture.argLog);
+    expect(readPromptFields(args.at(-1)!)).toMatchObject({ report_pane_id: "w11:pG" });
+    expect(plannerRows(fixture.dataRoot)).toMatchObject([{ parent_pane_id: "w11:pG" }]);
+  });
+
+  it("rejects an unknown repo before creating the data root or launching", async () => {
+    const fixture = useTerminalFixture();
+
+    const result = await runPlanSpec("start", "M32 — Initial Planner", "--repo", "nope");
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain("repo key not found: nope");
+    expect(existsSync(fixture.dataRoot)).toBe(false);
+    expect(readArgLog(fixture.argLog)).toEqual([]);
+  });
+
+  it.each([
+    ["w11:p77", "w11:p77"],
+    [undefined, null],
+  ] as const)("resumes planner 1 with report pane %s", async (reportTo, expectedParent) => {
+    const fixture = useTerminalFixture();
+    const initialName = "M33 — Resume Planner";
+    const slug = seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName, { parentPaneId: "old-parent" });
+    const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
+    mkdirSync(layout.specPlanner.spec, { recursive: true });
+    const bytes = Buffer.from("saved spec\n\0bytes");
+    writeFileSync(join(layout.specPlanner.spec, "spec.md"), bytes);
+    expect(existsSync(layout.specPlanner.drafts)).toBe(false);
+    const args = ["start", initialName, "--repo", fixture.repoKey];
+    if (reportTo !== undefined) args.push("--report-to", reportTo);
+
+    const result = await runPlanSpec(...args);
+
+    expect(result.code).toBe(0);
+    expect(readFileSync(join(layout.specPlanner.spec, "spec.md"))).toEqual(bytes);
+    expect(readPromptFields(readArgLog(fixture.argLog)[0].at(-1)!)).toMatchObject({
+      spec_planner_number: 1,
+      spec_planner_folder: `${layout.specPlanner.root}${sep}`,
+    });
+    const rows = plannerRows(fixture.dataRoot);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ id: 1, slug, initial_name: initialName, number: 1, parent_pane_id: "old-parent" });
+    expect(rows[1]).toMatchObject({
+      id: 2,
+      slug,
+      initial_name: initialName,
+      number: 1,
+      parent_pane_id: expectedParent,
+    });
+  });
+
+  it("copies files from an approved spec into the next numbered folder", async () => {
+    const fixture = useTerminalFixture();
+    const initialName = "M33 — Approved Planner";
+    const slug = seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName, { ended: true });
+    const previous = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
+    const next = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 2);
+    const approvedTarget = useTempDir("tasker-approved-spec-target-");
+    const approvedBytes = Buffer.from("approved spec\r\n");
+    writeFileSync(join(approvedTarget, "spec.md"), approvedBytes);
+    const outsideFile = join(useTempDir("tasker-approved-spec-file-"), "linked.md");
+    writeFileSync(outsideFile, "linked file");
+    mkdirSync(dirname(previous.specPlanners.approvedSpecLink), { recursive: true });
+    symlinkSync(approvedTarget, previous.specPlanners.approvedSpecLink, "dir");
+    symlinkSync(outsideFile, join(approvedTarget, "linked.md"));
+    mkdirSync(join(approvedTarget, "nested"));
+    writeFileSync(join(approvedTarget, "nested", "ignored.md"), "ignored");
+
+    const result = await runPlanSpec("start", initialName, "--repo", fixture.repoKey);
+
+    expect(result.code).toBe(0);
+    expect(readFileSync(join(next.specPlanner.spec, "spec.md"))).toEqual(approvedBytes);
+    expect(existsSync(join(next.specPlanner.spec, "linked.md"))).toBe(false);
+    expect(existsSync(join(next.specPlanner.spec, "nested"))).toBe(false);
+    for (const folder of [
+      next.specPlanner.spec,
+      next.specPlanner.drafts,
+      next.specPlanner.proposals,
+      next.specPlanner.questions,
+      next.specPlanner.final,
+    ]) {
+      expect(existsSync(folder)).toBe(true);
+    }
+    expect(readPromptFields(readArgLog(fixture.argLog)[0].at(-1)!)).toMatchObject({
+      spec_planner_number: 2,
+      spec_planner_folder: `${next.specPlanner.root}${sep}`,
+    });
+    expect(plannerRows(fixture.dataRoot)).toMatchObject([
+      { slug, initial_name: initialName, number: 1 },
+      { slug, initial_name: initialName, number: 2 },
+    ]);
+  });
+
+  it("fails to resume an ended planner when its approved spec is missing", async () => {
+    const fixture = useTerminalFixture();
+    const initialName = "M33 — Missing Approval";
+    seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName, { ended: true });
+    const next = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 2);
+
+    const result = await runPlanSpec("start", initialName, "--repo", fixture.repoKey);
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain(next.specPlanners.approvedSpecLink);
+    expect(existsSync(next.specPlanner.root)).toBe(false);
+    expect(plannerRows(fixture.dataRoot)).toHaveLength(1);
+    expect(readArgLog(fixture.argLog)).toEqual([]);
+  });
+
+  it("starts a new exact-name miss at number 1", async () => {
+    const fixture = useTerminalFixture();
+    seedSpecPlanner(fixture.dataRoot, fixture.repoKey, "Spec Work");
+
+    const result = await runPlanSpec("start", "Spec Works", "--repo", fixture.repoKey);
+
+    expect(result.code).toBe(0);
+    expect(plannerRows(fixture.dataRoot)).toMatchObject([
+      { initial_name: "Spec Work", slug: "Spec-Work", number: 1 },
+      { initial_name: "Spec Works", slug: "Spec-Works", number: 1 },
+    ]);
+  });
+
+  it("does not launch when the planner database is unreadable", async () => {
+    const fixture = useTerminalFixture();
+    mkdirSync(fixture.dataRoot, { recursive: true });
+    writeFileSync(join(fixture.dataRoot, "planner.db"), "not sqlite");
+
+    const result = await runPlanSpec("start", "M33 — Bad Database", "--repo", fixture.repoKey);
+
+    expect(result.code).toBe(1);
+    expect(readArgLog(fixture.argLog)).toEqual([]);
+  });
+
+  it("rejects an initial name with no ASCII letter or digit before writes", async () => {
+    const fixture = useTerminalFixture();
+
+    const result = await runPlanSpec("start", "— —", "--repo", fixture.repoKey);
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain('cannot make a path slug from "— —"');
+    expect(existsSync(fixture.dataRoot)).toBe(false);
+    expect(readArgLog(fixture.argLog)).toEqual([]);
   });
 
   it("requires a valid current pane before it creates the data root", async () => {
@@ -321,8 +602,7 @@ describe("plan-spec start", () => {
       expect(input.kind).toBe("claude");
       expect(input.paneId).toBe("p20");
       expect(input.args).toEqual(["-n", "spec-planner-M33-Spec-Planner-Resume"]);
-      const block = /```json\n([\s\S]*?)\n```/.exec(input.prompt)?.[1];
-      expect(JSON.parse(block ?? "null")).toEqual({
+      expect(readPromptFields(input.prompt)).toEqual({
         repo_key: "tasker",
         initial_name: initialName,
         planner_slug: "M33-Spec-Planner-Resume",
@@ -350,8 +630,7 @@ describe("plan-spec start", () => {
     const events: string[] = [];
     expectOpenBeforeInsert(fixture.dataRoot, initialName, events, process.cwd());
     vi.mocked(startHerdrSession).mockImplementation(async (input) => {
-      const block = /```json\n([\s\S]*?)\n```/.exec(input.prompt)?.[1];
-      expect(JSON.parse(block ?? "null")).toMatchObject({ initial_name: initialName, planner_slug: "Say-hi-now" });
+      expect(readPromptFields(input.prompt)).toMatchObject({ initial_name: initialName, planner_slug: "Say-hi-now" });
       expect(input.args).toEqual(["-n", "spec-planner-Say-hi-now"]);
       return { status: "started" };
     });
