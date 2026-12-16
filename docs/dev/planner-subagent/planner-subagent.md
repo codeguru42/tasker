@@ -281,8 +281,7 @@ gives 12, so the next name is `plan-13`. The reason: a record file of an old dra
 if the new draft has the same file name. The cost: a longer count leaves fewer of the 24 characters of a draft file
 name.
 
-For a ticket set planner, count above existing draft names and names already issued in its session. The name of each
-issue subagent of a planner subagent starts with the name of the planner subagent and `-`.
+The name of each issue subagent of a planner subagent starts with the name of the planner subagent and `-`.
 [The start of an issue subagent](#the-start-of-an-issue-subagent) gives the rules of these names. The Agent tool refuses
 a name of more than 64 characters, as
 [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) says. The limit of 12

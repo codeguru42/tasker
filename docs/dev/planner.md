@@ -137,8 +137,17 @@ issue-post subagent for it. A planner subagent handles a new issue, an issue tit
 the usual review, approval and posting rules. It uses `/tmp/tasker/<own name>/drafts/` and
 `/tmp/tasker/<own name>/proposals/<number>.md`. The proposal file holds one item. Choose a proposal number above all
 file suffixes and numbers already issued in the session, starting at 1. Each planner subagent has a unique
-`plan-<count>` name. The starter counts above existing draft names and names already issued in the session. The subagent
+`plan-<count>` name. Choose the count as [The name](planner-subagent/planner-subagent.md#the-name) says. The subagent
 name limit is 12 characters. Each draft name has at most 24 characters.
+
+If another planner procedure calls for a new issue-draft subagent for a ticket set pane item, the ticket set planner
+gives that step to a fresh planner subagent. This rule covers [The state of the user](#the-state-of-the-user),
+[The wait for a report](#the-wait-for-a-report), [The post of a draft](#the-post-of-a-draft),
+[The escape hatch](#the-escape-hatch), and each other planner procedure with such a direct start. Before that start,
+resolve and compare the draft and match paths. If either path is busy, leave the item waiting and start no worker for
+it. Give the fresh planner subagent the same draft file and the answer or change, its source, and any existing approval.
+If the user approved an outside-tool measure, pass the exact command and undo step. If the user ran the measure, pass
+the result. The planner subagent then runs the requested step under its existing rules.
 
 Before each subagent start, including a start for an answer, the ticket set planner resolves and compares draft and
 match paths. A busy path waits for the running item to finish. It then tries the waiting item when the path is free.

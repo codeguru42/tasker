@@ -205,16 +205,20 @@ describe("question-pane prompt workflow", () => {
     const roundsStart = pane.indexOf("### The rounds before the close");
     const roundsEnd = pane.indexOf("### The check of the pane owner", roundsStart);
     const rounds = pane.slice(roundsStart, roundsEnd).replace(/\s+/g, " ");
-    const stateTable = pane.slice(pane.indexOf("### State table"), pane.indexOf("### Close and continue"));
+    const stateTableStart = pane.indexOf("### State table");
+    const stateTableEnd = pane.indexOf("### Measured facts", stateTableStart);
+    const stateTable = pane.slice(stateTableStart, stateTableEnd);
     const reportRow = stateTable.split(/\r?\n/).find((line) => line.includes("| A report of a round arrives")) ?? "";
-    const precedence = stateTable.slice(stateTable.indexOf("If two rows match"));
+    const precedence = stateTable.slice(stateTable.indexOf("If two rows match")).replace(/\s+/g, " ");
 
     expect.soft(rounds).toMatch(/planner pane.{0,220}question session.{0,180}(?:decision|accept, change or drop)/i);
     expect.soft(rounds).toMatch(/planner pane owner.{0,200}(?:does not|asks for no).{0,100}second decision/i);
-    expect.soft(rounds).toMatch(/accepted recurrence.{0,180}fresh planner subagent/i);
+    expect.soft(rounds).toMatch(/ticket set planner sends each accepted proposal or recurrence once to a fresh planner subagent/i);
     expect.soft(rounds).toMatch(/final report.{0,220}accepted proposal or recurrence.{0,180}fresh planner subagent/i);
     expect.soft(reportRow).toMatch(/planner.{0,180}(?:decision|already decided|no second prompt)/i);
-    expect.soft(precedence).toMatch(/report of a round arrives.{0,220}planner.{0,180}(?:accepted proposal|recurrence)/i);
+    expect.soft(precedence).toContain(
+      "A planner pane owner routes the accepted items whose decision the question session already collected, without asking again",
+    );
   });
 
   it("reuses a planner pane only for a Claude owner", () => {
@@ -224,6 +228,7 @@ describe("question-pane prompt workflow", () => {
 
     expect.soft(plannerReuse).toMatch(/kind.{0,80}`claude`/i);
     expect.soft(plannerReuse).toMatch(/in each other case.{0,100}closes the pane/i);
+    expect.soft(plannerReuse).toMatch(/`pi` owner closes.{0,100}opens a new pane/i);
   });
 
   it("keeps one ticket set planner name count", () => {
