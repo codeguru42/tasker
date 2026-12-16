@@ -17,7 +17,7 @@ const placeholders = [
 ];
 
 const values = {
-  NAME: 'ticket-set-"quoted"-\\name',
+  NAME: 'ticket-set-\'single\'-"quoted"-\\name',
   REPO_KEY: 'owner/"repo"\\path',
   LOCAL_CLONE: "/tmp/clone\\repo",
   REPORT_PANE_ID: null,
@@ -25,7 +25,7 @@ const values = {
   ITEM_KIND: "request",
   SOURCE_PATH: "/tmp/source\\item.md",
   TARGET_ISSUE_KEY: null,
-  ITEM_TEXT: "First line\\literal\\nSecond line",
+  ITEM_TEXT: "First line\\\\literal\\nSecond line",
 };
 
 const expected = {
@@ -47,19 +47,37 @@ describe("prompt-templates/start/ticket-set-planner.md", () => {
 
   it("uses one JSON field block for the structured start data", () => {
     const body = familyTemplateBody("start", "ticket-set-planner");
-    const json = /```json\n([\s\S]*?)\n```/.exec(body)?.[1];
+    const blocks = [...body.matchAll(/```json\n([\s\S]*?)\n```/g)];
+    expect(blocks).toHaveLength(1);
+    const json = blocks[0][1];
     expect(json).toBeDefined();
     for (const key of Object.keys(expected)) {
       expect(json).toContain(`"${key}": {{${key.toUpperCase()}}}`);
-      expect(body.replace(json!, "")).not.toContain(`{{${key.toUpperCase()}}}`);
+      expect(body.replace(json, "")).not.toContain(`{{${key.toUpperCase()}}}`);
     }
     expect(body.replace(/```json\n[\s\S]*?\n```/, "")).toContain("ITEM_TEXT");
+    expect(readPromptTemplate(path).placeholders.ITEM_KIND).toBe("request or pane-proposal.");
+  });
+
+  it.each(["request", "pane-proposal"])("carries a %s to the new session", (itemKind) => {
+    const filled = fillFamilyTemplate("start", "ticket-set-planner", { ...values, ITEM_KIND: itemKind });
+    expect(readPromptFields(filled).item_kind).toBe(itemKind);
+    const body = familyTemplateBody("start", "ticket-set-planner");
+    expect(body).toContain("Start one fresh planner subagent for each pane item.");
+    expect(body).toContain("Do not start issue-draft,");
+    expect(body).toContain("issue-review or issue-post subagents for a pane item.");
+    const prose = body.replace(/\s+/g, " ");
+    expect(prose).toContain("Save the result before sending it.");
+    expect(prose).toContain("send the saved result without starting the draft again.");
   });
 
   it("fills and parses the start fields after the prompt lines join", () => {
     const filled = fillFamilyTemplate("start", "ticket-set-planner", values);
     expect(readPromptFields(filled)).toEqual(expected);
     expect(readPromptFields(filled.split("\n").join(" "))).toEqual(expected);
-    expect(filled).toContain("First line\\literal\\nSecond line");
+    const joined = filled.split("\n").join(" ");
+    const itemTail = joined.slice(joined.indexOf("ITEM-TEXT ") + "ITEM-TEXT ".length);
+    const encodedTail = itemTail.endsWith(" ") ? itemTail.slice(0, -1) : itemTail;
+    expect(JSON.parse(`"${encodedTail}"`)).toBe("First line\\literal\nSecond line");
   });
 });

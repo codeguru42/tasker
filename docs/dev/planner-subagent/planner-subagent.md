@@ -5,8 +5,8 @@ description: Load this document when you start, prompt, or work as a planner sub
 
 # Planner subagent
 
-This page gives the rules for a [planner subagent](../shared/GLOSSARY.md). The readers of this page are the orchestrator
-of the kind `claude` and each planner subagent. Each planner session and the main session of an ad hoc draft also read
+This page gives the rules for a [planner subagent](../shared/GLOSSARY.md). The readers are the orchestrator, a ticket
+set planner and each planner subagent. Each planner session and the main session of an ad hoc draft also read
 [The issue subagents](#the-issue-subagents).
 
 A planner subagent turns one item of planning work into issues. For this work, it starts an
@@ -16,9 +16,8 @@ subagents.
 
 ## Terms
 
-- A planning request is one send of work to the planner of the orchestrator.
-  [The planning requests](#the-planning-requests) gives the sends. A planning request holds one or more items of
-  planning work.
+- A planning request is one send of work to an issue planner. [The planning requests](#the-planning-requests) gives the
+  sends. A planning request holds one or more items of planning work.
 - An item of planning work has the meaning that [the glossary](../shared/GLOSSARY.md) gives. [The start](#the-start)
   gives how a planning request splits into items of planning work.
 - The result of a planner subagent is the text of its `SubagentHandback` call.
@@ -37,13 +36,13 @@ subagents.
 
 ## The kind of the orchestrator
 
-Only an orchestrator of the kind `claude` starts a planner subagent. For the kind `pi`, the reason is that the measured
-pi sessions had only the tool `bash`. See [The seam of an agent kind](../../config.md#the-seam-of-an-agent-kind). A
-Codex orchestrator has native subagent tools, but no one measured its start of a planner subagent.
+An orchestrator of the kind `claude` starts a planner subagent through its current Agent path. A ticket set planner uses
+the configured kind's existing planner subagent start path. It does not use a new tool or change `maxPlannerSubagents`.
+See [The seam of an agent kind](../../config.md#the-seam-of-an-agent-kind).
 
 ## The planning requests
 
-Each send of the docs to the planner of the orchestrator is a planning request. These rules give such a send:
+Each send of the docs to an issue planner is a planning request. These rules give such a send:
 
 - The planner bullet of
   [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent), and each rule that
@@ -56,27 +55,28 @@ Each send of the docs to the planner of the orchestrator is a planning request. 
 - The planning request of late matches that
   [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner) gives.
 
-For each item of planning work of a planning request, the orchestrator of the kind `claude` starts a planner subagent,
-as [The start](#the-start) says.
+For each item of planning work, the orchestrator follows [The start](#the-start). A ticket set planner sends each pane
+item to a fresh planner subagent.
 
 The orchestrator joins a planning request of late matches with the item of its proposal, as
 [A joined item](#a-joined-item) says. The request names the proposal and the report that gave it.
 
 ## The start
 
-Only the orchestrator starts a planner subagent. A task subagent, a question session, a planner and a planner subagent
-start none.
+The orchestrator and the ticket set planner start planner subagents under their own rules. A task subagent, a question
+session and a planner subagent start none.
 
-At the arrival of a planning request, the orchestrator splits it into its items of planning work. It judges which parts
-form one item of planning work. The split never splits the answers of
-[A draft that needs the user](#a-draft-that-needs-the-user). The orchestrator starts a new planner subagent for each
-item of planning work. It sends no item of planning work to a planner subagent that runs or that ended. The reason: a
-message to an ended subagent starts it again, as [the answer-wait rule](../shared/limits.md#the-answer-wait-rule) says.
-A new start gives each item of planning work a new context.
+At the arrival of a planning request, the starter splits it into its items of planning work. It judges which parts form
+one item of planning work. The split never splits the answers of
+[A draft that needs the user](#a-draft-that-needs-the-user). The starter starts a fresh planner subagent for each item
+of planning work. It sends no item to a planner subagent that runs or that ended. The reason: a message to an ended
+subagent starts it again, as [the answer-wait rule](../shared/limits.md#the-answer-wait-rule) says. A new start gives
+each item of planning work a new context.
 
-[The count of planner subagents](#the-count-of-planner-subagents) gives how many planner subagents run at the same time.
+For an orchestrator, [The count of planner subagents](#the-count-of-planner-subagents) gives the running limit. A ticket
+set planner can start independent pane items in parallel.
 
-The orchestrator does these steps for each start:
+The starter uses the configured kind's existing subagent start path. The orchestrator does these steps for each start:
 
 1. Run `tasker show-config --repo <key>` and read the entries `sessions.models.planner`, `sessions.models.issue-draft`,
    `sessions.models.issue-review` and `sessions.models.issue-post`. See [`sessions`](../../config.md#sessions).
@@ -93,15 +93,16 @@ The orchestrator does these steps for each start:
 A subagent of the type `fork` gets the context of the orchestrator. On 2026-11-19, with Claude Code 2.1.329, the list of
 the subagent types gave "Tools: \*" for `general-purpose`. So its tool list holds the Agent tool.
 
-If the Agent call fails, the start failed. A refused Agent call is also a failed start. After a failed start, the
-orchestrator asks the user in its question pane, as the planner bullet of
-[The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) says.
+If the configured start call fails, the start failed. A refused Agent call is also a failed start. After an orchestrator
+start fails, the orchestrator asks the user in its question pane, as the planner bullet of
+[The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) says. After a ticket
+set planner start fails, it reports the failure in its tab and keeps the pane item open.
 
 ### The count of planner subagents
 
-At most `maxPlannerSubagents` planner subagents of an orchestrator run at the same time. The count is the key
-`sessions.maxPlannerSubagents` of the repo, a whole number above 0 with the default 3. Only an orchestrator of the kind
-`claude` starts a planner subagent, so the key has no effect for another kind.
+At most `maxPlannerSubagents` planner subagents that an orchestrator starts run at the same time. The count is the key
+`sessions.maxPlannerSubagents` of the repo, a whole number above 0 with the default 3. This limit applies only to the
+orchestrator. A ticket set planner can run independent pane items in parallel.
 
 Before each decision whether a waiting item of planning work starts, the orchestrator reads the count. It runs
 `tasker show-config --repo <key>` and takes `.sessions.maxPlannerSubagents` from the output. One run can also serve step
@@ -159,64 +160,63 @@ These known limits hold:
 
 ### The wait for a busy path
 
-Two planner subagents never work on one draft or one match at the same time. Before the start of a planner subagent for
-an item, the orchestrator compares the paths of the item with the busy paths. If a path of the item is busy, the
-orchestrator starts no planner subagent for that item. The item keeps its proposal file and waits for the result of the
-planner subagent that makes the path busy. The orchestrator then takes the next item that waits. The reason: two planner
-subagents on one draft file overwrite the draft file and the record file of each other.
+Two planner subagents never work on one draft or one match at the same time. Before each start, the starter compares
+resolved draft and match paths with the busy paths. If a path of the item is busy, the starter starts no planner
+subagent for that item. The item keeps its proposal file and waits for the result of the planner subagent that makes the
+path busy. The starter then tries the next item that waits. The reason: two planner subagents on one draft file
+overwrite the draft file and the record file of each other.
 
 These terms hold for this wait:
 
-- A running planner subagent is a planner subagent that holds a place in
-  [The count of planner subagents](#the-count-of-planner-subagents).
+- A running planner subagent has started and has not yet given a result or ended. For an orchestrator, its count also
+  includes each running planner subagent, as [The count of planner subagents](#the-count-of-planner-subagents) says.
 - The paths of an item are each path that the words of the item give as a match, and the proposal file of the item. For
   an item of an answer of the user or of a settled answer, its draft file path is a path of the item too. The paths of a
   joined item are the paths of each of its items. A draft path or issue key supplied as a match state counts as one of
   the item's paths. For example, this includes the draft path from the result when its proposal file has since
-  disappeared. Before the start, the orchestrator writes each draft path or issue key of a match state into the proposal
-  file of the item that has that match. If the write fails or gets a denial, that item does not start at that decision,
-  as the paragraph that starts "A read of these paths can fail" says for a read. Before it compares the busy paths, the
-  orchestrator resolves each path of a match. A path of a proposal file that has a result gives the draft path or the
-  issue key of that result. The compare then uses both paths. While the bar of the fallback holds, the session keeps the
-  path. Each proposal number that the kept file of a join lists stays a path of the joined item while its planner
-  subagent runs. A match that names that proposal file means the joined item, so the item waits for the result of the
-  joined planner subagent. After that result, the proposal number is no path.
+  disappeared. Before the start, the starter writes each draft path or issue key of a match state into the proposal file
+  of the item that has that match. If the write fails or gets a denial, that item does not start at that decision, as
+  the paragraph that starts "A read of these paths can fail" says for a read. Before it compares the busy paths, the
+  starter resolves each path of a match. A path of a proposal file that has a result gives the draft path or the issue
+  key of that result. The compare then uses both paths. While the bar of the fallback holds, the session keeps the path.
+  Each proposal number that the kept file of a join lists stays a path of the joined item while its planner subagent
+  runs. A match that names that proposal file means the joined item, so the item waits for the result of the joined
+  planner subagent. After that result, the proposal number is no path.
 - A record file, a report file or a body file of a draft stands for its draft file, as in
   [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner).
 - If a path is a path of its own item, a running planner subagent makes the path busy. It also makes busy each path in
   the folder of the draft files whose file name starts with its name and `-`. An example is `plan-4-terms.md` for
   `plan-4`.
 - A busy path is a path that a running planner subagent makes busy.
-- A start list is the step of [The proposal file](#the-proposal-file) that starts the planner subagents of the items
-  that wait. It runs at the arrival of an item, after a result and at the end of the start steps.
+- An orchestrator start list is the step of [The proposal file](#the-proposal-file) that starts its waiting items. It
+  runs at the arrival of an item, after a result and at the end of the start steps. The ticket set planner tries its
+  waiting items when an item arrives or a path becomes free, as
+  [The ticket set planner](../planner.md#the-ticket-set-planner) says.
 
-A planner subagent that the orchestrator started earlier at the same start list is a running planner subagent too. The
-wait also holds when the draft file path of a new item is a match of the item of a running planner subagent. An example:
-a running planner subagent has an item that names `plan-3-rules.md` as a match. Later, an item of an answer comes with
-the draft file path `plan-3-rules.md`, and that item waits too. An item with no busy path starts under
-[The count of planner subagents](#the-count-of-planner-subagents).
+A planner subagent that its starter started earlier at the same start list is a running planner subagent too. The wait
+also holds when the draft file path of a new item is a match of the item of a running planner subagent. An example: a
+running planner subagent has an item that names `plan-3-rules.md` as a match. Later, an item of an answer comes with the
+draft file path `plan-3-rules.md`, and that item waits too. An item with no busy path starts under the orchestrator's
+count limit or the ticket set planner's parallel item rule.
 
 If two paths name the same file, they are the same path. A path can be a full path or a file name only. A file name only
-of a draft names its file in the folder of the draft files. `proposals/<number>.md` names its file in the
-[orchestrator folder](../shared/limits.md#the-orchestrator-folder). For each other path, the orchestrator judges which
-file the path names, and this judgment is open on purpose.
+of a draft names its file in the folder of the draft files. `proposals/<number>.md` names its file in the starter's
+proposal folder. For each other path, the starter judges which file the path names, and this judgment is open on
+purpose.
 
-An item that waits for a busy path is still an [item of planning work that waits](#the-proposal-file). So
+An orchestrator item that waits for a busy path is still an [item of planning work that waits](#the-proposal-file). So
 [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner) still finds it.
 
-The orchestrator takes the paths of an item from the words of its proposal file. The proposal file holds these words
-word for word, so the paths stay through a compaction and a handoff. The orchestrator takes the busy paths of a running
-planner subagent from the proposal file that names that planner subagent. While the bar of the fallback of
-[The orchestrator folder](../shared/limits.md#the-orchestrator-folder) holds, the orchestrator takes both from its
-session.
+The orchestrator takes item paths and busy paths from its proposal files. The ticket set planner takes them from its
+proposal files and session. The proposal files hold the item text word for word, so the paths stay through a compaction.
+While the bar of the fallback of [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) holds, the
+orchestrator takes both from its session.
 
 A read of these paths can fail or get a denial of
 [the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule). Then
 [the failure rule](../shared/limits.md#the-failure-rule), the tool-block rule and the fallback of The orchestrator
-folder apply, as for each call on the three folders. A failed or denied read gives no answer, so no item passes the
-compare with it. If the read of the proposal file of an item fails or gets a denial, that item does not start at that
-decision. If the read of the busy paths of a running planner subagent fails or gets a denial, no item starts at that
-decision.
+folder apply for the orchestrator. A ticket set planner reports a failed or denied read in its tab and starts no item
+whose paths it could not compare. It keeps that item and its proposal record.
 
 While the bar holds, the orchestrator reads no proposal file, and the compare uses its session. The read of a proposal
 file runs again only after the next word of the user ends the bar. While the bar holds, the session can lack the paths,
@@ -225,11 +225,9 @@ session lacks the paths of a running planner subagent, no item starts until the 
 
 A busy path has these states:
 
-- Not started: a planner subagent that holds no place in the count yet makes no path busy. An item that waits makes no
-  path busy.
-- Running: while a planner subagent holds a place in the count, it makes its paths busy.
-- Ended: a planner subagent that holds no place in the count makes no path busy. This holds after its result and after
-  an end with no report.
+- Not started: a planner subagent that has not started makes no path busy. An item that waits makes no path busy.
+- Running: after a planner subagent starts and before it gives a result or ends, it makes its paths busy.
+- Ended: after a planner subagent gives a result or ends, it makes no path busy.
 
 Another rule can keep the place of a planner subagent in the count after an end with no report. Then the hold of the
 place wins, and the paths of that planner subagent stay busy while it holds the place. The draft of an ended planner
@@ -273,17 +271,18 @@ can name another version than the full id. No one measured which version a famil
 
 ### The name
 
-The orchestrator names each planner subagent `plan-<count>`. `<count>` is 1 more than the highest of two numbers: the
-number that the count read gave before this start, and each count that the orchestrator gave in its session. With
-neither, `<count>` is 1. An example is `plan-1`. A name has at most 12 characters, of lowercase letters, digits and `-`.
-`plan-` and 7 digits fit.
+The starter names each planner subagent `plan-<count>`. For an orchestrator, `<count>` is 1 above the count read and the
+counts it gave in its session. For a ticket set planner, it is 1 above existing draft names and names already issued in
+its session. With no prior number, `<count>` is 1. An example is `plan-1`. A name has at most 12 characters, of
+lowercase letters, digits and `-`. `plan-` and 7 digits fit.
 
 An example: `drafts/` holds `plan-7-links.md`, `plan-7-links.findings.md` and `plan-12-terms-report.md`. The count read
 gives 12, so the next name is `plan-13`. The reason: a record file of an old draft can approve a new draft by mistake,
 if the new draft has the same file name. The cost: a longer count leaves fewer of the 24 characters of a draft file
 name.
 
-The name of each issue subagent of a planner subagent starts with the name of the planner subagent and `-`.
+For a ticket set planner, count above existing draft names and names already issued in its session. The name of each
+issue subagent of a planner subagent starts with the name of the planner subagent and `-`.
 [The start of an issue subagent](#the-start-of-an-issue-subagent) gives the rules of these names. The Agent tool refuses
 a name of more than 64 characters, as
 [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) says. The limit of 12
@@ -291,15 +290,13 @@ characters keeps room for the rest of each such name.
 
 ### The proposal file
 
-A proposal file is the file `proposals/<number>.md` in the
-[orchestrator folder](../shared/limits.md#the-orchestrator-folder), for one item of planning work. Only an orchestrator
-of the kind `claude` queues items of planning work and writes proposal files. An orchestrator of another kind sends each
-item at once and writes no proposal file. The orchestrator folder gives the reads, the calls and the fallback for this
-folder.
+A proposal file holds one item of planning work. The orchestrator uses `proposals/<number>.md` in its orchestrator
+folder. The ticket set planner uses `/tmp/tasker/<own name>/proposals/<number>.md`. The orchestrator folder gives its
+reads, calls and fallback. The ticket set planner keeps its proposal files with its temporary drafts.
 
-Each item of planning work gets a proposal file at its arrival. This also covers an item whose planner subagent starts
-at once. The reason: the file stays until the result, so a compaction during the run of the planner subagent loses no
-item of planning work.
+The orchestrator writes a proposal file for each item at arrival, including an item whose planner subagent starts at
+once. The file stays until the result, so a compaction during the run loses no item. The ticket set planner writes one
+file per pane item in its own `proposals/` folder before the subagent starts.
 
 Before the write, the orchestrator lists `proposals/` with `ls`. `<number>` is 1 more than the highest number that
 `proposals/` holds or that the orchestrator gave in its session. If neither holds a number, `<number>` is 1. So the
@@ -442,75 +439,57 @@ sees the join in the result.
 
 ## The prompt
 
-The prompt of a planner subagent gives these facts:
+Both starters use `prompt-templates/planner/planner-subagent.md`. The prompt has one JSON block with these fields:
 
-- The item of planning work word for word, with its sender and its date. The prompt names the source of each fact, as
-  the source bullet of
-  [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) says.
-- The own name and the scope of the orchestrator.
-- The folder of the draft files. It is the absolute path of `drafts/` of
-  [the orchestrator folder](../shared/limits.md#the-orchestrator-folder), from the read of the data root, with no
-  `$HOME` and no `~`. An example, for the data root `/home/u/.local/share/tasker`, the repo key `codeguru42/tasker` and
-  the own name `orchestrator-m31`, is `/home/u/.local/share/tasker/codeguru42-tasker/orchestrators/m31/drafts/`. While
-  the bar of that section holds, the folder is the old folder, `/tmp/tasker/<own name>/drafts/`, with the own name of
-  the orchestrator. Each new draft file name of the planner subagent starts with its own name and `-`, for example
-  `plan-4-terms.md`.
-- The name of the planner subagent.
-- The docs to read are these paths, in this order, one path on each line:
+- `starter_name`, `starter_role` and `scope` give the starter and the item's scope.
+- `draft_folder` gives the absolute draft folder. The orchestrator uses its `drafts/` folder. The ticket set planner
+  uses `/tmp/tasker/<own name>/drafts/`.
+- `subagent_name` gives the planner subagent's name.
+- `sender` and `date` give the source item details.
+- `docs_to_read` gives the paths, one per line, or `null`.
+- `model_issue_draft`, `model_issue_review` and `model_issue_post` give the configured entries or `null`.
+- `match_states` gives each match and its state, one per line, or `null`.
 
-  ```text
-  docs/planner-subagent.md
-  docs/dev/planner-subagent/planner-subagent.md
-  docs/dev/planner.md
-  ```
+The prompt gives the item and its sources in separate plain text placeholders. The renderer encodes each JSON value
+once. Text and line lists use JSON strings. An absent structured value uses `null`.
 
-  The planner subagent reads each other doc of a kept rule only for a step that needs it. It reads each doc with the
-  commands of [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule).
+The normal doc list is `docs/planner-subagent.md`, `docs/dev/planner-subagent/planner-subagent.md` and
+`docs/dev/planner.md`. The planner subagent reads each other doc only when a step needs it. It follows
+[the doc-read rule](../shared/doc-reads.md#the-doc-read-rule). If `docs_to_read` is `null`, it reads no doc and starts
+no subagent. It returns a result that says the prompt named no doc to read.
 
-- The list of the planner subagent in [the allowed commands](../orchestrator/allowed-commands.md#the-planner-subagent).
-- The entries `sessions.models.issue-draft`, `sessions.models.issue-review` and `sessions.models.issue-post`, or the
-  fact that a key has no entry. [The start of an issue subagent](#the-start-of-an-issue-subagent) uses them.
-- The state of each match of the item. The state is one of these six: the match draft waits for a decision of the user,
-  with the kind and the id of each open question and the fact that an answer of the draft waits or not. The match is
-  posted, with its issue key. The user dropped it. Its file no longer exists. Or it does not exist yet. A matched
-  proposal file that is gone after the result of its planner subagent also gives the draft path or the issue key of that
-  result. Or the match is "joined into this item" after the orchestrator joins its item into this one. The orchestrator
-  takes each state from its proposal files, its question files and its session. A failed or denied read follows
-  [the failure rule](../shared/limits.md#the-failure-rule),
-  [the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule) and the fallback of
-  [The orchestrator folder](../shared/limits.md#the-orchestrator-folder). Then the state is `not known`. The known
-  limit: after a compaction, the session can lack a post or a drop.
-  [The wait for a busy path](#the-wait-for-a-busy-path) gives what the orchestrator does with the draft path or the
-  issue key of a state. For a joined item, the prompt gives the words of each item, with its sender, its date and its
-  sources.
-- The ask for the result through the tool `SubagentHandback`.
+The allowed-command list is the planner subagent list in
+[allowed-commands.md](../orchestrator/allowed-commands.md#the-planner-subagent). Both starters pass that list under its
+existing rules. The ticket set planner reads the list before it starts the planner subagent.
 
-The words of this prompt stand in the file
-[`prompt-templates/planner/planner-subagent.md`](../../../prompt-templates/planner/planner-subagent.md). The
-orchestrator reads that file as [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) says, and fills each
-placeholder. An absent fact has the value `none`, for example a key with no entry. The file holds the list of the
-planner subagent in the allowed commands as fixed words, so a change of
-[that list](../orchestrator/allowed-commands.md#the-planner-subagent) also changes the file. The facts of each answer go
-in the item of planning work.
+The prompt gives each match state from the starter's records and session. A state can say that the draft waits for a
+user decision, is posted, was dropped, no longer has a file, is not made, or was joined into another item. A matching
+proposal that has left the queue gives the draft path or issue key from its result. A failed or denied read follows the
+starter's failure rules and gives `not known`. A planner subagent changes no draft and makes no new draft when a match
+state is not known.
 
-The reason for the folder: a file of the orchestrator folder stays through a reboot, and a reboot clears `/tmp`. A draft
-that waits for the user is then not lost. No planner session writes in `drafts/`, so a draft of a planner session never
-has the file name of a draft there. The reason of [planner.md](../planner.md) for `/tmp` holds only for a draft in the
-old folder.
+The fields `model_issue_draft`, `model_issue_review` and `model_issue_post` hold the configured entries as strings or
+`null`. If a field is `null`, the key has no entry. The starter passes no model and no effort when it starts that kind
+of issue subagent.
 
-For an item of planning work of an answer, the prompt also gives the path of the draft file and the question. It gives
-the answer and its source: the words of the user word for word, or the reason of a settled answer. For a draft with two
-or more questions, the prompt gives each question with its answer and source, as
-[A draft that needs the user](#a-draft-that-needs-the-user) says.
+The prompt gives the sender, date and source of each item. For an answer item, it also gives the draft path, each
+question, and each answer with its source. A user answer is exact user text. A settled answer gives its reason. A fact
+from docs or code is not user text and gives no user-only approval. For joined items, the prompt gives each item's own
+sender, date and sources.
+
+The ticket set planner keeps planner drafts in `/tmp/tasker/<own name>/drafts/` and its proposal records in
+`/tmp/tasker/<own name>/proposals/<number>.md`. It uses the same draft path for later answers. The planner subagent uses
+`plan-<count>` names, within the 12-character subagent name and 24-character draft name limits.
 
 ## The result
 
-The planner subagent asks the user nothing and tells the user nothing.
+The planner subagent asks the user nothing and tells the user nothing. It returns its result to its starter. The starter
+handles ordinary results, questions and failures under its own role rules.
 
-The planner subagent returns one result to the orchestrator that started it, with `SubagentHandback`. It reports as a
-task subagent reports to the orchestrator. A kept rule can say that the planner tells, asks or reports to the user, or
-that it sends a message. For the planner subagent, the fact or the question goes in its result. An example is the report
-after each post or drop of [The post of a draft](../planner.md#the-post-of-a-draft).
+The planner subagent returns one result to its starter with `SubagentHandback`. It reports as a task subagent reports to
+the orchestrator. A kept rule can say that the planner tells, asks or reports to the user, or that it sends a message.
+For the planner subagent, the fact or the question goes in its result. An example is the report after each post or drop
+of [The post of a draft](../planner.md#the-post-of-a-draft).
 
 The result names each complete post. For a draft that waits for a decision of the user, the result gives the path of the
 draft file and each question. [A draft that needs the user](#a-draft-that-needs-the-user) gives the kinds and the order
@@ -523,11 +502,11 @@ The planner subagent runs no round of `/session-review`. The reason: the skill d
 subagent.
 
 After a [refused `SubagentHandback` call](../shared/limits.md#the-answer-wait-rule), the planner subagent sends the same
-result to the orchestrator with `SendMessage` and `to: "main"`. The first line of the message says that Claude Code
-refused the `SubagentHandback` call. If this send also fails, the orchestrator gets no report. Then
+result to its starter with `SendMessage` and `to: "main"`. The first line of the message says that Claude Code refused
+the `SubagentHandback` call. If this send also fails, the starter gets no report. Then
 [The life of a planner subagent](#the-life-of-a-planner-subagent) gives the steps of an end with no report.
 
-The orchestrator handles a result in this way:
+The starter handles a result under its own role rules. The orchestrator handles its results in this way:
 
 1. Show each report of the result as a progress report in the own tab. Show the report of a security gap at once, as
    [A draft that needs the user](#a-draft-that-needs-the-user) says. The intro of
@@ -913,11 +892,11 @@ The planner subagent keeps these rules:
 1. The text of [The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner) before its first
    subsection, and the text of [The review loop of a draft](../planner.md#the-review-loop-of-a-draft) before its first
    subsection. The planner subagent leaves out the paragraphs that give a rule only for a planner session. These
-   paragraphs start "Each planner session of the kind", "The reason: on 2026-11-21", "A pi planner session has no rule
-   here", "These rules of the planner subagent do not hold", "The rule of a planner subagent across drafts", "The
-   planner session runs `tasker show-config --repo <key>`", "The planner session gives each issue subagent the list",
-   "The planner session names each issue subagent", "An ad hoc planner uses an ad hoc name" and "If the own name is a
-   GitHub issue key". So it keeps the paragraphs that start "Before a planner subagent starts the first issue-draft
+   paragraphs start "Each initial planner and each ad hoc planner", "The reason: on 2026-11-21", "A pi planner session
+   has no rule here", "These rules of the planner subagent do not hold", "The rule of a planner subagent across drafts",
+   "The planner session runs `tasker show-config --repo <key>`", "The planner session gives each issue subagent the
+   list", "The planner session names each issue subagent", "An ad hoc planner uses an ad hoc name" and "If the own name
+   is a GitHub issue key". So it keeps the paragraphs that start "Before a planner subagent starts the first issue-draft
    subagent", "The reason: each review costs", "The planner then does each step after the reviews", "Before the planner
    sends a question of a report", "A change of the draft after a report", "For a change of an open issue", "If an
    issue-draft subagent of a change of an open issue", "If an issue subagent ends with no report", "The fact of the
@@ -1066,9 +1045,10 @@ the draft as it is for one finding, with a one-line reason. The record file is t
 
 ### The starter of an issue subagent
 
-A planner subagent and a planner session of the kind `claude` start a subagent of the three kinds. The main session of
-an ad hoc draft starts the issue-draft subagent and the issue-review subagent. The orchestrator, a task subagent, a
-question session and a write subagent start none.
+A planner subagent and a planner session that works on an issue start a subagent of the three kinds. The ticket set
+planner starts none of these helpers for work from its pane; it sends each item to a fresh planner subagent. The main
+session of an ad hoc draft starts the issue-draft subagent and the issue-review subagent. The orchestrator, a task
+subagent, a question session and a write subagent start none.
 
 The subagent of the main session that posts a reviewed ad hoc draft is the ad hoc post subagent. It is not an issue-post
 subagent. Its start in the bullet of [working-with-the-user.md](../shared/working-with-the-user.md) that starts "A
@@ -1076,7 +1056,8 @@ subagent of the main session posts a reviewed ad hoc draft" stays.
 
 The planner subagent runs no write to GitHub. An issue-post subagent runs each write of a post. These are a new issue, a
 new title or body of an open issue, each add or removal of a blocked-by link, and each approved comment. The planner
-subagent posts no comment itself. For every approved recurrence comment, each planner with a role starts one issue-post
+subagent posts no comment itself. For pane work, the ticket set planner sends each item to a planner subagent. That
+planner subagent follows this rule. For every approved recurrence comment, the planner subagent starts one issue-post
 subagent for the comment, in any repo. That poster applies recurrence priority work only for `codeguru42/tasker`. For
 another repo, it posts through the usual comment path and omits the recurrence priority actions. A session with no role
 uses one ad hoc post subagent for the comment in any repo. No metadata already gives each write of a post to the
@@ -1468,8 +1449,9 @@ start for a subagent of the three kinds. The planner subagent handles a late rep
 An orchestrator of a kind other than `claude` starts no planner subagent, as "The kind of the orchestrator" says. So a
 Codex orchestrator and a pi orchestrator start no subagent of the three kinds.
 
-A planner session of the kind `claude` and the main session of an ad hoc draft also start issue subagents, as
-[The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner) says.
+A planner session that works on an issue and the main session of an ad hoc draft start issue subagents, as
+[The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner) says. A ticket set planner sends pane
+work to a planner subagent and starts no issue subagent for that item.
 
 ## The life of a planner subagent
 

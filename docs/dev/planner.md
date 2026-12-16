@@ -1,3 +1,8 @@
+---
+name: planner
+description: Load this document when you start or work as a planner.
+---
+
 # Planner
 
 This page gives the rules for a planner. A planner is the assistant session that plans a milestone and writes its issues
@@ -5,8 +10,9 @@ on GitHub. The [user](shared/GLOSSARY.md) works with the planner. The readers of
 A session that [Before a post](shared/issues.md#before-a-post) of issues.md sends to
 [The blocked-by links](issue-subagents.md#the-blocked-by-links) of issue-subagents.md also reads that section.
 
-An ad hoc planner is a session that drafts issues for the user outside the initial planning of a milestone. For each
-draft, it follows [The issue subagents of a planner](#the-issue-subagents-of-a-planner) and
+An ad hoc planner is a session that drafts issues for the user outside the initial planning of a milestone. A ticket set
+planner handles pane items through a planner subagent and does not draft the pane item itself. For each other draft, an
+ad hoc planner follows [The issue subagents of a planner](#the-issue-subagents-of-a-planner) and
 [The review loop of a draft](#the-review-loop-of-a-draft). It follows [Before a post](shared/issues.md#before-a-post)
 and posts each draft after its reviews under [The post of a draft](#the-post-of-a-draft). The post rules and
 [The escape hatch](#the-escape-hatch) apply to each planner.
@@ -20,6 +26,10 @@ subagent", "issue-review subagent" and "issue-post subagent".
 the facts of the project board.
 
 A planner is not the orchestrator. It is also not one of the sessions that tasker starts for plan, execute and review.
+
+For pane work, the ticket set planner starts a planner subagent. That planner subagent handles the issue draft and
+starts issue helpers. The issue-post subagent writes to GitHub. The ticket set planner handles user questions and relays
+the result.
 
 A blocked-by link is the GitHub link that says that one issue waits for another issue.
 
@@ -82,6 +92,58 @@ the milestone title in place of `{{MILESTONE}}`.
 The prompt asks for the start reads of `AGENTS.md` and `docs/planner.md`. It says that this is the initial planning, in
 which the user works with the planner in this tab. After the start reads, it asks for the read of the title and the
 description of the milestone.
+
+### The ticket set planner
+
+The spec planner saves each pane item before the start in `pane-requests/<pane item id>.md` or
+`pane-proposals/<pane item id>.md`. The pane item id is `<question id>-m<message number>-<item index>`. The record has
+the source, kind, target when present, exact user words, accepted guesses with their labels, full item text and required
+approval or source reference. For an issue change, it keeps the issue key and start hash. For a comment, it keeps the
+approved text and approval. It reuses the record when the same source item returns. It keeps the source on a failed
+start or failed report.
+
+The spec planner starts one ticket set planner in a new tab for each pane request or accepted pane proposal. It names
+the tab and session `ticket-set-<12 lowercase hex digits>`, and records that name with the item. It reads
+`tasker show-config --repo <key>` for `sessions.kind` and `sessions.models.planner`. It uses the start flags for that
+kind and omits model and effort flags when the planner entry is absent. It uses the local clone as `cwd` and the
+existing `start-tab.js` flow in [Sessions](../sessions.md#the-planner-start-scripts). It runs the script once as a
+background call with one JSON argument containing `cwd`, `label`, `agentName`, `kind`, `args`, `prompt` and
+`decisionDir`. It uses a private decision folder and the pi name gate after a successful pi start or accepted recovery.
+
+If `start-tab.js` fails, the spec planner reports the command and error in its tab and keeps the pane item. It does not
+start the ticket set planner again for that item until a new authorized attempt. After a successful pi start or accepted
+recovery, it runs the pi name gate within 300 seconds of the start return.
+
+The ticket set planner name has not been used for another item. It follows the current prompt's naming limits and
+counts. If the configured start path is missing or its call fails, it reports the command and error in its tab, keeps
+the item open and retains its proposal file. It starts no work for that item after the failure.
+
+The start prompt is
+[`prompt-templates/start/ticket-set-planner.md`](../../prompt-templates/start/ticket-set-planner.md). The prompt
+includes the item text and source path. The ticket set planner reads its own name, this page, the question pane page,
+the planner subagent page and its start reads, and the planner subagent command list. It follows the doc-read rule.
+
+The ticket set planner sends each pane item to a fresh planner subagent with the existing configured-kind start path. It
+passes its own name and the pane item's scope. It does not draft that item or start an issue-draft, issue-review or
+issue-post subagent for it. A planner subagent handles a new issue, an issue title or body change, or a comment under
+the usual review, approval and posting rules. It uses `/tmp/tasker/<own name>/drafts/` and
+`/tmp/tasker/<own name>/proposals/<number>.md`. The proposal file holds one item. Choose a proposal number above all
+file suffixes and numbers already issued in the session, starting at 1. Each planner subagent has a unique
+`plan-<count>` name. The starter counts above existing draft names and names already issued in the session. The subagent
+name limit is 12 characters. Each draft name has at most 24 characters.
+
+Before each subagent start, including a start for an answer, the ticket set planner resolves and compares draft and
+match paths. A busy path waits for the running item to finish. It then tries the waiting item when the path is free.
+Independent items can run in parallel. It sends one item per subagent and groups answers for the same draft. It keeps
+the same draft path and passes each outstanding question and answer with its source into the next start. If the
+configured start path cannot start a planner subagent or its call fails, it reports the failure in its tab, keeps the
+item open and retains its proposal file.
+
+The ticket set planner asks the user in its own pane, including questions from its planner subagent. It keeps reports in
+its own tab. After a post or drop, it saves the result before sending it to the spec planner pane with
+`send-pane-message.js`. It includes the pane item id and the outcome from the planner subagent. If the send fails, it
+reports the command and error. On the next authorized attempt, it sends the saved result without starting the draft
+again. The request or proposal remains in the spec planner folder if the send fails.
 
 ## The order of the work
 
@@ -194,9 +256,10 @@ stay guesses:
 
 ## The issue subagents of a planner
 
-Each planner session of the kind `claude` starts an issue-draft subagent, an issue-review subagent and an issue-post
-subagent for each draft, as [GLOSSARY.md](shared/GLOSSARY.md) defines them. A planner session is the initial planner or
-an ad hoc planner. For the work on one draft, the planner session follows
+Each initial planner and each ad hoc planner that works on an issue starts an issue-draft subagent, an issue-review
+subagent and an issue-post subagent for each draft, as [GLOSSARY.md](shared/GLOSSARY.md) defines them. A ticket set
+planner sends pane items to a planner subagent and starts no issue subagent for the pane item itself. The planner
+subagent starts the issue subagents for its item. For the work on one draft, the planner follows
 [The issue subagents](planner-subagent/planner-subagent.md#the-issue-subagents) of planner-subagent.md and its
 subsections. There, "the planner subagent" names the planner session. For an ad hoc draft of a session with no role, the
 main session starts the issue-draft and issue-review subagents, and the ad hoc post subagent makes the post, as
@@ -333,10 +396,11 @@ the draft needs the measure, the issue-draft subagent makes the question an open
 planner tests each outside-tool fact it writes" gives the words that no one tested the fact. This subsection wins over
 that bullet and over the bullet that starts "An issue can name a read of an outside tool".
 
-The initial planner and the ad hoc planner ask the user in their chat. A planner subagent gives the question in its
-result, as [The result](planner-subagent/planner-subagent.md#the-result) says. The draft waits for the answer, as a
-draft of [the escape hatch](#the-escape-hatch) does. Paragraphs 5 and 6 of the subsection of plan-review.md also hold
-for the planner when it handles the answer. The answer of the user has one of these outcomes:
+The initial planner, the ad hoc planner and the ticket set planner ask the user in their own tab or pane. A planner
+subagent gives the question in its result, as [The result](planner-subagent/planner-subagent.md#the-result) says. The
+draft waits for the answer, as a draft of [the escape hatch](#the-escape-hatch) does. Paragraphs 5 and 6 of the
+subsection of plan-review.md also hold for the planner when it handles the answer. The answer of the user has one of
+these outcomes:
 
 - The user approves the command. Then the planner starts a new issue-draft subagent with the draft file, the approved
   command and its undo step, word for word. That subagent first runs them, as
@@ -447,9 +511,9 @@ Each planner runs the reviews of a draft as
 
 ### The post of a draft
 
-After the reviews approve a draft, as [The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews)
-says, an issue-post subagent makes each post for the initial planner and for each planner with a role, with no approval
-of the user. For a session with no role, one ad hoc post subagent makes each post. The post follows
+says, an issue-post subagent makes each post for the initial planner, each ad hoc planner with a role, and the planner
+subagent that handles a ticket set pane item, with no approval of the user. The ticket set planner starts no issue-post
+subagent for its pane item. For a session with no role, one ad hoc post subagent makes each post. The post follows
 [docs/dev/issue-post.md](issue-post.md). These rules still apply to the post:
 [The steps of a post](issue-post.md#the-steps-of-a-post) of issue-post.md.
 
@@ -468,8 +532,8 @@ If the match right before the post is a closed issue, each planner compares the 
 - If the draft asks for more than the closed issue landed, the planner posts a new follow-up issue that names the closed
   issue, with no approval of the user. The escape hatch still applies.
 - If the planner cannot tell which case applies, the draft waits for a decision of the user. A planner subagent gives
-  the question in its result. The initial planner and the ad hoc planner ask in their chat. The planner posts nothing
-  for that draft.
+  the question in its result. The initial planner and the ad hoc planner ask in their chat. The ticket set planner asks
+  in its own pane. The planner posts nothing for that draft.
 
 A planner subagent can also drop a lesson or a proposed issue with no approval of the user. A drop needs no review.
 
@@ -479,16 +543,17 @@ the list of edge cases of [The findings and the edge cases](issue-draft.md#the-f
 issue-draft.md. It also gives the command and result of each test of a fact about an outside tool, as
 [The body of an issue](issue-subagents.md#the-body-of-an-issue) says.
 
-A planner subagent gives this report in its result. The initial planner and the ad hoc planner give it in their chat.
+A planner subagent gives this report in its result. The initial planner, the ad hoc planner and the ticket set planner
+give it in their own tab or pane.
 
 ### A recurrence comment
 
 For each recurrence comment, the initial planner, an ad hoc planner with a role, an ad hoc planner of a session with no
-role, and the planner subagent each give one recommendation with the draft: no change, a priority, another milestone, or
-new blocked-by links. The user decides. A recommendation does not give the poster authority to set a priority. See
-[A recurrence](shared/issues.md#a-recurrence).
+role, and the planner subagent that handles a ticket set pane item give one recommendation with the draft: no change, a
+priority, another milestone, or new blocked-by links. The ticket set planner relays that result. The user decides. A
+recommendation does not give the poster authority to set a priority. See [A recurrence](shared/issues.md#a-recurrence).
 
-For a recurrence on an open issue in `codeguru42/tasker`, each of the four planners follows
+For a recurrence on an open issue in `codeguru42/tasker`, the planner that drafts the item follows
 [A recurrence](shared/issues.md#a-recurrence) and previews the marked-comment count and current priority before asking
 for approval. It shows the exact count and outcome with the draft and in the approval question. If no count is
 available, it carries `none`. The planner preserves that shown value through the approval handoff and does not replace
@@ -529,8 +594,9 @@ An edge case that an issue-draft subagent decided as "later" needs none of these
 For a draft that waits for such a decision, each planner posts nothing. A planner subagent gives the draft, its
 questions and each finding that it dismissed in its result, as
 [A draft that needs the user](planner-subagent/planner-subagent.md#a-draft-that-needs-the-user) says. The answer is the
-decision of the user. The initial planner and the ad hoc planner ask in their chat, with each finding that they
-dismissed. A planner posts nothing for such a draft until each question has an answer.
+decision of the user. The initial planner and the ad hoc planner ask in their chat. The ticket set planner asks in its
+own pane, with each finding that it dismissed. A planner posts nothing for such a draft until each question has an
+answer.
 
 - If the answer rejects the draft or says to drop it, the planner drops the draft and reports the drop, as
   [The post of a draft](#the-post-of-a-draft) says. A [partial answer](shared/items.md#the-terms-of-the-questions) that
