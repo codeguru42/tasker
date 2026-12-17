@@ -112,10 +112,11 @@ Before each start, the spec planner gets its own nonempty herdr pane id for the 
 pending. The spec planner starts one ticket set planner in a new tab for each pane request or accepted pane proposal. It
 names the tab and session `ticket-set-<12 lowercase hex digits>`, and records that name with the item. It reads
 `tasker show-config --repo <key>` for `sessions.kind` and `sessions.models.planner`. It uses the start flags for that
-kind and omits model and effort flags when the planner entry is absent. It uses the local clone as `cwd` and the
-existing `start-tab.js` flow in [Sessions](../sessions.md#the-planner-start-scripts). It runs the script once as a
-background call with one JSON argument containing `cwd`, `label`, `agentName`, `kind`, `args`, `prompt` and
-`decisionDir`. It uses a private decision folder and the pi name gate after a successful pi start or accepted recovery.
+kind and omits model and effort flags when the planner entry is absent. This read configures the ticket set planner tab.
+It uses the local clone as `cwd` and the existing `start-tab.js` flow in
+[Sessions](../sessions.md#the-planner-start-scripts). It runs the script once as a background call with one JSON
+argument containing `cwd`, `label`, `agentName`, `kind`, `args`, `prompt` and `decisionDir`. It uses a private decision
+folder and the pi name gate after a successful pi start or accepted recovery.
 
 If `start-tab.js` fails, the spec planner reports the command and error in its tab and keeps the pane item. It does not
 start the ticket set planner again for that item until a new authorized attempt. After a successful pi start or accepted
@@ -132,6 +133,7 @@ ticket set planner reads its own name, this page, the question pane page, the pl
 and the planner subagent command list. It follows the doc-read rule.
 
 The ticket set planner sends each pane item to a fresh planner subagent with the existing configured-kind start path. It
+uses the shared model read in [The start](planner-subagent/planner-subagent.md#the-start) for that worker start. It
 passes its own name and the pane item's scope. It does not draft that item or start an issue-draft, issue-review or
 issue-post subagent for it. A planner subagent handles a new issue, an issue title or body change, or a comment under
 the usual review, approval and posting rules. It uses `/tmp/tasker/<own name>/drafts/` and

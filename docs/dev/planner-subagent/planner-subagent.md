@@ -76,7 +76,8 @@ each item of planning work a new context.
 For an orchestrator, [The count of planner subagents](#the-count-of-planner-subagents) gives the running limit. A ticket
 set planner can start independent pane items in parallel.
 
-The starter uses the configured kind's existing subagent start path. The orchestrator does these steps for each start:
+The starter uses the configured kind's existing subagent start path. Both the orchestrator and the ticket set planner do
+these steps for each planner subagent start:
 
 1. Run `tasker show-config --repo <key>` and read the entries `sessions.models.planner`, `sessions.models.issue-draft`,
    `sessions.models.issue-review` and `sessions.models.issue-post`. See [`sessions`](../../config.md#sessions).
@@ -295,10 +296,14 @@ A proposal file holds one item of planning work. The orchestrator uses `proposal
 folder. The ticket set planner uses `/tmp/tasker/<own name>/proposals/<number>.md`. The orchestrator folder gives its
 reads, calls and fallback. The ticket set planner keeps its proposal files with its temporary drafts.
 
-The orchestrator writes a proposal file for each item at arrival, including an item whose planner subagent starts at
-once. The file stays until the result, so a compaction during the run loses no item. A failed read of one proposal
-blocks that item at that decision. Other items whose paths can be read and compared can start. The ticket set planner
-writes one file per pane item in its own `proposals/` folder before the subagent starts.
+Only a `claude` orchestrator queues items of planning work and writes orchestrator proposal files under these rules. An
+orchestrator of another kind sends each item at once through its existing path and writes no proposal file. A ticket set
+planner keeps its separate local rule: it writes one file per pane item in its own `proposals/` folder before the
+subagent starts.
+
+A Claude orchestrator writes a proposal file for each item at arrival, including an item whose planner subagent starts
+at once. The file stays until the result, so a compaction during the run loses no item. A failed read of one proposal
+blocks that item at that decision. Other items whose paths can be read and compared can start.
 
 Before the write, the orchestrator lists `proposals/` with `ls`. `<number>` is 1 more than the highest number that
 `proposals/` holds or that the orchestrator gave in its session. If neither holds a number, `<number>` is 1. So the
@@ -470,11 +475,12 @@ The prompt gives each match state from the starter's records and session. A stat
 user decision, is posted, was dropped, no longer has a file, is not made, or was joined into another item. A matching
 proposal that has left the queue gives its result path or issue key. A failed or denied read gives `not known`. The
 starter gives each waiting match's open questions with their kind and ID and says whether an answer for that draft
-waits. An unknown state blocks draft work.
+waits. Every posted match includes its issue key. If an issue key cannot be determined, the starter uses the existing
+`not known` state. An unknown state blocks draft work.
 
 The fields `model_issue_draft`, `model_issue_review` and `model_issue_post` hold the configured entries as strings or
-`null`. If a field is `null`, the key has no entry. The starter passes no model and no effort when it starts that kind
-of issue subagent.
+`null`. If a field is `null`, the key has no entry. The planner subagent uses the supplied entries to set the model and
+effort when it starts issue subagents. If an entry is `null`, it passes no model and no effort.
 
 The prompt gives the sender, date and source of each item. For an answer item, it also gives the draft path, each
 question, and each answer with its source. A user answer is exact user text. A settled answer gives its reason. A fact
@@ -1448,6 +1454,11 @@ start for a subagent of the three kinds. The planner subagent handles a late rep
   named no post, the second result also says so. The planner subagent starts no new post for the draft and relays both
   facts, including an already-posted or late result.
 
+A late report from an issue subagent can wake an ended ticket set planner worker. It sends only the report's facts
+through its existing result path. It leaves the draft, findings and other draft records alone, and starts no issue
+subagent or post. If the report arrives while the worker still owns its work, the worker follows the normal late-report
+rules above.
+
 ### The other sessions
 
 An orchestrator of a kind other than `claude` starts no planner subagent, as "The kind of the orchestrator" says. So a
@@ -1478,11 +1489,11 @@ notice that says the result was delivered as a message is a report. A refused re
 send enters recovery only when the worker ends. Keep the local proposal and source, report the failure, and use any
 known completed outcome. Otherwise start one fresh replacement for the same item after the normal path comparison, with
 the same draft path, source and approvals. It runs the existing match and duplicate checks before posting. A late result
-before replacement start can complete the item and cancel the start. Once the replacement holds the item, a late result
-from the old worker leaves the replacement record in place and starts no second worker. If the replacement cannot start
-or also ends without a report, tell the user in the ticket set planner's tab and leave the item pending for the next
-authorized attempt. The orchestrator keeps its own recovery rule and count steps. The proposal file stays as
-[The proposal file](#the-proposal-file) says.
+before replacement start can complete the item and cancel the start. Once the replacement holds the item, the starter
+ignores any later result from the original worker, as a late result with no waiting item. The replacement record stays
+in place, and the starter starts no second worker. If the replacement cannot start or also ends without a report, tell
+the user in the ticket set planner's tab and leave the item pending for the next authorized attempt. The orchestrator
+keeps its own recovery rule and count steps. The proposal file stays as [The proposal file](#the-proposal-file) says.
 
 A late report of an issue subagent can start an ended planner subagent again. The orchestrator handles the second result
 of the planner subagent as a result. The second result deletes no proposal file, because no file names its sender.
