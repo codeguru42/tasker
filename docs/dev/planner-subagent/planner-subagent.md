@@ -105,8 +105,7 @@ At most `maxPlannerSubagents` planner subagents that an orchestrator starts run 
 `sessions.maxPlannerSubagents` of the repo, a whole number above 0 with the default 3. This limit applies only to the
 orchestrator. A ticket set planner can run independent pane items in parallel.
 
-This count rule applies only to the orchestrator. The M32 ticket planning session chooses each `plan-<count>` above
-existing drafts and names it has issued. It preserves each item's identity and draft path for continuations.
+This count rule applies only to the orchestrator. For M32 worker numbering, follow [The name](#the-name).
 
 Before each decision whether a waiting item of planning work starts, the orchestrator reads the count. It runs
 `tasker show-config --repo <key>` and takes `.sessions.maxPlannerSubagents` from the output. One run can also serve step
