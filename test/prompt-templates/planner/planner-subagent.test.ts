@@ -43,6 +43,14 @@ const sample: Record<string, string> = {
 
 const DOCS_NONE = "If `docs_to_read` is null, read no doc and start no subagent.";
 
+function markdownSubsection(text: string, heading: string): string {
+  const marker = `### ${heading}`;
+  const start = text.indexOf(marker);
+  if (start < 0) return "";
+  const end = text.indexOf("\n### ", start + marker.length);
+  return text.slice(start, end < 0 ? undefined : end);
+}
+
 describe("prompt-templates/planner/planner-subagent.md", () => {
   it("is a valid prompt template", () => {
     expect(checkPromptTemplate(path)).toEqual([]);
@@ -243,6 +251,59 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect(body).toContain("relay");
     expect(body).not.toContain("gh project item-edit");
     expect(body).not.toMatch(/\bgap\b/i);
+  });
+
+  it("keeps the orchestrator proposal queue Claude-only and shares the model read", () => {
+    const doc = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
+    const proposal = markdownSubsection(doc, "The proposal file");
+    const start = markdownSection(doc, "The start") ?? "";
+    const promptRules = markdownSection(doc, "The prompt") ?? "";
+    expect.soft(proposal).toMatch(/only a `claude` orchestrator.{0,160}queues items.{0,160}proposal file/i);
+    expect.soft(proposal).toMatch(/another kind.{0,180}sends each item at once.{0,100}writes no proposal file/i);
+    expect.soft(proposal).toMatch(/ticket set planner.{0,160}one file per pane item.{0,100}before the subagent starts/i);
+    expect.soft(proposal).toMatch(/failed read of one proposal.{0,100}blocks that item/i);
+    expect.soft(proposal).toMatch(/busy path/);
+    expect.soft(start).toMatch(/both the orchestrator and the ticket set planner.{0,180}tasker show-config --repo/i);
+    expect.soft(start).toMatch(/sessions\.models\.planner.{0,120}sessions\.models\.issue-draft.{0,120}sessions\.models\.issue-review.{0,120}sessions\.models\.issue-post/i);
+    expect.soft(promptRules).toMatch(/model_issue_draft.{0,100}model_issue_review.{0,100}model_issue_post/);
+  });
+
+  it("limits late reports and requires keys for posted matches", () => {
+    const doc = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
+    const life = markdownSection(doc, "The life of a planner subagent") ?? "";
+    const issueWait = markdownSubsection(doc, "The wait for an issue subagent");
+    const promptRules = markdownSection(doc, "The prompt") ?? "";
+    const template = plannerTemplateBody("planner-subagent");
+    expect.soft(life).toMatch(/starter ignores any later result from the original worker.{0,160}replacement/i);
+    expect.soft(issueWait).toMatch(/late report.{0,160}ended ticket set planner.{0,180}result only/i);
+    expect.soft(issueWait).toMatch(/late report.{0,180}leaves the draft, findings and other draft records alone/i);
+    expect.soft(issueWait).toMatch(/late report.{0,160}starts no issue subagent or post/i);
+    expect.soft(promptRules).toMatch(/each posted match.{0,120}issue key/i);
+    expect.soft(promptRules).toMatch(/issue key cannot be determined.{0,120}not known/i);
+    expect.soft(template).toMatch(/each posted match.{0,120}issue key/i);
+    expect.soft(template).toMatch(/issue key cannot be determined.{0,120}not known/i);
+    expect.soft(promptRules).toMatch(/use the supplied entries.{0,160}start issue subagents/i);
+
+    for (const starterRole of ["orchestrator", "ticket-set-planner"] as const) {
+      const fields = {
+        ...sample,
+        STARTER_ROLE: starterRole,
+        MODEL_ISSUE_DRAFT: '{ "model": "draft-model", "effort": "low" }',
+        MODEL_ISSUE_REVIEW: '{ "model": "review-model", "effort": "medium" }',
+        MODEL_ISSUE_POST: '{ "model": "post-model", "effort": "high" }',
+        MATCH_STATES: "plan-3-rules.md: posted match owner/repo#42; full cover",
+      };
+      const filled = fillFamilyTemplate("planner", "planner-subagent", fields);
+      const rendered = readPromptFields(filled);
+      expect(rendered).toMatchObject({
+        starter_role: starterRole,
+        model_issue_draft: fields.MODEL_ISSUE_DRAFT,
+        model_issue_review: fields.MODEL_ISSUE_REVIEW,
+        model_issue_post: fields.MODEL_ISSUE_POST,
+        match_states: fields.MATCH_STATES,
+      });
+      expect(filled).toContain("owner/repo#42");
+    }
   });
 
   it("carries the shown recurrence preview through approval and the next planner", () => {
