@@ -245,25 +245,18 @@ describe("question-pane prompt workflow", () => {
     const plannerSubagent = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
     const m32 = markdownSubsection(planner, "The M32 ticket planner").replace(/\s+/g, " ");
     const escapeHatch = markdownSubsection(planner, "The escape hatch").replace(/\s+/g, " ");
-    const changedDraft = (/If the answer changes the draft[\s\S]*?(?= If the user| Each planner|$)/i.exec(escapeHatch))?.[0] ?? "";
+    const changedDraft = (/If the answer changes the draft[\s\S]*?(?= - The user| Each planner|$)/i.exec(escapeHatch))?.[0] ?? "";
     const recovery = (markdownSection(plannerSubagent, "The life of a planner subagent") ?? "").replace(/\s+/g, " ");
 
     expect.soft(m32).toMatch(/requested change.{0,180}fresh planner subagent|fresh planner subagent.{0,180}requested change/i);
     expect.soft(m32).toMatch(/existing draft path.{0,180}(?:work item|item).{0,180}source|(?:work item|item).{0,180}existing draft path.{0,180}source/i);
     expect.soft(m32).toMatch(/approval.{0,100}scope|scope.{0,100}approval/i);
     expect.soft(changedDraft).toMatch(/M32.{0,140}planner subagent|planner subagent.{0,140}M32/i);
-    expect.soft(changedDraft).not.toMatch(/starts? a new issue-draft subagent/i);
+    expect.soft(changedDraft).toMatch(/M32 ticket planning session starts no issue-draft subagent/i);
+    expect.soft(changedDraft).not.toMatch(/M32 ticket planning session starts a new issue-draft subagent/i);
     expect.soft(recovery).toMatch(/failed start.{0,200}M32.{0,180}wait|M32.{0,180}wait.{0,200}failed start/i);
     expect.soft(recovery).toMatch(/failed Agent call.{0,180}(?:does not|doesn't) lift.{0,100}wait|wait.{0,180}even if.{0,100}failed Agent call/i);
     expect.soft(recovery).toMatch(/worker that started.{0,180}ended without a report.{0,180}recovery/i);
-  });
-
-  it("links M32 worker numbering to its planner subagent rule", () => {
-    const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8");
-    const m32 = markdownSubsection(planner, "The M32 ticket planner").replace(/\s+/g, " ");
-
-    expect.soft(m32).toMatch(/\[The name\].{0,120}planner-subagent\.md#the-name/i);
-    expect.soft(m32).not.toMatch(/M32 ticket planning session.{0,120}(?:next count|count above).{0,120}existing drafts/i);
   });
 
   it("documents the ticket session acknowledgment, gap request, and artifact reads", () => {
@@ -548,7 +541,8 @@ describe("question-pane prompt workflow", () => {
     expect(role).toMatch(/all blockers.{0,120}posted before.{0,100}start/i);
     expect(role).toMatch(/approved drop.{0,160}blocker.{0,120}waiting for a user decision/i);
     expect(role).toMatch(/queue.{0,120}cannot supply a missing blocker number/i);
-    expect(role).toMatch(/next count above existing drafts and names/i);
+    expect(role).toMatch(/\[The name\].{0,120}planner-subagent\.md#the-name/i);
+    expect(role).not.toMatch(/M32 ticket planning session.{0,120}(?:next count|count above).{0,120}existing drafts/i);
   });
 
   it("requires user approval for M32 ticket drops and reports worker outcomes", () => {

@@ -1513,6 +1513,11 @@ replacement succeeds. If the replacement also ends with no report, the orchestra
 proposal file. A late report from an issue subagent can restart an ended planner subagent. The orchestrator handles its
 second result normally; it deletes no proposal file.
 
+When an initial or replacement worker has a failed start in M32, follow its question and wait. See
+[The M32 ticket planner](../planner.md#the-m32-ticket-planner). Keep the item pending and start no replacement while
+that wait holds. The wait still holds even if a failed Agent call counts as an end without a report. After no M32 wait
+holds, a worker that started and later ended without a report enters the recovery below.
+
 For a ticket set planner or the M32 ticket planning session, a worker that ends with no report enters this recovery
 under [the failure rule](../shared/limits.md#the-failure-rule). Use
 [The wait for a report](../planner.md#the-wait-for-a-report) to confirm an end: a wait notice is not an end, and an end

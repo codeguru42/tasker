@@ -41,13 +41,18 @@ Before it starts ticket workers, it makes a needs and likely-files table from
 [The blocked-by links](issue-subagents.md#the-blocked-by-links). Each worker gets one ticket and its blocker issue
 numbers. All blockers for each ticket are posted before its worker starts. If an approved drop leaves a blocker
 unposted, dependent tickets are waiting for a user decision. The queue cannot supply a missing blocker number or change
-the approved plan. It uses the next count above existing drafts and names it issued.
+the approved plan. It chooses each worker name as [The name](planner-subagent/planner-subagent.md#the-name) says.
 
 The session sends each milestone ticket to a fresh planner subagent with `starter_role: ticket-planner`. It passes the
 ticket identity, source, scope, doc paths, model inputs, match states and absolute draft folder. Workers write drafts in
 `<milestone folder>/ticket-planner/drafts/`. They handle issue drafts, comments and edits, and start issue-draft,
 issue-review and issue-post subagents as needed. The ticket session starts none of those issue subagents and makes no
 issue post itself.
+
+When the user requests a change to an existing draft, the session sends the item to a fresh planner subagent. It passes
+the existing draft path, the work item, the requested change and its source. It passes any existing approval with its
+scope. The planner subagent makes the next draft and follows its review and approval steps. The M32 session starts no
+issue-draft subagent for this change.
 
 Only the ticket planning session decides whether to drop a milestone ticket. The user's word is required to drop a
 milestone ticket. This includes full cover and a true duplicate, even when a closed issue's whole change landed. The
@@ -687,9 +692,12 @@ answer.
   rejects the draft or says to drop it also ends the draft.
 - If the answer accepts the draft with no change, the planner posts the draft. A ticket set planner follows
   [The ticket set planner](#the-ticket-set-planner) to start a fresh planner subagent for the post.
-- If the answer changes the draft, the planner starts a new issue-draft subagent with the change. Its reviews follow, as
-  [The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews) says. Then the planner posts it with
-  no approval of the user. The escape hatch still applies to the changed draft.
+- If the answer changes the draft, the M32 ticket planning session follows
+  [The M32 ticket planner](#the-m32-ticket-planner). It sends the change to a fresh planner subagent. The M32 ticket
+  planning session starts no issue-draft subagent. The initial planner and ad hoc planner start a new issue-draft
+  subagent with the change. Its reviews follow
+  [The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews). Then the planner posts it with no
+  approval of the user. The escape hatch still applies to the changed draft.
 - The user can say that the sender decides the open part of a question, as [The answer](shared/items.md#the-answer)
   says. Then the planner decides the open part by its recommendation. If that decision changes the draft, the bullet "If
   the answer changes the draft" applies. Otherwise the bullet "If the answer accepts the draft" applies. If the words of
