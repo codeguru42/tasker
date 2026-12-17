@@ -22,8 +22,8 @@ folder's `origin` URL. It selects the repo whose configured remote matches that 
 
 ## Where to run it
 
-Both start paths need a herdr pane. Startup fails outside one. A session starts a spec planner only with `--new-tab`.
-The default start uses tasker's terminal. A session's shell tool has no terminal.
+Run both start paths in a herdr pane. tasker requires `HERDR_PANE_ID` in the form `<workspace>:<pane>`. tasker checks
+only this form. A well-formed ID can pass after its pane closes.
 
 ## Start in the current terminal
 
@@ -65,6 +65,6 @@ Each listed failure exits with code 1 before tasker starts a session.
 - Without `--repo`, tasker must read the current Git origin and find exactly one matching repo. Pass `--repo <key>` if
   it cannot.
 - The initial name must contain an ASCII letter or digit.
-- `HERDR_PANE_ID` must name a valid herdr pane.
+- `HERDR_PANE_ID` must be set and have the form `<workspace>:<pane>`.
 - The planner database must be readable.
 - After a planner ends, tasker must be able to read its approved spec.
