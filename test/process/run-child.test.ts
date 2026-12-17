@@ -10,7 +10,7 @@ import {
   subcommandOf,
 } from "../../src/process/run-child.js";
 import { failureOf } from "../helpers/errors.js";
-import { writeFakeCommand } from "../helpers/fake-commands.js";
+import { pathWithFirst, writeFakeCommand } from "../helpers/fake-commands.js";
 import { readPidFile, signalListenerCounts, waitUntil } from "../helpers/processes.js";
 import { shellQuote } from "../../src/shell-quote.js";
 import { useTempDir } from "../helpers/temp.js";
@@ -118,23 +118,27 @@ describe("runChild", () => {
 
 describe("runTerminalChild signals", () => {
   it("waits after SIGINT and SIGTERM, then removes its listeners", { timeout: 15_000 }, async () => {
+    const markersDir = join(dir, "signal markers");
+    mkdirSync(markersDir);
     const pidPath = join(dir, "child.pid");
-    const eventsPath = join(dir, "events");
-    const termPath = join(dir, "term.seen");
-    const releasePath = join(dir, "release");
+    const eventsPath = join(markersDir, "events");
+    const termPath = join(markersDir, "term.seen");
+    const releasePath = join(markersDir, "release");
+    const interruptAction = `printf I >> ${shellQuote(eventsPath)}`;
+    const terminationAction = `printf T > ${shellQuote(termPath)}; while [ ! -f ${shellQuote(releasePath)} ]; do sleep 0.02; done`;
     writeFakeCommand(
       bin,
       "terminal-child",
       [
-        `trap 'printf I >> ${shellQuote(eventsPath)}' INT`,
-        `trap 'printf T > ${shellQuote(termPath)}; while [ ! -f ${shellQuote(releasePath)} ]; do sleep 0.02; done' TERM`,
+        `trap ${shellQuote(interruptAction)} INT`,
+        `trap ${shellQuote(terminationAction)} TERM`,
         `printf '%s\\n' "$$" > ${shellQuote(pidPath)}`,
         `while [ ! -f ${shellQuote(releasePath)} ]; do sleep 0.02; done`,
       ].join("\n"),
     );
     const before = signalListenerCounts();
     let settled = false;
-    const run = runTerminal(dir, { PATH: [bin, process.env.PATH ?? ""].join(delimiter) }).then((result) => {
+    const run = runTerminal(dir, { PATH: pathWithFirst(bin, process.env) }).then((result) => {
       settled = true;
       return result;
     });
