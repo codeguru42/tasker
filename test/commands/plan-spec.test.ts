@@ -14,7 +14,6 @@ import { dirname, join, sep } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { commands } from "../../src/commands/index.js";
 import type { RegisterCommand } from "../../src/cli.js";
-import { run } from "../../src/cli.js";
 import { openHerdrTab, startHerdrSession } from "../../src/herdr/tabs.js";
 import { openPlannerStore } from "../../src/store/planner-store.js";
 import { milestonePlannerLayout, plannerDatabasePath } from "../../src/store/layout.js";
@@ -23,7 +22,7 @@ import { runGit } from "../../src/vcs/git/run.js";
 import { makeGitOrigin, writeFakeGit } from "../helpers/git.js";
 import { treeSnapshot, useProcessEnv, useTempDir } from "../helpers/temp.js";
 import { logLine, pathWithFirst, readArgLog, writeFakeCommand } from "../helpers/fake-commands.js";
-import { captureIo, runCommand } from "../helpers/cli.js";
+import { runCommand } from "../helpers/cli.js";
 import { useConfigFile, validConfig } from "../helpers/config.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { withRawDatabase } from "../helpers/store.js";
@@ -50,7 +49,6 @@ vi.mock("../../src/herdr/tabs.js", () => ({
 const runPlanSpec = (...args: string[]) => runCommand(commands, "plan-spec", ...args);
 
 async function runPlanSpecWithSessionObserver(args: string[], observe: (session: boolean | undefined) => void) {
-  const io = captureIo();
   const observedCommands: RegisterCommand[] = commands.map((register, index) => (program, commandIo) => {
     register(program, commandIo);
     if (index === commands.length - 1) {
@@ -62,8 +60,7 @@ async function runPlanSpecWithSessionObserver(args: string[], observe: (session:
       });
     }
   });
-  const code = await run(["plan-spec", ...args], { commands: observedCommands, io });
-  return { code, out: io.out.join(""), err: io.err.join("") };
+  return runCommand(observedCommands, "plan-spec", ...args);
 }
 
 function expectNoFinalTempFiles(folder: string): void {
