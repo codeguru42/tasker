@@ -105,7 +105,7 @@ describe("prompt-templates/start/ticket-set-planner.md", () => {
 
   it("points fresh starts to the planner recovery procedure", () => {
     const body = familyTemplateBody("start", "ticket-set-planner").replace(/\s+/g, " ");
-    expect(body).toMatch(/fresh-start rule.{0,120}recovery|recovery.{0,120}fresh-start rule/i);
+    expect(body).toMatch(/fresh-start and recovery rules|recovery rules/i);
     expect(body).toMatch(/planner-subagent\.md#the-life-of-a-planner-subagent/);
   });
 });

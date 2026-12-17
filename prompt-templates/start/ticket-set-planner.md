@@ -26,6 +26,7 @@ Start by reading your own name and these docs:
 - The planner subagent list in `docs/dev/orchestrator/allowed-commands.md`
 
 Follow the doc-read rule. Use the configured kind's existing planner subagent start path. Use the planner model key.
+Follow the fresh-start and recovery rules in [the life of a planner subagent](docs/dev/planner-subagent/planner-subagent.md#the-life-of-a-planner-subagent) if a worker ends without a report.
 Ask the user in your own pane, including questions returned by a planner subagent. Keep your reports in this tab.
 
 Start one fresh planner subagent for each pane item. Do not draft an issue for a pane item. Do not start issue-draft,

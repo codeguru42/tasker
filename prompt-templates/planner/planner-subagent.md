@@ -5,7 +5,7 @@ placeholders:
   STARTER_NAME: The own name of the starter.
   STARTER_ROLE: orchestrator or ticket-set-planner.
   SCOPE: The scope of the starter.
-  DRAFT_FOLDER: The orchestrator drafts folder or /tmp/tasker/<own name>/drafts/ for a ticket set planner.
+  DRAFT_FOLDER: The absolute data-root drafts folder of the orchestrator, or /tmp/tasker/<own name>/drafts/ where own name is the orchestrator's own name while its fallback bar holds. A ticket set planner gives its own temporary draft folder.
   SUBAGENT_NAME: The own name of the planner subagent.
   SENDER: The sender of the item.
   DATE: The date of the item.
@@ -72,7 +72,7 @@ For an item from answers, the item holds the path of the draft file, each questi
 The source of an answer is either the words of the user, word for word, or a reason from the docs or the code.
 An answer from the docs or the code is never a word of the user, and it gives no approval that only the user can give.
 Give each answer with its source to each issue-draft subagent of that draft.
-The `match_states` field gives the state of each match, one match on each line.
+The `match_states` field gives the state of each match, one match on each line. For every waiting match, list the pending question kinds and IDs. Say whether its draft waits for an answer.
 If a state is not known, change no draft and make no new draft for this item. Name that match in your result.
 A joined item gives the words of each of its items, each with its own sender, date and sources.
 Source of each fact of the item:

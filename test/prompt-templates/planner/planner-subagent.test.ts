@@ -310,7 +310,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
 
   it("describes the draft folder as drafts/ or the old folder while the bar holds", () => {
     expect(readPromptTemplate(path).placeholders.DRAFT_FOLDER).toBe(
-      "The orchestrator drafts folder or /tmp/tasker/<own name>/drafts/ for a ticket set planner.",
+      "The absolute data-root drafts folder of the orchestrator, or /tmp/tasker/<own name>/drafts/ where own name is the orchestrator's own name while its fallback bar holds. A ticket set planner gives its own temporary draft folder.",
     );
   });
 
@@ -327,8 +327,8 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect(readPromptTemplate(path).placeholders.DRAFT_FOLDER).toContain("/tmp/tasker/<own name>/drafts/");
     expect(rendered.draft_folder).toBe("/tmp/tasker/ticket-set-abc123/drafts/");
     expect(rendered.match_states).toContain("design-4");
-    expect(plannerTemplateBody("planner-subagent")).toMatch(/open questions?.{0,100}kind.{0,100}ID|kind.{0,100}ID.{0,100}open questions?/i);
-    expect(plannerTemplateBody("planner-subagent")).toMatch(/whether an answer.{0,100}draft waits|answer.{0,100}draft waits/i);
+    expect(plannerTemplateBody("planner-subagent")).toMatch(/waiting match.{0,100}question kinds and IDs/i);
+    expect(plannerTemplateBody("planner-subagent")).toMatch(/draft waits for an answer/i);
   });
 
   it("puts each file of a draft next to its draft file", () => {

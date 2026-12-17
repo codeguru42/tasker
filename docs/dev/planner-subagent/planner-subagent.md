@@ -441,13 +441,15 @@ sees the join in the result.
 Both starters use `prompt-templates/planner/planner-subagent.md`. The prompt has one JSON block with these fields:
 
 - `starter_name`, `starter_role` and `scope` give the starter and the item's scope.
-- `draft_folder` gives the absolute draft folder. The orchestrator uses its `drafts/` folder. The ticket set planner
-  uses `/tmp/tasker/<own name>/drafts/`.
+- `draft_folder` gives the absolute draft folder. The orchestrator uses its data-root `drafts/` folder, or
+  `/tmp/tasker/<orchestrator own name>/drafts/` while its fallback bar holds. The ticket set planner gives its own
+  `/tmp/tasker/<own name>/drafts/` folder.
 - `subagent_name` gives the planner subagent's name.
 - `sender` and `date` give the source item details.
 - `docs_to_read` gives the paths, one per line, or `null`.
 - `model_issue_draft`, `model_issue_review` and `model_issue_post` give the configured entries or `null`.
-- `match_states` gives each match and its state, one per line, or `null`.
+- `match_states` gives each match and its state, one per line, or `null`. For a waiting match, list each open question
+  with its kind and ID and say whether an answer for that draft waits.
 
 The prompt gives the item and its sources in separate plain text placeholders. The renderer encodes each JSON value
 once. Text and line lists use JSON strings. An absent structured value uses `null`.
@@ -463,9 +465,9 @@ existing rules. The ticket set planner reads the list before it starts the plann
 
 The prompt gives each match state from the starter's records and session. A state can say that the draft waits for a
 user decision, is posted, was dropped, no longer has a file, is not made, or was joined into another item. A matching
-proposal that has left the queue gives the draft path or issue key from its result. A failed or denied read follows the
-starter's failure rules and gives `not known`. A planner subagent changes no draft and makes no new draft when a match
-state is not known.
+proposal that has left the queue gives its result path or issue key. A failed or denied read gives `not known`. The
+starter gives each waiting match's open questions with their kind and ID and says whether an answer for that draft
+waits. An unknown state blocks draft work.
 
 The fields `model_issue_draft`, `model_issue_review` and `model_issue_post` hold the configured entries as strings or
 `null`. If a field is `null`, the key has no entry. The starter passes no model and no effort when it starts that kind
@@ -1459,10 +1461,25 @@ A planner subagent ends after its result. The orchestrator is the starter of
 notification of that subsection. A wait notification does not end the wait. The result ends it. In a handoff, a word of
 the user can also end it, as [The wait before a handoff](#the-wait-before-a-handoff) says.
 
-If a planner subagent ends with no report, [the failure rule](../shared/limits.md#the-failure-rule) applies to the
-orchestrator. The orchestrator then starts one new planner subagent for the same item of planning work, after the
-compare of [The wait for a busy path](#the-wait-for-a-busy-path). If that one also ends with no report, the orchestrator
-tells the user. The proposal file of the item stays, as [The proposal file](#the-proposal-file) says.
+For an orchestrator, a planner subagent that ends with no report follows
+[The wait for a report](../planner.md#the-wait-for-a-report) and [The wait for a busy path](#the-wait-for-a-busy-path).
+After the normal path comparison, the orchestrator starts one new planner subagent for the same planning item. If that
+worker also ends with no report, the orchestrator tells the user and keeps the proposal file. A late report from an
+issue subagent can restart an ended planner subagent. The orchestrator handles its second result normally; it deletes no
+proposal file.
+
+For a ticket set planner, a worker that ends with no report enters this recovery under
+[the failure rule](../shared/limits.md#the-failure-rule). Use
+[The wait for a report](../planner.md#the-wait-for-a-report) to confirm an end: a wait notice is not an end, and an end
+notice that says the result was delivered as a message is a report. A refused result call followed by a failed fallback
+send enters recovery only when the worker ends. Keep the local proposal and source, report the failure, and use any
+known completed outcome. Otherwise start one fresh replacement for the same item after the normal path comparison, with
+the same draft path, source and approvals. It runs the existing match and duplicate checks before posting. A late result
+before replacement start can complete the item and cancel the start. Once the replacement holds the item, a late result
+from the old worker leaves the replacement record in place and starts no second worker. If the replacement cannot start
+or also ends without a report, tell the user in the ticket set planner's tab and leave the item pending for the next
+authorized attempt. The orchestrator keeps its own recovery rule and count steps. The proposal file stays as
+[The proposal file](#the-proposal-file) says.
 
 A late report of an issue subagent can start an ended planner subagent again. The orchestrator handles the second result
 of the planner subagent as a result. The second result deletes no proposal file, because no file names its sender.

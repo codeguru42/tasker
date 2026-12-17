@@ -276,7 +276,7 @@ describe("question-pane prompt workflow", () => {
     expect.soft(plannerSubagent).toMatch(/fresh replacement.{0,160}same item|replacement.{0,160}same item/i);
     expect.soft(ticketSet).toMatch(/Before each subagent start.{0,260}resolve and compare draft and match paths/i);
     expect.soft(ticketSet.match(/Before each subagent start/g) ?? []).toHaveLength(1);
-    expect.soft(post).toMatch(/reviews approve the draft.{0,160}issue-post subagent posts|approve the draft.{0,160}before.{0,100}posts/i);
+    expect.soft(post).toMatch(/only after reviews approve the draft.{0,180}planner start the issue-post subagent/i);
   });
 
   it("keeps valid front matter and the orchestrator command order in both prompts", () => {

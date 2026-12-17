@@ -144,13 +144,13 @@ If another planner procedure calls for a new issue-draft subagent for a ticket s
 gives that step to a fresh planner subagent. This rule covers [The state of the user](#the-state-of-the-user),
 [The wait for a report](#the-wait-for-a-report), [The post of a draft](#the-post-of-a-draft),
 [The escape hatch](#the-escape-hatch), and each other planner procedure with such a direct start. Before that start,
-resolve and compare the draft and match paths. If either path is busy, leave the item waiting and start no worker for
-it. Give the fresh planner subagent the same draft file and the answer or change, its source, and any existing approval.
-If the user approved an outside-tool measure, pass the exact command and undo step. If the user ran the measure, pass
-the result. The planner subagent then runs the requested step under its existing rules.
+follow the single path comparison rule in the next paragraph. Give the fresh planner subagent the same draft file and
+the answer or change, its source, and any existing approval. If the user approved an outside-tool measure, pass the
+exact command and undo step. If the user ran the measure, pass the result. The planner subagent then runs the requested
+step under its existing rules.
 
-Before each subagent start, including a start for an answer, the ticket set planner resolves and compares draft and
-match paths. A busy path waits for the running item to finish. It then tries the waiting item when the path is free.
+Before each subagent start, resolve and compare draft and match paths. This one rule covers first starts, continuations
+and replacements. A busy path waits for the running item to finish, then tries the waiting item when the path is free.
 Independent items can run in parallel. It sends one item per subagent and groups answers for the same draft. It keeps
 the same draft path and passes each outstanding question and answer with its source into the next start. If the
 configured start path cannot start a planner subagent or its call fails, it reports the failure in its tab, keeps the
@@ -528,7 +528,11 @@ Each planner runs the reviews of a draft as
 
 ### The post of a draft
 
-says, an issue-post subagent makes each post for the initial planner, each ad hoc planner with a role, and the planner
+Only after reviews approve the draft under
+[The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews) does the planner start the issue-post
+subagent. An open review finding waits under the issue-draft and review rules.
+
+An issue-post subagent makes each post for the initial planner, each ad hoc planner with a role, and the planner
 subagent that handles a ticket set pane item, with no approval of the user. The ticket set planner starts no issue-post
 subagent for its pane item. For a session with no role, one ad hoc post subagent makes each post. The post follows
 [docs/dev/issue-post.md](issue-post.md). These rules still apply to the post:
