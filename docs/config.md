@@ -339,7 +339,9 @@ starts each question session, as [Start](dev/question-pane/question-pane.md#star
 
 The key `sessions` gives the agent kind of these sessions, the model and the effort of each role, and the highest counts
 of planner subagents and task subagents that run at the same time. It is separate from `assistant`, because `assistant`
-configures task phase runs. `tasker plan-spec start` uses `sessions.kind` and `sessions.models.spec-planner`. See
+configures task phase runs. `tasker plan-spec start` uses `sessions.kind` and `sessions.models.spec-planner` only when
+it launches a session. With `--no-session`, tasker prints the start prompt for the current session. The current session
+keeps its own name, kind, model and effort. See
 [`tasker plan-spec start`](../skills/tasker/references/plan-spec.md#tasker-plan-spec) for its startup behavior.
 
 A session role is one of `planner`, `orchestrator`, `question` and `spec-planner`. The session role `question` is for a
