@@ -140,7 +140,8 @@ describe("question-pane prompt workflow", () => {
   });
 
   it("gives each pane-rule Markdown file a name and load description", () => {
-    for (const path of paneRuleMarkdownPaths) {
+    const skillPath = ".claude/skills/session-review/SKILL.md";
+    for (const path of paneRuleMarkdownPaths.filter((item) => item !== skillPath)) {
       const markdown = readFileSync(packagePath(path), "utf8");
       const frontMatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(markdown)?.[1] ?? "";
       const name = /^name:\s*\S.+$/m.exec(frontMatter)?.[0];
@@ -149,6 +150,13 @@ describe("question-pane prompt workflow", () => {
       expect.soft(name, `${path} needs a name in its front matter`).toBeDefined();
       expect.soft(description, `${path} needs a load description in its front matter`).toBeDefined();
     }
+
+    const skill = readFileSync(packagePath(skillPath), "utf8");
+    const skillFrontMatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(skill)?.[1] ?? "";
+    expect(skillFrontMatter).toContain("name: session-review");
+    expect(skillFrontMatter).toContain(
+      "description: Reviews the transcript of the session and each memory note. Sends each proposed change of a tracked doc to the target that the docs give. It writes no memory. Start it with /session-review.",
+    );
   });
 
   it("keeps planner question records after each stopping point", () => {
@@ -285,6 +293,8 @@ describe("question-pane prompt workflow", () => {
     const dataRoot = readFileSync(packagePath("docs/dev/code/data-root.md"), "utf8").replace(/\s+/g, " ");
     const terms = pane.slice(pane.indexOf("### Terms"), pane.indexOf("### ", pane.indexOf("### Terms") + 5));
     const sendDecision = pane.slice(pane.indexOf("### Send a decision"), pane.indexOf("### ", pane.indexOf("### Send a decision") + 5));
+    const linkRemoval = pane.slice(pane.indexOf("A link-removal request is a write action"), pane.indexOf("A look-first word is a word", pane.indexOf("A link-removal request is a write action")));
+    const messageNumbers = pane.slice(pane.indexOf("The question session numbers its messages for the current question"), pane.indexOf("The reason for the message number", pane.indexOf("The question session numbers its messages for the current question")));
     const decisions = pane.slice(pane.indexOf("### The question file"), pane.indexOf("### The pane owner handles a decision"));
     const relay = pane.slice(pane.indexOf("### The pane owner handles a decision"), pane.indexOf("### The rounds before the close"));
     const writeProcedure = pane.slice(pane.indexOf("The write subagent first writes each input file"), pane.indexOf("Right before each start of a write subagent"));
@@ -302,7 +312,13 @@ describe("question-pane prompt workflow", () => {
     expect.soft(dataRoot).toMatch(/pane-proposals\/.{0,120}proposal/i);
     expect.soft(terms).toMatch(/planner pane owner.{0,160}`\/tmp\/tasker\/<slug>\/drafts\/`/i);
     expect.soft(terms).toContain("ticket-set-0123456789ab` uses `/tmp/tasker/set-0123456789ab/drafts/`");
-    expect.soft(sendDecision).toMatch(/`\/tmp\/tasker\/<slug>\/drafts\/`/);
+    expect.soft(messageNumbers).toMatch(/After a reuse, the next question has a new question id\. So the count of the next question starts at `m1` again\./);
+    expect.soft(messageNumbers).toMatch(/A returning question keeps its question ID and starts its new session at `m1`\./);
+    expect.soft(terms).toContain('<a id="write-input-file"></a>');
+    expect.soft(terms).toMatch(/input file for a planner pane owner is under `\/tmp\/tasker\/<slug>\/drafts\/`/);
+    expect.soft(terms).toContain("ticket-set-0123456789ab` uses `/tmp/tasker/set-0123456789ab/drafts/`");
+    expect.soft(linkRemoval).toContain('[the input-file definition](#write-input-file)');
+    expect.soft(sendDecision).toContain('[the input-file definition](#write-input-file)');
     expect.soft(writeProcedure).toMatch(/exact path supplied with the approved command and file text/i);
     expect.soft(writeProcedure).toMatch(/retry.{0,80}same approved path and text/i);
   });
