@@ -31,12 +31,18 @@ also gives the path of the handoff file and the way on, as [The start checks](or
 read uses the file form of pi 1.1.0 and was measured with a bash tool.
 [docs/dev/code/pi-sessions.md](dev/code/pi-sessions.md) gives the limits.
 
-The command `tasker plan-spec start` uses `spec-planner-<planner slug>` as the full own name of a spec planner.
+For every spec planner start, take the repo key and planner slug from the start prompt. The prompt identifies the role
+as `spec-planner`. When the current session uses a prompt from a `planner` request, use `spec-planner-<planner_slug>` as
+the own name in spec planner role rules. Do not reject the current session because its actual name does not match the
+general role and slug form. Keep the current session’s actual name, kind, model and effort. Use the prompt’s planner
+number and folder for workspace operations. The [glossary](dev/shared/GLOSSARY.md#own-name) gives the own name rule.
+
+When tasker launches a spec planner session, it uses `spec-planner-<planner slug>` as the full own name.
 `<planner slug>` is the path slug of the initial name, not the slug of the glossary. In a new tab, it uses the lowercase
 full name, cut to 32 characters, as the herdr agent name. Herdr allows up to 32 lowercase letters, numbers, underscores
 or hyphens, and the first character must be a letter. For example, the full name `spec-planner-M33-Spec-Planner-Resume`
-uses `spec-planner-m33-spec-planner-re` as its herdr agent name. The session gets its role and slug from the full own
-name, as the glossary says. To start a spec planner, use
+uses `spec-planner-m33-spec-planner-re` as its herdr agent name. A launched session gets its role and slug from the full
+own name, as the glossary says. To start a spec planner, use
 [`tasker plan-spec start`](../skills/tasker/references/plan-spec.md#tasker-plan-spec).
 
 ## The start of a session by the user
