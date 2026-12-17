@@ -22,7 +22,7 @@ const values = {
   REPO_KEY: 'owner/"repo"\\path',
   LOCAL_CLONE: "/tmp/clone\\repo",
   REPORT_PANE_ID: "w1:p2",
-  PANE_ITEM_ID: "spec-planner-m32-1-1",
+  PANE_ITEM_ID: "spec-planner-m32-1-p1-m1-1",
   ITEM_KIND: "request",
   SOURCE_PATH: "/tmp/source\\item.md",
   TARGET_ISSUE_KEY: null,
@@ -115,9 +115,14 @@ describe("prompt-templates/start/ticket-set-planner.md", () => {
     const planner = readFileSync("docs/dev/planner.md", "utf8").replace(/\s+/g, " ");
     const specPlanner = readFileSync("docs/dev/spec-planner/spec-planner.md", "utf8").replace(/\s+/g, " ");
     expect.soft(body).toMatch(/TICKET-SET-RESULT.{0,100}ticket set planner name.{0,100}pane item id/i);
+    expect.soft(body).toMatch(/start data.{0,140}original item|original item.{0,140}start data/i);
+    expect.soft(body).toMatch(/completed item.{0,120}id.{0,180}TICKET-SET-RESULT/i);
     expect.soft(body).toMatch(/full message on one line.{0,100}LINE-BREAK/i);
     expect.soft(body).toMatch(/report_pane_id.{0,100}paneId.{0,100}send-pane-message\.js/i);
-    expect.soft(planner).toMatch(/matches the item ID.{0,120}ticket set planner name.{0,120}records the outcome/i);
+    expect.soft(planner).toMatch(/spec planner.{0,180}recorded id.{0,180}planner name/i);
+    expect.soft(planner).toMatch(/own pane.{0,180}question id namespace|question id namespace.{0,180}own pane/i);
+    expect.soft(planner).toMatch(/outcome separately under the received id|received id.{0,180}outcome separately/i);
+    expect.soft(planner).toMatch(/even if.{0,120}before.{0,120}original item.{0,120}outcome/i);
     expect.soft(planner).toMatch(/repeated result.{0,100}keeps the recorded outcome/i);
     expect.soft(specPlanner).toMatch(/ticket set result.{0,120}receive rule/i);
   });
