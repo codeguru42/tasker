@@ -1,6 +1,6 @@
 ---
 name: plan-spec
-description: Load this reference when you start or resume a spec planner with tasker.
+description: Load this reference when you start or resume a spec planner or record a spec approval with tasker.
 ---
 
 ## `tasker plan-spec`
@@ -71,3 +71,35 @@ Each listed failure exits with code 1 before tasker starts a session.
 - `HERDR_PANE_ID` must be set and have the form `<workspace>:<pane>`.
 - The planner database must be readable.
 - After a planner ends, tasker must be able to read its approved spec.
+
+## `tasker plan-spec approve`
+
+Use this command to record approval of a running spec planner’s spec. Give the exact initial name that you used to start
+the planner.
+
+```text
+tasker plan-spec approve <initial name> [--repo <key>]
+```
+
+[Choose the repo](#choose-the-repo) gives the repo rules for both commands. The approval command needs no issue key or
+herdr pane.
+
+tasker records the approval in the newest record for the repo and planner slug. It then points `spec-planners/final` at
+that planner’s numbered `final/` folder. A later approval points the link again. See
+[the data-root layout](../../../docs/dev/code/data-root.md#folders).
+
+On success, tasker prints `approved spec: <link path>` on stdout and exits with code 0.
+
+### Approval errors
+
+On failure, tasker prints the error on stderr and exits with code 1.
+
+- If the repo key is unknown, tasker prints `repo key not found: <key>`.
+- If tasker fails to read the Git origin or find a unique exact match, it tells you to pass `--repo <key>`.
+- If no record matches the exact initial name, tasker reports the repo key and the given name.
+- If the newest record for the planner slug has a different initial name, tasker reports the repo key, planner slug, and
+  both names. It records no approval and leaves the link as it was.
+- If the planner has ended, tasker reports the repo key, planner slug, and end of the work.
+- If tasker fails to open, read, or write the planner database, it prints the database error.
+- If the link step fails, tasker prints `cannot update approved spec link at <link path>: <cause>`. The approval stays
+  in the record. A retry records a new approval and tries to update the link again.
