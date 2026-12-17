@@ -13,6 +13,8 @@ import * as fs from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { commands } from "../../src/commands/index.js";
+import type { RegisterCommand } from "../../src/cli.js";
+import { run } from "../../src/cli.js";
 import { openHerdrTab, startHerdrSession } from "../../src/herdr/tabs.js";
 import { openPlannerStore } from "../../src/store/planner-store.js";
 import { milestonePlannerLayout, plannerDatabasePath } from "../../src/store/layout.js";
@@ -21,7 +23,7 @@ import { runGit } from "../../src/vcs/git/run.js";
 import { makeGitOrigin, writeFakeGit } from "../helpers/git.js";
 import { treeSnapshot, useProcessEnv, useTempDir } from "../helpers/temp.js";
 import { logLine, pathWithFirst, readArgLog, writeFakeCommand } from "../helpers/fake-commands.js";
-import { runCommand } from "../helpers/cli.js";
+import { captureIo, runCommand } from "../helpers/cli.js";
 import { useConfigFile, validConfig } from "../helpers/config.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { withRawDatabase } from "../helpers/store.js";
@@ -45,6 +47,23 @@ vi.mock("../../src/herdr/tabs.js", () => ({
 }));
 
 const runPlanSpec = (...args: string[]) => runCommand(commands, "plan-spec", ...args);
+
+async function runPlanSpecWithSessionObserver(args: string[], observe: (session: boolean | undefined) => void) {
+  const io = captureIo();
+  const observedCommands: RegisterCommand[] = commands.map((register, index) => (program, commandIo) => {
+    register(program, commandIo);
+    if (index === commands.length - 1) {
+      const startCommand = program.commands
+        .find((command) => command.name() === "plan-spec")
+        ?.commands.find((command) => command.name() === "start");
+      startCommand?.hook("preAction", (actionCommand) => {
+        observe(actionCommand.opts().session as boolean | undefined);
+      });
+    }
+  });
+  const code = await run(["plan-spec", ...args], { commands: observedCommands, io });
+  return { code, out: io.out.join(""), err: io.err.join("") };
+}
 
 function expectNoFinalTempFiles(folder: string): void {
   const leftovers = fs.readdirSync(folder).filter((name) => name.startsWith(".final.") && name.endsWith(".tmp"));
@@ -411,6 +430,44 @@ describe("plan-spec start", () => {
     expect(result.code).toBe(0);
     expect(result.out).toContain("--repo");
     expect(result.out).toContain("--report-to");
+    expect(result.out).toMatch(/--no-session\s+Print the start prompt without starting a session/);
+  });
+
+  it.each([
+    ["before the name", ["start", "--no-session", "M32 — Initial Planner", "--repo", "codeguru42/tasker"]],
+    ["after the name", ["start", "M32 — Initial Planner", "--no-session", "--repo", "codeguru42/tasker"]],
+  ])("parses --no-session %s through the real action", async (_position, args) => {
+    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    const observed: (boolean | undefined)[] = [];
+
+    const result = await runPlanSpecWithSessionObserver(args, (session) => observed.push(session));
+
+    expect(result.code).toBe(1);
+    expect(observed).toEqual([false]);
+    expect(readArgLog(fixture.argLog)).toEqual([]);
+  });
+
+  it("parses the default session value through the real action", async () => {
+    const fixture = useTerminalFixture();
+    const observed: (boolean | undefined)[] = [];
+
+    const result = await runPlanSpecWithSessionObserver(
+      ["start", "M32 — Initial Planner", "--repo", "tasker"],
+      (session) => observed.push(session),
+    );
+
+    expect(result.code).toBe(0);
+    expect(observed).toEqual([true]);
+    expect(readSingleClaudeCall(fixture.argLog)).toContain("-n");
+  });
+
+  it.each(["--help", "-h"])("shows help when %s occupies the name position with --no-session", async (helpArg) => {
+    useProcessEnv({ HERDR_PANE_ID: undefined });
+    const result = await runPlanSpec("start", helpArg, "--no-session");
+
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("Usage: tasker plan-spec start");
+    expect(result.out).not.toContain("```json");
   });
 
   it.each(["w11", "w11:", ":pG", "w11:pG:x", "w11: pG"])("rejects malformed --report-to value %j", async (reportTo) => {
