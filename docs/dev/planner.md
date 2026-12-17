@@ -31,6 +31,46 @@ For pane work, the ticket set planner starts a planner subagent. That planner su
 starts issue helpers. The issue-post subagent writes to GitHub. The ticket set planner handles user questions and relays
 the result.
 
+### The M32 ticket planner
+
+The M32 ticket planning session is a planner with role `planner`. It plans one milestone from the approved `spec.md` and
+its handoff note. The user supplies the milestone title in the ticket tab. The session reads `AGENTS.md` and
+`docs/planner.md` as a planner, then reads the spec and handoff from its `final_path`.
+
+Before it starts ticket workers, it makes a needs and likely-files table from
+[The blocked-by links](issue-subagents.md#the-blocked-by-links). Each worker gets one ticket and its blocker issue
+numbers. All blockers for each ticket are posted before its worker starts. If an approved drop leaves a blocker
+unposted, dependent tickets are waiting for a user decision. The queue cannot supply a missing blocker number or change
+the approved plan. It uses the next count above existing drafts and names it issued.
+
+The session sends each milestone ticket to a fresh planner subagent with `starter_role: ticket-planner`. It passes the
+ticket identity, source, scope, doc paths, model inputs, match states and absolute draft folder. Workers write drafts in
+`<milestone folder>/ticket-planner/drafts/`. They handle issue drafts, comments and edits, and start issue-draft,
+issue-review and issue-post subagents as needed. The ticket session starts none of those issue subagents and makes no
+issue post itself.
+
+Only the ticket planning session decides whether to drop a milestone ticket. The user's word is required to drop a
+milestone ticket. This includes full cover and a true duplicate, even when a closed issue's whole change landed. The
+worker returns a question and posts nothing. The ticket session asks in its pane and follows the usual approval and
+review rules after the answer.
+
+The ticket session gives each post or drop report in its tab. It includes the issue link or drop, draft path and report
+parts in The post of a draft section, [The post of a draft](#the-post-of-a-draft). It asks worker questions in its pane.
+It sends recurrence comment recommendations to the pane. During review rounds, it sends summaries with a waiting
+decision or new open question to the pane. It gives other summaries and the round report in its tab.
+
+For accepted pane proposals and approved review findings, it saves one work record per item in
+`ticket-planner/pane-proposals/<number>.md`. It uses the next number above existing and already issued numbers. It
+starts one fresh worker per file in arrival order. Independent files can run at the same time. It applies the existing
+busy-path comparison to each start. After a failed start, ask the user in its pane. Wait before starting any more
+workers. Include the error and keep the approved source and pending item.
+
+Issue-subagent denials return through the actor that received them: an issue subagent tells its planner subagent, then
+the ticket planning session; a planner subagent reports its denial to the ticket planning session. The session offers
+the existing denied-command choices in its pane and relays the user's word through the same chain. Only the actor that
+received the denial runs the authorized form once. The session reads and passes the existing planner subagent command
+list.
+
 A blocked-by link is the GitHub link that says that one issue waits for another issue.
 
 ## The start of the initial planner

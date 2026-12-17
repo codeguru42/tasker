@@ -6,8 +6,8 @@ description: Load this document when you start, prompt, or work as a planner sub
 # Planner subagent
 
 This page gives the rules for a [planner subagent](../shared/GLOSSARY.md). The readers are the orchestrator, a ticket
-set planner and each planner subagent. Each planner session and the main session of an ad hoc draft also read
-[The issue subagents](#the-issue-subagents).
+set planner, the M32 ticket planning session and each planner subagent. Each planner session and the main session of an
+ad hoc draft also read [The issue subagents](#the-issue-subagents).
 
 A planner subagent turns one item of planning work into issues. For this work, it starts an
 [issue-draft subagent](../shared/GLOSSARY.md), an [issue-review subagent](../shared/GLOSSARY.md) and an
@@ -104,6 +104,9 @@ set planner start fails, it reports the failure in its tab and keeps the pane it
 At most `maxPlannerSubagents` planner subagents that an orchestrator starts run at the same time. The count is the key
 `sessions.maxPlannerSubagents` of the repo, a whole number above 0 with the default 3. This limit applies only to the
 orchestrator. A ticket set planner can run independent pane items in parallel.
+
+This count rule applies only to the orchestrator. The M32 ticket planning session chooses each `plan-<count>` above
+existing drafts and names it has issued. It preserves each item's identity and draft path for continuations.
 
 Before each decision whether a waiting item of planning work starts, the orchestrator reads the count. It runs
 `tasker show-config --repo <key>` and takes `.sessions.maxPlannerSubagents` from the output. One run can also serve step
@@ -279,6 +282,9 @@ counts it gave in its session. For a ticket set planner, it is 1 above existing 
 its session. With no prior number, `<count>` is 1. An example is `plan-1`. A name has at most 12 characters, of
 lowercase letters, digits and `-`. `plan-` and 7 digits fit.
 
+The M32 ticket planning session uses the same count form. It chooses the next count above existing draft names and names
+already issued, and keeps the ticket or proposal identity with the draft path.
+
 An example: `drafts/` holds `plan-7-links.md`, `plan-7-links.findings.md` and `plan-12-terms-report.md`. The count read
 gives 12, so the next name is `plan-13`. The reason: a record file of an old draft can approve a new draft by mistake,
 if the new draft has the same file name. The cost: a longer count leaves fewer of the 24 characters of a draft file
@@ -293,8 +299,10 @@ characters keeps room for the rest of each such name.
 ### The proposal file
 
 A proposal file holds one item of planning work. The orchestrator uses `proposals/<number>.md` in its orchestrator
-folder. The ticket set planner uses `/tmp/tasker/<own name>/proposals/<number>.md`. The orchestrator folder gives its
-reads, calls and fallback. The ticket set planner keeps its proposal files with its temporary drafts.
+folder. The ticket set planner uses `/tmp/tasker/<own name>/proposals/<number>.md`. The M32 ticket planning session uses
+`ticket-planner/proposals/<number>.md` for ticket and pane work records. It keeps accepted pane proposals and approved
+review findings in `ticket-planner/pane-proposals/<number>.md`. The orchestrator folder gives its reads, calls and
+fallback. The ticket set planner keeps its proposal files with its temporary drafts.
 
 Only a `claude` orchestrator queues items of planning work and writes orchestrator proposal files under these rules. An
 orchestrator of another kind sends each item at once through its existing path and writes no proposal file. A ticket set
@@ -1070,9 +1078,10 @@ the draft as it is for one finding, with a one-line reason. The record file is t
 ### The starter of an issue subagent
 
 A planner subagent and a planner session that works on an issue start a subagent of the three kinds. The ticket set
-planner starts none of these helpers for work from its pane; it sends each item to a fresh planner subagent. The main
-session of an ad hoc draft starts the issue-draft subagent and the issue-review subagent. The orchestrator, a task
-subagent, a question session and a write subagent start none.
+planner starts none of these helpers for work from its pane; it sends each item to a fresh planner subagent. The M32
+ticket planning session also starts no issue helper; it sends each ticket or pane proposal to a fresh planner subagent.
+The main session of an ad hoc draft starts the issue-draft subagent and the issue-review subagent. The orchestrator, a
+task subagent, a question session and a write subagent start none.
 
 The subagent of the main session that posts a reviewed ad hoc draft is the ad hoc post subagent. It is not an issue-post
 subagent. Its start in the bullet of [working-with-the-user.md](../shared/working-with-the-user.md) that starts "A
@@ -1459,9 +1468,9 @@ tested this start for a subagent of the three kinds.
 
 Use `starter_role` to handle a late report:
 
-- If `starter_role` is `ticket-set-planner`, a late report can wake a worker that ended with no result or after a
-  result. Relay only the facts in the report by using the existing result path. Keep the worker's draft, findings and
-  other draft records as they are. Start no issue subagent or post.
+- If `starter_role` is `ticket-set-planner` or `ticket-planner`, a late report can wake a worker that ended with no
+  result or after a result. Relay only the facts in the report by using the existing result path. Keep the worker's
+  draft, findings and other draft records as they are. Start no issue subagent or post.
 - If `starter_role` is `orchestrator`, follow the existing late-report steps for each issue-subagent kind, including a
   new review finding.
 
@@ -1505,8 +1514,8 @@ replacement succeeds. If the replacement also ends with no report, the orchestra
 proposal file. A late report from an issue subagent can restart an ended planner subagent. The orchestrator handles its
 second result normally; it deletes no proposal file.
 
-For a ticket set planner, a worker that ends with no report enters this recovery under
-[the failure rule](../shared/limits.md#the-failure-rule). Use
+For a ticket set planner or the M32 ticket planning session, a worker that ends with no report enters this recovery
+under [the failure rule](../shared/limits.md#the-failure-rule). Use
 [The wait for a report](../planner.md#the-wait-for-a-report) to confirm an end: a wait notice is not an end, and an end
 notice that says the result was delivered as a message is a report. A refused result call followed by a failed fallback
 send enters recovery only when the worker ends. Keep the local proposal and source, report the failure, and use any

@@ -252,7 +252,7 @@ These sessions keep the old read, also for a doc that they reach by a link:
 - Each task subagent, for a whole ticket or for one task change. A task subagent never pulls in the shared local clone.
 - A planner subagent started by an orchestrator, and each covered helper it starts, if the configured kind is `claude`
   and the actor reads a doc. This covers each linked doc. It excludes issue subagents. A planner subagent started by a
-  ticket set planner and each pane helper keep this same read.
+  ticket set planner or M32 ticket planning session, and each covered helper they start, keep this same read.
 - A read subagent that a session with no role starts for a read of code or docs.
 - A session of a kind other than `claude`, for example `pi`. The measured `pi` sessions had only `bash`. Such a session
   runs no pull.

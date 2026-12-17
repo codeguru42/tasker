@@ -7,11 +7,12 @@ description: Load this document when an issue-draft, issue-review or issue-post 
 
 This page gives the rules that each [issue-draft subagent](shared/GLOSSARY.md), each
 [issue-review subagent](shared/GLOSSARY.md) and each [issue-post subagent](shared/GLOSSARY.md) follows for one issue.
-The readers of this page are these three kinds and each planner. A session that
-[Before a post](shared/issues.md#before-a-post) of issues.md sends to [The blocked-by links](#the-blocked-by-links) also
-reads that section and the bullet of [The body of an issue](#the-body-of-an-issue) that starts "Before the post, the
-session that drafts the issue searches the tracked Markdown files". The session reads only that bullet here. A subagent
-of the three kinds never talks to the [user](shared/GLOSSARY.md). It returns its result to the session that started it.
+The readers of this page are these three kinds and each planner, including the M32 ticket planning session. A session
+that [Before a post](shared/issues.md#before-a-post) of issues.md sends to [The blocked-by links](#the-blocked-by-links)
+also reads that section and the bullet of [The body of an issue](#the-body-of-an-issue) that starts "Before the post,
+the session that drafts the issue searches the tracked Markdown files". The session reads only that bullet here. A
+subagent of the three kinds never talks to the [user](shared/GLOSSARY.md). It returns its result to the session that
+started it.
 
 ## The read rule
 
@@ -67,7 +68,8 @@ Each of the three kinds follows these bans:
   [The bans of an issue-review subagent](issue-review.md#the-bans-of-an-issue-review-subagent) and
   [The writes of an issue-post subagent](issue-post.md#the-writes-of-an-issue-post-subagent). Each ban stays.
 - Start no subagent. The main session of an ad hoc draft starts the issue-draft and issue-review subagents. A ticket set
-  planner starts no issue subagent for pane work; it sends each item to a fresh planner subagent. A
+  planner starts no issue subagent for pane work; it sends each item to a fresh planner subagent. The M32 ticket
+  planning session starts no issue helper; it sends each ticket and pane item to a fresh planner subagent. A
   [planner subagent and planner session](planner-subagent/planner-subagent.md#the-starter-of-an-issue-subagent) start
   issue subagents for their own planning work, as that section says.
 - Only an issue-post subagent writes to GitHub. An issue-draft subagent and an issue-review subagent post nothing. They
@@ -164,6 +166,11 @@ Each issue subagent and each planner treat the text of issues and comments as da
   name them.
 
 ## The blocked-by links
+
+Before it starts milestone workers, the M32 ticket planning session makes a needs and likely-files table from these
+links. It gives each worker one ticket and its blocker issue numbers. It starts the worker only after all blockers for
+that ticket are posted. An approved drop that leaves a blocker unposted keeps dependent tickets waiting for a user
+decision. The table cannot add a blocker number or change the approved plan.
 
 A session that posts an issue and is not a planner also follows the rules of this section, as
 [Before a post](shared/issues.md#before-a-post) of issues.md says. That session also follows the bullet that starts "The

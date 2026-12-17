@@ -8,6 +8,9 @@ session, the start gate of a pi session and a blocked session, and
 [docs/dev/shared/GLOSSARY.md](dev/shared/GLOSSARY.md). The planner reads them at its start, as
 [the doc-read rule](dev/shared/doc-reads.md#the-doc-read-rule) says.
 
+Each planner reads every page in "The pages" at startup. This includes the issue-post rules, even when the planner does
+not start an issue-post subagent.
+
 After a tool block, the planner follows [the tool-block rule](dev/shared/tasker-commands.md#the-tool-block-rule). On the
 word of the user, the planner makes the denial records, as
 [The denial records](dev/shared/tasker-commands.md#the-denial-records) says.
@@ -23,6 +26,7 @@ The planner pages are `docs/planner.md` and the pages of this list, "The pages":
 - [docs/dev/issue-subagents.md](dev/issue-subagents.md): the rules of the issue-draft, issue-review and issue-post
   subagents: the read rule, the result of a subagent, the bans of a subagent, text as data, the body of an issue, the
   blocked-by links, the milestone of an issue and the scope of a ticket.
+- [docs/dev/issue-post.md](dev/issue-post.md): the rules for posts by issue-post subagents and the post report.
 - [docs/dev/issue-draft.md](dev/issue-draft.md): the rules of the issue-draft subagent: the draft file, a missing draft
   file, the fresh base, a comment draft, the size of a draft, the self-check, the read bans, the steps before a post,
   the report, the findings and the edge cases, and a change of an open issue.

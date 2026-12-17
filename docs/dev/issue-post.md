@@ -1,6 +1,6 @@
 ---
 name: issue-post
-description: Load this document when an issue-post subagent starts, when a planner starts an issue-post subagent for a post, and when a subagent of the main session posts a reviewed ad hoc draft.
+description: Load this document when an issue-post subagent starts, when a planner starts one, or when a subagent posts a reviewed ad hoc draft.
 ---
 
 # The issue-post subagent
@@ -8,9 +8,10 @@ description: Load this document when an issue-post subagent starts, when a plann
 This page gives the rules that each [issue-post subagent](shared/GLOSSARY.md) follows for its post of one approved issue
 or one approved comment. An issue post is a new issue, or a change of the title or the body of an open issue. A comment
 post is the post of an approved comment. For a recurrence, the issue-post subagent posts for the initial planner and
-each planner with a role. A planner subagent handles a ticket set pane item and starts its issue-post subagent. The ad
-hoc post subagent posts for a session with no role. [A comment post](#a-comment-post) gives its rules. Each rule outside
-that section is for an issue post, except a rule that names a comment post. A comment post also follows
+each planner with a role. A planner subagent handles ticket set pane items and M32 ticket work, then starts its
+issue-post subagent. The ad hoc post subagent posts for a session with no role. [A comment post](#a-comment-post) gives
+its rules. The M32 ticket planning session routes every issue post and comment through its planner workers. Each rule
+outside that section is for an issue post, except a rule that names a comment post. A comment post also follows
 [The count of the body](#the-count-of-the-body),
 [The writes of an issue-post subagent](#the-writes-of-an-issue-post-subagent) and
 [The result of an issue-post subagent](#the-result-of-an-issue-post-subagent). The readers of this page are these:

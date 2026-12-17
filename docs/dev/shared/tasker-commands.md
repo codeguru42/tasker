@@ -376,6 +376,8 @@ says. The actor that got the denial runs only under its own rules:
   itself.
 - The orchestrator itself, also for a `git` write in its local clone: the orchestrator runs the call again one time on
   the word of the user.
+- The ticket planning session offers the existing choices in its pane and relays the user's word to the original actor
+  through the same starter chain. The actor that got the denial runs the authorized form once.
 
 If the user declined the call at a permission prompt, the command did not run. Then the orchestrator gives no choices
 and waits for a new word of the user.

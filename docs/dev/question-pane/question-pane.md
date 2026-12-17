@@ -11,8 +11,13 @@ For a step that needs a rule of this page, the orchestrator reads it as a read o
 [The question session](#the-question-session) says. The reason for this page: on 2026-11-13, the user said "pull out the
 rules for the question pane from the rules for the operator into its own doc".
 
-The orchestrator, spec planner and ticket set planner are pane owners. Each reads this page for its pane rules. The
-orchestrator uses its own question path. Each planner pane owner uses its question queue and state file.
+The orchestrator, spec planner, ticket set planner and M32 ticket planning session are pane owners. Each reads this page
+for its pane rules. The orchestrator uses its own question path. Each planner pane owner uses its question queue and
+state file. The M32 session stores questions in `<milestone folder>/ticket-planner/questions/` and state in
+`question-states.md`. It stores accepted pane proposals and approved review findings in
+`ticket-planner/pane-proposals/<number>.md`. It uses the next number above existing and issued files, then starts one
+fresh planner subagent per file in arrival order. It applies the busy-path rule. A failed start keeps the approved
+source and pending item, asks the user in its pane and waits before another start.
 
 ## A question pane
 
