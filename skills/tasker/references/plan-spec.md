@@ -25,6 +25,9 @@ folder's `origin` URL. It selects the repo whose configured remote matches that 
 Run both start paths in a herdr pane. tasker requires `HERDR_PANE_ID` in the form `<workspace>:<pane>`. tasker checks
 only this form. A well-formed ID can pass after its pane closes.
 
+A session starts a spec planner only with `--new-tab`. Without `--new-tab`, tasker starts the planner in its own
+terminal. A session's shell tool has no terminal.
+
 ## Start in the current terminal
 
 For example, run this command in a herdr pane:
@@ -33,8 +36,8 @@ For example, run this command in a herdr pane:
 tasker plan-spec start "M32 — Initial Planner" --repo codeguru42/tasker
 ```
 
-tasker starts the configured session kind in your current terminal. It uses `sessions.models.spec-planner` when present.
-tasker waits for the session to end and returns its exit code. It reports session errors and signals on stderr.
+tasker starts the configured session kind. It uses `sessions.models.spec-planner` when present. tasker waits for the
+session to end and returns its exit code. It reports session errors and signals on stderr.
 
 The terminal sends SIGINT to tasker and its child. tasker waits while the child handles SIGINT. If tasker receives
 SIGTERM, it sends SIGTERM to the child and waits for it to end.
