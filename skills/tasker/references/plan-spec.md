@@ -57,10 +57,11 @@ Pass `--no-session` before or after the initial name. Commander also accepts `--
 space-separated and equals forms. Help flags print help without starting a planner. Missing arguments and unknown flags
 follow Commander’s normal errors.
 
-For `--no-session`, tasker still loads the normal configuration, validates the repo and pane ID, prepares the planner
-folder, and inserts a planner record. It does not read the configured session kind or spec planner model. The record has
-null tab and pane IDs. Its parent pane ID is the value of `--report-to`, or null when you omit that option. Tasker
-closes the store before it prints the prompt. If it cannot insert the record, stdout stays empty.
+For `--no-session`, tasker still loads and validates the full configuration. This start does not use the configured
+session kind or spec planner model. Tasker validates the repo and pane ID, prepares the planner folder, and inserts a
+planner record. The record has null tab and pane IDs. Its parent pane ID is the value of `--report-to`, or null when you
+omit that option. Tasker closes the store before it prints the prompt. If it cannot insert the record, stdout stays
+empty.
 
 ## Start in the current terminal
 
