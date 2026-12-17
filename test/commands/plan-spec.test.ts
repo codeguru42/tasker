@@ -843,8 +843,8 @@ describe("plan-spec approve", () => {
   });
 
   it("approves the exact running planner and keeps a relative link after a data-root move", async () => {
-    useProcessEnv({ HERDR_PANE_ID: undefined });
     const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    useProcessEnv({ HERDR_PANE_ID: undefined });
     const initialName = "M32 — Initial Planner";
     const slug = seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName);
     const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
@@ -881,8 +881,8 @@ describe("plan-spec approve", () => {
   });
 
   it("repoints the link through a temporary sibling when a newer planner is approved", async () => {
-    useProcessEnv({ HERDR_PANE_ID: undefined });
     const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    useProcessEnv({ HERDR_PANE_ID: undefined });
     const initialName = "M32 — Initial Planner";
     seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName, { ended: true });
     const first = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
@@ -982,7 +982,7 @@ describe("plan-spec approve", () => {
     const initialName = "M32 — Initial Planner";
     seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName);
     const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
-    mkdirSync(layout.specPlanners.root, { recursive: true });
+    mkdirSync(layout.specPlanner.final, { recursive: true });
     symlinkSync("1/final", layout.specPlanners.approvedSpecLink, "dir");
     withRawDatabase(plannerDatabasePath(fixture.dataRoot), (db) =>
       db.exec(
@@ -996,6 +996,7 @@ describe("plan-spec approve", () => {
     expect(result.err).toContain("approval refused");
     expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toEqual([]);
     expect(readlinkSync(layout.specPlanners.approvedSpecLink)).toBe("1/final");
+    expect(realpathSync(layout.specPlanners.approvedSpecLink)).toBe(layout.specPlanner.final);
   });
 
   it("reports an unknown repo key before opening the planner database", async () => {
@@ -1076,8 +1077,8 @@ describe("plan-spec approve", () => {
   });
 
   it("uses explicit repo selection outside Git without a herdr pane", async () => {
-    useProcessEnv({ HERDR_PANE_ID: undefined });
     const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    useProcessEnv({ HERDR_PANE_ID: undefined });
     const folder = useTempDir("tasker-plan-spec-approve-explicit-");
     const initialName = "M32 — Initial Planner";
     seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName);
@@ -1095,9 +1096,6 @@ describe("plan-spec approve", () => {
     const initialName = "M32 — Initial Planner";
     seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName);
     const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
-    mkdirSync(layout.specPlanners.root, { recursive: true });
-    fs.rmSync(layout.specPlanners.root, { recursive: true });
-
     const result = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
 
     expect(result.code).toBe(1);
@@ -1111,7 +1109,7 @@ describe("plan-spec approve", () => {
     const initialName = "M32 — Initial Planner";
     seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName, { ended: true });
     const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
-    mkdirSync(layout.specPlanners.root, { recursive: true });
+    mkdirSync(layout.specPlanner.final, { recursive: true });
     symlinkSync("1/final", layout.specPlanners.approvedSpecLink, "dir");
 
     const result = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
@@ -1120,6 +1118,7 @@ describe("plan-spec approve", () => {
     expect(result.err).toContain(`Repo ${fixture.repoKey} slug ${pathSlug(initialName)} work ended`);
     expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toEqual([]);
     expect(readlinkSync(layout.specPlanners.approvedSpecLink)).toBe("1/final");
+    expect(realpathSync(layout.specPlanners.approvedSpecLink)).toBe(layout.specPlanner.final);
   });
 
   it("preserves a committed approval when replacing the link fails, then retries", async () => {

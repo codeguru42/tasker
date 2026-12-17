@@ -233,7 +233,6 @@ async function approveSpec(io: Io, initialName: string, options: ApproveOptions)
       throw error;
     }
   } catch (error) {
-    if (error instanceof CommanderError) throw error;
     fail(io, `cannot update approved spec link at ${approvedLink.linkPath}: ${errorMessage(error)}`);
   }
   io.stdout(`approved spec: ${approvedLink.linkPath}\n`);
