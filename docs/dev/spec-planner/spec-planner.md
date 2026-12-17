@@ -8,9 +8,9 @@ description: Load this document when you start or work as a spec planner.
 ## Role identity
 
 For every start path, take the repo key and planner slug from the start prompt. Use the prompt’s planner number and
-folder for workspace operations. When the current session receives a prompt from a `planner` request, apply the shared
-[own-name rule](../shared/GLOSSARY.md#own-name) to its role work. That rule uses `spec-planner-<planner_slug>` as the
-own name, even when the current session has another name.
+folder for workspace operations. If the current session takes its start prompt from a `planner` request, follow the Own
+name entry in the [glossary](../shared/GLOSSARY.md). Keep `spec-planner-<planner_slug>` as its name for spec planner
+role work, even when the current session has another name.
 
 ## Skills
 
