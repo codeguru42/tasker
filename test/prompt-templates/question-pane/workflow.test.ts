@@ -216,6 +216,31 @@ describe("question-pane prompt workflow", () => {
     expect(reviewSkill).toMatch(/Common mistakes.{0,1200}M32 ticket planner.{0,160}without a separate request/i);
   });
 
+  it("keeps one issue-post index entry and one home for M32 worker naming", () => {
+    const plannerIndex = readFileSync(packagePath("docs/planner.md"), "utf8");
+    const issuePostEntries = plannerIndex.match(/^- \[docs\/dev\/issue-post\.md\]/gm) ?? [];
+    expect.soft(issuePostEntries).toHaveLength(1);
+
+    const subagentRules = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
+    const countHeading = "### The count of planner subagents";
+    const nameHeading = "### The name";
+    const countStart = subagentRules.indexOf(countHeading);
+    const nameStart = subagentRules.indexOf(nameHeading);
+    expect(countStart, `missing planner section: ${countHeading}`).toBeGreaterThanOrEqual(0);
+    expect(nameStart, `missing planner section: ${nameHeading}`).toBeGreaterThanOrEqual(0);
+    const countEnd = subagentRules.indexOf("\n### ", countStart + countHeading.length);
+    const nameEnd = subagentRules.indexOf("\n### ", nameStart + nameHeading.length);
+    const count = subagentRules.slice(countStart, countEnd < 0 ? undefined : countEnd).replace(/\s+/g, " ");
+    const name = subagentRules.slice(nameStart, nameEnd < 0 ? undefined : nameEnd).replace(/\s+/g, " ");
+
+    expect(count).toMatch(/At most `maxPlannerSubagents` planner subagents.{0,100}same time/i);
+    expect(count).toContain("This limit applies only to the orchestrator.");
+    expect(count).toContain("[The name](#the-name)");
+    expect.soft(count).not.toMatch(/M32 ticket planning session.{0,120}chooses each `plan-<count>`/i);
+    expect(name).toMatch(/M32 ticket planning session.{0,160}next count above existing draft names and names already issued/i);
+    expect(name).toMatch(/ticket or proposal identity.{0,100}draft path/i);
+  });
+
   it("documents the ticket session acknowledgment, gap request, and artifact reads", () => {
     const start = readFileSync(packagePath("prompt-templates/start/ticket-planner.md"), "utf8").replace(/\s+/g, " ");
     expect(start).toMatch(/After the start reads.{0,160}sender_pane_id.{0,100}HERDR_PANE_ID/i);
