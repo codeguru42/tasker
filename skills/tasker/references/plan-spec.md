@@ -5,11 +5,12 @@ description: Load this reference when you start, resume, end, or approve a spec 
 
 ## `tasker plan-spec`
 
-Use `tasker plan-spec start` to start or resume a session that builds a milestone spec with you. This command needs no
-issue key and changes no task state.
+Use `tasker plan-spec start` to start or resume a spec planner. This command needs no issue key and changes no task
+state. You can also print its start prompt for the current session with `--no-session`. See the
+[planner request](../SKILL.md#run-a-command) in the tasker skill.
 
 ```text
-tasker plan-spec start <initial name> [--repo <key>] [--new-tab] [--report-to <workspace:pane>]
+tasker plan-spec start <initial name> [--repo <key>] [--new-tab] [--no-session] [--report-to <workspace:pane>]
 ```
 
 Use the exact initial name again to resume a running planner. The planner keeps its number. After you end its work, the
@@ -45,11 +46,21 @@ folder's `origin` URL. It selects the repo whose configured remote matches that 
 
 ## Where to run it
 
-Run both start paths in a herdr pane. tasker requires `HERDR_PANE_ID` in the form `<workspace>:<pane>`. tasker checks
-only this form. A well-formed ID can pass after its pane closes.
+Run every start in a herdr pane. tasker requires `HERDR_PANE_ID` in the form `<workspace>:<pane>`, including when you
+pass `--report-to` or `--no-session`. tasker checks only this form. A well-formed ID can pass after its pane closes.
 
-A session starts a spec planner only with `--new-tab`. Without `--new-tab`, tasker starts the planner in its own
-terminal. A session's shell tool has no terminal.
+By default, tasker starts the configured session kind in the current terminal. With `--new-tab`, tasker starts the
+session in a new herdr tab. With `--no-session`, tasker starts no session and prints the filled start prompt on stdout.
+The prompt is the complete stdout result. The current session can use it to start spec planner role work.
+
+Pass `--no-session` before or after the initial name. Commander also accepts `--repo` and `--report-to` in their
+space-separated and equals forms. Help flags print help without starting a planner. Missing arguments and unknown flags
+follow Commander’s normal errors.
+
+For `--no-session`, tasker still loads the normal configuration, validates the repo and pane ID, prepares the planner
+folder, and inserts a planner record. It does not read the configured session kind or spec planner model. The record has
+null tab and pane IDs. Its parent pane ID is the value of `--report-to`, or null when you omit that option. Tasker
+closes the store before it prints the prompt. If it cannot insert the record, stdout stays empty.
 
 ## Start in the current terminal
 
