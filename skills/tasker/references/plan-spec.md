@@ -1,6 +1,6 @@
 ---
 name: plan-spec
-description: Load this reference when you start or resume a spec planner or record a spec approval with tasker.
+description: Load this reference when you start, resume, end, or approve a spec planner with tasker.
 ---
 
 ## `tasker plan-spec`
@@ -12,8 +12,31 @@ issue key and changes no task state.
 tasker plan-spec start <initial name> [--repo <key>] [--new-tab] [--report-to <workspace:pane>]
 ```
 
-Use the exact initial name again to resume a running planner. The planner keeps its number. After it ends, the next
-start uses the next number and copies its approved spec files into the new folder.
+Use the exact initial name again to resume a running planner. The planner keeps its number. After you end its work, the
+next start uses the next number and copies its approved spec files into the new folder.
+
+## End a spec planner
+
+Use this command when no session will continue any part of the spec planner's work:
+
+```text
+tasker plan-spec end <initial name> [--repo <key>]
+```
+
+End marks the newest planner for that exact initial name as ended. It prints one line with the repo key, initial name,
+and planner number. It needs no herdr pane, starts no session, closes no tab, and changes no task state. A name miss can
+create an empty planner database.
+
+Choose the repo as described in [Choose the repo](#choose-the-repo). See [the start behavior](#tasker-plan-spec) for
+what the next start does after End.
+
+End exits with code 1 in these cases:
+
+- `--repo <key>` names no configured repo. The error is `repo key not found: <key>`.
+- Without `--repo`, tasker cannot read the Git origin or find exactly one matching configured repo.
+- No planner exists for the exact repo and initial name.
+- The newest planner is already ended.
+- The planner database cannot be read.
 
 ## Choose the repo
 
