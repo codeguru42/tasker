@@ -431,6 +431,7 @@ describe("plan-spec start", () => {
     ["before the name", ["start", "--no-session", "M32 — Initial Planner", "--repo", "codeguru42/tasker"]],
     ["after the name", ["start", "M32 — Initial Planner", "--no-session", "--repo", "codeguru42/tasker"]],
   ])("parses --no-session %s through the real action", async (_position, args) => {
+    setHerdrStubs();
     const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
     const observed: (boolean | undefined)[] = [];
 
