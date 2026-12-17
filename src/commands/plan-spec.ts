@@ -12,7 +12,7 @@ import { fillTemplate } from "../prompts/template.js";
 import { readPromptTemplate } from "../prompts/template-file.js";
 import { runTerminalChild } from "../process/run-child.js";
 import { approvedSpecLinkLayout, milestonePlannerLayout } from "../store/layout.js";
-import { openExistingPlannerStore, openPlannerStore, type PlannerStore } from "../store/planner-store.js";
+import { openExistingPlannerStore, openPlannerStore } from "../store/planner-store.js";
 import { createVcsProvider } from "../vcs/provider.js";
 import type { Config } from "../config/schema.js";
 
@@ -190,18 +190,18 @@ async function approveSpec(io: Io, initialName: string, options: ApproveOptions)
   const repoKey = await resolvePlanSpecRepo(io, config, options.repo);
   const slug = orFail(io, () => pathSlug(initialName));
   const repoFolder = orFail(io, () => repoSlug(repoKey));
-  let store: PlannerStore | undefined = orFail(io, () => openExistingPlannerStore(config.dataRoot));
+  const store = orFail(io, () => openExistingPlannerStore(config.dataRoot));
   if (store === undefined) {
     fail(io, `no spec planner exists for repo ${repoKey} and initial name ${JSON.stringify(initialName)}`);
   }
 
   let number: number;
   try {
-    const exact = orFail(io, () => store!.findSpecPlanner(repoKey, initialName));
+    const exact = orFail(io, () => store.findSpecPlanner(repoKey, initialName));
     if (exact === undefined) {
       fail(io, `no spec planner exists for repo ${repoKey} and initial name ${JSON.stringify(initialName)}`);
     }
-    const current = orFail(io, () => store!.newestSpecPlanner(repoKey, exact.slug));
+    const current = orFail(io, () => store.newestSpecPlanner(repoKey, exact.slug));
     if (current === undefined) {
       fail(io, `no spec planner exists for repo ${repoKey} and initial name ${JSON.stringify(initialName)}`);
     }
@@ -212,12 +212,9 @@ async function approveSpec(io: Io, initialName: string, options: ApproveOptions)
       );
     }
     number = current.number;
-    orFail(io, () => store!.approveSpec(repoKey, exact.slug));
-    const closingStore = store;
-    store = undefined;
-    orFail(io, () => closingStore.close());
+    orFail(io, () => store.approveSpec(repoKey, exact.slug));
   } finally {
-    store?.close();
+    orFail(io, () => store.close());
   }
 
   const approvedLink = approvedSpecLinkLayout(config.dataRoot, repoFolder, slug, number);

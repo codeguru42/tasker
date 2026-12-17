@@ -46,6 +46,11 @@ vi.mock("../../src/herdr/tabs.js", () => ({
 
 const runPlanSpec = (...args: string[]) => runCommand(commands, "plan-spec", ...args);
 
+function expectNoFinalTempFiles(folder: string): void {
+  const leftovers = fs.readdirSync(folder).filter((name) => name.startsWith(".final.") && name.endsWith(".tmp"));
+  expect(leftovers).toEqual([]);
+}
+
 function readSingleClaudeCall(argLog: string): string[] {
   const calls = readArgLog(argLog);
   expect(calls).toHaveLength(1);
@@ -872,7 +877,7 @@ describe("plan-spec approve", () => {
     expect(realpathSync(movedLink)).toBe(
       join(movedRoot, repoSlug(fixture.repoKey), slug, "spec-planners", "1", "final"),
     );
-    expect(existsSync(join(dirname(movedLink), ".final.1.tmp"))).toBe(false);
+    expectNoFinalTempFiles(dirname(movedLink));
   });
 
   it("repoints the link through a temporary sibling when a newer planner is approved", async () => {
@@ -882,7 +887,6 @@ describe("plan-spec approve", () => {
     seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName, { ended: true });
     const first = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
     mkdirSync(first.specPlanner.final, { recursive: true });
-    mkdirSync(first.specPlanners.root, { recursive: true });
     symlinkSync("1/final", first.specPlanners.approvedSpecLink, "dir");
     seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName, { number: 2 });
     const second = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 2);
@@ -916,7 +920,7 @@ describe("plan-spec approve", () => {
       { number: 1, approvals: 0 },
       { number: 2, approvals: 1 },
     ]);
-    expect(fs.readdirSync(first.specPlanners.root).filter((name) => name.startsWith(".final."))).toEqual([]);
+    expectNoFinalTempFiles(first.specPlanners.root);
     const repeat = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
     expect(repeat.code).toBe(0);
     expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toHaveLength(2);
@@ -1131,7 +1135,7 @@ describe("plan-spec approve", () => {
     expect(failed.code).toBe(1);
     expect(failed.err).toContain(`cannot update approved spec link at ${layout.specPlanners.approvedSpecLink}:`);
     expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toHaveLength(1);
-    expect(fs.readdirSync(layout.specPlanners.root).filter((name) => name.startsWith(".final."))).toEqual([]);
+    expectNoFinalTempFiles(layout.specPlanners.root);
     fs.rmSync(layout.specPlanners.approvedSpecLink, { recursive: true });
     const retried = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
     expect(retried.code).toBe(0);
