@@ -86,7 +86,7 @@ describe("prompt-templates/start/ticket-set-planner.md", () => {
     const body = familyTemplateBody("start", "ticket-set-planner").replace(/\s+/g, " ");
     expect(body).toMatch(/report_pane_id.{0,100}required.{0,80}nonempty|nonempty.{0,80}report_pane_id/);
     expect(body).toMatch(/before.{0,100}(?:start|delegate).{0,100}(?:missing|empty|nonempty)/i);
-    expect(body).toMatch(/paneId.{0,80}report_pane_id/);
+    expect(body).toMatch(/report_pane_id.{0,80}paneId|paneId.{0,80}report_pane_id/);
     const stopAt = body.indexOf("stop before you start a planner subagent");
     const startAt = body.indexOf("Start one fresh planner subagent");
     const sendAt = body.indexOf("send-pane-message.js");

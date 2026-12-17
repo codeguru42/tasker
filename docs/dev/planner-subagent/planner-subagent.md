@@ -1483,11 +1483,13 @@ notification of that subsection. A wait notification does not end the wait. The 
 the user can also end it, as [The wait before a handoff](#the-wait-before-a-handoff) says.
 
 For an orchestrator, a planner subagent that ends with no report follows
-[The wait for a report](../planner.md#the-wait-for-a-report) and [The wait for a busy path](#the-wait-for-a-busy-path).
-After the normal path comparison, the orchestrator starts one new planner subagent for the same planning item. If that
-worker also ends with no report, the orchestrator tells the user and keeps the proposal file. A late report from an
-issue subagent can restart an ended planner subagent. The orchestrator handles its second result normally; it deletes no
-proposal file.
+[The failure rule](../shared/limits.md#the-failure-rule), [The wait for a report](../planner.md#the-wait-for-a-report)
+and [The wait for a busy path](#the-wait-for-a-busy-path). After it confirms that the worker ended without a report, the
+orchestrator reports that first failure to the user in its tab. It does this before it starts the first replacement
+planner subagent for the same planning item, after the normal path comparison. It reports the first failure even if the
+replacement succeeds. If the replacement also ends with no report, the orchestrator tells the user and keeps the
+proposal file. A late report from an issue subagent can restart an ended planner subagent. The orchestrator handles its
+second result normally; it deletes no proposal file.
 
 For a ticket set planner, a worker that ends with no report enters this recovery under
 [the failure rule](../shared/limits.md#the-failure-rule). Use

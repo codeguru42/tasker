@@ -280,6 +280,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
       life.indexOf("For an orchestrator,"),
       life.indexOf("For a ticket set planner,"),
     );
+    const orchestratorRecoveryText = orchestratorRecovery.replace(/\s+/g, " ");
     const issueWait = markdownSubsection(doc, "The wait for an issue subagent");
     const promptRules = markdownSection(doc, "The prompt") ?? "";
     const template = plannerTemplateBody("planner-subagent");
@@ -288,8 +289,9 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     const templateText = template.replace(/\s+/g, " ");
     expect.soft(lifeText).toContain("starter ignores any later result from the original worker");
     expect.soft(lifeText).toContain("The replacement record stays in place");
-    expect.soft(orchestratorRecovery).toMatch(
-      /failure rule.{0,160}reports? the first failure.{0,160}before.{0,80}replacement.{0,160}even if the replacement succeeds/i,
+    expect.soft(orchestratorRecovery).toContain("[The failure rule](../shared/limits.md#the-failure-rule)");
+    expect.soft(orchestratorRecoveryText).toMatch(
+      /confirms.{0,120}worker ended without a report.{0,120}reports that first failure to the user in its tab.{0,100}before.{0,80}replacement.{0,180}even if the replacement succeeds/i,
     );
     expect.soft(issueWaitText).toMatch(/starter_role.{0,80}ticket-set-planner.{0,180}late report.{0,120}no result or after a result/i);
     expect.soft(issueWaitText).toContain("Relay only the facts in the report by using the existing result path.");

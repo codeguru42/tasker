@@ -39,8 +39,7 @@ issue-review or issue-post subagents for a pane item. A pane proposal follows th
 Save the result before sending it. Save the completed item ID and outcome, then send this full message on one line,
 with `LINE-BREAK` for body newlines: `TICKET-SET-RESULT <ticket set planner name> <completed item pane item id>: <outcome>`.
 Follow the shared [ticket set result rule](docs/dev/planner.md#the-ticket-set-planner).
-Use `report_pane_id` as `paneId` when calling `send-pane-message.js`, with `text` set to that message. Set `paneId` from
-`report_pane_id`. If the send fails,
+Use `report_pane_id` as `paneId` when calling `send-pane-message.js`, with `text` set to that message. If the send fails,
 report the command and error in this tab. On the next authorized attempt, send the saved result without starting
 the draft again.
 
