@@ -967,14 +967,19 @@ describe("plan-spec approve", () => {
 
   it("reports an unreadable planner database without changing it", async () => {
     const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
-    mkdirSync(fixture.dataRoot, { recursive: true });
+    const initialName = "M32 — Initial Planner";
+    const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
+    mkdirSync(layout.specPlanner.final, { recursive: true });
+    symlinkSync("1/final", layout.specPlanners.approvedSpecLink, "dir");
     writeFileSync(plannerDatabasePath(fixture.dataRoot), "not sqlite");
 
-    const result = await runPlanSpec("approve", "M32 — Initial Planner", "--repo", fixture.repoKey);
+    const result = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
 
     expect(result.code).toBe(1);
     expect(result.err).toContain("file is not a database");
-    expect(existsSync(join(fixture.dataRoot, repoSlug(fixture.repoKey), "M32-Initial-Planner"))).toBe(false);
+    expect(lstatSync(layout.specPlanners.approvedSpecLink).isSymbolicLink()).toBe(true);
+    expect(readlinkSync(layout.specPlanners.approvedSpecLink)).toBe("1/final");
+    expect(realpathSync(layout.specPlanners.approvedSpecLink)).toBe(layout.specPlanner.final);
   });
 
   it("keeps the live link when SQLite rejects the approval insert", async () => {
