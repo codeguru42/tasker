@@ -148,9 +148,15 @@ gives that step to a fresh planner subagent. This rule covers [The state of the 
 [The wait for a report](#the-wait-for-a-report), [The post of a draft](#the-post-of-a-draft),
 [The escape hatch](#the-escape-hatch), and each other planner procedure with such a direct start. Before that start,
 follow the single path comparison rule in the next paragraph. Give the fresh planner subagent the same draft file and
-the answer or change, its source, and any existing approval. If the user approved an outside-tool measure, pass the
-exact command and undo step. If the user ran the measure, pass the result. The planner subagent then runs the requested
-step under its existing rules.
+item ID, the answer or change, its source, and any existing approval. If the user approved an outside-tool measure, pass
+the exact command and undo step. If the user ran the measure, pass the result. The planner subagent then runs the
+requested step under its existing rules.
+
+If the user approves a reviewed draft with no change and all required decisions are settled, the ticket set planner
+starts a fresh planner subagent to handle issue-post. It passes the same draft file, item ID, exact answer, source, and
+approval. Before this issue-post start, follow the busy path comparison below. The fresh planner subagent starts the
+issue-post subagent under the existing review and posting rules, including the duplicate check. Approval as written
+needs no new draft or review. Any separate comment approval still applies.
 
 Before each subagent start, resolve and compare draft and match paths. This one rule covers first starts, continuations
 and replacements. A busy path waits for the running item to finish, then tries the waiting item when the path is free.
@@ -639,7 +645,8 @@ answer.
 - If the answer rejects the draft or says to drop it, the planner drops the draft and reports the drop, as
   [The post of a draft](#the-post-of-a-draft) says. A [partial answer](shared/items.md#the-terms-of-the-questions) that
   rejects the draft or says to drop it also ends the draft.
-- If the answer accepts the draft with no change, the planner posts the draft.
+- If the answer accepts the draft with no change, the planner posts the draft. A ticket set planner follows
+  [The ticket set planner](#the-ticket-set-planner) to start a fresh planner subagent for the post.
 - If the answer changes the draft, the planner starts a new issue-draft subagent with the change. Its reviews follow, as
   [The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews) says. Then the planner posts it with
   no approval of the user. The escape hatch still applies to the changed draft.

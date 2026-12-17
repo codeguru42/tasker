@@ -280,20 +280,21 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     const promptRules = markdownSection(doc, "The prompt") ?? "";
     const template = plannerTemplateBody("planner-subagent");
     const lifeText = life.replace(/\s+/g, " ");
+    const issueWaitText = issueWait.replace(/\s+/g, " ");
+    const templateText = template.replace(/\s+/g, " ");
     expect.soft(lifeText).toContain("starter ignores any later result from the original worker");
     expect.soft(lifeText).toContain("The replacement record stays in place");
-    expect.soft(issueWait).toMatch(/late report[\s\S]{0,160}ended ticket set planner[\s\S]{0,100}only the report's facts[\s\S]{0,80}result path/i);
-    expect.soft(issueWait).toMatch(/late report[\s\S]{0,180}leaves the draft, findings and other draft records alone/i);
-    expect.soft(issueWait.replace(/\s+/g, " ")).toContain(
-      "It leaves the draft, findings and other draft records alone, and starts no issue subagent or post.",
-    );
+    expect.soft(issueWaitText).toMatch(/starter_role.{0,80}ticket-set-planner.{0,180}late report.{0,120}no result or after a result/i);
+    expect.soft(issueWaitText).toContain("Relay only the facts in the report by using the existing result path.");
+    expect.soft(issueWaitText).toContain("Keep the worker's draft, findings and other draft records as they are.");
+    expect.soft(issueWaitText).toContain("Start no issue subagent or post.");
     expect.soft(promptRules).toMatch(/every posted match includes its issue key/i);
     expect.soft(promptRules).toMatch(/issue key cannot be determined[\s\S]{0,120}not known/i);
     expect.soft(template).toMatch(/each posted match.{0,120}issue key/i);
     expect.soft(template).toMatch(/issue key cannot be determined[\s\S]{0,120}not known/i);
-    expect.soft(template).toMatch(/late issue-subagent report wakes you after you sent your result/i);
-    expect.soft(template).toMatch(/leave the draft, findings and other draft records alone/i);
-    expect.soft(template).toMatch(/start no issue subagent or post/i);
+    expect.soft(templateText).toMatch(/starter_role.{0,100}ticket-set-planner.{0,200}late issue-subagent report wakes you after your result or after you ended with no result/i);
+    expect.soft(templateText).toMatch(/leave the draft, findings and other draft records alone/i);
+    expect.soft(templateText).toMatch(/start no issue subagent or post/i);
     expect.soft(promptRules).toMatch(/uses the supplied entries to set the model and\s+effort when it starts issue subagents/i);
 
     for (const starterRole of ["orchestrator", "ticket-set-planner"] as const) {

@@ -1438,9 +1438,21 @@ findings join that review, and they add no review to the count. An extra report 
 findings of its review. Its findings then go to the next judgment of the draft, with the findings of the next review. If
 no next review of the draft runs, the planner subagent judges its findings before its result.
 
-A late report is a report of a subagent of the three kinds after the result of the planner subagent. It starts the
-planner subagent again, as [The life of a planner subagent](#the-life-of-a-planner-subagent) says. No one tested this
-start for a subagent of the three kinds. The planner subagent handles a late report by its kind:
+A late report is a report of an issue subagent that arrives after the planner subagent returns its result. For a ticket
+set planner, a report that arrives after the planner subagent ends without a result is also a late report. A late report
+can start the planner subagent again, as [The life of a planner subagent](#the-life-of-a-planner-subagent) says. No one
+tested this start for a subagent of the three kinds.
+
+Use `starter_role` to handle a late report:
+
+- If `starter_role` is `ticket-set-planner`, a late report can wake a worker that ended with no result or after a
+  result. Relay only the facts in the report by using the existing result path. Keep the worker's draft, findings and
+  other draft records as they are. Start no issue subagent or post.
+- If `starter_role` is `orchestrator`, follow the existing late-report steps for each issue-subagent kind, including a
+  new review finding.
+
+If a report arrives while the planner subagent still owns its work, handle it under the usual rules for that report's
+issue-subagent kind. The planner subagent handles an orchestrator's late report by issue-subagent kind:
 
 - An issue-review subagent: apply [The new-finding rule](#the-new-finding-rule) to each finding. With no new finding,
   change nothing, and the second result says so. For a new finding, the late-report list of "The wait for a report"
@@ -1453,11 +1465,6 @@ start for a subagent of the three kinds. The planner subagent handles a late rep
   the post is complete. For a recurrence comment, it also gives the count and priority outcome. If the first result
   named no post, the second result also says so. The planner subagent starts no new post for the draft and relays both
   facts, including an already-posted or late result.
-
-A late report from an issue subagent can wake an ended ticket set planner worker. It sends only the report's facts
-through its existing result path. It leaves the draft, findings and other draft records alone, and starts no issue
-subagent or post. If the report arrives while the worker still owns its work, the worker follows the normal late-report
-rules above.
 
 ### The other sessions
 

@@ -78,7 +78,9 @@ For each posted match, include its issue key in `match_states`. If an issue key 
 Do not infer or invent an issue key.
 If a state is not known, change no draft and make no new draft for this item. Name that match in your result.
 A joined item gives the words of each of its items, each with its own sender, date and sources.
-If a late issue-subagent report wakes you after you sent your result, send only the report's facts through this result path. Leave the draft, findings and other draft records alone. Start no issue subagent or post. If a report arrives while you still own your work, follow the normal late-report rules.
+If `starter_role` is `ticket-set-planner` and a late issue-subagent report wakes you after your result or after you ended with no result, send only the report's facts through your existing result path. Leave the draft, findings and other draft records alone. Start no issue subagent or post.
+If `starter_role` is `orchestrator` and a late issue-subagent report arrives, follow the normal late-report rules for its kind, including the new-finding rule for issue-review reports.
+If a report arrives while you still own your work, follow the normal report rules for its issue-subagent kind.
 Source of each fact of the item:
 {{SOURCES}}
 Item of planning work, word for word:
