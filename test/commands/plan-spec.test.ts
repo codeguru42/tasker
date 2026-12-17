@@ -27,6 +27,7 @@ import { captureIo, runCommand } from "../helpers/cli.js";
 import { useConfigFile, validConfig } from "../helpers/config.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { withRawDatabase } from "../helpers/store.js";
+import { fillFamilyTemplate } from "../helpers/prompt-templates.js";
 
 const renameBoundary = vi.hoisted(() => ({ callback: null as null | ((source: string, destination: string) => void) }));
 
@@ -442,9 +443,27 @@ describe("plan-spec start", () => {
 
     const result = await runPlanSpecWithSessionObserver(args, (session) => observed.push(session));
 
-    expect(result.code).toBe(1);
+    expect(result.code).toBe(0);
+    expect(result.err).toBe("");
+    const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), "M32 — Initial Planner", 1);
+    expect(result.out).toBe(
+      fillFamilyTemplate("start", "spec-planner", {
+        REPO_KEY: fixture.repoKey,
+        INITIAL_NAME: "M32 — Initial Planner",
+        PLANNER_SLUG: "M32-Initial-Planner",
+        SPEC_PLANNER_NUMBER: 1,
+        SPEC_PLANNER_FOLDER: `${layout.specPlanner.root}${sep}`,
+        TAB: null,
+        REPORT_PANE_ID: null,
+      }),
+    );
     expect(observed).toEqual([false]);
     expect(readArgLog(fixture.argLog)).toEqual([]);
+    expect(vi.mocked(openHerdrTab)).not.toHaveBeenCalled();
+    expect(vi.mocked(startHerdrSession)).not.toHaveBeenCalled();
+    expect(plannerRows(fixture.dataRoot)).toMatchObject([
+      { repo_key: fixture.repoKey, initial_name: "M32 — Initial Planner", number: 1, tab_id: null, pane_id: null },
+    ]);
   });
 
   it("parses the default session value through the real action", async () => {

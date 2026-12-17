@@ -20,6 +20,7 @@ interface StartOptions {
   repo?: string;
   reportTo?: string;
   newTab?: boolean;
+  session?: boolean;
 }
 
 interface EndOptions {
@@ -112,8 +113,8 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     const layout = milestonePlannerLayout(config.dataRoot, repoFolder, initialName, number);
     const repo = config.repos[repoKey];
     const fullName = `spec-planner-${slug}`;
-    const kind = repo.sessions.kind;
-    const model = repo.sessions.models["spec-planner"];
+    const kind = options.session === false ? undefined : repo.sessions.kind;
+    const model = options.session === false ? undefined : repo.sessions.models["spec-planner"];
     const approvedFiles = record?.ended === true ? approvedFilesOrFail(io, layout.specPlanners.approvedSpecLink) : [];
     const templatePath = packagePath("prompt-templates/start/spec-planner.md");
     const template = readPromptTemplate(templatePath);
@@ -121,7 +122,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     for (const file of approvedFiles) writeFileSync(join(layout.specPlanner.spec, file.name), file.bytes);
 
     let tab: Awaited<ReturnType<typeof openHerdrTab>> | undefined;
-    if (options.newTab) {
+    if (options.session !== false && options.newTab) {
       tab = await openHerdrTab({ workspaceId: currentPane.workspaceId, cwd: process.cwd(), label: fullName });
     }
     const prompt = fillTemplate("start/spec-planner", template.body, {
@@ -135,7 +136,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     });
 
     const args = ["-n", fullName];
-    if (model !== undefined) args.push(...launchArgs(kind, model.model, model.effort));
+    if (model !== undefined) args.push(...launchArgs(kind!, model.model, model.effort));
     if (tab === undefined) args.push(prompt);
     store.insertSpecPlanner({
       repoKey,
@@ -148,6 +149,11 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     });
     store.close();
     store = undefined;
+    if (options.session === false) {
+      io.stdout(prompt);
+      return;
+    }
+    const launchKind = kind!;
     if (tab !== undefined) {
       const herdrName = fullName.toLowerCase().slice(0, 32);
       const result = await orFailAsync(
@@ -155,7 +161,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
         () =>
           startHerdrSession({
             agentName: herdrName,
-            kind,
+            kind: launchKind,
             paneId: tab.paneId,
             args,
             prompt,
@@ -171,7 +177,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       );
       throw new CommanderError(1, "tasker.herdr", `Herdr start failed: ${result.code}`);
     }
-    const result = await runTerminalChild(kind, args, {
+    const result = await runTerminalChild(launchKind, args, {
       cwd: process.cwd(),
       env: process.env,
     });
@@ -272,6 +278,7 @@ export const planSpec: RegisterCommand = (program, io) => {
     .option("--repo <key>", "Use the repo with this key")
     .option("--report-to <pane-id>", "Report to this herdr pane")
     .option("--new-tab", "Start the spec planner in a new herdr tab")
+    .option("--no-session", "Print the start prompt without starting a session")
     .action(async (initialName: string, options: StartOptions) => startSpec(io, initialName, options));
   group
     .command("approve")
