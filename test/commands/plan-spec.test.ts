@@ -168,8 +168,14 @@ function plannerRows(dataRoot: string) {
 describe("plan-spec end", () => {
   const initialName = "M32 — Initial Planner";
   const repoKey = "codeguru42/tasker";
-  const endConfig = (remote = "remote") =>
+  const endConfig = (remote = "remote", kind?: "claude" | "pi") =>
     planConfig(remote, (repos) => {
+      if (kind) {
+        (repos.tasker as { sessions?: { kind: "claude" | "pi"; models: Record<string, never> } }).sessions = {
+          kind,
+          models: {},
+        };
+      }
       repos[repoKey] = repos.tasker;
       delete repos.tasker;
     });
@@ -188,7 +194,7 @@ describe("plan-spec end", () => {
     expect(existsSync(fixture.dataRoot)).toBe(false);
   });
 
-  it.each(["claude", "pi"])("ends only the newest row for %s without starting a session", async (kind) => {
+  it.each(["claude", "pi"] as const)("ends only the newest row for %s without starting a session", async (kind) => {
     const bin = useTempDir("tasker-plan-spec-end-bin-");
     const claudeLog = join(bin, "claude.args");
     const piLog = join(bin, "pi.args");
@@ -198,13 +204,9 @@ describe("plan-spec end", () => {
     writeFakeCommand(bin, "herdr", logLine(herdrLog));
     useProcessEnv({ HERDR_PANE_ID: undefined, PATH: pathWithFirst(bin, process.env) });
     setHerdrStubs();
-    const config = validConfig();
-    config.repos.tasker.sessions = { kind: kind as "claude" | "pi", models: {} };
-    config.repos[repoKey] = config.repos.tasker;
-    const fixture = useConfigFile((dataRoot) => JSON.stringify({ ...config, dataRoot }));
+    const fixture = endConfig(undefined, kind);
     seedSpecPlanner(fixture.dataRoot, repoKey, initialName);
     seedSpecPlanner(fixture.dataRoot, repoKey, initialName);
-    const before = plannerRows(fixture.dataRoot);
     const result = await runPlanSpec("end", initialName, "--repo", repoKey);
     expect(result).toEqual({
       code: 0,
@@ -212,7 +214,7 @@ describe("plan-spec end", () => {
       err: "",
     });
     const after = plannerRows(fixture.dataRoot);
-    expect(after.map((row) => row.ended)).toEqual([before[0].ended, expect.any(Number)]);
+    expect(after.map((row) => row.ended)).toEqual([0, expect.any(Number)]);
     expect(after[0].ended).toBe(0);
     expect(specPlannerRecord(fixture.dataRoot, initialName, repoKey)).toMatchObject({ ended: true });
     expect(readArgLog(claudeLog)).toEqual([]);
