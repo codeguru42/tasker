@@ -5,6 +5,13 @@ description: Load this document when you start or work as a spec planner.
 
 # Spec planner rules
 
+## Role identity
+
+For every start path, take the repo key and planner slug from the start prompt. Use the prompt’s planner number and
+folder for workspace operations. When the current session receives a prompt from a `planner` request, apply the shared
+[own-name rule](../shared/GLOSSARY.md#own-name) to its role work. That rule uses `spec-planner-<planner_slug>` as the
+own name, even when the current session has another name.
+
 ## Skills
 
 Use `grilling` and `domain-modeling` to build the spec with the user. If a required skill is missing, name it to the
