@@ -139,6 +139,7 @@ describe("runTerminalChild signals", () => {
       return result;
     });
     const pid = await readPidFile(pidPath, 5_000);
+    expect(signalListenerCounts()).toEqual(before.map((count) => count + 1));
 
     process.kill(pid, "SIGINT");
     process.emit("SIGINT");
