@@ -178,7 +178,14 @@ describe("plan-spec end", () => {
   });
 
   it.each(["claude", "pi"])("ends only the newest row for %s without starting a session", async (kind) => {
-    useProcessEnv({ HERDR_PANE_ID: undefined });
+    const bin = useTempDir("tasker-plan-spec-end-bin-");
+    const claudeLog = join(bin, "claude.args");
+    const piLog = join(bin, "pi.args");
+    const herdrLog = join(bin, "herdr.args");
+    writeFakeCommand(bin, "claude", logLine(claudeLog));
+    writeFakeCommand(bin, "pi", logLine(piLog));
+    writeFakeCommand(bin, "herdr", logLine(herdrLog));
+    useProcessEnv({ HERDR_PANE_ID: undefined, PATH: pathWithFirst(bin, process.env) });
     setHerdrStubs();
     const config = validConfig();
     config.repos.tasker.sessions = { kind: kind as "claude" | "pi", models: {} };
@@ -197,6 +204,9 @@ describe("plan-spec end", () => {
     expect(after.map((row) => row.ended)).toEqual([before[0].ended, expect.any(Number)]);
     expect(after[0].ended).toBe(0);
     expect(specPlannerRecord(fixture.dataRoot, initialName, repoKey)).toMatchObject({ ended: true });
+    expect(readArgLog(claudeLog)).toEqual([]);
+    expect(readArgLog(piLog)).toEqual([]);
+    expect(readArgLog(herdrLog)).toEqual([]);
     expect(openHerdrTab).not.toHaveBeenCalled();
     expect(startHerdrSession).not.toHaveBeenCalled();
   });
@@ -212,11 +222,15 @@ describe("plan-spec end", () => {
     expect(plannerRows(fixture.dataRoot)).toEqual(rows);
   });
 
-  it.each(["absent", "empty", "plural", "collision"])("requires an exact name (%s)", async (mode) => {
+  it.each([
+    { mode: "absent", name: initialName },
+    { mode: "empty", name: "" },
+    { mode: "plural", name: "Spec Works" },
+    { mode: "collision", name: "Spec--Work" },
+  ])("requires an exact name ($mode)", async ({ mode, name }) => {
     const fixture = endConfig();
     if (mode !== "absent") seedSpecPlanner(fixture.dataRoot, repoKey, "Spec Work");
     const before = existsSync(fixture.dataRoot) ? readFileSync(plannerDatabasePath(fixture.dataRoot)) : undefined;
-    const name = mode === "plural" ? "Spec Works" : mode === "collision" ? "Spec--Work" : initialName;
     const result = await runPlanSpec("end", name, "--repo", repoKey);
     expect(result).toEqual({
       code: 1,
@@ -229,20 +243,7 @@ describe("plan-spec end", () => {
 
   it("uses the found row's stored slug", async () => {
     const fixture = endConfig();
-    const store = openPlannerStore(fixture.dataRoot);
-    try {
-      store.insertSpecPlanner({
-        repoKey,
-        slug: "stored-slug",
-        initialName,
-        number: 1,
-        tabId: null,
-        paneId: null,
-        parentPaneId: null,
-      });
-    } finally {
-      store.close();
-    }
+    seedSpecPlanner(fixture.dataRoot, repoKey, initialName, { slug: "stored-slug" });
     const result = await runPlanSpec("end", initialName, "--repo", repoKey);
     expect(result.code).toBe(0);
     expect(specPlannerRecord(fixture.dataRoot, initialName, repoKey)).toMatchObject({
@@ -282,9 +283,9 @@ function seedSpecPlanner(
   dataRoot: string,
   repoKey: string,
   initialName: string,
-  change: { ended?: boolean; parentPaneId?: string | null; number?: number } = {},
+  change: { ended?: boolean; parentPaneId?: string | null; number?: number; slug?: string } = {},
 ) {
-  const slug = pathSlug(initialName);
+  const slug = change.slug ?? pathSlug(initialName);
   const store = openPlannerStore(dataRoot);
   try {
     store.insertSpecPlanner({
