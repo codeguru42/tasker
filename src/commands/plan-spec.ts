@@ -113,8 +113,6 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     const layout = milestonePlannerLayout(config.dataRoot, repoFolder, initialName, number);
     const repo = config.repos[repoKey];
     const fullName = `spec-planner-${slug}`;
-    const kind = options.session === false ? undefined : repo.sessions.kind;
-    const model = options.session === false ? undefined : repo.sessions.models["spec-planner"];
     const approvedFiles = record?.ended === true ? approvedFilesOrFail(io, layout.specPlanners.approvedSpecLink) : [];
     const templatePath = packagePath("prompt-templates/start/spec-planner.md");
     const template = readPromptTemplate(templatePath);
@@ -135,9 +133,17 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       REPORT_PANE_ID: options.reportTo ?? null,
     });
 
-    const args = ["-n", fullName];
-    if (model !== undefined) args.push(...launchArgs(kind!, model.model, model.effort));
-    if (tab === undefined) args.push(prompt);
+    const launch =
+      options.session === false
+        ? undefined
+        : (() => {
+            const kind = repo.sessions.kind;
+            const args = ["-n", fullName];
+            const model = repo.sessions.models["spec-planner"];
+            if (model !== undefined) args.push(...launchArgs(kind, model.model, model.effort));
+            if (tab === undefined) args.push(prompt);
+            return { kind, args };
+          })();
     store.insertSpecPlanner({
       repoKey,
       slug,
@@ -149,11 +155,10 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     });
     store.close();
     store = undefined;
-    if (options.session === false) {
+    if (launch === undefined) {
       io.stdout(prompt);
       return;
     }
-    const launchKind = kind!;
     if (tab !== undefined) {
       const herdrName = fullName.toLowerCase().slice(0, 32);
       const result = await orFailAsync(
@@ -161,9 +166,9 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
         () =>
           startHerdrSession({
             agentName: herdrName,
-            kind: launchKind,
+            kind: launch.kind,
             paneId: tab.paneId,
-            args,
+            args: launch.args,
             prompt,
           }),
         (error) => `${errorMessage(error)}\ntab: ${tab.tabId}\npane: ${tab.paneId}`,
@@ -177,7 +182,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       );
       throw new CommanderError(1, "tasker.herdr", `Herdr start failed: ${result.code}`);
     }
-    const result = await runTerminalChild(launchKind, args, {
+    const result = await runTerminalChild(launch.kind, launch.args, {
       cwd: process.cwd(),
       env: process.env,
     });
