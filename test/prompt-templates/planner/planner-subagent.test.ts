@@ -114,6 +114,51 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     });
   });
 
+  it("encodes M32 ticket scope and drop rules for the third starter", () => {
+    const fields = {
+      ...sample,
+      STARTER_NAME: "planner-m32-say-hi-its",
+      STARTER_ROLE: "ticket-planner",
+      SCOPE: "one milestone ticket owner/repo#42, blocked by #41",
+      DRAFT_FOLDER: "/data/tasker/M32/ticket-planner/drafts/",
+      SUBAGENT_NAME: "plan-4",
+      MATCH_STATES: "owner/repo#42 waits until blocker #41 is posted",
+    };
+    const filled = fillFamilyTemplate("planner", "planner-subagent", fields);
+    const rendered = readPromptFields(filled);
+    const body = plannerTemplateBody("planner-subagent").replace(/\s+/g, " ");
+    const plannerRules = readFileSync(packagePath("docs/dev/planner.md"), "utf8").replace(/\s+/g, " ");
+
+    expect(rendered).toMatchObject({
+      starter_name: fields.STARTER_NAME,
+      starter_role: "ticket-planner",
+      scope: fields.SCOPE,
+      draft_folder: fields.DRAFT_FOLDER,
+      subagent_name: fields.SUBAGENT_NAME,
+      match_states: fields.MATCH_STATES,
+    });
+    expect(filled).toContain("one milestone ticket owner/repo#42, blocked by #41");
+    expect(body).toMatch(/ticket-planner.{0,140}starter role/i);
+    expect(body).toMatch(/ticket-planner.{0,180}full cover.{0,180}(?:user's word|ask the user)/i);
+    expect(body).toMatch(/closed issue.{0,160}whole change landed/i);
+    expect(body).toMatch(/return a question.{0,120}post nothing|ask the starter.{0,120}post no issue/i);
+    expect(plannerRules).toMatch(/only the ticket planning session.{0,160}drop a milestone ticket/i);
+  });
+
+  it("keeps an M32 late result on the existing safe result path", () => {
+    const template = plannerTemplateBody("planner-subagent").replace(/\s+/g, " ");
+    const doc = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
+    const late = markdownSubsection(doc, "The wait for an issue subagent").replace(/\s+/g, " ");
+    const filled = fillFamilyTemplate("planner", "planner-subagent", { ...sample, STARTER_ROLE: "ticket-planner" });
+
+    expect(readPromptFields(filled).starter_role).toBe("ticket-planner");
+    expect(template).toMatch(/starter_role.{0,100}ticket-planner.{0,180}late issue-subagent report/i);
+    expect(template).toMatch(/only the report's facts through your existing result path/i);
+    expect(template).toMatch(/leave the draft, findings and other draft records alone/i);
+    expect(template).toMatch(/start no issue subagent or post/i);
+    expect(late).toMatch(/starter_role.{0,100}ticket-planner.{0,180}late report.{0,140}(?:only|report's facts)/i);
+  });
+
   it("leaves no {{ after a fill and holds the result ask and the docs to read", () => {
     const filled = fillPlannerTemplate("planner-subagent", sample);
     expect(filled).not.toContain("{{");

@@ -450,6 +450,83 @@ describe("question-pane prompt workflow", () => {
     expect.soft(reportChain).toMatch(/planner subagent.{0,120}starter.{0,160}pane owner/i);
   });
 
+  it("gives the M32 ticket planner its role, scope, and worker prompt", () => {
+    const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8");
+    const start = planner.indexOf("### The M32 ticket planner");
+    const next = planner.indexOf("### ", start + 4);
+    const role = planner.slice(start, next < 0 ? undefined : next).replace(/\s+/g, " ");
+    const worker = readFileSync(packagePath("prompt-templates/planner/planner-subagent.md"), "utf8").replace(/\s+/g, " ");
+
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(role).toMatch(/M32 ticket planning session.{0,120}role `planner`|role `planner`.{0,120}M32 ticket planning session/i);
+    expect(role).toMatch(/approved `spec\.md`|final_path.{0,120}spec\.md/i);
+    expect(role).toMatch(/starter_role: ticket-planner|STARTER_ROLE.{0,80}ticket-planner/i);
+    expect(role).toMatch(/one ticket.{0,100}planner subagent/i);
+    expect(role).toMatch(/The user supplies the milestone title/i);
+    expect(worker).toMatch(/ticket-planner.{0,120}starter role|starter role.{0,120}ticket-planner/i);
+  });
+
+  it("orders M32 ticket workers by posted blockers and preserves waiting work", () => {
+    const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8");
+    const start = planner.indexOf("### The M32 ticket planner");
+    const next = planner.indexOf("### ", start + 4);
+    const role = planner.slice(start, next < 0 ? undefined : next).replace(/\s+/g, " ");
+
+    expect(role).toMatch(/needs and likely-files table.{0,120}blocked-by links|blocked-by links.{0,120}needs and likely-files table/i);
+    expect(role).toMatch(/one ticket.{0,100}blocker issue numbers/i);
+    expect(role).toMatch(/all blockers.{0,120}posted before.{0,100}start/i);
+    expect(role).toMatch(/approved drop.{0,160}blocker.{0,120}waiting for a user decision/i);
+    expect(role).toMatch(/queue.{0,120}cannot supply a missing blocker number/i);
+    expect(role).toMatch(/next count above existing drafts and names/i);
+  });
+
+  it("requires user approval for M32 ticket drops and reports worker outcomes", () => {
+    const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8");
+    const start = planner.indexOf("### The M32 ticket planner");
+    const next = planner.indexOf("### ", start + 4);
+    const role = planner.slice(start, next < 0 ? undefined : next).replace(/\s+/g, " ");
+
+    expect(role).toMatch(/user's word.{0,160}drop a milestone ticket/i);
+    expect(role).toMatch(/full cover.{0,140}closed issue.{0,140}whole change landed/i);
+    expect(role).toMatch(/returns a question and posts nothing/i);
+    expect(role).toMatch(/post or drop report.{0,140}issue link.{0,100}draft path/i);
+    expect(role).toMatch(/report parts in The post of a draft/i);
+    expect(role).toMatch(/worker question.{0,100}pane/i);
+    expect(role).toMatch(/recurrence comment recommendations.{0,100}pane/i);
+  });
+
+  it("queues M32 pane proposals in arrival order and holds after failed starts", () => {
+    const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8");
+    const start = planner.indexOf("### The M32 ticket planner");
+    const next = planner.indexOf("### ", start + 4);
+    const role = planner.slice(start, next < 0 ? undefined : next).replace(/\s+/g, " ");
+    const dataRoot = readFileSync(packagePath("docs/dev/code/data-root.md"), "utf8").replace(/\s+/g, " ");
+
+    expect(role).toMatch(/pane-proposals\/<number>\.md/);
+    expect(role).toMatch(/arrival order/i);
+    expect(role).toMatch(/next number above existing and already issued/i);
+    expect(role).toMatch(/one fresh worker per file/i);
+    expect(role).toMatch(/independent files can run at the same time/i);
+    expect(role).toMatch(/busy-path comparison/i);
+    expect(role).toMatch(/failed start.{0,120}ask the user.{0,120}wait.{0,120}starting any more/i);
+    expect(role).toMatch(/keep the approved source and pending item/i);
+    expect(dataRoot).toContain("ticket-planner/pane-proposals/<number>.md");
+  });
+
+  it("relays M32 tool denials through the actor that received them", () => {
+    const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8").replace(/\s+/g, " ");
+    const commands = readFileSync(packagePath("docs/dev/shared/tasker-commands.md"), "utf8").replace(/\s+/g, " ");
+    const permissions = readFileSync(packagePath("docs/dev/orchestrator/permissions.md"), "utf8").replace(/\s+/g, " ");
+    const role = planner.slice(planner.indexOf("### The M32 ticket planner"));
+
+    expect(role).toMatch(/issue subagent.{0,120}planner subagent.{0,120}ticket planning session/i);
+    expect(role).toMatch(/planner subagent.{0,100}denial.{0,120}ticket planning session/i);
+    expect(commands).toMatch(/ticket planning session.{0,180}(?:choices|options).{0,120}original actor/i);
+    expect(commands).toMatch(/actor that got the denial.{0,140}authorized form once/i);
+    expect(permissions).toMatch(/M32 starter.{0,100}report recipient cell|report recipient cell.{0,100}M32 starter/i);
+    expect(permissions).toMatch(/issue subagent.{0,120}planner subagent.{0,120}ticket planning session/i);
+  });
+
   it("keeps valid front matter and the orchestrator command order in both prompts", () => {
     for (const [name, path, steps] of [
       ["opener", openerPath, openerSteps],
