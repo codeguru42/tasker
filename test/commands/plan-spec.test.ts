@@ -880,6 +880,25 @@ describe("plan-spec approve", () => {
     expectNoFinalTempFiles(dirname(movedLink));
   });
 
+  it("reports a missing planner by repo and initial name", async () => {
+    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    const store = openPlannerStore(fixture.dataRoot);
+    store.close();
+    const approvedLink = join(fixture.dataRoot, repoSlug(fixture.repoKey), "!!!", "spec-planners", "final");
+
+    const result = await runPlanSpec("approve", "!!!", "--repo", fixture.repoKey);
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain(`no spec planner exists for repo ${fixture.repoKey} and initial name "!!!"`);
+    expect(plannerRows(fixture.dataRoot)).toEqual([]);
+    expect(
+      withRawDatabase(plannerDatabasePath(fixture.dataRoot), (db) =>
+        db.prepare("SELECT * FROM spec_planner_approvals").all(),
+      ),
+    ).toEqual([]);
+    expect(existsSync(approvedLink)).toBe(false);
+  });
+
   it("repoints the link through a temporary sibling when a newer planner is approved", async () => {
     const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
     useProcessEnv({ HERDR_PANE_ID: undefined });
