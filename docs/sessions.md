@@ -19,7 +19,11 @@ The [own name](dev/shared/GLOSSARY.md) of a session of the kind `claude` is in t
 `ListAgents`, in the form "This session is <name>". The own session ref comes from the first line of `ListAgents`. The
 role and slug of the session come from its own name, as [the glossary](dev/shared/GLOSSARY.md) says.
 
-A pi session gets its own name from `-n <name>` at the start. Before its role work, it reads the name with
+If a pi session takes its start prompt from a `planner` request, it skips the `PI_SESSION_FILE` read and its stop rule.
+It takes the repo key from `repo_key` and the planner slug from `planner_slug` in the prompt. Then it starts its spec
+planner role work.
+
+Every other pi session gets its own name from `-n <name>` at the start. Before its role work, it reads the name with
 `grep -m1 '"type":"session_info"' "$PI_SESSION_FILE"` and takes the value of `"name"`. Its role and its slug come from
 that name, as [the glossary](dev/shared/GLOSSARY.md) says. The own name and the herdr agent name relate in this way:
 
