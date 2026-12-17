@@ -474,6 +474,200 @@ describe("plan-spec start", () => {
     expect(readSingleClaudeCall(fixture.argLog)).toContain("-n");
   });
 
+  it("prints the prompt with a report pane without launching", async () => {
+    setHerdrStubs();
+    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    const result = await runPlanSpec(
+      "start",
+      "M32 — Initial Planner",
+      "--repo",
+      fixture.repoKey,
+      "--no-session",
+      "--report-to",
+      "w11:pG",
+    );
+    const row = plannerRows(fixture.dataRoot)[0];
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(readPromptFields(result.out)).toMatchObject({ report_pane_id: "w11:pG", tab: null });
+    expect(row).toMatchObject({ parent_pane_id: "w11:pG", tab_id: null, pane_id: null });
+    expect(readArgLog(fixture.argLog)).toEqual([]);
+    expect(openHerdrTab).not.toHaveBeenCalled();
+    expect(startHerdrSession).not.toHaveBeenCalled();
+  });
+
+  it("prints the prompt without a configured spec planner model", async () => {
+    setHerdrStubs();
+    const fixture = useTerminalFixture({ specPlannerModel: null });
+    const result = await runPlanSpec("start", "M32 — Initial Planner", "--repo", fixture.repoKey, "--no-session");
+    const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), "M32 — Initial Planner", 1);
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(result.out).toBe(
+      fillFamilyTemplate("start", "spec-planner", {
+        REPO_KEY: fixture.repoKey,
+        INITIAL_NAME: "M32 — Initial Planner",
+        PLANNER_SLUG: "M32-Initial-Planner",
+        SPEC_PLANNER_NUMBER: 1,
+        SPEC_PLANNER_FOLDER: `${layout.specPlanner.root}${sep}`,
+        TAB: null,
+        REPORT_PANE_ID: null,
+      }),
+    );
+    expect(plannerRows(fixture.dataRoot)).toHaveLength(1);
+    expect(readArgLog(fixture.argLog)).toEqual([]);
+    expect(openHerdrTab).not.toHaveBeenCalled();
+    expect(startHerdrSession).not.toHaveBeenCalled();
+  });
+
+  it("prints a running planner number without changing its spec", async () => {
+    setHerdrStubs();
+    const fixture = useTerminalFixture();
+    const name = "M32 — Initial Planner";
+    seedSpecPlanner(fixture.dataRoot, fixture.repoKey, name);
+    const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), name, 1);
+    mkdirSync(layout.specPlanner.spec, { recursive: true });
+    const bytes = Buffer.from("working spec\n\0bytes");
+    writeFileSync(join(layout.specPlanner.spec, "spec.md"), bytes);
+    const result = await runPlanSpec("start", name, "--repo", fixture.repoKey, "--no-session");
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(readPromptFields(result.out)).toMatchObject({ spec_planner_number: 1 });
+    expect(readFileSync(join(layout.specPlanner.spec, "spec.md"))).toEqual(bytes);
+    expect(plannerRows(fixture.dataRoot)).toMatchObject([
+      { number: 1, ended: 0 },
+      { number: 1, ended: 0 },
+    ]);
+    expect(readArgLog(fixture.argLog)).toEqual([]);
+    expect(openHerdrTab).not.toHaveBeenCalled();
+    expect(startHerdrSession).not.toHaveBeenCalled();
+  });
+
+  it("prints the next planner number after an ended planner", async () => {
+    setHerdrStubs();
+    const fixture = useTerminalFixture();
+    const name = "M32 — Initial Planner";
+    const slug = seedSpecPlanner(fixture.dataRoot, fixture.repoKey, name, { ended: true });
+    const oldLayout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), name, 1);
+    const approved = useTempDir("tasker-approved-spec-");
+    const bytes = Buffer.from("approved spec\r\n");
+    writeFileSync(join(approved, "spec.md"), bytes);
+    mkdirSync(dirname(oldLayout.specPlanners.approvedSpecLink), { recursive: true });
+    symlinkSync(approved, oldLayout.specPlanners.approvedSpecLink, "dir");
+    const next = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), name, 2);
+    const result = await runPlanSpec("start", name, "--repo", fixture.repoKey, "--no-session");
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(readPromptFields(result.out)).toMatchObject({ spec_planner_number: 2 });
+    expect(plannerRows(fixture.dataRoot)).toMatchObject([
+      { number: 1, ended: 1 },
+      { number: 2, ended: 0, slug },
+    ]);
+    expect(readFileSync(join(next.specPlanner.spec, "spec.md"))).toEqual(bytes);
+    for (const folder of [
+      next.specPlanner.spec,
+      next.specPlanner.drafts,
+      next.specPlanner.proposals,
+      next.specPlanner.questions,
+      next.specPlanner.final,
+    ])
+      expect(existsSync(folder)).toBe(true);
+    expect(readArgLog(fixture.argLog)).toEqual([]);
+    expect(openHerdrTab).not.toHaveBeenCalled();
+    expect(startHerdrSession).not.toHaveBeenCalled();
+  });
+
+  it("keeps quotes and a backslash in the prompt name", async () => {
+    setHerdrStubs();
+    const fixture = useTerminalFixture();
+    const name = 'Say "hi" \\ now';
+    const result = await runPlanSpec("start", name, "--repo", fixture.repoKey, "--no-session");
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(readPromptFields(result.out)).toMatchObject({ initial_name: name, planner_slug: "Say-hi-now" });
+    expect(plannerRows(fixture.dataRoot)).toMatchObject([{ initial_name: name }]);
+    expect(readArgLog(fixture.argLog)).toEqual([]);
+    expect(openHerdrTab).not.toHaveBeenCalled();
+    expect(startHerdrSession).not.toHaveBeenCalled();
+  });
+
+  it("rejects a missing name before creating the data root", async () => {
+    setHerdrStubs();
+    const fixture = useTerminalFixture();
+    const result = await runPlanSpec("start", "--repo", fixture.repoKey, "--no-session");
+    expect(result.code).toBe(1);
+    expect(result.out).toBe("");
+    expect(result.err).toMatch(/^error: missing required argument/);
+    expect(existsSync(fixture.dataRoot)).toBe(false);
+    expect(readArgLog(fixture.argLog)).toEqual([]);
+  });
+
+  it("rejects unknown options before creating the data root", async () => {
+    setHerdrStubs();
+    const fixture = useTerminalFixture();
+    const result = await runPlanSpec(
+      "start",
+      "M32 — Initial Planner",
+      "--repo",
+      fixture.repoKey,
+      "--no-session",
+      "--bogus",
+    );
+    expect(result.code).toBe(1);
+    expect(result.out).toBe("");
+    expect(result.err).toContain("error: unknown option '--bogus'");
+    expect(existsSync(fixture.dataRoot)).toBe(false);
+    expect(readArgLog(fixture.argLog)).toEqual([]);
+  });
+
+  it("uses the last repo option", async () => {
+    setHerdrStubs();
+    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    const result = await runPlanSpec(
+      "start",
+      "M32 — Initial Planner",
+      "--repo",
+      "nope",
+      "--repo",
+      fixture.repoKey,
+      "--no-session",
+    );
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(readPromptFields(result.out)).toMatchObject({ repo_key: fixture.repoKey });
+    expect(plannerRows(fixture.dataRoot)).toMatchObject([{ repo_key: fixture.repoKey }]);
+  });
+
+  it("shows help without creating the data root", async () => {
+    setHerdrStubs();
+    const fixture = useTerminalFixture();
+    const result = await runPlanSpec("start", "--no-session", "--help");
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("Usage: tasker plan-spec start");
+    expect(result.out).toContain("--no-session");
+    expect(result.out).not.toContain("```json");
+    expect(result.err).toBe("");
+    expect(existsSync(fixture.dataRoot)).toBe(false);
+    expect(readArgLog(fixture.argLog)).toEqual([]);
+  });
+
+  it("rejects extra arguments after the separator", async () => {
+    setHerdrStubs();
+    const fixture = useTerminalFixture();
+    const result = await runPlanSpec("start", "--no-session", "M33 — Next", "--", "--new-tab");
+    expect(result.code).toBe(1);
+    expect(result.out).toBe("");
+    expect(result.err).toMatch(/^error: too many arguments/);
+    expect(existsSync(fixture.dataRoot)).toBe(false);
+    expect(readArgLog(fixture.argLog)).toEqual([]);
+  });
+
+  it("requires HERDR_PANE_ID for a prompt-only start", async () => {
+    setHerdrStubs();
+    const fixture = useTerminalFixture();
+    useProcessEnv({ HERDR_PANE_ID: undefined });
+    const result = await runPlanSpec("start", "M32 — Initial Planner", "--repo", fixture.repoKey, "--no-session");
+    expect(result.code).toBe(1);
+    expect(result.out).toBe("");
+    expect(result.err).toContain("HERDR_PANE_ID");
+    expect(existsSync(fixture.dataRoot)).toBe(false);
+    expect(readArgLog(fixture.argLog)).toEqual([]);
+  });
+
   it.each(["--help", "-h"])("shows help when %s occupies the name position with --no-session", async (helpArg) => {
     useProcessEnv({ HERDR_PANE_ID: undefined });
     const result = await runPlanSpec("start", helpArg, "--no-session");
