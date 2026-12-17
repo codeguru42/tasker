@@ -1,6 +1,6 @@
 ---
 name: session-review
-description: Load this skill when you want to review a session transcript and its memory notes with /session-review.
+description: Reviews the transcript of the session and each memory note. Sends each proposed change of a tracked doc to the target that the docs give. It writes no memory. Start it with /session-review.
 ---
 
 # session-review

@@ -140,8 +140,9 @@ message. Each new message gets the next number. Each kind of message of the ques
 - A check request
 
 A message whose first send failed keeps its number. A later send is a send of a message again, after its first send. A
-later send keeps the number of that message, so an ack answers that message, whichever copy arrived. A question that
-returns after reuse keeps its question id. Each question session starts its message numbers at `m1`.
+later send keeps the number of that message, so an ack answers that message, whichever copy arrived. After a reuse, the
+next question has a new question id. So the count of the next question starts at `m1` again. A returning question keeps
+its question ID and starts its new session at `m1`.
 
 The reason for the message number: the question id already names the question, so a number inside the question is
 enough. A number needs no choice of words. The order of the numbers shows which ack is missing. A question session
@@ -255,10 +256,9 @@ The question session judges whether the item proposed the removal. This judgment
 A link-removal request is a write action, not a request. A blocked-by link stays outside the metadata of an issue. Apart
 from that, a link-removal request follows each rule of a metadata request on this page.
 
-Both planner pane owners can start a write subagent. The actor and input path follow the pane owner's role. The
-orchestrator keeps its slug-based path. A planner pane owner uses `/tmp/tasker/<slug>/drafts/`, with the slug from its
-own name. A run of consecutive write actions uses the existing actor list and order. Metadata changes and link removals
-stay in the write path and keep their current approval and look-first rules.
+Both planner pane owners can start a write subagent. The actor and input path follow the pane owner's role. See
+[the input-file definition](#write-input-file). A run of consecutive write actions uses the existing actor list and
+order. Metadata changes and link removals stay in the write path and keep their current approval and look-first rules.
 
 A look-first word is a word of the user that asks to see or to approve the command of a metadata request or of a
 link-removal request before it runs. Examples are "show me the command first", "ask me before you do it" and "let me
@@ -275,6 +275,8 @@ waits for a later decision.
 Each pane owner sends pane requests to an issue planner. An orchestrator uses its existing planner subagent path. The
 spec planner starts a ticket set planner for each request or accepted pane proposal; the ticket set planner starts a
 fresh planner subagent for each item. A planner pane owner does not draft pane items itself.
+
+<a id="write-input-file"></a>
 
 An input file for an orchestrator is under its slug-based `drafts/` folder. An input file for a planner pane owner is
 under `/tmp/tasker/<slug>/drafts/`, with the slug from the own name of the pane owner that starts the write. For
@@ -1472,9 +1474,9 @@ that starts "A [link-removal request](#terms) goes to the pane owner" gives the 
 
 Each command of a write action is a [plain call](../shared/issues.md#the-reads-before-the-write). Each command names its
 target itself, for example with `git -C <folder>` or `gh -R <repo>`. If a command takes a file as input, for example
-with `--body-file`, the command names a new path under `/tmp/tasker/<slug>/drafts/`. The slug comes from the own name of
-the pane owner that starts the write. The message that gives the approval word then gives the text of the file verbatim,
-as [The commands in the first reply](#the-commands-in-the-first-reply) says. The write subagent uses the exact path and
+with `--body-file`, the command names a new path from [the input-file definition](#write-input-file). The message that
+gives the approval word then gives the text of the file verbatim, as
+[The commands in the first reply](#the-commands-in-the-first-reply) says. The write subagent uses the exact path and
 file text in the approved command.
 
 For a write of a [user-level file](#terms), the question session first runs `sha256sum <path>` in its own call. It keeps
