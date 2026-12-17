@@ -199,7 +199,7 @@ describe("question-pane prompt workflow", () => {
 
     expect.soft(itemRule).toContain("<question id>-p<pane opening number>-m<message number>-<item index>");
     expect.soft(itemRule).toContain("<question id>-p<pane opening number>-m0-<item index>");
-    expect.soft(itemRule).toMatch(/starts at `p1`.{0,180}next unused number|next unused number.{0,180}starts at `p1`/i);
+    expect.soft(itemRule).toMatch(/first session.{0,80}`p1`.{0,180}every later session.{0,180}next unused number/i);
     expect.soft(itemRule).toMatch(/resend.{0,120}within (?:the |an )?opening.{0,120}message number/i);
     expect.soft(itemRule).toMatch(/exact unnumbered message text.{0,160}item ids|item ids.{0,160}exact unnumbered message text/i);
     expect.soft(itemRule).toMatch(/issue key.{0,120}when (?:the )?message supplies|when (?:the )?message supplies.{0,120}issue key/i);
@@ -404,9 +404,6 @@ describe("question-pane prompt workflow", () => {
     const promptsStart = markdown.indexOf("### The prompts");
     const promptsEnd = markdown.indexOf("\n### ", promptsStart + 5);
     const prompts = markdown.slice(promptsStart, promptsEnd).replace(/\s+/g, " ");
-    const closeStart = markdown.indexOf("### Close and continue");
-    const closeEnd = markdown.indexOf("\n### ", closeStart + 5);
-    const close = markdown.slice(closeStart, closeEnd).replace(/\s+/g, " ");
     const stateStart = markdown.indexOf("### State table");
     const stateEnd = markdown.indexOf("### Measured facts", stateStart);
     const state = markdown.slice(stateStart, stateEnd);
@@ -415,14 +412,14 @@ describe("question-pane prompt workflow", () => {
     const decision = markdown.slice(decisionStart, decisionEnd).replace(/\s+/g, " ");
 
     expect(prompts).toMatch(/planner.{0,180}open-question-pane\.js.{0,180}quoted JSON argument/i);
-    expect(prompts).toMatch(/orchestrator.{0,180}null `scripts_dir`.{0,180}direct shell steps/i);
+    expect(prompts).toMatch(/orchestrator.{0,180}`scripts_dir`.{0,20}`null`.{0,180}direct shell steps/i);
     expect(prompts).toMatch(/opener.{0,120}quotes the joined prompt.{0,100}herdr agent start/i);
     expect(prompts).toMatch(/reuse subagent.{0,180}clears the context.{0,180}quoted here-document/i);
-    expect(close).toMatch(/first session.{0,80}`p1`.{0,180}every later session.{0,180}next unused number/i);
-    expect(close).toMatch(/retry.{0,100}same opening.{0,80}number/i);
+    expect(normalized).toMatch(/first session.{0,80}`p1`.{0,180}every later session.{0,180}next unused number/i);
+    expect(normalized).toMatch(/retry.{0,100}same opening.{0,80}number/i);
     expect(decision).toMatch(/pane owner.{0,100}tab.{0,150}priority.{0,120}later pane decision/i);
     expect(decision).toMatch(/matching header.{0,120}cannot.{0,120}take effect/i);
-    expect(decision).toMatch(/write subagent.{0,100}pane owner that started.{0,150}exit code and output.{0,120}user in one line/i);
+    expect(decision).toMatch(/pane owner that started.{0,100}write subagent.{0,100}exit code and output.{0,120}user.{0,40}in one line/i);
     expect(state).toMatch(/\| A tab answer arrives[\s\S]*?pane owner's tab takes priority over a later pane decision/i);
     expect(normalized).toMatch(/a round report.{0,160}tab answer priority does not apply|round reports.{0,160}tab answer priority does not apply/i);
   });

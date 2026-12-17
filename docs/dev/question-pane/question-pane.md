@@ -140,8 +140,8 @@ message. Each new message gets the next number. Each kind of message of the ques
 - A check request
 
 A message whose first send failed keeps its number. A later send is a send of a message again, after its first send. A
-later send keeps the number of that message, so an ack answers that message, whichever copy arrived. After a reuse, the
-next question has a new question id. So the count of the next question starts at `m1` again.
+later send keeps the number of that message, so an ack answers that message, whichever copy arrived. A question that
+returns after reuse keeps its question id. Each question session starts its message numbers at `m1`.
 
 The reason for the message number: the question id already names the question, so a number inside the question is
 enough. A number needs no choice of words. The order of the numbers shows which ack is missing. A question session
@@ -1276,20 +1276,20 @@ The values of the prompts have these homes:
 - The question id: [Terms](#terms).
 - The issue line of the first reply: [The question session](#the-question-session).
 
-The opener subagent and the reuse subagent read `session.md` from `origin/main`, take its body and fill its plain
-placeholders with the decoded strings from the opener or reuse JSON block. They replace first-reply newlines with
-`LINE-BREAK`, fill the first-reply placeholder, then join the prompt lines with one space. The pane owner then applies
-shell quoting and gives the completed prompt to the opener or reuse script as a JSON value. The send command types the
-text into the session, not into a shell.
+Both paths decode the start values, fill the session prompt, encode first-reply line breaks as `LINE-BREAK`, and join
+the prompt lines with one space. Only a planner pane owner runs `open-question-pane.js` or `reuse-question-pane.js` once
+as a background shell tool call, with one quoted JSON argument. For these runs, use the normal permission flow and a
+fresh private decision directory. The scripts publish numbered screen observations as JSON. Read each observation as
+data, judge whether the screen proves a first reply, and atomically write the matching decision file with JSON `true` or
+`false`. The script waits for that decision before its next read. A positive judgment completes the operation. A failed
+exchange or an unproved first reply leaves the pane open and belongs in the report. Open reports include the pane id and
+any start error; reuse reports include the old and new session values and the reads after `/clear`. If the caller ends
+the operation before it writes a decision, it stops its own background job by its task ID and waits for it to end before
+it removes `decisionDir`.
 
-For planner open and reuse, run `open-question-pane.js` or `reuse-question-pane.js` once as a background shell tool call
-through the normal permission flow. Pass one JSON argument and a fresh private decision directory. The script publishes
-numbered screen observations as JSON. Read each observation as data, judge whether the screen proves a first reply, and
-atomically write the matching decision file with JSON `true` or `false`. The script waits for that decision before its
-next read. A positive judgment completes the operation. A failed exchange or an unproved first reply leaves the pane
-open and belongs in the report. Open reports include the pane id and any start error; reuse reports include the old and
-new session values and the reads after `/clear`. If the caller ends the operation before it writes a decision, it stops
-its own background job by its task ID and waits for it to end before it removes `decisionDir`.
+The orchestrator has `scripts_dir` set to `null` and follows the direct shell steps in the opener and reuse templates.
+The opener quotes the joined prompt for `herdr agent start`. The reuse subagent clears the context, checks the new
+session value, and sends the prompt from a quoted here-document. Both templates give the command order and quoting.
 
 The three files are the only place of the words of the three prompts. The rules of "A question pane" stay the home of
 each rule that the files state. Step 3 of
@@ -1634,6 +1634,10 @@ When the pane owner accepts a decision message, it reads the [question file](#th
 that text whether the message settles the question. It also reads the question file again when a word of the user in its
 tab names a question id. For a question with no file, it uses the text from its session.
 
+An answer in the pane owner's tab takes priority over a later pane decision for the same question. A matching header
+cannot make that late decision take effect. The pane owner still acks the message, but it does not act on the decision.
+This also holds when the tab answer drops a draft and the late decision approves it.
+
 A message with the marker `PANE-HANDOFF.` is a pane handoff, not a decision message. The pane owner accepts or refuses
 it as [The pane handoff](#the-pane-handoff) says. A decision message that arrives before the pane handoff gets the usual
 steps of this section, as [The pane handoff](#the-pane-handoff) says.
@@ -1703,21 +1707,22 @@ runs no read before a removal, because the message already gives the exact comma
 number of each removal comes from the words of the user, or from a guess that the user accepted through the confirm
 question. The words of the user, with each accepted guess, are the approval.
 
-The answer to the sender names each write action and says that the orchestrator tells the user the result. The actors
+The answer to the sender names each write action and says that the pane owner tells the user the result. The actors
 start after the answer, also after a failed send of it. The write actions of one settled message run in the order of the
-message. The write subagent and the orchestrator are the actors of this order. The orchestrator starts one
+message. The write subagent and the pane owner are the actors of this order. The pane owner starts one
 [write subagent](#terms) for each run of write-subagent actions in a row. It starts the next of these actors only after
-the report of the actor before it. A request is not part of this order. The orchestrator sends it to the planner of the
-orchestrator one time and does not wait for it, as the paragraph on requests says. A failure of any write action stops
-each later write action. The orchestrator tells the user each action that did not run.
+the report of the actor before it. A request is not part of this order. The orchestrator sends it to its planner one
+time and does not wait for it, as the paragraph on requests says. A failure of any write action stops each later write
+action. The pane owner tells the user each action that did not run.
 
 The metadata requests and the link-removal requests of a message that does not settle the question run in the order of
 the message. That message has no answer to the sender, so the write subagent starts after the ack. A failure of one
-request stops each later request, and the orchestrator tells the user each request that did not run.
+request stops each later request, and the pane owner tells the user each request that did not run.
 
 The write subagent first writes each input file at the exact path supplied with the approved command and file text.
-After a retry, it uses the same approved path and text. Then it does its actions in order. It reports the exit code and
-the output of each command, and the orchestrator then tells the user the result in one line.
+After a retry, it uses the same approved path and text. Then it does its actions in order. The pane owner that started
+the write subagent receives its exit code and output, tells the user the result in one line, and uses the report to
+advance the existing write order.
 
 Right before each start of a write subagent, the orchestrator runs `tasker show-config --repo <repo key>` and reads
 `.sessions.models.write`. With an entry, the `Agent` call gives the `effort` of the entry. It gives the `model` that
@@ -1728,7 +1733,7 @@ entry.
 
 A failed read follows [the failure rule](../shared/limits.md#the-failure-rule). The write subagent then starts with no
 model and no effort, because the user already approved the action. A failed start runs no write action. A refused
-`Agent` call is also a failed start. The orchestrator tells the user each action that did not run.
+`Agent` call is also a failed start. The pane owner tells the user each action that did not run.
 
 Each `Agent` call that starts a write subagent gives the subagent type `general-purpose`, also after a failed read and
 with no entry. It never gives the type `fork`, and it never leaves out the type. A fork ignores `model` and `effort`,
@@ -1754,7 +1759,7 @@ The write subagent keeps each rule of the docs for that kind of write. Examples 
 bullet of [The blocked-by links](../issue-subagents.md#the-blocked-by-links). "The reads before the write" covers an add
 of a link and a change of a title or a body, not a removal of a link-removal request. The approval of the user in the
 message covers each write that such a rule adds to the action. If such a rule gives a step with the user, the write
-subagent stops before that write and reports. The orchestrator then tells the user, and the action does not run.
+subagent stops before that write and reports. The pane owner then tells the user, and the action does not run.
 
 The write subagent runs no `tasker` command. The orchestrator sends each task change to a task subagent. It runs
 `tasker model` on the words of the settled message, and each read-only command, itself.
@@ -1771,24 +1776,24 @@ The orchestrator runs each `herdr` command of a settled message itself, word for
 command follows [the failure rule](../shared/limits.md#the-failure-rule), and each later action does not run.
 
 If a settled message gives a write action with no actor, or a request to a peer cannot go out, for example after a
-failed find, the orchestrator tells the user in one line that the action does not run. The line names the action.
-Examples are a commit in the local clone, a comment on a pull request and a change of `.claude/settings.local.json`.
-tasker makes the git writes of a task, through the task subagent of the task.
+failed find, the pane owner tells the user in one line that the action does not run. The line names the action. Examples
+are a commit in the local clone, a comment on a pull request and a change of `.claude/settings.local.json`. tasker makes
+the git writes of a task, through the task subagent of the task.
 
 If a command fails, the write subagent runs nothing more, also no undo step, and it reports the state that stays. A
 failed command is a command that cannot start or that exits with an error. A write that "The reads before the write"
-skips also counts as a failed command. The orchestrator then tells the user the command and the error, as
-[the failure rule](../shared/limits.md#the-failure-rule) says. If the write subagent ends with no report, the
-orchestrator tells the user that the results are not known.
+skips also counts as a failed command. The pane owner then tells the user the command and the error, as
+[the failure rule](../shared/limits.md#the-failure-rule) says. If the write subagent ends with no report, the pane owner
+tells the user that the results are not known.
 
 For a removal of a link-removal request, the report of the write subagent gives the exit code and the output, and the
-orchestrator tells the user. A non-zero exit code is a failed command, also for a link that does not exist. Exit code 0
+pane owner tells the user. A non-zero exit code is a failed command, also for a link that does not exist. Exit code 0
 counts as a removed link. This is the first-run measure, because no one measured the exit code of such a removal before.
 
 A call of the write subagent can get a [tool block](../shared/tasker-commands.md#the-tool-block-rule). After a check
 failure of that rule, the write subagent first runs the same call again one time, in the same form. After each other
 tool block, and after a second check failure, the write subagent stops. It reports the exact call, the exact text of the
-denial, the folder of the call and the purpose. The orchestrator then follows
+denial, the folder of the call and the purpose. The pane owner then follows
 [A denied command](../shared/tasker-commands.md#a-denied-command) for that call.
 
 The commands after the denied call wait for the answer of the user. After the denied call runs successfully under the
@@ -1864,18 +1869,19 @@ The pane owner drafts no issue and starts no write subagent for a request. The s
 `<question id>-p<pane opening number>-m<message number>-<item index>`. An accepted unnumbered message gets
 `<question id>-p<pane opening number>-m0-<item index>`.
 
-Each planner pane owner starts at `p1` for each question. When an owner opens another pane for that question, it assigns
-the next unused number. The owner keeps that number in its existing session record across pane opens and runs. A retry
-or accepted recovery of the same opening keeps its number. If the owner cannot recover the number for an earlier
-opening, it follows the missing-session-copy rule and leaves the affected item pending. Each new question session still
-starts its message numbers at `m1`, and the wire headers and acknowledgments stay the same.
+The first session for each question uses `p1`. Every later session for that question takes the next unused number,
+whether it starts in a new pane or reuses an existing pane. The owner keeps that number in its existing session record
+across pane opens and runs. A retry or accepted recovery of the same opening keeps its number. If the owner cannot
+recover the number for an earlier opening, it follows the missing-session-copy rule and leaves the affected item
+pending. Each new question session still starts its message numbers at `m1`, and the wire headers and acknowledgments
+stay the same.
 
 A numbered resend within an opening matches by message number. For unnumbered messages, the exact unnumbered message
-text in the same opening keeps the same item IDs. Same text in the same opening keeps the same IDs. A different
-unnumbered message gets the next unused `m0` item index for each item, in item order. For example, first items in `m1`
-from two openings of `spec-planner-m32-1` use `spec-planner-m32-1-p1-m1-1` and `spec-planner-m32-1-p2-m1-1`. This rule
-covers both planner pane owners, requests, accepted proposals and accepted recurrences. Keep saved item IDs for retries
-and results. The `pane-d<n>` decision references remain separate.
+text in the same opening keeps the same item IDs. A different unnumbered message gets the next unused `m0` item index
+for each item, in item order. For example, first items in `m1` from two openings of `spec-planner-m32-1` use
+`spec-planner-m32-1-p1-m1-1` and `spec-planner-m32-1-p2-m1-1`. This rule covers both planner pane owners, requests,
+accepted proposals and accepted recurrences. Keep saved item IDs for retries and results. The `pane-d<n>` decision
+references remain separate.
 
 The spec planner keeps each assigned id in its session for the question. A ticket set planner keeps a locally assigned
 id in its proposal record.
@@ -2176,7 +2182,9 @@ after the final report, also after a failed relay, as [Close and continue](#clos
 its state.
 
 The pane owner changes no state of the question for the first sentence of the final report. The question keeps the state
-that the decision message, the **No decision** message or the answer in the tab gave it.
+that the decision message, the **No decision** message or the answer in the tab gave it. An answer in the pane owner's
+tab takes priority over a later pane decision for the same question. A matching header does not make that late decision
+take effect, even if the tab answer drops a draft and the late decision approves it.
 
 While the pane owner waits for the final report, the pane is open, and the wait has no time limit. If the send of the
 close request fails, the failure rule applies, the pane stays open, and the run stops until the user speaks. Before the
@@ -2525,7 +2533,8 @@ A step of a reuse can fail or can find a session that is not ready. Then the out
 - The user ends the run before the pane owner starts the reuse subagent. Then the pane owner closes the pane. After that
   start, the reuse subagent runs to its end, and the pane continues until its close.
 - A message for an earlier question of the pane arrives after the context clear, for example a late decision message.
-  Then the pane owner refuses it, as [The pane owner handles a decision](#the-pane-owner-handles-a-decision) says.
+  Then the pane owner refuses it, as [The pane owner handles a decision](#the-pane-owner-handles-a-decision) says. A
+  matching header does not override an answer already given in the pane owner's tab.
 
 This pane close has no stop message. Its rounds of `/session-review` are the rounds of
 [The rounds before the close](#the-rounds-before-the-close). The close of a question pane closes a pane, not a tab.
@@ -2548,8 +2557,9 @@ The user can end a run with a word to the pane owner. An active pane continues u
 next word of the user to the pane owner. If the pane is closed or shows no first reply, only the tab of the orchestrator
 is left.
 
-An answer typed in the tab of the orchestrator wins over a later pane message, and the pane gets its rounds and then a
-reuse or a close.
+An answer in the pane owner's tab takes priority over a later pane decision for the same question. The pane still gets
+its rounds and then a reuse or a close. Round reports and the final report follow
+[The rounds before the close](#the-rounds-before-the-close); tab answer priority does not apply to them.
 
 If the user reports closing the pane with no decision, the question stays open and the run waits for the user's next
 word. That question also gets no automatic start, as for a **No decision** message. A word of the user that names it, or
@@ -2604,7 +2614,7 @@ The user holds no state of its own in this table. The column "Who tells whom" gi
 | Event                                                                                                                                                    | Question session                        | Pane owner                                                                                                                                                                                                                                                                                                                                        | Sender               | Who tells whom                                                   |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------- |
 | A word of the user starts a pane or a run                                                                                                                | Not started                             | Starts the opener subagent for the pane and the session                                                                                                                                                                                                                                                                                           | Keeps working        | The user tells the pane owner                                    |
-| A word of the user asks for the tab or answers in the tab                                                                                                | Not started                             | Starts no pane. Handles an answer. A tab request stops the run                                                                                                                                                                                                                                                                                    |                      | The user tells the pane owner                                    |
+| A tab answer arrives                                                                                                                                     | Not started                             | Starts no pane. Handles the answer. The pane owner's tab takes priority over a later pane decision for that question, even when its header matches. A tab request stops the run                                                                                                                                                                   |                      | The user tells the pane owner                                    |
 | No word of the user. The conditions of an automatic start hold                                                                                           | Not started                             | Makes an automatic start for the next open question. For a planner, this is the first eligible `open` row in queue order, skipping questions marked to skip for this run. If no row is eligible, the run ends; a new run clears the skip, but an automatic pane change does not                                                                   | Keeps working        |                                                                  |
 | A word of the user starts a pane while a pane is open                                                                                                    | Running                                 | Starts nothing                                                                                                                                                                                                                                                                                                                                    |                      | The pane owner tells the user                                    |
 | A start word comes, and an open question holds the start of that ticket                                                                                  | Not started, or running in an open pane | Shows the progress report of a start word at once. Then starts the pane of that question as for a word of the user that names it. Starts nothing while a pane is open                                                                                                                                                                             |                      | The pane owner tells the user                                    |
@@ -2626,7 +2636,7 @@ The user holds no state of its own in this table. The column "Who tells whom" gi
 | A message arrives with the header of the open pane and the current question                                                                              | Waits for the ack                       | Accepts it. Sends the ack                                                                                                                                                                                                                                                                                                                         |                      | The question session tells the pane owner                        |
 | A decision message arrives, and the read of the question file fails with no text in the session                                                          | Waits for the ack                       | Sends the ack. The message does not settle the question. The question stays open                                                                                                                                                                                                                                                                  |                      | The pane owner tells the user                                    |
 | A message arrives without the right header                                                                                                               | Waits for the ack                       | Sends nothing. Tells the user. Each question keeps its state                                                                                                                                                                                                                                                                                      |                      | The pane owner tells the user                                    |
-| The decision message settles the question                                                                                                                | Waits for the close request             | Sends the ack. Sends the settled decision to the asking session and the draft changes. Sends the close request                                                                                                                                                                                                                                    | Decision restarts it | The question session tells the pane owner                        |
+| The decision message settles the question                                                                                                                | Waits for the close request             | Sends the ack. Sends the settled decision to the asking session and the draft changes unless an answer in the pane owner's tab already decided the question. Sends the close request                                                                                                                                                              | Decision restarts it | The question session tells the pane owner                        |
 | The settled decision goes back to the asking session                                                                                                     | Waits for the close request             | Sends it with `From the user:`. A task subagent gets it by the message path of the orchestration pages                                                                                                                                                                                                                                            | Decision restarts it | The pane owner tells the sender                                  |
 | The send of the decision to the asking session fails                                                                                                     | Waits for the close request             | The question stays decided. Sends the close request                                                                                                                                                                                                                                                                                               |                      | The pane owner tells the user                                    |
 | After a handoff, the question of a peer request whose entry gives a decision of the user                                                                 | Not started                             | Makes no automatic start, no reuse and no pane start at a word of the user. Does the change if the entry calls for it, sends the decision, then deletes the question file                                                                                                                                                                         |                      | The pane owner tells the sending orchestrator with `SendMessage` |
