@@ -32,10 +32,12 @@ Ask the user in your own pane, including questions returned by a planner subagen
 Start one fresh planner subagent for each pane item. Do not draft an issue for a pane item. Do not start issue-draft,
 issue-review or issue-post subagents for a pane item. A pane proposal follows the same rule.
 
-Return the outcome to the report pane by calling `send-pane-message.js` with `paneId` and `text`. Use the validated
-`report_pane_id` as `paneId`. Include the pane item id and the outcome from the planner subagent in the text. Save the
-result before sending it. If the send fails, report the command and error in this tab. On the next authorized attempt,
-send the saved result without starting the draft again.
+Save the result before sending it. Save the completed outcome, then send this full message on one line, with
+`LINE-BREAK` for body newlines: `TICKET-SET-RESULT <ticket set planner name> <pane item id>: <outcome>`. Use
+`report_pane_id` as `paneId` when calling `send-pane-message.js`, with `text` set to that message. Set `paneId` from
+`report_pane_id`. If the send fails,
+report the command and error in this tab. On the next authorized attempt, send the saved result without starting
+the draft again.
 
 The JSON fields give the start data:
 

@@ -14,7 +14,9 @@ user and stop before the first design question.
 
 Send each question for the user to a [question pane](../question-pane/question-pane.md#a-question-pane). Let the user
 discuss the question in the pane before they give a final decision. Follow
-[The spec planner's questions](../shared/working-with-the-user.md#the-spec-planners-questions) for your tab.
+[The spec planner's questions](../shared/working-with-the-user.md#the-spec-planners-questions) for your tab. The ticket
+set result receive rule is [The ticket set planner](../planner.md#the-ticket-set-planner). It matches the item and
+planner name, records repeated results, and needs no open pane.
 
 ## Artifacts
 

@@ -157,10 +157,16 @@ configured start path cannot start a planner subagent or its call fails, it repo
 item open and retains its proposal file.
 
 The ticket set planner asks the user in its own pane, including questions from its planner subagent. It keeps reports in
-its own tab. After a post or drop, it saves the result before sending it to the spec planner pane with
-`send-pane-message.js`. It includes the pane item id and the outcome from the planner subagent. If the send fails, it
-reports the command and error. On the next authorized attempt, it sends the saved result without starting the draft
-again. The request or proposal remains in the spec planner folder if the send fails.
+its own tab. After a post or drop, it saves the completed outcome and sends this full message on one line, with
+`LINE-BREAK` for body newlines: `TICKET-SET-RESULT <ticket set planner name> <pane item id>: <outcome>`. It sends the
+message with `send-pane-message.js`, using the validated `report_pane_id` as `paneId`. If the send fails, it reports the
+command and error. On the next authorized attempt, it sends the saved result without starting the draft again. The
+request or proposal remains in the spec planner folder if the send fails.
+
+The spec planner can receive this result in its own tab at any time, including after the original pane closes or a new
+pane starts. It matches the item id and recorded ticket set planner name, records the outcome for the item in its
+session, and tells the user in its tab. A repeated result for the same item keeps the recorded outcome. This message has
+no question id or question pane id, uses no question state, and gives no new approval.
 
 ## The order of the work
 
