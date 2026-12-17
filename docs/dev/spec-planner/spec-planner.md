@@ -27,6 +27,24 @@ decision and its source in `<milestone folder>/decisions/<question id>-<decision
 artifacts you make in your spec planner folder under `dataRoot`. If the user gives you a resource outside `dataRoot`,
 read it only as input. Write nothing to that resource.
 
+## The end of the work
+
+The work ends at a handoff when no session will continue the work or any part of it after that handoff. Decide at each
+handoff whether the work ends.
+
+A [topic handoff](../shared/handoff.md#a-topic-handoff) moves one topic to a new session. The old session keeps its
+other work. If any session will continue this work after the handoff, skip End.
+
+If no session will continue this work after the handoff, record its end. Read `initial_name` and `repo_key` from your
+first prompt. Run this command:
+
+```sh
+tasker plan-spec end <initial name> --repo <key>
+```
+
+The next start resumes the same planner when no end record exists. After an end record, the next start creates the next
+planner number.
+
 ## Milestones
 
 Do not look up, create, or change a milestone.
