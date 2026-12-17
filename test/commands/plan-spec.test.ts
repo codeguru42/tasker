@@ -69,10 +69,10 @@ async function inFolder<T>(folder: string, run: () => Promise<T>): Promise<T> {
   }
 }
 
-function specPlannerRecord(dataRoot: string, initialName: string) {
+function specPlannerRecord(dataRoot: string, initialName: string, repoKey = "tasker") {
   const store = openPlannerStore(dataRoot);
   try {
-    return store.findSpecPlanner("tasker", initialName);
+    return store.findSpecPlanner(repoKey, initialName);
   } finally {
     store.close();
   }
@@ -851,7 +851,7 @@ describe("plan-spec approve", () => {
     const result = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
 
     expect(result).toEqual({ code: 0, out: `approved spec: ${layout.specPlanners.approvedSpecLink}\n`, err: "" });
-    expect(specPlannerRecord(fixture.dataRoot, initialName)).toMatchObject({
+    expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)).toMatchObject({
       repoKey: fixture.repoKey,
       slug,
       approvals: [expect.any(String)],
@@ -861,6 +861,10 @@ describe("plan-spec approve", () => {
     expect(realpathSync(layout.specPlanners.approvedSpecLink)).toBe(layout.specPlanner.final);
     expect(readFileSync(sentinel)).toEqual(bytes);
 
+    const repeated = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
+    expect(repeated.code).toBe(0);
+    expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toHaveLength(2);
+
     const movedRoot = join(fixture.dir, "moved-data");
     renameSync(fixture.dataRoot, movedRoot);
     const movedLink = join(movedRoot, repoSlug(fixture.repoKey), slug, "spec-planners", "final");
@@ -869,9 +873,6 @@ describe("plan-spec approve", () => {
       join(movedRoot, repoSlug(fixture.repoKey), slug, "spec-planners", "1", "final"),
     );
     expect(existsSync(join(dirname(movedLink), ".final.1.tmp"))).toBe(false);
-    const repeated = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
-    expect(repeated.code).toBe(0);
-    expect(specPlannerRecord(movedRoot, initialName)?.approvals).toHaveLength(2);
   });
 
   it("repoints the link through a temporary sibling when a newer planner is approved", async () => {
@@ -902,7 +903,7 @@ describe("plan-spec approve", () => {
     expect(observedReplace).toBe(true);
     expect(readlinkSync(first.specPlanners.approvedSpecLink)).toBe("2/final");
     expect(realpathSync(first.specPlanners.approvedSpecLink)).toBe(second.specPlanner.final);
-    expect(specPlannerRecord(fixture.dataRoot, initialName)?.approvals).toHaveLength(1);
+    expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toHaveLength(1);
     expect(
       withRawDatabase(plannerDatabasePath(fixture.dataRoot), (db) =>
         db
@@ -918,7 +919,7 @@ describe("plan-spec approve", () => {
     expect(fs.readdirSync(first.specPlanners.root).filter((name) => name.startsWith(".final."))).toEqual([]);
     const repeat = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
     expect(repeat.code).toBe(0);
-    expect(specPlannerRecord(fixture.dataRoot, initialName)?.approvals).toHaveLength(2);
+    expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toHaveLength(2);
   });
 
   it.each(["Spec Works", "Spec-Work"])("requires an exact existing initial name for %j", async (requested) => {
@@ -946,8 +947,8 @@ describe("plan-spec approve", () => {
     expect(result.code).toBe(1);
     expect(result.err).toContain(`repo ${fixture.repoKey} planner slug Spec-Work`);
     expect(result.err).toContain('current initial name "Spec-Work", requested "Spec Work"');
-    expect(specPlannerRecord(fixture.dataRoot, "Spec Work")?.approvals).toEqual([]);
-    expect(specPlannerRecord(fixture.dataRoot, "Spec-Work")?.approvals).toEqual([]);
+    expect(specPlannerRecord(fixture.dataRoot, "Spec Work", fixture.repoKey)?.approvals).toEqual([]);
+    expect(specPlannerRecord(fixture.dataRoot, "Spec-Work", fixture.repoKey)?.approvals).toEqual([]);
   });
 
   it("does not create a data root when no planner database exists", async () => {
@@ -968,7 +969,7 @@ describe("plan-spec approve", () => {
     const result = await runPlanSpec("approve", "M32 — Initial Planner", "--repo", fixture.repoKey);
 
     expect(result.code).toBe(1);
-    expect(result.err).toContain("planner");
+    expect(result.err).toContain("file is not a database");
     expect(existsSync(join(fixture.dataRoot, repoSlug(fixture.repoKey), "M32-Initial-Planner"))).toBe(false);
   });
 
@@ -989,7 +990,7 @@ describe("plan-spec approve", () => {
 
     expect(result.code).toBe(1);
     expect(result.err).toContain("approval refused");
-    expect(specPlannerRecord(fixture.dataRoot, initialName)?.approvals).toEqual([]);
+    expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toEqual([]);
     expect(readlinkSync(layout.specPlanners.approvedSpecLink)).toBe("1/final");
   });
 
@@ -1011,9 +1012,11 @@ describe("plan-spec approve", () => {
       const folder = join(origin.dir, "work");
       const initialName = "M32 — Initial Planner";
       seedSpecPlanner(fixture.dataRoot, "tasker", initialName);
+      const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug("tasker"), initialName, 1);
+      mkdirSync(layout.specPlanner.final, { recursive: true });
       const success = await inFolder(folder, () => runPlanSpec("approve", initialName));
-      expect(success.code).toBe(0);
-      expect(specPlannerRecord(fixture.dataRoot, initialName)?.approvals).toHaveLength(1);
+      expect(success.code, success.err).toBe(0);
+      expect(specPlannerRecord(fixture.dataRoot, initialName, "tasker")?.approvals).toHaveLength(1);
 
       const mismatch = planConfig(`file://${origin.path}`);
       const failed = await inFolder(folder, () => runPlanSpec("approve", initialName));
@@ -1074,11 +1077,13 @@ describe("plan-spec approve", () => {
     const folder = useTempDir("tasker-plan-spec-approve-explicit-");
     const initialName = "M32 — Initial Planner";
     seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName);
+    const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
+    mkdirSync(layout.specPlanner.final, { recursive: true });
 
     const result = await inFolder(folder, () => runPlanSpec("approve", initialName, "--repo", fixture.repoKey));
 
-    expect(result.code).toBe(0);
-    expect(specPlannerRecord(fixture.dataRoot, initialName)?.approvals).toHaveLength(1);
+    expect(result.code, result.err).toBe(0);
+    expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toHaveLength(1);
   });
 
   it("leaves the approval when the spec-planners folder is absent", async () => {
@@ -1093,7 +1098,7 @@ describe("plan-spec approve", () => {
 
     expect(result.code).toBe(1);
     expect(result.err).toContain(`cannot update approved spec link at ${layout.specPlanners.approvedSpecLink}:`);
-    expect(specPlannerRecord(fixture.dataRoot, initialName)?.approvals).toHaveLength(1);
+    expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toHaveLength(1);
     expect(existsSync(layout.specPlanners.root)).toBe(false);
   });
 
@@ -1109,7 +1114,7 @@ describe("plan-spec approve", () => {
 
     expect(result.code).toBe(1);
     expect(result.err).toContain(`Repo ${fixture.repoKey} slug ${pathSlug(initialName)} work ended`);
-    expect(specPlannerRecord(fixture.dataRoot, initialName)?.approvals).toEqual([]);
+    expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toEqual([]);
     expect(readlinkSync(layout.specPlanners.approvedSpecLink)).toBe("1/final");
   });
 
@@ -1125,12 +1130,12 @@ describe("plan-spec approve", () => {
 
     expect(failed.code).toBe(1);
     expect(failed.err).toContain(`cannot update approved spec link at ${layout.specPlanners.approvedSpecLink}:`);
-    expect(specPlannerRecord(fixture.dataRoot, initialName)?.approvals).toHaveLength(1);
+    expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toHaveLength(1);
     expect(fs.readdirSync(layout.specPlanners.root).filter((name) => name.startsWith(".final."))).toEqual([]);
     fs.rmSync(layout.specPlanners.approvedSpecLink, { recursive: true });
     const retried = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
     expect(retried.code).toBe(0);
-    expect(specPlannerRecord(fixture.dataRoot, initialName)?.approvals).toHaveLength(2);
+    expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toHaveLength(2);
     expect(readlinkSync(layout.specPlanners.approvedSpecLink)).toBe("1/final");
   });
 });

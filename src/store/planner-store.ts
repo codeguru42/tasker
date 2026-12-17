@@ -1,4 +1,5 @@
 import { DatabaseSync, type StatementSync } from "node:sqlite";
+import { lstatSync } from "node:fs";
 import { makeParentFolders } from "../parent-folders.js";
 import { plannerDatabasePath } from "./layout.js";
 import { migrate } from "./migrate.js";
@@ -99,9 +100,7 @@ function setUp(db: DatabaseSync) {
   };
 }
 
-export function openPlannerStore(dataRoot: string): PlannerStore {
-  const path = plannerDatabasePath(dataRoot);
-  makeParentFolders(path);
+function openPlannerStoreFile(path: string): PlannerStore {
   const db = new DatabaseSync(path);
   let statements: ReturnType<typeof setUp>;
   try {
@@ -147,4 +146,16 @@ export function openPlannerStore(dataRoot: string): PlannerStore {
       db.close();
     },
   };
+}
+
+export function openPlannerStore(dataRoot: string): PlannerStore {
+  const path = plannerDatabasePath(dataRoot);
+  makeParentFolders(path);
+  return openPlannerStoreFile(path);
+}
+
+export function openExistingPlannerStore(dataRoot: string): PlannerStore | undefined {
+  const path = plannerDatabasePath(dataRoot);
+  if (lstatSync(path, { throwIfNoEntry: false }) === undefined) return undefined;
+  return openPlannerStoreFile(path);
 }

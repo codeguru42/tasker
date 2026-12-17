@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { pathSlug } from "../issue-key/path-slug.js";
 import type { Task } from "./store.js";
 
@@ -48,6 +48,25 @@ export function approvedSpecLinkPath(dataRoot: string, repoSlug: string, planner
   return join(specPlannersDir(milestoneDir(dataRoot, repoSlug, plannerSlug)), "final");
 }
 
+function numberedSpecPlannerFinalDir(milestoneRoot: string, number: number): string {
+  return join(specPlannersDir(milestoneRoot), String(number), "final");
+}
+
+export function approvedSpecLinkLayout(
+  dataRoot: string,
+  repoSlug: string,
+  plannerSlug: string,
+  number: number,
+): { linkPath: string; tempPath: string; relativeTarget: string } {
+  const milestoneRoot = milestoneDir(dataRoot, repoSlug, plannerSlug);
+  const specPlannersRoot = specPlannersDir(milestoneRoot);
+  return {
+    linkPath: approvedSpecLinkPath(dataRoot, repoSlug, plannerSlug),
+    tempPath: join(specPlannersRoot, `.final.${process.pid}.${randomUUID()}.tmp`),
+    relativeTarget: relative(specPlannersRoot, numberedSpecPlannerFinalDir(milestoneRoot, number)),
+  };
+}
+
 export function ticketPlannerQuestionsDir(dataRoot: string, repoSlug: string, plannerSlug: string): string {
   return join(ticketPlannerDir(milestoneDir(dataRoot, repoSlug, plannerSlug)), "questions");
 }
@@ -76,7 +95,7 @@ export function milestonePlannerLayout(
       drafts: join(specPlannerRoot, "drafts"),
       proposals: join(specPlannerRoot, "proposals"),
       questions: join(specPlannerRoot, "questions"),
-      final: join(specPlannerRoot, "final"),
+      final: numberedSpecPlannerFinalDir(root, specPlannerNumber),
     },
     ticketPlanner: {
       root: ticketPlannerRoot,

@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { sep, join } from "node:path";
 import { CommanderError } from "commander";
 import type { Io, RegisterCommand } from "../cli.js";
@@ -11,9 +11,10 @@ import { packagePath } from "../package-path.js";
 import { fillTemplate } from "../prompts/template.js";
 import { readPromptTemplate } from "../prompts/template-file.js";
 import { runTerminalChild } from "../process/run-child.js";
-import { milestonePlannerLayout } from "../store/layout.js";
-import { openPlannerStore } from "../store/planner-store.js";
+import { approvedSpecLinkLayout, milestonePlannerLayout } from "../store/layout.js";
+import { openExistingPlannerStore, openPlannerStore, type PlannerStore } from "../store/planner-store.js";
 import { createVcsProvider } from "../vcs/provider.js";
+import type { Config } from "../config/schema.js";
 
 interface StartOptions {
   repo?: string;
@@ -24,6 +25,10 @@ interface StartOptions {
 interface ReportPane {
   workspaceId: string;
   paneId: string;
+}
+
+interface ApproveOptions {
+  repo?: string;
 }
 
 function paneIdOrFail(io: Io, option: string, raw: string | undefined): ReportPane {
@@ -54,6 +59,32 @@ function specPlannerFolders(layout: ReturnType<typeof milestonePlannerLayout>): 
   ];
 }
 
+export async function resolvePlanSpecRepo(io: Io, config: Config, explicitRepo?: string): Promise<string> {
+  if (explicitRepo !== undefined) {
+    repoKeyOrFail(io, config, explicitRepo);
+    return explicitRepo;
+  }
+
+  const repos = Object.entries(config.repos);
+  if (repos.length === 0) fail(io, "no configured repo matches the URL of origin; pass --repo <key>");
+  const remote = await orFailAsync(
+    io,
+    () => createVcsProvider(repos[0][1]).workspaceRemoteUrl({ path: process.cwd(), env: process.env }),
+    () => "cannot read the URL of origin; pass --repo <key>",
+  );
+  const matches = repos.filter(([, repo]) => repo.remote === remote);
+  if (matches.length === 0) fail(io, "no configured repo matches the URL of origin; pass --repo <key>");
+  if (matches.length > 1) {
+    fail(
+      io,
+      `more than one configured repo matches the URL of origin: ${matches
+        .map(([key]) => key)
+        .join(", ")}; pass --repo <key>`,
+    );
+  }
+  return matches[0][0];
+}
+
 function launchArgs(kind: "claude" | "pi", model: string, effort: string): string[] {
   if (kind === "claude") return ["--model", model, "--effort", effort];
   const upstream = upstreamOf(model);
@@ -64,32 +95,7 @@ function launchArgs(kind: "claude" | "pi", model: string, effort: string): strin
 async function startSpec(io: Io, initialName: string, options: StartOptions): Promise<void> {
   if (options.reportTo !== undefined) paneIdOrFail(io, "--report-to", options.reportTo);
   const config = loadConfigOrFail(io);
-  let repoKey: string;
-  if (options.repo !== undefined) {
-    repoKeyOrFail(io, config, options.repo);
-    repoKey = options.repo;
-  } else {
-    const repos = Object.entries(config.repos);
-    if (repos.length === 0) fail(io, "no configured repo matches the URL of origin; pass --repo <key>");
-    const remote = await orFailAsync(
-      io,
-      () => createVcsProvider(repos[0][1]).workspaceRemoteUrl({ path: process.cwd(), env: process.env }),
-      () => "cannot read the URL of origin; pass --repo <key>",
-    );
-    const matches = repos.filter(([, repo]) => repo.remote === remote);
-    if (matches.length === 0) {
-      fail(io, "no configured repo matches the URL of origin; pass --repo <key>");
-    }
-    if (matches.length > 1) {
-      fail(
-        io,
-        `more than one configured repo matches the URL of origin: ${matches
-          .map(([key]) => key)
-          .join(", ")}; pass --repo <key>`,
-      );
-    }
-    repoKey = matches[0][0];
-  }
+  const repoKey = await resolvePlanSpecRepo(io, config, options.repo);
 
   const slug = orFail(io, () => pathSlug(initialName));
   const repoFolder = orFail(io, () => repoSlug(repoKey));
@@ -179,6 +185,63 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
   }
 }
 
+async function approveSpec(io: Io, initialName: string, options: ApproveOptions): Promise<void> {
+  const config = loadConfigOrFail(io);
+  const repoKey = await resolvePlanSpecRepo(io, config, options.repo);
+  const slug = orFail(io, () => pathSlug(initialName));
+  const repoFolder = orFail(io, () => repoSlug(repoKey));
+  let store: PlannerStore | undefined = orFail(io, () => openExistingPlannerStore(config.dataRoot));
+  if (store === undefined) {
+    fail(io, `no spec planner exists for repo ${repoKey} and initial name ${JSON.stringify(initialName)}`);
+  }
+
+  let number: number;
+  try {
+    const exact = orFail(io, () => store!.findSpecPlanner(repoKey, initialName));
+    if (exact === undefined) {
+      fail(io, `no spec planner exists for repo ${repoKey} and initial name ${JSON.stringify(initialName)}`);
+    }
+    const current = orFail(io, () => store!.newestSpecPlanner(repoKey, exact.slug));
+    if (current === undefined) {
+      fail(io, `no spec planner exists for repo ${repoKey} and initial name ${JSON.stringify(initialName)}`);
+    }
+    if (current.initialName !== initialName) {
+      fail(
+        io,
+        `repo ${repoKey} planner slug ${exact.slug} has current initial name ${JSON.stringify(current.initialName)}, requested ${JSON.stringify(initialName)}`,
+      );
+    }
+    number = current.number;
+    orFail(io, () => store!.approveSpec(repoKey, exact.slug));
+    const closingStore = store;
+    store = undefined;
+    orFail(io, () => closingStore.close());
+  } finally {
+    store?.close();
+  }
+
+  const approvedLink = approvedSpecLinkLayout(config.dataRoot, repoFolder, slug, number);
+  try {
+    symlinkSync(approvedLink.relativeTarget, approvedLink.tempPath, "dir");
+    try {
+      renameSync(approvedLink.tempPath, approvedLink.linkPath);
+    } catch (error) {
+      try {
+        unlinkSync(approvedLink.tempPath);
+      } catch (cleanupError) {
+        throw new Error(`${errorMessage(error)}; cannot remove temporary link: ${errorMessage(cleanupError)}`, {
+          cause: cleanupError,
+        });
+      }
+      throw error;
+    }
+  } catch (error) {
+    if (error instanceof CommanderError) throw error;
+    fail(io, `cannot update approved spec link at ${approvedLink.linkPath}: ${errorMessage(error)}`);
+  }
+  io.stdout(`approved spec: ${approvedLink.linkPath}\n`);
+}
+
 export const planSpec: RegisterCommand = (program, io) => {
   const group = program.command("plan-spec").description("Start or resume a spec planner");
   group
@@ -189,4 +252,10 @@ export const planSpec: RegisterCommand = (program, io) => {
     .option("--report-to <pane-id>", "Report to this herdr pane")
     .option("--new-tab", "Start the spec planner in a new herdr tab")
     .action(async (initialName: string, options: StartOptions) => startSpec(io, initialName, options));
+  group
+    .command("approve")
+    .description("Record approval for a running spec planner")
+    .argument("<initial name>", "The exact initial name of the spec planner")
+    .option("--repo <key>", "Use the repo with this key")
+    .action(async (initialName: string, options: ApproveOptions) => approveSpec(io, initialName, options));
 };
