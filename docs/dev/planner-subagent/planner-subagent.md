@@ -450,7 +450,10 @@ Both starters use `prompt-templates/planner/planner-subagent.md`. The prompt has
 
 - `starter_name`, `starter_role` and `scope` give the starter and the item's scope.
 - `draft_folder` gives the absolute draft folder. The orchestrator uses its data-root `drafts/` folder, or
-  `/tmp/tasker/<orchestrator own name>/drafts/` while its fallback bar holds. The ticket set planner gives its own
+  `/tmp/tasker/<orchestrator own name>/drafts/` while its fallback bar holds. For data root
+  `/home/u/.local/share/tasker`, repo key `codeguru42/tasker` and own name `orchestrator-m31`, the folder is
+  `/home/u/.local/share/tasker/codeguru42-tasker/orchestrators/m31/drafts/`. Each new draft file name of the planner
+  subagent starts with its own name and `-`, for example `plan-4-terms.md`. The ticket set planner gives its own
   `/tmp/tasker/<own name>/drafts/` folder.
 - `subagent_name` gives the planner subagent's name.
 - `sender` and `date` give the source item details.
@@ -473,10 +476,16 @@ existing rules. The ticket set planner reads the list before it starts the plann
 
 The prompt gives each match state from the starter's records and session. A state can say that the draft waits for a
 user decision, is posted, was dropped, no longer has a file, is not made, or was joined into another item. A matching
-proposal that has left the queue gives its result path or issue key. A failed or denied read gives `not known`. The
-starter gives each waiting match's open questions with their kind and ID and says whether an answer for that draft
-waits. Every posted match includes its issue key. If an issue key cannot be determined, the starter uses the existing
-`not known` state. An unknown state blocks draft work.
+proposal that has left the queue gives its result path or issue key. The starter gives each waiting match's open
+questions with their kind and ID and says whether an answer for that draft waits.
+
+Every posted match includes its issue key. If an issue key cannot be determined, the starter uses the existing
+`not known` state. An unknown state blocks draft work. The orchestrator takes each state from its proposal files,
+question files and session. A failed or denied read of orchestrator state follows
+[the failure rule](../shared/limits.md#the-failure-rule),
+[the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule) and the fallback of
+[The orchestrator folder](../shared/limits.md#the-orchestrator-folder). Then the state is `not known`. After a
+compaction, the session can lack a post or a drop.
 
 The fields `model_issue_draft`, `model_issue_review` and `model_issue_post` hold the configured entries as strings or
 `null`. If a field is `null`, the key has no entry. The planner subagent uses the supplied entries to set the model and
@@ -490,6 +499,11 @@ sender, date and sources.
 The ticket set planner keeps planner drafts in `/tmp/tasker/<own name>/drafts/` and its proposal records in
 `/tmp/tasker/<own name>/proposals/<number>.md`. It uses the same draft path for later answers. The planner subagent uses
 `plan-<count>` names, within the 12-character subagent name and 24-character draft name limits.
+
+The reason for the folder: the rule holds for the orchestrator's data-root folder. A file of the orchestrator folder
+stays through a reboot, and a reboot clears `/tmp`. A draft that waits for the user is then not lost. No planner session
+writes in `drafts/`, so a draft of a planner session never has the file name of a draft there. The reason of
+[planner.md](../planner.md) for `/tmp` holds only for a draft in the old folder.
 
 ## The result
 
