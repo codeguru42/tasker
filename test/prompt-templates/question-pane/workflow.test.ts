@@ -260,6 +260,25 @@ describe("question-pane prompt workflow", () => {
     expect.soft(name.match(/For a ticket set planner, count above existing draft names/g) ?? []).toHaveLength(0);
   });
 
+  it("restores planner worker reads, review gate, recovery, and path checks", () => {
+    const docReads = readFileSync(packagePath("docs/dev/shared/doc-reads.md"), "utf8").replace(/\s+/g, " ");
+    const plannerSubagent = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8").replace(/\s+/g, " ");
+    const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8").replace(/\s+/g, " ");
+    const ticketSet = planner.slice(planner.indexOf("### The ticket set planner"), planner.indexOf("## The order of the work"));
+    const post = planner.slice(planner.indexOf("### The post of a draft"), planner.indexOf("### ", planner.indexOf("### The post of a draft") + 5));
+
+    expect.soft(docReads).toMatch(/orchestrator.{0,100}planner subagent.{0,200}linked doc|planner subagent.{0,200}orchestrator.{0,200}linked doc/i);
+    expect.soft(docReads).toContain("git -C <local clone> fetch origin");
+    expect.soft(docReads).toContain("git -C <local clone> show origin/main:<path>");
+    expect.soft(plannerSubagent).toMatch(/ticket set planner.{0,160}ends with no report/i);
+    expect.soft(plannerSubagent).toMatch(/late result.{0,180}replacement|replacement.{0,180}late result/i);
+    expect.soft(plannerSubagent).toMatch(/wait notification.{0,120}does not end|does not end.{0,120}wait notification/i);
+    expect.soft(plannerSubagent).toMatch(/fresh replacement.{0,160}same item|replacement.{0,160}same item/i);
+    expect.soft(ticketSet).toMatch(/Before each subagent start.{0,260}resolve and compare draft and match paths/i);
+    expect.soft(ticketSet.match(/Before each subagent start/g) ?? []).toHaveLength(1);
+    expect.soft(post).toMatch(/reviews approve the draft.{0,160}issue-post subagent posts|approve the draft.{0,160}before.{0,100}posts/i);
+  });
+
   it("keeps valid front matter and the orchestrator command order in both prompts", () => {
     for (const [name, path, steps] of [
       ["opener", openerPath, openerSteps],

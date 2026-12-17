@@ -314,6 +314,23 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     );
   });
 
+  it("renders the ticket set planner fallback folder and waiting match details", () => {
+    const fields = fillFamilyTemplate("planner", "planner-subagent", {
+      ...sample,
+      STARTER_NAME: "ticket-set-abc123",
+      STARTER_ROLE: "ticket-set-planner",
+      DRAFT_FOLDER: "/tmp/tasker/ticket-set-abc123/drafts/",
+      MATCH_STATES:
+        "plan-3-rules.md: open question design-4 (a design question); answer for this draft waits: yes",
+    });
+    const rendered = readPromptFields(fields);
+    expect(readPromptTemplate(path).placeholders.DRAFT_FOLDER).toContain("/tmp/tasker/<own name>/drafts/");
+    expect(rendered.draft_folder).toBe("/tmp/tasker/ticket-set-abc123/drafts/");
+    expect(rendered.match_states).toContain("design-4");
+    expect(plannerTemplateBody("planner-subagent")).toMatch(/open questions?.{0,100}kind.{0,100}ID|kind.{0,100}ID.{0,100}open questions?/i);
+    expect(plannerTemplateBody("planner-subagent")).toMatch(/whether an answer.{0,100}draft waits|answer.{0,100}draft waits/i);
+  });
+
   it("puts each file of a draft next to its draft file", () => {
     const body = plannerTemplateBody("planner-subagent");
     expect(body).toContain("Each file of a draft stands next to its draft file.");
