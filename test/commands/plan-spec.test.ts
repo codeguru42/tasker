@@ -157,10 +157,15 @@ function plannerRows(dataRoot: string) {
 describe("plan-spec end", () => {
   const initialName = "M32 — Initial Planner";
   const repoKey = "codeguru42/tasker";
+  const endConfig = () =>
+    planConfig("remote", (repos) => {
+      repos[repoKey] = repos.tasker;
+      delete repos.tasker;
+    });
 
   it("lists end in group and child help", async () => {
     useProcessEnv({ HERDR_PANE_ID: undefined });
-    const fixture = planConfig("remote");
+    const fixture = endConfig();
     const group = await runPlanSpec("--help");
     const child = await runPlanSpec("end", "--help");
     expect(group.out).toContain("start");
@@ -204,14 +209,14 @@ describe("plan-spec end", () => {
     });
     const after = plannerRows(fixture.dataRoot);
     expect(after.map((row) => row.ended)).toEqual([before[0].ended, expect.any(Number)]);
-    expect(after[0].ended).toBeNull();
-    expect(specPlannerRecord(fixture.dataRoot, initialName)).toMatchObject({ ended: expect.any(Number) });
+    expect(after[0].ended).toBe(0);
+    expect(specPlannerRecord(fixture.dataRoot, initialName, repoKey)).toMatchObject({ ended: true });
     expect(openHerdrTab).not.toHaveBeenCalled();
     expect(startHerdrSession).not.toHaveBeenCalled();
   });
 
   it("reports a second end and leaves rows unchanged", async () => {
-    const fixture = planConfig("remote");
+    const fixture = endConfig();
     seedSpecPlanner(fixture.dataRoot, repoKey, initialName);
     const first = await runPlanSpec("end", initialName, "--repo", repoKey);
     const rows = plannerRows(fixture.dataRoot);
@@ -222,7 +227,7 @@ describe("plan-spec end", () => {
   });
 
   it.each(["absent", "empty", "plural", "collision"])("requires an exact name (%s)", async (mode) => {
-    const fixture = planConfig("remote");
+    const fixture = endConfig();
     if (mode !== "absent") seedSpecPlanner(fixture.dataRoot, repoKey, "Spec Work");
     const before = existsSync(fixture.dataRoot) ? readFileSync(plannerDatabasePath(fixture.dataRoot)) : undefined;
     const name = mode === "plural" ? "Spec Works" : mode === "collision" ? "Spec--Work" : initialName;
@@ -237,7 +242,7 @@ describe("plan-spec end", () => {
   });
 
   it("uses the found row's stored slug", async () => {
-    const fixture = planConfig("remote");
+    const fixture = endConfig();
     const store = openPlannerStore(fixture.dataRoot);
     try {
       store.insertSpecPlanner({
@@ -254,14 +259,14 @@ describe("plan-spec end", () => {
     }
     const result = await runPlanSpec("end", initialName, "--repo", repoKey);
     expect(result.code).toBe(0);
-    expect(specPlannerRecord(fixture.dataRoot, initialName)).toMatchObject({
+    expect(specPlannerRecord(fixture.dataRoot, initialName, repoKey)).toMatchObject({
       slug: "stored-slug",
-      ended: expect.any(Number),
+      ended: true,
     });
   });
 
   it("rejects an unknown repo before opening a corrupt database", async () => {
-    const fixture = planConfig("remote");
+    const fixture = endConfig();
     mkdirSync(fixture.dataRoot, { recursive: true });
     const db = plannerDatabasePath(fixture.dataRoot);
     writeFileSync(db, "not sqlite");
@@ -272,7 +277,7 @@ describe("plan-spec end", () => {
   });
 
   it("reports an unreadable planner database", async () => {
-    const fixture = planConfig("remote");
+    const fixture = endConfig();
     mkdirSync(fixture.dataRoot, { recursive: true });
     writeFileSync(plannerDatabasePath(fixture.dataRoot), "not sqlite");
     const before = treeSnapshot(fixture.dataRoot);

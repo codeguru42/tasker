@@ -4,7 +4,7 @@ import { CommanderError } from "commander";
 import type { Io, RegisterCommand } from "../cli.js";
 import { upstreamOf } from "../assistant/models.js";
 import { openHerdrTab, startHerdrSession } from "../herdr/tabs.js";
-import { loadConfigOrFail, fail, orFail, orFailAsync, repoKeyOrFail } from "./shared.js";
+import { loadConfigOrFail, fail, oneLine, orFail, orFailAsync, repoKeyOrFail } from "./shared.js";
 import { pathSlug, repoSlug } from "../issue-key/path-slug.js";
 import { errorMessage } from "../error-message.js";
 import { packagePath } from "../package-path.js";
@@ -20,6 +20,10 @@ interface StartOptions {
   repo?: string;
   reportTo?: string;
   newTab?: boolean;
+}
+
+interface EndOptions {
+  repo?: string;
 }
 
 interface ReportPane {
@@ -239,8 +243,28 @@ async function approveSpec(io: Io, initialName: string, options: ApproveOptions)
   io.stdout(`approved spec: ${approvedLink.linkPath}\n`);
 }
 
+async function endSpec(io: Io, initialName: string, options: EndOptions): Promise<void> {
+  const config = loadConfigOrFail(io);
+  const repoKey = await resolvePlanSpecRepo(io, config, options.repo);
+  const store = orFail(io, () => openPlannerStore(config.dataRoot));
+  let record;
+  try {
+    record = store.findSpecPlanner(repoKey, initialName);
+    if (record === undefined) {
+      fail(io, `no spec planner exists for repo ${oneLine(repoKey)} and initial name ${JSON.stringify(initialName)}`);
+    }
+    store.endSpecPlanner(repoKey, record.slug);
+  } catch (error) {
+    if (error instanceof CommanderError) throw error;
+    fail(io, errorMessage(error));
+  } finally {
+    store.close();
+  }
+  io.stdout(`Ended spec planner ${record.number} for ${oneLine(repoKey)} ${JSON.stringify(initialName)}.\n`);
+}
+
 export const planSpec: RegisterCommand = (program, io) => {
-  const group = program.command("plan-spec").description("Start or resume a spec planner");
+  const group = program.command("plan-spec").description("Start, resume, or end a spec planner");
   group
     .command("start")
     .description("Start or resume a spec planner for an initial name")
@@ -255,4 +279,10 @@ export const planSpec: RegisterCommand = (program, io) => {
     .argument("<initial name>", "The exact initial name of the spec planner")
     .option("--repo <key>", "Use the repo with this key")
     .action(async (initialName: string, options: ApproveOptions) => approveSpec(io, initialName, options));
+  group
+    .command("end")
+    .description("Record the end of a spec planner's work")
+    .argument("<initial name>", "The initial name of the planned work")
+    .option("--repo <key>", "Use the repo with this key")
+    .action(async (initialName: string, options: EndOptions) => endSpec(io, initialName, options));
 };
