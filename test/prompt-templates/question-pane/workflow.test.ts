@@ -166,22 +166,10 @@ describe("question-pane prompt workflow", () => {
     expect.soft(planner).toMatch(/session copy.{0,160}(?:start prompt|prompt)/i);
     expect.soft(ticketPlanner).toMatch(/REPORT_PANE_ID.{0,120}(?:own|parent).{0,80}pane id|pane id.{0,120}REPORT_PANE_ID/i);
 
-    const numbered = "spec-planner-m32-1";
-    const unnumbered = (index: number) => `${numbered}-m0-${index}`;
-    const repeatedText = "Please add the accepted setting.";
-    const distinctText = "Please update the readme.";
-    const saved = new Map<string, string>();
-    const getId = (message: string, index: number) => {
-      const prior = saved.get(message);
-      if (prior) return prior;
-      const id = unnumbered(index);
-      saved.set(message, id);
-      return id;
-    };
-    expect(numbered).toBe("spec-planner-m32-1");
-    expect(getId(repeatedText, 1)).toBe("spec-planner-m32-1-m0-1");
-    expect(getId(repeatedText, 2)).toBe("spec-planner-m32-1-m0-1");
-    expect(getId(distinctText, 2)).toBe("spec-planner-m32-1-m0-2");
+    expect.soft(itemRule).toMatch(/<question id>-m<message number>-<item index>/);
+    expect.soft(itemRule).toMatch(/<question id>-m0-<item index>/);
+    expect.soft(itemRule).toMatch(/same text.{0,120}same ids/i);
+    expect.soft(itemRule).toMatch(/next unused.{0,100}index.{0,100}message order/i);
     expect.soft(itemRule).toMatch(/no start hash|start hash.{0,120}absent/i);
     expect.soft(itemRule).toMatch(/issue-draft.{0,120}reads? the issue/i);
     expect.soft(itemRule).toMatch(/pane-requests\/.{0,120}not read back|does not read.{0,120}(?:request|proposal) files back/i);
@@ -219,6 +207,11 @@ describe("question-pane prompt workflow", () => {
     expect.soft(precedence).toContain(
       "A planner pane owner routes the accepted items whose decision the question session already collected, without asking again",
     );
+    expect.soft(rounds).toMatch(/accepted recurrence.{0,220}(?:pane-proposals|save|start)/i);
+    expect.soft(rounds).toMatch(/accepted item.{0,180}one ticket set planner/i);
+    expect.soft(reportRow).toMatch(/open finding.{0,120}open|open.{0,120}finding/i);
+    expect.soft(stateTable).toMatch(/final report close.{0,120}accepted recurrence|accepted recurrence.{0,120}final report close/i);
+    expect.soft(stateTable).toMatch(/reuse.{0,120}accepted recurrence|accepted recurrence.{0,120}reuse/i);
   });
 
   it("reuses a planner pane only for a Claude owner", () => {
@@ -229,6 +222,28 @@ describe("question-pane prompt workflow", () => {
     expect.soft(plannerReuse).toMatch(/kind.{0,80}`claude`/i);
     expect.soft(plannerReuse).toMatch(/in each other case.{0,100}closes the pane/i);
     expect.soft(plannerReuse).toMatch(/`pi` owner closes.{0,100}opens a new pane/i);
+    expect.soft(plannerReuse).toMatch(/last round.{0,100}found nothing new|round.{0,100}nothing new/i);
+  });
+
+  it("documents planner pane sends, decision references, and answer relays", () => {
+    const pane = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8").replace(/\s+/g, " ");
+    const commands = readFileSync(packagePath("docs/dev/orchestrator/allowed-commands.md"), "utf8").replace(/\s+/g, " ");
+    const artifacts = readFileSync(packagePath("docs/dev/spec-planner/spec-planner.md"), "utf8").replace(/\s+/g, " ");
+    const dataRoot = readFileSync(packagePath("docs/dev/code/data-root.md"), "utf8").replace(/\s+/g, " ");
+    const decisions = pane.slice(pane.indexOf("### The question file"), pane.indexOf("### The pane owner handles a decision"));
+    const relay = pane.slice(pane.indexOf("### The pane owner handles a decision"), pane.indexOf("### The rounds before the close"));
+
+    expect.soft(commands).toMatch(/K9 and K10.{0,300}pane owner.{0,200}send-pane-message\.js/i);
+    expect.soft(commands).toMatch(/paneId.{0,80}text/);
+    expect.soft(pane).toMatch(/question session.{0,160}pane owner.{0,160}send-pane-message\.js/i);
+    expect.soft(relay).toMatch(/answer.{0,180}(?:same|combine|relay).{0,180}(?:exact user words|user words)/i);
+    expect.soft(relay).toMatch(/accepted guesses.{0,100}labels|labels.{0,100}accepted guesses/i);
+    expect.soft(decisions).toMatch(/pane-d<n>/);
+    expect.soft(decisions).toMatch(/message order|order of messages/);
+    expect.soft(decisions).toMatch(/resend.{0,120}same reference|same reference.{0,120}resend/i);
+    expect.soft(decisions).toMatch(/next unused reference|fresh reference/i);
+    expect.soft(artifacts).toMatch(/pane-d<n>.*tab-<n>|tab-<n>.*pane-d<n>/i);
+    expect.soft(dataRoot).toMatch(/pane-proposals\/.{0,120}proposal/i);
   });
 
   it("keeps one ticket set planner name count", () => {
