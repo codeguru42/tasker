@@ -454,12 +454,16 @@ Sources: [The question session](../question-pane/question-pane.md#the-question-s
 
 - K1, K3 and K5: the read-only commands, other than `herdr` commands.
 - K4: `git fetch origin` and `git pull --ff-only origin main`, in its local clone.
-- K9 and K10: only the orchestrator form uses the herdr path to its pane owner for the messages that
+- K9 and K10: The orchestrator uses the herdr path to its pane owner for the messages that
   [Send a decision](../question-pane/question-pane.md#send-a-decision) gives, and for the check request of
-  [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner). The orchestrator uses
-  `<scripts_dir>/send-pane-message.js` for these sends. It resolves the path with `command -v tasker` and `realpath`,
-  then uses the sibling `herdr-scripts/` folder. The one script call runs `herdr pane send-text`, waits one second and
-  runs `herdr pane send-keys`.
+  [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner). It uses
+  `<scripts_dir>/send-pane-message.js`, resolving the path with `command -v tasker` and `realpath`, then using the
+  sibling `herdr-scripts/` folder. The script sends text, waits one second and presses Enter. A question session in a
+  planner pane sends one JSON argument with `paneId` and `text` to `send-pane-message.js`. It resolves the script path
+  through `command -v tasker`, `realpath` and the installed `herdr-scripts/` folder. It uses the pane owner's pane ID
+  and the complete one-line header and body, with `LINE-BREAK` for body newlines. It keeps both header forms and both
+  ack forms from [Terms](../question-pane/question-pane.md#terms). The orchestrator's check request stays on the
+  orchestrator path.
 - Named other commands: `timeout 20 bash -c 'sleep 1'`, a Read call on a file of the local clone, `wc -l <path>`,
   `timeout 20 bash -c 'sleep 5'` and a Read call on the saved output of its own tool call. It also has these reads, each
   named by its source:
