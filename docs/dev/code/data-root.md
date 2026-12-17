@@ -39,7 +39,7 @@ milestone tree, or the approved-spec link.
 | `<dataRoot>/planner.db`                                                                        | The SQLite database of the spec-planner store. The store creates it, and its parent folders, on first open.                                                                                                                                                                                |
 | `<dataRoot>/<repo slug>/<planner slug>/`                                                       | The milestone folder for one planned work item.                                                                                                                                                                                                                                            |
 | `<dataRoot>/<repo slug>/<planner slug>/spec-planners/`                                         | The folder for spec planners of the milestone.                                                                                                                                                                                                                                             |
-| `<dataRoot>/<repo slug>/<planner slug>/spec-planners/final`                                    | The path of the link to the approved spec. Callers can locate this link without a spec planner number. Path helpers return this path but make no folders or links.                                                                                                                         |
+| `<dataRoot>/<repo slug>/<planner slug>/spec-planners/final`                                    | `tasker plan-spec approve` makes the link to the latest approved spec in its planner's `final/` folder. It stays after the first approval. Its relative target path works after a data root move. Callers need no planner number. Path helpers give the path and make no folders or links. |
 | `<dataRoot>/<repo slug>/<planner slug>/spec-planners/<n>/`                                     | The folder of spec planner number `<n>`.                                                                                                                                                                                                                                                   |
 | `<dataRoot>/<repo slug>/<planner slug>/spec-planners/<n>/spec/`                                | The working spec of the spec planner.                                                                                                                                                                                                                                                      |
 | `<dataRoot>/<repo slug>/<planner slug>/spec-planners/<n>/drafts/`                              | The draft files, with the orchestrator layout. See [planner-subagent.md](../planner-subagent/planner-subagent.md#the-prompt).                                                                                                                                                              |
@@ -65,9 +65,10 @@ The spec planner builds the spec with the user. The ticket planner drafts ticket
 path helper gives the milestone paths without making folders or links. The setup of the data root does not make the repo
 clone folders under `clones/`. Provision makes those folders. tasker never changes or deletes a file in `prompts/`.
 
-`tasker plan-spec start` creates the milestone folder and the numbered spec-planner folder with its five subfolders. It
-does not create `ticket-planner/` or `spec-planners/final`. For the start procedure, see
-[`tasker plan-spec start`](../../../skills/tasker/references/plan-spec.md#tasker-plan-spec).
+`tasker plan-spec start` creates the milestone folder and the numbered spec-planner folder with its five subfolders.
+`tasker plan-spec start` does not create `ticket-planner/` or `spec-planners/final`, and `tasker plan-spec approve`
+makes `spec-planners/final`. See the [start procedure](../../../skills/tasker/references/plan-spec.md#tasker-plan-spec)
+and the [approval command](../../../skills/tasker/references/plan-spec.md#tasker-plan-spec-approve).
 
 SQLite runs in WAL mode (write-ahead log). It also makes `tasker.db-wal` and `tasker.db-shm` next to the database file.
 The planner store also uses WAL and makes `planner.db-wal` and `planner.db-shm` next to its database file. Do not delete
