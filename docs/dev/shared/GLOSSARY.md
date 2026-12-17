@@ -11,13 +11,15 @@ name the sessions of a slug.
 ## Language
 
 **Issue planner**: The planner that receives a pane item and handles it through the issue-planning rules. The
-orchestrator uses its planner subagent. The spec planner starts a ticket set planner, which starts a planner subagent.
+orchestrator uses its planner subagent. The spec planner starts a ticket set planner for its pane requests. A ticket set
+planner handles requests from its own pane under the issue-planning rules through a planner subagent.
 
 **Pane owner**: The session that starts and owns a question pane. It is an orchestrator, the spec planner or the ticket
 set planner. [Question panes](../question-pane/question-pane.md#a-question-pane) gives the shared rules.
 
-**Ticket set planner**: A planner session that handles pane items sent by the spec planner. It asks the user in its own
-pane and sends each item to a planner subagent. The older docs also call it an ad hoc planner.
+**Ticket set planner**: A planner session that handles pane items sent by the spec planner and requests from its own
+pane. It asks the user in its own pane and sends each item to a planner subagent. The older docs also call it an ad hoc
+planner.
 
 **Decision artifact**: A saved record of a decision of the user on a planner question.
 

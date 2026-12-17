@@ -256,9 +256,9 @@ A link-removal request is a write action, not a request. A blocked-by link stays
 from that, a link-removal request follows each rule of a metadata request on this page.
 
 Both planner pane owners can start a write subagent. The actor and input path follow the pane owner's role. The
-orchestrator keeps its slug-based path. A planner owner uses `/tmp/tasker/<own name>/drafts/`. A run of consecutive
-write actions uses the existing actor list and order. Metadata changes and link removals stay in the write path and keep
-their current approval and look-first rules.
+orchestrator keeps its slug-based path. A planner pane owner uses `/tmp/tasker/<slug>/drafts/`, with the slug from its
+own name. A run of consecutive write actions uses the existing actor list and order. Metadata changes and link removals
+stay in the write path and keep their current approval and look-first rules.
 
 A look-first word is a word of the user that asks to see or to approve the command of a metadata request or of a
 link-removal request before it runs. Examples are "show me the command first", "ask me before you do it" and "let me
@@ -277,7 +277,8 @@ spec planner starts a ticket set planner for each request or accepted pane propo
 fresh planner subagent for each item. A planner pane owner does not draft pane items itself.
 
 An input file for an orchestrator is under its slug-based `drafts/` folder. An input file for a planner pane owner is
-under `/tmp/tasker/<own name>/drafts/`.
+under `/tmp/tasker/<slug>/drafts/`, with the slug from the own name of the pane owner that starts the write. For
+example, own name `ticket-set-0123456789ab` uses `/tmp/tasker/set-0123456789ab/drafts/`.
 
 The start hash of a user-level file is the output of `sha256sum <path>`, or the words "no file" for a file that does not
 exist.
@@ -1471,10 +1472,10 @@ that starts "A [link-removal request](#terms) goes to the pane owner" gives the 
 
 Each command of a write action is a [plain call](../shared/issues.md#the-reads-before-the-write). Each command names its
 target itself, for example with `git -C <folder>` or `gh -R <repo>`. If a command takes a file as input, for example
-with `--body-file`, the command names a new path under `/tmp/tasker/<slug>/drafts/`. The slug is the slug of the pane
-owner. The message that gives the approval word then gives the text of the file verbatim, as
-[The commands in the first reply](#the-commands-in-the-first-reply) says. The write subagent writes each input file at
-that path, with the slug of the orchestrator.
+with `--body-file`, the command names a new path under `/tmp/tasker/<slug>/drafts/`. The slug comes from the own name of
+the pane owner that starts the write. The message that gives the approval word then gives the text of the file verbatim,
+as [The commands in the first reply](#the-commands-in-the-first-reply) says. The write subagent uses the exact path and
+file text in the approved command.
 
 For a write of a [user-level file](#terms), the question session first runs `sha256sum <path>` in its own call. It keeps
 the output as the start hash. For a file that does not exist, the start hash is "no file". The question session reads
@@ -1714,9 +1715,9 @@ The metadata requests and the link-removal requests of a message that does not s
 the message. That message has no answer to the sender, so the write subagent starts after the ack. A failure of one
 request stops each later request, and the orchestrator tells the user each request that did not run.
 
-The write subagent first writes each input file at its path, with the slug of the orchestrator. Then it does its actions
-in order. It reports the exit code and the output of each command, and the orchestrator then tells the user the result
-in one line.
+The write subagent first writes each input file at the exact path supplied with the approved command and file text.
+After a retry, it uses the same approved path and text. Then it does its actions in order. It reports the exit code and
+the output of each command, and the orchestrator then tells the user the result in one line.
 
 Right before each start of a write subagent, the orchestrator runs `tasker show-config --repo <repo key>` and reads
 `.sessions.models.write`. With an entry, the `Agent` call gives the `effort` of the entry. It gives the `model` that
@@ -1829,11 +1830,13 @@ new run. An automatic move to another pane in the same run does not clear it.
 
 The pane owner relays each [doc proposal](#send-a-decision) as the message gave it, even when the message leaves the
 question open. An orchestrator sends it to its planner subagent. The spec planner accepts or drops it in its pane, then
-saves each accepted proposal in `pane-proposals/<pane item id>.md` and starts one ticket set planner. A ticket set
-planner sends an accepted proposal to a fresh planner subagent. The relay gives the words of the user word for word,
-each doc and change that the user said or pointed to, and each guess that the user accepted, still marked as a guess.
-The spec planner keeps the proposal contents, path and item id in its session. It uses that session copy to fill the
-start prompt. It does not read the proposal file back, including on a retry. The pane does not wait for the relay or the
+saves each accepted proposal in `pane-proposals/<pane item id>.md` and starts one ticket set planner. The ticket set
+planner receiving that item keeps its original ID. For an accepted proposal from its own pane, the ticket set planner
+assigns an ID under [the pane item rule](#the-pane-owner-handles-a-decision), keeps it in its local proposal record and
+sends the item once to a fresh planner subagent. The relay gives the words of the user word for word, each doc and
+change that the user said or pointed to, and each guess that the user accepted, still marked as a guess. The spec
+planner keeps the proposal contents, path and item id in its session. It uses that session copy to fill the start
+prompt. It does not read the proposal file back, including on a retry. The pane does not wait for the relay or the
 start. A failed relay or start invokes the failure rule and preserves the source item.
 
 If an orchestrator pane message answers its planner's question and includes a doc proposal, combine the proposal relay
@@ -1850,18 +1853,32 @@ word for word and each accepted guess with its label. A message from a pane that
 open holds no guess. For title or body requests, it gives no exact text or start hash. For a comment, blocked-by link or
 `Priority` change, it gives the exact text and start hash.
 
-The request goes in a message of its own. For an orchestrator, it is a relay to its planner subagent. For a planner
-owner, it is a pane item for the ticket set planner path, not an answer to the sender. So the rule that the pane owner
-sends nothing to the sender for a message that does not settle the question does not stop it.
+The request goes in a message of its own. For an orchestrator, it is a relay to its planner subagent. For the spec
+planner, it is a pane item for the ticket set planner path. For a ticket set planner, it is new work from its own pane.
+That owner assigns it an item id under [the pane item rule](#the-pane-owner-handles-a-decision), keeps the id with the
+item in its local proposal record and sends it to a fresh planner subagent. This is not an answer to the sender, so the
+rule that the pane owner sends nothing to the sender for an unsettled question does not stop it.
 
 The pane owner drafts no issue and starts no write subagent for a request. The spec planner saves the item in
-`pane-requests/<pane item id>.md` before starting the ticket set planner. The normal item id is
-`<question id>-m<message number>-<item index>`. For an accepted header with no message number, the item id is
-`<question id>-m0-<item index>`. The spec planner keeps the exact unnumbered message text and its item ids in its
-session for each question. For each new unnumbered message, it assigns the next unused `m0` item index to each item in
-message order. The same text for that question uses the same ids, so a resend starts no item again. For example, two
-copies of the first unnumbered request for `spec-planner-m32-1` use `spec-planner-m32-1-m0-1`; a different request uses
-`spec-planner-m32-1-m0-2`.
+`pane-requests/<pane item id>.md` before starting the ticket set planner. A numbered message gets the item id
+`<question id>-p<pane opening number>-m<message number>-<item index>`. An accepted unnumbered message gets
+`<question id>-p<pane opening number>-m0-<item index>`.
+
+Each planner pane owner starts at `p1` for each question. When an owner opens another pane for that question, it assigns
+the next unused number. The owner keeps that number in its existing session record across pane opens and runs. A retry
+or accepted recovery of the same opening keeps its number. If the owner cannot recover the number for an earlier
+opening, it follows the missing-session-copy rule and leaves the affected item pending. Each new question session still
+starts its message numbers at `m1`, and the wire headers and acknowledgments stay the same.
+
+A numbered resend within an opening matches by message number. For unnumbered messages, the exact unnumbered message
+text in the same opening keeps the same item IDs. Same text in the same opening keeps the same IDs. A different
+unnumbered message gets the next unused `m0` item index for each item, in item order. For example, first items in `m1`
+from two openings of `spec-planner-m32-1` use `spec-planner-m32-1-p1-m1-1` and `spec-planner-m32-1-p2-m1-1`. This rule
+covers both planner pane owners, requests, accepted proposals and accepted recurrences. Keep saved item IDs for retries
+and results. The `pane-d<n>` decision references remain separate.
+
+The spec planner keeps each assigned id in its session for the question. A ticket set planner keeps a locally assigned
+id in its proposal record.
 
 The record includes the source pane and message, kind, target when present, exact user words, accepted guesses and
 labels, and the full request. It includes an issue key, exact text, start hash, approval or source reference only when
@@ -1872,7 +1889,8 @@ item contents, path and id in its session. It uses that session copy to fill the
 a message, and does not read request or proposal files back, including on a retry. The spec planner tells the user the
 id and topic after both item writes succeed. A failed start or report keeps the source item. The ticket set planner
 handles questions in its own pane and sends one item to a fresh planner subagent. The result goes to the spec planner by
-`send-pane-message.js`, with `paneId` and `text`, after the ticket set planner saves the result. A failed result send
+`send-pane-message.js`, with `paneId` and `text`, after the ticket set planner saves the result. The completed item id
+and result matching follow [the ticket set result rule](../planner.md#the-ticket-set-planner). A failed result send
 reports the command and error and allows a later send of the saved result without drafting again.
 
 A planner subagent gives its report of the post or the drop and each question in its result instead, as
@@ -2143,14 +2161,14 @@ its round relay, sends final open findings with their open status, handles late 
 of findings sent.
 
 For a planner pane owner, the question session collects each proposal or recurrence decision before it sends the report.
-The pane owner asks no second question. The ticket set planner sends each accepted proposal or recurrence once to a
-fresh planner subagent. For each accepted item, start one ticket set planner. A spec planner pane owner saves each
-accepted proposal or recurrence and starts one ticket set planner. The spec planner saves an accepted recurrence as a
-`pane-proposal` item in `pane-proposals/`, with its recurrence kind, exact user decision, source, target issue, and any
-ticket, date, or new facts from the report. This rule also covers accepted items first received in the final report.
-Open findings stay open, and drops stay dropped. The planner subagent that handles a recurrence comment follows the
-usual review and exact-text approval steps. A close or reuse adds no second send. The final report routes each accepted
-proposal or recurrence once. For a ticket set planner, this means one fresh planner subagent for each accepted item.
+The pane owner asks no second question. Only the spec planner pane owner saves each accepted proposal or recurrence and
+starts one ticket set planner for it. This also covers an accepted item first received in the final report. The ticket
+set planner pane owner assigns each accepted item an ID under [the pane item rule](#the-pane-owner-handles-a-decision)
+and sends it once to a fresh planner subagent. The spec planner saves an accepted recurrence as a `pane-proposal` item
+in `pane-proposals/`, with its recurrence kind, exact user decision, source, target issue, and any ticket, date, or new
+facts from the report. Open findings stay open, and drops stay dropped. The planner subagent that handles a recurrence
+comment follows the usual review and exact-text approval steps. A close or reuse adds no second send. The final report
+routes each accepted proposal or recurrence once under these same owner rules.
 
 The paragraph of [The pane owner handles a decision](#the-pane-owner-handles-a-decision) that starts "The pane owner
 relays each doc proposal" gives each such send and its failure. The pane owner decides between a reuse and a close only
@@ -2621,7 +2639,7 @@ The user holds no state of its own in this table. The column "Who tells whom" gi
 | A send of the question session fails                                                                                                                     | Running                                 | The question stays open                                                                                                                                                                                                                                                                                                                           |                      | The question session tells the user                              |
 | A send of the herdr path of the pane owner fails                                                                                                         | Any                                     | The failure rule applies                                                                                                                                                                                                                                                                                                                          |                      | The pane owner tells the user                                    |
 | A "No decision" message                                                                                                                                  | Waits for the close request             | Sends the ack. Sends the close request. The question stays open. A planner skips this row for the rest of the run, including reuse or a new pane                                                                                                                                                                                                  |                      | The question session tells the pane owner                        |
-| A message gives a doc proposal                                                                                                                           | Waits at its prompt                     | Relays each proposal once to its issue planner, even if the question stays open. The spec planner saves and starts accepted proposals through a ticket set planner                                                                                                                                                                                |                      | The pane owner tells the issue planner                           |
+| A message gives a doc proposal                                                                                                                           | Waits at its prompt                     | An orchestrator relays it to its planner. The spec planner saves accepted proposals and starts one ticket set planner. A ticket set planner pane owner assigns its own item ID and sends the proposal once to a fresh planner subagent                                                                                                            |                      | The pane owner tells the issue planner                           |
 | The relay or start of a doc proposal fails                                                                                                               | Waits at its prompt                     | Reports the failure and keeps the source item                                                                                                                                                                                                                                                                                                     |                      | The pane owner tells the user                                    |
 | A decision message gives a request                                                                                                                       | Waits at its prompt, or running         | Sends the request once through its issue planner. Starts no write subagent                                                                                                                                                                                                                                                                        |                      | The question session tells the pane owner                        |
 | The send or start of a request fails                                                                                                                     | Waits at its prompt, or running         | Reports the failure and keeps the source item                                                                                                                                                                                                                                                                                                     |                      | The pane owner tells the user                                    |
@@ -2738,9 +2756,9 @@ If two rows match, the rows of one bullet below follow its rule:
 - The row "The user tells the pane owner to close the pane, or that it is closed, before the final report" wins over the
   row "A report of a round arrives". The orchestrator keeps its round relay. Each owner routes accepted items under
   [the owner-specific routing rule](#the-rounds-before-the-close), using decisions that the question session already
-  collected. A planner pane owner routes the accepted items whose decision the question session already collected,
-  without asking again. At final report close and reuse, accepted recurrences follow that same rule. A close or reuse
-  adds no second send.
+  collected. The spec planner saves and starts ticket set planners for accepted items. The ticket set planner assigns
+  IDs to accepted items from its own pane and sends them to fresh planner subagents. No pane owner asks again. At final
+  report close and reuse, accepted recurrences follow that same rule. A close or reuse adds no second send.
 - The row "The report of a round holds a guess" wins over the row "A round finds something new and no finding needs a
   word of the user" until the user answers the confirm question.
 - The row "An open question arrives, and no bar of the fallback holds" and the row "A question of a task subagent

@@ -96,16 +96,15 @@ description of the milestone.
 ### The ticket set planner
 
 The spec planner saves each pane item before the start in `pane-requests/<pane item id>.md` or
-`pane-proposals/<pane item id>.md`. The item id is `<question id>-m<message number>-<item index>`, or
-`<question id>-m0-<item index>` for an accepted header with no message number. For each question, the spec planner keeps
-the exact unnumbered message text and the assigned item ids in its session. A repeated text gets the same ids. Each
-different unnumbered message gets the next unused `m0` item index for each item, in message order. The record has the
-source, kind, target when present, exact user words, accepted guesses with their labels, and full item text. It saves an
-issue key, exact text, start hash, approval or source reference only when the pane message supplies that field. It keeps
-the request and the user's words when a field is absent. For a title or body request, the issue-draft subagent reads the
-issue and makes the start hash under its existing rule. The spec planner keeps the item contents, path and id in its
-session, uses that copy to fill the start prompt and match a later message copy, and never reads request or proposal
-files back, including on a retry. It keeps the source item on a failed start or failed report.
+`pane-proposals/<pane item id>.md`. It assigns the item id under
+[the pane item rule](question-pane/question-pane.md#the-pane-owner-handles-a-decision). The rule keeps IDs distinct
+across pane openings and preserves saved IDs for retries and results. The record has the source, kind, target when
+present, exact user words, accepted guesses with their labels, and full item text. It saves an issue key, exact text,
+start hash, approval or source reference only when the pane message supplies that field. It keeps the request and the
+user's words when a field is absent. For a title or body request, the issue-draft subagent reads the issue and makes the
+start hash under its existing rule. The spec planner keeps the item contents, path and id in its session, uses that copy
+to fill the start prompt and match a later message copy, and never reads request or proposal files back, including on a
+retry. It keeps the source item on a failed start or failed report.
 
 Before each start, the spec planner gets its own nonempty herdr pane id for the return report. It uses that value as
 `REPORT_PANE_ID`. If the id is missing, it reports the missing id in its tab, keeps the pane item and leaves the start
@@ -135,8 +134,10 @@ and the planner subagent command list. It follows the doc-read rule.
 The ticket set planner sends each pane item to a fresh planner subagent with the existing configured-kind start path. It
 uses the shared model read in [The start](planner-subagent/planner-subagent.md#the-start) for that worker start. It
 passes its own name and the pane item's scope. It does not draft that item or start an issue-draft, issue-review or
-issue-post subagent for it. A planner subagent handles a new issue, an issue title or body change, or a comment under
-the usual review, approval and posting rules. It uses `/tmp/tasker/<own name>/drafts/` and
+issue-post subagent for it. For new work from its own pane, it assigns an ID under the pane item rule above and keeps
+the ID with the item in its existing local proposal record. An answer that continues an existing draft keeps that
+draft's item ID. A planner subagent handles a new issue, an issue title or body change, or a comment under the usual
+review, approval and posting rules. It uses `/tmp/tasker/<own name>/drafts/` and
 `/tmp/tasker/<own name>/proposals/<number>.md`. The proposal file holds one item. Choose a proposal number above all
 file suffixes and numbers already issued in the session, starting at 1. Each planner subagent has a unique
 `plan-<count>` name. Choose the count as [The name](planner-subagent/planner-subagent.md#the-name) says. The subagent
@@ -160,15 +161,19 @@ item open and retains its proposal file.
 
 The ticket set planner asks the user in its own pane, including questions from its planner subagent. It keeps reports in
 its own tab. After a post or drop, it saves the completed outcome and sends this full message on one line, with
-`LINE-BREAK` for body newlines: `TICKET-SET-RESULT <ticket set planner name> <pane item id>: <outcome>`. It sends the
-message with `send-pane-message.js`, using the validated `report_pane_id` as `paneId`. If the send fails, it reports the
-command and error. On the next authorized attempt, it sends the saved result without starting the draft again. The
-request or proposal remains in the spec planner folder if the send fails.
+`LINE-BREAK` for body newlines: `TICKET-SET-RESULT <ticket set planner name> <completed item pane item id>: <outcome>`.
+The ID names the item whose outcome is complete. It sends the message with `send-pane-message.js`, using the validated
+`report_pane_id` as `paneId`. If the send fails, it reports the command and error. On the next authorized attempt, it
+sends the saved result without starting the draft again. The request or proposal remains in the spec planner folder if
+the send fails.
 
 The spec planner can receive this result in its own tab at any time, including after the original pane closes or a new
-pane starts. It matches the item id and recorded ticket set planner name, records the outcome for the item in its
-session, and tells the user in its tab. A repeated result for the same item keeps the recorded outcome. This message has
-no question id or question pane id, uses no question state, and gives no new approval.
+pane starts. For an item from the spec planner, it matches the recorded ID and ticket set planner name. For new work
+from the ticket set planner's own pane, it matches the recorded ticket set planner name and makes sure that the item ID
+uses that planner's question ID namespace. It records each outcome separately under the received ID, even if that result
+arrives before the original item's outcome, and tells the user in its tab. A repeated result for the same item keeps the
+recorded outcome. This message has no question id or question pane id, uses no question state, and gives no new
+approval.
 
 ## The order of the work
 

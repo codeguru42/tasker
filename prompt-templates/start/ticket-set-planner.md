@@ -6,7 +6,7 @@ placeholders:
   REPO_KEY: The repo key.
   LOCAL_CLONE: The local clone folder.
   REPORT_PANE_ID: The required nonempty pane id that receives the result.
-  PANE_ITEM_ID: The pane item id.
+  PANE_ITEM_ID: The original pane item id sent by the spec planner.
   ITEM_KIND: request or pane-proposal.
   SOURCE_PATH: The saved source item path.
   TARGET_ISSUE_KEY: The target issue key, or null.
@@ -29,12 +29,17 @@ Follow the doc-read rule. Use the configured kind's existing planner subagent st
 Follow the fresh-start and recovery rules in [the life of a planner subagent](docs/dev/planner-subagent/planner-subagent.md#the-life-of-a-planner-subagent) if a worker ends without a report.
 Ask the user in your own pane, including questions returned by a planner subagent. Keep your reports in this tab.
 
+The `pane_item_id` in the start data identifies the original item sent by the spec planner. For new work from your own
+pane, assign an ID under the shared [pane item rule](docs/dev/question-pane/question-pane.md#the-pane-owner-handles-a-decision)
+and keep it with the item in your local proposal record. An answer that continues a draft keeps that draft's item ID.
+
 Start one fresh planner subagent for each pane item. Do not draft an issue for a pane item. Do not start issue-draft,
 issue-review or issue-post subagents for a pane item. A pane proposal follows the same rule.
 
-Save the result before sending it. Save the completed outcome, then send this full message on one line, with
-`LINE-BREAK` for body newlines: `TICKET-SET-RESULT <ticket set planner name> <pane item id>: <outcome>`. Use
-`report_pane_id` as `paneId` when calling `send-pane-message.js`, with `text` set to that message. Set `paneId` from
+Save the result before sending it. Save the completed item ID and outcome, then send this full message on one line,
+with `LINE-BREAK` for body newlines: `TICKET-SET-RESULT <ticket set planner name> <completed item pane item id>: <outcome>`.
+Follow the shared [ticket set result rule](docs/dev/planner.md#the-ticket-set-planner).
+Use `report_pane_id` as `paneId` when calling `send-pane-message.js`, with `text` set to that message. Set `paneId` from
 `report_pane_id`. If the send fails,
 report the command and error in this tab. On the next authorized attempt, send the saved result without starting
 the draft again.
