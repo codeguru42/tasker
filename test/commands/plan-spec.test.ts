@@ -19,7 +19,7 @@ import { milestonePlannerLayout, plannerDatabasePath } from "../../src/store/lay
 import { pathSlug, repoSlug } from "../../src/issue-key/path-slug.js";
 import { runGit } from "../../src/vcs/git/run.js";
 import { makeGitOrigin, writeFakeGit } from "../helpers/git.js";
-import { useProcessEnv, useTempDir } from "../helpers/temp.js";
+import { treeSnapshot, useProcessEnv, useTempDir } from "../helpers/temp.js";
 import { logLine, pathWithFirst, readArgLog, writeFakeCommand } from "../helpers/fake-commands.js";
 import { runCommand } from "../helpers/cli.js";
 import { useConfigFile, validConfig } from "../helpers/config.js";
@@ -153,6 +153,139 @@ function plannerRows(dataRoot: string) {
     (db) => db.prepare("SELECT * FROM spec_planner_records ORDER BY id").all() as Record<string, unknown>[],
   );
 }
+
+describe("plan-spec end", () => {
+  const initialName = "M32 — Initial Planner";
+  const repoKey = "codeguru42/tasker";
+
+  it("lists end in group and child help", async () => {
+    useProcessEnv({ HERDR_PANE_ID: undefined });
+    const fixture = planConfig("remote");
+    const group = await runPlanSpec("--help");
+    const child = await runPlanSpec("end", "--help");
+    expect(group.out).toContain("start");
+    expect(group.out).toContain("end");
+    expect(child.out).toContain("<initial name>");
+    expect(child.out).toContain("--repo");
+    expect(group.code).toBe(0);
+    expect(child.code).toBe(0);
+    expect(existsSync(fixture.dataRoot)).toBe(false);
+  });
+
+  it.each(["claude", "pi"])("ends only the newest row for %s without starting a session", async (kind) => {
+    useProcessEnv({ HERDR_PANE_ID: undefined });
+    setHerdrStubs();
+    const config = validConfig();
+    config.repos.tasker.sessions = { kind: kind as "claude" | "pi", models: {} };
+    config.repos[repoKey] = config.repos.tasker;
+    const fixture = useConfigFile((dataRoot) => JSON.stringify({ ...config, dataRoot }));
+    seedSpecPlanner(fixture.dataRoot, repoKey, initialName);
+    // A second same-number row models a newer record while retaining the stored key contract.
+    const store = openPlannerStore(fixture.dataRoot);
+    try {
+      store.insertSpecPlanner({
+        repoKey,
+        slug: "M32-Initial-Planner",
+        initialName,
+        number: 1,
+        tabId: null,
+        paneId: null,
+        parentPaneId: null,
+      });
+    } finally {
+      store.close();
+    }
+    const before = plannerRows(fixture.dataRoot);
+    const result = await runPlanSpec("end", initialName, "--repo", repoKey);
+    expect(result).toEqual({
+      code: 0,
+      out: `Ended spec planner 1 for ${repoKey} ${JSON.stringify(initialName)}.\n`,
+      err: "",
+    });
+    const after = plannerRows(fixture.dataRoot);
+    expect(after.map((row) => row.ended)).toEqual([before[0].ended, expect.any(Number)]);
+    expect(after[0].ended).toBeNull();
+    expect(specPlannerRecord(fixture.dataRoot, initialName)).toMatchObject({ ended: expect.any(Number) });
+    expect(openHerdrTab).not.toHaveBeenCalled();
+    expect(startHerdrSession).not.toHaveBeenCalled();
+  });
+
+  it("reports a second end and leaves rows unchanged", async () => {
+    const fixture = planConfig("remote");
+    seedSpecPlanner(fixture.dataRoot, repoKey, initialName);
+    const first = await runPlanSpec("end", initialName, "--repo", repoKey);
+    const rows = plannerRows(fixture.dataRoot);
+    const second = await runPlanSpec("end", initialName, "--repo", repoKey);
+    expect(first.code).toBe(0);
+    expect(second).toEqual({ code: 1, out: "", err: `Repo ${repoKey} slug M32-Initial-Planner work ended\n` });
+    expect(plannerRows(fixture.dataRoot)).toEqual(rows);
+  });
+
+  it.each(["absent", "empty", "plural", "collision"])("requires an exact name (%s)", async (mode) => {
+    const fixture = planConfig("remote");
+    if (mode !== "absent") seedSpecPlanner(fixture.dataRoot, repoKey, "Spec Work");
+    const before = existsSync(fixture.dataRoot) ? readFileSync(plannerDatabasePath(fixture.dataRoot)) : undefined;
+    const name = mode === "plural" ? "Spec Works" : mode === "collision" ? "Spec--Work" : initialName;
+    const result = await runPlanSpec("end", name, "--repo", repoKey);
+    expect(result).toEqual({
+      code: 1,
+      out: "",
+      err: `no spec planner exists for repo ${repoKey} and initial name ${JSON.stringify(name)}\n`,
+    });
+    expect(plannerRows(fixture.dataRoot)).toEqual(mode === "absent" ? [] : expect.any(Array));
+    if (before) expect(readFileSync(plannerDatabasePath(fixture.dataRoot))).toEqual(before);
+  });
+
+  it("uses the found row's stored slug", async () => {
+    const fixture = planConfig("remote");
+    const store = openPlannerStore(fixture.dataRoot);
+    try {
+      store.insertSpecPlanner({
+        repoKey,
+        slug: "stored-slug",
+        initialName,
+        number: 1,
+        tabId: null,
+        paneId: null,
+        parentPaneId: null,
+      });
+    } finally {
+      store.close();
+    }
+    const result = await runPlanSpec("end", initialName, "--repo", repoKey);
+    expect(result.code).toBe(0);
+    expect(specPlannerRecord(fixture.dataRoot, initialName)).toMatchObject({
+      slug: "stored-slug",
+      ended: expect.any(Number),
+    });
+  });
+
+  it("rejects an unknown repo before opening a corrupt database", async () => {
+    const fixture = planConfig("remote");
+    mkdirSync(fixture.dataRoot, { recursive: true });
+    const db = plannerDatabasePath(fixture.dataRoot);
+    writeFileSync(db, "not sqlite");
+    const before = readFileSync(db);
+    const result = await runPlanSpec("end", initialName, "--repo", "nope");
+    expect(result).toEqual({ code: 1, out: "", err: "repo key not found: nope\n" });
+    expect(readFileSync(db)).toEqual(before);
+  });
+
+  it("reports an unreadable planner database", async () => {
+    const fixture = planConfig("remote");
+    mkdirSync(fixture.dataRoot, { recursive: true });
+    writeFileSync(plannerDatabasePath(fixture.dataRoot), "not sqlite");
+    const before = treeSnapshot(fixture.dataRoot);
+    const result = await runPlanSpec("end", initialName, "--repo", repoKey);
+    expect(result.code).toBe(1);
+    expect(result.out).toBe("");
+    expect(result.err).toContain("file is not a database");
+    expect(readFileSync(plannerDatabasePath(fixture.dataRoot))).toEqual(Buffer.from("not sqlite"));
+    expect(treeSnapshot(fixture.dataRoot).map(({ path, type, size }) => ({ path, type, size }))).toEqual(
+      before.map(({ path, type, size }) => ({ path, type, size })),
+    );
+  });
+});
 
 function seedSpecPlanner(
   dataRoot: string,
