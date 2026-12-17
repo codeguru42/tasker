@@ -39,7 +39,7 @@ For every spec planner start, take the repo key and planner slug from the start 
 as `spec-planner`. When the current session uses a prompt from a `planner` request, use `spec-planner-<planner_slug>` as
 the own name in spec planner role rules. Do not reject the current session because its actual name does not match the
 general role and slug form. Keep the current session’s actual name, kind, model and effort. Use the prompt’s planner
-number and folder for workspace operations. The [glossary](dev/shared/GLOSSARY.md#own-name) gives the own name rule.
+number and folder for workspace operations. See the Own name entry in the [glossary](dev/shared/GLOSSARY.md).
 
 When tasker launches a spec planner session, it uses `spec-planner-<planner slug>` as the full own name.
 `<planner slug>` is the path slug of the initial name, not the slug of the glossary. In a new tab, it uses the lowercase
