@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
-import { delimiter, dirname, join, sep } from "node:path";
+import { dirname, join, sep } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { commands } from "../../src/commands/index.js";
 import { openHerdrTab, startHerdrSession } from "../../src/herdr/tabs.js";
@@ -9,7 +9,7 @@ import { pathSlug, repoSlug } from "../../src/issue-key/path-slug.js";
 import { runGit } from "../../src/vcs/git/run.js";
 import { makeGitOrigin, writeFakeGit } from "../helpers/git.js";
 import { useProcessEnv, useTempDir } from "../helpers/temp.js";
-import { logLine, readArgLog, writeFakeCommand } from "../helpers/fake-commands.js";
+import { logLine, pathWithFirst, readArgLog, writeFakeCommand } from "../helpers/fake-commands.js";
 import { runCommand } from "../helpers/cli.js";
 import { useConfigFile, validConfig } from "../helpers/config.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
@@ -21,6 +21,12 @@ vi.mock("../../src/herdr/tabs.js", () => ({
 }));
 
 const runPlanSpec = (...args: string[]) => runCommand(commands, "plan-spec", ...args);
+
+function readSingleClaudeCall(argLog: string): string[] {
+  const calls = readArgLog(argLog);
+  expect(calls).toHaveLength(1);
+  return calls[0];
+}
 
 function planConfig(remote: string, addRepo?: (repos: Record<string, unknown>) => void) {
   const config = validConfig();
@@ -70,7 +76,7 @@ function useNewTabFixture(
     HERDR_PANE_ID: paneId ?? undefined,
     HERDR_TAB_ID: "old-tab",
     HERDR_WORKSPACE_ID: "old-workspace",
-    PATH: [bin, process.env.PATH ?? ""].join(delimiter),
+    PATH: pathWithFirst(bin, process.env),
   });
   return {
     ...fixture,
@@ -105,7 +111,7 @@ function useTerminalFixture(
     HERDR_PANE_ID: "w11:p20",
     HERDR_TAB_ID: "old-tab",
     HERDR_WORKSPACE_ID: "old-workspace",
-    PATH: [bin, process.env.PATH ?? ""].join(delimiter),
+    PATH: pathWithFirst(bin, process.env),
   });
   return { ...fixture, repoKey, argLog };
 }
@@ -206,7 +212,7 @@ describe("plan-spec start", () => {
     const result = await runPlanSpec("start", initialName, "--repo", fixture.repoKey);
 
     expect(result.code).toBe(0);
-    const [args] = readArgLog(fixture.argLog);
+    const args = readSingleClaudeCall(fixture.argLog);
     expect(args.slice(0, -1)).toEqual([
       "-n",
       "spec-planner-M32-Initial-Planner",
@@ -254,7 +260,7 @@ describe("plan-spec start", () => {
     const result = await runPlanSpec("start", "M32 — Initial Planner", "--repo", "tasker");
 
     expect(result.code).toBe(0);
-    const [args] = readArgLog(fixture.argLog);
+    const args = readSingleClaudeCall(fixture.argLog);
     expect(args.slice(0, -1)).toEqual(["-n", "spec-planner-M32-Initial-Planner"]);
     expect(readPromptFields(args.at(-1)!)).toMatchObject({ initial_name: "M32 — Initial Planner" });
   });
@@ -265,7 +271,7 @@ describe("plan-spec start", () => {
     const result = await runPlanSpec("start", "M32 — Initial Planner", "--repo", "tasker", "--report-to", "w11:pG");
 
     expect(result.code).toBe(0);
-    const [args] = readArgLog(fixture.argLog);
+    const args = readSingleClaudeCall(fixture.argLog);
     expect(readPromptFields(args.at(-1)!)).toMatchObject({ report_pane_id: "w11:pG" });
     expect(plannerRows(fixture.dataRoot)).toMatchObject([{ parent_pane_id: "w11:pG" }]);
   });
@@ -301,7 +307,7 @@ describe("plan-spec start", () => {
     expect(result.code).toBe(0);
     expect(readFileSync(join(layout.specPlanner.spec, "spec.md"))).toEqual(bytes);
     expect(existsSync(layout.specPlanner.drafts)).toBe(true);
-    expect(readPromptFields(readArgLog(fixture.argLog)[0].at(-1)!)).toMatchObject({
+    expect(readPromptFields(readSingleClaudeCall(fixture.argLog).at(-1)!)).toMatchObject({
       spec_planner_number: 1,
       spec_planner_folder: `${layout.specPlanner.root}${sep}`,
     });
@@ -349,7 +355,7 @@ describe("plan-spec start", () => {
     ]) {
       expect(existsSync(folder)).toBe(true);
     }
-    expect(readPromptFields(readArgLog(fixture.argLog)[0].at(-1)!)).toMatchObject({
+    expect(readPromptFields(readSingleClaudeCall(fixture.argLog).at(-1)!)).toMatchObject({
       spec_planner_number: 2,
       spec_planner_folder: `${next.specPlanner.root}${sep}`,
     });
@@ -445,7 +451,7 @@ describe("plan-spec start", () => {
       const fixture = planConfig(origin.path);
       const bin = useTempDir("tasker-plan-spec-bin-");
       writeFakeCommand(bin, "claude", "exit 0");
-      useProcessEnv({ PATH: [bin, process.env.PATH ?? ""].join(delimiter) });
+      useProcessEnv({ PATH: pathWithFirst(bin, process.env) });
 
       const result = await inFolder(join(origin.dir, "work"), () => runPlanSpec("start", "M32 — Initial Planner"));
 
@@ -529,7 +535,7 @@ describe("plan-spec start", () => {
       const fixture = planConfig("https://different.invalid/x.git");
       const bin = useTempDir("tasker-plan-spec-fake-git-");
       writeFakeGit(bin, `printf '%s\\n' '${credentialUrl}' >&2\nexit 1`);
-      useProcessEnv({ PATH: [bin, process.env.PATH ?? ""].join(delimiter) });
+      useProcessEnv({ PATH: pathWithFirst(bin, process.env) });
 
       const result = await inFolder(join(origin.dir, "work"), () => runPlanSpec("start", "M32 — Initial Planner"));
 
@@ -612,7 +618,7 @@ describe("plan-spec start", () => {
     const config = planConfig("remote");
     const bin = useTempDir("tasker-plan-spec-bin-");
     writeFakeCommand(bin, "claude", "exit 0");
-    useProcessEnv({ PATH: [bin, process.env.PATH ?? ""].join(delimiter) });
+    useProcessEnv({ PATH: pathWithFirst(bin, process.env) });
 
     const result = await inFolder(folder, () => runPlanSpec("start", "M32 — Initial Planner", "--repo", "tasker"));
 
@@ -627,7 +633,7 @@ describe("plan-spec start", () => {
       const fixture = planConfig(origin.path);
       const bin = useTempDir("tasker-plan-spec-bin-");
       writeFakeCommand(bin, "claude", "exit 0");
-      useProcessEnv({ PATH: [bin, process.env.PATH ?? ""].join(delimiter) });
+      useProcessEnv({ PATH: pathWithFirst(bin, process.env) });
       const nested = join(origin.dir, "work", "nested");
       mkdirSync(nested);
 
