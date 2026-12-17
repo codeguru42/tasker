@@ -588,14 +588,13 @@ queue. A question file with no row and a row with no question file do not form a
 first eligible `open` row in queue order. A **No decision** keeps the row `open` but marks it to skip for the current
 run; the mark is session state and adds no stored queue state.
 
-Before a planner owner writes a question or changes a row, it reads the entire state file with `fs.readFileSync` in Node
-through the current session's shell tool. The spec planner uses its current shell tool for this read, including when it
-receives a prompt from a `planner` request. The read must exit successfully, report the byte count and an end marker
-after the read, and deliver every byte. If displayed output is truncated, recover the complete saved output or read
-bounded byte ranges whose file size and digest agree. An incomplete read or malformed table fails. The owner reports the
-error in its tab and writes neither file nor row on that attempt. A missing state file is empty before the first
-question. After that, the spec planner judges whether a missing file is a failed read; the ticket set planner treats it
-as one.
+Before a planner owner writes a question or changes a row, it reads the entire state file. It uses Node’s
+`fs.readFileSync` through the current session’s shell tool, including after a spec planner takes a prompt from a
+`planner` request. The read must exit successfully, report the byte count and an end marker after the read, and deliver
+every byte. If displayed output is truncated, recover the complete saved output or read bounded byte ranges whose file
+size and digest agree. An incomplete read or malformed table fails. The owner reports the error in its tab and writes
+neither file nor row on that attempt. A missing state file is empty before the first question. After that, the spec
+planner judges whether a missing file is a failed read; the ticket set planner treats it as one.
 
 The owner starts the counter at 1. It chooses a number above every suffix in its state rows, question files and orphan
 files, and above every number already issued in the session. The suffix gives queue order. It writes the question file
