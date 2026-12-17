@@ -185,21 +185,7 @@ describe("plan-spec end", () => {
     config.repos[repoKey] = config.repos.tasker;
     const fixture = useConfigFile((dataRoot) => JSON.stringify({ ...config, dataRoot }));
     seedSpecPlanner(fixture.dataRoot, repoKey, initialName);
-    // A second same-number row models a newer record while retaining the stored key contract.
-    const store = openPlannerStore(fixture.dataRoot);
-    try {
-      store.insertSpecPlanner({
-        repoKey,
-        slug: "M32-Initial-Planner",
-        initialName,
-        number: 1,
-        tabId: null,
-        paneId: null,
-        parentPaneId: null,
-      });
-    } finally {
-      store.close();
-    }
+    seedSpecPlanner(fixture.dataRoot, repoKey, initialName);
     const before = plannerRows(fixture.dataRoot);
     const result = await runPlanSpec("end", initialName, "--repo", repoKey);
     expect(result).toEqual({

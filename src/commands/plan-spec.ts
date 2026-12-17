@@ -249,14 +249,14 @@ async function endSpec(io: Io, initialName: string, options: EndOptions): Promis
   const store = orFail(io, () => openPlannerStore(config.dataRoot));
   let record;
   try {
-    record = store.findSpecPlanner(repoKey, initialName);
-    if (record === undefined) {
-      fail(io, `no spec planner exists for repo ${oneLine(repoKey)} and initial name ${JSON.stringify(initialName)}`);
-    }
-    store.endSpecPlanner(repoKey, record.slug);
-  } catch (error) {
-    if (error instanceof CommanderError) throw error;
-    fail(io, errorMessage(error));
+    record = orFail(io, () => {
+      const found = store.findSpecPlanner(repoKey, initialName);
+      if (found === undefined) {
+        fail(io, `no spec planner exists for repo ${oneLine(repoKey)} and initial name ${JSON.stringify(initialName)}`);
+      }
+      store.endSpecPlanner(repoKey, found.slug);
+      return found;
+    });
   } finally {
     store.close();
   }
