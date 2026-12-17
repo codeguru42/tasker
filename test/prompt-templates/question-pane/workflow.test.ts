@@ -223,6 +223,11 @@ describe("question-pane prompt workflow", () => {
     expect.soft(ticketSet).toMatch(/same draft file.{0,180}(?:answer|change).{0,180}(?:source|approval)/i);
     expect.soft(ticketSet).toMatch(/approved command and its undo step|exact command and undo step/i);
     expect.soft(ticketSet).toMatch(/user ran the measure.{0,100}result|supplied the result/i);
+    expect.soft(ticketSet).toMatch(/reviewed draft with no change.{0,120}all required decisions are settled.{0,180}fresh planner subagent.{0,120}issue-post/i);
+    expect.soft(ticketSet).toMatch(/same draft.{0,120}item ID.{0,120}exact answer.{0,120}source.{0,120}approval/i);
+    expect.soft(ticketSet).toMatch(/approval as written.{0,100}no new draft or review/i);
+    expect.soft(ticketSet).toMatch(/busy path.{0,160}issue-post|issue-post.{0,160}busy path/i);
+    expect.soft(planner).toMatch(/A comment on an issue.{0,120}still needs the approval of the user/i);
   });
 
   it("uses one decision for planner review proposals and routes accepted items", () => {

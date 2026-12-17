@@ -318,6 +318,23 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     }
   });
 
+  it("scopes late issue reports by starter role and covers ended ticket set workers", () => {
+    const doc = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
+    const issueWait = markdownSubsection(doc, "The wait for an issue subagent").replace(/\s+/g, " ");
+    const template = plannerTemplateBody("planner-subagent");
+
+    expect.soft(issueWait).toMatch(/starter_role.{0,80}ticket-set-planner.{0,180}late report.{0,180}(?:ended with no result|no result).{0,120}after a result/i);
+    expect.soft(issueWait).toMatch(/starter_role.{0,80}orchestrator.{0,180}late-report steps for each issue-subagent kind.{0,160}new review finding/i);
+    expect.soft(template).toMatch(/starter_role.{0,100}ticket-set-planner.{0,200}late issue-subagent report.{0,180}only the report's facts through your existing result path/i);
+    expect.soft(template).toMatch(/starter_role.{0,100}orchestrator.{0,200}late issue-subagent report.{0,180}normal late-report rules/i);
+
+    for (const starterRole of ["orchestrator", "ticket-set-planner"] as const) {
+      const filled = fillFamilyTemplate("planner", "planner-subagent", { ...sample, STARTER_ROLE: starterRole });
+      expect.soft(readPromptFields(filled).starter_role).toBe(starterRole);
+      expect.soft(filled).toContain(`If \`starter_role\` is \`${starterRole}\``);
+    }
+  });
+
   it("carries the shown recurrence preview through approval and the next planner", () => {
     const item = [
       "Path: drafts/planner-1-recurrence.md",
