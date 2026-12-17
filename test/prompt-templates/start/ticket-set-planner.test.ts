@@ -111,7 +111,11 @@ describe("prompt-templates/start/ticket-set-planner.md", () => {
   });
 
   it("sends a matchable result to the recorded ticket set planner", () => {
-    const body = familyTemplateBody("start", "ticket-set-planner").replace(/\s+/g, " ");
+    const rawBody = familyTemplateBody("start", "ticket-set-planner");
+    const body = rawBody.replace(/\s+/g, " ");
+    const resultSendStart = rawBody.indexOf("Use `report_pane_id` as `paneId`");
+    const resultSendEnd = rawBody.indexOf("\n\n", resultSendStart);
+    const resultSend = rawBody.slice(resultSendStart, resultSendEnd).replace(/\s+/g, " ");
     const planner = readFileSync("docs/dev/planner.md", "utf8").replace(/\s+/g, " ");
     const specPlanner = readFileSync("docs/dev/spec-planner/spec-planner.md", "utf8").replace(/\s+/g, " ");
     expect.soft(body).toMatch(/TICKET-SET-RESULT.{0,100}ticket set planner name.{0,100}pane item id/i);
@@ -119,6 +123,7 @@ describe("prompt-templates/start/ticket-set-planner.md", () => {
     expect.soft(body).toMatch(/completed item.{0,120}id.{0,180}TICKET-SET-RESULT/i);
     expect.soft(body).toMatch(/full message on one line.{0,100}LINE-BREAK/i);
     expect.soft(body).toMatch(/report_pane_id.{0,100}paneId.{0,100}send-pane-message\.js/i);
+    expect.soft(resultSend.match(/report_pane_id.{0,30}paneId|paneId.{0,30}report_pane_id/gi) ?? []).toHaveLength(1);
     expect.soft(planner).toMatch(/spec planner.{0,180}recorded id.{0,180}planner name/i);
     expect.soft(planner).toMatch(/own pane.{0,180}question id namespace|question id namespace.{0,180}own pane/i);
     expect.soft(planner).toMatch(/outcome separately under the received id|received id.{0,180}outcome separately/i);

@@ -276,6 +276,10 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
   it("limits late reports and requires keys for posted matches", () => {
     const doc = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
     const life = markdownSection(doc, "The life of a planner subagent") ?? "";
+    const orchestratorRecovery = life.slice(
+      life.indexOf("For an orchestrator,"),
+      life.indexOf("For a ticket set planner,"),
+    );
     const issueWait = markdownSubsection(doc, "The wait for an issue subagent");
     const promptRules = markdownSection(doc, "The prompt") ?? "";
     const template = plannerTemplateBody("planner-subagent");
@@ -284,6 +288,9 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     const templateText = template.replace(/\s+/g, " ");
     expect.soft(lifeText).toContain("starter ignores any later result from the original worker");
     expect.soft(lifeText).toContain("The replacement record stays in place");
+    expect.soft(orchestratorRecovery).toMatch(
+      /failure rule.{0,160}reports? the first failure.{0,160}before.{0,80}replacement.{0,160}even if the replacement succeeds/i,
+    );
     expect.soft(issueWaitText).toMatch(/starter_role.{0,80}ticket-set-planner.{0,180}late report.{0,120}no result or after a result/i);
     expect.soft(issueWaitText).toContain("Relay only the facts in the report by using the existing result path.");
     expect.soft(issueWaitText).toContain("Keep the worker's draft, findings and other draft records as they are.");
