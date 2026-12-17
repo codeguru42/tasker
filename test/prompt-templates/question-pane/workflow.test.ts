@@ -112,6 +112,30 @@ function fillSessionPrompt(fields: Record<string, unknown>, firstReply: string):
 }
 
 describe("question-pane prompt workflow", () => {
+  it("routes pane reports by owner and keeps skipped questions out of the current run", () => {
+    const pane = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8").replace(/\s+/g, " ");
+    const commandsMarkdown = readFileSync(packagePath("docs/dev/orchestrator/allowed-commands.md"), "utf8");
+    const commandsStart = commandsMarkdown.indexOf("## A question session");
+    const commandsEnd = commandsMarkdown.indexOf("\n## ", commandsStart + 1);
+    const commands = commandsMarkdown.slice(commandsStart, commandsEnd < 0 ? undefined : commandsEnd).replace(/\s+/g, " ");
+    const stateStart = pane.indexOf("### State table");
+    const stateTable = pane.slice(stateStart);
+    const reportRows = stateTable.split("\n").filter((line) => line.includes("Sends any findings"));
+    const denied = pane.slice(pane.indexOf("The commands after the denied call wait"), pane.indexOf("\n### ", pane.indexOf("The commands after the denied call wait")));
+    const start = pane.slice(pane.indexOf("### Start"), pane.indexOf("### ", pane.indexOf("### Start") + 5));
+
+    expect.soft(reportRows).toHaveLength(0);
+    expect.soft(stateTable).toMatch(/reuse.{0,180}owner-specific.{0,120}routing rule/i);
+    expect.soft(stateTable).toMatch(/close.{0,180}owner-specific.{0,120}routing rule/i);
+    expect.soft(denied).toMatch(/planner pane owner.{0,180}fresh write subagent/i);
+    expect.soft(denied).toMatch(/orchestrator.{0,180}existing path/i);
+    expect.soft(commands).toMatch(/question session sends K9 and K10 messages to its pane owner/i);
+    expect.soft(commands).toMatch(/orchestrator pane.{0,180}check request.{0,180}direct herdr/i);
+    expect.soft(commands).toMatch(/planner pane.{0,180}decisions and reports.{0,180}send-pane-message\.js/i);
+    expect.soft(start).toMatch(/first eligible `open` row/i);
+    expect.soft(pane).toMatch(/No decision.{0,180}skip.{0,180}rest of the current run/i);
+  });
+
   it("gives each pane-rule Markdown file a name and load description", () => {
     for (const path of paneRuleMarkdownPaths) {
       const markdown = readFileSync(packagePath(path), "utf8");

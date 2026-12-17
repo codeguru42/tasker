@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
 import { readPromptFields } from "../../helpers/prompt-blocks.js";
 import { familyTemplateBody, familyTemplatePath, fillFamilyTemplate } from "../../helpers/prompt-templates.js";
@@ -107,5 +108,17 @@ describe("prompt-templates/start/ticket-set-planner.md", () => {
     const body = familyTemplateBody("start", "ticket-set-planner").replace(/\s+/g, " ");
     expect(body).toMatch(/fresh-start and recovery rules|recovery rules/i);
     expect(body).toMatch(/planner-subagent\.md#the-life-of-a-planner-subagent/);
+  });
+
+  it("sends a matchable result to the recorded ticket set planner", () => {
+    const body = familyTemplateBody("start", "ticket-set-planner").replace(/\s+/g, " ");
+    const planner = readFileSync("docs/dev/planner.md", "utf8").replace(/\s+/g, " ");
+    const specPlanner = readFileSync("docs/dev/spec-planner/spec-planner.md", "utf8").replace(/\s+/g, " ");
+    expect.soft(body).toMatch(/TICKET-SET-RESULT.{0,100}ticket set planner name.{0,100}pane item id/i);
+    expect.soft(body).toMatch(/full message on one line.{0,100}LINE-BREAK/i);
+    expect.soft(body).toMatch(/report_pane_id.{0,100}paneId.{0,100}send-pane-message\.js/i);
+    expect.soft(planner).toMatch(/matches the item ID.{0,120}ticket set planner name.{0,120}records the outcome/i);
+    expect.soft(planner).toMatch(/repeated result.{0,100}keeps the recorded outcome/i);
+    expect.soft(specPlanner).toMatch(/ticket set result.{0,120}receive rule/i);
   });
 });
