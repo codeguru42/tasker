@@ -529,25 +529,21 @@ describe("plan-spec start", () => {
 
   it("does not expose credentials when reading the origin fails", async () => {
     useProcessEnv({ HERDR_PANE_ID: "w11:p20" });
-    const origin = await makeGitOrigin();
-    try {
-      const credentialUrl = "https://user:secret-token@example.invalid/x.git";
-      const fixture = planConfig("https://different.invalid/x.git");
-      const bin = useTempDir("tasker-plan-spec-fake-git-");
-      writeFakeGit(bin, `printf '%s\\n' '${credentialUrl}' >&2\nexit 1`);
-      useProcessEnv({ PATH: pathWithFirst(bin, process.env) });
+    const folder = useTempDir("tasker-plan-spec-origin-failure-");
+    const credentialUrl = "https://user:secret-token@example.invalid/x.git";
+    const fixture = planConfig("https://different.invalid/x.git");
+    const bin = useTempDir("tasker-plan-spec-fake-git-");
+    writeFakeGit(bin, `printf '%s\\n' '${credentialUrl}' >&2\nexit 1`);
+    useProcessEnv({ PATH: pathWithFirst(bin, process.env) });
 
-      const result = await inFolder(join(origin.dir, "work"), () => runPlanSpec("start", "M32 — Initial Planner"));
+    const result = await inFolder(folder, () => runPlanSpec("start", "M32 — Initial Planner"));
 
-      expect(result.code).toBe(1);
-      expect(result.out).toBe("");
-      expect(result.err).toBe("cannot read the URL of origin; pass --repo <key>\n");
-      expect(result.out + result.err).not.toContain("secret-token");
-      expect(result.out + result.err).not.toContain(credentialUrl);
-      expect(existsSync(fixture.dataRoot)).toBe(false);
-    } finally {
-      origin.remove();
-    }
+    expect(result.code).toBe(1);
+    expect(result.out).toBe("");
+    expect(result.err).toBe("cannot read the URL of origin; pass --repo <key>\n");
+    expect(result.out + result.err).not.toContain("secret-token");
+    expect(result.out + result.err).not.toContain(credentialUrl);
+    expect(existsSync(fixture.dataRoot)).toBe(false);
   });
 
   it("reports a non-Git folder and tells the caller to pass --repo", async () => {
