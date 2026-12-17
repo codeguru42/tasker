@@ -166,18 +166,31 @@ describe("question-pane prompt workflow", () => {
   it("keeps pane item records, access, artifacts, and legacy IDs consistent", () => {
     const limits = readFileSync(packagePath("docs/dev/shared/limits.md"), "utf8").replace(/\s+/g, " ");
     const specPlanner = readFileSync(packagePath("docs/dev/spec-planner/spec-planner.md"), "utf8").replace(/\s+/g, " ");
+    const dataRoot = readFileSync(packagePath("docs/dev/code/data-root.md"), "utf8").replace(/\s+/g, " ");
     const pane = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8").replace(/\s+/g, " ");
     const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8").replace(/\s+/g, " ");
     const ownWorktree = limits.slice(limits.indexOf("### The own-worktree rule"));
     const artifacts = specPlanner.slice(specPlanner.indexOf("## Artifacts"), specPlanner.indexOf("## Milestones"));
+    const decisions = pane.slice(pane.indexOf("If the planner state write fails"), pane.indexOf("A **No decision** message", pane.indexOf("If the planner state write fails")));
     const itemRule = pane.slice(pane.indexOf("The pane owner drafts no issue"), pane.indexOf("A planner subagent gives its report", pane.indexOf("The pane owner drafts no issue")));
     const relayRule = pane.slice(pane.indexOf("The pane owner relays each"), pane.indexOf("The pane owner sends each", pane.indexOf("The pane owner relays each")));
     const ticketPlanner = planner.slice(planner.indexOf("### The ticket set planner"));
 
     expect.soft(ownWorktree).toContain("questions/` directory");
     expect.soft(ownWorktree).toMatch(/opener.{0,100}reuse.{0,100}write.{0,100}question session|opener.{0,100}question session.{0,100}reuse.{0,100}write/i);
-    expect.soft(ownWorktree).not.toContain("It gets no access to other files in its spec planner folder");
+    expect.soft(ownWorktree).toMatch(/spec planner.{0,100}exception to read its own `questions\/` directory only/i);
+    expect.soft(ownWorktree).toMatch(/writes its request and proposal files.{0,120}uses the contents, path and item id held in its session/i);
+    expect.soft(ownWorktree).not.toMatch(/spec planner can read and write its own request and proposal files/i);
+    expect.soft(ownWorktree).not.toMatch(/does not read a request or proposal file back/i);
     expect.soft(artifacts).toContain("<milestone folder>/decisions/<question id>-<decision reference>.md");
+    expect.soft(decisions).toMatch(/pane-d<n>/);
+    expect.soft(decisions).toMatch(/tab-<n>/);
+    expect.soft(decisions).toMatch(/message order.{0,160}next number|next number.{0,160}message order/i);
+    expect.soft(decisions).toMatch(/resend.{0,120}(?:same reference|assigned reference)|same reference.{0,120}resend/i);
+    expect.soft(decisions).not.toMatch(/pane message number as the decision reference/i);
+    expect.soft(artifacts).toMatch(/pane-d<n>.{0,140}tab-<n>|tab-<n>.{0,140}pane-d<n>/i);
+    expect.soft(artifacts).not.toMatch(/using the pane message number as (?:the )?reference/i);
+    expect.soft(dataRoot).toMatch(/pane-d<n>.{0,160}tab-<n>|tab-<n>.{0,160}pane-d<n>/i);
     expect.soft(artifacts).toMatch(/other artifacts.{0,100}spec planner folder/i);
 
     expect.soft(itemRule).toContain("<question id>-m<message number>-<item index>");
@@ -190,8 +203,6 @@ describe("question-pane prompt workflow", () => {
     expect.soft(planner).toMatch(/session copy.{0,160}(?:start prompt|prompt)/i);
     expect.soft(ticketPlanner).toMatch(/REPORT_PANE_ID.{0,120}(?:own|parent).{0,80}pane id|pane id.{0,120}REPORT_PANE_ID/i);
 
-    expect.soft(itemRule).toMatch(/<question id>-m<message number>-<item index>/);
-    expect.soft(itemRule).toMatch(/<question id>-m0-<item index>/);
     expect.soft(itemRule).toMatch(/same text.{0,120}same ids/i);
     expect.soft(itemRule).toMatch(/next unused.{0,100}index.{0,100}message order/i);
     expect.soft(itemRule).toMatch(/no start hash|start hash.{0,120}absent/i);
