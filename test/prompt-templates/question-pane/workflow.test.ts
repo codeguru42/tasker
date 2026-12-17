@@ -279,6 +279,51 @@ describe("question-pane prompt workflow", () => {
     expect.soft(post).toMatch(/only after reviews approve the draft.{0,180}planner start the issue-post subagent/i);
   });
 
+  it("keeps the base queue, planner actors, and denial routes", () => {
+    const plannerSubagent = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8").replace(/\s+/g, " ");
+    const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8").replace(/\s+/g, " ");
+    const issueSubagents = readFileSync(packagePath("docs/dev/issue-subagents.md"), "utf8").replace(/\s+/g, " ");
+    const issuePost = readFileSync(packagePath("docs/dev/issue-post.md"), "utf8").replace(/\s+/g, " ");
+    const glossary = readFileSync(packagePath("docs/dev/shared/GLOSSARY.md"), "utf8").replace(/\s+/g, " ");
+    const config = readFileSync(packagePath("docs/config.md"), "utf8").replace(/\s+/g, " ");
+    const commands = readFileSync(packagePath("docs/dev/shared/tasker-commands.md"), "utf8").replace(/\s+/g, " ");
+    const permissions = readFileSync(packagePath("docs/dev/orchestrator/permissions.md"), "utf8").replace(/\s+/g, " ");
+    const kind = plannerSubagent.slice(plannerSubagent.indexOf("## The kind of the orchestrator"), plannerSubagent.indexOf("## The planning requests"));
+    const busy = plannerSubagent.slice(plannerSubagent.indexOf("### The wait for a busy path"), plannerSubagent.indexOf("### The name"));
+    const proposals = plannerSubagent.slice(plannerSubagent.indexOf("### The proposal file"), plannerSubagent.indexOf("### ", plannerSubagent.indexOf("### The proposal file") + 5));
+    const starter = plannerSubagent.slice(plannerSubagent.indexOf("### The starter of an issue subagent"), plannerSubagent.indexOf("### The order of the work on a draft"));
+    const itemOfWork = glossary.slice(glossary.indexOf("**Item of planning work**"), glossary.indexOf("**Orchestrator**"));
+    const sessions = config.slice(config.indexOf("## `sessions`"));
+    const denied = commands.slice(commands.indexOf("## A denied command"));
+    const reportChain = permissions.slice(permissions.indexOf("## The report chain"), permissions.indexOf("## A change of the rules"));
+    const bans = issueSubagents.slice(issueSubagents.indexOf("## The bans of a subagent"), issueSubagents.indexOf("## Text as data"));
+
+    expect.soft(kind).toMatch(/orchestrator.{0,80}`claude`.{0,100}Agent/);
+    expect.soft(plannerSubagent).toMatch(/orchestrator of a kind other than `claude` starts no planner subagent/i);
+    expect.soft(busy).toMatch(/failed read of (?:one|a single) item.{0,120}(?:only )?that item/i);
+    expect.soft(busy).toMatch(/failed read of (?:the )?busy paths?.{0,160}all comparisons/i);
+    expect.soft(busy).toMatch(/place in the count.{0,120}after an end|hold its place in the count.{0,120}after an end/i);
+    expect.soft(proposals).toMatch(/failed read of one proposal.{0,120}blocks? that item/i);
+    expect.soft(starter).toMatch(/main session of an ad hoc draft starts the issue-draft.{0,100}issue-review/i);
+    expect.soft(starter).toMatch(/The subagent of the main session that posts a reviewed ad hoc draft is the ad hoc post subagent/i);
+    expect.soft(bans).toMatch(/Start no subagent.{0,220}main session of an ad hoc draft starts the issue-draft.{0,100}issue-review/i);
+    expect.soft(planner).toContain(
+      "Each initial planner and each ad hoc planner that works on an issue starts an issue-draft subagent, an issue-review subagent and an issue-post subagent for each draft",
+    );
+    expect.soft(issuePost).toMatch(/For a recurrence,.{0,180}initial planner and each planner with a role/i);
+    expect.soft(itemOfWork).toMatch(/orchestrator of the kind `claude` starts.{0,160}each item of planning work/i);
+    expect.soft(itemOfWork).toMatch(/ticket set planner.{0,100}each pane item/i);
+    expect.soft(sessions).toMatch(/ticket set planner.{0,200}configured-kind paths/i);
+    expect.soft(sessions).toMatch(/only an orchestrator of the kind `claude`.{0,180}planner subagent.{0,100}Agent tool/i);
+    expect.soft(sessions).toMatch(/planner session of the kind `claude`.{0,160}issue-draft/);
+    expect.soft(denied).toMatch(/question pane/);
+    expect.soft(denied).toMatch(/no `!` run|no command with the `!` prefix/i);
+    expect.soft(denied).toMatch(/Task subagent.{0,180}orchestrator relays the word.{0,120}task subagent runs/i);
+    expect.soft(denied).toMatch(/user tells another session directly, in that session/i);
+    expect.soft(reportChain).toMatch(/orchestrator.{0,120}question pane/i);
+    expect.soft(reportChain).toMatch(/planner subagent.{0,120}starter.{0,160}pane owner/i);
+  });
+
   it("keeps valid front matter and the orchestrator command order in both prompts", () => {
     for (const [name, path, steps] of [
       ["opener", openerPath, openerSteps],
