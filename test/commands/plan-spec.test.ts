@@ -74,6 +74,17 @@ async function inFolder<T>(folder: string, run: () => Promise<T>): Promise<T> {
   }
 }
 
+async function withGitOriginFolder<T>(
+  origin: Awaited<ReturnType<typeof makeGitOrigin>>,
+  run: (originPath: string) => Promise<T>,
+): Promise<T> {
+  try {
+    return await inFolder(join(origin.dir, "work"), () => run(origin.path));
+  } finally {
+    origin.remove();
+  }
+}
+
 function specPlannerRecord(dataRoot: string, initialName: string, repoKey = "tasker") {
   const store = openPlannerStore(dataRoot);
   try {
@@ -157,8 +168,8 @@ function plannerRows(dataRoot: string) {
 describe("plan-spec end", () => {
   const initialName = "M32 — Initial Planner";
   const repoKey = "codeguru42/tasker";
-  const endConfig = () =>
-    planConfig("remote", (repos) => {
+  const endConfig = (remote = "remote") =>
+    planConfig(remote, (repos) => {
       repos[repoKey] = repos.tasker;
       delete repos.tasker;
     });
@@ -222,6 +233,57 @@ describe("plan-spec end", () => {
     expect(plannerRows(fixture.dataRoot)).toEqual(rows);
   });
 
+  it("ends the planner for the repo that matches the origin", async () => {
+    const origin = await makeGitOrigin();
+    await withGitOriginFolder(origin, async (originPath) => {
+      const fixture = endConfig(originPath);
+      seedSpecPlanner(fixture.dataRoot, repoKey, initialName);
+
+      const result = await runPlanSpec("end", initialName);
+
+      expect(result).toEqual({
+        code: 0,
+        out: `Ended spec planner 1 for ${repoKey} ${JSON.stringify(initialName)}.\n`,
+        err: "",
+      });
+      expect(specPlannerRecord(fixture.dataRoot, initialName, repoKey)).toMatchObject({ ended: true });
+    });
+  });
+
+  it("does not change the database when no repo matches the origin", async () => {
+    const origin = await makeGitOrigin();
+    await withGitOriginFolder(origin, async (originPath) => {
+      const fixture = endConfig(`file://${originPath}`);
+      seedSpecPlanner(fixture.dataRoot, repoKey, initialName);
+      const dbPath = plannerDatabasePath(fixture.dataRoot);
+      const before = readFileSync(dbPath);
+
+      const result = await runPlanSpec("end", initialName);
+
+      expect(result).toEqual({
+        code: 1,
+        out: "",
+        err: "no configured repo matches the URL of origin; pass --repo <key>\n",
+      });
+      expect(readFileSync(dbPath)).toEqual(before);
+    });
+  });
+
+  it("ends the newest matching planner number", async () => {
+    const fixture = endConfig();
+    seedSpecPlanner(fixture.dataRoot, repoKey, initialName, { ended: true });
+    seedSpecPlanner(fixture.dataRoot, repoKey, initialName, { number: 2 });
+
+    const result = await runPlanSpec("end", initialName, "--repo", repoKey);
+
+    expect(result).toEqual({
+      code: 0,
+      out: `Ended spec planner 2 for ${repoKey} ${JSON.stringify(initialName)}.\n`,
+      err: "",
+    });
+    expect(specPlannerRecord(fixture.dataRoot, initialName, repoKey)).toMatchObject({ number: 2, ended: true });
+  });
+
   it.each([
     { mode: "absent", name: initialName },
     { mode: "empty", name: "" },
@@ -237,8 +299,11 @@ describe("plan-spec end", () => {
       out: "",
       err: `no spec planner exists for repo ${repoKey} and initial name ${JSON.stringify(name)}\n`,
     });
-    expect(plannerRows(fixture.dataRoot)).toEqual(mode === "absent" ? [] : expect.any(Array));
-    if (before) expect(readFileSync(plannerDatabasePath(fixture.dataRoot))).toEqual(before);
+    if (mode === "absent") {
+      expect(plannerRows(fixture.dataRoot)).toEqual([]);
+    } else {
+      expect(readFileSync(plannerDatabasePath(fixture.dataRoot))).toEqual(before);
+    }
   });
 
   it("uses the found row's stored slug", async () => {
@@ -601,22 +666,20 @@ describe("plan-spec start", () => {
   it("finds the configured repo from the exact origin URL", async () => {
     useProcessEnv({ HERDR_PANE_ID: "w11:p20" });
     const origin = await makeGitOrigin();
-    try {
-      const fixture = planConfig(origin.path);
+    await withGitOriginFolder(origin, async (originPath) => {
+      const fixture = planConfig(originPath);
       const bin = useTempDir("tasker-plan-spec-bin-");
       writeFakeCommand(bin, "claude", "exit 0");
       useProcessEnv({ PATH: pathWithFirst(bin, process.env) });
 
-      const result = await inFolder(join(origin.dir, "work"), () => runPlanSpec("start", "M32 — Initial Planner"));
+      const result = await runPlanSpec("start", "M32 — Initial Planner");
 
       expect(result.code).toBe(0);
       expect(specPlannerRecord(fixture.dataRoot, "M32 — Initial Planner")).toMatchObject({
         repoKey: "tasker",
         number: 1,
       });
-    } finally {
-      origin.remove();
-    }
+    });
   });
 
   it("reports a missing origin and tells the caller to pass --repo", async () => {
@@ -714,16 +777,14 @@ describe("plan-spec start", () => {
   it("rejects a configured remote with different spelling", async () => {
     useProcessEnv({ HERDR_PANE_ID: "w11:p20" });
     const origin = await makeGitOrigin();
-    try {
-      planConfig(`file://${origin.path}`);
+    await withGitOriginFolder(origin, async (originPath) => {
+      planConfig(`file://${originPath}`);
 
-      const result = await inFolder(join(origin.dir, "work"), () => runPlanSpec("start", "M32 — Initial Planner"));
+      const result = await runPlanSpec("start", "M32 — Initial Planner");
 
       expect(result.code).toBe(1);
       expect(result.err).toBe("no configured repo matches the URL of origin; pass --repo <key>\n");
-    } finally {
-      origin.remove();
-    }
+    });
   });
 
   it("reports duplicate configured remote matches", async () => {
