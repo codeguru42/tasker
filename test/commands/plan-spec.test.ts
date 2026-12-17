@@ -1,4 +1,15 @@
-import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  renameSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import * as fs from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { commands } from "../../src/commands/index.js";
@@ -14,6 +25,19 @@ import { runCommand } from "../helpers/cli.js";
 import { useConfigFile, validConfig } from "../helpers/config.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { withRawDatabase } from "../helpers/store.js";
+
+const renameBoundary = vi.hoisted(() => ({ callback: null as null | ((source: string, destination: string) => void) }));
+
+vi.mock("node:fs", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs")>();
+  return {
+    ...actual,
+    renameSync(source: fs.PathLike, destination: fs.PathLike) {
+      renameBoundary.callback?.(String(source), String(destination));
+      actual.renameSync(source, destination);
+    },
+  };
+});
 
 vi.mock("../../src/herdr/tabs.js", () => ({
   openHerdrTab: vi.fn(),
@@ -129,7 +153,7 @@ function seedSpecPlanner(
   dataRoot: string,
   repoKey: string,
   initialName: string,
-  change: { ended?: boolean; parentPaneId?: string | null } = {},
+  change: { ended?: boolean; parentPaneId?: string | null; number?: number } = {},
 ) {
   const slug = pathSlug(initialName);
   const store = openPlannerStore(dataRoot);
@@ -138,7 +162,7 @@ function seedSpecPlanner(
       repoKey,
       slug,
       initialName,
-      number: 1,
+      number: change.number ?? 1,
       tabId: null,
       paneId: null,
       parentPaneId: change.parentPaneId ?? null,
@@ -795,5 +819,318 @@ describe("plan-spec start", () => {
     expect(openHerdrTab).toHaveBeenCalledTimes(1);
     expect(startHerdrSession).toHaveBeenCalledTimes(1);
     expect(existsSync(fixture.terminalMarker)).toBe(false);
+  });
+});
+
+describe("plan-spec approve", () => {
+  it("lists approve and its required arguments in help", async () => {
+    useProcessEnv({ HERDR_PANE_ID: undefined });
+
+    const group = await runPlanSpec("--help");
+    const command = await runPlanSpec("approve", "--help");
+
+    expect(group.code).toBe(0);
+    expect(group.out).toContain("start");
+    expect(group.out).toContain("approve");
+    expect(command.code).toBe(0);
+    expect(command.out).toContain("<initial name>");
+    expect(command.out).toContain("--repo");
+  });
+
+  it("approves the exact running planner and keeps a relative link after a data-root move", async () => {
+    useProcessEnv({ HERDR_PANE_ID: undefined });
+    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    const initialName = "M32 — Initial Planner";
+    const slug = seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName);
+    const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
+    mkdirSync(layout.specPlanner.final, { recursive: true });
+    const sentinel = join(layout.specPlanner.final, "spec.md");
+    const bytes = Buffer.from("approved spec\n\0bytes");
+    writeFileSync(sentinel, bytes);
+
+    const result = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
+
+    expect(result).toEqual({ code: 0, out: `approved spec: ${layout.specPlanners.approvedSpecLink}\n`, err: "" });
+    expect(specPlannerRecord(fixture.dataRoot, initialName)).toMatchObject({
+      repoKey: fixture.repoKey,
+      slug,
+      approvals: [expect.any(String)],
+    });
+    expect(lstatSync(layout.specPlanners.approvedSpecLink).isSymbolicLink()).toBe(true);
+    expect(readlinkSync(layout.specPlanners.approvedSpecLink)).toBe("1/final");
+    expect(realpathSync(layout.specPlanners.approvedSpecLink)).toBe(layout.specPlanner.final);
+    expect(readFileSync(sentinel)).toEqual(bytes);
+
+    const movedRoot = join(fixture.dir, "moved-data");
+    renameSync(fixture.dataRoot, movedRoot);
+    const movedLink = join(movedRoot, repoSlug(fixture.repoKey), slug, "spec-planners", "final");
+    expect(readlinkSync(movedLink)).toBe("1/final");
+    expect(realpathSync(movedLink)).toBe(
+      join(movedRoot, repoSlug(fixture.repoKey), slug, "spec-planners", "1", "final"),
+    );
+    expect(existsSync(join(dirname(movedLink), ".final.1.tmp"))).toBe(false);
+    const repeated = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
+    expect(repeated.code).toBe(0);
+    expect(specPlannerRecord(movedRoot, initialName)?.approvals).toHaveLength(2);
+  });
+
+  it("repoints the link through a temporary sibling when a newer planner is approved", async () => {
+    useProcessEnv({ HERDR_PANE_ID: undefined });
+    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    const initialName = "M32 — Initial Planner";
+    seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName, { ended: true });
+    const first = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
+    mkdirSync(first.specPlanner.final, { recursive: true });
+    mkdirSync(first.specPlanners.root, { recursive: true });
+    symlinkSync("1/final", first.specPlanners.approvedSpecLink, "dir");
+    seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName, { number: 2 });
+    const second = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 2);
+    mkdirSync(second.specPlanner.final, { recursive: true });
+    let observedReplace = false;
+    renameBoundary.callback = (source, destination) => {
+      if (destination === first.specPlanners.approvedSpecLink) {
+        observedReplace = true;
+        expect(readlinkSync(first.specPlanners.approvedSpecLink)).toBe("1/final");
+        expect(readlinkSync(source)).toBe("2/final");
+      }
+    };
+
+    const result = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
+
+    renameBoundary.callback = null;
+    expect(result.code).toBe(0);
+    expect(observedReplace).toBe(true);
+    expect(readlinkSync(first.specPlanners.approvedSpecLink)).toBe("2/final");
+    expect(realpathSync(first.specPlanners.approvedSpecLink)).toBe(second.specPlanner.final);
+    expect(specPlannerRecord(fixture.dataRoot, initialName)?.approvals).toHaveLength(1);
+    expect(
+      withRawDatabase(plannerDatabasePath(fixture.dataRoot), (db) =>
+        db
+          .prepare(
+            "SELECT r.number, COUNT(a.id) AS approvals FROM spec_planner_records r LEFT JOIN spec_planner_approvals a ON a.record_id = r.id WHERE r.repo_key = ? AND r.slug = ? GROUP BY r.id ORDER BY r.id",
+          )
+          .all(fixture.repoKey, pathSlug(initialName)),
+      ),
+    ).toEqual([
+      { number: 1, approvals: 0 },
+      { number: 2, approvals: 1 },
+    ]);
+    expect(fs.readdirSync(first.specPlanners.root).filter((name) => name.startsWith(".final."))).toEqual([]);
+    const repeat = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
+    expect(repeat.code).toBe(0);
+    expect(specPlannerRecord(fixture.dataRoot, initialName)?.approvals).toHaveLength(2);
+  });
+
+  it.each(["Spec Works", "Spec-Work"])("requires an exact existing initial name for %j", async (requested) => {
+    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    seedSpecPlanner(fixture.dataRoot, fixture.repoKey, "Spec Work");
+
+    const result = await runPlanSpec("approve", requested, "--repo", fixture.repoKey);
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain(`no spec planner exists for repo ${fixture.repoKey}`);
+    expect(result.err).toContain(JSON.stringify(requested));
+    expect(lstatSync(fixture.dataRoot).isDirectory()).toBe(true);
+    expect(existsSync(join(fixture.dataRoot, repoSlug(fixture.repoKey), "Spec-Work", "spec-planners", "final"))).toBe(
+      false,
+    );
+  });
+
+  it("rejects an older exact name when a newer record shares its slug", async () => {
+    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    seedSpecPlanner(fixture.dataRoot, fixture.repoKey, "Spec Work");
+    seedSpecPlanner(fixture.dataRoot, fixture.repoKey, "Spec-Work", { number: 2 });
+
+    const result = await runPlanSpec("approve", "Spec Work", "--repo", fixture.repoKey);
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain(`repo ${fixture.repoKey} planner slug Spec-Work`);
+    expect(result.err).toContain('current initial name "Spec-Work", requested "Spec Work"');
+    expect(specPlannerRecord(fixture.dataRoot, "Spec Work")?.approvals).toEqual([]);
+    expect(specPlannerRecord(fixture.dataRoot, "Spec-Work")?.approvals).toEqual([]);
+  });
+
+  it("does not create a data root when no planner database exists", async () => {
+    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+
+    const result = await runPlanSpec("approve", "M32 — Initial Planner", "--repo", fixture.repoKey);
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain(`no spec planner exists for repo ${fixture.repoKey}`);
+    expect(existsSync(fixture.dataRoot)).toBe(false);
+  });
+
+  it("reports an unreadable planner database without changing it", async () => {
+    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    mkdirSync(fixture.dataRoot, { recursive: true });
+    writeFileSync(plannerDatabasePath(fixture.dataRoot), "not sqlite");
+
+    const result = await runPlanSpec("approve", "M32 — Initial Planner", "--repo", fixture.repoKey);
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain("planner");
+    expect(existsSync(join(fixture.dataRoot, repoSlug(fixture.repoKey), "M32-Initial-Planner"))).toBe(false);
+  });
+
+  it("keeps the live link when SQLite rejects the approval insert", async () => {
+    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    const initialName = "M32 — Initial Planner";
+    seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName);
+    const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
+    mkdirSync(layout.specPlanners.root, { recursive: true });
+    symlinkSync("1/final", layout.specPlanners.approvedSpecLink, "dir");
+    withRawDatabase(plannerDatabasePath(fixture.dataRoot), (db) =>
+      db.exec(
+        "CREATE TRIGGER refuse_spec_approval BEFORE INSERT ON spec_planner_approvals BEGIN SELECT RAISE(ABORT, 'approval refused'); END",
+      ),
+    );
+
+    const result = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain("approval refused");
+    expect(specPlannerRecord(fixture.dataRoot, initialName)?.approvals).toEqual([]);
+    expect(readlinkSync(layout.specPlanners.approvedSpecLink)).toBe("1/final");
+  });
+
+  it("reports an unknown repo key before opening the planner database", async () => {
+    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+
+    const result = await runPlanSpec("approve", "M32 — Initial Planner", "--repo", "missing");
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain("repo key not found: missing");
+    expect(existsSync(fixture.dataRoot)).toBe(false);
+  });
+
+  it("selects a repo from an exact Git origin and rejects a different URL spelling", async () => {
+    useProcessEnv({ HERDR_PANE_ID: undefined });
+    const origin = await makeGitOrigin();
+    try {
+      const fixture = planConfig(origin.path);
+      const folder = join(origin.dir, "work");
+      const initialName = "M32 — Initial Planner";
+      seedSpecPlanner(fixture.dataRoot, "tasker", initialName);
+      const success = await inFolder(folder, () => runPlanSpec("approve", initialName));
+      expect(success.code).toBe(0);
+      expect(specPlannerRecord(fixture.dataRoot, initialName)?.approvals).toHaveLength(1);
+
+      const mismatch = planConfig(`file://${origin.path}`);
+      const failed = await inFolder(folder, () => runPlanSpec("approve", initialName));
+      expect(failed.code).toBe(1);
+      expect(failed.err).toBe("no configured repo matches the URL of origin; pass --repo <key>\n");
+      expect(existsSync(mismatch.dataRoot)).toBe(false);
+    } finally {
+      origin.remove();
+    }
+  });
+
+  it("reports duplicate origin matches without exposing credentials", async () => {
+    useProcessEnv({ HERDR_PANE_ID: undefined });
+    const origin = await makeGitOrigin();
+    try {
+      const credentialUrl = "https://user:secret-token@example.invalid/x.git";
+      await runGit(["remote", "set-url", "origin", credentialUrl], { cwd: join(origin.dir, "work"), env: origin.env });
+      const fixture = planConfig(credentialUrl, (repos) => {
+        repos.other = { ...(repos.tasker as Record<string, unknown>) };
+      });
+
+      const result = await inFolder(join(origin.dir, "work"), () => runPlanSpec("approve", "M32 — Initial Planner"));
+
+      expect(result.code).toBe(1);
+      expect(result.err).toContain("more than one configured repo matches the URL of origin");
+      expect(result.err).toContain("pass --repo <key>");
+      expect(result.err).not.toContain("secret-token");
+      expect(result.err).not.toContain(credentialUrl);
+      expect(existsSync(fixture.dataRoot)).toBe(false);
+    } finally {
+      origin.remove();
+    }
+  });
+
+  it("reports a missing Git origin and a non-Git folder", async () => {
+    useProcessEnv({ HERDR_PANE_ID: undefined });
+    const origin = await makeGitOrigin();
+    try {
+      await runGit(["remote", "remove", "origin"], { cwd: join(origin.dir, "work"), env: origin.env });
+      planConfig(origin.path);
+      const missing = await inFolder(join(origin.dir, "work"), () => runPlanSpec("approve", "M32 — Initial Planner"));
+      expect(missing.code).toBe(1);
+      expect(missing.err).toBe("cannot read the URL of origin; pass --repo <key>\n");
+
+      const folder = useTempDir("tasker-plan-spec-approve-not-git-");
+      planConfig(origin.path);
+      const nonGit = await inFolder(folder, () => runPlanSpec("approve", "M32 — Initial Planner"));
+      expect(nonGit.code).toBe(1);
+      expect(nonGit.err).toBe("cannot read the URL of origin; pass --repo <key>\n");
+    } finally {
+      origin.remove();
+    }
+  });
+
+  it("uses explicit repo selection outside Git without a herdr pane", async () => {
+    useProcessEnv({ HERDR_PANE_ID: undefined });
+    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    const folder = useTempDir("tasker-plan-spec-approve-explicit-");
+    const initialName = "M32 — Initial Planner";
+    seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName);
+
+    const result = await inFolder(folder, () => runPlanSpec("approve", initialName, "--repo", fixture.repoKey));
+
+    expect(result.code).toBe(0);
+    expect(specPlannerRecord(fixture.dataRoot, initialName)?.approvals).toHaveLength(1);
+  });
+
+  it("leaves the approval when the spec-planners folder is absent", async () => {
+    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    const initialName = "M32 — Initial Planner";
+    seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName);
+    const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
+    mkdirSync(layout.specPlanners.root, { recursive: true });
+    fs.rmSync(layout.specPlanners.root, { recursive: true });
+
+    const result = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain(`cannot update approved spec link at ${layout.specPlanners.approvedSpecLink}:`);
+    expect(specPlannerRecord(fixture.dataRoot, initialName)?.approvals).toHaveLength(1);
+    expect(existsSync(layout.specPlanners.root)).toBe(false);
+  });
+
+  it("keeps an existing live link and does not approve an ended planner", async () => {
+    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    const initialName = "M32 — Initial Planner";
+    seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName, { ended: true });
+    const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
+    mkdirSync(layout.specPlanners.root, { recursive: true });
+    symlinkSync("1/final", layout.specPlanners.approvedSpecLink, "dir");
+
+    const result = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain(`Repo ${fixture.repoKey} slug ${pathSlug(initialName)} work ended`);
+    expect(specPlannerRecord(fixture.dataRoot, initialName)?.approvals).toEqual([]);
+    expect(readlinkSync(layout.specPlanners.approvedSpecLink)).toBe("1/final");
+  });
+
+  it("preserves a committed approval when replacing the link fails, then retries", async () => {
+    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    const initialName = "M32 — Initial Planner";
+    seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName);
+    const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
+    mkdirSync(layout.specPlanner.final, { recursive: true });
+    mkdirSync(layout.specPlanners.approvedSpecLink, { recursive: true });
+
+    const failed = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
+
+    expect(failed.code).toBe(1);
+    expect(failed.err).toContain(`cannot update approved spec link at ${layout.specPlanners.approvedSpecLink}:`);
+    expect(specPlannerRecord(fixture.dataRoot, initialName)?.approvals).toHaveLength(1);
+    expect(fs.readdirSync(layout.specPlanners.root).filter((name) => name.startsWith(".final."))).toEqual([]);
+    fs.rmSync(layout.specPlanners.approvedSpecLink, { recursive: true });
+    const retried = await runPlanSpec("approve", initialName, "--repo", fixture.repoKey);
+    expect(retried.code).toBe(0);
+    expect(specPlannerRecord(fixture.dataRoot, initialName)?.approvals).toHaveLength(2);
+    expect(readlinkSync(layout.specPlanners.approvedSpecLink)).toBe("1/final");
   });
 });
