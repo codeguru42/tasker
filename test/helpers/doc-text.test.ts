@@ -33,6 +33,16 @@ describe("markdownSubsection", () => {
     expect(markdownSubsection(text, "First")).toBe("### First\nline a\nline b\n");
   });
 
+  it("keeps deeper headings and stops at the next level-two heading", () => {
+    const text = "### First\nline a\n#### Deeper\nline b\n## Second\nline c\n";
+    expect(markdownSubsection(text, "First")).toBe("### First\nline a\n#### Deeper\nline b\n");
+  });
+
+  it("stops at the next level-one heading", () => {
+    const text = "### First\nline a\n# Second\nline b\n";
+    expect(markdownSubsection(text, "First")).toBe("### First\nline a\n");
+  });
+
   it("gives the subsection up to the end of the text", () => {
     expect(markdownSubsection("### Last\nline a\n", "Last")).toBe("### Last\nline a\n");
   });
