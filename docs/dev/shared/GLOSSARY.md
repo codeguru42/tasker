@@ -60,11 +60,13 @@ folders `questions/`, `proposals/` and `handoffs/`, and the folder `drafts/`. Th
 Its planner subagents and their issue-draft and issue-post subagents write only in `drafts/`.
 [The orchestrator folder](limits.md#the-orchestrator-folder) gives its rules.
 
-**Own name**: The name of a session. For names that start with `spec-planner-`, the role is `spec-planner`, and the rest
-is the [Planner slug](#planner-slug). This planner slug differs from the [Slug](#slug) of an orchestrator or milestone.
-For other names, the role is the part before the first `-`, and the rest is the slug. For example,
-`spec-planner-M32-Initial-Planner` has role `spec-planner` and planner slug `M32-Initial-Planner`.
-`orchestrator-docs-fix` has role `orchestrator` and slug `docs-fix`.
+**Own name**: The name of a session. For every spec planner start, the start prompt gives the repo key and planner slug,
+and identifies the role as `spec-planner`. After a `planner` request, use `spec-planner-<planner_slug>` as the own name
+in spec planner role rules, regardless of the current session name. For a launched session whose name starts with
+`spec-planner-`, the role is `spec-planner`, and the rest is the [Planner slug](#planner-slug). This planner slug
+differs from the [Slug](#slug) of an orchestrator or milestone. For other names, the role is the part before the first
+`-`, and the rest is the slug. For example, `spec-planner-M32-Initial-Planner` has role `spec-planner` and planner slug
+`M32-Initial-Planner`. `orchestrator-docs-fix` has role `orchestrator` and slug `docs-fix`.
 
 **Peer**: Each other orchestrator of an orchestrator: each session whose name starts with `orchestrator-`, except the
 own session.
