@@ -964,6 +964,9 @@ describe("plan-spec approve", () => {
     const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
     seedSpecPlanner(fixture.dataRoot, fixture.repoKey, "Spec Work");
     seedSpecPlanner(fixture.dataRoot, fixture.repoKey, "Spec-Work", { number: 2 });
+    const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), "Spec Work", 1);
+    mkdirSync(layout.specPlanner.final, { recursive: true });
+    symlinkSync("1/final", layout.specPlanners.approvedSpecLink, "dir");
 
     const result = await runPlanSpec("approve", "Spec Work", "--repo", fixture.repoKey);
 
@@ -972,6 +975,9 @@ describe("plan-spec approve", () => {
     expect(result.err).toContain('current initial name "Spec-Work", requested "Spec Work"');
     expect(specPlannerRecord(fixture.dataRoot, "Spec Work", fixture.repoKey)?.approvals).toEqual([]);
     expect(specPlannerRecord(fixture.dataRoot, "Spec-Work", fixture.repoKey)?.approvals).toEqual([]);
+    expect(lstatSync(layout.specPlanners.approvedSpecLink).isSymbolicLink()).toBe(true);
+    expect(readlinkSync(layout.specPlanners.approvedSpecLink)).toBe("1/final");
+    expect(realpathSync(layout.specPlanners.approvedSpecLink)).toBe(layout.specPlanner.final);
   });
 
   it("does not create a data root when no planner database exists", async () => {
@@ -1004,10 +1010,13 @@ describe("plan-spec approve", () => {
   it("keeps the live link when SQLite rejects the approval insert", async () => {
     const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
     const initialName = "M32 — Initial Planner";
-    seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName);
-    const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
-    mkdirSync(layout.specPlanner.final, { recursive: true });
-    symlinkSync("1/final", layout.specPlanners.approvedSpecLink, "dir");
+    seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName, { ended: true });
+    seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName, { number: 2 });
+    const first = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
+    const second = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 2);
+    mkdirSync(first.specPlanner.final, { recursive: true });
+    mkdirSync(second.specPlanner.final, { recursive: true });
+    symlinkSync("1/final", first.specPlanners.approvedSpecLink, "dir");
     withRawDatabase(plannerDatabasePath(fixture.dataRoot), (db) =>
       db.exec(
         "CREATE TRIGGER refuse_spec_approval BEFORE INSERT ON spec_planner_approvals BEGIN SELECT RAISE(ABORT, 'approval refused'); END",
@@ -1019,8 +1028,8 @@ describe("plan-spec approve", () => {
     expect(result.code).toBe(1);
     expect(result.err).toContain("approval refused");
     expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toEqual([]);
-    expect(readlinkSync(layout.specPlanners.approvedSpecLink)).toBe("1/final");
-    expect(realpathSync(layout.specPlanners.approvedSpecLink)).toBe(layout.specPlanner.final);
+    expect(readlinkSync(first.specPlanners.approvedSpecLink)).toBe("1/final");
+    expect(realpathSync(first.specPlanners.approvedSpecLink)).toBe(first.specPlanner.final);
   });
 
   it("reports an unknown repo key before opening the planner database", async () => {

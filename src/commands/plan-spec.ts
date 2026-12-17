@@ -188,7 +188,6 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
 async function approveSpec(io: Io, initialName: string, options: ApproveOptions): Promise<void> {
   const config = loadConfigOrFail(io);
   const repoKey = await resolvePlanSpecRepo(io, config, options.repo);
-  const slug = orFail(io, () => pathSlug(initialName));
   const repoFolder = orFail(io, () => repoSlug(repoKey));
   const store = orFail(io, () => openExistingPlannerStore(config.dataRoot));
   if (store === undefined) {
@@ -196,11 +195,13 @@ async function approveSpec(io: Io, initialName: string, options: ApproveOptions)
   }
 
   let number: number;
+  let slug: string;
   try {
     const exact = orFail(io, () => store.findSpecPlanner(repoKey, initialName));
     if (exact === undefined) {
       fail(io, `no spec planner exists for repo ${repoKey} and initial name ${JSON.stringify(initialName)}`);
     }
+    slug = exact.slug;
     const current = orFail(io, () => store.newestSpecPlanner(repoKey, exact.slug));
     if (current === undefined) {
       fail(io, `no spec planner exists for repo ${repoKey} and initial name ${JSON.stringify(initialName)}`);
