@@ -36,9 +36,9 @@ subagents.
 
 ## The kind of the orchestrator
 
-An orchestrator of the kind `claude` starts a planner subagent through its current Agent path. A ticket set planner uses
-the configured kind's existing planner subagent start path. It does not use a new tool or change `maxPlannerSubagents`.
-See [The seam of an agent kind](../../config.md#the-seam-of-an-agent-kind).
+Only an orchestrator of the kind `claude` starts a planner subagent through its current Agent path. A ticket set planner
+uses the configured kind's existing planner subagent start path. It does not use a new tool or change
+`maxPlannerSubagents`. See [The seam of an agent kind](../../config.md#the-seam-of-an-agent-kind).
 
 ## The planning requests
 
@@ -55,8 +55,8 @@ Each send of the docs to an issue planner is a planning request. These rules giv
 - The planning request of late matches that
   [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner) gives.
 
-For each item of planning work, the orchestrator follows [The start](#the-start). A ticket set planner sends each pane
-item to a fresh planner subagent.
+For each item of planning work, an orchestrator of the kind `claude` follows [The start](#the-start). An orchestrator of
+another kind starts no planner subagent. A ticket set planner sends each pane item to a fresh planner subagent.
 
 The orchestrator joins a planning request of late matches with the item of its proposal, as
 [A joined item](#a-joined-item) says. The request names the proposal and the report that gave it.
@@ -215,8 +215,10 @@ orchestrator takes both from its session.
 A read of these paths can fail or get a denial of
 [the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule). Then
 [the failure rule](../shared/limits.md#the-failure-rule), the tool-block rule and the fallback of The orchestrator
-folder apply for the orchestrator. A ticket set planner reports a failed or denied read in its tab and starts no item
-whose paths it could not compare. It keeps that item and its proposal record.
+folder apply for the orchestrator. A failed read of one item or its proposal and match paths blocks only that item at
+that decision. A failed read of the busy paths of a running planner subagent blocks all comparisons for that decision. A
+ticket set planner reports a failed or denied read in its tab and starts no item whose paths it could not compare. It
+keeps that item and its proposal record.
 
 While the bar holds, the orchestrator reads no proposal file, and the compare uses its session. The read of a proposal
 file runs again only after the next word of the user ends the bar. While the bar holds, the session can lack the paths,
@@ -229,9 +231,9 @@ A busy path has these states:
 - Running: after a planner subagent starts and before it gives a result or ends, it makes its paths busy.
 - Ended: after a planner subagent gives a result or ends, it makes no path busy.
 
-Another rule can keep the place of a planner subagent in the count after an end with no report. Then the hold of the
-place wins, and the paths of that planner subagent stay busy while it holds the place. The draft of an ended planner
-subagent that waits for a decision of the user is not busy.
+Another rule can keep its place in the count after an end with no report. Then the hold of the place wins, and the paths
+of that planner subagent stay busy while it holds the place. The draft of an ended planner subagent that waits for a
+decision of the user is not busy.
 
 After an end with no report, the orchestrator starts one new planner subagent for the same item, as
 [The life of a planner subagent](#the-life-of-a-planner-subagent) says. That start also gets the compare of this wait.
@@ -294,8 +296,9 @@ folder. The ticket set planner uses `/tmp/tasker/<own name>/proposals/<number>.m
 reads, calls and fallback. The ticket set planner keeps its proposal files with its temporary drafts.
 
 The orchestrator writes a proposal file for each item at arrival, including an item whose planner subagent starts at
-once. The file stays until the result, so a compaction during the run loses no item. The ticket set planner writes one
-file per pane item in its own `proposals/` folder before the subagent starts.
+once. The file stays until the result, so a compaction during the run loses no item. A failed read of one proposal
+blocks that item at that decision. Other items whose paths can be read and compared can start. The ticket set planner
+writes one file per pane item in its own `proposals/` folder before the subagent starts.
 
 Before the write, the orchestrator lists `proposals/` with `ls`. `<number>` is 1 more than the highest number that
 `proposals/` holds or that the orchestrator gave in its session. If neither holds a number, `<number>` is 1. So the

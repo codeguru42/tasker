@@ -574,17 +574,21 @@ role, and the planner subagent that handles a ticket set pane item give one reco
 priority, another milestone, or new blocked-by links. The ticket set planner relays that result. The user decides. A
 recommendation does not give the poster authority to set a priority. See [A recurrence](shared/issues.md#a-recurrence).
 
-For a recurrence on an open issue in `codeguru42/tasker`, the planner that drafts the item follows
-[A recurrence](shared/issues.md#a-recurrence) and previews the marked-comment count and current priority before asking
-for approval. It shows the exact count and outcome with the draft and in the approval question. If no count is
-available, it carries `none`. The planner preserves that shown value through the approval handoff and does not replace
-it with a fresh read. It reports a failed preview with the command, error and unknown value. A session with no role gets
-these GitHub reads through its existing read subagent path. For another repo, it skips the recurrence preview and
-priority work and reports the repo as the reason.
+For a recurrence on an open issue in `codeguru42/tasker`, the initial planner, each ad hoc planner, and the planner
+subagent that handles a pane item follow [A recurrence](shared/issues.md#a-recurrence) and previews the marked-comment
+count and current priority before asking for approval. It shows the exact count and outcome with the draft and in the
+approval question. If no count is available, it carries `none`. The planner preserves that shown value through the
+approval handoff and does not replace it with a fresh read. It reports a failed preview with the command, error and
+unknown value. A session with no role gets these GitHub reads through its existing read subagent path. For another repo,
+it skips the recurrence preview and priority work and reports the repo as the reason.
 
-For posting, follow [The post of a draft](#the-post-of-a-draft). The poster checks the approved text and handles any
-priority set under [A recurrence](shared/issues.md#a-recurrence). The planner relays the confirmed comment and priority
-result separately, including count and old and new priority when known.
+For a recurrence, the initial planner and each ad hoc planner with a role start an issue-post subagent after approval.
+For pane work, the ticket set planner sends the approved item to its planner subagent, which starts the issue-post
+subagent. A session with no role uses its ad hoc post subagent. Each poster follows
+[A recurrence](shared/issues.md#a-recurrence) for the priority step. For posting, follow
+[The post of a draft](#the-post-of-a-draft). The poster checks the approved text and handles any priority set under
+[A recurrence](shared/issues.md#a-recurrence). The planner relays the confirmed comment and priority result separately,
+including count and old and new priority when known.
 
 A user choice of “no change” leaves the automatic rule in effect. A priority choice received after the post follows the
 existing priority request path and starts no new count or raise. The follow-up issue rule for a problem that recurs

@@ -151,9 +151,10 @@ time. The measured facts give its start.
 
 ## The report chain
 
-Each actor reports a denial to its starter. The starter sends the report on to its own starter, as needed. The pane
-owner brings the denial to the user. A planner subagent reports to its starter, including reports from its issue
-subagents. The ticket set planner tells the user in its own pane.
+Each actor reports a denial to its starter. The starter sends the report on to its own starter, as needed. The
+orchestrator brings the denial to the user in its question pane. A planner subagent reports to its starter, including
+reports from its issue subagents. The ticket set planner brings a denial to the user in its own pane. Each other planner
+pane owner follows the question-pane chain for its pane; it is not part of the orchestrator's permission table.
 [The tool-block rule](../shared/tasker-commands.md#the-tool-block-rule) gives the steps.
 
 ## A change of the rules

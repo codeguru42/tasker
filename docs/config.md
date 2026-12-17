@@ -329,9 +329,11 @@ The user starts each orchestrator by hand, as
 [The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator) says. In a handoff, the old orchestrator
 starts the new orchestrator. The user starts the initial planner by hand, as
 [The start prompts](dev/planner.md#the-start-prompts) says. The spec planner starts each ticket set planner in a new
-tab, as [The ticket set planner](dev/planner.md#the-ticket-set-planner) says. The orchestrator and ticket set planner
-start planner subagents with their configured-kind paths. A planner subagent is not a session role, so it uses the
-`planner` model key. Each pane owner starts its opener, reuse and write subagents under
+tab, as [The ticket set planner](dev/planner.md#the-ticket-set-planner) says. Only an orchestrator of the kind `claude`
+starts each planner subagent with the Claude Code Agent tool for each item of planning work. The ticket set planner
+starts each planner subagent for a pane item with its configured-kind paths, as
+[The start](dev/planner-subagent/planner-subagent.md#the-start) says. A planner subagent is not a session role, so it
+uses the `planner` model key. Each pane owner starts its opener, reuse and write subagents under
 [The actor of each write action](dev/question-pane/question-pane.md#the-actor-of-each-write-action). The orchestrator
 starts each question session, as [Start](dev/question-pane/question-pane.md#start) says.
 
@@ -350,16 +352,17 @@ planner, which writes the first issues of a milestone with the user, uses the `p
 [`docs/dev/planner.md`](dev/planner.md#the-start-of-the-initial-planner). The `planner` key also sets the model and
 effort of planner subagents.
 
-A subagent is a helper that a Claude Code session starts with its `Agent` tool. A subagent runs inside the session that
-starts it. A subagent role is one of `issue-draft`, `issue-review`, `issue-post`, `write`, `opener`, `reuse` and `task`.
-Each subagent role sets the model and the effort of a subagent, not of a session. The orchestrator starts one planner
-subagent for each [item of planning work](dev/planner-subagent/planner-subagent.md#the-start). The key `planner` sets
-the model and the effort of the planner subagent and of a planner session.
+A subagent is a helper that runs inside the session that starts it. An orchestrator of the kind `claude` starts a
+planner subagent with the Claude Code Agent tool. A ticket set planner uses its configured start path. A subagent role
+is one of `issue-draft`, `issue-review`, `issue-post`, `write`, `opener`, `reuse` and `task`. Each subagent role sets
+the model and the effort of a subagent, not of a session. The orchestrator starts one planner subagent for each
+[item of planning work](dev/planner-subagent/planner-subagent.md#the-start). The key `planner` sets the model and the
+effort of the planner subagent and of a planner session.
 
-The planner subagent and a planner session start the draft subagent, the review subagent and the post subagent. The main
-session of an ad hoc draft starts the draft subagent and the review subagent. They draft an issue, review a draft and
-post an approved issue. The ticket set planner starts no issue helper for pane work; it sends each item to a planner
-subagent. Each pane owner starts the write subagent for approved write actions, as
+The planner subagent and a planner session of the kind `claude` start the issue-draft, issue-review and issue-post
+subagents. The main session of an ad hoc draft starts the draft subagent and the review subagent. They draft an issue,
+review a draft and post an approved issue. The ticket set planner starts no issue helper for pane work; it sends each
+item to a planner subagent. Each pane owner starts the write subagent for approved write actions, as
 [the actor table](dev/question-pane/question-pane.md#the-actor-of-each-write-action) says. The write subagent can run an
 approved change of the metadata of an issue or of a user-level file, as
 [the actor table](dev/question-pane/question-pane.md#the-actor-of-each-write-action) says. The keys `issue-draft`,

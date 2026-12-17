@@ -48,8 +48,8 @@ the kind `claude` and the main session of an ad hoc draft start it.
 recurrence, or one proposed issue (also a change of the title or the body of an issue). It is also one relay, request,
 open finding or accepted proposal of a question pane, or the answers of
 [A draft that needs the user](../planner-subagent/planner-subagent.md#a-draft-that-needs-the-user). An orchestrator of
-the kind `claude` or a ticket set planner starts a fresh [planner subagent](../planner-subagent/planner-subagent.md) for
-each pane item.
+the kind `claude` starts one [planner subagent](../planner-subagent/planner-subagent.md) for each item of planning work.
+A ticket set planner starts a fresh planner subagent for each pane item.
 
 **Orchestrator**: A top-level session that runs one scope. It picks tickets and starts task subagents.
 
@@ -77,8 +77,8 @@ it with a value. [prompt-templates.md](../code/prompt-templates.md) gives the fo
 **Planner slug**: The identifier of a planner workspace within a repo. It is not the slug of the entry "Slug".
 
 **Planner subagent**: A subagent that handles one item of planning work. It starts the issue-draft, issue-review and
-issue-post subagents as its work needs, and it returns one result. An orchestrator of the kind `claude` or a ticket set
-planner starts it with the configured start path.
+issue-post subagents as its work needs, and it returns one result. Only an orchestrator of the kind `claude` starts it
+with the Agent tool. A ticket set planner uses the configured planner-subagent start path for each pane item.
 [planner-subagent/planner-subagent.md](../planner-subagent/planner-subagent.md) gives its rules.
 
 **Prompt template**: A file `prompt-templates/<family>/<name>.md` with front matter and a body. The body is the words of

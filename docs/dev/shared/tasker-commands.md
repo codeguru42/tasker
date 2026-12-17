@@ -360,9 +360,10 @@ This section covers a [tool block](#the-tool-block-rule) of a call of a
 covers each chain that starts from an orchestrator or a planner pane owner. A denied command of another session stays
 with the tool-block rule and passes through its starters to its pane owner.
 
-The orchestrator gives its choices under its own rules. A planner pane owner tells the user the exact command, denial,
-folder, step, purpose and skipped actions. It waits for a fresh word before another step. A check failure keeps its own
-steps, as [the tool-block rule](#the-tool-block-rule) says. The actor that got the denial runs only under its own rules:
+The orchestrator handles a denial in its question pane and offers the choices below. The choices hold no `!` run. A
+planner pane owner tells the user the exact command, denial, folder, step, purpose and skipped actions. It waits for a
+fresh word before another step. A check failure keeps its own steps, as [the tool-block rule](#the-tool-block-rule)
+says. The actor that got the denial runs only under its own rules:
 
 - Task subagent: the orchestrator relays the word, and the task subagent runs the call one time, in the form of the
   word. The orchestrator never runs a task change itself, as step 5 of the denial steps says.
@@ -393,6 +394,9 @@ order:
   names.
 - The user tells another session directly, in that session, to run the command. The user picks that session, for example
   a session with no role.
+
+The receiving actor gets only the word that applies to its own rule. The user gives a word for another session in that
+session. The orchestrator relays a word to a task subagent only through the task-subagent path above.
 
 Only the user picks a choice. The recommendation mode of
 [A decision of the user](working-with-the-user.md#a-decision-of-the-user) does not cover this choice, as that section

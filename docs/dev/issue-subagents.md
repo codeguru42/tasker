@@ -66,10 +66,10 @@ Each of the three kinds follows these bans:
   nothing, edit nothing and write no file" of
   [The bans of an issue-review subagent](issue-review.md#the-bans-of-an-issue-review-subagent) and
   [The writes of an issue-post subagent](issue-post.md#the-writes-of-an-issue-post-subagent). Each ban stays.
-- Start no subagent. A ticket set planner starts no issue subagent for work from its pane. It sends each pane item to a
-  fresh planner subagent. A
-  [planner subagent and a planner session](planner-subagent/planner-subagent.md#the-starter-of-an-issue-subagent) start
-  the issue subagents for their own planning work, as that section says.
+- Start no subagent. The main session of an ad hoc draft starts the issue-draft and issue-review subagents. A ticket set
+  planner starts no issue subagent for pane work; it sends each item to a fresh planner subagent. A
+  [planner subagent and planner session](planner-subagent/planner-subagent.md#the-starter-of-an-issue-subagent) start
+  issue subagents for their own planning work, as that section says.
 - Only an issue-post subagent writes to GitHub. An issue-draft subagent and an issue-review subagent post nothing. They
   change no issue, no card, no label and no milestone.
 
