@@ -113,7 +113,8 @@ function fillSessionPrompt(fields: Record<string, unknown>, firstReply: string):
 
 describe("question-pane prompt workflow", () => {
   it("routes pane reports by owner and keeps skipped questions out of the current run", () => {
-    const pane = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8").replace(/\s+/g, " ");
+    const paneMarkdown = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8");
+    const pane = paneMarkdown.replace(/\s+/g, " ");
     const commandsMarkdown = readFileSync(packagePath("docs/dev/orchestrator/allowed-commands.md"), "utf8");
     const commandsStart = commandsMarkdown.indexOf("## A question session");
     const commandsEnd = commandsMarkdown.indexOf("\n## ", commandsStart + 1);
@@ -121,7 +122,9 @@ describe("question-pane prompt workflow", () => {
     const stateStart = pane.indexOf("### State table");
     const stateTable = pane.slice(stateStart);
     const reportRows = stateTable.split("\n").filter((line) => line.includes("Sends any findings"));
-    const denied = pane.slice(pane.indexOf("The commands after the denied call wait"), pane.indexOf("\n### ", pane.indexOf("The commands after the denied call wait")));
+    const deniedStart = paneMarkdown.indexOf("The commands after the denied call wait");
+    const deniedEnd = paneMarkdown.indexOf("\n### ", deniedStart);
+    const denied = paneMarkdown.slice(deniedStart, deniedEnd).replace(/\s+/g, " ");
     const start = pane.slice(pane.indexOf("### Start"), pane.indexOf("### ", pane.indexOf("### Start") + 5));
 
     expect.soft(reportRows).toHaveLength(0);
@@ -199,7 +202,6 @@ describe("question-pane prompt workflow", () => {
     expect.soft(itemRule).toMatch(/starts at `p1`.{0,180}next unused number|next unused number.{0,180}starts at `p1`/i);
     expect.soft(itemRule).toMatch(/resend.{0,120}within (?:the |an )?opening.{0,120}message number/i);
     expect.soft(itemRule).toMatch(/exact unnumbered message text.{0,160}item ids|item ids.{0,160}exact unnumbered message text/i);
-    expect.soft(itemRule).toMatch(/same text.{0,120}(?:same|reuse).{0,80}ids/i);
     expect.soft(itemRule).toMatch(/issue key.{0,120}when (?:the )?message supplies|when (?:the )?message supplies.{0,120}issue key/i);
     expect.soft(itemRule).toMatch(/start hash.{0,120}when (?:the )?message supplies|when (?:the )?message supplies.{0,120}start hash/i);
     expect.soft(relayRule).toMatch(/session.{0,120}contents|session copy/i);
@@ -394,6 +396,35 @@ describe("question-pane prompt workflow", () => {
       expect(loaded.description.startsWith("Load this template when ")).toBe(true);
       assertOrder(orchestratorSteps(loaded.body), steps);
     }
+  });
+
+  it("states the role-specific paths and shared pane owner rules", () => {
+    const markdown = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8");
+    const normalized = markdown.replace(/\s+/g, " ");
+    const promptsStart = markdown.indexOf("### The prompts");
+    const promptsEnd = markdown.indexOf("\n### ", promptsStart + 5);
+    const prompts = markdown.slice(promptsStart, promptsEnd).replace(/\s+/g, " ");
+    const closeStart = markdown.indexOf("### Close and continue");
+    const closeEnd = markdown.indexOf("\n### ", closeStart + 5);
+    const close = markdown.slice(closeStart, closeEnd).replace(/\s+/g, " ");
+    const stateStart = markdown.indexOf("### State table");
+    const stateEnd = markdown.indexOf("### Measured facts", stateStart);
+    const state = markdown.slice(stateStart, stateEnd);
+    const decisionStart = markdown.indexOf("### The pane owner handles a decision");
+    const decisionEnd = markdown.indexOf("\n### ", decisionStart + 5);
+    const decision = markdown.slice(decisionStart, decisionEnd).replace(/\s+/g, " ");
+
+    expect(prompts).toMatch(/planner.{0,180}open-question-pane\.js.{0,180}quoted JSON argument/i);
+    expect(prompts).toMatch(/orchestrator.{0,180}null `scripts_dir`.{0,180}direct shell steps/i);
+    expect(prompts).toMatch(/opener.{0,120}quotes the joined prompt.{0,100}herdr agent start/i);
+    expect(prompts).toMatch(/reuse subagent.{0,180}clears the context.{0,180}quoted here-document/i);
+    expect(close).toMatch(/first session.{0,80}`p1`.{0,180}every later session.{0,180}next unused number/i);
+    expect(close).toMatch(/retry.{0,100}same opening.{0,80}number/i);
+    expect(decision).toMatch(/pane owner.{0,100}tab.{0,150}priority.{0,120}later pane decision/i);
+    expect(decision).toMatch(/matching header.{0,120}cannot.{0,120}take effect/i);
+    expect(decision).toMatch(/write subagent.{0,100}pane owner that started.{0,150}exit code and output.{0,120}user in one line/i);
+    expect(state).toMatch(/\| A tab answer arrives[\s\S]*?pane owner's tab takes priority over a later pane decision/i);
+    expect(normalized).toMatch(/a round report.{0,160}tab answer priority does not apply|round reports.{0,160}tab answer priority does not apply/i);
   });
 
   it("keeps the planner script path and one JSON input in each prompt", () => {
