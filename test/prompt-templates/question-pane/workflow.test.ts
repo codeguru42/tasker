@@ -154,9 +154,58 @@ describe("question-pane prompt workflow", () => {
     const skill = readFileSync(packagePath(skillPath), "utf8");
     const skillFrontMatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(skill)?.[1] ?? "";
     expect(skillFrontMatter).toContain("name: session-review");
-    expect(skillFrontMatter).toContain(
-      "description: Reviews the transcript of the session and each memory note. Sends each proposed change of a tracked doc to the target that the docs give. It writes no memory. Start it with /session-review.",
-    );
+    expect(skillFrontMatter).toMatch(/^description: Load this skill when .+\/session-review\.$/m);
+  });
+
+  it("orders spec approval, review rounds, handoff, and End", () => {
+    const specPlanner = readFileSync(packagePath("docs/dev/spec-planner/spec-planner.md"), "utf8").replace(/\s+/g, " ");
+    assertOrder(specPlanner, [
+      "When no open spec question remains, open the approval question pane",
+      "Save the approved revision as `spec.md`",
+      "tasker plan-spec approve",
+      "/session-review",
+      "If a round changes a requirement or final decision",
+      "End the rounds after a round finds nothing new",
+      "write `final/handoff.md`",
+      "Run `tasker plan-spec end",
+    ]);
+    expect(specPlanner).toMatch(/latest approved spec.{0,160}handoff\.md/i);
+    expect(specPlanner).toMatch(/failed write.{0,100}blocks? Approve/i);
+    expect(specPlanner).toMatch(/failed Approve.{0,120}blocks? handoff/i);
+  });
+
+  it("covers the first and later spec planner handoffs and their failure paths", () => {
+    const specPlanner = readFileSync(packagePath("docs/dev/spec-planner/spec-planner.md"), "utf8").replace(/\s+/g, " ");
+    expect(specPlanner).toMatch(/wrong slug|planner_slug.{0,120}first prompt.{0,120}slug/i);
+    expect(specPlanner).toMatch(/matching acknowledgment.{0,120}End|End.{0,120}matching acknowledgment/i);
+    expect(specPlanner).toMatch(/missing acknowledgment|acknowledgment.{0,120}pending/i);
+    expect(specPlanner).toMatch(/failed start.{0,120}no wait|start fails.{0,120}wait/i);
+    expect(specPlanner).toMatch(/failed configuration read|configuration read fails/i);
+    expect(specPlanner).toMatch(/missing clone|remote differs|clone.{0,120}remote/i);
+    expect(specPlanner).toMatch(/report_pane_id.{0,120}null|target is null/i);
+    expect(specPlanner).toMatch(/failed send.{0,120}End pending|send fails.{0,120}End pending/i);
+    expect(specPlanner).toMatch(/later planner.{0,120}ticket session|later spec planner.{0,120}no ticket session/i);
+    expect(specPlanner).toMatch(/tab IDs? differ.{0,120}leave the tab open|tab id.{0,120}does not match/i);
+    expect(specPlanner).toMatch(/close-own-tab\.js.{0,120}last tool call/i);
+  });
+
+  it("sets the review hold and routes reports and questions to their session paths", () => {
+    const rounds = readFileSync(packagePath("docs/dev/shared/session-review-rounds.md"), "utf8").replace(/\s+/g, " ");
+    const userRules = readFileSync(packagePath("docs/dev/shared/working-with-the-user.md"), "utf8").replace(/\s+/g, " ");
+    expect(rounds).toMatch(/spec planner.{0,180}no new finding.{0,160}each finding is resolved/i);
+    expect(rounds).toMatch(/ticket planner.{0,160}question pane|M32 ticket planner.{0,160}question pane/i);
+    expect(rounds).toMatch(/waiting decision.{0,120}question pane|open question.{0,120}question pane/i);
+    expect(userRules).toMatch(/spec planner.{0,160}question pane.{0,160}report in its own tab/i);
+    expect(userRules).toMatch(/ticket planner.{0,160}questions.{0,120}pane|ticket planner.{0,160}reports.{0,120}tab/i);
+  });
+
+  it("documents the ticket session acknowledgment, gap request, and artifact reads", () => {
+    const start = readFileSync(packagePath("prompt-templates/start/ticket-planner.md"), "utf8").replace(/\s+/g, " ");
+    expect(start).toMatch(/After the start reads.{0,160}sender_pane_id.{0,100}HERDR_PANE_ID/i);
+    expect(start).toMatch(/empty.{0,100}stop the acknowledgment and the gap command/i);
+    expect(start).toMatch(/failed read.{0,120}command and error/i);
+    expect(start).toMatch(/recognize a later spec planner.{0,120}read both files.{0,100}again/i);
+    expect(start).toMatch(/plan-spec start.{0,120}--report-to/);
   });
 
   it("keeps planner question records after each stopping point", () => {
