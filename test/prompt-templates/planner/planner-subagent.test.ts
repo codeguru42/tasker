@@ -273,6 +273,23 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect.soft(promptRules).toMatch(/model_issue_draft.{0,100}model_issue_review.{0,100}model_issue_post/);
   });
 
+  it("documents the orchestrator draft folder and failed match reads", () => {
+    const doc = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
+    const promptRules = markdownSection(doc, "The prompt") ?? "";
+    const promptText = promptRules.replace(/\s+/g, " ");
+    expect(promptText).toContain("/home/u/.local/share/tasker/codeguru42-tasker/orchestrators/m31/drafts/");
+    expect(promptText).toMatch(/reason for the folder[\s\S]*?orchestrator's data-root folder/i);
+    expect(promptText).toMatch(/file of the orchestrator folder stays through a reboot[\s\S]*?a reboot clears `\/tmp`[\s\S]*?draft that waits for the user is then not lost/i);
+    expect(promptText).toMatch(/no planner session writes in `drafts\/`/i);
+    expect(promptText).toMatch(/reason of \[planner\.md\]\(\.\.\/planner\.md\) for `\/tmp` holds only for a draft in the old folder/i);
+    expect(promptText).toMatch(/after a compaction, the session can lack a post or a drop/i);
+    const failedRead = promptText.slice(promptText.indexOf("A failed or denied read"));
+    expect(failedRead).toContain("[the failure rule](../shared/limits.md#the-failure-rule)");
+    expect(failedRead).toContain("[the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule)");
+    expect(failedRead).toContain("[The orchestrator folder](../shared/limits.md#the-orchestrator-folder)");
+    expect(failedRead).toMatch(/Then the state is `not known`/);
+  });
+
   it("limits late reports and requires keys for posted matches", () => {
     const doc = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
     const life = markdownSection(doc, "The life of a planner subagent") ?? "";
