@@ -97,7 +97,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
   let store: ReturnType<typeof openPlannerStore> | undefined = orFail(io, () => openPlannerStore(config.dataRoot));
   let record;
   try {
-    record = orFail(io, () => store!.findSpecPlanner(repoKey, initialName));
+    record = store.findSpecPlanner(repoKey, initialName);
     const number = record === undefined ? 1 : record.ended ? record.number + 1 : record.number;
     const layout = milestonePlannerLayout(config.dataRoot, repoFolder, initialName, number);
     const repo = config.repos[repoKey];
@@ -106,27 +106,23 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     const model = repo.sessions.models["spec-planner"];
     const approvedFiles = record?.ended === true ? approvedFilesOrFail(io, layout.specPlanners.approvedSpecLink) : [];
     const templatePath = packagePath("prompt-templates/start/spec-planner.md");
-    const template = orFail(io, () => readPromptTemplate(templatePath));
+    const template = readPromptTemplate(templatePath);
     for (const folder of specPlannerFolders(layout)) mkdirSync(folder, { recursive: true });
     for (const file of approvedFiles) writeFileSync(join(layout.specPlanner.spec, file.name), file.bytes);
 
     let tab: Awaited<ReturnType<typeof openHerdrTab>> | undefined;
     if (options.newTab) {
-      tab = await orFailAsync(io, () =>
-        openHerdrTab({ workspaceId: currentPane.workspaceId, cwd: process.cwd(), label: fullName }),
-      );
+      tab = await openHerdrTab({ workspaceId: currentPane.workspaceId, cwd: process.cwd(), label: fullName });
     }
-    const prompt = orFail(io, () =>
-      fillTemplate("start/spec-planner", template.body, {
-        REPO_KEY: repoKey,
-        INITIAL_NAME: initialName,
-        PLANNER_SLUG: slug,
-        SPEC_PLANNER_NUMBER: number,
-        SPEC_PLANNER_FOLDER: `${layout.specPlanner.root}${sep}`,
-        TAB: tab?.tabId ?? null,
-        REPORT_PANE_ID: options.reportTo ?? null,
-      }),
-    );
+    const prompt = fillTemplate("start/spec-planner", template.body, {
+      REPO_KEY: repoKey,
+      INITIAL_NAME: initialName,
+      PLANNER_SLUG: slug,
+      SPEC_PLANNER_NUMBER: number,
+      SPEC_PLANNER_FOLDER: `${layout.specPlanner.root}${sep}`,
+      TAB: tab?.tabId ?? null,
+      REPORT_PANE_ID: options.reportTo ?? null,
+    });
 
     const args = ["-n", fullName];
     if (model !== undefined) args.push(...launchArgs(kind, model.model, model.effort));
