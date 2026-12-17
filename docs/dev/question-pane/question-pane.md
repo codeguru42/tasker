@@ -579,18 +579,23 @@ session. A reuse keeps the model and the effort of the question session.
 A question file is the file that records one open question. An orchestrator uses `questions/<question id>.md` in its
 [orchestrator folder](../shared/limits.md#the-orchestrator-folder), for example `questions/orchestrator-m31-161.md`. The
 spec planner uses `<spec planner folder>/questions/`; the ticket set planner uses `/tmp/tasker/<own name>/questions/`. A
-planner file is named `<own name>-<n>.md`. Each planner owner also keeps `question-states.md`, a Markdown table with the
-columns `Question ID` and `State`. The allowed states are `open`, `settled`, `ended` and `no longer applies`. Only a
-question with an `open` row is in the queue. A question file with no row and a row with no question file do not form a
-queue entry. A planner selects the first eligible `open` row in queue order. A **No decision** keeps the row `open` but
-marks it to skip for the current run; the mark is session state and adds no stored queue state.
+planner file is named `<own name>-<n>.md`. For spec planner work, take `planner_slug` from the start prompt and use
+`spec-planner-<planner_slug>` as the own name. For example, planner slug `M32-Initial-Planner` gives question ID
+`spec-planner-M32-Initial-Planner-1` and file `<spec planner folder>/questions/spec-planner-M32-Initial-Planner-1.md`.
+Each planner owner also keeps `question-states.md`, a Markdown table with the columns `Question ID` and `State`. The
+allowed states are `open`, `settled`, `ended` and `no longer applies`. Only a question with an `open` row is in the
+queue. A question file with no row and a row with no question file do not form a queue entry. A planner selects the
+first eligible `open` row in queue order. A **No decision** keeps the row `open` but marks it to skip for the current
+run; the mark is session state and adds no stored queue state.
 
 Before a planner owner writes a question or changes a row, it reads the entire state file with `fs.readFileSync` in Node
-through the configured kind's shell. The read must exit successfully, report the byte count and an end marker after the
-read, and deliver every byte. If displayed output is truncated, recover the complete saved output or read bounded byte
-ranges whose file size and digest agree. An incomplete read or malformed table fails. The owner reports the error in its
-tab and writes neither file nor row on that attempt. A missing state file is empty before the first question. After
-that, the spec planner judges whether a missing file is a failed read; the ticket set planner treats it as one.
+through the current session's shell tool. The spec planner uses its current shell tool for this read, including when it
+receives a prompt from a `planner` request. The read must exit successfully, report the byte count and an end marker
+after the read, and deliver every byte. If displayed output is truncated, recover the complete saved output or read
+bounded byte ranges whose file size and digest agree. An incomplete read or malformed table fails. The owner reports the
+error in its tab and writes neither file nor row on that attempt. A missing state file is empty before the first
+question. After that, the spec planner judges whether a missing file is a failed read; the ticket set planner treats it
+as one.
 
 The owner starts the counter at 1. It chooses a number above every suffix in its state rows, question files and orphan
 files, and above every number already issued in the session. The suffix gives queue order. It writes the question file
@@ -1880,10 +1885,10 @@ stay the same.
 
 A numbered resend within an opening matches by message number. For unnumbered messages, the exact unnumbered message
 text in the same opening keeps the same item IDs. A different unnumbered message gets the next unused `m0` item index
-for each item, in item order. For example, first items in `m1` from two openings of `spec-planner-m32-1` use
-`spec-planner-m32-1-p1-m1-1` and `spec-planner-m32-1-p2-m1-1`. This rule covers both planner pane owners, requests,
-accepted proposals and accepted recurrences. Keep saved item IDs for retries and results. The `pane-d<n>` decision
-references remain separate.
+for each item, in item order. For example, first items in `m1` from two openings of `spec-planner-M32-Initial-Planner-1`
+use `spec-planner-M32-Initial-Planner-1-p1-m1-1` and `spec-planner-M32-Initial-Planner-1-p2-m1-1`. This rule covers both
+planner pane owners, requests, accepted proposals and accepted recurrences. Keep saved item IDs for retries and results.
+The `pane-d<n>` decision references remain separate.
 
 The spec planner keeps each assigned id in its session for the question. A ticket set planner keeps a locally assigned
 id in its proposal record.
