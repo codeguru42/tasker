@@ -56,8 +56,9 @@ If a round changes a requirement or final decision, ask the user to approve the 
 replace `final/spec.md` and run Approve again. End the rounds after a round finds nothing new and each finding is
 resolved. [Session-review rounds](../shared/session-review-rounds.md) gives the hold rule and report paths.
 
-After the rounds, use the latest approved spec to write `final/handoff.md`. Begin the handoff only after that write
-succeeds. A later planner can use a copied handoff note in `spec/` as input. It writes its own note in `final/`.
+The rounds finish only after a successful round finds no new finding and leaves no open finding. After that round, use
+the latest approved spec to write `final/handoff.md`. Start the ticket planning session only after that write succeeds.
+A later planner can use a copied handoff note in `spec/` as input. It writes its own note in `final/`.
 
 For spec planner 1, read the repo-only output of `tasker show-config --repo <repo key>` before starting the ticket
 session. Read `remote`, `sessions.kind` and `sessions.models.planner`. Use the configured kind's flags from
@@ -65,10 +66,12 @@ session. Read `remote`, `sessions.kind` and `sessions.models.planner`. Use the c
 and `--effort`. Pi uses `--provider`, `--model` and `--thinking`. The provider is the text before the first `/` in the
 model. If the planner entry is absent, pass no model or effort flags. Use the same start steps for both kinds.
 
-Read the current worktree's `origin` with `git remote get-url origin`. Remove its line end before comparing it with
-`remote` from the configuration. After an exact match, run `git rev-parse --show-toplevel` to find the local clone. If
-either read fails or the remote differs, report the folder and reason. If the user gives another folder, run the same
-reads with `git -C <path>`.
+Read the current worktree's `origin` with `git remote get-url origin`. Remove its line end before comparing it exactly
+with `remote` from the configuration. After an exact match, run `git rev-parse --path-format=absolute --git-common-dir`
+to find the Git directory shared by the clone's worktrees. The main checkout's top folder is the parent folder of this
+Git directory. Use that top folder for `cwd`. A linked worktree path does not qualify as the local clone. If either read
+fails, the Git directory cannot be found, or the remote differs, report the folder and reason. If the user gives another
+folder, run the same reads with `git -C <path>` and use that clone's main checkout.
 
 Read spec planner 1's `$HERDR_PANE_ID`. Fill [`ticket-planner.md`](../../../prompt-templates/start/ticket-planner.md)
 with your first prompt, the link path and that pane ID. Run `start-tab.js` with one JSON argument and fields `cwd`,
@@ -77,11 +80,13 @@ for `label`. Use the existing private decision folder and the recovery steps in
 [the planner start scripts](../../sessions.md#the-planner-start-scripts). The script reads `HERDR_WORKSPACE_ID`. A
 failed start starts no wait. The user closes any tab left by a failed start.
 
-After the start succeeds, wait at the prompt without a deadline. Restore newlines before reading a candidate
-acknowledgment. Accept only its fixed first line and a parsed `planner_slug` equal to the first prompt's slug. Only that
-acknowledgment proves startup. While it is pending, keep this session open and leave End pending. If the user says no
-acknowledgment will arrive, report the failure. Keep `final/` and leave the session open for a retry. After the
-acknowledgment, give the final report in your tab.
+After the start succeeds, `start-tab.js` returns a successful result for the current attempt. Take `paneId` from that
+result. Wait at the prompt without a deadline. Restore newlines before reading a candidate acknowledgment. Accept only
+its fixed first line, a parsed `planner_slug` equal to the first prompt's slug, and a parsed `sender_pane_id` equal to
+that `paneId`. The same slug from the old pane does not satisfy the wait. On a retry, use the new start result. Only an
+acknowledgment that passes all three checks proves startup. While it is pending, keep this session open and leave End
+pending. If the user says no acknowledgment will arrive, report the failure. Keep `final/` and leave the session open
+for a retry. After the acknowledgment, give the final report in your tab.
 
 For spec planner 2 or later, send the final report to `report_pane_id` with `send-pane-message.js`. Use `{paneId, text}`
 and `LINE-BREAK` between lines. If the target is null, explain that it is missing and give the report in your tab. Keep

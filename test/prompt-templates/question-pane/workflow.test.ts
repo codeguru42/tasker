@@ -187,7 +187,7 @@ describe("question-pane prompt workflow", () => {
     expect(specPlanner).toMatch(/linked worktree.{0,120}(?:does not|doesn't) qualify|linked worktree path.{0,120}not the local clone/i);
     expect(specPlanner).toMatch(/start-tab\.js.{0,140}successful result.{0,100}paneId/i);
     expect(specPlanner).toMatch(/paneId.{0,140}sender_pane_id|sender_pane_id.{0,140}paneId/i);
-    expect(specPlanner).toMatch(/old pane.{0,120}same slug.{0,120}(?:wait|pending)|previous pane.{0,120}same slug.{0,120}(?:wait|pending)/i);
+    expect(specPlanner).toMatch(/same slug.{0,120}old pane.{0,120}(?:wait|pending)|same slug.{0,120}previous pane.{0,120}(?:wait|pending)/i);
     expect(specPlanner).toMatch(/current attempt.{0,120}paneId|paneId.{0,120}current attempt/i);
     expect(specPlanner).toMatch(/report_pane_id.{0,120}null|target is null/i);
     expect(specPlanner).toMatch(/failed send.{0,120}End pending|send fails.{0,120}End pending/i);
@@ -195,7 +195,7 @@ describe("question-pane prompt workflow", () => {
     expect(specPlanner).toMatch(/tab IDs? differ.{0,120}leave the tab open|tab id.{0,120}does not match/i);
     expect(specPlanner).toMatch(/close-own-tab\.js.{0,120}last tool call/i);
     assertOrder(specPlanner, ["successful round", "no new finding", "no open finding", "write `final/handoff.md`"]);
-    expect(specPlanner).toMatch(/start the ticket planning session.{0,120}write.{0,100}successful/i);
+    expect(specPlanner).toMatch(/start the ticket planning session.{0,120}write.{0,100}succeeds/i);
   });
 
   it("sets the review hold and routes reports and questions to their session paths", () => {
@@ -205,15 +205,15 @@ describe("question-pane prompt workflow", () => {
     expect(rounds).toMatch(/ticket planner.{0,160}question pane|M32 ticket planner.{0,160}question pane/i);
     expect(rounds).toMatch(/failed round.{0,140}handoff.{0,100}pending|handoff.{0,100}pending.{0,140}failed round/i);
     expect(rounds).toMatch(/failed send.{0,140}question pane.{0,120}handoff.{0,100}pending|failed send.{0,140}handoff.{0,100}pending/i);
-    expect(rounds).toMatch(/M32 ticket planning session.{0,140}before it ends.{0,100}no separate request|M32 ticket planner.{0,140}before it ends.{0,100}no separate request/i);
+    expect(rounds).toMatch(/M32 ticket planning session.{0,140}before it ends.{0,100}without a separate request|M32 ticket planner.{0,140}before it ends.{0,100}without a separate request/i);
     expect(rounds).toMatch(/waiting decision.{0,120}question pane|open question.{0,120}question pane/i);
     expect(userRules).toMatch(/spec planner.{0,160}question pane.{0,160}report in its own tab/i);
     expect(userRules).toMatch(/ticket planner.{0,160}questions.{0,120}pane|ticket planner.{0,160}reports.{0,120}tab/i);
 
     const reviewSkill = readFileSync(packagePath(".claude/skills/session-review/SKILL.md"), "utf8").replace(/\s+/g, " ");
-    expect(reviewSkill).toMatch(/description: Load this skill when.{0,160}M32 ticket planner.{0,120}no separate request/i);
+    expect(reviewSkill).toMatch(/description: Load this skill when.{0,160}M32 ticket planner.{0,120}without a separate request/i);
     expect(reviewSkill).toMatch(/When to use.{0,220}M32 ticket planning session.{0,120}without another request/i);
-    expect(reviewSkill).toMatch(/Common mistakes.{0,500}M32 ticket planner.{0,160}no separate request/i);
+    expect(reviewSkill).toMatch(/Common mistakes.{0,1200}M32 ticket planner.{0,160}without a separate request/i);
   });
 
   it("documents the ticket session acknowledgment, gap request, and artifact reads", () => {
