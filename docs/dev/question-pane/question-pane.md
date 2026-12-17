@@ -780,17 +780,14 @@ it `open`. Do not delete a row or another question file.
 
 If the planner state write fails, the owner reports the error, keeps the accepted outcome for repair, and holds that
 question from automatic reopening in the session until the row reflects the outcome. It repairs the row without
-repeating approved actions. Apply this rule before advancing the affected question. For the spec planner, save each
-exact user decision and its source in `<milestone folder>/decisions/<question id>-<decision reference>.md`. Use the pane
-message number or a unique `tab-<n>` reference. Assign pane references as `pane-d<n>`: for one question, start at 1 and
-give each new decision the next number in message order. Keep the counter across pane opens. Record the source pane,
-message number or exact unnumbered message text, decision position in the message, and assigned reference. Reuse the
-same reference for a resend, known repeat in a final report, or repair after a failed write. Keep the original header in
-the source record. A new decision gets a fresh file; if its candidate exists, use the next unused reference and leave
-the existing file intact. A failed write keeps the exact decision and reference for repair under the failure rule,
-without repeating its action. If a read fails and the session copy is missing, report the missing source text and leave
-the start pending. See [the spec planner artifact rule](../spec-planner/spec-planner.md#artifacts). If the artifact
-write fails, report it and keep the outcome for repair without repeating the action.
+repeating approved actions. Apply this rule before advancing the affected question. The spec planner saves each exact
+decision and its source at `<milestone folder>/decisions/<question id>-<decision reference>.md`. A pane decision uses a
+`pane-d<n>` reference. For each question, assign references in message order, starting at 1 and continuing across pane
+opens. A tab decision uses the existing `tab-<n>` reference. Record the message number or exact unnumbered text, source
+pane, original header and decision position as source details. A resend, known repeat in a final report, or repair keeps
+the same reference. A new decision gets the next unused reference and leaves any existing artifact intact. A failed
+write keeps the exact decision and reference for repair without repeating the action. See
+[the spec planner artifact rule](../spec-planner/spec-planner.md#artifacts).
 
 A **No decision** message, a message that does not settle the question and a close of the pane with no decision delete
 no orchestrator file. Such a question gets no automatic start, as the State table says. If the orchestrator delete

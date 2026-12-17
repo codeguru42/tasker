@@ -178,15 +178,16 @@ describe("question-pane prompt workflow", () => {
 
     expect.soft(ownWorktree).toContain("questions/` directory");
     expect.soft(ownWorktree).toMatch(/opener.{0,100}reuse.{0,100}write.{0,100}question session|opener.{0,100}question session.{0,100}reuse.{0,100}write/i);
-    expect.soft(ownWorktree).toMatch(/spec planner.{0,100}exception to read its own `questions\/` directory only/i);
-    expect.soft(ownWorktree).toMatch(/writes its request and proposal files.{0,120}uses the contents, path and item id held in its session/i);
+    expect.soft(ownWorktree).toMatch(/spec planner.{0,100}read exception.{0,100}own `questions\/` directory only/i);
+    expect.soft(ownWorktree).toMatch(/writes request and proposal files.{0,120}uses the contents, path and item id held in its session/i);
     expect.soft(ownWorktree).not.toMatch(/spec planner can read and write its own request and proposal files/i);
     expect.soft(ownWorktree).not.toMatch(/does not read a request or proposal file back/i);
     expect.soft(artifacts).toContain("<milestone folder>/decisions/<question id>-<decision reference>.md");
     expect.soft(decisions).toMatch(/pane-d<n>/);
     expect.soft(decisions).toMatch(/tab-<n>/);
-    expect.soft(decisions).toMatch(/message order.{0,160}next number|next number.{0,160}message order/i);
-    expect.soft(decisions).toMatch(/resend.{0,120}(?:same reference|assigned reference)|same reference.{0,120}resend/i);
+    expect.soft(decisions).toMatch(/message order.{0,100}starting at 1/i);
+    expect.soft(decisions).toMatch(/new decision.{0,100}next unused reference/i);
+    expect.soft(decisions).toMatch(/resend.{0,120}same reference/i);
     expect.soft(decisions).not.toMatch(/pane message number as the decision reference/i);
     expect.soft(artifacts).toMatch(/pane-d<n>.{0,140}tab-<n>|tab-<n>.{0,140}pane-d<n>/i);
     expect.soft(artifacts).not.toMatch(/using the pane message number as (?:the )?reference/i);
