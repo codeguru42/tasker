@@ -30,6 +30,63 @@ The command line in each assistant:
 - Codex: the request is `$tasker <command line>`. The folder of `skillsDirs` is `$HOME/.agents/skills`.
 - pi: the request is `/skill:tasker <command line>`. The folder of `skillsDirs` is `$HOME/.agents/skills`.
 
+### Start a spec planner
+
+Before the ordinary command rules below, check whether the first whitespace-delimited word of the command line is
+exactly `planner`. Use this route for `/tasker <command line>`, `$tasker <command line>`, and
+`/skill:tasker <command line>`. For every other command line, use the ordinary rules below.
+
+Apply the session's existing authority before you run a command:
+
+- An orchestrator does not run the command. It reports the command rule.
+- A question session does not run the command. It sends the request to its pane owner.
+- A listed subagent does not run the command. It reports that the command is missing from its allowed list.
+- In tasker's plan, execute and review sessions, follow the limits for the current assistant provider. Claude Code
+  cannot read tasker's configuration from its shell. Codex and pi follow their own limits.
+- A role-free session that works with the user can take the request.
+
+For an allowed request, read no file and run no command before the one command below. Do not run a herdr command,
+`tasker show`, or another command first.
+
+Build the command from the words after `planner`:
+
+1. Split the text at the first whitespace-delimited word that starts with `--`. The text before that word is the initial
+   name. Trim spaces from both ends. If the name has more than one character and starts and ends with the same single
+   quote or double quote, remove one pair of quotes. Keep the text inside the quotes unchanged. If the resulting name is
+   empty, leave out the name argument.
+2. Split the remaining text into whitespace-delimited words. Keep their order. This includes `--`, unknown flags,
+   repeated flags and flags with missing values. Supported options include `--repo <key>`, `--repo=<key>`,
+   `--report-to <pane id>` and `--report-to=<pane id>`.
+3. Run one shell command. Start it with `tasker plan-spec start --no-session`. Add the initial name as one argument when
+   it is present. Then add each remaining word as one argument.
+4. Quote every argument as literal shell text. Do not use shell substitution, variables or extra tasker flags. For a
+   literal apostrophe, use adjacent quoted parts, for example `'Say '"'"'hi'"'"''.
+
+Accept the result as a real start only when the exit code is 0 and stdout contains exactly one fenced `json` block. The
+block must parse as a JSON object with `repo_key` and `planner_slug`. For every other result, report the exit code,
+stdout and stderr as printed. Keep the current role.
+
+After a real start, report the exit code and stderr. Use all of stdout as the start prompt. Follow that prompt for role
+work. Do not run an ordinary next command, including `tasker show`, even when the prompt has a `next:` line or the user
+opted in to chaining. Keep the actual session's name, kind, model and effort. Use `repo_key` and `planner_slug` from the
+prompt for the spec planner identity. The [session identity rules](../../docs/sessions.md#the-read-of-the-own-name) and
+[question file rules](../../docs/dev/question-pane/question-pane.md#the-question-file) give the derived name and paths.
+
+Examples of the argument handling:
+
+- `planner M32 — Initial Planner --repo codeguru42/tasker` passes the full name as one argument, then the repo option.
+- `planner "M32 — Initial Planner"` and `planner 'M32 — Initial Planner'` pass the name without one outer quote pair.
+- `planner Say "hi" \ now` passes the whole name as one argument. A dollar sign or apostrophe in a name stays literal.
+- `planner M33 — Next --report-to=w11:pG` passes the name and the equals-form option as separate arguments.
+- `planner` and `planner --repo codeguru42/tasker` omit the name and let Commander report its missing-argument error.
+- `planner --help` and `planner -h` pass the help flag. Help prints and the current role stays the same.
+- `planner --` passes the delimiter. `planner M33 — Next -- --new-tab` keeps the delimiter and extra word for Commander.
+- A final `--report-to`, an unknown `--bogus` and repeated `--repo` options pass through unchanged. Commander reports
+  errors or uses the last repo value.
+- `planner M33 — Next --new-tab` still puts `--no-session` first. The prompt-only option prevents a session launch.
+
+### Run an ordinary command
+
 If the command line of the user is not empty, follow these rules:
 
 1. Run `tasker` with the command line exactly as the user typed it, in one shell call. Do not add, remove, quote or
