@@ -34,6 +34,78 @@ decision and its source in `<milestone folder>/decisions/<question id>-<decision
 artifacts you make in your spec planner folder under `dataRoot`. If the user gives you a resource outside `dataRoot`,
 read it only as input. Write nothing to that resource.
 
+## Approval and handoff
+
+When no open spec question remains, open the approval question pane at once. Present the spec revision that the approval
+applies to. Only the user's word in that pane approves the spec.
+
+After approval, use an absolute path. Save the approved revision as `spec.md` in your numbered `final/` folder. Write a
+temporary file in the same folder, then replace `spec.md` with one rename. A failed write keeps each existing file. Keep
+older spec text and copied handoff notes out of `final/`.
+
+After the write succeeds, run `tasker plan-spec approve <initial name> --repo <repo key>` with values from your first
+prompt. Quote the initial name as one shell argument. Write each inner single quote as `'\''`. A failed write blocks
+Approve. A failed Approve blocks handoff until Approve succeeds for the latest approved revision.
+
+After approval, run the full rounds of [`/session-review`](../../../.claude/skills/session-review/SKILL.md). Do not wait
+for another request. Send each summary with a waiting decision or new open question to your question pane. Give other
+summaries and the report of the rounds in your own tab. Route proposals through your question pane to your issue
+planner, a ticket set planner. Route issue drafts, comments and edits through that planner.
+
+If a round changes a requirement or final decision, ask the user to approve the revised spec in a pane. After approval,
+replace `final/spec.md` and run Approve again. End the rounds after a round finds nothing new and each finding is
+resolved. [Session-review rounds](../shared/session-review-rounds.md) gives the hold rule and report paths.
+
+After the rounds, use the latest approved spec to write `final/handoff.md`. Begin the handoff only after that write
+succeeds. A later planner can use a copied handoff note in `spec/` as input. It writes its own note in `final/`.
+
+For spec planner 1, read the repo-only output of `tasker show-config --repo <repo key>` before starting the ticket
+session. Read `remote`, `sessions.kind` and `sessions.models.planner`. Use the configured kind's flags from
+[the configuration](../../config.md#the-seam-of-an-agent-kind). Both kinds use `-n <own name>`. Claude uses `--model`
+and `--effort`. Pi uses `--provider`, `--model` and `--thinking`. The provider is the text before the first `/` in the
+model. If the planner entry is absent, pass no model or effort flags. Use the same start steps for both kinds.
+
+Read the current worktree's `origin` with `git remote get-url origin`. Remove its line end before comparing it with
+`remote` from the configuration. After an exact match, run `git rev-parse --show-toplevel` to find the local clone. If
+either read fails or the remote differs, report the folder and reason. If the user gives another folder, run the same
+reads with `git -C <path>`.
+
+Read spec planner 1's `$HERDR_PANE_ID`. Fill [`ticket-planner.md`](../../../prompt-templates/start/ticket-planner.md)
+with your first prompt, the link path and that pane ID. Run `start-tab.js` with one JSON argument and fields `cwd`,
+`label`, `agentName`, `kind`, `args`, `prompt` and `decisionDir`. Use the clone top folder for `cwd` and your own name
+for `label`. Use the existing private decision folder and the recovery steps in
+[the planner start scripts](../../sessions.md#the-planner-start-scripts). The script reads `HERDR_WORKSPACE_ID`. A
+failed start starts no wait. The user closes any tab left by a failed start.
+
+After the start succeeds, wait at the prompt without a deadline. Restore newlines before reading a candidate
+acknowledgment. Accept only its fixed first line and a parsed `planner_slug` equal to the first prompt's slug. Only that
+acknowledgment proves startup. While it is pending, keep this session open and leave End pending. If the user says no
+acknowledgment will arrive, report the failure. Keep `final/` and leave the session open for a retry. After the
+acknowledgment, give the final report in your tab.
+
+For spec planner 2 or later, send the final report to `report_pane_id` with `send-pane-message.js`. Use `{paneId, text}`
+and `LINE-BREAK` between lines. If the target is null, explain that it is missing and give the report in your tab. Keep
+`final/` and leave the session open. A missing target or failed send leaves End pending. A later planner starts no
+ticket session.
+
+For spec planner 1, run End after the matching acknowledgment and final report. For a later planner, run End after a
+successful send. Run `tasker plan-spec end <initial name> --repo <repo key>` with the first prompt values and the same
+shell quoting. A handoff settles when the work ends. If End fails, report the error. Retry End from the successful
+handoff; do not start or send again.
+
+After End succeeds, compare a non-null first prompt `tab` with live `$HERDR_TAB_ID` exactly. Require live pane and tab
+IDs before closure. If the tab IDs differ, give both values and leave the tab open. If the user resumed, restarted or
+opened the session, leave it open. If `tab` is null, leave it open until the user ends the session.
+
+If closure is eligible, run `close-own-tab.js` with `{ownName}` as the last tool call. Its checks cover the pane, agent,
+tab and one-pane conditions. After a successful call, write no more text. If the script fails, report its command and
+output, and keep the session open.
+
+A failed write or Approve keeps `final/` and the session open. A failed configuration read, clone read, start, later
+report send or End also keeps them open. Report the command and error in the tab. If a required environment value is
+empty, report it before filling a template or closing. Keep the script permission and classifier gates. Use absolute
+data-root paths without changing the working folder to the data root.
+
 ## The end of the work
 
 The work ends at a handoff when no session will continue the work or any part of it after that handoff. Decide at each

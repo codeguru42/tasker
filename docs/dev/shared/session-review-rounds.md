@@ -1,12 +1,12 @@
 # Session-review rounds
 
-This page gives the rounds of `/session-review` that a session runs before it stops. An orchestrator runs them before
-its end reads and the close, as
-[The end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) says.
-[The close of a milestone](../orchestrator/milestone-close.md) gives the order of the rounds of each session at the end
-of a milestone. The orchestrator runs its rounds first. This page covers only an orchestrator, a planner and a
-[question session](../question-pane/question-pane.md#a-question-pane). A task subagent runs no round, as
-[Limits](limits.md#limits) says.
+This page gives the rounds of `/session-review` that a session runs before it stops. A spec planner runs them after
+approval and before handoff. An M32 ticket planner runs them before it ends. An orchestrator runs them before its end
+reads and the close, as [The end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator)
+says. [The close of a milestone](../orchestrator/milestone-close.md) gives the order of the rounds of each session at
+the end of a milestone. The orchestrator runs its rounds first. This page covers an orchestrator, a planner, a spec
+planner, an M32 ticket planner and a [question session](../question-pane/question-pane.md#a-question-pane). A task
+subagent runs no round, as [Limits](limits.md#limits) says.
 
 For a question session, [The rounds before the close](../question-pane/question-pane.md#the-rounds-before-the-close)
 gives the target of the report and the steps of a failure. It also gives the first target of each proposal, what an open
@@ -82,6 +82,11 @@ The summary of a round goes on the path that the docs of the session give for th
   line and the id of the progress report come before the summary. The first line of step 8 of the skill stays the first
   line of the summary.
 - For a question session, both paths are its pane.
+- For a spec planner, a summary with a waiting decision or new open question goes to its question pane. Other summaries
+  and its final report go in its own tab, as
+  [the spec planner handoff rules](../spec-planner/spec-planner.md#approval-and-handoff) say.
+- For the M32 ticket planner, a summary with a waiting decision or new open question goes to its question pane. Other
+  summaries and the final report go in its tab, as [the planner rules](../planner.md#the-m32-ticket-planner) say.
 
 This split is a choice of issue #1053, and the user can change the split. For an orchestrator, the rule of
 [Terms](../question-pane/question-pane.md#terms) for the waiting decisions and the open questions of the rounds wins
@@ -124,6 +129,8 @@ that finds nothing new does not end them. A word of the user ends such rounds on
 2 of the list still hold under a hold rule. These places give a hold rule:
 
 - [The rounds before the close](../question-pane/question-pane.md#the-rounds-before-the-close), for a question session
+- [The spec planner handoff rules](../spec-planner/spec-planner.md#approval-and-handoff): its rounds end only after no
+  new finding appears in a round and each finding is resolved.
 
 A finding is handled when it is posted as an issue or added to an open issue. It is also handled when the user decided
 to drop it, or when a [planner subagent](../planner-subagent/planner-subagent.md) dropped it, as

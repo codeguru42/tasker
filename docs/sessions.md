@@ -49,6 +49,10 @@ uses `spec-planner-m33-spec-planner-re` as its herdr agent name. A launched sess
 own name, as the glossary says. To start a spec planner, use
 [`tasker plan-spec start`](../skills/tasker/references/plan-spec.md#tasker-plan-spec).
 
+The M32 ticket planning session uses `planner-m32-<planner_slug>` as its own name and has the role `planner`. In a new
+tab, it uses the lowercase own name, cut to 32 characters, as its herdr agent name. That name must match
+`[a-z][a-z0-9_-]{0,31}`. Its start uses the same acknowledgment gate for Claude and Pi.
+
 ## The start of a session by the user
 
 This section gives the step with which the user opens a session.
@@ -133,10 +137,13 @@ error, `start-tab.js` writes `observation-1.json` in `decisionDir`. The planner 
 accepts the start; a negative decision reports the original error. Other start errors fail. The script reports the tab
 id, pane id and start-return time on success.
 
-The planner runs `wait-session-name.js` only after a successful `pi` start or an accepted `pi` recovery. It passes the
-pane id, expected session name and a deadline within 300 seconds of the start return. The script runs `herdr agent list`
-and checks the session record in the file named by the matching row. A missing row, path, file or record stays pending
-until the deadline. A wrong name or another read error fails. The planner keeps the tab open on failure.
+Run `wait-session-name.js` only after a successful `pi` start or an accepted `pi` recovery in the planner start flow
+described here. Pass the pane id, expected session name and a deadline within 300 seconds of the start return. The The
+script reads `herdr agent list` and the session record in the file named by the matching row. A missing row, path, file
+or record stays pending until the deadline. A wrong name or another read error fails. The planner keeps the tab open on
+failure.
+
+The M32 ticket planner uses its acknowledgment gate for both kinds. It does not use `wait-session-name.js`.
 
 After the script creates a tab, each later failure report includes both the tab id and pane id. The script leaves the
 tab open. If the caller ends the operation before it writes a decision, it stops its own background job by its task ID
@@ -186,9 +193,10 @@ session of the name fails, because the second session still runs.
 
 ## The start gate of a pi session
 
-The gate applies to a pi session that a starting session starts with `herdr agent start`. It makes sure that the new
-session runs with the expected own name before the starting session goes on. The starting session is the actor of each
-step and each read. The facts are in [docs/dev/code/pi-sessions.md](dev/code/pi-sessions.md).
+This gate applies to a pi session started by the regular herdr session flow. It makes sure that the new session runs
+with the expected own name before the starting session goes on. The starting session is the actor of each step and each
+read. The M32 ticket planner uses its acknowledgment gate for both kinds. The facts are in
+[docs/dev/code/pi-sessions.md](dev/code/pi-sessions.md).
 
 - Pending: the time from `herdr agent start` until the read gives a result, or until the limit ends. The flag `-n` makes
   the name exist right after the start. So the starting session starts to read as soon as `herdr agent start` returns.

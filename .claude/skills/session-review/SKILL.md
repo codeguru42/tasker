@@ -1,6 +1,6 @@
 ---
 name: session-review
-description: Reviews the transcript of the session and each memory note. Sends each proposed change of a tracked doc to the target that the docs give. It writes no memory. Start it with /session-review.
+description: Load this skill when the user requests it, or when a spec planner starts approval handoff rounds with /session-review.
 ---
 
 # session-review
@@ -9,7 +9,9 @@ This skill reviews the transcript of the session before the session ends.
 
 ## When to use
 
-Run the skill only on a request, for example `/session-review` before `/clear` or before the end of a session.
+Run the skill only on a direct request, except for a spec planner's approval handoff. The spec planner runs each
+documented round after approval without another request. For other sessions, a request such as `/session-review` before
+`/clear` or before the end of a session starts the skill.
 
 The skill runs in a loop with the user before the clear. In the loop, the session answers the questions of the user and refines the proposed issues. In some cases, the session also writes a handoff file. The clear can come only after the loop ends. A session with no role that works with the user directly follows the bullet about a fresh subagent in [The tools of a session](../../../docs/dev/shared/working-with-the-user.md#the-tools-of-a-session).
 
@@ -106,10 +108,11 @@ A question session runs this skill in the rounds of [The rounds before the close
 | Mistake | What to do instead |
 | --- | --- |
 | The session skips the staleness check of the existing notes. | Do each check of step 2. |
+| The spec planner waits for another request after approval. | Start the documented review rounds after approval, as the spec planner handoff rules say. |
 | The session skips the doc check of the existing notes. | Do the doc check of step 2, and step 5 for each kept note. |
 | The session edits a tracked doc. | Make a proposal, as step 6 says. |
 | The session writes a candidate to memory. | Write no memory. Give the candidate to step 6 or to the summary of step 8, as step 3 says. |
-| The session tries to start the skill from a hook. | Run the skill only on a request, as "When to use" says. |
+| The session tries to start the skill from a hook. | Other sessions run it on a request. The spec planner runs it after approval under its handoff rules. |
 | The session keeps a proposal only in its reply, but the docs give a target for its role. | Send the proposal to that target, as step 6 says. |
 | The session ends the review, but a question or an offer of the session still has no answer. | List the open work, as steps 7 and 8 say. |
 | The session writes a summary that says that nothing is open, or that gives a waiting decision only in prose, while a decision waits. | Find each waiting decision as step 7 says. List it as its own numbered item, as step 8 says. |

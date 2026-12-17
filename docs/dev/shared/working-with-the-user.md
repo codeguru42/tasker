@@ -65,6 +65,20 @@ planner.md says. For this reason, these rules are in the repo and not in the not
 On 2026-12-07, the user told the M32 planner to save questions in its questions folder and report the write. The user
 wanted to see the questions only on request.
 
+### M32 ticket planner questions and reports
+
+The M32 ticket planner asks each question in its own pane. It saves each question under
+`<milestone folder>/ticket-planner/questions/` and records its state in `question-states.md`. It gives reports in its
+own tab. This includes each worker's post or drop report and each report of review rounds.
+
+The spec planner gives a summary with a waiting decision or a new open question in its question pane. It gives other
+round summaries and the report in its own tab. Its final report goes to the target that
+[the spec planner handoff rules](../spec-planner/spec-planner.md#approval-and-handoff) give.
+
+The M32 ticket planner gives worker questions and review summaries with a waiting decision or new open question in its
+pane. It gives other review summaries and the report of the rounds in its tab. Its role rules give the report and worker
+paths in [planner.md](../planner.md#the-m32-ticket-planner).
+
 ## A decision of the user
 
 - When the user must decide something, first explain in the reply what happened, what the problem is, and what each
