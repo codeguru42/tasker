@@ -133,17 +133,15 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       REPORT_PANE_ID: options.reportTo ?? null,
     });
 
-    const launch =
-      options.session === false
-        ? undefined
-        : (() => {
-            const kind = repo.sessions.kind;
-            const args = ["-n", fullName];
-            const model = repo.sessions.models["spec-planner"];
-            if (model !== undefined) args.push(...launchArgs(kind, model.model, model.effort));
-            if (tab === undefined) args.push(prompt);
-            return { kind, args };
-          })();
+    let launch: { kind: typeof repo.sessions.kind; args: string[] } | undefined;
+    if (options.session !== false) {
+      const kind = repo.sessions.kind;
+      const args = ["-n", fullName];
+      const model = repo.sessions.models["spec-planner"];
+      if (model !== undefined) args.push(...launchArgs(kind, model.model, model.effort));
+      if (tab === undefined) args.push(prompt);
+      launch = { kind, args };
+    }
     store.insertSpecPlanner({
       repoKey,
       slug,
