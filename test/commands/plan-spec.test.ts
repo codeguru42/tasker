@@ -4,16 +4,14 @@ import { describe, expect, it, vi } from "vitest";
 import { commands } from "../../src/commands/index.js";
 import { openHerdrTab, startHerdrSession } from "../../src/herdr/tabs.js";
 import { openPlannerStore } from "../../src/store/planner-store.js";
-import { milestonePlannerLayout } from "../../src/store/layout.js";
+import { milestonePlannerLayout, plannerDatabasePath } from "../../src/store/layout.js";
 import { pathSlug, repoSlug } from "../../src/issue-key/path-slug.js";
 import { runGit } from "../../src/vcs/git/run.js";
 import { makeGitOrigin, writeFakeGit } from "../helpers/git.js";
-import { useTempDir } from "../helpers/temp.js";
-import { writeFakeCommand } from "../helpers/fake-commands.js";
+import { useProcessEnv, useTempDir } from "../helpers/temp.js";
+import { logLine, readArgLog, writeFakeCommand } from "../helpers/fake-commands.js";
 import { runCommand } from "../helpers/cli.js";
 import { useConfigFile, validConfig } from "../helpers/config.js";
-import { useProcessEnv } from "../helpers/temp.js";
-import { logLine, readArgLog } from "../helpers/fake-commands.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { withRawDatabase } from "../helpers/store.js";
 
@@ -55,8 +53,15 @@ function setHerdrStubs() {
   vi.mocked(startHerdrSession).mockReset();
 }
 
-function useNewTabFixture(initialName: string, paneId: string | null = "w11:p20") {
+function useNewTabFixture(
+  initialName: string,
+  paneId: string | null = "w11:p20",
+  specPlannerModel?: { model: string; effort: string },
+) {
   const config = validConfig();
+  if (specPlannerModel) {
+    config.repos.tasker.sessions = { kind: "claude", models: { "spec-planner": specPlannerModel } };
+  }
   const fixture = useConfigFile((dataRoot) => JSON.stringify({ ...config, dataRoot }));
   const bin = useTempDir("tasker-plan-spec-new-tab-bin-");
   const terminalMarker = join(bin, "terminal.called");
@@ -106,7 +111,7 @@ function useTerminalFixture(
 }
 
 function plannerRows(dataRoot: string) {
-  const dbPath = join(dataRoot, "planner.db");
+  const dbPath = plannerDatabasePath(dataRoot);
   if (!existsSync(dbPath)) throw new Error(`planner database does not exist: ${dbPath}`);
   return withRawDatabase(
     dbPath,
@@ -144,7 +149,6 @@ function expectOpenBeforeInsert(
   initialName: string,
   events: string[],
   currentFolder: string,
-  reportTo?: string,
   rejectWith?: string,
 ) {
   vi.mocked(openHerdrTab).mockImplementation(async (input) => {
@@ -156,7 +160,6 @@ function expectOpenBeforeInsert(
     });
     expect(existsSync(milestonePlannerLayout(dataRoot, "tasker", initialName, 1).specPlanner.spec)).toBe(true);
     expect(specPlannerRecord(dataRoot, initialName)).toBeUndefined();
-    if (reportTo !== undefined) expect(reportTo).toBe("w11:p20");
     if (rejectWith !== undefined) throw new Error(rejectWith);
     return { tabId: "t9", paneId: "p20" };
   });
@@ -204,8 +207,14 @@ describe("plan-spec start", () => {
 
     expect(result.code).toBe(0);
     const [args] = readArgLog(fixture.argLog);
-    expect(args.slice(0, 5)).toEqual(["-n", "spec-planner-M32-Initial-Planner", "--model", "opus", "--effort"]);
-    expect(args[5]).toBe("high");
+    expect(args.slice(0, -1)).toEqual([
+      "-n",
+      "spec-planner-M32-Initial-Planner",
+      "--model",
+      "opus",
+      "--effort",
+      "high",
+    ]);
     const prompt = args.at(-1)!;
     expect(readPromptFields(prompt)).toEqual({
       repo_key: "codeguru42/tasker",
@@ -216,14 +225,6 @@ describe("plan-spec start", () => {
       tab: null,
       report_pane_id: null,
     });
-    expect(args.slice(0, -1)).toEqual([
-      "-n",
-      "spec-planner-M32-Initial-Planner",
-      "--model",
-      "opus",
-      "--effort",
-      "high",
-    ]);
     const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
     for (const folder of [
       layout.specPlanner.spec,
@@ -254,9 +255,8 @@ describe("plan-spec start", () => {
 
     expect(result.code).toBe(0);
     const [args] = readArgLog(fixture.argLog);
-    expect(args.slice(0, 2)).toEqual(["-n", "spec-planner-M32-Initial-Planner"]);
-    expect(readPromptFields(args.at(-1)!)).toMatchObject({ initial_name: "M32 — Initial Planner" });
     expect(args.slice(0, -1)).toEqual(["-n", "spec-planner-M32-Initial-Planner"]);
+    expect(readPromptFields(args.at(-1)!)).toMatchObject({ initial_name: "M32 — Initial Planner" });
   });
 
   it("stores the requested report pane in the row and terminal prompt", async () => {
@@ -300,6 +300,7 @@ describe("plan-spec start", () => {
 
     expect(result.code).toBe(0);
     expect(readFileSync(join(layout.specPlanner.spec, "spec.md"))).toEqual(bytes);
+    expect(existsSync(layout.specPlanner.drafts)).toBe(true);
     expect(readPromptFields(readArgLog(fixture.argLog)[0].at(-1)!)).toMatchObject({
       spec_planner_number: 1,
       spec_planner_folder: `${layout.specPlanner.root}${sep}`,
@@ -389,7 +390,7 @@ describe("plan-spec start", () => {
   it("does not launch when the planner database is unreadable", async () => {
     const fixture = useTerminalFixture();
     mkdirSync(fixture.dataRoot, { recursive: true });
-    writeFileSync(join(fixture.dataRoot, "planner.db"), "not sqlite");
+    writeFileSync(plannerDatabasePath(fixture.dataRoot), "not sqlite");
 
     const result = await runPlanSpec("start", "M33 — Bad Database", "--repo", fixture.repoKey);
 
@@ -427,13 +428,9 @@ describe("plan-spec start", () => {
     const run = () => runPlanSpec("start", "M32 — Initial Planner", "--repo", "tasker");
 
     const first = await run();
-    const afterFirst = openPlannerStore(fixture.dataRoot);
-    const firstRecord = afterFirst.findSpecPlanner("tasker", "M32 — Initial Planner");
-    afterFirst.close();
+    const firstRecord = specPlannerRecord(fixture.dataRoot, "M32 — Initial Planner");
     const second = await run();
-    const afterSecond = openPlannerStore(fixture.dataRoot);
-    const secondRecord = afterSecond.findSpecPlanner("tasker", "M32 — Initial Planner");
-    afterSecond.close();
+    const secondRecord = specPlannerRecord(fixture.dataRoot, "M32 — Initial Planner");
 
     expect(first.code).toBe(1);
     expect(firstRecord).toMatchObject({ number: 1, tabId: null, paneId: null });
@@ -453,9 +450,10 @@ describe("plan-spec start", () => {
       const result = await inFolder(join(origin.dir, "work"), () => runPlanSpec("start", "M32 — Initial Planner"));
 
       expect(result.code).toBe(0);
-      const store = openPlannerStore(fixture.dataRoot);
-      expect(store.findSpecPlanner("tasker", "M32 — Initial Planner")).toMatchObject({ repoKey: "tasker", number: 1 });
-      store.close();
+      expect(specPlannerRecord(fixture.dataRoot, "M32 — Initial Planner")).toMatchObject({
+        repoKey: "tasker",
+        number: 1,
+      });
     } finally {
       origin.remove();
     }
@@ -619,9 +617,7 @@ describe("plan-spec start", () => {
     const result = await inFolder(folder, () => runPlanSpec("start", "M32 — Initial Planner", "--repo", "tasker"));
 
     expect(result.code).toBe(0);
-    const store = openPlannerStore(config.dataRoot);
-    expect(store.findSpecPlanner("tasker", "M32 — Initial Planner")).toMatchObject({ repoKey: "tasker", number: 1 });
-    store.close();
+    expect(specPlannerRecord(config.dataRoot, "M32 — Initial Planner")).toMatchObject({ repoKey: "tasker", number: 1 });
   });
 
   it("finds the origin from a nested working folder", async () => {
@@ -638,9 +634,7 @@ describe("plan-spec start", () => {
       const result = await inFolder(nested, () => runPlanSpec("start", "M32 — Initial Planner"));
 
       expect(result.code).toBe(0);
-      const store = openPlannerStore(fixture.dataRoot);
-      expect(store.findSpecPlanner("tasker", "M32 — Initial Planner")).toBeDefined();
-      store.close();
+      expect(specPlannerRecord(fixture.dataRoot, "M32 — Initial Planner")).toBeDefined();
     } finally {
       origin.remove();
     }
@@ -652,7 +646,7 @@ describe("plan-spec start", () => {
     const fixture = useNewTabFixture(initialName);
     const events: string[] = [];
     const currentFolder = process.cwd();
-    expectOpenBeforeInsert(fixture.dataRoot, initialName, events, currentFolder, "w11:p20");
+    expectOpenBeforeInsert(fixture.dataRoot, initialName, events, currentFolder);
     vi.mocked(startHerdrSession).mockImplementation(async (input) => {
       events.push("start");
       expect(specPlannerRecord(fixture.dataRoot, initialName)).toMatchObject({
@@ -708,6 +702,23 @@ describe("plan-spec start", () => {
     expect(existsSync(fixture.terminalMarker)).toBe(false);
   });
 
+  it("passes the configured model arguments to a new-tab session", async () => {
+    setHerdrStubs();
+    const initialName = "M32 — Initial Planner";
+    const fixture = useNewTabFixture(initialName, "w11:p20", { model: "opus", effort: "high" });
+    expectOpenBeforeInsert(fixture.dataRoot, initialName, [], process.cwd());
+    vi.mocked(startHerdrSession).mockImplementation(async (input) => {
+      expect(input.args).toEqual(["-n", "spec-planner-M32-Initial-Planner", "--model", "opus", "--effort", "high"]);
+      expect(readPromptFields(input.prompt)).toMatchObject({ initial_name: initialName });
+      return { status: "started" };
+    });
+
+    const result = await runPlanSpec("start", initialName, "--repo", "tasker", "--new-tab");
+
+    expect(result.code).toBe(0);
+    expect(startHerdrSession).toHaveBeenCalledTimes(1);
+  });
+
   it("requires the caller pane for a new-tab start", async () => {
     setHerdrStubs();
     const initialName = "M33 — Spec Planner Resume";
@@ -727,7 +738,7 @@ describe("plan-spec start", () => {
     const initialName = "M33 — Spec Planner Resume";
     const fixture = useNewTabFixture(initialName);
     const events: string[] = [];
-    expectOpenBeforeInsert(fixture.dataRoot, initialName, events, process.cwd(), undefined, "tab rejected");
+    expectOpenBeforeInsert(fixture.dataRoot, initialName, events, process.cwd(), "tab rejected");
 
     const result = await runPlanSpec("start", initialName, "--repo", "tasker", "--new-tab");
 
