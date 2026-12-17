@@ -19,6 +19,15 @@ export function markdownSection(text: string, heading: string): string | undefin
   return section.slice(first, last).join("\n");
 }
 
+/** Give the `### <heading>` subsection through the next `###` heading or end of text. */
+export function markdownSubsection(text: string, heading: string): string {
+  const marker = `### ${heading}`;
+  const start = text.indexOf(marker);
+  if (start < 0) return "";
+  const end = text.indexOf("\n### ", start + marker.length);
+  return text.slice(start, end < 0 ? undefined : end);
+}
+
 /** Give each doc path in the text, in order, with no duplicates. */
 export function docPaths(text: string): string[] {
   const matches = text.match(/docs\/[A-Za-z0-9_./-]+\.md/g) ?? [];

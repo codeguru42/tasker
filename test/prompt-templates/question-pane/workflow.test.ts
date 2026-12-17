@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { packagePath } from "../../../src/package-path.js";
 import { readPromptTemplate, checkPromptTemplate } from "../../../src/prompts/template-file.js";
 import { fillTemplate } from "../../../src/prompts/template.js";
+import { markdownSubsection } from "../../helpers/doc-text.js";
 import { readPromptFields } from "../../helpers/prompt-blocks.js";
 
 type JsonValue = string | number | boolean | null;
@@ -157,8 +158,14 @@ describe("question-pane prompt workflow", () => {
     expect(skillFrontMatter).toMatch(/^description: Load this skill when .+\/session-review\.$/m);
   });
 
-  it("orders spec approval, review rounds, handoff, and End", () => {
-    const specPlanner = readFileSync(packagePath("docs/dev/spec-planner/spec-planner.md"), "utf8").replace(/\s+/g, " ");
+  describe("spec planner handoffs", () => {
+    let specPlanner: string;
+
+    beforeAll(() => {
+      specPlanner = readFileSync(packagePath("docs/dev/spec-planner/spec-planner.md"), "utf8").replace(/\s+/g, " ");
+    });
+
+    it("orders spec approval, review rounds, handoff, and End", () => {
     assertOrder(specPlanner, [
       "When no open spec question remains, open the approval question pane",
       "Save the approved revision as `spec.md`",
@@ -172,10 +179,9 @@ describe("question-pane prompt workflow", () => {
     expect(specPlanner).toMatch(/latest approved spec.{0,160}handoff\.md/i);
     expect(specPlanner).toMatch(/failed write.{0,100}blocks? Approve/i);
     expect(specPlanner).toMatch(/failed Approve.{0,120}blocks? handoff/i);
-  });
+    });
 
-  it("covers the first and later spec planner handoffs and their failure paths", () => {
-    const specPlanner = readFileSync(packagePath("docs/dev/spec-planner/spec-planner.md"), "utf8").replace(/\s+/g, " ");
+    it("covers the first and later spec planner handoffs and their failure paths", () => {
     expect(specPlanner).toMatch(/wrong slug|planner_slug.{0,120}first prompt.{0,120}slug/i);
     expect(specPlanner).toMatch(/matching acknowledgment.{0,120}End|End.{0,120}matching acknowledgment/i);
     expect(specPlanner).toMatch(/missing acknowledgment|acknowledgment.{0,120}pending/i);
@@ -196,6 +202,7 @@ describe("question-pane prompt workflow", () => {
     expect(specPlanner).toMatch(/close-own-tab\.js.{0,120}last tool call/i);
     assertOrder(specPlanner, ["successful round", "no new finding", "no open finding", "write `final/handoff.md`"]);
     expect(specPlanner).toMatch(/start the ticket planning session.{0,120}write.{0,100}succeeds/i);
+    });
   });
 
   it("sets the review hold and routes reports and questions to their session paths", () => {
@@ -222,16 +229,8 @@ describe("question-pane prompt workflow", () => {
     expect.soft(issuePostEntries).toHaveLength(1);
 
     const subagentRules = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
-    const countHeading = "### The count of planner subagents";
-    const nameHeading = "### The name";
-    const countStart = subagentRules.indexOf(countHeading);
-    const nameStart = subagentRules.indexOf(nameHeading);
-    expect(countStart, `missing planner section: ${countHeading}`).toBeGreaterThanOrEqual(0);
-    expect(nameStart, `missing planner section: ${nameHeading}`).toBeGreaterThanOrEqual(0);
-    const countEnd = subagentRules.indexOf("\n### ", countStart + countHeading.length);
-    const nameEnd = subagentRules.indexOf("\n### ", nameStart + nameHeading.length);
-    const count = subagentRules.slice(countStart, countEnd < 0 ? undefined : countEnd).replace(/\s+/g, " ");
-    const name = subagentRules.slice(nameStart, nameEnd < 0 ? undefined : nameEnd).replace(/\s+/g, " ");
+    const count = markdownSubsection(subagentRules, "The count of planner subagents").replace(/\s+/g, " ");
+    const name = markdownSubsection(subagentRules, "The name").replace(/\s+/g, " ");
 
     expect(count).toMatch(/At most `maxPlannerSubagents` planner subagents.{0,100}same time/i);
     expect(count).toContain("This limit applies only to the orchestrator.");

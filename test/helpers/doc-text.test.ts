@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { docPaths, markdownSection, sharedWordRuns, startBlock, words } from "./doc-text.js";
+import { docPaths, markdownSection, markdownSubsection, sharedWordRuns, startBlock, words } from "./doc-text.js";
 
 describe("markdownSection", () => {
   it("gives the lines up to the next heading", () => {
@@ -24,6 +24,21 @@ describe("markdownSection", () => {
   it("removes the blank lines at the start and at the end", () => {
     const text = "## One\n\n\nline a\n\nline b\n\n\n## Two\n";
     expect(markdownSection(text, "One")).toBe("line a\n\nline b");
+  });
+});
+
+describe("markdownSubsection", () => {
+  it("gives the subsection up to the next level-three heading", () => {
+    const text = "## One\n### First\nline a\nline b\n\n### Second\nline c\n";
+    expect(markdownSubsection(text, "First")).toBe("### First\nline a\nline b\n");
+  });
+
+  it("gives the subsection up to the end of the text", () => {
+    expect(markdownSubsection("### Last\nline a\n", "Last")).toBe("### Last\nline a\n");
+  });
+
+  it("gives an empty string for a missing heading", () => {
+    expect(markdownSubsection("### First\nline a\n", "Missing")).toBe("");
   });
 });
 

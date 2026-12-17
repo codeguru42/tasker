@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
-import { docPaths, markdownSection } from "../../helpers/doc-text.js";
+import { docPaths, markdownSection, markdownSubsection } from "../../helpers/doc-text.js";
 import { readPromptFields } from "../../helpers/prompt-blocks.js";
 import {
   fillPlannerTemplate,
@@ -42,14 +42,6 @@ const sample: Record<string, string> = {
 };
 
 const DOCS_NONE = "If `docs_to_read` is null, read no doc and start no subagent.";
-
-function markdownSubsection(text: string, heading: string): string {
-  const marker = `### ${heading}`;
-  const start = text.indexOf(marker);
-  if (start < 0) return "";
-  const end = text.indexOf("\n### ", start + marker.length);
-  return text.slice(start, end < 0 ? undefined : end);
-}
 
 describe("prompt-templates/planner/planner-subagent.md", () => {
   it("is a valid prompt template", () => {
