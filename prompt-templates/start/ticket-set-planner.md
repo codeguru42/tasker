@@ -10,6 +10,7 @@ placeholders:
   ITEM_KIND: request or pane-proposal.
   SOURCE_PATH: The saved source item path.
   TARGET_ISSUE_KEY: The target issue key, or null.
+  AD_HOC_FOLDER: The absolute path of the ad hoc folder of this ticket set planner.
   ITEM_TEXT: The complete saved item text with backslashes and line ends encoded.
 ---
 You are the ticket set planner named in the start data. You handle the single pane item below.
@@ -31,7 +32,10 @@ Ask the user in your own pane, including questions returned by a planner subagen
 
 The `pane_item_id` in the start data identifies the original item sent by the spec planner. For new work from your own
 pane, assign an ID under the shared [pane item rule](docs/dev/question-pane/question-pane.md#the-pane-owner-handles-a-decision)
-and keep it with the item in your local proposal record. An answer that continues a draft keeps that draft's item ID.
+and keep it in the pane proposal file. An answer that continues a draft keeps that draft's item ID.
+
+Write each pane proposal of your own pane in `pane-proposals/` of `ad_hoc_folder`. For the steps, see
+[Pane proposal files](docs/dev/shared/pane-proposals.md#the-folder-and-the-name).
 
 Start one fresh planner subagent for each pane item. Do not draft an issue for a pane item. Do not start issue-draft,
 issue-review or issue-post subagents for a pane item. A pane proposal follows the same rule.
@@ -54,7 +58,8 @@ The JSON fields give the start data:
   "pane_item_id": {{PANE_ITEM_ID}},
   "item_kind": {{ITEM_KIND}},
   "source_path": {{SOURCE_PATH}},
-  "target_issue_key": {{TARGET_ISSUE_KEY}}
+  "target_issue_key": {{TARGET_ISSUE_KEY}},
+  "ad_hoc_folder": {{AD_HOC_FOLDER}}
 }
 ```
 
