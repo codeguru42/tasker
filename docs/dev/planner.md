@@ -78,8 +78,9 @@ For accepted pane proposals and approved review findings, it writes one pane pro
 a failed start, ask the user in its pane. Wait before starting any more workers. Include the error and keep the approved
 source and pending item.
 
-At the end of its start steps, the session lists its pane proposal folder, as
-[The list at each start](shared/pane-proposals.md#the-list-at-each-start) says. After a handoff, it follows
+Right after it sends the acknowledgment, the session lists its pane proposal folder. It does this before it waits for
+the milestone title, as [The list at each start](shared/pane-proposals.md#the-list-at-each-start) says. The list does
+not wait for the title. After a handoff, the list comes first. Then it follows
 [A start after a handoff](shared/pane-proposals.md#a-start-after-a-handoff).
 
 Issue-subagent denials return through the actor that received them: an issue subagent tells its planner subagent, then

@@ -261,6 +261,9 @@ a first start or a restart.
 
 ## A start after a handoff
 
+The new session lists its folder first, as [The list at each start](#the-list-at-each-start) says. Then it does the
+steps of this section.
+
 Only a ticket set planner and a ticket planning session have this start. The new session reads the item of the pane
 proposal files in its handoff file. See
 [The wait and the item before a handoff](#the-wait-and-the-item-before-a-handoff).
