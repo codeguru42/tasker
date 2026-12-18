@@ -242,6 +242,9 @@ handoff.
 At the end of its start steps, each pane owner lists its folder, as [The folder and the name](#the-folder-and-the-name)
 says. This step holds at each start. A missing or empty folder is no failure. It gives nothing to do.
 
+The ticket planning session lists its folder right after it sends the acknowledgment. It does this before it waits for
+the milestone title, and the list does not wait for the title.
+
 These terms have the meanings below in this section:
 
 - A restart is a new session of the same pane owner. The old session ended with no handoff file, for example after a
