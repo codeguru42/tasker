@@ -14,6 +14,7 @@ const placeholders = [
   "ITEM_KIND",
   "SOURCE_PATH",
   "TARGET_ISSUE_KEY",
+  "AD_HOC_FOLDER",
   "ITEM_TEXT",
 ];
 
@@ -26,6 +27,7 @@ const values = {
   ITEM_KIND: "request",
   SOURCE_PATH: "/tmp/source\\item.md",
   TARGET_ISSUE_KEY: null,
+  AD_HOC_FOLDER: "/data/codeguru42-tasker/M32-Initial-Planner/ticket-set-abc123def456",
   ITEM_TEXT: "First line\\\\literal\\nSecond line",
 };
 
@@ -38,12 +40,23 @@ const expected = {
   item_kind: values.ITEM_KIND,
   source_path: values.SOURCE_PATH,
   target_issue_key: null,
+  ad_hoc_folder: values.AD_HOC_FOLDER,
 };
 
 describe("prompt-templates/start/ticket-set-planner.md", () => {
   it("has valid front matter and declares each placeholder", () => {
     expect(checkPromptTemplate(path)).toEqual([]);
     expect(Object.keys(readPromptTemplate(path).placeholders)).toEqual(placeholders);
+  });
+
+  it("passes the ad hoc folder and points to the pane proposal file rule", () => {
+    const body = familyTemplateBody("start", "ticket-set-planner");
+    expect(body).toContain("docs/dev/shared/pane-proposals.md");
+    const readList = body.slice(
+      body.indexOf("Start by reading your own name and these docs"),
+      body.indexOf("Follow the doc-read rule"),
+    );
+    expect(readList).not.toContain("docs/dev/shared/pane-proposals.md");
   });
 
   it("uses one JSON field block for the structured start data", () => {
