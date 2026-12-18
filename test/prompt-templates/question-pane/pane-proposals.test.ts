@@ -134,3 +134,34 @@ describe("the question pane doc", () => {
     }
   });
 });
+
+describe("the planner subagent doc", () => {
+  const plannerSubagentDoc = "docs/dev/planner-subagent/planner-subagent.md";
+  const flat = (text: string | undefined) => (text ?? "").replace(/\s+/g, " ");
+
+  it("links the rule doc from the proposal file section and drops the temporary proposal folder rule", () => {
+    const section = flat(markdownSubsection(readDoc(plannerSubagentDoc), "The proposal file"));
+    expect(section).toContain("../shared/pane-proposals.md");
+    expect(section).not.toContain("/tmp/tasker/<own name>/proposals");
+  });
+
+  it("says that the split never divides one pane proposal", () => {
+    expect(flat(markdownSection(readDoc(plannerSubagentDoc), "The start"))).toMatch(/never divides one \[pane proposal\]/);
+  });
+
+  it("says what a running planner subagent of a pane owner is", () => {
+    expect(flat(markdownSubsection(readDoc(plannerSubagentDoc), "The wait for a busy path"))).toMatch(
+      /a running planner subagent is each planner subagent that the pane owner started/,
+    );
+  });
+
+  it("links the no-drop rule from the cover and settled question sections", () => {
+    const text = readDoc(plannerSubagentDoc);
+    expect(flat(markdownSubsection(text, "The work for each cover"))).toContain(
+      "pane-proposals.md#no-drop-with-no-word-of-the-user",
+    );
+    expect(flat(markdownSubsection(text, "A settled question"))).toContain(
+      "pane-proposals.md#no-drop-with-no-word-of-the-user",
+    );
+  });
+});
