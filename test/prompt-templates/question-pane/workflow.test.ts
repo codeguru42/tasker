@@ -29,6 +29,7 @@ const paneRuleMarkdownPaths = [
   "docs/dev/orchestrator/allowed-commands.md",
   "docs/dev/shared/tasker-commands.md",
   "docs/dev/shared/doc-reads.md",
+  "docs/dev/shared/pane-proposals.md",
   ".claude/skills/session-review/SKILL.md",
 ];
 const cleanupSentence =

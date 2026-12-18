@@ -1,0 +1,46 @@
+import { existsSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { packagePath } from "../../../src/package-path.js";
+
+const ruleDocPath = "docs/dev/shared/pane-proposals.md";
+
+function readDoc(path: string): string {
+  return readFileSync(packagePath(path), "utf8");
+}
+
+describe("the rule doc", () => {
+  it("exists and has the front matter of a load doc", () => {
+    expect(existsSync(packagePath(ruleDocPath))).toBe(true);
+    const frontMatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(readDoc(ruleDocPath))?.[1] ?? "";
+    expect(frontMatter).toMatch(/^name: pane-proposals$/m);
+    expect(frontMatter).toMatch(/^description: Load this/m);
+  });
+
+  it("names the folder keys, the mkdir step and the number rule", () => {
+    const text = readDoc(ruleDocPath);
+    for (const value of ["spec_planner_folder", "final_path", "ad_hoc_folder", "mkdir -p", "<number>.md"]) {
+      expect(text).toContain(value);
+    }
+  });
+
+  it("holds no banned modal, dash, semicolon, requirement number or product name", () => {
+    const text = readDoc(ruleDocPath);
+    expect(text).not.toMatch(/\b(should|could|would|might|may)\b/i);
+    expect(text).not.toContain("—");
+    expect(text).not.toContain(";");
+    expect(text).not.toMatch(/requirement \d/i);
+    expect(text).not.toMatch(/\bclaude\b|\bpi\b/i);
+  });
+
+  it("is linked from the pane owner index and from AGENTS.md and the doc layout", () => {
+    expect(readDoc("docs/pane-owner.md")).toContain("dev/shared/pane-proposals.md");
+    expect(readDoc("AGENTS.md")).toContain("docs/dev/shared/pane-proposals.md");
+    expect(readDoc("docs/dev/doc-layout.md")).toContain("pane-proposals.md");
+  });
+
+  it("is not linked from the other role indexes", () => {
+    for (const path of ["docs/planner.md", "docs/spec-planner.md", "docs/orchestrator.md", "docs/planner-subagent.md"]) {
+      expect(readDoc(path), path).not.toContain("pane-proposals.md");
+    }
+  });
+});
