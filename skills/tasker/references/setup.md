@@ -100,17 +100,16 @@ The command exits with these codes:
 
 ## `tasker model`
 
-Prints or sets the model and the effort of each assistant role, each session role and each subagent role for the repo of
-an issue: `tasker model <issue> [<model>] [--role <role>] [--repo <key>] [--effort <effort>]`. The command needs no task
-and changes no task. For the configuration file, see [the Configuration section](../SKILL.md#configuration).
+Prints or sets the model and the effort of each assistant role, each session role and each subagent role for a repo:
+`tasker model <repo> [<model>] [--role <role>] [--effort <effort>]`. The command needs no task and changes no task. For
+the configuration file, see [the Configuration section](../SKILL.md#configuration).
+
+`<repo>` is a key of `repos` in the configuration, for example `codeguru42/tasker`. An issue key is not a repo key.
 
 `<model>` and `--effort` need `--role`. The assistant roles are `plan`, `execute` and `review`. The session roles are
 `planner`, `orchestrator`, `question` and `spec-planner`. The subagent roles are `issue-draft`, `issue-review`,
 `issue-post`, `write`, `opener`, `reuse` and `task`. The efforts are `low`, `medium`, `high`, `xhigh` and `max`. The
 efforts `xhigh` and `max` are for a session role or a subagent role only.
-
-If the issue key fits more than one repo and you do not give `--repo`, the active task of the issue picks the repo. If
-no repo, or more than one repo, has an active task for the issue, the command prints an error.
 
 Without `<model>` and `--effort`, the command prints one line for each role, in the order plan, execute, review,
 planner, orchestrator, question, spec-planner, issue-draft, issue-review, issue-post, write, opener, reuse, task. The
@@ -131,6 +130,9 @@ The command prints an error and exits with code 1 in these cases:
 
 - You give `<model>` or `--effort` without `--role`. The error is `name the role with --role`. The command stops before
   it reads the configuration.
+- The configuration does not load. The command prints the loader errors. It does not check the repo key.
+- `<repo>` is not a key of `repos`. The error is `repo key not found: <key>`. The command changes no file. The check is
+  exact-case. For example, `CodeGuru42/Tasker` gives this error.
 - You give `<model>` or `--effort` for a session role or a subagent role that has no entry, and you do not give both.
   The error is `the role <role> has no entry: give the model and --effort`. The file does not change.
 - The new configuration is not valid, for example when the model fails the model check of the provider, or when you give

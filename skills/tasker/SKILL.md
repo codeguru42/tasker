@@ -258,8 +258,8 @@ Records approval for a running spec planner. See [the reference](references/plan
 
 ### `tasker model`
 
-Prints or sets the model and the effort of each assistant role, each session role and each subagent role for the repo of
-an issue. It needs no task and changes no task. See [the reference](references/setup.md#tasker-model).
+Prints or sets the model and the effort of each assistant role, each session role and each subagent role for a repo. It
+needs no task and changes no task. See [the reference](references/setup.md#tasker-model).
 
 ### `tasker start`
 
