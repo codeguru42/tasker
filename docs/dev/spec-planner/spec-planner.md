@@ -12,6 +12,11 @@ folder for workspace operations. If the current session takes its start prompt f
 name entry in the [glossary](../shared/GLOSSARY.md). Keep `spec-planner-<planner_slug>` as its name for spec planner
 role work, even when the current session has another name.
 
+## The list at the start
+
+At the end of your start steps, list `proposals/` of your folder, as
+[The list at each start](../shared/pane-proposals.md#the-list-at-each-start) says.
+
 ## Skills
 
 Use `grilling` and `domain-modeling` to build the spec with the user. If a required skill is missing, name it to the
@@ -94,6 +99,9 @@ and `LINE-BREAK` between lines. If the target is null, explain that it is missin
 `final/` and leave the session open. A missing target or failed send leaves End pending. A later planner starts no
 ticket session.
 
+Before you run End, follow
+[The end of the work of the spec planner](../shared/pane-proposals.md#the-end-of-the-work-of-the-spec-planner).
+
 For spec planner 1, run End after the matching acknowledgment and final report. For a later planner, run End after a
 successful send. Run `tasker plan-spec end <initial name> --repo <repo key>` with the first prompt values and the same
 shell quoting. A handoff settles when the work ends. If End fails, report the error. Retry End from the successful
@@ -119,6 +127,9 @@ handoff whether the work ends.
 
 A [topic handoff](../shared/handoff.md#a-topic-handoff) moves one topic to a new session. The old session keeps its
 other work. If any session will continue this work after the handoff, skip End.
+
+Before you run End, follow
+[The end of the work of the spec planner](../shared/pane-proposals.md#the-end-of-the-work-of-the-spec-planner).
 
 If no session will continue this work after the handoff, record its end. Read `initial_name` and `repo_key` from your
 first prompt. Run this command:
