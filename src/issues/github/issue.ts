@@ -86,9 +86,8 @@ export async function readGithubIssue(ref: IssueRef, account: string, env: NodeJ
     labels: view.labels.map((label) => label.name),
     components: [],
     state,
-    comments: view.comments.map((c) => {
-      const login = c.author?.login ?? "";
-      return { author: login === "" ? "ghost" : login, created: c.createdAt, body: c.body };
-    }),
+    // An empty login must also give ghost, and ?? would keep the empty text.
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+    comments: view.comments.map((c) => ({ author: c.author?.login || "ghost", created: c.createdAt, body: c.body })),
   };
 }
