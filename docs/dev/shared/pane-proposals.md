@@ -1,6 +1,6 @@
 ---
 name: pane-proposals
-description: Load this document when a pane owner receives a pane proposal from a question pane.
+description: Load this document when a pane owner receives a pane proposal, or starts, hands off or ends with pane proposal files.
 ---
 
 # Pane proposal files
@@ -234,12 +234,146 @@ call starts a hold of the pane owner. The hold has these states:
 
 The rest of the work of the pane owner goes on during a hold.
 
+## The list at each start
+
+This section gives the steps at each start of a pane owner. A start is a first start, a restart or a start after a
+handoff.
+
+At the end of its start steps, each pane owner lists its folder, as [The folder and the name](#the-folder-and-the-name)
+says. This step holds at each start. A missing or empty folder is no failure. It gives nothing to do.
+
+These terms have the meanings below in this section:
+
+- A restart is a new session of the same pane owner. The old session ended with no handoff file, for example after a
+  crash. A resume of a spec planner by `tasker plan-spec start` is a restart. A resume that keeps the session context,
+  for example after a `/rename`, is not a restart.
+- A start after a handoff is the start of a new ticket set planner or a new ticket planning session. That session works
+  from a handoff file.
+- The word of the user is the answer of the user to a question that the session asks in its own question pane. It is not
+  an answer in the chat of the session.
+- A notice is a text in the own tab of the session that asks nothing.
+
+At a first start, a file of an earlier session in the same folder is handled as at a restart. See
+[A restart with no handoff file](#a-restart-with-no-handoff-file).
+
+The spec planner has no start after a handoff, because no issue gives it a handoff file. Each start of a spec planner is
+a first start or a restart.
+
+## A start after a handoff
+
+Only a ticket set planner and a ticket planning session have this start. The new session reads the item of the pane
+proposal files in its handoff file. See
+[The wait and the item before a handoff](#the-wait-and-the-item-before-a-handoff).
+
+For each file that the item names as waiting, the session starts a planner of
+[The queue and the planner](#the-queue-and-the-planner). A ticket set planner starts one new planner subagent for each
+file, in the order of the item. That order is the order of arrival. A ticket planning session does the same, lowest
+number first. Each planner subagent takes one file. Several planner subagents can run at the same time.
+
+A file of its own folder that the item names but that is missing is done. The new session does nothing for it. A file in
+its folder that the item does not name is handled as at a restart. See
+[A restart with no handoff file](#a-restart-with-no-handoff-file).
+
+The item of a ticket set planner can name a file of the spec planner. For example, the item can name
+`spec-planners/1/proposals/4.md`. The new ticket set planner starts one planner subagent for that file, at the path of
+the item. After the result, the ticket set planner reports the post or the drop to the spec planner. It deletes no file
+of the spec planner. If the read of that file fails, the ticket set planner starts no planner for that file until the
+word of the user.
+
+If the new session cannot read the item, or the item says that the list failed, it does as at a restart. It does this
+for each file of its folder. See [A restart with no handoff file](#a-restart-with-no-handoff-file).
+
+## The wait and the item before a handoff
+
+This section applies to a ticket set planner and to a ticket planning session. A planner subagent ends with its session.
+So the session waits before it writes its handoff file. The wait covers only the planner subagents of pane proposal
+files. It does not cover other planner subagents, for example a planner subagent for a ticket of the milestone.
+
+The spec planner does no such wait. Each ticket set planner runs in its own herdr tab.
+
+Each planner subagent of a pane proposal file has one of these four states:
+
+- Not started: the file waits. The session starts no new planner subagent during the wait.
+- Running: the session waits for the result.
+- Ended with a result: the session deletes the file. The ticket set planner deletes no file of the spec planner.
+- No result and no end notification: only the word of the user ends the wait for this planner subagent. The file stays.
+
+An orchestrator uses the same wait. See
+[The wait before a handoff](../planner-subagent/planner-subagent.md#the-wait-before-a-handoff).
+
+The handoff file holds one item for the pane proposal files. The item names the path of each file of the folder as
+waiting, in the order of arrival. For a ticket set planner, each file of the spec planner with no report yet also gets
+the values `report_pane_id` and `pane_item_id`. The report to the spec planner needs these values.
+
+If the list of the folder failed, the item says so. It gives the command and the error.
+
+A topic handoff moves no pane proposal file. It is not a handoff of this page. The end handoff of the spec planner is
+not one either. It holds no item for pane proposal files.
+
+## A restart with no handoff file
+
+At a restart with no handoff file, the session cannot tell a waiting file from a file whose planner still runs. So the
+session does this for each file of its folder.
+
+The session gives a notice about each file of its folder in its own tab. Then it asks for the word of the user in its
+own question pane. It follows the question rules of its own role. A spec planner follows
+[The spec planner's questions](working-with-the-user.md#the-spec-planners-questions).
+
+The session starts no planner from those files until the word of the user. The word of the user decides what the session
+does with each file.
+
+An orchestrator follows the same rule. It tells the user in its tab, as
+[A stop with no handoff](../../orchestrator.md#a-stop-with-no-handoff) says.
+
+## The end of the work of the spec planner
+
+Before the spec planner runs `tasker plan-spec end` after the end handoff, it lists its folder `proposals/`, as
+[The folder and the name](#the-folder-and-the-name) says. Then it does one of these steps:
+
+- If no file waits and no ticket set planner of its files runs, the spec planner runs the command.
+- Otherwise, a file that waits goes first to a new ticket set planner. The spec planner waits for the report of that
+  ticket set planner.
+- A file that a ticket set planner is given means that the spec planner waits for the report of its ticket set planner.
+
+The wait has no time limit. During the wait, the spec planner records no end and closes nothing.
+
+A ticket set planner can end with no report. Only the user can tell the spec planner so. Then the file waits again, and
+this section holds for it again.
+
+If the list of its folder fails, the spec planner tells the user the command and the error. It runs no
+`tasker plan-spec end` until a list of its folder works or the user gives the word.
+
+The reason: after the end, the next start makes spec planner `<n + 1>` with a new folder. So no session lists the old
+folder again. A waiting file is lost work.
+
+## The failures at a start or a handoff
+
+No failure loses a file, so each file stays where it is. These failures are in scope:
+
+- A failed list of the folder.
+- A failed read of the handoff file.
+- A failed read of a file of the spec planner.
+- A failed start of a planner.
+
+For each of these failures, the session follows [the failure rule](limits.md#the-failure-rule). It tells the user the
+command and the error in its own tab.
+
+After a failed list at a start, the session starts no planner from that folder until a list of that folder works.
+
+After a failed list at a handoff, the old session still writes its handoff file. The item says that the list failed.
+
+After a failed read of a file of the spec planner, see [A start after a handoff](#a-start-after-a-handoff).
+
+For a failed start of a planner subagent by the ticket planning session, see
+[The M32 ticket planner](../planner.md#the-m32-ticket-planner). That section gives the steps.
+
 ## The kinds
 
-This rule names no kind of a session and treats no kind differently. A pane owner starts a planner subagent and a ticket
-set planner through its configured kind. This page adds no rule for one kind and excludes no kind. The reasons: on
-2026-12-09, the user said: "Do not prevent or exclude other kinds, but do not impelement them specifically, either." On
-2026-12-11, the user said: "every kind must always be treated the same for now."
+This rule names no kind of a session and treats no kind differently. The start and handoff steps of this page follow the
+same rule, and they name no kind. A pane owner starts a planner subagent and a ticket set planner through its configured
+kind. This page adds no rule for one kind and excludes no kind. The reasons: on 2026-12-09, the user said: "Do not
+prevent or exclude other kinds, but do not impelement them specifically, either." On 2026-12-11, the user said: "every
+kind must always be treated the same for now."
 
 ## The gate of the data folder
 
