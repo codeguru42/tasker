@@ -17,6 +17,7 @@ import {
   taskArtifactsDir,
   taskLogsDir,
   taskPlansDir,
+  ticketPlannerPaneProposalsDir,
   ticketPlannerQuestionsDir,
   taskSessionsDir,
   taskTranscriptsDir,
@@ -29,6 +30,10 @@ import { useTempDir } from "../helpers/temp.js";
 
 function makeTicketPlannerQuestionsDir(dataRoot: string, slug: string, plannerSlug: string): string {
   return ticketPlannerQuestionsDir(dataRoot, slug, plannerSlug);
+}
+
+function makeTicketPlannerPaneProposalsDir(dataRoot: string, slug: string, plannerSlug: string): string {
+  return ticketPlannerPaneProposalsDir(dataRoot, slug, plannerSlug);
 }
 
 function makeMilestoneDir(dataRoot: string, slug: string, plannerSlug: string): string {
@@ -81,6 +86,20 @@ describe("ticketPlannerQuestionsDir", () => {
   });
 });
 
+describe("ticketPlannerPaneProposalsDir", () => {
+  it("gives the ticket planner pane proposals folder from the milestone slugs", () => {
+    expect(
+      makeTicketPlannerPaneProposalsDir("/data", repoSlug("codeguru42/tasker"), pathSlug("M32 — Initial Planner")),
+    ).toBe("/data/codeguru42-tasker/M32-Initial-Planner/ticket-planner/pane-proposals");
+  });
+
+  it("makes no folder", () => {
+    const root = useTempDir("tasker-milestone-");
+    makeTicketPlannerPaneProposalsDir(root, repoSlug("codeguru42/tasker"), pathSlug("M32 — Initial Planner"));
+    expect(readdirSync(root)).toEqual([]);
+  });
+});
+
 describe("milestonePlannerLayout", () => {
   it("builds all planner paths from the initial name", () => {
     expect(makeMilestonePlannerLayout("/data", "codeguru42-tasker", "M32 — Initial Planner", 1)).toEqual({
@@ -100,6 +119,7 @@ describe("milestonePlannerLayout", () => {
       ticketPlanner: {
         root: "/data/codeguru42-tasker/M32-Initial-Planner/ticket-planner",
         questions: "/data/codeguru42-tasker/M32-Initial-Planner/ticket-planner/questions",
+        paneProposals: "/data/codeguru42-tasker/M32-Initial-Planner/ticket-planner/pane-proposals",
       },
     });
   });
