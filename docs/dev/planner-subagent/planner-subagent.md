@@ -67,11 +67,12 @@ The orchestrator and the ticket set planner start planner subagents under their 
 session and a planner subagent start none.
 
 At the arrival of a planning request, the starter splits it into its items of planning work. It judges which parts form
-one item of planning work. The split never splits the answers of
-[A draft that needs the user](#a-draft-that-needs-the-user). The starter starts a fresh planner subagent for each item
-of planning work. It sends no item to a planner subagent that runs or that ended. The reason: a message to an ended
-subagent starts it again, as [the answer-wait rule](../shared/limits.md#the-answer-wait-rule) says. A new start gives
-each item of planning work a new context.
+one item of planning work. The split never divides one [pane proposal](../shared/pane-proposals.md) into two items. The
+split never splits the answers of [A draft that needs the user](#a-draft-that-needs-the-user). The starter starts a
+fresh planner subagent for each item of planning work. It sends no item to a planner subagent that runs or that ended.
+The reason: a message to an ended subagent starts it again, as
+[the answer-wait rule](../shared/limits.md#the-answer-wait-rule) says. A new start gives each item of planning work a
+new context.
 
 For an orchestrator, [The count of planner subagents](#the-count-of-planner-subagents) gives the running limit. A ticket
 set planner can start independent pane items in parallel.
@@ -167,7 +168,9 @@ Two planner subagents never work on one draft or one match at the same time. Bef
 resolved draft and match paths with the busy paths. If a path of the item is busy, the starter starts no planner
 subagent for that item. The item keeps its proposal file and waits for the result of the planner subagent that makes the
 path busy. The starter then tries the next item that waits. The reason: two planner subagents on one draft file
-overwrite the draft file and the record file of each other.
+overwrite the draft file and the record file of each other. For a pane owner of the
+[pane proposal files](../shared/pane-proposals.md), a running planner subagent is each planner subagent that the pane
+owner started and that still runs.
 
 These terms hold for this wait:
 
@@ -298,15 +301,12 @@ characters keeps room for the rest of each such name.
 ### The proposal file
 
 A proposal file holds one item of planning work. The orchestrator uses `proposals/<number>.md` in its orchestrator
-folder. The ticket set planner uses `/tmp/tasker/<own name>/proposals/<number>.md`. The M32 ticket planning session uses
-`ticket-planner/proposals/<number>.md` for ticket and pane work records. It keeps accepted pane proposals and approved
-review findings in `ticket-planner/pane-proposals/<number>.md`. The orchestrator folder gives its reads, calls and
-fallback. The ticket set planner keeps its proposal files with its temporary drafts.
+folder. The M32 ticket planning session uses `ticket-planner/proposals/<number>.md` for ticket and pane work records.
+For a pane owner of the [pane proposal files](../shared/pane-proposals.md), the file of the item of a pane proposal is
+the pane proposal file. The orchestrator folder gives its reads, calls and fallback.
 
 Only a `claude` orchestrator queues items of planning work and writes orchestrator proposal files under these rules. An
-orchestrator of another kind sends each item at once through its existing path and writes no proposal file. A ticket set
-planner keeps its separate local rule: it writes one file per pane item in its own `proposals/` folder before the
-subagent starts.
+orchestrator of another kind sends each item at once through its existing path and writes no proposal file.
 
 A Claude orchestrator writes a proposal file for each item at arrival, including an item whose planner subagent starts
 at once. The file stays until the result, so a compaction during the run loses no item. A failed read of one proposal
@@ -636,6 +636,9 @@ If the read fails, the question is not settled. The orchestrator follows
 
 A failed start of the new planner subagent follows [The start](#the-start), as for an answer of the user.
 
+For a pane proposal file,
+[No drop with no word of the user](../shared/pane-proposals.md#no-drop-with-no-word-of-the-user) wins.
+
 ### A draft that needs the user
 
 A draft that needs the user is a draft of a planner subagent that waits for a word of the user before its post. This
@@ -799,7 +802,8 @@ Follow these steps in this order.
    change that no other match takes, as [The cover of a match](#the-cover-of-a-match) says. Make a new draft for that
    part. If no part is left, make no new draft.
 3. For full cover, make no new draft and change nothing. This is a drop with no approval of the user, as keep 4 permits.
-   A match with no draft yet follows this step too.
+   A match with no draft yet follows this step too. For a pane proposal file,
+   [No drop with no word of the user](../shared/pane-proposals.md#no-drop-with-no-word-of-the-user) wins.
 4. For part cover of a match draft that waits, start an issue-draft subagent with the match draft and the change. The
    planner subagent does not change the draft itself. The rule of one ticket is in
    [The scope of a ticket](../issue-subagents.md#the-scope-of-a-ticket). The count of reviews starts again, as

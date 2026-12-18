@@ -298,9 +298,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect.soft(proposal).toMatch(/only a `claude` orchestrator[\s\S]{0,160}queues items[\s\S]{0,160}proposal file/i);
     expect.soft(proposal).toMatch(/another kind[\s\S]{0,180}sends each item at once[\s\S]{0,100}writes no proposal file/i);
     const proposalText = proposal.replace(/\s+/g, " ");
-    expect.soft(proposalText).toContain("ticket set planner keeps its separate local rule");
-    expect.soft(proposalText).toContain("one file per pane item");
-    expect.soft(proposalText).toContain("before the subagent starts");
+    expect.soft(proposalText).toContain("the file of the item of a pane proposal is the pane proposal file");
     expect.soft(proposalText).toContain("A failed read of one proposal");
     expect.soft(proposalText).toContain("blocks that item at that decision");
     expect.soft(proposal).toMatch(/busy path/);
