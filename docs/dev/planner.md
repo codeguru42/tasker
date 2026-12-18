@@ -65,18 +65,18 @@ issue-draft subagent for this change.
 Only the ticket planning session decides whether to drop a milestone ticket. The user's word is required to drop a
 milestone ticket. This includes full cover and a true duplicate, even when a closed issue's whole change landed. The
 worker returns a question and posts nothing. The ticket session asks in its pane and follows the usual approval and
-review rules after the answer.
+review rules after the answer. For a pane proposal file,
+[No drop with no word of the user](shared/pane-proposals.md#no-drop-with-no-word-of-the-user) wins.
 
 The ticket session gives each post or drop report in its tab. It includes the issue link or drop, draft path and report
 parts in The post of a draft section, [The post of a draft](#the-post-of-a-draft). It asks worker questions in its pane.
 It sends recurrence comment recommendations to the pane. During review rounds, it sends summaries with a waiting
 decision or new open question to the pane. It gives other summaries and the round report in its tab.
 
-For accepted pane proposals and approved review findings, it saves one work record per item in
-`ticket-planner/pane-proposals/<number>.md`. It uses the next number above existing and already issued numbers. It
-starts one fresh worker per file in arrival order. Independent files can run at the same time. It applies the existing
-busy-path comparison to each start. After a failed start, ask the user in its pane. Wait before starting any more
-workers. Include the error and keep the approved source and pending item.
+For accepted pane proposals and approved review findings, it writes one pane proposal file per item, as
+[Pane proposal files](shared/pane-proposals.md) says. It applies the existing busy-path comparison to each start. After
+a failed start, ask the user in its pane. Wait before starting any more workers. Include the error and keep the approved
+source and pending item.
 
 Issue-subagent denials return through the actor that received them: an issue subagent tells its planner subagent, then
 the ticket planning session; a planner subagent reports its denial to the ticket planning session. The session offers
@@ -148,16 +148,15 @@ description of the milestone.
 
 ### The ticket set planner
 
-The spec planner saves each pane item before the start in `pane-requests/<pane item id>.md` or
-`pane-proposals/<pane item id>.md`. It assigns the item id under
+The spec planner writes each pane proposal file in `proposals/` before the start, as
+[Pane proposal files](shared/pane-proposals.md) says. It assigns the item id under
 [the pane item rule](question-pane/question-pane.md#the-pane-owner-handles-a-decision). The rule keeps IDs distinct
 across pane openings and preserves saved IDs for retries and results. The record has the source, kind, target when
 present, exact user words, accepted guesses with their labels, and full item text. It saves an issue key, exact text,
 start hash, approval or source reference only when the pane message supplies that field. It keeps the request and the
 user's words when a field is absent. For a title or body request, the issue-draft subagent reads the issue and makes the
 start hash under its existing rule. The spec planner keeps the item contents, path and id in its session, uses that copy
-to fill the start prompt and match a later message copy, and never reads request or proposal files back, including on a
-retry. It keeps the source item on a failed start or failed report.
+to fill the start prompt and match a later message copy. It keeps the source item on a failed start or failed report.
 
 Before each start, the spec planner gets its own nonempty herdr pane id for the return report. It uses that value as
 `REPORT_PANE_ID`. If the id is missing, it reports the missing id in its tab, keeps the pane item and leaves the start
@@ -180,21 +179,20 @@ the item open and retains its proposal file. It starts no work for that item aft
 
 The start prompt is
 [`prompt-templates/start/ticket-set-planner.md`](../../prompt-templates/start/ticket-set-planner.md). The spec planner
-fills it from its session copy of the item contents, path and id. The prompt includes the item text and source path. The
-ticket set planner reads its own name, this page, the question pane page, the planner subagent page and its start reads,
-and the planner subagent command list. It follows the doc-read rule.
+fills it from its session copy of the item contents, path and id. The spec planner also makes the value `ad_hoc_folder`:
+the milestone folder plus the own name of the new ticket set planner. The prompt includes the item text and source path.
+The ticket set planner reads its own name, this page, the question pane page, the planner subagent page and its start
+reads, and the planner subagent command list. It follows the doc-read rule.
 
 The ticket set planner sends each pane item to a fresh planner subagent with the existing configured-kind start path. It
 uses the shared model read in [The start](planner-subagent/planner-subagent.md#the-start) for that worker start. It
 passes its own name and the pane item's scope. It does not draft that item or start an issue-draft, issue-review or
 issue-post subagent for it. For new work from its own pane, it assigns an ID under the pane item rule above and keeps
-the ID with the item in its existing local proposal record. An answer that continues an existing draft keeps that
-draft's item ID. A planner subagent handles a new issue, an issue title or body change, or a comment under the usual
-review, approval and posting rules. It uses `/tmp/tasker/<own name>/drafts/` and
-`/tmp/tasker/<own name>/proposals/<number>.md`. The proposal file holds one item. Choose a proposal number above all
-file suffixes and numbers already issued in the session, starting at 1. Each planner subagent has a unique
-`plan-<count>` name. Choose the count as [The name](planner-subagent/planner-subagent.md#the-name) says. The subagent
-name limit is 12 characters. Each draft name has at most 24 characters.
+the ID in the pane proposal file. An answer that continues an existing draft keeps that draft's item ID. A planner
+subagent handles a new issue, an issue title or body change, or a comment under the usual review, approval and posting
+rules. It uses `/tmp/tasker/<own name>/drafts/`. Each planner subagent has a unique `plan-<count>` name. Choose the
+count as [The name](planner-subagent/planner-subagent.md#the-name) says. The subagent name limit is 12 characters. Each
+draft name has at most 24 characters.
 
 If another planner procedure calls for an issue-draft subagent for a ticket set item, the ticket set planner delegates.
 The ticket set planner gives that start to a fresh planner subagent. If another planner procedure calls for an
@@ -350,8 +348,9 @@ stay guesses:
 
 Each initial planner and each ad hoc planner that works on an issue starts an issue-draft subagent, an issue-review
 subagent and an issue-post subagent for each draft, as [GLOSSARY.md](shared/GLOSSARY.md) defines them. A ticket set
-planner sends pane items to a planner subagent and starts no issue subagent for the pane item itself. The planner
-subagent starts the issue subagents for its item. For the work on one draft, the planner follows
+planner sends pane items to a planner subagent and starts no issue subagent for the pane item itself. A planner that is
+a pane owner gives each pane proposal to a planner subagent. See [Pane proposal files](shared/pane-proposals.md). The
+planner subagent starts the issue subagents for its item. For the work on one draft, the planner follows
 [The issue subagents](planner-subagent/planner-subagent.md#the-issue-subagents) of planner-subagent.md and its
 subsections. There, "the planner subagent" names the planner session. For an ad hoc draft of a session with no role, the
 main session starts the issue-draft and issue-review subagents, and the ad hoc post subagent makes the post, as
@@ -398,7 +397,8 @@ Before a planner subagent starts the first issue-draft subagent for a lesson or 
 as [The post of a draft](#the-post-of-a-draft) permits. First, it reads the docs for the rule that the lesson or the
 proposed issue asks for. Then it judges whether a case with a cost is on record, for example a stop or a change of
 scope. If neither such a case nor a real gap of the docs exists, the planner subagent can drop the lesson or the
-proposed issue. The judgment is open on purpose, and the planner subagent makes it.
+proposed issue. The judgment is open on purpose, and the planner subagent makes it. For a pane proposal file,
+[No drop with no word of the user](shared/pane-proposals.md#no-drop-with-no-word-of-the-user) wins.
 
 The reason: each review costs at least one issue-review subagent. On 2026-11-04, the subagents that reviewed drafts held
 a median of about 120,000 tokens of context.
@@ -631,14 +631,17 @@ change of scope of an issue in flight.
 If the match right before the post is a closed issue, each planner compares the draft with what the closed issue landed:
 
 - If the draft is a true duplicate, because the change already landed, the planner drops the draft and reports the
-  match.
+  match. For a pane proposal file,
+  [No drop with no word of the user](shared/pane-proposals.md#no-drop-with-no-word-of-the-user) wins.
 - If the draft asks for more than the closed issue landed, the planner posts a new follow-up issue that names the closed
   issue, with no approval of the user. The escape hatch still applies.
 - If the planner cannot tell which case applies, the draft waits for a decision of the user. A planner subagent gives
   the question in its result. The initial planner and the ad hoc planner ask in their chat. The ticket set planner asks
   in its own pane. The planner posts nothing for that draft.
 
-A planner subagent can also drop a lesson or a proposed issue with no approval of the user. A drop needs no review.
+A planner subagent can also drop a lesson or a proposed issue with no approval of the user. A drop needs no review. For
+a pane proposal file, [No drop with no word of the user](shared/pane-proposals.md#no-drop-with-no-word-of-the-user)
+wins.
 
 After each post or drop, each planner tells the user in a short report. The report gives the link or the drop, the
 source, and each finding that the planner dismissed, with its reason. It gives each blocked-by link with its reason and

@@ -11,8 +11,8 @@ name the sessions of a slug.
 ## Language
 
 **Issue planner**: The planner that receives a pane item and handles it through the issue-planning rules. The
-orchestrator uses its planner subagent. The spec planner starts a ticket set planner for its pane requests. A ticket set
-planner handles requests from its own pane under the issue-planning rules through a planner subagent. The M32 ticket
+orchestrator uses its planner subagent. The spec planner gives each pane proposal file to a ticket set planner. A ticket
+set planner handles requests from its own pane under the issue-planning rules through a planner subagent. The M32 ticket
 planning session gives milestone tickets and pane proposals to planner subagents.
 
 **Pane owner**: The session that starts and owns a question pane. It is an orchestrator, the spec planner, the ticket
@@ -21,9 +21,15 @@ gives the shared rules. [The pane owner role index](../../pane-owner.md) gives t
 it names. No part of the own name of a session names the pane owner role. A pane owner with a role keeps the role of its
 own name.
 
+**Pane proposal**: An item of a question pane that goes to a planner. It is a doc proposal, a request, an accepted
+proposal or recurrence, or an open finding of the final report. See [Pane proposal files](pane-proposals.md).
+
+**Pane proposal file**: The file that a pane owner writes for one pane proposal under the data root. A planner takes the
+file. See [Pane proposal files](pane-proposals.md).
+
 **Ticket set planner**: A planner session that handles pane items sent by the spec planner and requests from its own
-pane. It asks the user in its own pane and sends each item to a planner subagent. The older docs also call it an ad hoc
-planner.
+pane. It asks the user in its own pane and gives each pane proposal file to a planner subagent. The older docs also call
+it an ad hoc planner.
 
 **Ticket planning session**: The M32 planner session that plans one milestone from an approved spec. It owns a question
 pane and delegates tickets, pane proposals and review findings to planner subagents.

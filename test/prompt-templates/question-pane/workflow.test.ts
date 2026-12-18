@@ -308,7 +308,7 @@ describe("question-pane prompt workflow", () => {
     expect.soft(itemRule).toMatch(/issue key.{0,120}when (?:the )?message supplies|when (?:the )?message supplies.{0,120}issue key/i);
     expect.soft(itemRule).toMatch(/start hash.{0,120}when (?:the )?message supplies|when (?:the )?message supplies.{0,120}start hash/i);
     expect.soft(relayRule).toMatch(/Pane proposal files.{0,80}pane-proposals\.md/i);
-    expect.soft(planner).toMatch(/session copy.{0,160}(?:start prompt|prompt)/i);
+    expect.soft(planner).toMatch(/keeps the item contents, path and id in its session.{0,160}start prompt/i);
     expect.soft(ticketPlanner).toMatch(/REPORT_PANE_ID.{0,120}(?:own|parent).{0,80}pane id|pane id.{0,120}REPORT_PANE_ID/i);
 
     expect.soft(itemRule).toMatch(/next unused.{0,100}index.{0,100}item order/i);
@@ -568,11 +568,7 @@ describe("question-pane prompt workflow", () => {
   it("queues M32 pane proposals in arrival order and holds after failed starts", () => {
     const dataRoot = readFileSync(packagePath("docs/dev/code/data-root.md"), "utf8").replace(/\s+/g, " ");
 
-    expect(role).toMatch(/pane-proposals\/<number>\.md/);
-    expect(role).toMatch(/arrival order/i);
-    expect(role).toMatch(/next number above existing and already issued/i);
-    expect(role).toMatch(/one fresh worker per file/i);
-    expect(role).toMatch(/independent files can run at the same time/i);
+    expect(role).toMatch(/one pane proposal file per item, as \[Pane proposal files\]\(shared\/pane-proposals\.md\)/i);
     expect(role).toMatch(/busy-path comparison/i);
     expect(role).toMatch(/failed start.{0,120}ask the user.{0,120}wait.{0,120}starting any more/i);
     expect(role).toMatch(/keep the approved source and pending item/i);
