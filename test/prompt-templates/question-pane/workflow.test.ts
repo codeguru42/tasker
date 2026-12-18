@@ -307,14 +307,14 @@ describe("question-pane prompt workflow", () => {
     expect.soft(itemRule).toMatch(/exact unnumbered message text.{0,160}item ids|item ids.{0,160}exact unnumbered message text/i);
     expect.soft(itemRule).toMatch(/issue key.{0,120}when (?:the )?message supplies|when (?:the )?message supplies.{0,120}issue key/i);
     expect.soft(itemRule).toMatch(/start hash.{0,120}when (?:the )?message supplies|when (?:the )?message supplies.{0,120}start hash/i);
-    expect.soft(relayRule).toMatch(/session.{0,120}contents|session copy/i);
+    expect.soft(relayRule).toMatch(/Pane proposal files.{0,80}pane-proposals\.md/i);
     expect.soft(planner).toMatch(/session copy.{0,160}(?:start prompt|prompt)/i);
     expect.soft(ticketPlanner).toMatch(/REPORT_PANE_ID.{0,120}(?:own|parent).{0,80}pane id|pane id.{0,120}REPORT_PANE_ID/i);
 
     expect.soft(itemRule).toMatch(/next unused.{0,100}index.{0,100}item order/i);
     expect.soft(itemRule).toMatch(/no start hash|start hash.{0,120}absent/i);
     expect.soft(itemRule).toMatch(/issue-draft.{0,120}reads? the issue/i);
-    expect.soft(itemRule).toMatch(/pane-requests\/.{0,120}not read back|does not read.{0,120}(?:request|proposal) files back/i);
+    expect.soft(itemRule).toMatch(/Pane proposal files.{0,120}pane-proposals\.md/i);
   });
 
   it("routes ticket set draft answers through one fresh planner subagent", () => {
@@ -351,23 +351,23 @@ describe("question-pane prompt workflow", () => {
     const precedence = stateTable.slice(stateTable.indexOf("If two rows match")).replace(/\s+/g, " ");
 
     expect.soft(rounds).toMatch(/planner pane.{0,220}question session.{0,180}(?:decision|accept, change or drop)/i);
-    expect.soft(rounds).toMatch(/planner pane owner.{0,200}(?:does not|asks for no).{0,100}second decision/i);
-    expect.soft(rounds).toMatch(/only (?:the )?spec planner pane owner.{0,220}starts one ticket set planner.{0,160}ticket set planner pane owner.{0,180}fresh planner subagent/i);
+    expect.soft(rounds).toMatch(/planner pane owner.{0,200}asks no second question/i);
+    expect.soft(rounds).toMatch(/planner pane owner writes each accepted proposal or recurrence as a pane proposal file/i);
     expect.soft(rounds).toMatch(/accepted item first received in the final report/i);
-    expect.soft(rounds).toMatch(/ticket set planner pane owner assigns each accepted item an ID under \[the pane item rule\]\(#the-pane-owner-handles-a-decision\) and sends it once/i);
-    expect.soft(proposalRelay).toMatch(/spec planner.{0,180}saves each accepted proposal.{0,120}starts one ticket set planner/i);
+    expect.soft(rounds).toMatch(/pane item id of each accepted item follows \[the pane item rule\]/i);
+    expect.soft(proposalRelay).toMatch(/planner pane owner writes it as a pane proposal file first/i);
     expect.soft(proposalRelay).toMatch(/ticket set planner receiving that item keeps its original ID/i);
-    expect.soft(proposalRelay).toMatch(/accepted proposal from its own pane.{0,180}pane item rule.{0,180}local proposal record.{0,100}sends the item once/i);
-    expect.soft(requestRelay).toMatch(/ticket set planner.{0,180}new work from its own pane.{0,180}assigns it an item id.{0,140}local proposal record/i);
+    expect.soft(proposalRelay).toMatch(/accepted proposal from its own pane.{0,180}pane item rule/i);
+    expect.soft(requestRelay).toMatch(/planner pane owner, it is a pane proposal file.{0,200}assigns it an item id/i);
     expect.soft(reportRow).toMatch(/planner.{0,180}(?:decision|already decided|no second prompt)/i);
     expect.soft(reportRow).toMatch(/owner-specific routing rule/i);
-    expect.soft(proposalRow).toMatch(/spec planner saves accepted proposals and starts one ticket set planner.{0,180}ticket set planner pane owner assigns its own item ID/i);
+    expect.soft(proposalRow).toMatch(/planner pane owner writes the pane proposal file first.{0,160}pane-proposals\.md/i);
     expect.soft(precedence).toMatch(/spec planner saves and starts ticket set planners.{0,120}ticket set planner assigns IDs/i);
-    expect.soft(rounds).toMatch(/accepted recurrence.{0,220}(?:pane-proposals|save|start)/i);
-    expect.soft(rounds).toMatch(/only the spec planner pane owner.{0,180}accepted proposal or recurrence.{0,180}one ticket set planner/i);
+    expect.soft(rounds).toMatch(/accepted proposal or recurrence.{0,220}pane proposal file/i);
+    expect.soft(rounds).toMatch(/final report routes each accepted proposal or recurrence once/i);
     expect.soft(reportRow).toMatch(/open finding.{0,120}open|open.{0,120}finding/i);
-    expect.soft(stateTable).toMatch(/report close.{0,120}accepted recurrence|accepted recurrence.{0,120}report close/i);
-    expect.soft(stateTable).toMatch(/reuse.{0,120}accepted recurrence|accepted recurrence.{0,120}reuse/i);
+    expect.soft(stateTable).toMatch(/accepted proposal file.{0,120}planner pane owner|planner pane owner.{0,120}accepted proposal file/i);
+    expect.soft(stateTable).toMatch(/accepted proposal file.{0,120}reuse|reuse.{0,120}accepted proposal file/i);
   });
 
   it("reuses a planner pane only for a Claude owner", () => {
@@ -633,8 +633,8 @@ describe("question-pane prompt workflow", () => {
 
     expect(paneRule).toMatch(/M32 session stores questions.{0,180}ticket-planner\/questions/);
     expect(paneRule).toContain("question-states.md");
-    expect(paneRule).toContain("ticket-planner/pane-proposals/<number>.md");
-    expect(paneRule).toMatch(/\[The M32 ticket planner\].{0,120}planner\.md#the-m32-ticket-planner/);
+    expect(paneRule).toContain("../shared/pane-proposals.md");
+    expect(paneRule).toMatch(/\[Pane proposal files\]\(\.\.\/shared\/pane-proposals\.md\)/);
     expect(paneRule).not.toMatch(/next number above|arrival order|busy-path|failed start/i);
     expect(blockedByRule).toMatch(/\[The M32 ticket planner\].{0,120}planner\.md#the-m32-ticket-planner/);
     expect(blockedByRule).not.toMatch(/needs and likely-files table|blocker issue numbers|all blockers.{0,80}worker starts/i);

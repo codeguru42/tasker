@@ -103,8 +103,8 @@ describe("the question pane doc", () => {
     "A message gives a doc proposal",
     "A decision message gives a request",
     "A report of a round arrives",
+    "The report of the rounds arrives, and each condition of a reuse holds",
     "The report of the rounds arrives, and a condition of a reuse fails",
-    "The kind of the pane owner is not `claude`, and a reuse is due",
   ];
 
   function stateRow(text: string, cell: string): string | undefined {
