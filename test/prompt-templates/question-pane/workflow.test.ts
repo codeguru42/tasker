@@ -281,7 +281,8 @@ describe("question-pane prompt workflow", () => {
     expect.soft(ownWorktree).toContain("questions/` directory");
     expect.soft(ownWorktree).toMatch(/opener.{0,100}reuse.{0,100}write.{0,100}question session|opener.{0,100}question session.{0,100}reuse.{0,100}write/i);
     expect.soft(ownWorktree).toMatch(/spec planner.{0,100}read exception.{0,100}own `questions\/` directory only/i);
-    expect.soft(ownWorktree).toMatch(/writes request and proposal files.{0,120}uses the contents, path and item id held in its session/i);
+    expect.soft(ownWorktree).toMatch(/spec planner has a second exception for `proposals\/` of its own folder/i);
+    expect.soft(ownWorktree).toMatch(/keeps the contents, path and item id of each pane proposal in its session/i);
     expect.soft(ownWorktree).not.toMatch(/spec planner can read and write its own request and proposal files/i);
     expect.soft(ownWorktree).not.toMatch(/does not read a request or proposal file back/i);
     expect.soft(ownWorktree).toMatch(/M32 ticket planning session writes work records in `ticket-planner\/proposals\/` before it starts planner subagents/i);

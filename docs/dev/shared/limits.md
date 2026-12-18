@@ -137,17 +137,20 @@ permission before accessing any tasker resources". `tasker show <issue>` prints 
 The orchestrator has a third exception for the files of its own orchestrator folder.
 [The orchestrator folder](#the-orchestrator-folder) gives this exception and its limits. The spec planner has a read
 exception for its own `questions/` directory only. This exception does not include the opener, reuse or write subagents,
-or the question session. The spec planner writes request and proposal files and uses the contents, path and item id held
-in its session for prompt fills, matching and retries. If that copy is missing, it reports the missing text and leaves
-the start pending. The receiving session uses the prompt text and treats the path as a source reference.
+or the question session. The spec planner has a second exception for `proposals/` of its own folder. It makes that
+folder and its parent folders when they are missing. It lists, reads, writes and deletes the pane proposal files in it.
+[The gate of the data folder](pane-proposals.md#the-gate-of-the-data-folder) gives the rule. The exception covers no
+other file of the data root and no worktree of tasker. The spec planner keeps the contents, path and item id of each
+pane proposal in its session for prompt fills, matching and retries. If that copy is missing, it reports the missing
+text and leaves the start pending. The receiving session uses the prompt text and treats the path as a source reference.
 
 The spec planner writes its approved `spec.md` and handoff note in its own `final/` folder. The M32 ticket planner reads
 the approved files through `final_path`. It writes question files and `question-states.md` under its
 `ticket-planner/questions/` folder. The M32 ticket planning session writes work records in `ticket-planner/proposals/`
 before it starts planner subagents. Planner subagents write drafts and reports in `ticket-planner/drafts/`. The M32
-ticket planning session writes accepted pane proposals and approved findings in `ticket-planner/pane-proposals/`. Only
-each worker's issue subagents make the issue drafts, comments and edits for this work. Existing tool gates still apply
-to each actor.
+ticket planning session writes accepted pane proposals and approved findings in `ticket-planner/pane-proposals/`, as
+[pane-proposals.md](pane-proposals.md) says. Only each worker's issue subagents make the issue drafts, comments and
+edits for this work. Existing tool gates still apply to each actor.
 
 To read or run the code of a task, the task subagent uses its task worktree. The task worktree is the one worktree of a
 task subagent for its task. It is a worktree of the local clone of the orchestrator, in the folder that the folder
