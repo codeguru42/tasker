@@ -5,7 +5,8 @@ session of a role reads the role index of its role and the start docs that the i
 ticket reads the docs that its prompt names. Each other session, for example a session that tasker starts, reads the
 docs that its task needs. A session that works with the user and has no role also reads
 [the issue-link rule](docs/dev/shared/working-with-the-user.md#the-issue-link-rule) and
-[the tracked-change rule](docs/dev/shared/rules.md#changes) at its start.
+[the tracked-change rule](docs/dev/shared/rules.md#changes) at its start. The role index of the pane owner is no start
+read.
 
 After its start, a session reads another doc only for a step of its work that needs the doc. A link that the session
 follows for a step is a doc read, as [the doc-read rule](docs/dev/shared/doc-reads.md#the-doc-read-rule) says.
@@ -20,6 +21,7 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/shared/doc-rea
 - [docs/planner.md](docs/planner.md): the role index of the planner.
 - [docs/spec-planner.md](docs/spec-planner.md): the role index of the spec planner.
 - [docs/planner-subagent.md](docs/planner-subagent.md): the role index of the planner subagent.
+- [docs/pane-owner.md](docs/pane-owner.md): the role index of the pane owner, for the pane owners that the index names.
 - [docs/sessions.md](docs/sessions.md): the terms that name the sessions of a slug, the read of the own name, the start
   of a session by the user, the start of a herdr session, the herdr agent name in a handoff, the start gate of a pi
   session, two sessions with one name and a blocked session.

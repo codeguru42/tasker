@@ -9,8 +9,8 @@ description: Load this document when you place, index, split, or move a reposito
 
 - `docs/` holds user docs and role indexes. `config.md` explains configuration, `sessions.md` defines session terms,
   `statemachine.md` describes task states and their edges, and `orchestrator.md` indexes the orchestrator docs.
-  `planner.md`, `spec-planner.md` and `planner-subagent.md` are also role indexes. This doc sets no new layout for these
-  files.
+  `planner.md`, `spec-planner.md`, `planner-subagent.md` and `pane-owner.md` are also role indexes. This doc sets no new
+  layout for these files.
 - `docs/dev/orchestrator/` holds docs with steps for the orchestrator. `pick-the-tickets.md` covers ticket choice,
   `land-the-work.md` covers landing work, `quota.md` covers quota limits, `handoff-orchestrator.md` covers handoff,
   `milestone-close.md` covers milestone closure, `setup.md` covers machine setup, `permissions.md` covers permissions,

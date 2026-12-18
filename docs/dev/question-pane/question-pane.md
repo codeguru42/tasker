@@ -31,8 +31,8 @@ The rows of the opener subagent, the reuse subagent and the write subagent in
 gap follows [the rules for the lists](../orchestrator/allowed-commands.md#the-rules-for-the-lists).
 
 The pane owner (short form: owner) is the session that starts a question pane. An orchestrator of each kind, the spec
-planner and the ticket set planner are pane owners. Each pane owner has at most one open pane. Each pane has one current
-question.
+planner, the ticket set planner and the M32 ticket planning session are pane owners. Each pane owner has at most one
+open pane. Each pane has one current question.
 
 An open question of the orchestrator is a question for the user that the orchestrator or one of its sessions asks. The
 sessions are, for example, a task subagent. The orchestrator asks it in its own question pane. A planner owner's open
@@ -509,6 +509,10 @@ orchestrator is open" do not apply to it.
 
 Before each pane start, each start of a reuse subagent, each [close request](#the-rounds-before-the-close) and each
 close, the orchestrator reads this page again.
+
+Each pane owner of this list reads the [pane owner role index](../../pane-owner.md) before each pane start. The list is
+the spec planner, the ticket set planner that the spec planner starts and the ticket planning session. No other session
+reads it for a pane start.
 
 At each pane start and each reuse, the owner shows a notice with `--sound request`. The planner runs
 `show-question-notification.js` with the complete text as `title`. The function runs

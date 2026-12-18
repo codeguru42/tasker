@@ -1,3 +1,8 @@
+---
+name: planner-index
+description: Load this document when you start as a planner.
+---
+
 # Planner
 
 This page is the index of the planner. The rules of the planner are in [docs/dev/planner.md](dev/planner.md).
@@ -14,6 +19,8 @@ not start an issue-post subagent.
 After a tool block, the planner follows [the tool-block rule](dev/shared/tasker-commands.md#the-tool-block-rule). On the
 word of the user, the planner makes the denial records, as
 [The denial records](dev/shared/tasker-commands.md#the-denial-records) says.
+
+[docs/pane-owner.md](pane-owner.md) gives the shared rules of the pane owners. It is no start doc of the planner.
 
 The planner pages are `docs/planner.md` and the pages of this list, "The pages":
 

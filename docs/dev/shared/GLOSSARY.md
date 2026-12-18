@@ -17,7 +17,9 @@ planning session gives milestone tickets and pane proposals to planner subagents
 
 **Pane owner**: The session that starts and owns a question pane. It is an orchestrator, the spec planner, the ticket
 set planner or the M32 ticket planning session. [Question panes](../question-pane/question-pane.md#a-question-pane)
-gives the shared rules.
+gives the shared rules. [The pane owner role index](../../pane-owner.md) gives the shared rules of the pane owners that
+it names. No part of the own name of a session names the pane owner role. A pane owner with a role keeps the role of its
+own name.
 
 **Ticket set planner**: A planner session that handles pane items sent by the spec planner and requests from its own
 pane. It asks the user in its own pane and sends each item to a planner subagent. The older docs also call it an ad hoc

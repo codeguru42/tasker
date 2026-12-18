@@ -1,3 +1,8 @@
+---
+name: handoff
+description: Load this document when you prepare or carry out a handoff.
+---
+
 # Handoff
 
 The readers of this page are a long-running orchestrator and the session of [a topic handoff](#a-topic-handoff), which
@@ -116,8 +121,9 @@ exception to the measured facts, because its entries give the facts of the stopp
   - The first step of the prompt is the prompt read, in these words:
     `Run git branch --show-current. If it does not print main, read nothing and tell me. If git status --porcelain --untracked-files=no prints nothing and you have the Read tool, run git pull --ff-only origin main. After a pull that worked, read docs/dev/shared/doc-reads.md with the Read tool, in pieces to the end. Then read AGENTS.md and <role index> as its doc-read rule says. If status printed a line, the pull failed or was denied, or you have no Read tool, run git fetch origin. Then read docs/dev/shared/doc-reads.md, AGENTS.md and <role index> with git show origin/main:<path>.`
     The old session puts the role index of the new session in place of `<role index>`, for example `docs/planner.md`.
-    This sub-bullet wins over the sentences "The prompt holds only the facts of this handoff" and "The old session puts
-    no rule in the handoff file." [The doc-read rule](doc-reads.md#the-doc-read-rule) gives the reason.
+    This is the role index of the role of the own name of the new session. It is never `docs/pane-owner.md`. This
+    sub-bullet wins over the sentences "The prompt holds only the facts of this handoff" and "The old session puts no
+    rule in the handoff file." [The doc-read rule](doc-reads.md#the-doc-read-rule) gives the reason.
   - For an orchestrator, the prompt is the filled template
     [`prompt-templates/handoff/orchestrator.md`](../../../prompt-templates/handoff/orchestrator.md), as
     [The handoff file of the orchestrator](../orchestrator/handoff-orchestrator.md#the-handoff-file-of-the-orchestrator)
