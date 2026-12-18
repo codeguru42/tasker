@@ -49,3 +49,29 @@ describe("the rule doc", () => {
     }
   });
 });
+
+describe("the data root doc", () => {
+  const dataRootDoc = "docs/dev/code/data-root.md";
+
+  it("names the ticket planning session file and the ad hoc file, and links the rule doc", () => {
+    const text = readDoc(dataRootDoc);
+    expect(text).toContain("ticket-planner/pane-proposals/<number>.md");
+    const adHocRow = text.split("\n").find((line) => line.includes("pane-proposals/<number>.md") && line.includes("ad hoc"));
+    expect(adHocRow).toBeDefined();
+    expect(adHocRow).toContain("../shared/pane-proposals.md");
+  });
+
+  it("holds no request folder and no pane item proposal folder", () => {
+    const text = readDoc(dataRootDoc);
+    expect(text).not.toContain("pane-requests/");
+    expect(text).not.toContain("pane-proposals/<pane item id>");
+  });
+
+  it("holds no proposals folder in the temporary folder paragraph", () => {
+    const paragraph = readDoc(dataRootDoc)
+      .split(/\n\s*\n/)
+      .find((block) => block.includes("/tmp/tasker/<own name>/"));
+    expect(paragraph).toBeDefined();
+    expect(paragraph).not.toMatch(/(^|[^-\w])proposals\//);
+  });
+});
