@@ -479,7 +479,15 @@ describe("start", () => {
       writeFakeGh(join(dirname(fixture.gh.logPath), "bin"), fixture.gh.logPath, [
         ghTokenAnswer("codeguru42", "gho_test"),
         {
-          args: ["issue", "view", "5", "-R", "codeguru42/tasker", "--json", "number,title,body,url,labels,state"],
+          args: [
+            "issue",
+            "view",
+            "5",
+            "-R",
+            "codeguru42/tasker",
+            "--json",
+            "number,title,body,url,labels,state,comments",
+          ],
           stderr,
           exitCode: 1,
         },

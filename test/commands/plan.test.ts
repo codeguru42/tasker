@@ -397,7 +397,7 @@ describe("plan", () => {
       fakeGh(dirname(fixture.started.configPath), {}, [
         ghTokenAnswer("codeguru42", "gho_test"),
         {
-          args: ["issue", "view", "5", "-R", REPO, "--json", "number,title,body,url,labels,state"],
+          args: ["issue", "view", "5", "-R", REPO, "--json", "number,title,body,url,labels,state,comments"],
           stderr: "no such issue",
           exitCode: 1,
         },

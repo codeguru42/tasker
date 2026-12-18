@@ -34,16 +34,25 @@ export function ghTokenAnswer(account: string, token: string): FakeGhAnswer {
   };
 }
 
-// The answer of the call that reads one GitHub issue (see readGithubIssue()).
+// The answer of the call that reads one GitHub issue (see readGithubIssue()). comments are raw entries, as gh gives them.
 export function githubIssueAnswer(issue: {
   project: string;
   number: number;
   title?: string;
   state?: "OPEN" | "CLOSED";
   labels?: readonly string[];
+  comments?: readonly Record<string, unknown>[];
 }): FakeGhAnswer {
   return {
-    args: ["issue", "view", String(issue.number), "-R", issue.project, "--json", "number,title,body,url,labels,state"],
+    args: [
+      "issue",
+      "view",
+      String(issue.number),
+      "-R",
+      issue.project,
+      "--json",
+      "number,title,body,url,labels,state,comments",
+    ],
     stdout: JSON.stringify({
       number: issue.number,
       title: issue.title ?? `Issue ${issue.number}`,
@@ -51,6 +60,7 @@ export function githubIssueAnswer(issue: {
       url: `https://github.com/${issue.project}/issues/${issue.number}`,
       labels: (issue.labels ?? []).map((name) => ({ name })),
       state: issue.state ?? "OPEN",
+      comments: issue.comments ?? [],
     }),
   };
 }

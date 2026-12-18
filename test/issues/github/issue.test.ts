@@ -15,7 +15,7 @@ const viewArgs = (number: string, project: string) => [
   "-R",
   project,
   "--json",
-  "number,title,body,url,labels,state",
+  "number,title,body,url,labels,state,comments",
 ];
 
 // The JSON that gh prints for an issue.
@@ -27,8 +27,27 @@ function issueJson(overrides: Record<string, unknown> = {}): string {
     url: "https://github.com/octo/repo/issues/7",
     labels: [{ id: "LA_1", name: "bug", description: "", color: "d73a4a" }],
     state: "OPEN",
+    comments: [],
     ...overrides,
   });
+}
+
+// One entry of comments, as gh prints it, with the 11 keys that gh gives for a comment.
+function commentJson(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    author: { login: "alice" },
+    authorAssociation: "NONE",
+    body: "B",
+    createdAt: "2026-01-01T00:00:00Z",
+    id: "IC_1",
+    includesCreatedEdit: false,
+    isMinimized: false,
+    minimizedReason: "",
+    reactionGroups: [],
+    url: "https://github.com/octo/repo/issues/7#issuecomment-1",
+    viewerDidAuthor: false,
+    ...overrides,
+  };
 }
 
 const ref: IssueRef = { key: "octo/repo#7", repoKey: "octo/repo", shortRef: "issue-7" };
@@ -125,6 +144,78 @@ describe("readGithubIssue", () => {
     const error = await failureOf(readGithubIssue(ref, "octo", fake.env), IssueReadError);
     expect(error.key).toBe("octo/repo#7");
     expect(error.message).toMatch(/^the issue octo\/repo#7 does not exist: GraphQL: Could not resolve/);
+  });
+
+  it("maps each comment to author, created and body", async () => {
+    const fake = fakeWith(
+      issueJson({
+        comments: [commentJson({ author: { login: "alice" }, createdAt: "2026-01-02T03:04:05Z", body: "first" })],
+      }),
+    );
+    const issue = await readGithubIssue(ref, "octo", fake.env);
+    expect(issue.comments).toEqual([{ author: "alice", created: "2026-01-02T03:04:05Z", body: "first" }]);
+  });
+
+  it.each([
+    ["a null author", { author: null }],
+    ["a missing author", { author: undefined }],
+    ["an author with no login", { author: {} }],
+    ["a null login", { author: { login: null } }],
+    ["an empty login", { author: { login: "" } }],
+  ])("gives the author ghost for %s", async (_name, overrides) => {
+    const fake = fakeWith(issueJson({ comments: [commentJson(overrides)] }));
+    const issue = await readGithubIssue(ref, "octo", fake.env);
+    expect(issue.comments[0].author).toBe("ghost");
+  });
+
+  it("keeps the body of a comment as gh gives it", async () => {
+    const body = "  # Title\n\n- item `code`  \n  more text\r\nend\n";
+    const fake = fakeWith(issueJson({ comments: [commentJson({ body })] }));
+    const issue = await readGithubIssue(ref, "octo", fake.env);
+    expect(issue.comments[0].body).toBe(body);
+  });
+
+  it("keeps the order of the comments as gh gives them", async () => {
+    const fake = fakeWith(
+      issueJson({
+        comments: [
+          commentJson({ body: "c", createdAt: "2026-03-01T00:00:00Z" }),
+          commentJson({ body: "a", createdAt: "2026-01-01T00:00:00Z" }),
+          commentJson({ body: "b", createdAt: "2026-02-01T00:00:00Z" }),
+        ],
+      }),
+    );
+    const issue = await readGithubIssue(ref, "octo", fake.env);
+    expect(issue.comments.map((comment) => comment.body)).toEqual(["c", "a", "b"]);
+  });
+
+  it("passes an extra key of a comment with no error", async () => {
+    const fake = fakeWith(issueJson({ comments: [commentJson({ unknownKey: { nested: true } })] }));
+    const issue = await readGithubIssue(ref, "octo", fake.env);
+    expect(issue.comments).toEqual([{ author: "alice", created: "2026-01-01T00:00:00Z", body: "B" }]);
+  });
+
+  it("keeps all 101 comments", async () => {
+    const comments = Array.from({ length: 101 }, (_, index) => commentJson({ body: `comment ${index}` }));
+    const fake = fakeWith(issueJson({ comments }));
+    const issue = await readGithubIssue(ref, "octo", fake.env);
+    expect(issue.comments).toHaveLength(101);
+    expect(issue.comments[0].body).toBe("comment 0");
+    expect(issue.comments[100].body).toBe("comment 100");
+  });
+
+  it.each([
+    ["comments that are missing", issueJson({ comments: undefined })],
+    ["comments that are not an array", issueJson({ comments: "none" })],
+    ["a comment with no body", issueJson({ comments: [commentJson({ body: undefined })] })],
+    ["a comment with no createdAt", issueJson({ comments: [commentJson({ createdAt: undefined })] })],
+    ["an author that is a string", issueJson({ comments: [commentJson({ author: "alice" })] })],
+    ["a numeric login", issueJson({ comments: [commentJson({ author: { login: 5 } })] })],
+  ])("gives a bad-output error for %s in the comments", async (_name, stdout) => {
+    const fake = fakeWith(stdout);
+    const error = await failureOf(readGithubIssue(ref, "octo", fake.env), IssueReadError);
+    expect(error.key).toBe("octo/repo#7");
+    expect(error.message).toBe("gh issue view gave bad output for octo/repo#7: the fields do not match");
   });
 
   it.each(["OPEN", "CLOSED", "MERGED"])("refuses a pull request in the state %s", async (state) => {

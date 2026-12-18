@@ -207,7 +207,7 @@ describe("githubIssueAnswer", () => {
       "-R",
       "octo/repo",
       "--json",
-      "number,title,body,url,labels,state",
+      "number,title,body,url,labels,state,comments",
     ]);
     expect(JSON.parse(answer.stdout ?? "")).toMatchObject({
       number: 7,
@@ -216,6 +216,36 @@ describe("githubIssueAnswer", () => {
       labels: [{ name: "bug" }],
       state: "OPEN",
     });
+  });
+
+  it("gives no comments in the JSON of an issue by default", () => {
+    const answer = githubIssueAnswer({ project: "octo/repo", number: 7 });
+
+    expect(JSON.parse(answer.stdout ?? "")).toMatchObject({ comments: [] });
+  });
+
+  it("gives the comments that it is given in the JSON of an issue", () => {
+    const comments = [{ author: { login: "alice" }, createdAt: "2026-01-01T00:00:00Z", body: "B" }];
+    const answer = githubIssueAnswer({ project: "octo/repo", number: 7, comments });
+
+    expect(JSON.parse(answer.stdout ?? "")).toMatchObject({ comments });
+  });
+
+  it("gives the comments of an issue to readGithubIssue through the fake gh", async () => {
+    const dir = useTempDir("tasker-issue-comments-");
+    const gh = fakeGh(dir, {}, [
+      ghTokenAnswer("octo", "gho_test"),
+      githubIssueAnswer({
+        project: "octo/repo",
+        number: 7,
+        comments: [{ author: { login: "alice" }, createdAt: "2026-01-01T00:00:00Z", body: "first" }],
+      }),
+    ]);
+    const ref = { key: "octo/repo#7", repoKey: "repo", shortRef: "octo-repo-7" };
+
+    const issue = await readGithubIssue(ref, "octo", gh.env);
+
+    expect(issue.comments).toEqual([{ author: "alice", created: "2026-01-01T00:00:00Z", body: "first" }]);
   });
 
   it("gives an issue to readGithubIssue through the fake gh", async () => {
@@ -274,7 +304,7 @@ describe("trackerWriteCalls", () => {
 
     run("auth", "token", "--hostname", "github.com", "--user", "octo");
     run("issue", "edit", "7", "-R", "octo/repo", "--add-assignee", "@me");
-    run("issue", "view", "7", "-R", "octo/repo", "--json", "number,title,body,url,labels,state");
+    run("issue", "view", "7", "-R", "octo/repo", "--json", "number,title,body,url,labels,state,comments");
     run("issue", "close", "7", "-R", "octo/repo", "--reason", "completed");
 
     expect(trackerWriteCalls(gh)).toEqual([
@@ -413,7 +443,7 @@ describe("blockerReadCalls", () => {
     const run = (...args: string[]) => runFakeGh(gh.env, args);
     const blockersArgs = githubBlockersAnswer({ project: "octo/repo", number: 7 }).args;
 
-    run("issue", "view", "7", "-R", "octo/repo", "--json", "number,title,body,url,labels,state");
+    run("issue", "view", "7", "-R", "octo/repo", "--json", "number,title,body,url,labels,state,comments");
     run(...blockersArgs);
 
     expect(blockerReadCalls(gh)).toEqual([blockersArgs]);

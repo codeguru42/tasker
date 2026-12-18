@@ -14,7 +14,7 @@ import { useTempDir } from "../../helpers/temp.js";
 
 const ref: IssueRef = { key: "octo/repo#7", repoKey: "octo/repo", shortRef: "issue-7" };
 const token = ghTokenAnswer("octo", "gho_test");
-const viewArgs = ["issue", "view", "7", "-R", "octo/repo", "--json", "number,title,body,url,labels,state"];
+const viewArgs = ["issue", "view", "7", "-R", "octo/repo", "--json", "number,title,body,url,labels,state,comments"];
 const loginArgs = ["api", "user", "--jq", ".login"];
 const editArgs = (flag: string, value: string) => ["issue", "edit", "7", "-R", "octo/repo", flag, value];
 const closeArgs = ["issue", "close", "7", "-R", "octo/repo", "--reason", "completed"];
@@ -101,6 +101,7 @@ describe("createGithubProvider", () => {
       url: "https://github.com/octo/repo/issues/7",
       labels: [{ name: "bug" }],
       state: "OPEN",
+      comments: [],
     });
     const fake = fakeGh(dir, {}, [token, { args: viewArgs, stdout }]);
     const direct = await readModule.readGithubIssue(ref, "octo", fake.env);
