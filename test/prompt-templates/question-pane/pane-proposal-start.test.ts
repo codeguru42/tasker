@@ -62,6 +62,12 @@ describe("the home page of the start and handoff rule", () => {
     expect(text).toContain("deletes no file of the spec planner");
   });
 
+  it("orders the list before the handoff steps in a start after a handoff", () => {
+    const text = flat(section("A start after a handoff"));
+    expect(text).toContain("lists its folder first");
+    expect(text).toContain("#the-list-at-each-start");
+  });
+
   it("gives the wait and the item before a handoff its states and the item fields", () => {
     const text = flat(section("The wait and the item before a handoff"));
     expect(text).toContain("starts no new planner subagent");
@@ -223,6 +229,36 @@ describe("the planner docs and the start templates", () => {
     expect(text).toContain("docs/dev/shared/pane-proposals.md#the-list-at-each-start");
     const paragraph = text.split(/\n\s*\n/).find((block) => block.includes("docs/dev/shared/pane-proposals.md#the-list-at-each-start"));
     expect(paragraph).toContain("final_path");
+  });
+
+  it("places the list in the ticket planner start template right after the acknowledgment send", () => {
+    const listPath = "docs/dev/shared/pane-proposals.md#the-list-at-each-start";
+    const handoffPath = "docs/dev/shared/pane-proposals.md#a-start-after-a-handoff";
+    const text = readDoc(ticketPlannerTemplate);
+    const block = text.split(/\n\s*\n/).find((part) => part.includes(listPath));
+    const listText = flat(block);
+    expect(listText).toContain("acknowledgment");
+    expect(listText).toContain("before you wait for the milestone title");
+    expect(listText).toContain("does not wait for the milestone title");
+    expect(listText).toContain("final_path");
+    expect(listText).toContain(handoffPath);
+    expect(listText).not.toContain("end of your start steps");
+    const sendAt = text.indexOf("After the start reads, get");
+    const listAt = text.indexOf(listPath);
+    const gapAt = text.indexOf("If the user finds a gap");
+    expect(sendAt).toBeGreaterThanOrEqual(0);
+    expect(listAt).toBeGreaterThan(sendAt);
+    expect(gapAt).toBeGreaterThan(listAt);
+    expect(text).toContain("After the start reads, get `sender_pane_id`");
+  });
+
+  it("gives the M32 ticket planner line the same place and order", () => {
+    const section = flat(markdownSubsection(readDoc(plannerDoc), "The M32 ticket planner"));
+    expect(section).toContain("before it waits for the milestone title");
+    expect(section).toContain("does not wait for the title");
+    expect(section).toContain(listLink);
+    expect(section).toContain(handoffLink);
+    expect(section).not.toContain("At the end of its start steps");
   });
 
   it("holds no pane proposal link in the other role indexes", () => {
