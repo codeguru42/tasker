@@ -280,7 +280,7 @@ describe("question-pane prompt workflow", () => {
 
     expect.soft(ownWorktree).toContain("questions/` directory");
     expect.soft(ownWorktree).toMatch(/opener.{0,100}reuse.{0,100}write.{0,100}question session|opener.{0,100}question session.{0,100}reuse.{0,100}write/i);
-    expect.soft(ownWorktree).toMatch(/spec planner.{0,100}read exception.{0,100}own `questions\/` directory only/i);
+    expect.soft(ownWorktree).toMatch(/spec planner.{0,100}read exception.{0,100}own `questions\/` directory/i);
     expect.soft(ownWorktree).toMatch(/spec planner has a second exception for `proposals\/` of its own folder/i);
     expect.soft(ownWorktree).toMatch(/keeps the contents, path and item id of each pane proposal in its session/i);
     expect.soft(ownWorktree).not.toMatch(/spec planner can read and write its own request and proposal files/i);
@@ -355,13 +355,13 @@ describe("question-pane prompt workflow", () => {
     expect.soft(rounds).toMatch(/planner pane owner writes each accepted proposal or recurrence as a pane proposal file/i);
     expect.soft(rounds).toMatch(/accepted item first received in the final report/i);
     expect.soft(rounds).toMatch(/pane item id of each accepted item follows \[the pane item rule\]/i);
-    expect.soft(proposalRelay).toMatch(/planner pane owner writes it as a pane proposal file first/i);
+    expect.soft(proposalRelay).toMatch(/planner pane owner writes it as a pane proposal file after the ack/i);
     expect.soft(proposalRelay).toMatch(/ticket set planner receiving that item keeps its original ID/i);
     expect.soft(proposalRelay).toMatch(/accepted proposal from its own pane.{0,180}pane item rule/i);
     expect.soft(requestRelay).toMatch(/planner pane owner, it is a pane proposal file.{0,200}assigns it an item id/i);
     expect.soft(reportRow).toMatch(/planner.{0,180}(?:decision|already decided|no second prompt)/i);
     expect.soft(reportRow).toMatch(/owner-specific routing rule/i);
-    expect.soft(proposalRow).toMatch(/planner pane owner writes the pane proposal file first.{0,160}pane-proposals\.md/i);
+    expect.soft(proposalRow).toMatch(/planner pane owner writes the pane proposal file after the ack.{0,160}pane-proposals\.md/i);
     expect.soft(precedence).toMatch(/spec planner saves and starts ticket set planners.{0,120}ticket set planner assigns IDs/i);
     expect.soft(rounds).toMatch(/accepted proposal or recurrence.{0,220}pane proposal file/i);
     expect.soft(rounds).toMatch(/final report routes each accepted proposal or recurrence once/i);

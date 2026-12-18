@@ -136,9 +136,9 @@ permission before accessing any tasker resources". `tasker show <issue>` prints 
 
 The orchestrator has a third exception for the files of its own orchestrator folder.
 [The orchestrator folder](#the-orchestrator-folder) gives this exception and its limits. The spec planner has a read
-exception for its own `questions/` directory only. This exception does not include the opener, reuse or write subagents,
-or the question session. The spec planner has a second exception for `proposals/` of its own folder. It makes that
-folder and its parent folders when they are missing. It lists, reads, writes and deletes the pane proposal files in it.
+exception for its own `questions/` directory. This exception does not include the opener, reuse or write subagents, or
+the question session. The spec planner has a second exception for `proposals/` of its own folder. It makes that folder
+and its parent folders when they are missing. It lists, reads, writes and deletes the pane proposal files in it.
 [The gate of the data folder](pane-proposals.md#the-gate-of-the-data-folder) gives the rule. The exception covers no
 other file of the data root and no worktree of tasker. The spec planner keeps the contents, path and item id of each
 pane proposal in its session for prompt fills, matching and retries. If that copy is missing, it reports the missing
