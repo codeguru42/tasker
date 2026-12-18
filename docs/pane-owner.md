@@ -53,4 +53,5 @@ owners that the index serves. A later issue that adds a pane owner role adds tha
 - [The glossary](dev/shared/GLOSSARY.md) gives the terms pane owner and own name.
 - The section [The items of a handoff file](dev/shared/handoff.md#the-items-of-a-handoff-file) gives the rule for the
   role index in a handoff prompt.
-- [Pane proposal files](dev/shared/pane-proposals.md) gives the rule for each pane proposal of a question pane.
+- [Pane proposal files](dev/shared/pane-proposals.md) gives the rule for each pane proposal and the start, handoff and
+  end steps.

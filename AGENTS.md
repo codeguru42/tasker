@@ -76,7 +76,7 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/shared/doc-rea
   answer.
 - [docs/dev/shared/session-review-rounds.md](docs/dev/shared/session-review-rounds.md): the rounds of `/session-review`.
 - [docs/dev/shared/pane-proposals.md](docs/dev/shared/pane-proposals.md): the rule for each pane proposal of a question
-  pane.
+  pane, and the start, handoff and end steps for waiting pane proposal files.
 
 ## docs/dev/question-pane/
 

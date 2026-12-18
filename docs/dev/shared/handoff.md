@@ -5,8 +5,8 @@ description: Load this document when you prepare or carry out a handoff.
 
 # Handoff
 
-The readers of this page are a long-running orchestrator and the session of [a topic handoff](#a-topic-handoff), which
-can be a session of any role. The role page of the orchestrator is
+The readers of this page are a long-running orchestrator, a ticket set planner, the ticket planning session and the
+session of [a topic handoff](#a-topic-handoff), which can be a session of any role. The role page of the orchestrator is
 [The orchestrator](../orchestrator/handoff-orchestrator.md).
 
 ## The suggestion of a handoff
@@ -144,6 +144,8 @@ exception to the measured facts, because its entries give the facts of the stopp
   decision leaves the next handoff file. The bullet of a relayed decision in
   [A decision of the user](working-with-the-user.md#a-decision-of-the-user) uses the decisions of this entry and of the
   entry before it.
+- For a ticket set planner or the ticket planning session, one item for its pane proposal files, as
+  [The wait and the item before a handoff](pane-proposals.md#the-wait-and-the-item-before-a-handoff) says.
 
 The reason: the old session puts the full text of each open question in the file, because the new session has no other
 source for it. For an orchestrator, this reason does not hold for a question with a
