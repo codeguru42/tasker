@@ -78,6 +78,10 @@ For accepted pane proposals and approved review findings, it writes one pane pro
 a failed start, ask the user in its pane. Wait before starting any more workers. Include the error and keep the approved
 source and pending item.
 
+At the end of its start steps, the session lists its pane proposal folder, as
+[The list at each start](shared/pane-proposals.md#the-list-at-each-start) says. After a handoff, it follows
+[A start after a handoff](shared/pane-proposals.md#a-start-after-a-handoff).
+
 Issue-subagent denials return through the actor that received them: an issue subagent tells its planner subagent, then
 the ticket planning session; a planner subagent reports its denial to the ticket planning session. The session offers
 the existing denied-command choices in its pane and relays the user's word through the same chain. Only the actor that
@@ -193,6 +197,10 @@ subagent handles a new issue, an issue title or body change, or a comment under 
 rules. It uses `/tmp/tasker/<own name>/drafts/`. Each planner subagent has a unique `plan-<count>` name. Choose the
 count as [The name](planner-subagent/planner-subagent.md#the-name) says. The subagent name limit is 12 characters. Each
 draft name has at most 24 characters.
+
+At the end of its start steps, the session lists its pane proposal folder, as
+[The list at each start](shared/pane-proposals.md#the-list-at-each-start) says. After a handoff, it follows
+[A start after a handoff](shared/pane-proposals.md#a-start-after-a-handoff).
 
 If another planner procedure calls for an issue-draft subagent for a ticket set item, the ticket set planner delegates.
 The ticket set planner gives that start to a fresh planner subagent. If another planner procedure calls for an

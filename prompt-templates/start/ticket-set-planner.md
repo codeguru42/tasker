@@ -37,6 +37,9 @@ and keep it in the pane proposal file. An answer that continues a draft keeps th
 Write each pane proposal of your own pane in `pane-proposals/` of `ad_hoc_folder`. For the steps, see
 [Pane proposal files](docs/dev/shared/pane-proposals.md#the-folder-and-the-name).
 
+At the end of your start steps, list `pane-proposals/` of `ad_hoc_folder`, as
+[The list at each start](docs/dev/shared/pane-proposals.md#the-list-at-each-start) says.
+
 Start one fresh planner subagent for each pane item. Do not draft an issue for a pane item. Do not start issue-draft,
 issue-review or issue-post subagents for a pane item. A pane proposal follows the same rule.
 

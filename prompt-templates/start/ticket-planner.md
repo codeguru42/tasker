@@ -23,6 +23,10 @@ and stop the acknowledgment and the gap command. Fill the acknowledgment templat
 `sender_pane_id`. Send it to `spec_planner_pane_id` with `send-pane-message.js`. Use ` LINE-BREAK ` for each newline
 and the destination ID directly. If the send fails, report the command and error in this tab.
 
+At the end of your start steps, list `ticket-planner/pane-proposals/` of the milestone folder. Take the milestone folder
+from `final_path` as [The folder and the name](docs/dev/shared/pane-proposals.md#the-folder-and-the-name) says, which
+removes its last two parts. Then follow [The list at each start](docs/dev/shared/pane-proposals.md#the-list-at-each-start).
+
 If the user finds a gap, run this command in this session's pane. Quote `initial_name` as one shell argument. Write each
 inner single quote as `'\''`. Read the pane ID from the shell at the call. Keep this session open.
 
