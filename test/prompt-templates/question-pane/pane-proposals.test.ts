@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
+import { markdownSection, markdownSubsection } from "../../helpers/doc-text.js";
 
 const ruleDocPath = "docs/dev/shared/pane-proposals.md";
 
@@ -73,5 +74,25 @@ describe("the data root doc", () => {
       .find((block) => block.includes("/tmp/tasker/<own name>/"));
     expect(paragraph).toBeDefined();
     expect(paragraph).not.toMatch(/(^|[^-\w])proposals\//);
+  });
+});
+
+describe("the limits doc", () => {
+  const limitsDoc = "docs/dev/shared/limits.md";
+
+  it("gives the spec planner an exception for proposals of its own folder and links the rule doc", () => {
+    const section = markdownSubsection(readDoc(limitsDoc), "The own-worktree rule");
+    expect(section).toContain("spec planner");
+    expect(section).toContain("`proposals/`");
+    expect(section).toContain("pane-proposals.md#the-gate-of-the-data-folder");
+  });
+
+  it("keeps the paragraph about what the ticket planning session writes", () => {
+    expect(readDoc(limitsDoc)).toContain("writes work records in `ticket-planner/proposals/`");
+  });
+
+  it("adds no gate for the ticket planning session or the ticket set planner in the rule doc", () => {
+    const section = markdownSection(readDoc(ruleDocPath), "The gate of the data folder");
+    expect(section).toContain("adds no gate for the ticket planning session or the ticket set planner");
   });
 });
