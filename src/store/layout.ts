@@ -29,6 +29,7 @@ export interface MilestonePlannerLayout {
   ticketPlanner: {
     root: string;
     questions: string;
+    paneProposals: string;
   };
 }
 
@@ -75,6 +76,11 @@ export function ticketPlannerQuestionsDir(dataRoot: string, repoSlug: string, pl
   return join(ticketPlannerDir(milestoneDir(dataRoot, repoSlug, plannerSlug)), "questions");
 }
 
+// The folder of the pane proposal files of the ticket planning session. It makes no folder.
+export function ticketPlannerPaneProposalsDir(dataRoot: string, repoSlug: string, plannerSlug: string): string {
+  return join(ticketPlannerDir(milestoneDir(dataRoot, repoSlug, plannerSlug)), "pane-proposals");
+}
+
 export function milestonePlannerLayout(
   dataRoot: string,
   repoSlug: string,
@@ -104,6 +110,7 @@ export function milestonePlannerLayout(
     ticketPlanner: {
       root: ticketPlannerRoot,
       questions: ticketPlannerQuestionsDir(dataRoot, repoSlug, plannerSlug),
+      paneProposals: ticketPlannerPaneProposalsDir(dataRoot, repoSlug, plannerSlug),
     },
   };
 }
