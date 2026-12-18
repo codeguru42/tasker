@@ -110,3 +110,54 @@ describe("the home page of the start and handoff rule", () => {
     expect(hits).toEqual([ruleDocPath]);
   });
 });
+
+describe("the handoff page and the indexes", () => {
+  const handoffDoc = "docs/dev/shared/handoff.md";
+
+  /** Give the lines of a bullet that starts with the marker, joined into one line, or `undefined` if none starts with it. */
+  function bulletText(text: string, marker: string): string | undefined {
+    const lines = text.split("\n");
+    const index = lines.findIndex((line) => line.includes(marker));
+    if (index === -1) return undefined;
+    let joined = lines[index] ?? "";
+    for (let next = index + 1; next < lines.length && lines[next]?.startsWith("  "); next += 1) {
+      joined += ` ${lines[next]?.trim() ?? ""}`;
+    }
+    return joined;
+  }
+
+  it("names the ticket set planner and the ticket planning session in the first sentence", () => {
+    const body = flat(readDoc(handoffDoc));
+    const firstSentence = /The readers of this page.*?\.(?=\s|$)/.exec(body)?.[0] ?? "";
+    expect(firstSentence).toContain("ticket set planner");
+    expect(firstSentence).toContain("ticket planning session");
+  });
+
+  it("links the pane proposal item bullet from the items of a handoff file", () => {
+    expect(flat(markdownSection(readDoc(handoffDoc), "The items of a handoff file"))).toContain(
+      "pane-proposals.md#the-wait-and-the-item-before-a-handoff",
+    );
+  });
+
+  it("names the start in the pane owner index line of the rule doc", () => {
+    const line = readDoc("docs/pane-owner.md")
+      .split("\n")
+      .find((entry) => entry.includes("dev/shared/pane-proposals.md"));
+    expect(line).toBeDefined();
+    expect(line).toContain("start");
+  });
+
+  it("names the start in the AGENTS.md entry of the rule doc", () => {
+    const entry = bulletText(readDoc("AGENTS.md"), "docs/dev/shared/pane-proposals.md](");
+    expect(entry).toBeDefined();
+    expect(entry).toContain("start");
+  });
+
+  it("names the start in the doc layout clause on the rule doc", () => {
+    const layout = flat(readDoc("docs/dev/doc-layout.md"));
+    const start = layout.indexOf("`pane-proposals.md` covers");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const clause = layout.slice(start, layout.indexOf("`GLOSSARY.md`", start));
+    expect(clause).toContain("start");
+  });
+});
