@@ -17,6 +17,7 @@ import {
 } from "../helpers/fake-acli.js";
 import { fakeGh, ghTokenAnswer, type FakeGhAnswer } from "../helpers/fake-gh.js";
 import { makeProviderFixture } from "../helpers/git.js";
+import { packageVersion } from "../helpers/package-version.js";
 import { treeSnapshot, useProcessEnv, useTempDir } from "../helpers/temp.js";
 
 const VERSION = { args: ["--version"], stdout: "gh version 2.101.0 (2026-09-15)\n" };
@@ -80,6 +81,8 @@ const setUpTwoRepos = () =>
 
 const statusLines = (out: string) => out.split("\n").filter((line) => line !== "" && !line.startsWith(" "));
 
+const versionLine = () => `ok    tasker version: ${packageVersion()}`;
+
 // A fake acli that answers the site guard, and TASKER_ACLI_BIN set to it for the test.
 function useFakeAcli(dir: string): FakeAcli {
   const acli = fakeAcli(dir, {}, [{ args: AUTH_STATUS_ARGS, stdout: MEASURED_AUTH_STATUS }]);
@@ -96,6 +99,7 @@ describe("doctor", () => {
     expect(err).toBe("");
     expect(code).toBe(0);
     const names = [
+      "tasker version",
       "data root",
       "free space",
       "git version",
@@ -111,6 +115,7 @@ describe("doctor", () => {
     ];
     const lines = statusLines(out);
     expect(lines).toHaveLength(names.length);
+    expect(lines[0]).toBe(versionLine());
     names.forEach((name, index) => expect(lines[index]).toMatch(new RegExp(`^ok    ${name}`)));
   });
 
@@ -156,7 +161,7 @@ describe("doctor", () => {
     expect(at).toBeGreaterThan(-1);
     expect(lines[at + 1]).toMatch(/^ {6}.*Install Claude Code and put claude on PATH\./);
     expect(statusLines(out).filter((line) => line.startsWith("ok "))).toHaveLength(
-      process.platform === "linux" ? 12 : 10,
+      process.platform === "linux" ? 13 : 11,
     );
   });
 
@@ -168,8 +173,21 @@ describe("doctor", () => {
     const { code, out, err } = await runCommand(doctor, "doctor");
 
     expect(code).toBe(1);
-    expect(out).toBe("");
+    expect(out).toBe(`${versionLine()}\n`);
     expect(err).toContain("Invalid configuration");
+    expect(fake.calls()).toEqual([]);
+  });
+
+  it("gives 1, prints the build error and runs no check for a copilot repo", async () => {
+    const { fake } = await setUp(GOOD_GH, (raw) => {
+      raw.repos.tasker.assistant.provider = "copilot";
+    });
+
+    const { code, out, err } = await runCommand(doctor, "doctor");
+
+    expect(code).toBe(1);
+    expect(out).toBe(`${versionLine()}\n`);
+    expect(err).toContain("the copilot assistant is not available in this version");
     expect(fake.calls()).toEqual([]);
   });
 
