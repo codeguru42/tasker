@@ -139,9 +139,12 @@ that finds nothing new does not end them. A word of the user ends such rounds on
 - [The rounds before the close](../question-pane/question-pane.md#the-rounds-before-the-close), for a question session
 - [The spec planner handoff rules](../spec-planner/spec-planner.md#approval-and-handoff): its rounds end only after no
   new finding appears in a round and each finding is resolved.
-- [The M32 ticket planner](../planner.md#the-m32-ticket-planner): an approved finding from a review with an active
-  worker holds the final rounds report and session end. Before the final report and before the session ends, wait for
-  its result or finish its recovery path. A round with no new finding does not release this hold.
+- [The M32 ticket planner](../planner.md#the-m32-ticket-planner): Keep the final rounds report and session end pending
+  while any approved finding remains pending. This includes an approved finding from a review with an active worker. If
+  a worker or replacement runs, wait for its result under existing rules. Wait before the final report and before the
+  session ends. If recovery ends without a report, keep the finding pending and follow the existing authorized-attempt
+  path. Release the hold only when no approved finding remains pending. A round with no new finding does not release
+  this hold.
 
 A finding is handled when it is posted as an issue or added to an open issue. It is also handled when the user decided
 to drop it, or when a [planner subagent](../planner-subagent/planner-subagent.md) dropped it, as

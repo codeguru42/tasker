@@ -283,7 +283,7 @@ describe("question-pane prompt workflow", () => {
     expect.soft(ownWorktree).toMatch(/writes request and proposal files.{0,120}uses the contents, path and item id held in its session/i);
     expect.soft(ownWorktree).not.toMatch(/spec planner can read and write its own request and proposal files/i);
     expect.soft(ownWorktree).not.toMatch(/does not read a request or proposal file back/i);
-    expect.soft(ownWorktree).toMatch(/M32 ticket planner writes work records in `ticket-planner\/proposals\/` before it starts planner subagents/i);
+    expect.soft(ownWorktree).toMatch(/M32 ticket planning session writes work records in `ticket-planner\/proposals\/` before it starts planner subagents/i);
     expect.soft(ownWorktree).toMatch(/planner subagents write drafts and reports in `ticket-planner\/drafts\/`/i);
     expect.soft(ownWorktree).not.toMatch(/planner subagents.{0,100}write work records in `ticket-planner\/proposals\/`/i);
     expect.soft(artifacts).toContain("<milestone folder>/decisions/<question id>-<decision reference>.md");

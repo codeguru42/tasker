@@ -196,14 +196,17 @@ file suffixes and numbers already issued in the session, starting at 1. Each pla
 `plan-<count>` name. Choose the count as [The name](planner-subagent/planner-subagent.md#the-name) says. The subagent
 name limit is 12 characters. Each draft name has at most 24 characters.
 
-If another planner procedure calls for a new issue-draft subagent for a ticket set pane item, the ticket set planner
-gives that step to a fresh planner subagent. This rule covers [The state of the user](#the-state-of-the-user),
-[The wait for a report](#the-wait-for-a-report), [The post of a draft](#the-post-of-a-draft),
-[The escape hatch](#the-escape-hatch), and each other planner procedure with such a direct start. Before that start,
-follow the single path comparison rule in the next paragraph. Give the fresh planner subagent the same draft file and
-item ID, the answer or change, its source, and any existing approval. If the user approved an outside-tool measure, pass
-the exact command and undo step. If the user ran the measure, pass the result. The planner subagent then runs the
-requested step under its existing rules.
+If another planner procedure calls for an issue-draft subagent for a ticket set item, the ticket set planner delegates.
+The ticket set planner gives that start to a fresh planner subagent. If another planner procedure calls for an
+issue-draft subagent for an M32 late report, the M32 ticket planning session delegates. The M32 session gives that start
+to a fresh planner subagent. These rules cover [The state of the user](#the-state-of-the-user) and
+[The wait for a report](#the-wait-for-a-report). They also cover [The post of a draft](#the-post-of-a-draft),
+[The escape hatch](#the-escape-hatch), and each other direct issue-draft start. Before every start, follow the single
+path comparison rule below. For a ticket set item, pass the same draft file and item ID. Also pass the answer or change,
+its source, and any existing approval. For an M32 late report, pass the work item, draft file, report file, source, and
+applicable approvals. The fresh planner subagent starts the issue-draft subagent under its existing rules. If the user
+approved an outside-tool measure, pass the exact command and undo step. If the user ran the measure, pass the result.
+The planner subagent then runs the requested step under its existing rules.
 
 If the user approves a reviewed draft with no change and all required decisions are settled, the ticket set planner
 starts a fresh planner subagent to handle issue-post. It passes the same draft file, item ID, exact answer, source, and

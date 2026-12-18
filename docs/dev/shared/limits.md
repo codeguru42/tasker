@@ -143,10 +143,11 @@ the start pending. The receiving session uses the prompt text and treats the pat
 
 The spec planner writes its approved `spec.md` and handoff note in its own `final/` folder. The M32 ticket planner reads
 the approved files through `final_path`. It writes question files and `question-states.md` under its
-`ticket-planner/questions/` folder. Its planner subagents write drafts and reports in `ticket-planner/drafts/`, and work
-records in `ticket-planner/proposals/`. The ticket planner writes accepted pane proposals and approved findings in
-`ticket-planner/pane-proposals/`. Only each worker's issue subagents make the issue drafts, comments and edits for this
-work. Existing tool gates still apply to each actor.
+`ticket-planner/questions/` folder. The M32 ticket planning session writes work records in `ticket-planner/proposals/`
+before it starts planner subagents. Planner subagents write drafts and reports in `ticket-planner/drafts/`. The M32
+ticket planning session writes accepted pane proposals and approved findings in `ticket-planner/pane-proposals/`. Only
+each worker's issue subagents make the issue drafts, comments and edits for this work. Existing tool gates still apply
+to each actor.
 
 To read or run the code of a task, the task subagent uses its task worktree. The task worktree is the one worktree of a
 task subagent for its task. It is a worktree of the local clone of the orchestrator, in the folder that the folder
