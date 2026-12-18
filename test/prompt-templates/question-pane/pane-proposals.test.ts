@@ -165,3 +165,43 @@ describe("the planner subagent doc", () => {
     );
   });
 });
+
+describe("the planner docs", () => {
+  const plannerDoc = "docs/dev/planner.md";
+  const dropLink = "shared/pane-proposals.md#no-drop-with-no-word-of-the-user";
+  const flat = (text: string | undefined) => (text ?? "").replace(/\s+/g, " ");
+
+  it("links the rule doc and the ad hoc folder value from the planner doc", () => {
+    const text = readDoc(plannerDoc);
+    expect(text).toContain("shared/pane-proposals.md");
+    expect(text).toContain("ad_hoc_folder");
+    expect(text).not.toContain("pane-requests/");
+    expect(text).not.toContain("/tmp/tasker/<own name>/proposals");
+  });
+
+  it("links the drop rule from the M32 planner, the post of a draft and the issue subagent paragraphs", () => {
+    const text = readDoc(plannerDoc);
+    expect(flat(markdownSubsection(text, "The M32 ticket planner"))).toContain(dropLink);
+    expect(flat(markdownSubsection(text, "The post of a draft"))).toContain(dropLink);
+    const paragraph = text
+      .split(/\n\s*\n/)
+      .find((block) => block.includes("Before a planner subagent starts the first issue-draft subagent"));
+    expect(flat(paragraph)).toContain(dropLink);
+  });
+
+  it("names a planner that is a pane owner in the issue subagent section", () => {
+    expect(flat(markdownSection(readDoc(plannerDoc), "The issue subagents of a planner"))).toContain(
+      "A planner that is a pane owner gives each pane proposal to a planner subagent. See [Pane proposal files](shared/pane-proposals.md).",
+    );
+  });
+
+  it("links the rule doc from the spec planner artifacts", () => {
+    expect(markdownSection(readDoc("docs/dev/spec-planner/spec-planner.md"), "Artifacts")).toContain("pane-proposals.md");
+  });
+
+  it("defines the pane proposal terms in the glossary", () => {
+    const glossary = readDoc("docs/dev/shared/GLOSSARY.md");
+    expect(glossary).toContain("**Pane proposal**");
+    expect(glossary).toContain("**Pane proposal file**");
+  });
+});
