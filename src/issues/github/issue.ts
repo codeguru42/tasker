@@ -4,7 +4,7 @@ import type { IssueRef } from "../../issue-key/ref.js";
 import { type Issue, IssueReadError } from "../issue.js";
 import { GhError, runGh } from "./run.js";
 
-const ISSUE_VIEW_FIELDS = "number,title,body,url,labels,state";
+const ISSUE_VIEW_FIELDS = "number,title,body,url,labels,state,comments";
 const NOT_FOUND = "Could not resolve to an issue or pull request";
 
 // Not strict: a new field from gh passes.
@@ -15,6 +15,13 @@ const ViewSchema = z.object({
   url: z.string(),
   labels: z.array(z.object({ name: z.string() })),
   state: z.string(),
+  comments: z.array(
+    z.object({
+      author: z.object({ login: z.string().nullish() }).nullish(),
+      createdAt: z.string(),
+      body: z.string(),
+    }),
+  ),
 });
 
 // The state of an issue from the state that GitHub gives, or undefined for another state.
@@ -79,6 +86,9 @@ export async function readGithubIssue(ref: IssueRef, account: string, env: NodeJ
     labels: view.labels.map((label) => label.name),
     components: [],
     state,
-    comments: [],
+    comments: view.comments.map((c) => {
+      const login = c.author?.login ?? "";
+      return { author: login === "" ? "ghost" : login, created: c.createdAt, body: c.body };
+    }),
   };
 }
