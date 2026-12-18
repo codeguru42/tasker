@@ -457,7 +457,10 @@ covers a comment that starts with `## Design gap`, as [the design-gap rule](#the
 
 The task subagent puts the copied text in the feedback text of the step that fits the state of the task (the refine of
 step 4 or step 8, or [the add-work rule](run-one-ticket.md#the-add-work-rule)). The task subagent copies no comment that
-starts with another heading. The reason: the plan session reads only the issue body and the repo.
+starts with another heading. The reason for the copy: the plan prompt gives each comment as
+[untrusted data](../code/assistants.md#the-untrusted-tag). The refine prompt gives no comment. The refine prompt tells
+the plan session to answer the feedback text. `tasker plan` takes no feedback, so plan v1 can still make a design choice
+that a comment decides.
 
 The open-question note: right after the orchestrator posts a comment that starts with `## Change of scope`, it reads the
 open issues that have no task and that name the changed fact. The issues of the chain of the ticket come first: the
@@ -526,8 +529,8 @@ subagent. The later posting and link steps apply only after all required reads s
 The orchestrator posts each answer of a design gap as a comment on the issue. The comment starts with `## Design gap`.
 It gives the gap, the answer, and who answered: the orchestrator or the user. Then the orchestrator sends the link of
 the comment to the task subagent. The task subagent copies the full text of the comment with the copy step of
-[the change-of-scope comment](#the-change-of-scope-comment). As a result, the plan session and the review see the answer
-in the issue.
+[the change-of-scope comment](#the-change-of-scope-comment). As a result, the plan session sees the answer in the
+feedback text.
 
 Before the post of each `## Design gap` comment, the orchestrator follows [the self-check rule](../shared/rules.md#docs)
 of rules.md.
