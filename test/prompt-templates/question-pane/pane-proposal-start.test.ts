@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
-import { markdownSection } from "../../helpers/doc-text.js";
+import { markdownSection, markdownSubsection } from "../../helpers/doc-text.js";
 
 const ruleDocPath = "docs/dev/shared/pane-proposals.md";
 
@@ -192,5 +192,42 @@ describe("the spec planner rules", () => {
     expect(linkAt).toBeGreaterThanOrEqual(0);
     expect(blockAt).toBeGreaterThanOrEqual(0);
     expect(linkAt).toBeLessThan(blockAt);
+  });
+});
+
+describe("the planner docs and the start templates", () => {
+  const plannerDoc = "docs/dev/planner.md";
+  const ticketSetTemplate = "prompt-templates/start/ticket-set-planner.md";
+  const ticketPlannerTemplate = "prompt-templates/start/ticket-planner.md";
+  const listLink = "shared/pane-proposals.md#the-list-at-each-start";
+  const handoffLink = "shared/pane-proposals.md#a-start-after-a-handoff";
+
+  it("links the list rule and the handoff rule from the ticket set planner section", () => {
+    const section = flat(markdownSubsection(readDoc(plannerDoc), "The ticket set planner"));
+    expect(section).toContain(listLink);
+    expect(section).toContain(handoffLink);
+  });
+
+  it("links the list rule and the handoff rule from the M32 ticket planner section", () => {
+    const section = flat(markdownSubsection(readDoc(plannerDoc), "The M32 ticket planner"));
+    expect(section).toContain(listLink);
+    expect(section).toContain(handoffLink);
+  });
+
+  it("links the list rule from the ticket set planner start template", () => {
+    expect(readDoc(ticketSetTemplate)).toContain("docs/dev/shared/pane-proposals.md#the-list-at-each-start");
+  });
+
+  it("links the list rule from the ticket planner start template and names the final path field there", () => {
+    const text = readDoc(ticketPlannerTemplate);
+    expect(text).toContain("docs/dev/shared/pane-proposals.md#the-list-at-each-start");
+    const paragraph = text.split(/\n\s*\n/).find((block) => block.includes("docs/dev/shared/pane-proposals.md#the-list-at-each-start"));
+    expect(paragraph).toContain("final_path");
+  });
+
+  it("holds no pane proposal link in the other role indexes", () => {
+    for (const path of ["docs/planner.md", "docs/spec-planner.md", "docs/orchestrator.md", "docs/planner-subagent.md"]) {
+      expect(readDoc(path), path).not.toContain("pane-proposals.md");
+    }
   });
 });
