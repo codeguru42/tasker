@@ -55,6 +55,15 @@ describe("the home page of the start and handoff rule", () => {
     expect(text).toContain("#the-folder-and-the-name");
   });
 
+  it("names the place of the ticket planning session in the list at each start", () => {
+    const text = flat(section("The list at each start"));
+    expect(text).toContain("ticket planning session");
+    expect(text).toContain("right after it sends the acknowledgment");
+    expect(text).toContain("before it waits for the milestone title");
+    expect(text).toContain("does not wait for the title");
+    expect(text).toContain("end of its start steps");
+  });
+
   it("gives a start after a handoff the order, the report and the spec planner file rules", () => {
     const text = flat(section("A start after a handoff"));
     expect(text).toContain("lowest number first");
