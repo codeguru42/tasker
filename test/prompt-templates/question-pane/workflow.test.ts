@@ -283,6 +283,9 @@ describe("question-pane prompt workflow", () => {
     expect.soft(ownWorktree).toMatch(/writes request and proposal files.{0,120}uses the contents, path and item id held in its session/i);
     expect.soft(ownWorktree).not.toMatch(/spec planner can read and write its own request and proposal files/i);
     expect.soft(ownWorktree).not.toMatch(/does not read a request or proposal file back/i);
+    expect.soft(ownWorktree).toMatch(/M32 ticket planner writes work records in `ticket-planner\/proposals\/` before it starts planner subagents/i);
+    expect.soft(ownWorktree).toMatch(/planner subagents write drafts and reports in `ticket-planner\/drafts\/`/i);
+    expect.soft(ownWorktree).not.toMatch(/planner subagents.{0,100}write work records in `ticket-planner\/proposals\/`/i);
     expect.soft(artifacts).toContain("<milestone folder>/decisions/<question id>-<decision reference>.md");
     expect.soft(decisions).toMatch(/pane-d<n>/);
     expect.soft(decisions).toMatch(/tab-<n>/);
@@ -525,6 +528,21 @@ describe("question-pane prompt workflow", () => {
       expect(wait).toMatch(/late report.{0,180}M32.{0,180}approval as written.{0,160}escape hatch|M32.{0,180}approval as written.{0,160}escape hatch/i);
     });
 
+    it("delegates all M32 late-report draft starts", () => {
+      const ticketSetPlanner = markdownSubsection(plannerText, "The ticket set planner").replace(/\s+/g, " ");
+      const wait = markdownSubsection(plannerText, "The wait for a report").replace(/\s+/g, " ");
+      const unposted = wait.slice(wait.indexOf("If the planner did not post the draft"), wait.indexOf("If the planner posted the draft and the issue is open"));
+      const postedOpen = wait.slice(wait.indexOf("If the planner posted the draft and the issue is open"), wait.indexOf("If the planner posted the draft and the issue is closed"));
+      const postedClosed = wait.slice(wait.indexOf("If the planner posted the draft and the issue is closed"));
+
+      expect(ticketSetPlanner).toMatch(/M32 ticket planning session.{0,180}fresh planner subagent|fresh planner subagent.{0,180}M32 ticket planning session/i);
+      expect(ticketSetPlanner).toMatch(/The wait for a report/);
+      expect(unposted).toMatch(/did not post the draft.{0,180}issue-draft subagent.{0,180}draft file.{0,80}report file/i);
+      expect(postedOpen).toMatch(/posted the draft and the issue is open.{0,180}issue-draft subagent.{0,100}report file/i);
+      expect(postedClosed).toMatch(/posted the draft and the issue is closed.{0,180}issue-draft subagent.{0,100}report file.{0,160}follow-up issue/i);
+      expect(role).not.toMatch(/M32 ticket planning session.{0,120}starts? (?:a |an )?issue-draft subagent/i);
+    });
+
   it("orders M32 ticket workers by posted blockers and preserves waiting work", () => {
     expect(role).toMatch(/needs and likely-files table.{0,120}blocked-by links|blocked-by links.{0,120}needs and likely-files table/i);
     expect(role).toMatch(/one ticket.{0,100}blocker issue numbers/i);
@@ -585,6 +603,10 @@ describe("question-pane prompt workflow", () => {
       ?.replace(/\s+/g, " ") ?? "";
 
     expect(hold).toMatch(/approved finding.{0,160}worker|worker.{0,160}approved finding/i);
+    expect(hold).toMatch(/approved finding from a review with an active worker/i);
+    expect(hold).toMatch(/any approved finding remains pending|approved finding remains pending/i);
+    expect(hold).toMatch(/recovery ends without a report.{0,120}finding pending|finding pending.{0,120}recovery ends without a report/i);
+    expect(hold).toMatch(/no approved finding remains pending.{0,120}release|release.{0,120}no approved finding remains pending/i);
     expect(hold).toMatch(/round.{0,140}no new finding|no new finding.{0,140}round/i);
     expect(hold).toMatch(/before.{0,100}final report.{0,100}session ends|final report.{0,100}session ends/i);
   });
