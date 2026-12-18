@@ -50,6 +50,21 @@ describe("markdownSubsection", () => {
   it("gives an empty string for a missing heading", () => {
     expect(markdownSubsection("### First\nline a\n", "Missing")).toBe("");
   });
+
+  it("does not match a deeper heading with the same text", () => {
+    const text = "#### The escape hatch\nwrong\n### The escape hatch\nright\n";
+    expect(markdownSubsection(text, "The escape hatch")).toBe("### The escape hatch\nright\n");
+  });
+
+  it("does not match a longer heading with the same prefix", () => {
+    const text = "### The escape hatch details\nwrong\n### The escape hatch\nright\n";
+    expect(markdownSubsection(text, "The escape hatch")).toBe("### The escape hatch\nright\n");
+  });
+
+  it("gives an empty string when only mismatched headings occur", () => {
+    const text = "#### The escape hatch\nwrong\n### The escape hatch details\nalso wrong\n";
+    expect(markdownSubsection(text, "The escape hatch")).toBe("");
+  });
 });
 
 describe("docPaths", () => {
