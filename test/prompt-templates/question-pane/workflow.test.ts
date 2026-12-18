@@ -508,7 +508,21 @@ describe("question-pane prompt workflow", () => {
       expect(role).toMatch(/starter_role: ticket-planner|STARTER_ROLE.{0,80}ticket-planner/i);
       expect(role).toMatch(/one ticket.{0,100}planner subagent/i);
       expect(role).toMatch(/The user supplies the milestone title/i);
+      expect(role).toMatch(/exact milestone title.{0,100}in `scope`|in `scope`.{0,100}exact milestone title/i);
+      expect(role).toMatch(/(?:retain|keep).{0,100}(?:title|it).{0,100}continuations?.{0,100}replacements?|continuations?.{0,100}replacements?.{0,100}(?:title|it)/i);
       expect(worker).toMatch(/ticket-planner.{0,120}starter role|starter role.{0,120}ticket-planner/i);
+    });
+
+    it("delegates M32 posts with the same draft and approval context", () => {
+      const escapeHatch = markdownSubsection(plannerText, "The escape hatch").replace(/\s+/g, " ");
+      const post = markdownSubsection(plannerText, "The post of a draft").replace(/\s+/g, " ");
+      const wait = markdownSubsection(plannerText, "The wait for a report").replace(/\s+/g, " ");
+
+      expect(escapeHatch).toMatch(/If the answer accepts the draft with no change.{0,240}M32 ticket planning session.{0,180}planner subagent/i);
+      expect(escapeHatch).toMatch(/same draft.{0,120}approval as written|approval as written.{0,120}same draft/i);
+      expect(post).toMatch(/M32 ticket planning session.{0,180}planner subagent.{0,180}(?:same|existing) draft.{0,160}approval/i);
+      expect(post).toMatch(/same draft.{0,140}approval as written|approval as written.{0,140}same draft/i);
+      expect(wait).toMatch(/late report.{0,180}M32.{0,180}approval as written.{0,160}escape hatch|M32.{0,180}approval as written.{0,160}escape hatch/i);
     });
 
   it("orders M32 ticket workers by posted blockers and preserves waiting work", () => {
@@ -561,6 +575,45 @@ describe("question-pane prompt workflow", () => {
     expect.soft(recovery).toMatch(/failed start.{0,200}M32.{0,180}wait|M32.{0,180}wait.{0,200}failed start/i);
     expect.soft(recovery).toMatch(/failed Agent call.{0,180}(?:does not|doesn't) lift.{0,100}wait|wait.{0,180}even if.{0,100}failed Agent call/i);
     expect.soft(recovery).toMatch(/worker that started.{0,180}ended without a report.{0,180}recovery/i);
+  });
+
+  it("holds the M32 final report for active approved findings", () => {
+    const roundsText = readFileSync(packagePath("docs/dev/shared/session-review-rounds.md"), "utf8");
+    const hold = roundsText
+      .split(/\n\s*\n/)
+      .find((paragraph) => /M32/i.test(paragraph) && /approved finding|worker/i.test(paragraph))
+      ?.replace(/\s+/g, " ") ?? "";
+
+    expect(hold).toMatch(/approved finding.{0,160}worker|worker.{0,160}approved finding/i);
+    expect(hold).toMatch(/round.{0,140}no new finding|no new finding.{0,140}round/i);
+    expect(hold).toMatch(/before.{0,100}final report.{0,100}session ends|final report.{0,100}session ends/i);
+  });
+
+  it("routes M32 recovery failures to its question pane", () => {
+    const plannerSubagent = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
+    const recovery = (markdownSection(plannerSubagent, "The life of a planner subagent") ?? "").replace(/\s+/g, " ");
+
+    expect(recovery).toMatch(/M32.{0,180}replacement.{0,180}(?:cannot start|ends? without a report).{0,180}question pane|replacement.{0,180}(?:cannot start|ends? without a report).{0,180}M32.{0,180}question pane/i);
+    expect(recovery).toMatch(/ticket set planner.{0,120}tab/i);
+    expect(recovery).toMatch(/next authorized attempt.{0,120}pending|pending.{0,120}next authorized attempt/i);
+  });
+
+  it("links shared M32 start and queue rules to the planner guide", () => {
+    const questionPane = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8");
+    const paneRule = questionPane
+      .split(/\n\s*\n/)
+      .find((paragraph) => paragraph.includes("The M32 session stores questions"))
+      ?.replace(/\s+/g, " ") ?? "";
+    const issueSubagents = readFileSync(packagePath("docs/dev/issue-subagents.md"), "utf8");
+    const blockedByRule = (/Before it starts milestone workers,[\s\S]*?(?=\n\n)/i.exec(issueSubagents)?.[0] ?? "").replace(/\s+/g, " ");
+
+    expect(paneRule).toMatch(/M32 session stores questions.{0,180}ticket-planner\/questions/);
+    expect(paneRule).toContain("question-states.md");
+    expect(paneRule).toContain("ticket-planner/pane-proposals/<number>.md");
+    expect(paneRule).toMatch(/\[The M32 ticket planner\].{0,120}planner\.md#the-m32-ticket-planner/);
+    expect(paneRule).not.toMatch(/next number above|arrival order|busy-path|failed start/i);
+    expect(blockedByRule).toMatch(/\[The M32 ticket planner\].{0,120}planner\.md#the-m32-ticket-planner/);
+    expect(blockedByRule).not.toMatch(/needs and likely-files table|blocker issue numbers|all blockers.{0,80}worker starts/i);
   });
 
   it("relays M32 tool denials through the actor that received them", () => {
