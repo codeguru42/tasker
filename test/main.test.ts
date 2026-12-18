@@ -1,18 +1,15 @@
-import { readFileSync, rmSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { validConfig, writeTempConfig } from "./helpers/config.js";
+import { packageVersion } from "./helpers/package-version.js";
 import { spawnTasker } from "./helpers/processes.js";
-
-const root = new URL("..", import.meta.url);
-
-const packageVersion: string = JSON.parse(readFileSync(new URL("package.json", root), "utf8")).version;
 
 describe("src/main.ts", () => {
   it("prints the package version for --version", async () => {
     const result = await spawnTasker(["--version"]);
 
     expect(result.code).toBe(0);
-    expect(result.stdout).toBe(`${packageVersion}\n`);
+    expect(result.stdout).toBe(`${packageVersion()}\n`);
   });
 
   it("exits with a non-zero status for an unknown option", async () => {

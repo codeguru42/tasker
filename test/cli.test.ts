@@ -1,10 +1,8 @@
-import { readFileSync } from "node:fs";
 import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { createDefaultIo, type RegisterCommand, run } from "../src/cli.js";
 import { captureIo, greet } from "./helpers/cli.js";
-
-const packageVersion: string = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+import { packageVersion } from "./helpers/package-version.js";
 
 describe("run", () => {
   it("prints the package version for --version", async () => {
@@ -13,7 +11,7 @@ describe("run", () => {
     const code = await run(["--version"], { commands: [], io });
 
     expect(code).toBe(0);
-    expect(io.out.join("")).toBe(`${packageVersion}\n`);
+    expect(io.out.join("")).toBe(`${packageVersion()}\n`);
   });
 
   it("gives --version after a command to that command", async () => {
