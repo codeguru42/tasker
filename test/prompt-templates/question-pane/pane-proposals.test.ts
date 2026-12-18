@@ -96,3 +96,41 @@ describe("the limits doc", () => {
     expect(section).toContain("adds no gate for the ticket planning session or the ticket set planner");
   });
 });
+
+describe("the question pane doc", () => {
+  const questionPaneDoc = "docs/dev/question-pane/question-pane.md";
+  const stateTableRows = [
+    "A message gives a doc proposal",
+    "A decision message gives a request",
+    "A report of a round arrives",
+    "The report of the rounds arrives, and a condition of a reuse fails",
+    "The kind of the pane owner is not `claude`, and a reuse is due",
+  ];
+
+  function stateRow(text: string, cell: string): string | undefined {
+    return text.split("\n").find((line) => line.startsWith(`| ${cell} `));
+  }
+
+  it("links the rule doc from the pane owner text", () => {
+    expect(readDoc(questionPaneDoc)).toContain("../shared/pane-proposals.md");
+  });
+
+  it("holds no request folder and no pane item proposal folder", () => {
+    const text = readDoc(questionPaneDoc);
+    expect(text).not.toContain("pane-requests/");
+    expect(text).not.toContain("pane-proposals/<pane item id>");
+  });
+
+  it("keeps the pane item id formula", () => {
+    expect(readDoc(questionPaneDoc)).toContain("<question id>-p<pane opening number>-m<message number>-<item index>");
+  });
+
+  it("links the rule doc from each state table row of a planner pane owner", () => {
+    const text = readDoc(questionPaneDoc);
+    for (const cell of stateTableRows) {
+      const row = stateRow(text, cell);
+      expect(row, cell).toBeDefined();
+      expect(row, cell).toContain("pane-proposals.md");
+    }
+  });
+});
