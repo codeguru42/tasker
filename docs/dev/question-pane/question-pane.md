@@ -510,9 +510,8 @@ orchestrator is open" do not apply to it.
 Before each pane start, each start of a reuse subagent, each [close request](#the-rounds-before-the-close) and each
 close, the orchestrator reads this page again.
 
-Each pane owner of this list reads the [pane owner role index](../../pane-owner.md) before each pane start. The list is
-the spec planner, the ticket set planner that the spec planner starts and the ticket planning session. No other session
-reads it for a pane start.
+Each pane owner that the [pane owner role index](../../pane-owner.md) names reads that index before each pane start. No
+other session reads it for a pane start.
 
 At each pane start and each reuse, the owner shows a notice with `--sound request`. The planner runs
 `show-question-notification.js` with the complete text as `title`. The function runs
