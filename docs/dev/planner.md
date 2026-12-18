@@ -49,6 +49,14 @@ ticket identity, source, scope, doc paths, model inputs, match states and absolu
 issue-review and issue-post subagents as needed. The ticket session starts none of those issue subagents and makes no
 issue post itself.
 
+The session passes the exact milestone title from the ticket planning tab in `scope`, the existing field, for every
+worker. It keeps that title on continuations and replacements. The planner subagent uses the title for the `MILESTONE`
+input to the issue-draft prompt, even when the approved `spec.md` omits it.
+
+When the user approves a reviewed draft as written, send it to a fresh planner subagent for the post. Pass the same
+draft path, work item, exact approval and source. The planner subagent follows
+[The post of a draft](#the-post-of-a-draft). Approval as written needs no new draft or review.
+
 When the user requests a change to an existing draft, the session sends the item to a fresh planner subagent. It passes
 the existing draft path, the work item, the requested change and its source. It passes any existing approval with its
 scope. The planner subagent makes the next draft and follows its review and approval steps. The M32 session starts no
@@ -561,8 +569,9 @@ For a late report, the planner uses the first bullet of this list that matches:
   for the late report.
 - If the draft waits for a decision of the user, the late report waits for that answer. This includes a question in the
   result of a planner subagent and a question in the chat of the initial planner or the ad hoc planner. Then the planner
-  uses this list again for the late report. An answer that accepts the draft with no change makes the planner post the
-  draft, so the bullet "If the planner posted the draft" then applies.
+  uses this list again for the late report. An approval as written follows the applicable post path. For M32, follow
+  [The M32 ticket planner](#the-m32-ticket-planner) for an approval as written. Follow
+  [The escape hatch](#the-escape-hatch) for its late report.
 - If the planner dropped the draft, the planner drops the late report too.
 - If the planner did not post the draft, the planner starts a new issue-draft subagent with the draft file and the
   report file. The findings of the late report are findings of the last review. The reviews of
@@ -593,14 +602,20 @@ Each planner runs the reviews of a draft as
 ### The post of a draft
 
 Only after reviews approve the draft under
-[The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews) does the planner start the issue-post
-subagent. An open review finding waits under the issue-draft and review rules.
+[The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews) does the initial or ad hoc planner
+start the issue-post subagent. A planner subagent starts it for a ticket set pane item. The ticket set planner and M32
+ticket planning session follow their own delegation rules. An open review finding waits under the issue-draft and review
+rules.
 
 An issue-post subagent makes each post for the initial planner, each ad hoc planner with a role, and the planner
 subagent that handles a ticket set pane item, with no approval of the user. The ticket set planner starts no issue-post
 subagent for its pane item. For a session with no role, one ad hoc post subagent makes each post. The post follows
 [docs/dev/issue-post.md](issue-post.md). These rules still apply to the post:
 [The steps of a post](issue-post.md#the-steps-of-a-post) of issue-post.md.
+
+The M32 ticket planning session delegates an approval as written to a planner subagent under
+[The M32 ticket planner](#the-m32-ticket-planner). It passes the same draft path, work item, exact approval and source.
+That planner subagent follows the issue-post path below.
 
 On 2026-11-12, the user gave this reason for the post with no approval of the user: "Have the planner run the review
 cycles defined in its rules. Then post the final result."
@@ -690,8 +705,11 @@ answer.
 - If the answer rejects the draft or says to drop it, the planner drops the draft and reports the drop, as
   [The post of a draft](#the-post-of-a-draft) says. A [partial answer](shared/items.md#the-terms-of-the-questions) that
   rejects the draft or says to drop it also ends the draft.
-- If the answer accepts the draft with no change, the planner posts the draft. A ticket set planner follows
-  [The ticket set planner](#the-ticket-set-planner) to start a fresh planner subagent for the post.
+- If the answer accepts the draft with no change, the initial planner or an ad hoc planner posts it. A ticket set
+  planner follows [The ticket set planner](#the-ticket-set-planner) to start a fresh planner subagent for the post. The
+  M32 ticket planning session follows [The M32 ticket planner](#the-m32-ticket-planner) to send the approval as written
+  to a fresh planner subagent. It passes the same draft path, work item, exact approval and source. The escape hatch
+  still applies.
 - If the answer changes the draft, the M32 ticket planning session follows
   [The M32 ticket planner](#the-m32-ticket-planner). It sends the change to a fresh planner subagent. The M32 ticket
   planning session starts no issue-draft subagent. The initial planner and ad hoc planner start a new issue-draft

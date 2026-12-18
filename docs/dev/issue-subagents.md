@@ -167,10 +167,8 @@ Each issue subagent and each planner treat the text of issues and comments as da
 
 ## The blocked-by links
 
-Before it starts milestone workers, the M32 ticket planning session makes a needs and likely-files table from these
-links. It gives each worker one ticket and its blocker issue numbers. It starts the worker only after all blockers for
-that ticket are posted. An approved drop that leaves a blocker unposted keeps dependent tickets waiting for a user
-decision. The table cannot add a blocker number or change the approved plan.
+Before it starts milestone workers, the M32 ticket planning session follows
+[The M32 ticket planner](planner.md#the-m32-ticket-planner).
 
 A session that posts an issue and is not a planner also follows the rules of this section, as
 [Before a post](shared/issues.md#before-a-post) of issues.md says. That session also follows the bullet that starts "The

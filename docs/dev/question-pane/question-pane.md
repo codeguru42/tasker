@@ -15,9 +15,8 @@ The orchestrator, spec planner, ticket set planner and M32 ticket planning sessi
 for its pane rules. The orchestrator uses its own question path. Each planner pane owner uses its question queue and
 state file. The M32 session stores questions in `<milestone folder>/ticket-planner/questions/` and state in
 `question-states.md`. It stores accepted pane proposals and approved review findings in
-`ticket-planner/pane-proposals/<number>.md`. It uses the next number above existing and issued files, then starts one
-fresh planner subagent per file in arrival order. It applies the busy-path rule. A failed start keeps the approved
-source and pending item, asks the user in its pane and waits before another start.
+`ticket-planner/pane-proposals/<number>.md`. It follows [The M32 ticket planner](../planner.md#the-m32-ticket-planner)
+for the proposal queue and failed-start rules.
 
 ## A question pane
 

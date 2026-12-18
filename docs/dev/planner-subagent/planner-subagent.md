@@ -1527,9 +1527,10 @@ known completed outcome. Otherwise start one fresh replacement for the same item
 the same draft path, source and approvals. It runs the existing match and duplicate checks before posting. A late result
 before replacement start can complete the item and cancel the start. Once the replacement holds the item, the starter
 ignores any later result from the original worker, as a late result with no waiting item. The replacement record stays
-in place, and the starter starts no second worker. If the replacement cannot start or also ends without a report, tell
-the user in the ticket set planner's tab and leave the item pending for the next authorized attempt. The orchestrator
-keeps its own recovery rule and count steps. The proposal file stays as [The proposal file](#the-proposal-file) says.
+in place, and the starter starts no second worker. If the replacement cannot start or also ends without a report, use
+the route for the starter. The ticket set planner reports in its tab. The M32 ticket planning session reports in its own
+question pane. Keep the item pending for the next authorized attempt. The orchestrator keeps its own recovery rule and
+count steps. The proposal file stays as [The proposal file](#the-proposal-file) says.
 
 A late report of an issue subagent can start an ended planner subagent again. The orchestrator handles the second result
 of the planner subagent as a result. The second result deletes no proposal file, because no file names its sender.
