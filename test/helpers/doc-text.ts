@@ -22,8 +22,10 @@ export function markdownSection(text: string, heading: string): string | undefin
 /** Give the `### <heading>` subsection through the next heading with one to three `#` marks or end of text. */
 export function markdownSubsection(text: string, heading: string): string {
   const marker = `### ${heading}`;
-  const start = text.indexOf(marker);
-  if (start < 0) return "";
+  const lines = text.split("\n");
+  const startLine = lines.findIndex((line) => line === marker);
+  if (startLine < 0) return "";
+  const start = lines.slice(0, startLine).join("\n").length + (startLine > 0 ? 1 : 0);
   const rest = text.slice(start + marker.length);
   const boundary = /\n#{1,3} /.exec(rest)?.index;
   return text.slice(start, boundary === undefined ? undefined : start + marker.length + boundary);
