@@ -81,6 +81,36 @@ its `url`: `/<owner>/<repo>/issues/<N>` for an issue and `/<owner>/<repo>/pull/<
 
 A missing repo stays a gh error here, because `gh issue view` gives only stderr.
 
+### The comments
+
+The GitHub read asks `gh issue view --json number,title,body,url,labels,state,comments`. It fills the field `comments`
+of `Issue`.
+
+The read checks only three keys of each comment: `author.login`, `createdAt` and `body`. Other keys of a comment pass
+with no check.
+
+Each comment gives one `IssueComment`:
+
+- `author` is `author.login`. A missing or `null` author, and a missing, `null` or empty login, give `ghost`. GitHub
+  shows the author of a deleted account this way.
+- `created` is `createdAt`.
+- `body` is the body of the comment. The read does not change it.
+
+The order is the order of GitHub, from the oldest to the newest. The read does not sort, trim or page the list.
+
+An answer that does not match gives the bad-output error:
+`gh issue view gave bad output for <key>: the fields do not match`.
+
+The measure of the comments is below. Its facts come from
+[the fact test](../task-subagent/plan-review.md#the-fact-test).
+
+- On 2026-12-18, with gh 2.106.0, `gh issue view 14090 -R cli/cli --json comments -q '.comments|length'` printed `231`.
+- On 2026-10-25, with gh 2.102.1, the same command gave `144` for the same issue. The issue grew after that date.
+- 231 is over 100. So one call gives all the comments, and the read needs no paging. No one measured a higher count.
+- On 2026-12-18, `gh issue view 428 -R codeguru42/tasker --json comments -q '.comments[0]|keys|join(",")'` printed
+  `author,authorAssociation,body,createdAt,id,includesCreatedEdit,isMinimized,minimizedReason,reactionGroups,url,viewerDidAuthor`.
+  The `author` of that comment had only the key `login`.
+
 ### The base branch hint
 
 The hint reads only the issue, so there is no second `gh` call. The read does not check the hint as a branch name. The
