@@ -25,11 +25,16 @@ describe("the rule doc", () => {
 
   it("holds no banned modal, dash, semicolon, requirement number or product name", () => {
     const text = readDoc(ruleDocPath);
-    expect(text).not.toMatch(/\b(should|could|would|might|may)\b/i);
-    expect(text).not.toContain("—");
-    expect(text).not.toContain(";");
-    expect(text).not.toMatch(/requirement \d/i);
-    expect(text).not.toMatch(/\bclaude\b|\bpi\b/i);
+    // The quoted words of the user (blockquote lines) are kept word for word, so they can hold a banned modal.
+    const authorText = text
+      .split("\n")
+      .filter((line) => !line.startsWith(">"))
+      .join("\n");
+    expect(authorText).not.toMatch(/\b(should|could|would|might|may)\b/i);
+    expect(authorText).not.toContain("—");
+    expect(authorText).not.toContain(";");
+    expect(authorText).not.toMatch(/requirement \d/i);
+    expect(authorText).not.toMatch(/\bclaude\b|\bpi\b/i);
   });
 
   it("is linked from the pane owner index and from AGENTS.md and the doc layout", () => {

@@ -22,6 +22,7 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/shared/doc-rea
 - [docs/spec-planner.md](docs/spec-planner.md): the role index of the spec planner.
 - [docs/planner-subagent.md](docs/planner-subagent.md): the role index of the planner subagent.
 - [docs/pane-owner.md](docs/pane-owner.md): the role index of the pane owner, for the pane owners that the index names.
+  The index links the rule for pane proposal files.
 - [docs/sessions.md](docs/sessions.md): the terms that name the sessions of a slug, the read of the own name, the start
   of a session by the user, the start of a herdr session, the herdr agent name in a handoff, the start gate of a pi
   session, two sessions with one name and a blocked session.
@@ -74,6 +75,8 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/shared/doc-rea
 - [docs/dev/shared/items.md](docs/dev/shared/items.md): the form of a message, the terms of the questions and the
   answer.
 - [docs/dev/shared/session-review-rounds.md](docs/dev/shared/session-review-rounds.md): the rounds of `/session-review`.
+- [docs/dev/shared/pane-proposals.md](docs/dev/shared/pane-proposals.md): the rule for each pane proposal of a question
+  pane.
 
 ## docs/dev/question-pane/
 

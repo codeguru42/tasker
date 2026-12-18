@@ -29,8 +29,8 @@ description: Load this document when you place, index, split, or move a reposito
   `limits.md` covers role limits, `working-with-the-user.md` covers work with the user, `tasker-commands.md` covers
   tasker commands, `items.md` defines message items, `handoff.md` covers handoffs, `issues.md` covers issues,
   `session-review-rounds.md` covers the review rounds of the orchestrator, a planner and a question session,
-  `GLOSSARY.md` defines shared terms, and `rules.md` gives repo rules. A doc that several roles follow has one home and
-  no copy. This doc moves here when the folder exists.
+  `pane-proposals.md` covers pane proposal files, `GLOSSARY.md` defines shared terms, and `rules.md` gives repo rules. A
+  doc that several roles follow has one home and no copy. This doc moves here when the folder exists.
 - `docs/dev/code/` holds docs about tasker code, tests, build, release, trackers, assistants and data.
   `code-conventions.md` covers code style, `data-root.md` covers data storage, `version-control.md` covers git,
   `doctor.md` covers doctor checks, `forge.md`, `github.md` and `jira.md` cover tracker services, `issue-trackers.md`
