@@ -19,13 +19,14 @@ export function markdownSection(text: string, heading: string): string | undefin
   return section.slice(first, last).join("\n");
 }
 
-/** Give the `### <heading>` subsection through the next `###` heading or end of text. */
+/** Give the `### <heading>` subsection through the next heading with one to three `#` marks or end of text. */
 export function markdownSubsection(text: string, heading: string): string {
   const marker = `### ${heading}`;
   const start = text.indexOf(marker);
   if (start < 0) return "";
-  const end = text.indexOf("\n### ", start + marker.length);
-  return text.slice(start, end < 0 ? undefined : end);
+  const rest = text.slice(start + marker.length);
+  const boundary = /\n#{1,3} /.exec(rest)?.index;
+  return text.slice(start, boundary === undefined ? undefined : start + marker.length + boundary);
 }
 
 /** Give each doc path in the text, in order, with no duplicates. */

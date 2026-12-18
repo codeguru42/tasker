@@ -34,12 +34,12 @@ describe("markdownSubsection", () => {
   });
 
   it("keeps deeper headings and stops at the next level-two heading", () => {
-    const text = "### First\nline a\n#### Deeper\nline b\n## Second\nline c\n";
+    const text = "### First\nline a\n#### Deeper\nline b\n\n## Second\nline c\n";
     expect(markdownSubsection(text, "First")).toBe("### First\nline a\n#### Deeper\nline b\n");
   });
 
   it("stops at the next level-one heading", () => {
-    const text = "### First\nline a\n# Second\nline b\n";
+    const text = "### First\nline a\n\n# Second\nline b\n";
     expect(markdownSubsection(text, "First")).toBe("### First\nline a\n");
   });
 

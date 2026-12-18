@@ -240,25 +240,6 @@ describe("question-pane prompt workflow", () => {
     expect(name).toMatch(/ticket or proposal identity.{0,100}draft path/i);
   });
 
-  it("routes M32 draft changes and replacement starts through their waits", () => {
-    const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8");
-    const plannerSubagent = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
-    const m32 = markdownSubsection(planner, "The M32 ticket planner").replace(/\s+/g, " ");
-    const escapeHatch = markdownSubsection(planner, "The escape hatch").replace(/\s+/g, " ");
-    const changedDraft = (/If the answer changes the draft[\s\S]*?(?= - The user| Each planner|$)/i.exec(escapeHatch))?.[0] ?? "";
-    const recovery = (markdownSection(plannerSubagent, "The life of a planner subagent") ?? "").replace(/\s+/g, " ");
-
-    expect.soft(m32).toMatch(/requested change.{0,180}fresh planner subagent|fresh planner subagent.{0,180}requested change/i);
-    expect.soft(m32).toMatch(/existing draft path.{0,180}(?:work item|item).{0,180}source|(?:work item|item).{0,180}existing draft path.{0,180}source/i);
-    expect.soft(m32).toMatch(/approval.{0,100}scope|scope.{0,100}approval/i);
-    expect.soft(changedDraft).toMatch(/M32.{0,140}planner subagent|planner subagent.{0,140}M32/i);
-    expect.soft(changedDraft).toMatch(/M32 ticket planning session starts no issue-draft subagent/i);
-    expect.soft(changedDraft).not.toMatch(/M32 ticket planning session starts a new issue-draft subagent/i);
-    expect.soft(recovery).toMatch(/failed start.{0,200}M32.{0,180}wait|M32.{0,180}wait.{0,200}failed start/i);
-    expect.soft(recovery).toMatch(/failed Agent call.{0,180}(?:does not|doesn't) lift.{0,100}wait|wait.{0,180}even if.{0,100}failed Agent call/i);
-    expect.soft(recovery).toMatch(/worker that started.{0,180}ended without a report.{0,180}recovery/i);
-  });
-
   it("documents the ticket session acknowledgment, gap request, and artifact reads", () => {
     const start = readFileSync(packagePath("prompt-templates/start/ticket-planner.md"), "utf8").replace(/\s+/g, " ");
     expect(start).toMatch(/After the start reads.{0,160}sender_pane_id.{0,100}HERDR_PANE_ID/i);
@@ -511,17 +492,12 @@ describe("question-pane prompt workflow", () => {
   });
 
   describe("M32 ticket planner rules", () => {
+    let plannerText: string;
     let role: string;
 
     beforeAll(() => {
-      const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8");
-      const marker = "### The M32 ticket planner";
-      const start = planner.indexOf(marker);
-      expect(start, `missing planner section: ${marker}`).toBeGreaterThanOrEqual(0);
-      const nextHeading = /^(#{1,3})\s+/gm;
-      nextHeading.lastIndex = start + marker.length;
-      const next = nextHeading.exec(planner)?.index ?? -1;
-      role = planner.slice(start, next < 0 ? undefined : next).replace(/\s+/g, " ");
+      plannerText = readFileSync(packagePath("docs/dev/planner.md"), "utf8");
+      role = markdownSubsection(plannerText, "The M32 ticket planner").replace(/\s+/g, " ");
     });
 
     it("gives the M32 ticket planner its role, scope, and worker prompt", () => {
@@ -567,6 +543,24 @@ describe("question-pane prompt workflow", () => {
     expect(role).toMatch(/failed start.{0,120}ask the user.{0,120}wait.{0,120}starting any more/i);
     expect(role).toMatch(/keep the approved source and pending item/i);
     expect(dataRoot).toContain("ticket-planner/pane-proposals/<number>.md");
+  });
+
+  it("routes M32 draft changes and replacement starts through their waits", () => {
+    const plannerSubagent = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
+    const m32 = role;
+    const escapeHatch = markdownSubsection(plannerText, "The escape hatch").replace(/\s+/g, " ");
+    const changedDraft = (/If the answer changes the draft[\s\S]*?(?= - The user| Each planner|$)/i.exec(escapeHatch))?.[0] ?? "";
+    const recovery = (markdownSection(plannerSubagent, "The life of a planner subagent") ?? "").replace(/\s+/g, " ");
+
+    expect.soft(m32).toMatch(/requested change.{0,180}fresh planner subagent|fresh planner subagent.{0,180}requested change/i);
+    expect.soft(m32).toMatch(/existing draft path.{0,180}(?:work item|item).{0,180}source|(?:work item|item).{0,180}existing draft path.{0,180}source/i);
+    expect.soft(m32).toMatch(/approval.{0,100}scope|scope.{0,100}approval/i);
+    expect.soft(changedDraft).toMatch(/M32.{0,140}planner subagent|planner subagent.{0,140}M32/i);
+    expect.soft(changedDraft).toMatch(/M32 ticket planning session starts no issue-draft subagent/i);
+    expect.soft(changedDraft).not.toMatch(/M32 ticket planning session starts a new issue-draft subagent/i);
+    expect.soft(recovery).toMatch(/failed start.{0,200}M32.{0,180}wait|M32.{0,180}wait.{0,200}failed start/i);
+    expect.soft(recovery).toMatch(/failed Agent call.{0,180}(?:does not|doesn't) lift.{0,100}wait|wait.{0,180}even if.{0,100}failed Agent call/i);
+    expect.soft(recovery).toMatch(/worker that started.{0,180}ended without a report.{0,180}recovery/i);
   });
 
   it("relays M32 tool denials through the actor that received them", () => {
