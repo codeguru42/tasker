@@ -161,3 +161,36 @@ describe("the handoff page and the indexes", () => {
     expect(clause).toContain("start");
   });
 });
+
+describe("the spec planner rules", () => {
+  const specPlannerDoc = "docs/dev/spec-planner/spec-planner.md";
+  const endLink = "#the-end-of-the-work-of-the-spec-planner";
+
+  /** Give the text of a `## ` section with each run of white space turned into one space. */
+  function specSection(heading: string): string {
+    return flat(markdownSection(readDoc(specPlannerDoc), heading));
+  }
+
+  it("has a list at the start section that links the list rule", () => {
+    const section = specSection("The list at the start");
+    expect(section).toContain("../shared/pane-proposals.md#the-list-at-each-start");
+  });
+
+  it("links the end rule before the End paragraph of approval and handoff", () => {
+    const section = specSection("Approval and handoff");
+    const linkAt = section.indexOf(endLink);
+    const endAt = section.indexOf("For spec planner 1, run End");
+    expect(linkAt).toBeGreaterThanOrEqual(0);
+    expect(endAt).toBeGreaterThanOrEqual(0);
+    expect(linkAt).toBeLessThan(endAt);
+  });
+
+  it("links the end rule before the command block of the end of the work", () => {
+    const section = specSection("The end of the work");
+    const linkAt = section.indexOf(endLink);
+    const blockAt = section.indexOf("```sh");
+    expect(linkAt).toBeGreaterThanOrEqual(0);
+    expect(blockAt).toBeGreaterThanOrEqual(0);
+    expect(linkAt).toBeLessThan(blockAt);
+  });
+});
