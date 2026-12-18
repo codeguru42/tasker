@@ -20,7 +20,7 @@ describe("migrate", () => {
   });
 
   it("has a migration for the card mark column", () => {
-    expect(migrations).toHaveLength(27);
+    expect(migrations).toHaveLength(28);
     migrate(db, migrations);
     const columns = db.prepare("PRAGMA table_info(tasks)").all() as { name: string; dflt_value: string | null }[];
     expect(columns.find((column) => column.name === "card_marked")?.dflt_value).toBe("0");
@@ -69,7 +69,7 @@ describe("migrate", () => {
     ).run(existing);
 
     migrate(db, migrations);
-    expect(schemaVersion(db)).toBe(27);
+    expect(schemaVersion(db)).toBe(28);
     const rows = db
       .prepare(
         "SELECT task_id, number, revision, prompt, started_at, ended_at, outcome, error FROM reviews ORDER BY task_id",

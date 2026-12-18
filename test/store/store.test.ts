@@ -233,6 +233,7 @@ describe("task store", () => {
       acceptedRevision: null,
       publishedRevision: null,
       prNumber: null,
+      prUrl: null,
       mergeOrigin: null,
       trackerMarked: false,
       cardMarked: false,
@@ -1281,8 +1282,8 @@ describe("task store", () => {
 
       const moved = transitionWithPrOpened(store, task.id, pr);
 
-      expect(moved).toMatchObject({ state: "in_peer_review", prNumber: 42 });
-      expect(store.getTask(task.id)).toMatchObject({ state: "in_peer_review", prNumber: 42 });
+      expect(moved).toMatchObject({ state: "in_peer_review", prNumber: 42, prUrl: pr.url });
+      expect(store.getTask(task.id)).toMatchObject({ state: "in_peer_review", prNumber: 42, prUrl: pr.url });
       expect(store.listEvents(task.id).at(-1)).toEqual({
         id: expect.any(Number),
         taskId: task.id,
@@ -1308,10 +1309,32 @@ describe("task store", () => {
         }),
       ).toThrow("event rejected");
 
-      expect(store.getTask(task.id)).toMatchObject({ state: "opening_pr", prNumber: null });
+      expect(store.getTask(task.id)).toMatchObject({ state: "opening_pr", prNumber: null, prUrl: null });
       expect(store.listEvents(task.id)).toEqual(events);
       expect(readRunMarker(dbPath, task.id)).toMatchObject({ state: "opening_pr" });
       releaseRejectedEvent();
+    });
+
+    it("adds pr_url in schema version 28 and fills it from the newest pr_opened event", () => {
+      const oldPath = join(dir, "old27.db");
+      makeOldDatabase(oldPath, 27);
+      withRawDatabase(oldPath, (raw) => {
+        insertRawTask(raw, "tasker", "pushed");
+        insertRawTask(raw, "other", "pushed");
+        raw.exec("UPDATE tasks SET pr_number = 42 WHERE id = 1");
+        const insertEvent = raw.prepare("INSERT INTO events (task_id, at, type, data) VALUES (1, 't', 'pr_opened', ?)");
+        insertEvent.run(JSON.stringify({ number: 41, url: "https://example.test/pull/41" }));
+        insertEvent.run(JSON.stringify({ number: 42, url: "https://example.test/pull/42" }));
+      });
+
+      withStoreFile(
+        oldPath,
+        (upgraded) => {
+          expect(upgraded.getTask(1)).toMatchObject({ prNumber: 42, prUrl: "https://example.test/pull/42" });
+          expect(upgraded.getTask(2)).toMatchObject({ prNumber: null, prUrl: null });
+        },
+        { now },
+      );
     });
   });
 
