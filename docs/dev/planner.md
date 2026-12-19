@@ -461,8 +461,8 @@ refuses a name, the planner gives the draft file a shorter name. A subagent is n
 gives no role and no slug in the sense of [docs/dev/shared/GLOSSARY.md](shared/GLOSSARY.md).
 
 An ad hoc planner uses an ad hoc name in two places. The ad hoc name takes the place of `<slug>` in the path of each
-draft file. It also takes the place of `<own name>` in the name of each issue subagent. An own name with no slug, or
-with `/` or `#`, needs an ad hoc name, because the Agent tool refuses a name that holds `/` or `#`.
+draft file. It also takes the place of `<own name>` in the name of each issue subagent. The reason: an own name can have
+no slug, and the Agent tool refuses a name that holds `/` or `#`.
 
 If the own name is a GitHub issue key of the form `<owner>/<repo>#<number>`, the ad hoc name is `adhoc-<number>`. An
 example is `adhoc-857`. For each other own name, the ad hoc planner picks an ad hoc name of the form `adhoc-<word>`. The
@@ -550,10 +550,8 @@ After the starter starts an agent, it does these steps:
 The starter starts no background `sleep` for the wait, and it reads no clock. The wait has no time limit. The harness
 starts the starter again with the report and with each harness notification.
 
-A starter can end its turn while the agents that it started run. It gets each report.
-
 A late report is a report of an issue subagent that arrives after its starter ended the work on that step, or after the
-result of a planner subagent. A late report can start that agent again with its context.
+result of a planner subagent. A late report can start an ended planner subagent again, with its context.
 
 For a late report, the planner uses the first bullet of this list that matches:
 

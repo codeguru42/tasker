@@ -115,6 +115,6 @@ subagent of a planner the scratchpad folder of the planner, so two issue-review 
 [The folder bullet of Limits](shared/limits.md#limits) says the same for a task subagent. Claude Code saves a large
 output of a tool call to a file under `$HOME/.claude/projects/` and gives only a preview in the result. So an
 issue-review subagent needs that read to see the full output. An issue-review subagent needs Bash for its reads of the
-repo and of GitHub, but it writes no file. It reads a saved output with the Read tool.
+repo and of GitHub.
 
 The prompt of an issue-review subagent gives this list word for word through the placeholder REVIEW_BANS.

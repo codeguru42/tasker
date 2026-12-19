@@ -253,7 +253,7 @@ A post is complete after these steps:
 
 If a link command fails, a read of the column fails, or the second read does not print `Todo`, the post is not complete.
 
-The exit code 124 of the wait is its normal end. The wait uses `timeout` because a subagent cannot run a foreground
+The exit code 124 of the wait is its normal end. The wait uses `timeout` because a task subagent cannot run a foreground
 `sleep`, as [first-refine.md](task-subagent/first-refine.md) says. No one measured a foreground `sleep` of an issue-post
 subagent.
 

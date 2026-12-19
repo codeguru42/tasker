@@ -257,9 +257,6 @@ planner links two issues when one issue needs", which names the planner.
   in the old doc, for example "the last section". A line that names another part of the old doc keeps the old path. The
   planner judges which part each line names, and this judgment is open on purpose.
 
-  A ticket that moves a part of a doc also needs a body edit in each open issue that names the old place. A link to the
-  ticket alone leaves the old path in those issues.
-
 - A ticket on hold gets no new same-file link as the blocker.
   [A ticket on hold](orchestrator/pick-the-tickets.md#a-ticket-on-hold) defines a ticket on hold and a same-file link.
   Before a session adds a same-file link, it reads the labels of the blocker with
@@ -306,11 +303,12 @@ planner links two issues when one issue needs", which names the planner.
 - A docs-only issue goes in the milestone that it is about while that milestone is open, unless its orchestrator ran and
   then stopped. If the milestone is closed, or its orchestrator ran and then stopped, the issue goes in the milestone
   "Docs" (number 21). If a docs-only issue is about no milestone, it also goes in "Docs". For example, on 2026-10-25,
-  the user moved #436 from the open milestone "M21 — Release" to "Docs". Also on 2026-10-25, planner-docs posted #490
-  and #493 in "M22 — Operator". The reason of the user was: "Note: issues involving operators belong in M22, not docs.
-  They can be planned here, but they go to that milestone." In the plan and in the landing, the tickets of "Docs" have
-  no order with the numbered milestones. The start order of the tickets that can start comes from
-  [the priority rule](orchestrator/pick-the-tickets.md#pick-the-tickets), and a milestone does not change it.
+  the user moved #436 from the open milestone "M21 — Release" to "Docs", because orchestrator-m21 ran and then stopped.
+  Also on 2026-10-25, planner-docs posted #490 and #493 in "M22 — Operator". The reason of the user was: "Note: issues
+  involving operators belong in M22, not docs. They can be planned here, but they go to that milestone." In the plan and
+  in the landing, the tickets of "Docs" have no order with the numbered milestones. The start order of the tickets that
+  can start comes from [the priority rule](orchestrator/pick-the-tickets.md#pick-the-tickets), and a milestone does not
+  change it.
 - GitHub holds the state of each issue and each piece of pending work. If the planner defers a fix, it writes the fix as
   an issue in its later milestone at once.
 

@@ -1324,7 +1324,7 @@ gets the context of its parent.
 
 The type holds the tools of the kind: the Write tool for an issue-draft subagent and an issue-post subagent, and Bash
 and the Read tool for each kind. Step 2 of [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) reads each doc
-with the Read tool. The type is `general-purpose`, never `fork`, because it holds the Agent tool.
+with the Read tool. The type is `general-purpose`, never `fork`, because a fork gets the context of its parent.
 
 The planner subagent gives each subagent a name with the `name` option of the Agent tool. Each name is new in the
 session of the orchestrator, except after a compaction, as the known limits of
@@ -1359,8 +1359,8 @@ result of the subagent that runs. These are the reasons:
   the same moment, and fewer reads are slow.
 
 Two pulls can run at the same moment in one clone.
-[Step 1: pull the local clone](../shared/doc-reads.md#step-1-pull-the-local-clone) records the result. A clash costs a
-slower read and a note of the failure, and no draft is lost.
+[Step 1: pull the local clone](../shared/doc-reads.md#step-1-pull-the-local-clone) gives the failures of such pulls and
+their recovery. A clash costs a slower read and a note of the failure, and no draft is lost.
 
 The cost: an item of planning work with more than one draft works on its drafts one after the other, so the item takes
 longer.
