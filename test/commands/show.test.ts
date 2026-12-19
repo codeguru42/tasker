@@ -29,6 +29,7 @@ import type { PlanAnswer } from "../../src/plan/answer.js";
 import {
   transitionTask,
   transitionWithBranchUpdate,
+  transitionWithPrOpened,
   type TaskState,
   type TransitionDetail,
 } from "../../src/state/machine.js";
@@ -114,6 +115,19 @@ function seedPinnedTask(
     },
     { now: () => new Date(dayAt(4)) },
   );
+}
+
+const PR = { number: 12, url: "https://github.com/owner/repo/pull/12" };
+const PUBLISHED = "b".repeat(40);
+
+// Seeds the task codeguru42/tasker#5 with a published revision and a recorded PR, then puts it in state.
+function seedPrTask(dataRoot: string, state: TaskState): void {
+  const [task] = seedTasks(dataRoot, [{ issueKey: `${TASKER}#5`, repoKey: TASKER, state: "pushed", at: dayAt(2) }]);
+  withDataRootStore(dataRoot, (store) => {
+    store.updateTask(task.id, { publishedRevision: PUBLISHED });
+    transitionWithPrOpened(store, task.id, { ...PR, head: "issue-5", base: "main", adopted: false });
+    store.updateTask(task.id, { state });
+  });
 }
 
 describe("show", () => {
@@ -658,6 +672,38 @@ describe("show", () => {
           findingText("second", 2),
       ),
     ).toBe(true);
+  });
+
+  it.each(["in_peer_review", "pushed", "executed", "failed", "finished"] as const)(
+    "prints the pr and published lines of a task in %s",
+    async (state) => {
+      const { dataRoot } = useThreeRepoDataRoot();
+      seedPrTask(dataRoot, state);
+
+      const result = await runShow(`${TASKER}#5`, "--repo", TASKER);
+
+      expect(result.out).toContain(`branch: -\npr: #12 ${PR.url}\npublished: ${PUBLISHED}\nworktree: -\n`);
+    },
+  );
+
+  it("prints the published line with no pr line for a task with no PR", async () => {
+    const { dataRoot } = useThreeRepoDataRoot();
+    const [task] = seedTasks(dataRoot, [{ issueKey: `${TASKER}#5`, repoKey: TASKER, state: "pushed", at: dayAt(2) }]);
+    withDataRootStore(dataRoot, (store) => store.updateTask(task.id, { publishedRevision: PUBLISHED }));
+
+    const result = await runShow(`${TASKER}#5`, "--repo", TASKER);
+
+    expect(result.out).toContain(`branch: -\npublished: ${PUBLISHED}\nworktree: -\n`);
+  });
+
+  it("prints the pr line with no link for a task with no stored PR link", async () => {
+    const { dataRoot } = useThreeRepoDataRoot();
+    const [task] = seedTasks(dataRoot, [{ issueKey: `${TASKER}#5`, repoKey: TASKER, state: "pushed", at: dayAt(2) }]);
+    withDataRootStore(dataRoot, (store) => store.updateTask(task.id, { prNumber: 12 }));
+
+    const result = await runShow(`${TASKER}#5`, "--repo", TASKER);
+
+    expect(result.out).toContain("branch: -\npr: #12\nworktree: -\n");
   });
 
   it("prints the description of the command and of --repo for --help", async () => {
