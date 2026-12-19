@@ -600,13 +600,19 @@ describe("createClaudeCodeProvider run with a sandbox", () => {
     );
 
     expect(ranged.outcome.kind).toBe("success");
-    const plainSettings = plain.fake.calls()[0].settings as { sandbox: Record<string, unknown> };
-    const rangedSettings = ranged.fake.calls()[0].settings as { sandbox: Record<string, unknown> };
+    const plainSettings = plain.fake.calls()[0].settings as { sandbox: { network: Record<string, unknown> } };
+    const rangedSettings = ranged.fake.calls()[0].settings as Record<string, unknown>;
     // Each run makes its own temp root, so only the socket path of the network part differs.
-    expect({
-      ...rangedSettings,
-      sandbox: { ...plainSettings.sandbox, network: rangedSettings.sandbox.network },
-    }).toEqual(rangedSettings);
+    expect(rangedSettings).toEqual({
+      ...plainSettings,
+      sandbox: {
+        ...plainSettings.sandbox,
+        network: {
+          ...plainSettings.sandbox.network,
+          allowUnixSockets: [join(ranged.tmpRoot, `claude-${process.getuid!()}`)],
+        },
+      },
+    });
     expect(rangedSettings).toEqual(
       expect.objectContaining({
         sandbox: expect.objectContaining({ network: expect.objectContaining({ allowedDomains: ["*"] }) }),
