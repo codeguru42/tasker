@@ -210,8 +210,8 @@ leading zero. Without `--version`, `--run` or `--review`, the command uses the n
 
 ### The task of a show command
 
-The commands `show`, `show-bootstrap`, `show-plan`, `show-questions`, `show-verify` and `show-review` use the active
-task of the issue. If the issue has no active task, they use the newest task.
+The commands `show`, `show-bootstrap`, `show-events`, `show-plan`, `show-questions`, `show-verify` and `show-review` use
+the active task of the issue. If the issue has no active task, they use the newest task.
 
 ## States
 
@@ -396,6 +396,11 @@ Lists the tasks by issue key and state, and needs no task. See [the reference](r
 
 Prints the details of the task of an issue, in any state, with the facts of a pause for a paused task. See
 [the reference](references/inspect.md#tasker-show).
+
+### `tasker show-events`
+
+Prints each event of the task of an issue, oldest first, in any state. See
+[the reference](references/inspect.md#tasker-show-events).
 
 ### `tasker show-bootstrap`
 

@@ -1,10 +1,10 @@
 # Inspect commands
 
-These commands print the state of tasks and the last quota event of each repo. They change no task, except that a task
-with a dead run moves to `interrupted`. In that case, the command prints the notes of the dead run on stderr. See
-[A dead run](../SKILL.md#a-dead-run). [Shared errors](../SKILL.md#shared-errors) lists the errors that many commands
-share. [The task of a show command](../SKILL.md#the-task-of-a-show-command) says which task `show` and `show-bootstrap`
-use.
+These commands print the state of tasks, the events of a task and the last quota event of each repo. They change no
+task, except that a task with a dead run moves to `interrupted`. In that case, the command prints the notes of the dead
+run on stderr. See [A dead run](../SKILL.md#a-dead-run). [Shared errors](../SKILL.md#shared-errors) lists the errors
+that many commands share. [The task of a show command](../SKILL.md#the-task-of-a-show-command) says which task `show`,
+`show-bootstrap` and `show-events` use.
 
 ## `tasker status`
 
@@ -128,6 +128,27 @@ prints no findings block. In every other state, the command prints nothing more.
 Each field and each todo title stays on one line. A line end in a value prints as the two characters `\n`. The findings
 use [the text form of `tasker review`](work-review.md#tasker-review), so a line end in a finding starts a new line with
 the indent of its block.
+
+## `tasker show-events`
+
+Prints each event of the task of an issue, oldest first: `tasker show-events <issue>`. An event is the stored record of
+one step of a task.
+
+The command prints one line for each event, as `<time> <type> <data>`:
+
+- `<time>` is the ISO time of the event, as tasker stored it.
+- `<type>` is the type of the event, for example `created`.
+- `<data>` is the data of the event, as JSON on one line. A line break in a text prints as `\n` or `\r`.
+
+An event with no data has no third field, and its line ends after `<type>`. Each task has a `created` event, so the
+output has at least one line.
+
+If the run of the task is dead, the command moves the task to `interrupted` first and prints the notes on stderr. The
+last line is then the event of that move. See [A dead run](../SKILL.md#a-dead-run). In each other case, the command
+writes no event and changes no task.
+
+If the issue has no task, the command prints an error that names the issue and the repo, and exits with code 1. See
+[Shared errors](../SKILL.md#shared-errors).
 
 ## `tasker show-bootstrap`
 

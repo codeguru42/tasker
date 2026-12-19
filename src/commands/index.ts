@@ -13,6 +13,7 @@ import { openPr } from "./open-pr.js";
 import { push } from "./push.js";
 import { model } from "./model.js";
 import { show } from "./show.js";
+import { showEvents } from "./show-events.js";
 import { plan } from "./plan.js";
 import { refine } from "./refine.js";
 import { reopen } from "./reopen.js";
@@ -40,6 +41,7 @@ export const commands: RegisterCommand[] = [
   showConfigSchema,
   showQuota,
   show,
+  showEvents,
   showBootstrap,
   showPlan,
   showQuestions,
