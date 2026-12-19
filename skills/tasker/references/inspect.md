@@ -66,6 +66,8 @@ The command prints one line for each field, as `<field>: <value>`, in this order
 - `base`
 - `synced base tip`
 - `branch`
+- `pr`
+- `published`
 - `worktree`
 - `clone`
 - `created`
@@ -77,6 +79,11 @@ state.
 
 `synced base tip` is the commit id of the base tip that the task branch was last built on. A task with no stored tip
 prints no such field, because an agent reads a missing field as "no stored tip".
+
+`pr` is the number of the pull request that tasker recorded for the task. When tasker stored the link, `pr` shows it
+after the number, for example `pr: #12 https://github.com/owner/repo/pull/12`. `published` is the last revision of the
+task branch that tasker recorded on `origin`. A task with no stored value prints no such field. These lines show in each
+state while the task records the values.
 
 A field with no value prints `-`. The `last event` line holds the time, the type and the data of the last event of the
 task, as one line of JSON text: `last event: <time> <type> <data>`. An event with no data prints `null`.
