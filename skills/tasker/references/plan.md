@@ -109,7 +109,9 @@ feedback gives that question no answer text. `tasker show-questions` then prints
 
 The session keeps the provider, model and effort that it started with, also after the configuration changed. A `pi`
 session runs on the model that pi reported, if pi reported one. tasker reads the plan file of the newest revision from
-disk and the commits of the task branch, and gives both to the assistant in the prompt.
+disk. The prompt holds that plan text and the full commit ids of the base and of the branch tip. It holds no commit text
+and no diff. The assistant reads the commits, the diff and the committed files in its run. Under `pi`, it reads them
+with `review_git`. A read that fails shows as an open question.
 
 On success, the command prints the same lines as `tasker plan`, but the first line is
 `refined <issue> as revision v<N>`. Then it prints [the overlap warning](#the-overlap-warning) after its lines, with the
@@ -140,7 +142,8 @@ of the task lock and of the prompt archive belong to this group:
 - The provider refuses the recorded model. The error names the session, the model, the provider and the reason.
 - The plan file of the newest revision cannot be read. The error is
   `cannot read the plan file <path> of revision v<N>: <error>`. Restore the file, then run the command again.
-- The task has no base revision or no branch, or the commits of the branch cannot be read. The error says which.
+- The task has no base revision or no branch, or tasker cannot read the commit id of the base or of the branch tip. The
+  error says which.
 - The remote cannot be read before the run. The error is `cannot read the remote before the run: <error>`.
 
 A refused check leaves the task, the files and the events as they were. Fix the cause, then run the same command again.

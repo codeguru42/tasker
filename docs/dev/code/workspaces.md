@@ -177,12 +177,12 @@ the task branch shape.
 
 ## Diff and changes
 
-This part reads what a task changed against its base, and what is not committed yet. During planning, tasker reads the
-task branch commits and puts them in the refine prompt. This lets a plan provider with no shell, such as pi, read them.
-During review, tasker captures the full base and tip IDs. The review session reads the pinned committed range. These IDs
-select the commits and committed file contents; staged, unstaged and untracked changes do not add commits or change the
-content read from the captured tip. Local Git attributes can affect how a diff renders. See
-[the review Git read rules](assistants.md#the-review-prompt-and-the-findings-answer).
+This part reads what a task changed against its base, and what is not committed yet. During refine, tasker captures the
+full base and tip IDs and puts them in the refine prompt. The refine run reads the commits of that range itself, with
+`git` in its shell, or with `review_git` under pi. During review, tasker captures the full base and tip IDs. The review
+session reads the pinned committed range. These IDs select the commits and committed file contents; staged, unstaged and
+untracked changes do not add commits or change the content read from the captured tip. Local Git attributes can affect
+how a diff renders. See [the review Git read rules](assistants.md#the-review-prompt-and-the-findings-answer).
 
 The order in each function is: the input checks, then the worktree guard, then the ref reads, then git. A function that
 takes a worktree path throws the errors of the guard. [The guard text](#the-worktree-guard) gives the reasons. Apart
@@ -192,8 +192,8 @@ from the fetch, these reads write no ref, no file and no configuration.
 
 - The three-dot range `<base>...<branch>` compares the branch with the merge base. A file that only the base got after
   the fork does not show. The two-dot range of `git diff` lists those files, so the diffs use the three-dot range.
-- The own commits use the two-dot range `<base>..<branch>`, which gives the commits that the branch has and the base
-  does not.
+- The commit list of a captured range uses the two-dot range `<base>..<tip>`, which gives the commits that the tip has
+  and the base does not.
 - `-z` makes git print each path raw and end it with a NUL. Without `-z`, git quotes a path with a newline, a tab, a
   quote or a non-ASCII character. A private parser splits the output on NUL and drops the empty item after the last NUL.
 - `--no-renames` makes a rename give both paths: two paths in the diff, and two records in the status.

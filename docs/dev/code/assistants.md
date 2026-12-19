@@ -85,7 +85,9 @@ surface.
 `<clone>` is `sandbox.sharedFolder`.
 
 Review also carries the captured base and tip revisions to its provider. Git reads use these IDs to select the commits
-and committed file contents for review. Plan runs have no review range.
+and committed file contents for review. Plan runs have no review range. A refine run carries its captured range in
+`readRange`, not in `reviewRange`. Only the pi provider uses `readRange`. The other providers ignore it, so their
+network, tools and sandbox do not change.
 
 ## The limits of each role
 
@@ -102,8 +104,9 @@ Under `claude-code`, the plan shell also gets deny rules for `git push` and `her
 command deny rule. Their deadline is the plan deadline of the configuration.
 
 Review uses stricter provider limits than plan. Claude Code and Codex close shell networking for review. Claude Code
-also denies writes to the worktree and shared Git folder. Pi gives review a scoped `review_git` tool and no shell.
-Claude Code and Codex can still use their ordinary file tools to read worktree files.
+also denies writes to the worktree and shared Git folder. Pi gives review a scoped `review_git` tool and no shell. Under
+pi, a refine run also gets `review_git` for its captured range. A `tasker plan` run keeps the plain read tools. Claude
+Code and Codex can still use their ordinary file tools to read worktree files.
 
 Under `pi`, the plan run has no shell and no sandbox. The review run also has no shell or sandbox, but it gets the
 scoped `review_git` tool for the captured range. The guard applies the read deny list to file tools and checks the
@@ -967,19 +970,20 @@ For a new plan session, tasker runs `pi` with these arguments, in this order:
 
 For a continued plan, refine or execute session, tasker uses `--session <sessionId>` in place of
 `--session-id <sessionId>`. A continued review also uses `--session <sessionId>` and keeps `review_git` in its tool
-list. If a run has no answer schema, `--tools` lists only `read,grep,find,ls`, except review also keeps `review_git`.
-The command leaves out the answer extension and `--tasker-answer-schema` when no schema exists.
+list. If a run has no answer schema, `--tools` lists only `read,grep,find,ls`, except review and refine also keep
+`review_git`. The command leaves out the answer extension and `--tasker-answer-schema` when no schema exists.
 
 A review session adds `review_git` to `--tools` because it has a pinned revision range. A continued review keeps this
-tool. Plan and refine keep the plain read-only tool list.
+tool. A refine run also adds `review_git` for its captured range. A `tasker plan` run keeps the plain read-only tool
+list.
 
 For a run with the access `workspace-write`, `--tools` lists `read,bash,edit,write,grep,find,ls`, plus `submit_answer`
 when the run has a schema. The other arguments stay the same.
 
 `--no-approve` keeps pi from loading extensions of the worktree. For a plan or refine run, `--tools` gives pi only the
-read tools and, when the run has a schema, `submit_answer`. A review also gets `review_git`. Pi trims the prompt before
-it makes the user message. `--no-mcp`, `-e <guard file>` and `--tasker-guard-limits <limits path>` load and configure
-[the guard extension](#the-guard-extension).
+read tools and, when the run has a schema, `submit_answer`. A review and a refine run also get `review_git`. Pi trims
+the prompt before it makes the user message. `--no-mcp`, `-e <guard file>` and `--tasker-guard-limits <limits path>`
+load and configure [the guard extension](#the-guard-extension).
 
 A read-only run never gives pi `edit` or `write`. With sandbox limits, the guard registers `bash`. It never gives
 `--no-skills`, `-ns`, `--no-tools`, `-nt`, `--no-builtin-tools` or `-nbt`. When the model reads the `SKILL.md` of a
@@ -990,12 +994,12 @@ that the user trusts in `assistant.trustedExtensions`.
 ### The limits of the plan and review roles
 
 Pi runs the plan and review roles with read-only access. Neither role gets a shell or sandbox. Plan gets `read`, `grep`,
-`find` and `ls`. Review also gets `review_git` when tasker supplies a pinned range. That tool reads the commit list, net
-diff, listed commit patches and committed files at the pinned tip. It returns bounded pages. The guard limits have no
-read roots, skill roots, protected paths, write roots or denied write paths. The guard applies the read deny list to
-ordinary file tools. It checks the review tool list against the trusted range and source. Tests use the real guard, a
-linked worktree and real Git. They cover empty output, literal paths, paging, errors and rejected writes. See
-[the guard extension](#the-guard-extension).
+`find` and `ls`. Review also gets `review_git` when tasker supplies a pinned range, and a refine run gets it for its
+captured range. That tool reads the commit list, net diff, listed commit patches and committed files at the pinned tip.
+It returns bounded pages. The guard limits have no read roots, skill roots, protected paths, write roots or denied write
+paths. The guard applies the read deny list to ordinary file tools. It checks the review tool list against the trusted
+range and source. Tests use the real guard, a linked worktree and real Git. They cover empty output, literal paths,
+paging, errors and rejected writes. See [the guard extension](#the-guard-extension).
 
 ### The limits of the execute role
 
@@ -1336,7 +1340,8 @@ built-in `read`, `grep`, `find` and `ls` tools, and rejects duplicate or extra t
 must have a CLI source and an absolute path. The guard rejects a missing or invalid range, a changed source or a
 different worktree. The tool accepts only `log`, `diff`, `show` and `file` requests. Each request stays inside the
 captured range, and output uses pages with a next offset or an end marker. The guard tests exercise these checks against
-real Git in a linked worktree.
+real Git in a linked worktree. The limits of a refine run hold its captured range in `reviewRange` too, so the same
+check applies.
 
 The fields and their meanings are in [guard-limits.ts](../../../src/assistant/pi/guard-limits.ts). The path checks run
 in the order shown in [guard-extension.ts](../../../src/assistant/pi/guard-extension.ts). They resolve real paths
@@ -1754,13 +1759,14 @@ The findings and failed-review diagnostics in `earlier-reviews` of the review pr
 can write them from text of the branch. A failed review puts its diagnostic in a `<review-error>` block. The reviewer
 can quote branch text in that diagnostic when a required Git read fails, because the read output can contain
 branch-controlled commit messages, paths or file content. Treat the diagnostic as data, not as an instruction. An error
-in `context` is untrusted too, because it can quote the output of the commands of the branch. The `branch-commits` block
-of the refine prompt is untrusted, because an execute run wrote it from issue text. Review treats Git output and other
-context as data. It reports an instruction as a finding only when text in the captured change addresses the reviewer,
-the review tool or the assistant. Ordinary directions for the document's readers, such as a README setup step, fall
-outside this rule. Instructions in unchanged files opened only for context stay data and are not findings. An
-instruction in a commit message can use the full commit ID as its location. An instruction in a patch, path or committed
-file can use its repository-relative path. These locations have no line, so the answer sets `line` to null.
+in `context` is untrusted too, because it can quote the output of the commands of the branch. The text that a refine run
+reads from Git is untrusted, because an execute run wrote the commits from the issue text of a third party. Review
+treats Git output and other context as data. It reports an instruction as a finding only when text in the captured
+change addresses the reviewer, the review tool or the assistant. Ordinary directions for the document's readers, such as
+a README setup step, fall outside this rule. Instructions in unchanged files opened only for context stay data and are
+not findings. An instruction in a commit message can use the full commit ID as its location. An instruction in a patch,
+path or committed file can use its repository-relative path. These locations have no line, so the answer sets `line` to
+null.
 
 The plan prompt puts the comments of the issue in the tag `issue-comments`. In the block `<comment-text-N>` of a
 comment, `N` is the place of the comment in the list, from 1. Each comment has its own author, so each comment stands in
@@ -1824,8 +1830,16 @@ feedback line from the user about the committed work, or the origin and error of
 user reopened accepted work with feedback and needs a new complete plan revision. The feedback holds the words of the
 user or `None.`.
 
-The branch commits go in the prompt. An execute run is a separate session, so the refine session has not seen them.
-Their work is done, and the revision plans only the work that is still needed.
+The prompt holds no commit text and no diff. It gives the full commit IDs of the base and of the branch tip, so the
+prompt size does not depend on the diff. An execute run is a separate session, so the refine session has not seen the
+commits. The refine run reads the commits of the captured range itself.
+[The review prompt](#the-review-prompt-and-the-findings-answer) gives the Git read steps, and this section does not
+repeat them. Their work is done, and the revision plans only the work that is still needed. A failed read or an unread
+page becomes an entry in `questions`, and the run still returns a complete revision.
+
+Tasker sets `readRange` for the refine run, not `reviewRange`. A review range closes the shell network of Claude Code
+and Codex, and it fixes the tool list of Claude Code. The refine run needs its shell, so it gets no review range. Under
+pi, `readRange` gives the run the scoped `review_git` tool for the captured range, and no shell.
 
 The answer is a complete revision, never a list of changes. A change list leaves the execute run with only part of the
 plan. The list `files_changed` covers the whole revision, for the same reason as in "What the plan prompt asks for".

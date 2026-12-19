@@ -343,9 +343,9 @@ The steps run in this order.
    revision names the origin and `tasker retry`. A refused refine changes nothing, as the intro says, so the user can
    fix the cause and run the same command again. The branch of a landed parent is no base for a new plan (see
    [Stacked task](workspaces.md#stacked-task)).
-2. The command reads the plan file of the newest revision from disk, so an edit by hand counts. It reads the base
-   revision and the commits of the task branch. It then reads the tip of the task branch on the remote, which is layer 3
-   of [the push guard](version-control.md#push-guard).
+2. The command reads the plan file of the newest revision from disk, so an edit by hand counts. It reads the full commit
+   IDs of the base revision and of the task branch tip. The refine run reads the commits itself. It then reads the tip
+   of the task branch on the remote, which is layer 3 of [the push guard](version-control.md#push-guard).
 3. The command fills the prompt, with the open findings in the context block for a promotion, archives the template and
    continues the plan session. [New and continued sessions](assistants.md#new-and-continued-sessions) gives the rule for
    the recorded model and for the reported model of a `pi` session. The session is already recorded, so refine records
