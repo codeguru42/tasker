@@ -6,7 +6,7 @@ import { childEnv } from "../process/child-env.js";
 import { isOnPath } from "../process/resolve-program.js";
 import { CommandNotFoundError, runChild, type ChildResult } from "../process/run-child.js";
 
-export interface ProgramCheckSpec {
+interface ProgramCheckSpec {
   name: string;
   program: string;
   args: readonly string[];
@@ -47,7 +47,7 @@ export async function runProgramCheck(spec: RunProgramCheckSpec): Promise<CheckR
 }
 
 // Only a missing program gets the fix, because only an install fixes that cause.
-export function programCheck(spec: ProgramCheckSpec): Check {
+function programCheck(spec: ProgramCheckSpec): Check {
   const { name, program, args, notInstalled, remediation, timeoutMs, readChild } = spec;
   return timedCheck({ name, required: true, timeoutMs }, async (env, { signal }) =>
     runProgramCheck({
@@ -80,6 +80,35 @@ export function programVersionCheck(spec: VersionCheckSpec): Check {
     timeoutMs,
     readChild: (child, exitDetail) =>
       child.code === 0 ? { status: "ok", detail: firstLine(child.stdout) } : { status: "error", detail: exitDetail },
+  });
+}
+
+interface LoginCheckSpec extends VersionCheckSpec {
+  args: readonly string[];
+  // Reads a child that did not exit with code 0.
+  isLoggedOut: (child: ChildResult) => boolean;
+  loginCommand: string;
+}
+
+// Only a missing program and a missing login get a fix, because only that fix removes the cause.
+export function programLoginCheck(spec: LoginCheckSpec): Check {
+  const { program, args, notInstalled, remediation, isLoggedOut, loginCommand, timeoutMs } = spec;
+  return programCheck({
+    name: `${program} login`,
+    program,
+    args,
+    notInstalled,
+    remediation,
+    timeoutMs,
+    readChild: (child, exitDetail) => {
+      if (child.code === 0) {
+        return { status: "ok", detail: `${program} is logged in` };
+      }
+      if (isLoggedOut(child)) {
+        return { status: "error", detail: `${program} is not logged in`, remediation: `Run ${loginCommand}.` };
+      }
+      return { status: "error", detail: exitDetail };
+    },
   });
 }
 
