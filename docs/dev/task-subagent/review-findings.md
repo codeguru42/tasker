@@ -135,7 +135,7 @@ The readers of this page are the task subagent of a ticket, and the orchestrator
 - The limit of 5 loops counts each review that the rules above count; an incomplete-evidence review failure adds zero.
   For a task in `reviewed`, the bullet of ["Land the work"](../orchestrator/land-the-work.md#land-the-work) that starts
   "If the task was in `reviewed`" gives the count. Each `tasker update-branch` from `awaiting_work_review` forced a new
-  review, and each complete-evidence review counted as a loop. As a result, 2 of the 5 loops had no change to the work.
+  review, and each complete-evidence review counted as a loop.
 - The early update: this rule covers a task in `reviewed` when the earlier ticket of a landing order shares a file with
   the task. Before each refine of step 8, the later task subagent reads the state of the earlier task one time on the
   `state:` line of `tasker task show <earlier issue>`. If the earlier task is in `landed`, `finishing` or `finished`,

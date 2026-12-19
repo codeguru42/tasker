@@ -668,29 +668,13 @@ with `git show` keeps the old read procedure.
    In Not started, the long-doc hint can guide the first call. In Running, items 3 and 5 give the next call. The hint
    supplies the next `limit` only when item 3 retries a call that had no `limit`. In Ended, the hint gives no action.
 
-On 2026-11-20, with Claude Code 2.1.330, one Read call with `limit: 2000` on `docs/dev/pick-the-tickets.md` failed. At
-commit `507bcddb`, that file had 1077 lines and 91,959 bytes. The error was "File content (31880 tokens) exceeds maximum
-allowed tokens (25000)". So the doc was above 25000 tokens.
-
-A Read call on `docs/dev/doc-reads.md` returned all its lines. At commit `507bcddb`, that file had 258 lines. At commit
-`507bcddb`, no doc under `docs/` was longer than 2000 lines. The longest was `docs/dev/assistants.md`, with 1804 lines.
-
-On 2026-11-25, `docs/dev/question-pane.md` had 2,307 lines at `09a765a9`. A Read call without a `limit` showed lines 1
-through 767 and reported `(63876 tokens, cap 25000)`. A call at `offset` 1468 with `limit` 850 got
-`File content (28214 tokens) exceeds maximum allowed tokens (25000)`. Pieces of 700, 425, and 420 lines then let the
-session finish the read.
-
-On 2026-11-26, `docs/dev/question-pane.md` had 2,512 lines and `docs/dev/doc-reads.md` had 741 lines at `72088299`. A
-Read call on the question-pane doc without a `limit` got `File content (256KB) exceeds maximum allowed size (256KB)`. At
-`offset` 1 with `limit` 2600, it got `File content (68720 tokens) exceeds maximum allowed tokens (25000)`. At `offset`
-1468 with `limit` 850, it got `File content (28146 tokens) exceeds maximum allowed tokens (25000)`.
-
-At commit `941a4f88`, `docs/dev/pick-the-tickets.md` had 1236 lines and 103,281 bytes. The longest doc under `docs/` was
-still `docs/dev/assistants.md`, with 1821 lines. Each count is a fact of its commit.
+The Read tool caps a call at 25000 tokens and at 256KB. A Read call on a long doc can fail with the error "File content
+(N tokens) exceeds maximum allowed tokens (25000)". A call can also show only part of the doc. So the session reads a
+long doc in pieces, with `offset` and `limit`.
 
 A missing doc is an answer, not a failure. With the old read, the two `fatal:` texts below are the answer. With the Read
-tool, an error that starts "File does not exist." is the answer. On 2026-11-21, with Claude Code 2.1.330, a Read call on
-a missing file of the local clone returned that error.
+tool, an error that starts "File does not exist." is the answer. A Read call on a missing file of the local clone
+returns that error.
 
 ### The old read
 

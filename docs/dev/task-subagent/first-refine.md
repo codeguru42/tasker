@@ -133,11 +133,9 @@ compare for the orchestrator.
 - For a test on fake timers, ask for `vi.runAllTimersAsync()` and not a helper that moves the clock a fixed amount.
 - If two test files need one expected value, ask the plan to put the value in `test/helpers/`
   ([the one-home rule](../shared/rules.md#code)). Ask the plan to make each test file import it, also the existing test
-  file. Examples are the literal text of a default fixture, the arguments of a call and an error message. A review with
-  all findings dismissed left the copy, and the diff read found it.
+  file. Examples are the literal text of a default fixture, the arguments of a call and an error message.
 - If a ticket adds a store table that more than one test reads, ask the plan for a shared read helper in
-  `test/helpers/store.ts`, as `eventsOf` and `quotaEventsOf` do. The diff read found it, and one more round added
-  `quotaEventsOf`.
+  `test/helpers/store.ts`, as `eventsOf` and `quotaEventsOf` do.
 - For a test of a folder that cannot be written, use a path under a plain file. A write to such a path fails with
   `ENOTDIR` for each user, also root. A folder with `chmod 0555` stops a write only for a user that cannot write
   everywhere.
@@ -203,8 +201,6 @@ compare for the orchestrator.
   subagent asks the orchestrator no question. The hint that starts "Ask the plan to count the sentences again" covers
   the counts of the issue that a split can break. A split that breaks such a count changes what the ticket must do. Then
   the fifth case of the stop rule applies.
-
-  With the count of the first paragraph of this bullet, the sentence had 23 words and needed no split.
 
 - Ask the plan to count the sentences again after each split of a sentence for the word limit of the simple-english
   skill. The plan compares the count with each requirement of the issue that sets a count, for example "in one
@@ -363,9 +359,7 @@ compare for the orchestrator.
   the simple-english skill bans, the hints that start "If the plan copies issue text" and "If the issue gives a reason
   with a condition" still apply.
 
-  [The diff read](run-one-ticket.md#the-diff-read) found it, and the fix cost one loop of
-  [the add-work rule](run-one-ticket.md#the-add-work-rule). One reason still lost its quotes and joined the next
-  sentence, and only the diff read found it.
+  A split sentence can lose its quotes and join the next sentence. Read the diff to find it.
 
 - If the issue gives a table that a doc gets, ask the plan to copy the table word for word. If a cell holds a word that
   the simple-english skill bans, the hint that starts "If the plan copies issue text" still applies.
@@ -384,13 +378,6 @@ compare for the orchestrator.
   write the exact text of each item of a requirement into its todo. That text has the form of the item in the doc, for
   example a bullet. The new text of the doc holds no number of a part of the issue that the doc does not hold. This ban
   also covers the text of a link. Examples of such a number are "requirement 5", "Item 2" and "items 3 to 5".
-
-  Plan v3 gave a list for each requirement, but the execute run still left out small rules of the issue. Examples are
-  the words "that it started", the last sentence of a requirement and a link to a measured fact. Two table cells also
-  kept the words "requirement 4.8" and "requirement 4.1", but the doc has no numbered requirements.
-
-  The new text of the doc then held "Item 2", the number of an item of one of those requirements. The fix cost one run
-  of [the add-work rule](run-one-ticket.md#the-add-work-rule). No one measured whether the cost repeats.
 
 - A ticket can give doc text word for word in its Docs section. Then ask the plan for a search step in each todo that
   adds or changes such text. The step runs in the execute run, after the edits and before `npm run format`. In the task
@@ -426,25 +413,8 @@ compare for the orchestrator.
   differ, the execute session moves the new text to the place in the todo and reads the doc again. If the lines still
   differ, or a read exits with a code other than 0, the turn reports `blocked` with the reason.
 
-  [The diff read](run-one-ticket.md#the-diff-read) found it, and a run of
-  [the add-work rule](run-one-ticket.md#the-add-work-rule) added it with plan v3.
-
-  Plan v1 put the new bullet after the first paragraph of that bullet, and the execute run put it there too. Two new
-  paragraphs "at the end of the section" also went to the end of the file.
-
-  The execute run of plan v2 added only the first paragraph and the block.
-  [The diff read](run-one-ticket.md#the-diff-read) found it, and a run of
-  [the add-work rule](run-one-ticket.md#the-add-work-rule) added the other paragraphs with plan v3.
-
-  The search step of plan v2 searched only for words of the first paragraph and the block. So one search for each Docs
-  item does not find the gap.
-
-  Before the ticket, the doc lacked `headBranch`, but the fourth and the fifth new paragraphs both held it. Plan v2 used
-  `headBranch` as the key word of the fifth paragraph. So a search for that key word gives a hit with or without the
-  fifth paragraph.
-
 - The red `test:` commit ([rules.md](../shared/rules.md#commits)) of a new store method changes only test files and
-  fails the type check, as in commit `97e8d2f`. Say this in the first refine.
+  fails the type check. Say this in the first refine.
 - In a ticket that adds a method to an interface, tell the plan that the red `test:` commit
   ([rules.md](../shared/rules.md#commits)) can need one `// eslint-disable-next-line @typescript-eslint/no-unsafe-call`
   comment. The comment goes on the line that calls the new method. Without the comment, `npm run lint` fails, because
@@ -462,7 +432,7 @@ compare for the orchestrator.
   search `docs/config.md`, `skills/` and `README.md` for the sentences on each such feature. The search follows
   [the doc-search rule](../shared/rules.md#docs). For each hit, the plan tests the sentence for the new case. Then the
   plan says whether the text changes or why it stays. The reason: a sentence can still describe only the old case, and a
-  review then finds it at the cost of a loop.
+  review then finds it .
 - A ticket can add a reason for a command to demote a task or to refuse. Then ask the plan to search `src/`, `docs/`,
   `skills/` and `README.md` for each form of the old condition. The search of `src/` covers the code comments and the
   help text, and each other search follows [the doc-search rule](../shared/rules.md#docs). For each hit, the plan says
@@ -562,7 +532,7 @@ compare for the orchestrator.
 - To add a new rule for a session, ask for "The session also follows X", not "X also covers Y". The second form can
   claim too much about X. On #242, the task subagent learned this.
 - If a refine removes a bullet of a list, ask the plan to read the lead-in sentence of that list again. The lead-in
-  sentence of the section then became false. The diff read found it before the first review.
+  sentence of the section then became false.
 - A list can hold bullets that point to "the bullet before this one". Before a ticket inserts a bullet into such a list,
   ask the plan to read the current list and keep each pointer true. A bullet can also hold a pointer inside it, for
   example "both cases". If an extension must keep such a pointer true, ask the plan for the new text at the end of the
@@ -578,8 +548,7 @@ compare for the orchestrator.
   bullet can match a bullet of another list. Then a search for the place can hit the wrong list.
 
   Two lists of `docs/dev/operator-start.md` each hold a bullet with the words "GitHub milestone closure". They are the
-  list of the terms and the list under "The start and the authority". [The diff read](run-one-ticket.md#the-diff-read)
-  found the wrong list. No one measured whether the cost repeats.
+  list of the terms and the list under "The start and the authority".
 
 - A first-words name is a text that names a part of a doc by its first words, for example "the paragraph that starts
   ..." or "the bullet that starts ...". A part is a paragraph, a bullet, a step, a hint or a sentence. The scope of a
@@ -620,9 +589,8 @@ compare for the orchestrator.
   reason: a stray word of the paragraph before can be the lead words of a removed sentence, at the start of a kept
   sentence.
 
-  The execute run left "For a new issue," at the start of the kept sentence. These words started the first removed
-  sentence. Review 1 and [the diff read](run-one-ticket.md#the-diff-read) found it, and the fix cost one review loop. No
-  one measured whether the cost repeats.
+  A removed sentence can leave its first words at the start of the next sentence. Read the start of each sentence after
+  a removal.
 
 - If a refine removes a name from a list inside a sentence, ask the plan to fix the "and" of that sentence. Also ask it
   to search each doc for the same list. The search follows [the doc-search rule](../shared/rules.md#docs).
@@ -675,10 +643,9 @@ compare for the orchestrator.
   repeats on other tickets.
 
 - A link must support the exact sentence that holds it. Ask the plan to compare each link sentence with its target, for
-  example "X says that Y". The target must say Y. [The diff read](run-one-ticket.md#the-diff-read) found it after
-  execute. The target of a link can cover only a part of the sentence. Then ask the plan for a link in the form "See
-  [the target]". This form makes no claim about the target. The form "as [the target] says" claims that the target says
-  the whole sentence. Refine 1 used "See [the hint ...]".
+  example "X says that Y". The target must say Y. [The target of a link can cover only a part of the sentence. Then ask
+  the plan for a link in the form "See [the target]". This form makes no claim about the target. The form "as [the
+  target] says" claims that the target says the whole sentence. Refine 1 used "See [the hint ...]".
 - If a plan rewrites "the test X fails when ..." into "X enforces these rules", ask the plan for one sentence for each
   test, with only the rule that the test enforces.
 - If the issue asks a lead-in to give some facts, make sure first that a linked section does not already give them.
@@ -696,8 +663,7 @@ compare for the orchestrator.
   implementation commit as the registration of the command. Otherwise the test that each row names only a command that
   `tasker task --help` lists fails in each implementation commit between the two.
 - A `test:` commit that changes a shared test helper of `test/helpers/` also changes the test file of that helper,
-  `test/helpers/<name>.test.ts`. In the first refine, name the test file of each helper that the plan changes. As a
-  result, six tests failed at each implementation commit.
+  `test/helpers/<name>.test.ts`. In the first refine, name the test file of each helper that the plan changes.
 - A ticket can add several rules that refuse input, in pairs of a `test:` commit and a `feat:` commit. Ask the plan to
   give each new test data that passes the rules of the later commits. Otherwise a later rule refuses that data, and the
   `toEqual` of an earlier test fails.
@@ -719,16 +685,16 @@ compare for the orchestrator.
 - If a requirement of the issue gives a reason as a fact about a command or a flow, test that fact against the code of
   each case before the first refine, as [the issue check](plan-review.md#the-issue-check) does for a claim. On #365, the
   issue said that each refine of a pushed task puts the branch in the note case. A refine with an amend gets the at-risk
-  error instead. Review 2 found this, and a change of scope of the user narrowed the sentence. It cost one loop. This
-  also covers a reason that a hint or a refine adds about a state: before the feedback asks for it, search the docs for
-  each rule that changes that state. The search follows [the doc-search rule](../shared/rules.md#docs).
+  error instead. A change of scope of the user narrowed the sentence. This also covers a reason that a hint or a refine
+  adds about a state: before the feedback asks for it, search the docs for each rule that changes that state. The search
+  follows [the doc-search rule](../shared/rules.md#docs).
 - If the issue gives a reason with a condition, for example "a failure would stop each update", ask the plan for the
   form "If X, Y" in the first refine. The simple-english skill bans "would". A plan that only drops the word loses the
   condition.
 - A search or a check command of the plan, for example a `grep` count or a claim that a doc does not hold some words, is
   a fact of [the fact test](plan-review.md#the-fact-test). Before `tasker task approve`, the task subagent runs it on
   each form of the words, for example `--opt=value` next to `--opt value`. The search follows
-  [the doc-search rule](../shared/rules.md#docs). Refine 2 fixed it. The issue check found it with
+  [the doc-search rule](../shared/rules.md#docs). For example, search with
   `grep -n -E 'the bullet before (this one|it)'`. Sort each hit before the plan calls one hit the only one.
 - In a ticket with an npm fact test, the task subagent runs the fact test and gives the results in the feedback. The
   execute session runs no fact test and no `npm install -g`, also not with `--prefix`.
@@ -923,7 +889,7 @@ parser of the ticket.
 
   The reason for the input run: the table test holds only the inputs that the plan named. A check that misses an input
   that combines or nests places of the check can still pass `tasker task verify`. The bullet before this one gives the
-  case of #729, where such a run came only after review 1. No one measured whether this hint prevents such a gap.
+  case of #729. No one measured whether this hint prevents such a gap.
 
 ## A ticket that adds an interface
 
@@ -1084,7 +1050,7 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
   reads the states at once. Otherwise the ticket waits until the next landing.
 - If a rule records a commit of the shared clone, the rule reads the hash before the work that the hash stamps. Another
   task subagent can move the clone between the read and the work, as
-  [the shared-clone rule](../shared/limits.md#the-shared-clone-rule) says. The review of #135 found this race in
+  [the shared-clone rule](../shared/limits.md#the-shared-clone-rule) says. A race can occur in
   [the re-read rule](../shared/doc-reads.md#the-re-read-rule).
 - If a rule records a value, say how long the value lives. Cover each later step that uses it, also on another page.
   Also ask the plan to name the end of the life of the value across a second round of the same procedure.
@@ -1130,8 +1096,8 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
   task subagent skips depends on a fact that the rule takes away, the rule also tells the task subagent. The task
   subagent skips the step.
 
-  Review 1 then asked for a message to the task subagent. Such a rule can also replace a sentence in a bullet that runs
-  at another moment. Then ask the plan to say when the skip applies.
+  Such a rule can also replace a sentence in a bullet that runs at another moment. Then ask the plan to say when the
+  skip applies.
 
 - If a rule adds a new path to an existing step, ask the plan to search the whole paragraph of that step for the words
   of the old path. Ask it to fix each such sentence in one commit. The search follows
@@ -1157,8 +1123,7 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
   or state that starts the action of the bullet. The Out of scope section of the issue can keep the old trigger
   sentence. Then, before `tasker task approve`, the task subagent reports a possible conflict under the fifth case of
   [the stop rule](plan-review.md#the-stop-rule). On #439 (2026-10-25), refine 1 gave this hint, but the plan kept both
-  trigger sentences, because the Out of scope section kept "the list of the findings". Review 1 found the conflict, and
-  the user changed the scope.
+  trigger sentences, because the Out of scope section kept "the list of the findings". The user changed the scope.
 - If an issue limits a rule to one session, for example "the session that got it", the first refine compares that limit
   with [the items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file) before the plan. The handoff file
   carries a decision of the user to the new session while no doc and no open issue holds it.

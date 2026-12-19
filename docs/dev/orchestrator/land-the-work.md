@@ -71,9 +71,8 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   [the CI wait](../task-subagent/ci-wait.md#the-ci-wait), for example when no run showed.
 - This bullet covers two tickets of the orchestrator. If the earlier task subagent stops to wait for a decision of the
   user, the orchestrator changes the landing order at once. It changes the order as the bullet "If the orchestrator
-  changes the landing order" says. It does not let the later task subagent wait until the end of its 60 minutes. In one
-  milestone, two waits of 60 minutes were lost this way. For a landing order of the overlap rule, the bullet "Only the
-  user changes a landing order of the overlap rule" applies.
+  changes the landing order" says. It does not let the later task subagent wait until the end of its 60 minutes. For a
+  landing order of the overlap rule, the bullet "Only the user changes a landing order of the overlap rule" applies.
 - If the later task subagent stops waiting, for either reason, it stops and reports that it stopped waiting, and why.
 - After the later task subagent reports that it stopped waiting, the orchestrator decides the next step and tells the
   user. For a landing order between two tickets of the orchestrator, the orchestrator tells the later task subagent to

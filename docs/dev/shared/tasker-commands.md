@@ -481,8 +481,8 @@ no fact of the list. As a result, the rule that the task subagent first does the
   `tasker task execute` then fails with `executing todo '<todo>' ... failed: claude exited 1`. The task goes to
   `failed`, and the task branch is unchanged. This failure does not come from the code. After the user logs in to Claude
   again, `tasker task retry <issue>` moves the task to `approved` and runs `tasker task execute` again.
-- `tasker task start` can wait about 10 minutes on `git ls-remote` over ssh and then fail with a git transport error. If
-  `tasker doctor` then passes, the task subagent runs `tasker task start` again.
+- `tasker task start` can wait on `git ls-remote` over ssh and then fail with a git transport error. If `tasker doctor`
+  then passes, the task subagent runs `tasker task start` again.
 - `tasker task update-branch` prints `origin/<branch> does not exist; nothing to sync from` for a task branch that was
   never pushed. This output is normal.
 - `tasker task dismiss-review` prints `dismissed findings <positions> of review <number> of <issue key>`. This output is

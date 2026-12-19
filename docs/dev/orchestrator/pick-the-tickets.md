@@ -1403,13 +1403,13 @@ landing rules still apply.
   covers it as each other task subagent. Its name follows the naming bullet above, with a suffix that no earlier session
   of the ticket used, and its prompt gives that suffix.
 - Before the task subagent starts, the orchestrator makes the folder of the task subagent for its files (see the folder
-  bullet of ["Limits"](../shared/limits.md#limits)). In one case, a background command of a task subagent wrote into a
-  missing folder and failed.
+  bullet of ["Limits"](../shared/limits.md#limits)). A background command of a task subagent can write into a missing
+  folder and fail.
 - The orchestrator writes in the prompt that the comment of step 11 of
   ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket) is the only write of the task subagent on GitHub
   issues, labels and the project board (see ["Limits"](../shared/limits.md#limits)).
-  [`task.md`](../../../prompt-templates/subagents/task.md) holds this statement. In one case, a strong "never run a gh
-  write" line in the prompt of a task subagent made the classifier of auto mode block the comment of step 11 (see
+  [`task.md`](../../../prompt-templates/subagents/task.md) holds this statement. A strong "never run a gh write" line in
+  the prompt of a task subagent can make the classifier of auto mode block the comment of step 11 (see
   [the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule)).
 - The prompt tells the task subagent to run `tasker task merge` of step 9 of
   ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket) in
