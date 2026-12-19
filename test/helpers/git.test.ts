@@ -32,6 +32,9 @@ import {
   captureRejectedRemoteTaskBranchDeletion,
   type GitOrigin,
   localBranches,
+  LARGE_CHANGE,
+  LARGE_CONTENT_MARKER,
+  LARGE_MESSAGE_MARKER,
   makeGitClone,
   makeGitOrigin,
   sshKeyArgs,
@@ -415,6 +418,16 @@ describe("commitInWorktree", () => {
     await expect(commitInWorktree(worktree, origin.env, { file: "../x" })).rejects.toThrow(
       "commitInWorktree needs a file inside the worktree: ../x",
     );
+  });
+
+  it("commits the content and the message of LARGE_CHANGE, each too large for a prompt", async () => {
+    expect(LARGE_CHANGE.content.startsWith(`${LARGE_CONTENT_MARKER}\n`)).toBe(true);
+    expect(LARGE_CHANGE.content.length).toBeGreaterThan(1_048_576);
+    expect(LARGE_CHANGE.message.startsWith(`${LARGE_MESSAGE_MARKER} `)).toBe(true);
+    expect(LARGE_CHANGE.message.length).toBeGreaterThan(40_000);
+    await commitInWorktree(worktree, origin.env, LARGE_CHANGE);
+    expect(await git("cat-file", "-s", `HEAD:${LARGE_CHANGE.file}`)).toBe(String(LARGE_CHANGE.content.length));
+    expect(await git("log", "-1", "--format=%B")).toContain(LARGE_CHANGE.message);
   });
 });
 

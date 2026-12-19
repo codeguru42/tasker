@@ -13,7 +13,15 @@ import { taskerPrompt } from "../../src/prompts/tasker-template.js";
 import { planRevisionPath, planTranscriptPath } from "../../src/store/layout.js";
 import { runCommand, runHelp } from "../helpers/cli.js";
 import { TEST_SESSION_ID } from "../helpers/fake-claude.js";
-import { commitInWorktree, copyCloneBranchToOrigin, gitBeforeCommandEnv, gitOutput } from "../helpers/git.js";
+import {
+  commitInWorktree,
+  copyCloneBranchToOrigin,
+  gitBeforeCommandEnv,
+  gitOutput,
+  LARGE_CHANGE,
+  LARGE_CONTENT_MARKER,
+  LARGE_MESSAGE_MARKER,
+} from "../helpers/git.js";
 import { realCommandPath } from "../helpers/fake-commands.js";
 import { useProcessEnv, useTempDir } from "../helpers/temp.js";
 import { answerStream, planRevisionOf, turnResultStream, validPlanAnswer } from "../helpers/plan.js";
@@ -355,18 +363,14 @@ describe("reopen", () => {
 
   it("keeps a large commit of the worktree out of the stdin", async () => {
     const fixture = await useReopenFixture({ stream: answerStream(V2) });
-    await commitInWorktree(fixture.started.worktree, fixture.started.env, {
-      file: "src/big.txt",
-      content: `large-content-marker\n${"x".repeat(1_100_000)}`,
-      message: `large-message-marker ${"m".repeat(40_000)}`,
-    });
+    await commitInWorktree(fixture.started.worktree, fixture.started.env, LARGE_CHANGE);
 
     const result = await runReopen();
 
     expect(result.code).toBe(0);
     const stdin = fixture.claude.calls()[0].stdin;
-    expect(stdin).not.toContain("large-content-marker");
-    expect(stdin).not.toContain("large-message-marker");
+    expect(stdin).not.toContain(LARGE_CONTENT_MARKER);
+    expect(stdin).not.toContain(LARGE_MESSAGE_MARKER);
   });
 
   it("fails the task when git cannot read a commit id, and starts no assistant", async () => {

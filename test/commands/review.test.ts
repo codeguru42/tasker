@@ -81,7 +81,14 @@ import {
   signalTasker,
 } from "../helpers/remote-push.js";
 import { runGit } from "../../src/vcs/git/run.js";
-import { commitInWorktree, gitBeforeCommandEnv, gitOutput } from "../helpers/git.js";
+import {
+  commitInWorktree,
+  gitBeforeCommandEnv,
+  gitOutput,
+  LARGE_CHANGE,
+  LARGE_CONTENT_MARKER,
+  LARGE_MESSAGE_MARKER,
+} from "../helpers/git.js";
 import { realCommandPath } from "../helpers/fake-commands.js";
 import { useProcessEnv, useTempDir } from "../helpers/temp.js";
 
@@ -223,21 +230,13 @@ describe("review", () => {
 
     const large = await useReviewFixture({ stream: answerStream(validReviewAnswer()) });
     withDataRootStore(large.dataRoot, (store) => seedReview(store, large.task.id, {}, "awaiting_work_review"));
-    const hugePatch = `large-patch-marker\n${"x".repeat(1_048_600)}`;
-    const longMessage = `long-message-marker ${"m".repeat(40_000)}`;
-    await commitInWorktree(large.task.worktreePath!, large.env, {
-      file: "large.txt",
-      content: hugePatch,
-      message: longMessage,
-    });
+    await commitInWorktree(large.task.worktreePath!, large.env, LARGE_CHANGE);
     await runReview();
     const largePrompt = large.claude.calls()[0].stdin;
 
-    expect(hugePatch.length).toBeGreaterThan(1_048_576);
-    expect(longMessage.length).toBeGreaterThan(40_000);
     expect(largePrompt.length).toBe(smallPrompt.length);
-    expect(largePrompt).not.toContain("large-patch-marker");
-    expect(largePrompt).not.toContain("long-message-marker");
+    expect(largePrompt).not.toContain(LARGE_CONTENT_MARKER);
+    expect(largePrompt).not.toContain(LARGE_MESSAGE_MARKER);
     expect(largePrompt).toContain("Review 1");
   });
 
@@ -1216,11 +1215,7 @@ describe("review with feedback", () => {
   });
   it("gives the full ids of the base and of the tip, and keeps a large commit out of the stdin", async () => {
     const fixture = await startFeedback({ stream: answerStream(V2_ANSWER) });
-    await commitInWorktree(fixture.started.worktree, fixture.started.env, {
-      file: "src/big.txt",
-      content: `large-content-marker\n${"x".repeat(1_100_000)}`,
-      message: `large-message-marker ${"m".repeat(40_000)}`,
-    });
+    await commitInWorktree(fixture.started.worktree, fixture.started.env, LARGE_CHANGE);
     const { clone, env } = fixture.started;
     const base = await gitOutput({ gitDir: clone }, env, "rev-parse", "refs/remotes/origin/main^{commit}");
     const tip = await taskBranchTipOf({ clone, env, task: fixture.task });
@@ -1228,8 +1223,8 @@ describe("review with feedback", () => {
     await runReviewFeedback(FEEDBACK);
 
     const stdin = fixture.claude.calls()[0].stdin;
-    expect(stdin).not.toContain("large-content-marker");
-    expect(stdin).not.toContain("large-message-marker");
+    expect(stdin).not.toContain(LARGE_CONTENT_MARKER);
+    expect(stdin).not.toContain(LARGE_MESSAGE_MARKER);
     expect(stdin).toContain(`<base-revision>${base}</base-revision>`);
     expect(stdin).toContain(`<tip-revision>${tip}</tip-revision>`);
   });

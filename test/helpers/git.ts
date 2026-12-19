@@ -314,6 +314,16 @@ export async function commitInWorktree(
   return writeAndCommit(worktree, env, target, change.content ?? message, message, []);
 }
 
+// The text that a prompt must not hold after a commit of LARGE_CHANGE.
+export const LARGE_CONTENT_MARKER = "large-content-marker";
+export const LARGE_MESSAGE_MARKER = "large-message-marker";
+// A commit whose content and message are each too large for a prompt.
+export const LARGE_CHANGE = {
+  file: "src/big.txt",
+  content: `${LARGE_CONTENT_MARKER}\n${"x".repeat(1_100_000)}`,
+  message: `${LARGE_MESSAGE_MARKER} ${"m".repeat(40_000)}`,
+};
+
 // Changes only the message of the head commit of the worktree and returns the new head.
 // The patch of the commit stays the same.
 export async function amendWorktreeMessage(worktree: string, env: NodeJS.ProcessEnv, message: string): Promise<string> {

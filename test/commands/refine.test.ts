@@ -22,7 +22,14 @@ import {
   withEventBeforeResult,
   withEventFirst,
 } from "../helpers/fake-claude.js";
-import { commitInWorktree, gitBeforeCommandEnv, gitOutput } from "../helpers/git.js";
+import {
+  commitInWorktree,
+  gitBeforeCommandEnv,
+  gitOutput,
+  LARGE_CHANGE,
+  LARGE_CONTENT_MARKER,
+  LARGE_MESSAGE_MARKER,
+} from "../helpers/git.js";
 import { realCommandPath } from "../helpers/fake-commands.js";
 import { useProcessEnv, useTempDir } from "../helpers/temp.js";
 import {
@@ -113,8 +120,6 @@ const expectNoWrite = (
 
 const GIT = "git --no-pager --no-optional-locks --no-replace-objects";
 const normalizeIds = (text: string) => text.replace(/\b[0-9a-f]{40}\b/g, "ID");
-const LARGE_CONTENT = `large-content-marker\n${"x".repeat(1_100_000)}`;
-const LARGE_MESSAGE = `large-message-marker ${"m".repeat(40_000)}`;
 
 // Starts a refine on a task with one commit of change, or with no commit when change is null. It gives the stdin.
 async function refineStdinWith(change: { file: string; content: string; message: string } | null): Promise<string> {
@@ -242,10 +247,10 @@ describe("refine", () => {
 
   it("keeps a large commit and its large message out of the stdin", async () => {
     const small = await refineStdinWith({ file: "src/small.txt", content: "small\n", message: "small change" });
-    const large = await refineStdinWith({ file: "src/big.txt", content: LARGE_CONTENT, message: LARGE_MESSAGE });
+    const large = await refineStdinWith(LARGE_CHANGE);
 
-    expect(large).not.toContain("large-content-marker");
-    expect(large).not.toContain("large-message-marker");
+    expect(large).not.toContain(LARGE_CONTENT_MARKER);
+    expect(large).not.toContain(LARGE_MESSAGE_MARKER);
     expect(large.length).toBe(small.length);
   });
 
