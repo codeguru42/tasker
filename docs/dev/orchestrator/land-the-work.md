@@ -107,7 +107,7 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   tells the other orchestrator with `SendMessage`. Then the old order stays for both orchestrators.
 
   The user decided the set rule on 2026-10-31: one confirmation of the user covered a named set of tickets. On
-  2026-11-07, the user widened [the Docs rule](#the-docs-rule) to any two tickets of different milestones, so such pairs
+  2026-11-07, the user widened [the Docs rule](#the-docs-rule) to any two tickets of different milestones. Such pairs
   have no landing order. On 2026-11-07, the user removed the set rule. A set that a handoff file still lists has no
   effect.
 

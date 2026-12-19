@@ -1466,8 +1466,8 @@ landing rules still apply.
 - The source bullet: a message of the planner bullet, and the prompt of a planner subagent, names the source of each
   fact of the message or the prompt. Examples of a source are the final report, a comment, a command and its output, a
   doc, or the words of the user. The message or the prompt marks each cause or claim that nobody measured as not
-  measured. A claim of a final report with no command and no read is such a claim. The reason: two claims that nobody
-  measured can reach the planner as facts. A guess can then go into a tracked doc as a fact.
+  measured. A claim of a final report with no command and no read is such a claim. The reason: a claim that nobody
+  measured can reach the planner as a fact. A guess can then go into a tracked doc as a fact.
 
 ### The start of a task subagent
 

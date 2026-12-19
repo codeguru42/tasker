@@ -68,8 +68,8 @@ the list "The pages" below are not start docs. [The start reads](#the-start-read
 
 On 2026-11-26, the user asked: "what are the 12 orchestration pages?" The user then said that the orchestrator reads
 these pages only for a step that needs them. After that, the user said: "yes, start a planner to draft this as a new
-rule". The rule covers each page of the list for two reasons. First, no doc names the 12 pages, because they are the
-pages that one session left unread. Second, the list "The pages" is the one set of pages that a rule can name.
+rule". The rule covers each page of the list for two reasons. First, no doc names the 12 pages. Second, the list "The
+pages" is the one set of pages that a rule can name.
 
 The orchestration pages are `docs/orchestrator.md` and the pages of this list, "The pages". Each entry names the
 sections of its page. The orchestrator uses the list to find the page that a step needs, as
@@ -337,7 +337,7 @@ A second start with the same name can have four outcomes:
 - Both sessions start, and `ListAgents` lists both: step 3 stops the new orchestrator.
 - Both sessions start, and `ListAgents` lists only one: step 3 cannot see the second session. The user alone then keeps
   the slugs apart, as for pi.
-- No measure: the user alone keeps the slugs apart, as for pi, and the docs say that no one measured the case.
+- No one measured whether the user alone keeps the slugs apart, as for pi.
 
 Suppose that the first prompt names a handoff file, and a step of the start checks fails. The session after that step is
 "the failed session". This holds for the kinds `claude` and `pi`, and it holds if the old orchestrator or the user

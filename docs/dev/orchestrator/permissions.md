@@ -146,14 +146,13 @@ command of the list asks. An ask rule adds a prompt to a command. It adds no com
 No row of the table says that a tool enforces a rule. A later ticket can add a `PreToolUse` hook for one actor at a
 time.
 
-In both modes, an allowed command runs in a subagent of the Agent tool, and a denied command is denied there.
+An allowed command runs in a subagent of the Agent tool in each mode, and a denied command is denied there.
 
 A `PreToolUse` hook sees each call of a subagent, with the fields `agent_type` and `agent_id`. The call of the parent to
 the Agent tool has no `agent_type`.
 
-In auto mode, a shell write runs with no denial, and a `PermissionRequest` hook does not run for it. In default mode,
-the same write needs approval, and the `PermissionRequest` hook runs. So a `PermissionRequest` hook misses calls that
-auto mode allows. A hook that gives each actor its own limits must be a `PreToolUse` hook.
+A `PermissionRequest` hook can miss calls that auto mode allows. A hook that gives each actor its own limits must be a
+`PreToolUse` hook.
 
 No one measured whether a `tools` list of a subagent removes a tool, or whether a failure of a hook denies the call.
 
