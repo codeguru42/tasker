@@ -106,6 +106,7 @@ function formatTask(store: TaskStore, task: Task, clone: string): string {
     ["attempt", task.attempt],
     ["base", task.base],
     ["branch", task.branch],
+    ...publicationFields(task),
     ["worktree", task.worktreePath],
     ["clone", clone],
     ["created", task.createdAt],
@@ -115,7 +116,6 @@ function formatTask(store: TaskStore, task: Task, clone: string): string {
   if (task.syncedBaseTip !== null) {
     fields.splice(fields.findIndex(([name]) => name === "base") + 1, 0, ["synced base tip", task.syncedBaseTip]);
   }
-  fields.splice(fields.findIndex(([name]) => name === "branch") + 1, 0, ...publicationFields(task));
   if (task.state === "failed") {
     fields.push(["failed in", failedOrigin], ["error", lastTransitionError(events, "failed")]);
   }
