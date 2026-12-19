@@ -51,6 +51,17 @@ function reviewFindings(store: TaskStore, task: Task): string {
 
 type Field = [string, string | number | undefined];
 
+// The PR and the published revision that the task records. A value that the task does not record gives no field.
+function publicationFields(task: Task): Field[] {
+  const fields: Field[] = [];
+  if (task.prNumber !== null) {
+    const link = task.prUrl === null ? "" : ` ${task.prUrl}`;
+    fields.push(["pr", `#${task.prNumber}${link}`]);
+  }
+  if (task.publishedRevision !== null) fields.push(["published", task.publishedRevision]);
+  return fields;
+}
+
 const resetsAtField = (record: PauseRecord): Field => [
   "resets at",
   record.resetsAt === undefined ? undefined : resetIsoTime(record.resetsAt),
@@ -104,6 +115,7 @@ function formatTask(store: TaskStore, task: Task, clone: string): string {
   if (task.syncedBaseTip !== null) {
     fields.splice(fields.findIndex(([name]) => name === "base") + 1, 0, ["synced base tip", task.syncedBaseTip]);
   }
+  fields.splice(fields.findIndex(([name]) => name === "branch") + 1, 0, ...publicationFields(task));
   if (task.state === "failed") {
     fields.push(["failed in", failedOrigin], ["error", lastTransitionError(events, "failed")]);
   }
