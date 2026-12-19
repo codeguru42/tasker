@@ -6,10 +6,10 @@ import { merge } from "../../src/commands/merge.js";
 import { updateBranch } from "../../src/commands/update-branch.js";
 import { failedFrom } from "../../src/state/machine.js";
 import { taskLockName } from "../../src/store/locks.js";
-import { runCommand, runHelp, spawnTaskerWithPathAndHome } from "../helpers/cli.js";
+import { runCommand, runHelp } from "../helpers/cli.js";
 import { commitInWorktree, gitOutput } from "../helpers/git.js";
 import { forgeGh, installForgeGh, openPrTokenAnswer } from "../helpers/forge-gh.js";
-import { startLockHolder } from "../helpers/processes.js";
+import { spawnTaskerWithPathAndHome, startLockHolder } from "../helpers/processes.js";
 import {
   databasePathOf,
   rejectEvent,

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { run } from "../../src/cli.js";
 import { openPr } from "../../src/commands/open-pr.js";
-import { captureIo, runCommand, runHelp, spawnTaskerWithPathAndHome } from "../helpers/cli.js";
+import { captureIo, runCommand, runHelp } from "../helpers/cli.js";
+import { spawnTaskerWithPathAndHome } from "../helpers/processes.js";
 import { copyCloneBranchToOrigin, gitRecorderEnv, recordedPushCalls } from "../helpers/git.js";
 import { useFakeClaudeOnPath } from "../helpers/fake-claude.js";
 import {

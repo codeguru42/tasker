@@ -8,7 +8,7 @@ import type { TaskState } from "../../src/state/machine.js";
 import { repoLockName, taskLockName } from "../../src/store/locks.js";
 import { createDataRoot, taskLogsDir } from "../../src/store/layout.js";
 import { repoPaths } from "../../src/vcs/git/repo-paths.js";
-import { captureIo, runCommand, runHelp, spawnTasker } from "../helpers/cli.js";
+import { captureIo, runCommand, runHelp } from "../helpers/cli.js";
 import {
   boardMoveArgs,
   boardMoveCalls,
@@ -18,7 +18,7 @@ import {
   trackerWriteCalls,
 } from "../helpers/fake-gh.js";
 import { commitInWorktree, taskNames } from "../helpers/git.js";
-import { startLockHolder, waitUntil, waitUntilGone } from "../helpers/processes.js";
+import { spawnTasker, startLockHolder, waitUntil, waitUntilGone } from "../helpers/processes.js";
 import {
   dayAt,
   eventDataOf,

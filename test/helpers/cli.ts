@@ -2,8 +2,6 @@ import { expect } from "vitest";
 import { commands as rootCommands, registerTask, taskCommands } from "../../src/commands/index.js";
 import { buildProgram, type Io, type RegisterCommand, run } from "../../src/cli.js";
 
-export { spawnTasker, spawnTaskerWithPathAndHome } from "./processes.js";
-
 export interface CapturedIo extends Io {
   out: string[];
   err: string[];
@@ -53,7 +51,6 @@ function taskCommandNames(): Set<string> {
 const MOVED_COMMANDS = taskCommandNames();
 
 function isProductionRegistration(command: RegisterCommand | readonly RegisterCommand[]): boolean {
-  if (command === rootCommands) return true;
   const registrations = Array.isArray(command) ? command : [command];
   return (
     registrations.length > 0 &&
