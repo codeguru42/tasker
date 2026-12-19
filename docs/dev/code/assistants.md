@@ -874,8 +874,8 @@ unset or blank value passes no such name. A set value that is not absolute gives
 the refusal, see the paragraph of [the agent folder](#the-agent-folder) that starts "A run of the pi provider and each
 doctor check". Its sentence about the cwd of the `pi` process also holds for the session folder.
 
-`pi --version`, `pi auth check` and `pi list` end before `pi` reads `PI_CODING_AGENT_SESSION_DIR`. No one ran `pi` to
-test this fact.
+`pi --version`, `pi auth check` and `pi list` end before `pi` reads `PI_CODING_AGENT_SESSION_DIR`. This fact comes from
+a read of the package code of `pi`. No one ran `pi` to test this fact.
 
 ### The model forms
 
@@ -902,10 +902,12 @@ with no entry in its catalog. Then pi warns
 `dist/core/model-resolver.js` of the package `@earendil-works/pi-coding-agent`.
 
 The resolver of `pi` gives these results for the `openrouter` models. Each resolved model has the provider `openrouter`.
+These results come from the resolver of `pi` over the `openrouter` models of its package, with no model call.
 
 - The task form is `--model <upstream>/<model>`. In this form, a catalog id resolves to its catalog model.
 - An id that the catalog does not hold resolves to a model other than the configured one. That model is the custom id
-  `<upstream>/<id>`, or a catalog model whose id or name holds `<upstream>/<id>` as a part.
+  `<upstream>/<id>`, or a catalog model whose id or name holds `<upstream>/<id>` as a part. The custom id gives the
+  warning above. A part match can give no warning.
 - The form `--model <model>` is a trap. With `--provider openrouter --model openrouter/openrouter/auto`, the run uses
   the model `auto`, not `openrouter/auto`. For the configured model `openrouter/openrouter/auto`, that value is the form
   `--model <model>` of a pi role session. The same value in the task form belongs to the configured model
@@ -949,7 +951,9 @@ These are the output forms of `pi` that the checks read:
 - `pi --version` prints a version, for example `1.1.0`.
 - `pi auth check --provider <upstream> --json --no-refresh` prints one JSON object. Its `status` is `ready` or
   `not_ready`. A `not_ready` object gives a `reason`, such as `provider_not_found` or `credentials_not_configured`. A
-  `ready` object also gives `authType`.
+  `ready` object also gives `authType`. A `ready` result exits with 0, and a `not_ready` result exits with 1. An unknown
+  provider gives `provider_not_found`. An empty agent folder and no variable that ends in `_API_KEY` give
+  `credentials_not_configured`. With no package, `pi list --no-approve` exits with 0 and lists no package.
 - `pi list --no-approve` prints `User packages:` for a package of the user. Each package has a line with two spaces and
   its source, and a line with four spaces and its path.
 
@@ -1020,8 +1024,8 @@ still applies to each skill root.
 Bash can already read paths under the protected parents. Only the read deny list limits an allowed skill root. With
 `--no-approve`, pi takes no project skill path from `.pi/settings.json`, and it takes no skill through the links
 `.agents/skills`, `.pi/skills`, `.agents` or `.pi`, or through a skill folder inside `.agents/skills` or `.pi/skills`.
-With `--no-approve`, these forms add no skill root for a later start. Another link form can still place a skill root
-under `$HOME`.
+With `--no-approve`, these forms add no skill root for a later start. With `--approve`, pi takes the skill in each of
+these cases. Another link form can still place a skill root under `$HOME`.
 
 The agent folder comes from `TASKER_PI_CODING_AGENT_DIR` or its default. A `PI_CODING_AGENT_DIR` in the run input does
 not select it.
@@ -1081,13 +1085,14 @@ against the schema. Tasker tests the answer again with `RunInput.checkAnswer`, a
 
 The tool returns `Answer accepted.` and `terminate: true` for a valid call. pi ends the turn after the calls of one
 message only when each call returns `terminate: true`. So a valid call alone ends the run with no other request to the
-model. With another call in the same message, the model gets another request, and the answer is still the last accepted
-call. The guard limits name the tool with source `cli`, because pi reports tools from `-e` extensions with source `cli`.
-A valid call has a `toolResult` with `isError` false. Tasker takes the raw arguments of the last accepted top-level
-call. Tasker takes the arguments as the model sent them, not the form that pi changed. pi changes some types of the
-arguments before its own test, and tasker trusts only its own test. The matching `toolResult` must have `isError` false.
-The provider tests this call first with `RunInput.checkAnswer`. If the call fails the test, the provider tests the text
-object next. The first candidate that passes wins.
+model. With another call in the same message, both calls run and the model gets another request. The text of its next
+assistant message can end the run. The answer is still the last accepted call. The guard limits name the tool with
+source `cli`, because pi reports tools from `-e` extensions with source `cli`. A valid call has a `toolResult` with
+`isError` false. Tasker takes the raw arguments of the last accepted top-level call. Tasker takes the arguments as the
+model sent them, not the form that pi changed. pi changes some types of the arguments before its own test, and tasker
+trusts only its own test. The matching `toolResult` must have `isError` false. The provider tests this call first with
+`RunInput.checkAnswer`. If the call fails the test, the provider tests the text object next. The first candidate that
+passes wins.
 
 Tasker reads the text of the last assistant message for the text object. It parses the whole text as JSON first. If that
 fails, it takes the last valid JSON code fence. The answer extension adds the `tasker-answer` section to the system
@@ -1258,17 +1263,29 @@ gives a failure.
 
 ### The behavior of pi in the plan and review roles
 
-No one measured these facts with a real model.
+No one measured these facts with a real model. In an empty agent folder, pi makes `auth.json` and `models-store.json`.
 
-- pi trims leading and trailing whitespace from stdin before it makes the user message.
+- pi trims leading and trailing whitespace from stdin before it makes the user message. It keeps the whitespace inside
+  the text.
 - A new `--session-id` with no session file prints a warning on stderr and starts a new session. The warning is
   `Warning: No project session found with id '<id>'; creating a new session with that id.`
 - `--session-id <id>` writes a session file named `<dir>/<timestamp>_<id>.jsonl`. A later run with
-  `--session <id> --session-dir <dir>` keeps that file and adds its messages at the end.
+  `--session <id> --session-dir <dir>` keeps that file and adds its messages at the end. The stream of the later run
+  starts with a `session` record, then `agent_start`, `turn_start` and `message_start` with the role `user`.
 - `--session` with an id that has no session exits with 1. Stderr has `No session found matching '<id>'`, stdout is
   empty, and pi writes no session file.
-- `--tools` sets the tools that the first system message lists.
-- A valid `submit_answer` call needs the limits entry with source `cli`. With source `local`, the guard blocks the call.
+- `--tools` sets the tools in `toolsAdded` of the first system message.
+
+- With a `--tools` list without `bash` and `write`, a call to one of these tools fails. Such a `write` call makes no
+  file.
+- A run with the plan schema or the review schema can start and exit with 0.
+- A schema file that is not JSON makes pi exit with 1, with empty stdout and no session file. Stderr then says that the
+  extension cannot read its schema file.
+- A schema file that holds a JSON array gives the same results. Stderr then says that the schema is not a JSON object.
+
+- A valid `submit_answer` call needs the limits entry with source `cli`. With source `local`, the guard blocks the call
+  with `the tool source does not match the guard limits`. For a tool of an `-e` extension, `pi.getAllTools()` reports
+  source `cli`, scope `temporary` and origin `top-level`.
 - A rejected call has a `toolResult` with `isError` true. Its text starts with
   `Validation failed for tool "submit_answer":`, then lists each problem and the received arguments. The model gets
   another request.
@@ -1276,7 +1293,8 @@ No one measured these facts with a real model.
   the tool fails with `Tool submit_answer not found`. That request still holds the `tasker-answer` section.
 - A `read` of a denied file gives `isError` true with the text `the file path is denied`.
 - A final assistant message with `stopReason` `error` makes pi exit with 0. For a 429 error, pi retries up to three
-  times before it ends the turn.
+  times, with a longer delay each time. It sends `auto_retry_start` and `auto_retry_end` events. For the error
+  `scripted provider failure`, pi makes no retry.
 - After pi removes the prefix `<provider>/` from `--model`, it matches first a model whose `<provider>/<id>` equals the
   pattern, then a model whose id equals the pattern. `findExactModelReferenceMatch()` in `dist/core/model-resolver.js`
   of pi does this match.
@@ -1319,7 +1337,8 @@ named with `-e` first. The limit applies to each extension that pi loads after t
 
 Pi loads these built-in extensions by default: `builtin:llama.cpp`, `builtin:mcp`, `builtin:codemode` and
 `builtin:tool-search`. The commands `llama` and `mcp` come from the first two. The tools `codemode` and `tool_search`
-come from the last two, and they report source `builtin`. No one measured the facts below with a real model.
+come from the last two, and they report source `builtin`. An unknown built-in extension makes pi exit with code 1. No
+one measured the facts below with a real model.
 
 - A `-builtin:<name>` entry in the extensions list of the agent configuration stops that built-in extension from
   loading.
@@ -1346,7 +1365,8 @@ come from the last two, and they report source `builtin`. No one measured the fa
 - Under `--no-approve`, nothing from the project loads, also from `.pi/extensions/` and the `.pi` configuration. With
   `--approve`, the project extensions load. A relative path of a `.pi` entry resolves against `.pi`. Under
   `--no-approve`, a `builtin:mcp` that the user configuration disables stays off, also with `+builtin:mcp` in the
-  project. With `--approve`, that project entry loads it.
+  project. With `--approve`, that project entry loads it. A built extension that `-e` loads can import a relative module
+  and `node:fs`, and its factory runs. No one tested this with the `dist/` folder of tasker.
 
 The reasons for the guard rules:
 
@@ -1393,8 +1413,8 @@ the other tools of `pi`. It also runs "non-LLM models, such as classifiers and i
 
 The precheck must find too many extensions, never too few. So each entry of the folder `extensions/` counts. Each run
 gets `--no-mcp`, so the list has no default key `builtin:mcp`. The entry `-builtin:<name>` removes a key only for a
-removable built-in extension. [The guard extension](#the-guard-extension) says that this entry stops such an extension
-from loading.
+removable built-in extension. A built-in extension is removable only if this entry stops it from loading. See
+[The guard extension](#the-guard-extension).
 
 An agent folder in the worktree holds files that come from the repo, and a run in the execute role can change them. The
 extension precheck rejects such a folder.
@@ -1568,8 +1588,11 @@ The shared deny list hides the Jira login folder of `acli`, `$HOME/.config/acli`
 
 pi needs sequential execution, so that the `read` tool sees the effects of an earlier Bash call.
 
-tasker has no cleanup step for `CHERRY_PICK_HEAD` in the worktree admin folder, and the sandbox adds no clone-root write
-bind.
+A sandboxed `git rebase -i --autosquash` in a linked worktree can print `packed-refs.lock` errors, exit 0 and leave
+`CHERRY_PICK_HEAD` in the worktree admin folder. `git status --porcelain` can then print no line, but `git status`
+reports a cherry-pick. `git cherry-pick --quit` does not remove the file. A move of the file out of the admin folder
+removes this state. A rebase outside the sandbox leaves no `CHERRY_PICK_HEAD`. tasker has no cleanup step for the file,
+and the sandbox adds no clone-root write bind. A separate issue handles a fix.
 
 The bubblewrap facts below hold with `--ro-bind / / --dev /dev --proc /proc` and the named flags.
 
@@ -1588,9 +1611,20 @@ The bubblewrap facts below hold with `--ro-bind / / --dev /dev --proc /proc` and
 - With `--unshare-pid`, a background job ends with the call. Without it, the job stays.
 - With `--die-with-parent`, a `SIGKILL` of the parent of `bwrap` ends the command. Without it, the command stays.
 - With `--new-session`, the command has no terminal.
+
+- With `--die-with-parent`, a `SIGKILL` of the own process group of `bwrap` ends the command and its background job.
+  Without it, the inner `bwrap` and its processes stay.
+- Without `--args`, `/proc/1/cmdline` shows each argument of `bwrap`. With `bwrap --args 3`, it does not show the hide
+  paths, but `/proc/self/mountinfo` still lists them.
+
 - `bash -c 'exit 7'` gives exit code 7. `kill -TERM $$` in the command gives exit code 143.
 - After `--bind <worktree> <worktree>`, a `--ro-bind <worktree>/.git <worktree>/.git` makes a `.git` write fail with
   `Read-only file system`. `rm` and `mv` fail with `Device or resource busy`. A new worktree file can be written.
+
+- With the worktree, `objects/`, `refs/`, `logs/` and the admin folder bound, `git commit` in a linked worktree of a
+  bare clone exits 0. It moves the branch, but it can print an error for `packed-refs.lock`. Writes to the clone
+  `config` and `hooks/x` fail.
+
 - `--setenv TMPDIR <folder>` with a bind of that folder makes `mktemp` create its file there.
 - In `bwrap ... -- /bin/sh -c '...'`, flags end at `--`. An unknown flag makes `bwrap` print
   `bwrap: Unknown option <flag>` and exit 1.
@@ -1632,8 +1666,10 @@ The sandboxed `bash` tool does these things:
   fails with `ConnectionRefusedError`.
 - A background job ends with the call. `git status` works. A command that the guard denies, such as `git push`, gets the
   reason of the guard and does not start.
-- A command that runs past its `timeout` ends with `Command timed out after <timeout> seconds`.
-- `TMPDIR` is the temp folder of the start.
+- A command that runs past its `timeout` ends with `Command timed out after <timeout> seconds`. No background job of the
+  command stays on the host.
+- `TMPDIR` is the temp folder of the start `mktemp` makes its file there. A command with a non-zero exit code gives
+  `Command exited with code <code>`..
 - The calls of one message run one after the other.
 
 No one tested an abort of the sandboxed `bash` tool.
@@ -1644,6 +1680,35 @@ Nobody measured these cases:
 - A real pi run with a real model and tasker's `bash` tool.
 - The effect of hiding the session bus and `XDG_RUNTIME_DIR` on a real command.
 - Whether the CI runner has `bwrap`.
+
+### Pi sessions in a herdr pane
+
+- These facts are about an interactive pi session. A help entry shows an interface. It does not prove that a session can
+  use it.
+- `herdr agent start` takes `--kind pi`. Its `--pane` takes a pane at an interactive shell prompt. Its `--timeout` has a
+  default of 30000 and a maximum of 300000 milliseconds.
+- pi takes its flags and the first prompt as the last argument. With `--no-approve`, it can start with no trust prompt
+  and no question before a tool call.
+- The `agent_session` value of a pi row is the path of the session file. It is not the native id of `--session-id`.
+- The row field `name` is the herdr agent name, not the pi name. A match of the herdr agent name alone does not prove
+  the session.
+- pi sets `PI_SESSION_FILE`, `PI_SESSION_ID`, `PI_MODEL`, `PI_PROVIDER` and `PI_REASONING_LEVEL`. No variable holds the
+  session name.
+- No one found a pi command or tool that gives the name. A later pi version can change the form of the session file.
+- The terminal title can hold the name.
+- With no `--thinking` flag, pi can use the level `high` for a model.
+- A session with `--tools bash --no-mcp` can have no tool that sends a message or lists the sessions. No one tested the
+  default tool set.
+- In a new pane that herdr started, the `HERDR_` pane variables, `herdr pane current --current` and the
+  `herdr agent list` row can agree.
+- `herdr agent prompt <TARGET> <TEXT>` takes `--wait`, `--until` and `--timeout`. A blocked agent rejects the prompt
+  with `agent_blocked`. `--wait` is optional and does not track turns.
+- A send to the pane id of an idle pi session can work. It gives `agent_prompted`, and pi starts a turn.
+- A send by pane id can fail with `agent_not_ready` while `herdr agent list` shows the session by name as `working`. No
+  one measured the cause.
+- No one tested a send by herdr agent name, to a busy or waiting session, or how pi acts on input during a turn.
+- No one measured how a pi session closes itself, the observer read of a closure, or a replacement. No one knows whether
+  the record of a closed session stays.
 
 ## The plan answer and the prompts
 
