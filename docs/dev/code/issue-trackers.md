@@ -106,15 +106,12 @@ The order is the order of GitHub, from the oldest to the newest. The read does n
 An answer that does not match gives the bad-output error:
 `gh issue view gave bad output for <key>: the fields do not match`.
 
-The measure of the comments is below. Its facts come from
-[the fact test](../task-subagent/plan-review.md#the-fact-test).
+One `gh` call gives all the comments of an issue, so the read needs no paging. No one measured an issue with more
+comments than that call gave.
 
-- On 2026-12-18, with gh 2.106.0, `gh issue view 14090 -R cli/cli --json comments -q '.comments|length'` printed `231`.
-- On 2026-10-25, with gh 2.102.1, the same command gave `144` for the same issue. The issue grew after that date.
-- 231 is over 100. So one call gives all the comments, and the read needs no paging. No one measured a higher count.
-- On 2026-12-18, `gh issue view 428 -R codeguru42/tasker --json comments -q '.comments[0]|keys|join(",")'` printed
-  `author,authorAssociation,body,createdAt,id,includesCreatedEdit,isMinimized,minimizedReason,reactionGroups,url,viewerDidAuthor`.
-  The `author` of that comment had only the key `login`.
+Each comment has these keys: `author`, `authorAssociation`, `body`, `createdAt`, `id`, `includesCreatedEdit`,
+`isMinimized`, `minimizedReason`, `reactionGroups`, `url` and `viewerDidAuthor`. The `author` of a comment has the key
+`login`.
 
 ### The base branch hint
 
@@ -167,18 +164,14 @@ the names differ only in letter case. tasker adds the review label first because
 issue from another start. If the add fails, tasker warns and leaves the marker. If the marker removal fails, tasker
 warns and both labels can remain. Neither failure changes the recorded PR or the task state.
 
-The remove of the in-progress label uses `gh issue edit --remove-label`. The facts below come from a measure of gh
-2.101.0 against a fake local HTTPS server:
+The remove of the in-progress label uses `gh issue edit --remove-label`. `gh` exits 0 whether or not the issue has the
+label. In each case it sends the issue query, the label list query and the `removeLabelsFromLabelable` mutation. So `gh`
+does not read the labels of the issue before the remove.
 
-- The issue has no such label, and the repo has it. `gh` exits 0, prints the issue URL and sends the `IssueByNumber`
-  query, the `RepositoryLabelList` query and the `removeLabelsFromLabelable` mutation.
-- The issue has the label. `gh` exits 0 and sends the same calls. So `gh` does not read the labels of the issue before
-  the remove, and it has no separate path for a label that the issue does not have.
-- The repo does not have the label. `gh` sends no mutation, prints `failed to update <issue url>: '<label>' not found`
-  and `failed to update 1 issue`, and exits 1.
+If the repo does not have the label, `gh` sends no mutation. It prints
+`failed to update <issue url>: '<label>' not found` and `failed to update 1 issue`, and it exits 1.
 
-Limit: the fake server answered the mutation, so nobody measured how GitHub itself answers a remove of a label that the
-issue does not have.
+Limit: no one measured how GitHub itself answers a remove of a label that the issue does not have.
 
 The assignee `@me` passes to `gh` as it is. `gh` resolves it to the user of the token, which is the account of the
 tracker.
@@ -254,7 +247,7 @@ the token call, give no project remediation.
 The board check reads the configured field and the options used by tasker. It uses `gh project field-list`. A problem of
 the configured board, its field or its options is a warn, never an error. The reason: a failed card move only warns.
 Other failures still give the error result of `timedCheck`, as in the labels check. Examples are a timeout, a failed
-token call and output that is not JSON of the measured form.
+token call and output that is not JSON in the form the check reads.
 
 ### Read-only
 

@@ -71,7 +71,7 @@ The installing session does the install in the local clone:
 The reason for the pull of step 2: a covered session pulls `main` only before a doc read and only on a clean `main`, as
 [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) says. So the local `main` can still be behind
 `origin/main` at an install. For example, no session read a doc since the last landing, or a tracked file had a change,
-so no pull ran. On 2026-10-25, the local `main` was at c6efaf33 and `origin/main` was at 22cbbedd.
+so no pull ran.
 
 After `tasker doctor` passes, the installing session tells each orchestrator in the hold to end the hold. The message
 gives the new version of tasker, as `tasker --version` prints it. If the install or `tasker doctor` fails, the
@@ -97,21 +97,7 @@ It also tells each task subagent to load the tasker skill again before the next 
 The reason: the install can change the tasker skill (see
 [Why the installed tasker does not change](#why-the-installed-tasker-does-not-change)).
 
-On 2026-10-25, on the word of the user, orchestrator-m21 asked orchestrator-docs and orchestrator-m22 for a hold.
-orchestrator-docs acted on the relayed hold at once and asked its own user about the hold. Both held, and
-`tasker status` showed no run in progress. One task subagent of orchestrator-docs finished the CI wait of its task in
-`landed` and did not run `tasker finish`. After `npm run install:global` and a passing `tasker doctor`, orchestrator-m21
-ended the hold with the new version 2026.10.25-22cbbedd. No answer of the user came before the hold ended, and the hold
-took about 10 minutes.
-
-On 2026-10-25, the user said "we need a pause on all tasks to install", and operator-docs sent the hold to
-orchestrator-docs. operator-docs also relayed the hold to operator-m22, operator-m24, operator-m14 and operator-skills.
-If an operator had an orchestrator, it relayed the hold to it. Each operator reported that no run of its slug was in
-progress. The user examined orchestrator-413 and issue-461-6c, which had no operator.
-
-`npm run install:global` refused. The only untracked path was the test skill `.claude/skills/do-nothing/` in the local
-clone. operator-docs moved it out of the clone, installed, and moved it back. operator-docs ended the hold the same way,
-with the version 2026.10.25-60b6aa03.
+On 2026-10-25, the user said "we need a pause on all tasks to install".
 
 ## Make a stable release
 
@@ -169,12 +155,9 @@ a hold before an install, the hold then stays, as [The hold before an install](#
 - `npm install -g` of a package file copies the files into the global folder of npm. A later change of the clone does
   not change the installed `tasker`.
 - A task subagent can test a review finding that says that npm changes a version with `npm install <tarball>` in a
-  scratch folder, with no `-g`. A global install replaces the installed tasker. On #395, the task subagent dismissed
-  finding 1 of review 1 after such a test.
+  scratch folder, with no `-g`. A global install replaces the installed tasker.
 - Without `npm run install:global`, a plain `npm pack` builds a package with the version `0.0.0`. Then
   `tasker --version` of that install prints `0.0.0`.
-
-Measured on 2026-10-24 with npm 11.19.0 and GNU date:
 
 - `npm publish --dry-run` refuses `20261019.0100` and `20261019.010000-c0c0d1a5` with `npm error Invalid version`. It
   accepts `2026.1.5`.

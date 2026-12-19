@@ -48,8 +48,7 @@ rule for when one function serves several cases.
 - `test/` holds the tests.
 - `test/fixtures/` holds scripts that tests spawn as child processes. It also holds the recorded streams that the tests
   play back, and small modules that a fixture script imports. Such a module imports only `node:` modules, because a
-  fixture that loads a file under `test/helpers/` at run time starts 2 to 3 times slower, too slowly for the deadline
-  tests.
+  fixture that loads a file under `test/helpers/` at run time is too slow for the deadline tests.
 - `test/helpers/` holds the shared test helpers, one file for each kind of helper, and the tests of each file.
 - `scripts/` holds the scripts that run with `node`, for example the scripts that `package.json` runs. Each script
   imports only `node:` modules. The reason: `scripts/install-global.ts` runs `npm ci` itself, so Node runs it when
@@ -211,7 +210,7 @@ As a result, when a check must report all problems in one run, as [rules.md](../
   `TASKER_ACLI_BIN`.
 - A test that must send a signal inside `spawn()` replaces `spawn` of `node:child_process` in a fixture module. Then the
   fixture calls `syncBuiltinESMExports()` from `node:module`. `test/fixtures/signal-in-spawn.ts` is the example. Under
-  `tsx`, a static import of `spawn` under `src/` also gets the replacement (tested on Node v26.7.0).
+  `tsx`, a static import of `spawn` under `src/` also gets the replacement.
 - The fixture of a command test whose command makes a commit sets the git identity of the clone through
   `vcs.config.authorName` and `authorEmail` of the repo configuration. Git needs an author identity for a commit, and
   the command runs git with the environment of the test. The GitHub runner has no global git identity.

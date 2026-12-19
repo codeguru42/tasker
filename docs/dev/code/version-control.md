@@ -152,8 +152,8 @@ If `sshKey` is not set, the include file is empty.
 
 Inside the double quotes, git reads `\\`, `\"` and `\n` (a newline) as escapes. A raw newline ends the value. For this
 reason, provision writes `\` as `\\`, `"` as `\"` and a newline as `\n`. Git reads every other character of a quoted
-value as it is. Tests on git 2.47.3 showed this for a tab, a carriage return, `\001`, `;`, `#`, `$` and `'`. A path
-cannot hold NUL. As a result, `git config --get core.sshCommand` in the clone returns the ssh command for any key path.
+value as it is. A path cannot hold NUL. As a result, `git config --get core.sshCommand` in the clone returns the ssh
+command for any key path.
 
 Use `git config --get core.sshCommand` to read the value. `git config --local --get core.sshCommand` does not show it,
 because `--local` does not follow includes.
@@ -213,16 +213,7 @@ The name of the clone folder must not end in `.git`. When the cwd of `claude` is
 `claude` adds all of `<common>` to the write list of its sandbox. No setting of `claude` turns this off. For this
 reason, the clone folder is `bare-repo`.
 
-These results come from `claude` 2.1.299, with a bare clone, one linked worktree and the four write paths of this
-section:
-
-- With the clone folder `repo.git`, `touch HEAD`, `touch info/x`, `touch description`, a new file in the clone root and
-  `git pack-refs` all exit with 0 in the sandbox.
-- With the clone folder `bare-repo`, each of these fails with `Read-only file system`. `git commit` in the worktree
-  still exits with 0 and moves the branch.
-- A `denyWrite` setting does not fix the `.git` case. A deny of the whole clone also blocks `objects/` and the admin
-  dir, so `git commit` fails. A deny of each file cannot cover a new file name. A deny of a missing file leaves a
-  placeholder file, and `git pack-refs` then fails.
+A `denyWrite` setting does not fix the `.git` case. A deny of each file cannot cover a new file name.
 
 Known limit: the assistant can move any ref of the clone, for example the branch of another task or
 `refs/remotes/origin/main`. A narrower path does not work, because a commit writes `refs/heads/<branch>.lock` in the
