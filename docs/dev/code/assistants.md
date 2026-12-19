@@ -497,9 +497,11 @@ can report paid usage only after the first paid request, so one paid request can
 
 ### Doctor checks
 
-The version check is required. It runs once for all repos of the provider. On Linux, two more required checks make sure
-that `bwrap` and `socat` are on `PATH`. Each missing program (`claude`, `bwrap` or `socat`) gets the fix to install it,
-because only an install fixes that cause. Other causes, such as a failed run of the program, get no fix.
+The version check and the login check are required. Each of them runs once for all repos of the provider. On Linux, two
+more required checks make sure that `bwrap` and `socat` are on `PATH`. Each missing program (`claude`, `bwrap` or
+`socat`) gets the fix to install it, because only an install fixes that cause. A missing login gets the fix to log in,
+and other causes, such as a failed run of the program, get no fix. The detail of the login check holds no value of the
+output, because that output holds the email address of the user.
 
 The model check of a continued session uses the model forms of the configuration. It holds no second rule.
 
