@@ -4,7 +4,7 @@ import { run } from "../../src/cli.js";
 import { showConfig } from "../../src/commands/show-config.js";
 import { SESSION_ROLES } from "../../src/config/schema.js";
 import { loadConfig } from "../../src/config/load.js";
-import { captureIo, runCommand } from "../helpers/cli.js";
+import { captureIo, runCommand, runHelp } from "../helpers/cli.js";
 import { printedJson } from "../helpers/command-output.js";
 import { useConfigFile, validConfig } from "../helpers/config.js";
 import { useProcessEnv } from "../helpers/temp.js";
@@ -288,6 +288,15 @@ describe("show-config", () => {
       expect(one).toMatchObject({ code: 0, err: "" });
       expect(JSON.parse(one.out).forge).toBeNull();
       expect(one.out).toBe(printedJson(JSON.parse(whole.out).repos.tasker));
+    });
+
+    it("says in the help which keys --all prints", async () => {
+      const { code, help } = await runHelp(showConfig, "show-config");
+
+      expect(code).toBe(0);
+      expect(help).toContain(
+        "Also print each optional key that has no default and that the file does not set, as null",
+      );
     });
   });
 });
