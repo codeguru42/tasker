@@ -45,17 +45,13 @@ GitHub.
   [The reads before the write](#the-reads-before-the-write) compares the start hash with a new hash of the issue right
   before the write.
 
-  Other sessions can change an open issue after a post, and a post of an older text undoes their change. On 2026-11-04,
-  the body of #766 changed about 15 minutes after its post, while the draft file of the planner still held the older
-  paragraph.
+  Other sessions can change an open issue after a post, and a post of an older text undoes their change.
 
 - Right before each post, the session that posts the issue searches all the issues of the repo, open and closed, by
   title and by body, for the same change. Other sessions file issues at the same time, so the list changes between two
   turns. An example search is `gh issue list --state all --search "<words> in:title,body" --limit 1000`. The session
   runs the search in its own command and reads the result. Then the session posts the issue in a later command. A search
-  and a post in one command post the issue before the session sees a match. For example, on 2026-10-18, orchestrator-m13
-  ran the search and `gh issue create` in one command and posted #307. The search had found #285, which already covered
-  one item of #307. A later edit of both issues moved the item.
+  and a post in one command post the issue before the session sees a match.
 - The session makes the body file in its own step with the Write tool or a separate call whose target is an absolute
   path. The body file is the draft file with its title line and the blank line after it taken out. Then the session runs
   `gh issue create -R <repo> --title '<literal title>' --body-file <absolute path of the body file> --milestone '<milestone>'`
@@ -63,8 +59,7 @@ GitHub.
   label. The title is the title text, not a command that reads it. Write each single quote of the title as `'\''`, as
   [The reads before the write](#the-reads-before-the-write) says.
 
-  On 2026-11-12, auto mode denied two compound `gh issue create` calls. A compound call needs an allow rule for each
-  part, and a redirect gets its own check.
+  A compound call needs an allow rule for each part, and a redirect gets its own check.
 
 - If an issue already covers the change, the session that posts the issue offers the user an extension of that issue
   (its body or its links) instead of a new issue. That session tells the user what each draft has that the other one
@@ -97,9 +92,7 @@ GitHub.
 
   A difference is a failed post. The session then follows [The reads before the write](#the-reads-before-the-write) and
   runs `gh issue edit <number> -R <repo> --body-file <absolute path of the body file>` alone in a plain call. It
-  compares again. If the read fails, or the second compare also fails, the session stops and tells the user. On
-  2026-10-26, a script left an old second design after the Docs section of #604, and only a subagent that reviewed the
-  draft saw it.
+  compares again. If the read fails, or the second compare also fails, the session stops and tells the user.
 
 ### The reads before the write
 
@@ -128,8 +121,8 @@ covers the command that the session shows the user and the command that the sess
 and the shell runs the text between two backticks as a command. The shell reads no character inside single quotes.
 
 If a title holds a single quote, write each single quote of the title as `'\''`. For example, the title `It's ready`
-becomes `--title 'It'\''s ready'`. A test with `printf` kept each of these characters of a title: `'`, a backtick, `$`,
-`\` and `"`. The shell ran no command.
+becomes `--title 'It'\''s ready'`. The shell keeps each of these characters of a title as text: `'`, a backtick, `$`,
+`\` and `"`. It runs no command.
 
 If the issue is in flight or closed, the session skips the write, and the session tells the user. The issue is in flight
 when `tasker task status` lists a task for the full key of the issue. If `tasker task status` or a read of the issue
@@ -152,22 +145,15 @@ fails, the session skips the write and tells the user. If the session reverses a
 the walk.
 
 While no ticket of a cycle is in flight, a cycle stops each ticket of the cycle and each ticket that waits for one of
-them. A walk in an earlier call can be old at the write, and this rule accepts that. On 2026-10-26, the link "#477 waits
-for #572" closed a cycle of four issues, and GitHub took the link.
+them. A walk in an earlier call can be old at the write, and this rule accepts that.
 
-On 2026-11-12, the classifier of auto mode denied the compound call for the link "#863 is blocked by #756". That call
-ran `tasker status`, a state read, an `if` and the write. A compound call needs an allow rule for each part. A redirect
-gets its own check.
+A compound call needs an allow rule for each part. A redirect gets its own check.
 
-A read in an earlier call can be old, because a task can start or the issue can close between the read and the write. On
-2026-10-18, a new link of the relinked Docs chains landed on #302, which started after the planning session read the
-tasks in flight. The same day, a script changed the body of #288 after #288 closed, because its check covered only the
-tasks in flight.
+A read in an earlier call can be old, because a task can start or the issue can close between the read and the write.
 
 The reads and the write are now separate calls of one session, a few seconds apart. The section already accepts an older
-read: a walk in an earlier call can be old at the write. For #302, the read came at an earlier step of the planning, not
-right before the write. On 2026-11-04, the body of #766 changed about 15 minutes after the post. The race paragraph
-still removes a link that lands on a task in flight.
+read: a walk in an earlier call can be old at the write. The race paragraph still removes a link that lands on a task in
+flight.
 
 A link can still land on a task that started between the reads and the write. Then the session removes the link with the
 command of [The blocked-by links](#the-blocked-by-links). The session tells the user that the link was a race. In that
@@ -177,10 +163,6 @@ Before a session asks the user to approve a write that the reads can skip, it ru
 issue state. The question names the result, for example: "#863 is in flight in orchestrator-docs, in
 `awaiting_plan_review`. Do you want the link anyway?" One answer of the user then covers the case of a skip too. This
 rule does not apply to a session that already has the approval of the user and does not ask.
-
-On 2026-11-12, the main session asked the user to approve the link "#863 is blocked by #756". It said that no task ran
-for #863, but it did not read `tasker status` first. The user said "do it", and the guard printed `IN FLIGHT: skip`. The
-session then needed a second question, and the user said "go ahead and add the link".
 
 For a blocked-by link, the skip of an issue in flight covers only a soft blocker. A soft blocker is a link with no need
 of the work of the other ticket, for example for two tickets that edit one file. A hard blocker is a link for a ticket
@@ -230,8 +212,7 @@ defined above. This section covers each session, also during the work.
   issue-subagents.md. A change of the links follows [The blocked-by links](../issue-subagents.md#the-blocked-by-links)
   of issue-subagents.md, as for any issue. That also covers the read of `tasker task status` before a link.
 
-On 2026-10-24, #406 showed the problem of #391 again during the work, not in a `/session-review`. The user said: "if we
-see a recurrence we can bump up its priority and adjust the milestone and blockers."
+The user said on 2026-10-24: "if we see a recurrence we can bump up its priority and adjust the milestone and blockers."
 
 The user gave the count thresholds on 2026-11-25: “also draft a new ticket that the second recurrence comment bumps a
 ticket to P1 and the 4th bumps it to P0 automatically”. The user settled the remaining rules on 2026-11-30.
@@ -315,7 +296,7 @@ existing priority request path and starts no new count.
 ## The blocked-by links
 
 The rules for the links are in [The blocked-by links](../issue-subagents.md#the-blocked-by-links) of issue-subagents.md.
-The commands below work with gh 2.101.0:
+The commands below need `gh` with the features that the bullets name:
 
 - To add a link: `gh issue edit <blocked number> --add-blocked-by <blocker number>`.
 - To remove a link: `gh issue edit <blocked number> --remove-blocked-by <blocker number>`.
@@ -344,9 +325,9 @@ The commands below work with gh 2.101.0:
   `[null]` for a card with no priority.
 - `gh project item-list` lists at most 30 items by default. So each `gh project item-list` command of the docs gives
   `--limit 1000`.
-- The list of `gh project item-list` can miss the card of an issue. On 2026-11-04, the list missed the card of the open
-  issue #765, while `gh issue view 765 --json projectItems` showed the card in Todo. No one measured the cause. So the
-  commands of the docs that change a card find the card from the issue, not from the list.
+- The list of `gh project item-list` can miss the card of an open issue, while
+  `gh issue view <number> --json projectItems` shows the card. No one measured the cause. So the commands of the docs
+  that change a card find the card from the issue, not from the list.
 - A workflow of the board adds each new issue with the status Todo within a minute. The planner does not run
   `gh project item-add` for a new issue. The workflow sets no priority, so a new issue has no priority.
 - The board moves an issue to Done when the issue closes. The board archives a closed item 7 days after its last update.

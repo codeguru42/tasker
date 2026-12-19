@@ -39,10 +39,7 @@ The reason: the old session does not see its own status line, and no rule tells 
 the role page stands in for that read.
 
 In the setup of the user, the status line of each session shows its context use, for example `ctx:32%`. Another session
-can read the status line with `herdr pane read <pane id>` (herdr 0.9.3, Claude Code 2.1.310, 2026-10-25).
-
-On 2026-10-16, the Docs orchestrator guessed that about 20% of its context was used and started a handoff. The session
-used 6%.
+can read the status line with `herdr pane read <pane id>` .
 
 The count starts at 0 at the start of the session. The count lives until the session ends.
 
@@ -165,8 +162,7 @@ that reaches the old orchestrator after the send becomes a planning request, and
 
 The handoff file names each session other than the new session by its name, also in the prompt. It gives no
 [session ref and no socket address](GLOSSARY.md) of such a session. `ListAgents` gives the current name and session ref
-of each session. For example, the prompt of `2026-10-25-1713-m22-planner.md` named `orchestrator-m22 [bc2d80]` and
-`operator-m22 [8e3ea5]`, each with its socket address, but both sessions handed off, so these values were stale.
+of each session.
 
 The reason for the rules of this section: each part of the file costs tokens at the write, at the read and at each later
 turn of the new session.
@@ -226,8 +222,8 @@ failed step stays valid.
 
 [The failure rule](limits.md#the-failure-rule) covers each role in this check.
 
-The reason: on 2026-10-16, the new Docs orchestrator got the handoff file of 01:12 in its first message. A newer handoff
-file of 09:09 for the same role existed. Most issues of the table of the old file had closed.
+The reason: the new session can get an older handoff file in its first message while a newer handoff file for the same
+role exists. The older file can list issues that have closed.
 
 ## The end of a handoff
 
@@ -295,10 +291,8 @@ session from the handoff file, and the prompt of the file is the first prompt. F
 of the role page, [The end of a handoff](#the-end-of-a-handoff) and [The stop and the start](#the-stop-and-the-start) do
 not apply.
 
-On 2026-10-25, the user asked orchestrator-m21 for "a handoff for a new session to plan publishing to NPM". The session
-first wrote the full orchestrator handoff. The user said: "we don't need to handoff this entire session. Just include
-what is necessary to continue a session for planning NPM publish."
+The user said on 2026-10-25: "we don't need to handoff this entire session. Just include what is necessary to continue a
+session for planning NPM publish."
 
-On 2026-10-25, the user asked operator-docs about the store of messages and items, and called it "a larger planning
-session". Then the user said "yes, write a handoff". operator-docs wrote the file and started planner-messages at once.
-The user said: "I said "write a handoff". That does not imply "start a new session with the handoff you wrote"".
+The user said on 2026-10-25: "I said "write a handoff". That does not imply "start a new session with the handoff you
+wrote"".

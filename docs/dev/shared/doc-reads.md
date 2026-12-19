@@ -85,9 +85,7 @@ a doc of the orchestrator, the notice goes to the other orchestrators. Each orch
 `orchestrator-` is the first word of the milestone title in lowercase. Examples are `orchestrator-m9` for "M9 — Pauses
 and recovery" and `orchestrator-docs` for "Docs". For a set scope, the part after `orchestrator-` is the slug that the
 user gives. The other orchestrators are all the sessions with such a name except the session of the orchestrator of the
-ticket. On 2026-10-25, before #561, #495 (M22 — Operator) changed `docs/dev/handoff-operator.md`, and operator-docs got
-no notice. Before #565, a change of `docs/dev/working-with-the-user.md`, a start doc of the operator, sent no notice to
-the operator.
+ticket.
 
 The orchestrator of the ticket does these steps:
 
@@ -128,9 +126,7 @@ subagent in flight.
 
 ## The task subagent notice
 
-After a landing, the orchestrator tells each task subagent in flight which sections of its docs changed. On #486, #444
-landed while #486 ran and changed the order of the same-patch reads before `tasker update-branch`. The task subagent of
-#486 read the diff of the docs on its own, with no rule that asked it to.
+After a landing, the orchestrator tells each task subagent in flight which sections of its docs changed.
 
 The docs of a task subagent are the docs that its prompt names for all the rules and for the change of its ticket, as
 [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) of
@@ -254,8 +250,8 @@ These sessions keep the old read, also for a doc that they reach by a link:
   and the actor reads a doc. This covers each linked doc. It excludes issue subagents. A planner subagent started by a
   ticket set planner or M32 ticket planning session, and each covered helper they start, keep this same read.
 - A read subagent that a session with no role starts for a read of code or docs.
-- A session of a kind other than `claude`, for example `pi`. The measured `pi` sessions had only `bash`. Such a session
-  runs no pull.
+- A session of a kind other than `claude`, for example `pi`. No one measured the tools of a `pi` session other than
+  `bash`. Such a session runs no pull.
 
 A session with no local clone has no step 1 and gets no command.
 
@@ -297,12 +293,6 @@ The session does step 1 one time for each group of reads that one step of its wo
 An error with "cannot lock" counts as a lock error. So does `Unable to create '<path>/index.lock': File exists`. The
 text "fatal: Cannot fast-forward to multiple branches." names no lock, so it follows item 7. A fetch of the old read
 with a lock error takes the same wait.
-
-On 2026-11-21, with git 2.47.3, two pulls ran at the same moment 11 times. One pull printed "error: cannot lock ref
-'refs/remotes/origin/main': is at <hash> but expected <hash>" and exited with 1. In some tries, the other pull printed
-"fatal: Cannot fast-forward to multiple branches." and exited with 128. In 7 of 11 tries, `HEAD` and `origin/main`
-differed after both pulls ended. These tries are the case of requirement 3.3 of #1008, in a scratch clone of a local
-bare repo. No text names the pull form of these tries.
 
 On 2026-11-22, the allowed pull of item 3 failed in the local clone, in real use, in two cases: case A and case B. In
 real use means in a session at work in the local clone, not in a scratch clone of a measure. In each of cases A and B,

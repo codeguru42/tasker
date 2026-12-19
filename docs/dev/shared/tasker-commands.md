@@ -155,16 +155,14 @@ tool block" says.
 
 A denial covers the whole action of the call, not only its form. After a tool block, the task subagent runs the denied
 action in no other form, and no part of it, until the orchestrator sends the answer. Other forms include a script file
-with the same commands, a split of the action into several calls, and the same commands with other paths or names. On
-2026-10-17, the user declined a fact test with `rm -rf`, and the task subagent of #231 ran it from two script files
-before the answer came.
+with the same commands, a split of the action into several calls, and the same commands with other paths or names.
 
 Claude Code checks a Bash call against the allow rules part by part. A compound call is one Bash call that holds two or
 more commands, for example a chain with `&&`, `||` or `;`, or a pipe. A part is one command of a compound call. For a
 match, each part of the call must match an allow rule. Claude Code splits a call at `&&`, `||`, `;`, `|`, `|&`, `&` and
 newlines. This holds for each allow rule, not only for `gh`.
 
-On 2026-11-12, the section "Compound commands" of https://code.claude.com/docs/en/permissions said:
+The section "Compound commands" of https://code.claude.com/docs/en/permissions says:
 
 > Claude Code is aware of shell operators, so a rule like `Bash(safe-cmd *)` won't give it permission to run the command
 > `safe-cmd && other-cmd`. The recognized command separators are `&&`, `||`, `;`, `|`, `|&`, `&`, and newlines. Every
@@ -232,12 +230,6 @@ exact call, the session that gets the report asks the sender for the exact call.
 conclusion that rests on the call. In the quote, a token, a key or a password becomes `[redacted]`, and on GitHub,
 `$HOME` replaces the path of the home folder.
 
-On 2026-11-07, planner-m16 first gave a denied call to operator-m16 as "a plain comment with no guard". The exact call
-was
-`tail -n +3 /tmp/tasker/m16/drafts/768-comment.md > /tmp/tasker/m16/drafts/768-comment-body.md && gh issue comment 768 --body-file /tmp/tasker/m16/drafts/768-comment-body.md`.
-On that short form, operator-m16 told the user that the denials of that day did not fit the guess that a chain caused
-them. Then operator-m16 withdrew that guess. The exact call later showed that the denied call was a chain.
-
 The classifier of auto mode can deny a `gh` write of a planner subagent. The planner subagent gives the exact command,
 the folder and the exact text of the denial in its result, as
 [The result](../planner-subagent/planner-subagent.md#the-result) says. The orchestrator asks in its
@@ -254,9 +246,6 @@ and the main session sends them to its subagent.
 The message to the planner subagent gives the output of the command, or says that the command did not run. The output
 goes with the words of the user. If the command ran, the planner subagent goes on with its work. If it did not run, the
 step stays open, and the planner subagent runs the action in no other form.
-
-On 2026-10-30, the classifier denied `gh issue comment` and `gh issue edit` of planner-m26, and the user ran each
-command. This record is history and gives no live step.
 
 A check failure is a denial whose text says that the classifier of auto mode gave no verdict. A check failure is a tool
 block, with these differences:
@@ -288,16 +277,6 @@ block, with these differences:
   facts go to the user again through the report chain, and the user decides again. A report after two check failures
   says that the denial is a check failure, and it gives https://status.claude.com/. No further automatic retry follows.
 
-On 2026-10-25, in the session of #428, each Bash call that no permission rule allowed failed with this text:
-
-> The server-side auto mode classifier gave no verdict (error), so auto mode cannot determine the safety of Bash. This
-> is a transient failure of the check, not a judgment about the action: a later response may get a verdict. You may try
-> the action again once, as-is. Repeated attempts are slowed by a growing delay, and after 10 responses in a row without
-> a verdict the turn stops.
-
-The user then ran `gh issue create` with the `!` prefix, and the posts of #482 and #483 worked. This record is history.
-It gives no live step and no live actor.
-
 ### The denial records
 
 The script `scripts/denial-records.ts` finds each denial of the classifier of auto mode in the transcripts of Claude
@@ -311,10 +290,10 @@ form stays in the record. A form can also replace text that is no token.
 
 The script makes a record only for a session that started in the local clone of this repo.
 
-The script reads the transcripts in the form of Claude Code 2.1.318. It keeps the fields `serverClassifierContext` and
-`serverClassifierRequest` out of each record, because they can hold the text that Claude Code sends to the classifier.
-The script also says whether an allow rule matches each part of a denied call. That match is a guess of the script, not
-the match of Claude Code.
+The script reads the transcripts in the form that Claude Code writes them. It keeps the fields `serverClassifierContext`
+and `serverClassifierRequest` out of each record, because they can hold the text that Claude Code sends to the
+classifier. The script also says whether an allow rule matches each part of a denied call. That match is a guess of the
+script, not the match of Claude Code.
 
 A planner makes the records on the word of the user, with these steps:
 

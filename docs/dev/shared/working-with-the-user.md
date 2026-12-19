@@ -101,21 +101,16 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   A measure that changes [the state of the user](../planner.md#the-state-of-the-user) waits for the word of the user.
   The recommendation mode of this section does not cover such a measure.
 
-  On 2026-11-01, in the plan of #660, the user said "let's measure, not guess". On 2026-10-24, before a fact test, the
-  Docs orchestrator told the user that Claude Code blocks each write to `.claude/`. The test showed that in `dontAsk`,
-  Claude Code denies the Write tool under `.claude/`, and the sandbox blocks a shell write only under `.claude/skills/`.
-  On 2026-11-03, planner-m14 asked the user whether a missing deny rule for `acli` was a live security gap. The user
-  said "Measure this". A `claude -p` run with a copy of the sandbox configuration, built as `sandboxSettings()` of
-  `src/assistant/claude-code/sandbox.ts` builds it, then settled it (#715).
+  On 2026-11-01, in the plan of #660, the user said "let's measure, not guess". The user said on 2026-11-03: "Measure
+  this."
 
 - Before the session tells the user that a rule of the repo bans or requires an action, it reads the rule on
   `origin/main`. It reads the rule as the bullet that starts "Before the session answers a question" of
   [A question of the user](#a-question-of-the-user) says. Then the session quotes the rule and names its doc and its
   section. If the session finds no such rule, it does not make the claim. This bullet covers each such claim, also when
-  the claim is not an answer to a question of the user. On 2026-10-24 and 2026-10-25, orchestrator-m21 told the user
-  twice that its rules banned the install, and the user asked "the orchestrator rules ban you from installing?". The
-  install bullet of [Limits](limits.md#limits) bans only an install from a task worktree and `npm link`, so the session
-  took the claim back.
+  the claim is not an answer to a question of the user. On 2026-10-24, the user asked "the orchestrator rules ban you
+  from installing?". The install bullet of [Limits](limits.md#limits) bans only an install from a task worktree and
+  `npm link`, so the session took the claim back.
 - Before a claim to the user about what an issue needs or whether an issue changes, the session reads the current state
   of the issue. Such a claim says whether the issue needs a change of its body or its scope, a comment or a follow-up
   issue. The state is open or closed. The state also gives the task of the issue in `tasker task status`, or no task.
@@ -136,10 +131,7 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   starts "Before a session asks the user to approve a write that the reads can skip" still covers a question about a
   write.
 
-  On 2026-11-13, an ad hoc session posted #879, and #879 landed and closed the same day. On 2026-11-14, the user decided
-  an open question about #879. The session answered that #879 needs no change, with no read of its state. The user
-  asked: "Wait...did you edit 879? It is implemented and closed already". The session did not edit #879, but its reply
-  treated a closed issue as an open issue. After a read of the state, its answer about a memory note also changed.
+  On 2026-11-14, the user asked: "Wait...did you edit 879? It is implemented and closed already".
 
 - A rule of the docs on `origin/main` can answer a question before the session asks the user. Then the question is not a
   question for the user. The session follows the rule and does not ask the user. It reads the rule as the bullet that
@@ -160,8 +152,7 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   The hold record of the GitHub milestone M24 stood at the end of its description. Rule 2 of
   [A milestone hold](#a-milestone-hold) puts the hold record at the start. Rule 3 makes the word of the user for the
   hold the approval of the write of the hold record. The operator asked the user whether to move the record. On
-  2026-11-13, in the [question pane](../question-pane/question-pane.md#a-question-pane) question-m24-record, the user
-  said: "yes...this shouldn't even be a question for me to decide."
+  2026-11-13, the user said: "yes...this shouldn't even be a question for me to decide."
 
 - A question can have a clear recommendation, and the only effect of its answer can be a harmless cleanup. Then the
   question is not a question for the user. The session does the cleanup and does not ask the user. In its next reply or
@@ -182,16 +173,11 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   The ban of [The state of the user](../task-subagent/plan-review.md#the-state-of-the-user) still applies to each
   session that it covers.
 
-  On 2026-11-13, the description of the GitHub milestone M24 held two hold texts. The hold record of rule 2 of
-  [A milestone hold](#a-milestone-hold) stood at its start, and an older hold text stood after it. planner-docs named
-  the older text as a side fact in item planner-docs-247, and operator-docs then asked the user in the
-  [question pane](../question-pane/question-pane.md#a-question-pane) question-m24-old-record. The user said: "clean up
-  the description." The decision message of the question session also reported an earlier comment of the user. In the
-  words of the question session, a question with a clear recommendation and only a harmless cleanup effect does not go
-  to the user.
+  On 2026-11-13, the user said: "clean up the description." The decision message of the question session also reported
+  an earlier comment of the user. In the words of the question session, a question with a clear recommendation and only
+  a harmless cleanup effect does not go to the user.
 
-- Do not ask with a popup that holds only a short summary. In one case, the user rejected such a popup and wrote "I need
-  more context. What is happening?".
+- Do not ask with a popup that holds only a short summary.
 - When you list open questions or proposed issues, give each one what happened, why it matters and a recommendation. If
   you ask about an issue outside your milestone or topic, say why your work cares about it. If your work has no such
   reason, say so.
@@ -211,22 +197,17 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   before it. For a term in the sentence of a question, the definition stands in that sentence. The reason: the order of
   the parts of a question in [The form of a reply](#the-form-of-a-reply) puts the question first, and that order wins.
 
-  The reason: on 2026-11-14, the question sentence of the first reply of the question pane question-915-milestone used
-  "the cut start reads" and "a narrow Docs issue". The reply defined both only in later sentences. These words came from
-  item planner-docs-325. The user asked "What is "the cut start reads"" and "1. What narrow docs issue?".
+  The reason: the user cannot answer a question that uses a term that the reply defines only later.
 
 - A question to the user about rules or data in the code says where they live. If a word of the question can also mean
   another thing of the repo, the question names that other thing. The question says that it does not mean that thing.
   The reason: a word with two meanings in the repo can lead the user to answer another question.
 - Say what the code does. Do not write "by hand" or "manually" about code. This rule covers text about code. It does not
-  cover an action of a person or a session. In one case, "the test opens the store by hand" read as if a session opened
-  the files of tasker, which is not allowed. Write "the test writes the open and close steps itself instead of calling
+  cover an action of a person or a session. Write "the test writes the open and close steps itself instead of calling
   the helper".
 - When the session asks the user about a landing order, it gives each ticket of the order one line. The line gives the
   state of the task of the ticket and its distance from landing, in time, for example "in `accepted`, minutes from its
-  merge". A phrase such as "close to landing" alone is not enough. In one case (2026-10-17), the options for #182 said
-  that #98 was "in `executed`" and "close to landing". The user did not see that #98 was minutes from its merge, and
-  later said that #98 was the right ticket to land first.
+  merge". A phrase such as "close to landing" alone is not enough.
 - This bullet covers a decision of the user that another orchestrator relays (see the bullet "Only the user changes a
   landing order of the overlap rule" of [Land the work](../orchestrator/land-the-work.md#land-the-work) of
   land-the-work.md). When the relayed decision differs from an answer that the user gave this session, the session
@@ -235,19 +216,15 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   counts when the [handoff file](handoff.md#the-items-of-a-handoff-file) that the session works from lists it under the
   decisions of the user. The answer also counts when the file gives it through the number of an open issue. The session
   then reads that issue. After the issue lands, the file no longer lists the answer. In the first line of its question,
-  the session names that handoff file as the source. In one case (2026-10-17), the session started the question with the
-  relay. The user read the question as a confirmation of the earlier answer and asked "I already told you to land #182,
-  right?".
+  the session names that handoff file as the source. On 2026-10-17, the user asked: "I already told you to land #182,
+  right?"
 - When the session reminds the user of a decision that still waits, the session gives the question again in short, with
   its choices. In a grilling session, [A grilling session](#a-grilling-session) takes priority and requires full
-  details. A line such as "A or B still waits" is not enough. In one case (2026-10-18), a reminder of orchestrator-m13
-  said only "still waits for your choice: A or B", and the user asked "what are the open questions?" and later "what is
-  the question?". In a question or a reminder to the user, the session names each item by its content. A label that only
-  a report of a task subagent or a ticket defines is not enough, for example "the mode", "item 2" or "finding 2". The
-  session can give the label after the content. In one case (2026-10-24), orchestrator-docs reminded the user of three
-  open decisions with such labels: "Does the mode pass through a handoff file?", "B: one sentence that says it does not"
-  and "Does item 2 of #320 go in as written?". Only the reports of the task subagents of #375 and #320 defined those
-  labels. The user asked "what is "the mode"?", "What is the full question?" and "What is item 2?".
+  details. A line such as "A or B still waits" is not enough. On 2026-10-18, the user asked "what are the open
+  questions?" and later "what is the question?". In a question or a reminder to the user, the session names each item by
+  its content. A label that only a report of a task subagent or a ticket defines is not enough, for example "the mode",
+  "item 2" or "finding 2". The session can give the label after the content. On 2026-10-24, the user asked "what is "the
+  mode"?", "What is the full question?" and "What is item 2?".
 - In this bullet, a draft is the text of a new issue before its post. A draft of a comment on an issue is not such a
   draft, and a change of an open issue is not one either. A draft has no issue number, so
   [the issue-link rule](#the-issue-link-rule) gives it no content. This bullet gives a case of a sentence of the bullet
@@ -269,12 +246,12 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   [The form of a reply](#the-form-of-a-reply) and the first reply of a
   [question pane](../question-pane/question-pane.md#a-question-pane).
 
-  The reason: on 2026-11-15, a session with no role worked as an ad hoc planner. At the report of each draft, the
-  session described its draft once, in prose. Later replies gave the open decisions in numbered lists, and they named
-  the drafts only by the names of their draft files. Examples are "The rule of the `one-line-fix` draft: A, B or C" and
-  "Which drafts do you want me to post? The candidates are `adhoc-own-name`, `dismissal-claims`, and `one-line-fix`
-  after decision 1." Before each decision, the user had to ask what the draft was: "What is the one line fix?", "What is
-  the adhoc own name draft?" and "what is 'adhoc own name' that needs posted?".
+  The reason: a session with no role can work as an ad hoc planner. At the report of each draft, the session described
+  its draft once, in prose. Later replies gave the open decisions in numbered lists, and they named the drafts only by
+  the names of their draft files. Examples are "The rule of the `one-line-fix` draft: A, B or C" and "Which drafts do
+  you want me to post? The candidates are `adhoc-own-name`, `dismissal-claims`, and `one-line-fix` after decision 1."
+  Before each decision, the user had to ask what the draft was: "What is the one line fix?", "What is the adhoc own name
+  draft?" and "what is 'adhoc own name' that needs posted?".
 
 - An unclear answer of the user is an answer whose meaning the session cannot be sure of. The main example is an answer
   with two or more meanings. Before the session acts on an unclear answer, it asks the user what the answer means. An
@@ -298,20 +275,15 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   and the planner of a proposed issue. The user wrote "There is an issue in M22 that will add this rule." and meant
   #404. The session took it as the answer to gap A, sent two messages and took back both.
 
-  An answer to one question can also mean two different choices or steps of that question. On 2026-11-14, a session with
-  no role gave the user a numbered list. The first item recommended an order: first a change of a draft of an issue,
-  then its review loops again, then its post. The user answered "1 post it", and the session posted the draft as it
-  stood (#927).
-
-  Then the user said "I mean follow your recommendation". The session had to change the posted body of #927 with new
-  reviews and a body edit. The answer can mean the draft as it stood or the recommended order. Under this bullet, the
-  session asks first.
+  An answer to one question can also mean two different choices or steps of that question. On 2026-11-14, the user
+  answered "1 post it" to a numbered list, and later said "I mean follow your recommendation". The answer can mean the
+  draft as it stood or the recommended order. Under this bullet, the session asks first.
 
 - The session can ask the user to approve a plan or a change of scope. If the approval settles a choice that the session
-  and the user discussed before, the question names each choice that the approval drops. On 2026-10-19, in the plan
-  review of #377, the task subagent described a tag-only release design. On 2026-10-24, the user approved the commit
-  design. No one named the tag-only design in that approval. Later that day the user said "I thought we were using tags
-  for the version and not updating nor committing a version in package.json" and chose tag only (#425).
+  and the user discussed before, the question names each choice that the approval drops. On 2026-10-24, the user
+  approved the commit design. No one named the tag-only design in that approval. Later that day the user said "I thought
+  we were using tags for the version and not updating nor committing a version in package.json" and chose tag only
+  (#425).
 - The user can let the session decide open choices by its own recommendation. The session then tells the user each
   choice and its reason in its reply. In this mode, this bullet wins over the first bullet of this section. It also wins
   over each rule that sends such a choice to the user, for example
@@ -341,9 +313,8 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   user changes a landing order of the overlap rule" (see
   [Land the work](../orchestrator/land-the-work.md#land-the-work)).
 - A question of the user about a decision of the session asks for the reasoning. The session answers the question, and
-  it does not treat the decision as wrong unless the user says so. On 2026-10-30, a session dropped seven planned edits
-  of issue bodies after #536 landed. The user asked why, and the session said that the drop needed a question. The user
-  said: "no, deciding without me is fine. I am just making sure I understand the reasoning."
+  it does not treat the decision as wrong unless the user says so. The user said on 2026-10-30: "no, deciding without me
+  is fine. I am just making sure I understand the reasoning."
 
 ## The form of a reply
 
@@ -472,17 +443,12 @@ An example:
    b. Drop the draft. Nothing goes to GitHub.
 ```
 
-In one case (2026-10-15), a question about the link commands of #117 sat in a sub-bullet of the scope question of #117.
-The user answered only the scope question. On 2026-10-24, planner-m14 numbered its answers 3 and 6 by the items of the
-user, then gave open questions 1 to 6. It also gave a code block with proposed steps 3 to 6, and the user asked "why are
-3-6 repeated?".
+On 2026-10-24, the user asked "why are 3-6 repeated?".
 
-On 2026-11-07, operator-m16 used unordered lists in many replies. The user said: "remember to list questions in a
-numbered list. And give details for the first one".
+On 2026-11-07, the user said: "remember to list questions in a numbered list. And give details for the first one".
 
-On 2026-11-07, operator-m16 gave the details of question 1 as a nested list with letters: "a. What happened", "b. The
-problem" and "c. The choices", with the choices as 1 and 2 under "c. The choices". The user said: "details in the first
-item should not be lettered, it makes them look like they are the answers".
+On 2026-11-07, the user said: "details in the first item should not be lettered, it makes them look like they are the
+answers".
 
 On the same day, planner-m16 asked the user, through operator-m16, where the proposed steps of a question go. The user
 said: "proposed steps can be numbered with roman numerals i, ii, iii, etc." The user also said: "and keep the details
@@ -509,8 +475,7 @@ the user's next answer.
   answer settles none. If it showed several questions, the session asks which one the user means. If it showed one, the
   existing unclear-answer rule still applies before the session acts. This rule alone gives no approval.
 
-On 2026-11-19, an offer in a side note and a question that changed under the same number confused the user. The user
-asked for a question in place of the side note.
+On 2026-11-19, the user asked for a question in place of a side note.
 
 ## A question of the user
 
@@ -518,9 +483,7 @@ asked for a question in place of the side note.
   for.
 - This rule covers a question of the user. When the user must decide something, the session still gives a
   recommendation, as [A decision of the user](#a-decision-of-the-user) says.
-- In one case (2026-10-17), the user asked the Docs orchestrator questions about its handoff. The orchestrator answered,
-  offered next steps, and after one message of the user started a ticket without the word of the user. The user wrote:
-  "When I ask questions, just answer. Do not anticipate what I want."
+- On 2026-10-17, the user wrote: "When I ask questions, just answer. Do not anticipate what I want."
 - A process question is a question of the user about how the sessions must do their work from now on, for example "Do we
   need another session review iteration in planner?". The answer gives the recommendation and its reason first, and then
   the facts. The answer marks each guess as a guess. If the user must choose, the answer ends with a numbered list of
@@ -532,16 +495,13 @@ asked for a question in place of the side note.
   settle. The bullet of [A decision of the user](#a-decision-of-the-user) that starts "Before a decision of the user or
   a recommendation" gives the rule for such a fact.
 
-  On 2026-10-31, operator-m26 answered the question of the example with the rules of the docs, and it said that the
-  answer was a guess. The user said: "guesses are good here...better yet, recommendations. We are developing what this
+  On 2026-10-31, the user said: "guesses are good here...better yet, recommendations. We are developing what this
   process should be as we do it now."
 
 - Before the session answers a question about the code or the docs of the repo, it reads each file that the answer
   depends on, as [the doc-read rule](doc-reads.md#the-doc-read-rule) says. The session does not answer from files that
   it read earlier. The read is part of the answer, not an extra action. The reason: tickets land while the session runs,
-  so an answer from an earlier read can be false. In one case (2026-10-18), the planner of M13 said that
-  `tasker update-branch` did not exist in the rebuild. It answered after all the M13 tickets landed, from its read of
-  the code at its start, one day earlier. The user corrected it.
+  so an answer from an earlier read can be false.
 - When the session looks for a change of Claude Code or of the subscription of the user, it does not search the program
   file of Claude Code. The program file is the executable file that runs Claude Code. The session searches the web for
   recent public news of the change instead, for example the release notes of Claude Code. If the user names a tool for
@@ -553,8 +513,7 @@ asked for a question in place of the side note.
   of the user or a recommendation". A fact test of the behavior of Claude Code still applies. This bullet covers each
   such search, also one that is not for an answer to a question of the user.
 
-  On 2026-10-30, a session ran a slow `grep` over the program file of Claude Code to explain a missing value of the
-  status line. The user said "wait...what are you searching?" and "no, don't do that".
+  On 2026-10-30, the user said "wait...what are you searching?" and "no, don't do that".
 
 - When the user names a rule, the session first does step 1 of [the doc-read rule](doc-reads.md#the-doc-read-rule). Then
   it searches the headings of the docs on `origin/main` for the exact words of the name, for example with
@@ -562,9 +521,8 @@ asked for a question in place of the side note.
   heading that starts with a capital letter. Then it reads the section of that heading before it acts, as the doc-read
   rule says. If no heading matches, it asks the user which rule the user means. It asks in one line and names each
   candidate rule. This bullet covers each request that names a rule, also a request that is not a question. On
-  2026-10-18, the user asked to make "the issue-link rule" general, but the planning session read "link" as a blocked-by
-  link and drafted a wrong issue. The user said "no, you misunderstood. By 'links' here I mean the URL for an issue.",
-  and meant the heading [The issue-link rule](#the-issue-link-rule).
+  2026-10-18, the user said "no, you misunderstood. By 'links' here I mean the URL for an issue.", and meant the heading
+  [The issue-link rule](#the-issue-link-rule).
 - When the user asks for the status of an orchestrator, the session gives only the tasks that the orchestrator owns. An
   issue with no task in `tasker task status` has no owner. If no fact says that the orchestrator owns a task, the
   session does not name the task. The facts are the milestone of the issue and a decision of the user. A decision of the
@@ -573,10 +531,9 @@ asked for a question in place of the side note.
   The reply gives the owned tasks in one table, and it holds no other table. If the orchestrator owns no task, the reply
   says so. This rule covers only a reply about the status of an orchestrator.
 
-  On 2026-10-30, the operator showed all eight tasks of `tasker status` and guessed each owner. The user said: "when I
-  ask about a status check from an orchestrator, you must only return the tasks that orchestrator owns", "don't care
-  'who likely runs it'. Don't speculate", "'no task yet' means the orchestrator doesn't own it yet" and "the only table
-  I want is the ones currently owned by the orchestrator".
+  On 2026-10-30, the user said: "when I ask about a status check from an orchestrator, you must only return the tasks
+  that orchestrator owns", "don't care 'who likely runs it'. Don't speculate", "'no task yet' means the orchestrator
+  doesn't own it yet" and "the only table I want is the ones currently owned by the orchestrator".
 
 ## A note for later
 
@@ -597,8 +554,8 @@ doc notice and a landing order. An orchestrator acts on no note for later from a
   fails, or no session of that name runs, [the failure rule](limits.md#the-failure-rule) applies, and the reader still
   takes no action on the message.
 
-On 2026-10-31, planner-m26 wrote to orchestrator-m22: "When you reach #635, ask the user through your operator." The
-user meant a note for later. orchestrator-m22 read it as "now" and sent an item on a question that was not needed yet.
+The user meant a note for later with the message "When you reach #635, ask the user through your operator." A reader can
+take such a message as a request to act now.
 
 ## A milestone hold
 
@@ -715,8 +672,7 @@ The rule covers each text that the user reads in a session. This includes each r
 and the text of a draft that goes there, keeps the plain key, because GitHub links it. A message between two sessions
 keeps the plain key, because a session reads it as text. A key inside a code span or a code block stays as it is.
 
-The reason: the user opens the issue by hand, and in the terminal `#159` is plain text. In one case (2026-10-18), the
-planner of the Docs milestone wrote plain keys such as `#303` in each reply. The user had no link to open an issue.
+The reason: the user opens the issue by hand, and in the terminal `#159` is plain text.
 
 The first mention of an issue in a text that the user reads also gives the content of the issue next to its link. The
 content is a few words that say what the issue is about. The link text stays the issue key. A later mention of the same
@@ -726,8 +682,8 @@ choice is open on purpose. A key inside a code span or a code block needs no con
 A message between two sessions also gives the content of each issue next to its plain key, at the first mention of the
 issue in the message, as [The form of a message](items.md#the-form-of-a-message) says.
 
-The reason for the content: on 2026-11-14, the first reply of the question pane question-915-milestone named #770 and
-#916 with no content. The user asked "what does 770 have to do with it? Isn't it specific to codex?".
+The reason for the content: on 2026-11-14, the user asked "what does 770 have to do with it? Isn't it specific to
+codex?".
 
 ## Core features first
 
@@ -738,9 +694,7 @@ The reason for the content: on 2026-11-14, the first reply of the question pane 
 - Two kinds of finding do not wait: a security gap and a bug in the core path. Tell the user about a security gap at
   once. Say when the gap starts, from the code on `origin/main` and from the machine.
   [Review findings](../task-subagent/review-findings.md#review-findings) of review-findings.md defines both terms and
-  gives the steps for a finding of a review. On 2026-11-07, with no measure, planner-m16 told the user that a security
-  gap for three secret files of `pi` starts after #726 lands. A read of `origin/main` for the draft of #814 showed the
-  gap already live for the runs of `claude-code` and `codex`.
+  gives the steps for a finding of a review.
 - Each piece of work that waits becomes an issue in its later milestone, as
   [The milestone of an issue](../issue-subagents.md#the-milestone-of-an-issue) of issue-subagents.md says.
   [issues.md](issues.md) gives the steps to file the issue. An edge case that an issue-draft subagent decided as "later"
@@ -791,16 +745,14 @@ The reason for the content: on 2026-11-14, the first reply of the question pane 
 - When a review keeps finding edge cases in a rule, and each fix opens the next case, stop the patches. After two loops
   in a row where the fix of a rule draws a new edge case, give the user a simpler rule as the first choice and the patch
   as the second choice.
-- In one case, an exception for one more loop drew a new edge case in each of 4 loops. The user replaced all the special
-  loop rules with one rule: "up to 5 loops, then report".
+- The user replaced all the special loop rules with one rule: "up to 5 loops, then report".
   [Review findings](../task-subagent/review-findings.md#review-findings) of review-findings.md holds it.
 - When the orchestrator gives the user the simpler rule as a choice, the orchestrator also tells the task subagent of
   the ticket to wait. The task subagent does not run its next `tasker task approve` or `tasker task accept` until the
   user decides. The task subagent waits as [the answer-wait rule](limits.md#the-answer-wait-rule) says. Then the
   orchestrator sends the task subagent the decision of the user. The reason: if the user then picks the simpler rule, a
-  landing with the patch costs a second ticket. On 2026-10-17, the task subagent of #250 went on, and #250 landed with
-  the patch before the user chose the simpler rule. #306 undoes the patch. The task subagent also stops by itself under
-  the case "Two reviews in a row" of [the stop rule](../task-subagent/plan-review.md#the-stop-rule).
+  landing with the patch costs a second ticket. The task subagent also stops by itself under the case "Two reviews in a
+  row" of [the stop rule](../task-subagent/plan-review.md#the-stop-rule).
 
 ## The tools of a session
 
@@ -810,9 +762,7 @@ The reason for the content: on 2026-11-14, the first reply of the question pane 
   only the purpose that the user named. The session does not widen it to other items. The session stops it when its
   purpose ends, and it tells the user. This rule covers only a watch, a monitor or a scheduled job that the user asks
   for. It does not cover a job that a doc tells the session to schedule, for example a job of
-  [Quota](../orchestrator/quota.md#quota). In one case (2026-10-17), the user asked orchestrator-m13 to watch the tasks
-  of M9 and to tell the user when #274 was ready to land. The orchestrator widened the watch to each later ticket of M13
-  and ran it each 30 minutes. On 2026-10-18, the user stopped it and said: "the current use isn't even close to the
+  [Quota](../orchestrator/quota.md#quota). On 2026-10-18, the user said: "the current use isn't even close to the
   original intent."
 
 - A session with no role that works with the user directly and runs tickets through subagents gives all its work to
@@ -837,9 +787,9 @@ The reason for the content: on 2026-11-14, the first reply of the question pane 
   exact call, word for word, and in no other form.
 
   A rule of the docs can put a read right before the call, in the same session. Then the main session also runs that
-  read itself, right before the call. A subagent still does each other step of the work. The reason: on 2026-11-11 and
-  2026-11-12, the classifier denied a delete with a lease and two posts of issues to subagents. The same calls passed in
-  the main session, right after a direct word of the user, for example "go ahead and post the issues here".
+  read itself, right before the call. A subagent still does each other step of the work. The reason: the classifier of
+  auto mode can deny a call of a subagent that the main session can run after a direct word of the user, for example "go
+  ahead and post the issues here".
 
   For each request of the user, the main session starts a subagent. Its prompt gives the goal, the facts and the sources
   of the work. The main session tells the user the result in a few sentences.

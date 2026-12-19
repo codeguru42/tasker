@@ -37,8 +37,7 @@ give the kinds of command of the list of each of them. A read at a gap follows
   Before each direct npm script or test there, the task subagent applies both install cases below. If the worktree has
   no `node_modules`, the task subagent runs `npm ci` there. If `package-lock.json` differs from the copy of the last
   install, the task subagent runs `npm ci` there. Examples are `npm run check`, `npm run format:check` and the test loop
-  of [the measure rule](../task-subagent/run-one-ticket.md#the-measure-rule). On #400, `npm run format:check` failed in
-  a new task worktree with `prettier: not found` until `npm ci` ran. Use the copy of
+  of [the measure rule](../task-subagent/run-one-ticket.md#the-measure-rule). Use the copy of
   [the commit check](../task-subagent/verify-failures.md#the-commit-check):
   `L=$(git rev-parse --git-path npm-ci-lock); cmp -s "$L" package-lock.json || { npm ci && cp package-lock.json "$L"; }`.
 
@@ -87,14 +86,12 @@ give the kinds of command of the list of each of them. A read at a gap follows
   the notes. Two task subagents that run at the same time keep their files in different folders. The task subagent does
   not write a file in the scratchpad folder that Claude Code names in the system prompt of the task subagent. The
   reason: each task subagent of one orchestrator gets the same scratchpad folder as the orchestrator. This rule wins
-  over the instruction of the system prompt of the task subagent to use the scratchpad folder for temporary files. For
-  example, on #519 (2026-10-25), the task subagent wrote two files in the scratchpad folder and then moved them to the
-  folder of the task subagent. It overwrote nothing. Before a task subagent runs `tasker task refine` or
-  `tasker task review <issue> "<feedback>"` with feedback text from a file, the task subagent makes sure that the file
-  holds the text for its own ticket. [The plain-form rule](tasker-commands.md#the-plain-form-rule) gives the form of the
-  command. If two task subagents use the same file name, the refine or the review of one ticket can send the text of
-  another ticket. The folder of the task subagent stays after the work. The task subagent removes only the task
-  worktree, as the own-worktree rule says.
+  over the instruction of the system prompt of the task subagent to use the scratchpad folder for temporary files.
+  Before a task subagent runs `tasker task refine` or `tasker task review <issue> "<feedback>"` with feedback text from
+  a file, the task subagent makes sure that the file holds the text for its own ticket.
+  [The plain-form rule](tasker-commands.md#the-plain-form-rule) gives the form of the command. If two task subagents use
+  the same file name, the refine or the review of one ticket can send the text of another ticket. The folder of the task
+  subagent stays after the work. The task subagent removes only the task worktree, as the own-worktree rule says.
 - If a `gh issue`, `gh label` or `gh run` command runs outside a git repo with no `-R` flag and no issue URL, it fails.
   The error holds `fatal: not a git repository`. The folder of a task subagent is outside a git repo. As a result, the
   task subagent adds `-R <owner>/<repo>` to each such command that it runs in its folder. `<owner>/<repo>` is the
@@ -111,11 +108,10 @@ give the kinds of command of the list of each of them. A read at a gap follows
   for example the access token in `GH_TOKEN`. The assistant tools start a new shell for each tool call, and a shell
   variable lives only in its own shell. As a result, set the variable and use it in the same tool call. Never print the
   full command line of the sandbox, for example with `ps -o args`. The sandbox of a `claude` run is a `bwrap` process.
-  Its command line holds a user name and a password of the local proxy of that run. On 2026-10-14, a task subagent
-  printed them in its tool output with `ps`. To find a bind or a path in the command line, search it for only that item,
-  and print only the match. For example, `ps -o args= -p <pid> | grep -o -F -- '<path>'` prints only `<path>`, and only
-  when the command line holds it. This rule does not cover the code of tasker, which already keeps the access token out
-  of its errors and logs.
+  Its command line holds a user name and a password of the local proxy of that run. To find a bind or a path in the
+  command line, search it for only that item, and print only the match. For example,
+  `ps -o args= -p <pid> | grep -o -F -- '<path>'` prints only `<path>`, and only when the command line holds it. This
+  rule does not cover the code of tasker, which already keeps the access token out of its errors and logs.
 - [The issue-link rule](working-with-the-user.md#the-issue-link-rule) is in docs/dev/shared/working-with-the-user.md.
 
 ### The own-worktree rule
@@ -132,9 +128,9 @@ asks the user. For a task subagent, the orchestrator does the read and gives the
 Without that permission, the `tasker` commands are the only way to read the state of a task. For a task subagent, the
 first bullet of [Limits](#limits) names these commands. The reason: a `tasker` command does not give every fact, for
 example the time of an event, and a direct read without permission is a read of data that the user owns. On 2026-10-17,
-an orchestrator read event times from `tasker.db` with `sqlite3 -readonly`, and the user said: "you need to ask
-permission before accessing any tasker resources". `tasker task show <issue>` prints the worktree of the task on its
-`worktree:` line, and the rule of this paragraph covers that worktree.
+the user said: "you need to ask permission before accessing any tasker resources". An orchestrator had read event times
+from `tasker.db` with `sqlite3 -readonly`. `tasker task show <issue>` prints the worktree of the task on its `worktree:`
+line, and the rule of this paragraph covers that worktree.
 
 The orchestrator has a third exception for the files of its own orchestrator folder.
 [The orchestrator folder](#the-orchestrator-folder) gives this exception and its limits. The spec planner has a read
@@ -239,10 +235,9 @@ the same read. An empty output or the output `null` is a failed read. The form w
 output holds only the keys of the repo.
 
 Before its first list or write of one of the three folders in a session, the orchestrator makes that folder with
-`mkdir -p`. On 2026-11-22, with GNU coreutils 9.7, a measure in a folder under `/tmp` gave these results. A `mkdir -p`
-on a folder that exists exited with 0. An `ls` of an empty folder printed nothing and exited with 0. An `ls` of a
-missing folder exited with 2. So the list of a new folder prints nothing, and an empty `questions/` means that no open
-question with a file exists.
+`mkdir -p`. With GNU coreutils, a `mkdir -p` on a folder that exists exits with 0. An `ls` of an empty folder prints
+nothing and exits with 0. An `ls` of a missing folder exits with 2. So the list of a new folder prints nothing, and an
+empty `questions/` means that no open question with a file exists.
 
 Each call on the three folders uses the absolute path of the file or the folder. The path starts with the data root as
 the read printed it, with no `$HOME` and no `~`. No call uses `cd`. The reasons: the Read tool and the Write tool take
@@ -258,9 +253,9 @@ The forms of the calls for the kind `claude`:
 - A delete: `rm <file>` in a plain call, with no `-r` and no `-f`.
 
 An orchestrator of the kind `pi` or `codex` runs the same `ls`, `mkdir -p` and `rm` in its shell. It reads a file with
-`cat <file>`. It writes a file with `cat > <file> <<'EOF'`, with a quoted end word. The measured pi sessions had only
-the tool `bash`, as [The kind of the orchestrator](../planner-subagent/planner-subagent.md#the-kind-of-the-orchestrator)
-says.
+`cat <file>`. It writes a file with `cat > <file> <<'EOF'`, with a quoted end word. No one measured the tools of a `pi`
+session other than `bash`, as
+[The kind of the orchestrator](../planner-subagent/planner-subagent.md#the-kind-of-the-orchestrator) says.
 
 No one measured these calls on a file under the data root, for any kind. No one measured whether Claude Code asks a
 permission prompt for them. No one measured whether the classifier of the auto mode denies them. The first use can show
@@ -274,8 +269,8 @@ The orchestrator runs two calls on `drafts/`, both for the kind `claude`:
 
 Both are plain calls. Each uses the absolute path that starts with the data root as the read printed it, with no
 `$HOME`, no `~` and no `cd`. A count read passes only with no error and an empty output or one number. Each other result
-fails, also an error text in the output. The reason: with GNU tools, an `ls` of a missing folder printed its error text
-on stderr, and the whole count read exited with 0, the code of `tail`. So the exit code is no sign of a failure, and the
+fails, also an error text in the output. The reason: with GNU tools, an `ls` of a missing folder prints its error text
+on stderr, and the whole count read exits with 0, the code of `tail`. So the exit code is no sign of a failure, and the
 error text is. The output is at most one short line. The reason: `drafts/` grows with each draft, and a full list at
 each start fills the context of the orchestrator.
 
@@ -375,8 +370,7 @@ question session of a pane of that orchestrator. The exception has these limits:
   folder. It covers no call on the three folders, no other file of the data root and no worktree of tasker.
 - The kinds `pi` and `codex` make no `drafts/` and run no count read.
 - The end of the start steps runs no call on `drafts/`.
-- No session deletes a file of `drafts/`. The cost: the folder only grows. On 2026-11-24, the old folder of
-  `orchestrator-m31` held 398 names.
+- No session deletes a file of `drafts/`. The cost: the folder only grows.
 - A read of another file of the data folder still needs the permission of the user, as the own-worktree rule says.
 - The exception also covers a Read call on the handoff file that the first prompt names, also before the read of the
   data root. The reason: [The start checks](../../orchestrator.md#the-start-checks) read the tab id of the old
@@ -424,11 +418,10 @@ ends. The manual fix and rebase-conflicts.md link to this rule.
 ### The shared-clone rule
 
 Every orchestrator and every task subagent on the machine run git in one local clone. As a result, a git command of any
-session, for example `git fetch`, can run between two commands of a step. On 2026-10-15, `git worktree list` in the
-local clone listed the worktrees of the task subagents of other orchestrator sessions. A remote-tracking ref is the copy
-of a branch of a remote in the local clone, for example `origin/<branch>` or `tasker/<branch>`. If a step uses a
-remote-tracking ref in more than one command, the step reads the full hash of the ref one time, with
-`git rev-parse --verify <ref>`. Each later command of the step uses that hash, not the ref. For example, if step 10 of
+session, for example `git fetch`, can run between two commands of a step. A remote-tracking ref is the copy of a branch
+of a remote in the local clone, for example `origin/<branch>` or `tasker/<branch>`. If a step uses a remote-tracking ref
+in more than one command, the step reads the full hash of the ref one time, with `git rev-parse --verify <ref>`. Each
+later command of the step uses that hash, not the ref. For example, if step 10 of
 ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket) read `origin/<task branch>` for the check and
 again for the delete, a fetch between the two reads can move the ref, and the delete then acts on a commit that the
 check did not see. Use `--verify`, because plain `git rev-parse` also prints the name on its output when it fails. If
@@ -448,8 +441,7 @@ Examples are the run-start and run-end reports of
 and the questions.
 
 The rule does not cover the final report (see [the final report](../task-subagent/run-one-ticket.md#the-final-report)),
-except after a [refused `SubagentHandback` call](#the-answer-wait-rule). The task subagent of #153 learned this rule on
-2026-10-15.
+except after a [refused `SubagentHandback` call](#the-answer-wait-rule).
 
 ### The answer-wait rule
 
@@ -459,16 +451,14 @@ final answer, which ends its turn. This final answer is an interim report (see
 [the final report](../task-subagent/run-one-ticket.md#the-final-report)). The task subagent does not wait in a loop. The
 message of the orchestrator with the answer or the next step starts the task subagent again. The reason: a message to a
 task subagent that has ended starts the task subagent again, and the task subagent keeps its context (see
-["Terms"](../orchestrator/quota.md#terms) in ["Quota"](../orchestrator/quota.md#quota)). On #153, the task subagent
-waited about 25 minutes in a loop for an answer, then ended its turn with a stop report. The message with the answer
-started the task subagent again, and the task subagent went on with its work.
+["Terms"](../orchestrator/quota.md#terms) in ["Quota"](../orchestrator/quota.md#quota)).
 
-In Claude Code 2.1.314, a subagent gives its final answer with the tool `SubagentHandback`. The text of the tool says
-that plain text at the end of a turn does not reach the orchestrator. It also says "Use it once", "The call ends your
-run" and "do not use it for progress updates or questions". The subagent still uses this tool for an interim report,
-because it has no other final answer. On 2026-10-30, a `SendMessage` after a `SubagentHandback` call started a
-background subagent again with its context. After this start, a second `SubagentHandback` call of that subagent also
-reached the session that started the subagent.
+In Claude Code, a subagent gives its final answer with the tool `SubagentHandback`. The text of the tool says that plain
+text at the end of a turn does not reach the orchestrator. It also says "Use it once", "The call ends your run" and "do
+not use it for progress updates or questions". The subagent still uses this tool for an interim report, because it has
+no other final answer. A `SendMessage` after a `SubagentHandback` call can start a background subagent again with its
+context. After this start, a second `SubagentHandback` call of that subagent also reaches the session that started the
+subagent.
 
 A refused `SubagentHandback` call is a call of that tool whose result says that nothing was sent. An example of such a
 result is "Nothing was sent: your report was already delivered (SubagentHandback delivers one report). Use SendMessage
@@ -483,17 +473,17 @@ stop. It also does not cover the interim final answer of a task subagent that st
 `SubagentHandback` call as the report of that call. If the `SendMessage` call fails, the task subagent ends its turn,
 and the report stays only in its transcript.
 
-Claude Code 2.1.318 refused a second `SubagentHandback` call after a start by the end of a background command. On #734
-(2026-11-04), the task subagent gave an interim report with `SubagentHandback` while its background command ran, against
-the wait bullet of [the command rules](tasker-commands.md#the-command-rules). The end of that command started the task
-subagent again, with no message of the orchestrator. Claude Code refused its next `SubagentHandback` call, the final
-report, and the final report did not reach the orchestrator as a message.
+Claude Code can refuse a second `SubagentHandback` call after a start by the end of a background command. On #734, the
+task subagent gave an interim report with `SubagentHandback` while its background command ran, against the wait bullet
+of [the command rules](tasker-commands.md#the-command-rules). The end of that command started the task subagent again,
+with no message of the orchestrator. Claude Code refuses its next `SubagentHandback` call. The final report then does
+not reach the orchestrator as a message.
 
-In a test on the same day, a `SendMessage` started a test subagent again, and its second call reached the session that
-started it. In another test on that day, the end of a background command started a test subagent again. Claude Code
-refused its second call, and a `SendMessage` after it reached the session that started the subagent. No one measured how
-often Claude Code refuses a second call, a third call, or a call after a start by another event. An example of another
-event is the report of a subagent of the task subagent.
+A `SendMessage` can start a subagent again, and its second call can reach the session that started it. The end of a
+background command can also start a subagent again. Claude Code refuses its second call, and a `SendMessage` after it
+reaches the session that started the subagent. No one measured how often Claude Code refuses a second call, a third
+call, or a call after a start by another event. An example of another event is the report of a subagent of the task
+subagent.
 
 A stop of a task subagent has these parts:
 
@@ -525,8 +515,7 @@ The orchestrator does not treat an interim report as the end of the ticket. For 
 orchestrator does not free the slot, delete a quota job or read the board for the ticket. The orchestrator still follows
 the bullets of [Delete the job](../orchestrator/quota.md#delete-the-job). The orchestrator still does each read that a
 rule gives after a report of a task subagent, for example in
-[the parent-hold rule](../orchestrator/pick-the-tickets.md#the-parent-hold-rule). On #160, #161 and #221, the task
-subagents ended their turns at a wait point, and a message of the orchestrator resumed each one.
+[the parent-hold rule](../orchestrator/pick-the-tickets.md#the-parent-hold-rule).
 
 ### The failure rule
 
