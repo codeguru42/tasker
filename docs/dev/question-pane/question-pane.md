@@ -681,7 +681,7 @@ rule. Then it writes the file or puts the text in the prompt. So a question file
 fails the link check. The link check covers only the first-reply text. A message between two sessions keeps the plain
 key, and the question session still shows the text word for word.
 
-The reason is that the question session cannot fix a missed link, because it shows the text word for word. On On
+The reason is that the question session cannot fix a missed link, because it shows the text word for word. On
 2026-11-22, the user said: "link for all mentioned issues".
 
 The orchestrator also runs the name and state check over the first-reply text. It runs this check each time that it runs

@@ -150,7 +150,7 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
 
   The hold record of the GitHub milestone M24 stood at the end of its description. Rule 2 of
   [A milestone hold](#a-milestone-hold) puts the hold record at the start. Rule 3 makes the word of the user for the
-  hold the approval of the write of the hold record. The operator asked the user whether to move the record. On On
+  hold the approval of the write of the hold record. The operator asked the user whether to move the record. On
   2026-11-13, the user said: "yes...this shouldn't even be a question for me to decide."
 
 - A question can have a clear recommendation, and the only effect of its answer can be a harmless cleanup. Then the

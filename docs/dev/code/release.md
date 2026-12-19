@@ -158,11 +158,5 @@ a hold before an install, the hold then stays, as [The hold before an install](#
   scratch folder, with no `-g`. A global install replaces the installed tasker.
 - Without `npm run install:global`, a plain `npm pack` builds a package with the version `0.0.0`. Then
   `tasker --version` of that install prints `0.0.0`.
-- `npm publish --dry-run` refuses `20261019.0100` and `20261019.010000-c0c0d1a5` with `npm error Invalid version`. It
-  accepts `2026.1.5`.
 - `date -u +%Y.%-m.%-d` prints the date with no leading zeros, for example `2026.10.24`.
-- `npm pkg set version=<value>`, `npm pack` and `npm install -g` keep `2026.10.23-c0c0d1a5` and `2026.10.23-0123456`
-  exactly as written. They also keep a version that is not semver exactly as written, for example `v2026.10.24`,
-  `2026.01.05` and `wip` (#395). Only `npm publish` changes a leading zero in a number part of a pre-release
-  (`2026.10.19-0123456` becomes `2026.10.19-123456`), and a pre-release never goes to the registry.
 - semver sorts a pre-release before the stable release of the same day: `2026.10.23-c0c0d1a5 < 2026.10.23`.

@@ -124,8 +124,7 @@ ticket". The task subagent does these steps:
 The Bash tool can still move a long call to the background, also with the `timeout` option at 600000. The Bash tool can
 move a call of step 5 to the background after 180 seconds. For this reason, step 5 waits for 170 seconds. In a
 background session of the Agent tool, a call of this form can stay in the foreground. Step 5 uses `--foreground`, so
-that `timeout` signals only `gh run watch`. Without `--foreground`, the signal also stops `tail` in the Bash tool, and
-the pipe gives exit code 143.
+that `timeout` signals only `gh run watch`. Without `--foreground`, the signal also stops `tail` in the Bash tool.
 
 If the tool moves a call of step 5, wait for the report of the Bash tool. Until the report, start no second copy of the
 call and no other long wait. While you wait, run only the short wait of the bullet "To wait for the end of a long
