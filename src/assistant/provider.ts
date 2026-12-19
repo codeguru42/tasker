@@ -58,6 +58,9 @@ export interface RunInput {
   prompt: string;
   // Set only for an automated review. It pins the repository evidence to two commit objects.
   reviewRange?: ReviewRange;
+  // Set only for a refine run. It is the captured range that the run can read with no shell. Only the pi provider
+  // uses it. It changes no network, tool list or sandbox of the other providers.
+  readRange?: ReviewRange;
   cwd: string;
   // The provider removes from env what its child must not see.
   env: NodeJS.ProcessEnv;

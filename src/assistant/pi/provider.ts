@@ -22,7 +22,7 @@ import { trustedExtensionRefusal } from "./trusted-extension-paths.js";
 import { runSandboxPrecheck } from "./sandbox-precheck.js";
 import { builtInTool, guardLimits, writeGuardLimits, type PiSandboxLimits } from "./guard-limits.js";
 import { PI_REVIEW_GIT_TOOL_NAME } from "./review-git-name.js";
-import { PI_EXECUTE_TOOL_NAMES, PI_READ_TOOL_NAMES } from "./args.js";
+import { PI_EXECUTE_TOOL_NAMES, PI_READ_TOOL_NAMES, pinnedRangeOf } from "./args.js";
 import { PI_ANSWER_TOOL_NAME } from "./answer-tool.js";
 import { piNotInstalled, piProgram } from "./program.js";
 import { appendedSessionEntries, piMessages } from "./stream.js";
@@ -190,7 +190,7 @@ export function createPiProvider(
       }
 
       const execute = input.access === "workspace-write";
-      if (execute && input.reviewRange !== undefined) {
+      if (execute && pinnedRangeOf(input) !== undefined) {
         return failed(input, "a pinned review range needs read-only access");
       }
       const schemaPath =
@@ -199,7 +199,7 @@ export function createPiProvider(
       if (!execute) {
         try {
           const tools = PI_READ_TOOL_NAMES.map(builtInTool);
-          if (input.reviewRange !== undefined) {
+          if (pinnedRangeOf(input) !== undefined) {
             tools.push({ name: PI_REVIEW_GIT_TOOL_NAME, path: guardExtensionPath, source: "cli" });
           }
           if (schemaPath !== undefined) {

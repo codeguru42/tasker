@@ -11,7 +11,7 @@ import { validReviewRange } from "../../vcs/review-read.js";
 import { guardExtensionPath } from "./guard-start.js";
 import { PI_REVIEW_GIT_TOOL_NAME } from "./review-git-name.js";
 import { PI_ANSWER_TOOL_NAME } from "./answer-tool.js";
-import { PI_READ_TOOL_NAMES } from "./args.js";
+import { PI_READ_TOOL_NAMES, pinnedRangeOf } from "./args.js";
 
 export interface GuardTool {
   name: string;
@@ -86,6 +86,7 @@ export function guardLimits(input: RunInput, tools: GuardTool[], agentDir: strin
     }
   }
   const denyRead = [...(input.sandbox?.denyRead ?? [])];
+  const pinned = pinnedRangeOf(input);
   if (!execute) {
     return {
       version: 1,
@@ -99,7 +100,7 @@ export function guardLimits(input: RunInput, tools: GuardTool[], agentDir: strin
       denyWrite: [],
       deniedCommands: [...input.deniedCommands],
       sandbox: null,
-      ...(input.reviewRange === undefined ? {} : { reviewRange: { ...input.reviewRange } }),
+      ...(pinned === undefined ? {} : { reviewRange: { ...pinned } }),
     };
   }
   const home = input.env.HOME;
@@ -128,12 +129,13 @@ export function guardLimits(input: RunInput, tools: GuardTool[], agentDir: strin
 
 function validateReviewTools(input: RunInput, tools: readonly GuardTool[]): void {
   const reviewTool = tools.find((tool) => tool.name === PI_REVIEW_GIT_TOOL_NAME);
-  if (input.reviewRange === undefined) {
+  const range = pinnedRangeOf(input);
+  if (range === undefined) {
     if (reviewTool !== undefined) throw new Error("the review Git tool needs a pinned review range");
     return;
   }
   if (input.access !== "read-only") throw new Error("the review Git tool requires read-only access");
-  if (!validReviewRange(input.reviewRange)) throw new Error("the pinned review range is invalid");
+  if (!validReviewRange(range)) throw new Error("the pinned review range is invalid");
   if (!validReviewToolList(tools)) throw new Error("the review tools do not match their trusted sources");
 }
 

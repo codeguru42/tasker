@@ -1,5 +1,6 @@
 import { upstreamOf } from "../models.js";
 import type { RunInput } from "../provider.js";
+import type { ReviewRange } from "../../vcs/provider.js";
 import { guardStartArgs } from "./guard-start.js";
 import { PI_ANSWER_TOOL_NAME } from "./answer-tool.js";
 import { PI_REVIEW_GIT_TOOL_NAME } from "./review-git-name.js";
@@ -11,6 +12,11 @@ export const PI_EXECUTE_TOOL_NAMES = ["read", "bash", "edit", "write", "grep", "
 export interface PiFiles {
   guardFile: string;
   answerFile: string;
+}
+
+// The range that the scoped Git tool reads. A review pins it with reviewRange. A refine run pins it with readRange.
+export function pinnedRangeOf(input: RunInput): ReviewRange | undefined {
+  return input.reviewRange ?? input.readRange;
 }
 
 export function piArgs(input: RunInput, files: PiFiles, limitsPath: string, schemaPath: string | undefined): string[] {
@@ -36,7 +42,7 @@ export function piArgs(input: RunInput, files: PiFiles, limitsPath: string, sche
     "--tools",
     [
       ...(input.access === "workspace-write" ? PI_EXECUTE_TOOL_NAMES : PI_READ_TOOL_NAMES),
-      ...(input.reviewRange === undefined || input.access === "workspace-write" ? [] : [PI_REVIEW_GIT_TOOL_NAME]),
+      ...(pinnedRangeOf(input) === undefined || input.access === "workspace-write" ? [] : [PI_REVIEW_GIT_TOOL_NAME]),
       ...(hasAnswerTool ? [PI_ANSWER_TOOL_NAME] : []),
     ].join(","),
     ...guardStartArgs(limitsPath, files.guardFile),

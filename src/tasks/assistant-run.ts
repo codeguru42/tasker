@@ -45,6 +45,7 @@ export interface PlanModeRunRequest extends TaskRunRequest {
 interface StartInput {
   prompt: string;
   reviewRange?: ReviewRange;
+  readRange?: ReviewRange;
   jsonSchema?: Record<string, unknown>;
   checkAnswer?: RunInput["checkAnswer"];
   onEvent?: (event: AssistantEvent) => void;
@@ -146,6 +147,7 @@ function prepareCommonRun(req: TaskRunRequest, role: AssistantRole): CommonRun {
         env,
         prompt: input.prompt,
         reviewRange: input.reviewRange,
+        readRange: input.readRange,
         jsonSchema: input.jsonSchema,
         checkAnswer: input.checkAnswer,
         correctiveTurns: config.repos[task.repoKey].assistant.correctiveTurns,
