@@ -278,6 +278,11 @@ filter.
   an abstract socket fails with `EPERM`, also in a child of a child.
 - `socketpair()`, `AF_INET`, `AF_INET6` and `AF_NETLINK` work with the filter.
 
+- Without the filter, a connect to a Unix socket and `io_uring_setup` work.
+- With the filter and `--unshare-pid --new-session --die-with-parent`, `git --version`, `sort`, a background job of
+  `bash` and `getent hosts` work.
+- A cut filter, an empty fd 3 and a closed fd 3 each make `bwrap` exit with 1.
+
 The call numbers and the offsets come from `asm/unistd_64.h`, `linux/audit.h` and `linux/seccomp.h`.
 
 Nobody measured a real pi run with the filter, a socket that `io_uring` makes, a 32-bit or x32 program, or a host with
@@ -304,11 +309,12 @@ Each tool rule goes as its own argument, so a rule with a space stays one rule. 
 values, so they come last. The prompt cannot follow them, and it goes to stdin. A review adds `--setting-sources ""`,
 `--strict-mcp-config` and `--tools Read,Glob,Grep,Bash,Skill,StructuredOutput`. The empty source list skips user,
 project and local settings. Tasker supplies review settings inline. Strict MCP configuration gives review no MCP
-servers. The tool list omits editing, delegation and tools that can leave plan mode. Provider tests check review
-settings, structured answers and the exact tool list.
+servers. A plan-mode request of `claude` can succeed with empty setting sources and strict MCP configuration. The tool
+list omits editing, delegation and tools that can leave plan mode. Provider tests check review settings, structured
+answers and the exact tool list.
 
-If you run `claude -p` by hand, write `--allowedTools=Bash`. Send the prompt on stdin, or close stdin with
-`< /dev/null`.
+In a test by hand on your machine, write `--allowedTools=Bash`. Send the prompt on stdin, or close stdin with
+`< /dev/null`. A plain `claude -p --allowedTools Bash "<prompt>"` reads the prompt as a tool name.
 
 The schema goes inline as JSON text. `claude` parses the argument as JSON, and a file path fails on its first character.
 
@@ -323,10 +329,11 @@ The flag changes when `start` is called, not when the run ends.
 These facts of `claude` give the reasons for some rules of the allow list of [the execute role](#the-execute-role).
 
 The program `claude` answers `--json-schema` through a tool named `StructuredOutput`. `dontAsk` can deny this tool
-without a rule. The hook denies such a call in the `default` mode in the same way, so the rule is still needed.
+without a rule, and it can also allow it. The rule stays, so that both cases work. The hook denies such a call in the
+`default` mode in the same way, so the rule is still needed.
 
 The model calls the subagent tool `Agent`, and the `init` event can list it as `Task`. The list names both, because a
-later `claude` can use either name.
+later `claude` can use either name. Without a rule, `claude` can allow each of the two names.
 
 A skill points the model at reference files in the skills folder and the plugins folder of the configuration folder of
 `claude`. The configuration folder is `CLAUDE_CONFIG_DIR`, or `.claude` under `HOME`. `dontAsk` denies the read of a
@@ -351,9 +358,9 @@ error. The filter drops these keys for this reason.
 Each event is one JSON object on one line. A kill or a deadline can leave a cut last line. The provider drops a line
 that does not parse and keeps the events before it.
 
-The `init` event names the requested model, and this is not always the model that ran. Only `init` keeps the `[1m]`
-suffix of a long-context model. Subagent messages and `<synthetic>` messages do not name the model of the main thread,
-so the provider skips them.
+The `init` event names the requested model, and this is not always the model that ran. The two can differ under the plan
+permission mode. Only `init` keeps the `[1m]` suffix of a long-context model. Subagent messages and `<synthetic>`
+messages do not name the model of the main thread, so the provider skips them.
 
 The model usage of the `result` event adds up each model of the session, also of earlier runs.
 
@@ -413,14 +420,15 @@ The limits of the sandbox:
 
 - Plan and execute shells can connect to all domains, because their assistant and package hosts need network access.
   Review sets `allowedDomains` to an empty list for the shell. The Claude Code process stays outside the sandbox and can
-  reach its model service. A shell network namespace can block a loopback Git push. Provider tests check the review
-  sandbox settings.
+  reach its model service. A shell network namespace can block a loopback Git push. With open networking, the push can
+  work. Provider tests check the review sandbox settings.
 - Only the shell of the assistant is in the sandbox. The `claude` program is not.
 - A plan or execute shell command can write `objects/`, `refs/` and `logs/` of the clone, because `git commit` needs
   them. Review denies writes to its shared Git folder. See the known limit in
   [version-control.md](version-control.md#sandbox-write-paths).
-- In the bare clone of a live sandboxed execute run, `claude` can hold a `config.lock`.
-- After a kill of `claude`, the bare clone can keep a `config.lock`, a `.mcp.json` or a `.claude/` folder.
+- In the bare clone of a live sandboxed execute run, some versions of `claude` can hold a `config.lock`.
+- After a kill of some versions of `claude`, the bare clone can keep a `config.lock`, a `.mcp.json` or a `.claude/`
+  folder.
 - A later `claude` can widen the write list in a way that the guard of the `.git` name does not catch. The guard follows
   `claude` 2.1.299.
 
@@ -465,7 +473,7 @@ An approval stores the `resetsAt` of the pause record. The approved window is th
 The events have these facts:
 
 - Under `rateLimitType: "overage"`, the flat use and reset time describe the cap of paid usage, not the spend of the
-  subscription.
+  subscription. The `utilization` there can be high while `isUsingOverage` is `false`.
 - Under `rateLimitType: "overage"`, the relevant window and the spent window can differ.
 - Each policy compares its own window with the approved window. Under `decline`, it is the spent window. Under `ask`, it
   is the window of the warning.
@@ -491,6 +499,17 @@ and other causes, such as a failed run of the program, get no fix. The detail of
 output, because that output holds the email address of the user.
 
 The model check of a continued session uses the model forms of the configuration. It holds no second rule.
+
+### The close of a session
+
+- [The own-session closure](../orchestrator/milestone-close.md#the-own-session-closure) holds the procedure.
+- Right after a session closes its tab, `herdr pane get` can still succeed. Later, `herdr tab get`, `herdr pane get` and
+  `herdr agent get` exit with 1. They give `tab_not_found`, `pane_not_found` and `agent_not_found`.
+- No one measured a reader that is busy, `blocked` or at a permission prompt.
+- A `success` result of `SendMessage` means that the message is in the inbox. It does not mean that the session read it.
+- The receipt does not tell two sessions with the same name apart.
+- After the close, a message by name can reach a new session with the same name. Its pane, tab and process id differ
+  from those of the closed session.
 
 ## The codex provider
 
@@ -536,7 +555,8 @@ continued session.
   `codexHookArgs()` builds them. The matcher is `^apply_patch$`, the command is a TOML string, and the timeout is 10
   seconds. A continued session gets the same arguments.
 - `-c permissions.tasker.network.enabled=true`: plan, refine and execute enable command networking. A review with a
-  pinned range sets this value to `false`.
+  pinned range sets this value to `false`. The Codex argument test checks both values. In `bwrap`, closed networking can
+  block a loopback Git push, and open networking lets it pass.
 - Never use `-s`, `--sandbox` or `sandbox_mode`, because a profile does not compose with them. Never use `--ephemeral`,
   because an ephemeral session cannot be continued.
 
@@ -670,8 +690,9 @@ configuration of the child.
 - Read deny: a path of `denyRead` gives `Permission denied` for a file and for a folder, also with a dot, a space or a
   quote in the name. A path that does not exist is no error. The login still works with `auth.json` on the list.
 - Network: a command reaches the network only with `permissions.tasker.network.enabled=true`.
-- Denied command: no `-c` key and no flag gives one run a `forbidden` rule. A rules file loads only from a trusted
-  worktree, and it holds under `approval_policy="never"`. `--ignore-user-config` and `--ignore-rules` each drop it.
+- Denied command: no `-c` key and no flag gives one run a `forbidden` rule. A rules file of a worktree loads only if the
+  worktree is trusted. It holds under `approval_policy="never"`. `--ignore-user-config` and `--ignore-rules` each drop
+  it.
 - Blocked command in the stream: a command that a `forbidden` rule refuses gives no event, only an error line on stderr.
   A command that the sandbox blocks is a normal `command_execution` item. A failed model call gives an `error` event and
   a `turn.failed` event, and the exit code is 1.
@@ -685,7 +706,9 @@ configuration of the child.
   of the socket, both fail with `Permission denied`.
 - Runtime folder and Docker: with the network on and only `"/"="read"`, a connect to `$XDG_RUNTIME_DIR/bus`, to
   `/var/run/docker.sock` and to `/run/docker.sock` works. With deny keys for the real paths of `XDG_RUNTIME_DIR` and of
-  `/var/run/docker.sock`, each connect fails with `Permission denied`. A connect to an abstract socket still works.
+  `/var/run/docker.sock`, each connect fails with `Permission denied`. A connect to an abstract socket still works. The
+  deny keys also hold in the `read-only` table that `codexArgs()` builds. A real `codex exec` with the final `read-only`
+  arguments can finish its turn.
 - Keys of the table: a key that is a symbolic link makes the start fail with
   `bwrap: Can't mount on symlink destination`. An existing path under a denied folder makes the start fail with
   `bwrap: Can't create file ...: Read-only file system`. A missing path under a denied folder is fine. A deny key under
@@ -706,7 +729,10 @@ configuration of the child.
   `--dangerously-bypass-hook-trust` it runs.
 - Hooks of the repo: a `.codex/hooks.json` of an untrusted worktree does not run, also with
   `--dangerously-bypass-hook-trust` and `--ignore-user-config`. No one measured a hook of a trusted worktree.
-- Placeholders: no one measured the state after SIGKILL.
+- Placeholders: a `read-only` run leaves no file in the worktree, after a normal exit and after SIGKILL. A write run can
+  make the empty folders `.agents`, `.aws` and `.codex`, and they can stay after the run. The cleanup removes the
+  folders that are still there, and `sandboxCleanup.removed` lists them. No one measured the state of a write run after
+  SIGKILL.
 - bwrap: No one measured a host where `bwrap` cannot start.
 - Other tools: web search stays on through an MCP tool unless `features.apps=false` is set. `--ignore-user-config`
   leaves out the MCP servers of the user.
@@ -714,8 +740,9 @@ configuration of the child.
   worktree loads without the flag and not with it. Hooks do not run in `codex exec` without
   `--dangerously-bypass-hook-trust`.
 
-Some facts have weaker proof. No one proved that a rules file of the user loads. `--ignore-rules` rests on its help
-text. Nobody measured a host where the sandbox cannot start.
+Some facts have weaker proof. The facts about the profile, the rules and the configuration come from the real Codex home
+of the user. No rules file of the user existed there. No one proved that a rules file of the user loads.
+`--ignore-rules` rests on its help text. Nobody measured a host where the sandbox cannot start.
 
 - `overageStop` has no effect.
 - A hook that crashes, times out or names a missing file lets the patch pass. The guards of "The limits of the execute
@@ -724,6 +751,37 @@ text. Nobody measured a host where the sandbox cannot start.
 - An abstract socket and a socket at a path that no deny key covers stay open to a command.
 - No one measured a run on macOS or Windows.
 - A sandboxed command can outlive a SIGKILL of `codex`.
+
+### Codex session tools
+
+- These facts are about an interactive Codex session. A help entry or a schema method shows an interface. It does not
+  prove that a role session can use it.
+- `codex queue --help` describes a target by UUID or exact name, and the flag `--resume`. No one measured acceptance,
+  receipt, turn start or reply.
+- No one measured the recipient states, a bad or ambiguous target, a failed resume, discovery, pagination or limits.
+- The app-server schema has `thread/list`, `thread/read` and `thread/name/set`. `thread/read` gives `id`, `sessionId`,
+  `name`, `source` and `cwd` of a thread.
+- The threads of one session tree share `sessionId`. A read can give the parent session, not the pane or own name of a
+  subagent.
+- The shell of a native subagent has its own id in `CODEX_THREAD_ID` and the parent id in `CODEX_SESSION_ID`.
+- With the native team tools, `spawn_agent` starts a subagent, `send_message` reaches it and `followup_task` resumes it.
+  `wait_agent` gives its report to the parent. No one measured messages between independent role sessions.
+- `exec_command` can return a session ID with no later pushed report. `write_stdin` then gives the exit code. No one
+  measured a pushed report.
+- No one found a scheduled-job tool in the app-server ClientRequest schema or the native team tools. This does not prove
+  that none exists.
+- `codex --help` lists `--model`, a `[PROMPT]` argument, `--approve-for-me`, `--sandbox` and `--ask-for-approval`. It
+  does not list `--effort` or `-n`.
+- No one measured the interactive model, effort, first prompt, permission mode, approval policy or sandbox.
+- No one measured a native skill call, persistent notes, user rules or the context-use status. A read of `SKILL.md` as
+  instructions is no skill call.
+- In herdr, the row of a Codex pane can have no `agent_session` value. The terminal title is a display title, not the
+  Codex session name.
+- `herdr pane current --current` uses the inherited context. No one measured a bind of a Codex UUID to a pane.
+- Automatic pane and workspace selection stays blocked until a measured current UUID joins to exactly one pane and its
+  current workspace.
+- No one measured how a Codex session closes itself, or the pane bind, last report, observer read, receipt and
+  replacement check. The user declined these measures on 2026-11-13.
 
 ## The pi provider
 
