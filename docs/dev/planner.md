@@ -251,8 +251,7 @@ approval.
 - The initial planner first starts an issue-draft subagent for each issue of the milestone. It posts each draft after
   its reviews under [The post of a draft](#the-post-of-a-draft).
 - If the request does not say which kinds of GitHub objects to make (milestones, issues, project items), the planner
-  asks the user before a post. In one case, "post everything" meant milestones only, and the session made more than 100
-  unwanted issues.
+  asks the user before a post.
 - If a ticket that landed needs a change, the planner writes a new follow-up issue. It does not edit the body of a
   closed issue. If a closed issue has wrong text but right landed work, each session, not only the planner, adds a
   comment to the issue. The comment names the wrong text and gives the right fact under
@@ -385,8 +384,8 @@ its chat, its metadata changes, its own comments and its rounds of `/session-rev
 
 The rule of a planner subagent across drafts does not hold for a planner session. That rule is the paragraph of
 [The start of an issue subagent](planner-subagent/planner-subagent.md#the-start-of-an-issue-subagent) that starts "One
-planner subagent runs at most one subagent of the three kinds at a time", with its reasons, its record and its cost. A
-planner session starts the drafts of a milestone at once, as
+planner subagent runs at most one subagent of the three kinds at a time", with its reasons and its cost. A planner
+session starts the drafts of a milestone at once, as
 [The start of the initial planner](#the-start-of-the-initial-planner) and
 [The order of the work](#the-order-of-the-work) say. For one draft, at most one subagent of the three kinds runs at a
 time, as [The order of the work on a draft](planner-subagent/planner-subagent.md#the-order-of-the-work-on-a-draft) says.
@@ -408,8 +407,7 @@ scope. If neither such a case nor a real gap of the docs exists, the planner sub
 proposed issue. The judgment is open on purpose, and the planner subagent makes it. For a pane proposal file,
 [No drop with no word of the user](shared/pane-proposals.md#no-drop-with-no-word-of-the-user) wins.
 
-The reason: each review costs at least one issue-review subagent. On 2026-11-04, the subagents that reviewed drafts held
-a median of about 120,000 tokens of context.
+The reason: each review costs at least one issue-review subagent.
 
 The planner then does each step after the reviews. Examples are a question to the user, the post and the report of the
 post. Before the post, the planner gives each blocked-by link of the draft to the issue-post subagent, as
@@ -450,21 +448,11 @@ defines it.
 
 The fact of the first sentence of the bullet that starts "The list of the options of the Agent tool" in
 [The prompt of a task subagent](orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) also holds for the Agent
-tool of a subagent of a planner. On 2026-11-04, planner-m16-ticket-name-option-1, a subagent of planner-m16, passed
-`name: "planner-m16-ticket-name-option-1-review-1"`, and the report of the subagent that it started came from that name.
-On the same day, four subagents of planner-m16 did not see `name` in the list of the options of their Agent tool. They
-put the name of each subagent that they started only in its description and its prompt. The prompt of an issue subagent
-gives the rule to pass `name` and says that the tool accepts `name` but does not list it.
+tool of a subagent of a planner. The prompt of an issue subagent gives the rule to pass `name` and says that the tool
+accepts `name` but does not list it.
 
 The fact of that bullet also holds for the Agent tool of the planner. If that list shows no `name`, the planner still
-passes the name of each issue subagent with the `name` option. On 2026-11-11, the ad hoc planner `codeguru42/tasker#857`
-saw no `name` in that list. It put the name of each subagent only in the prompt, and it did not try the option. No
-record gives the version of Claude Code of that day.
-
-On 2026-11-15, the same planner called its Agent tool with `name: "adhoc-857-name-test-1"`. That day, `claude --version`
-printed `2.1.325 (Claude Code)`. The list of the options of the tool showed no `name`. The JSON schema of that list had
-`additionalProperties: false`. The call did not fail. The agent started, and its `SubagentHandback` report came as a
-message from `adhoc-857-name-test-1`.
+passes the name of each issue subagent with the `name` option.
 
 The planner gives each draft file a name of at most 24 characters, of lowercase letters, digits and `-`. The Agent tool
 refuses a name of more than 64 characters, and other names, as
@@ -473,10 +461,8 @@ refuses a name, the planner gives the draft file a shorter name. A subagent is n
 gives no role and no slug in the sense of [docs/dev/shared/GLOSSARY.md](shared/GLOSSARY.md).
 
 An ad hoc planner uses an ad hoc name in two places. The ad hoc name takes the place of `<slug>` in the path of each
-draft file. It also takes the place of `<own name>` in the name of each issue subagent. On 2026-11-11, `ListAgents` gave
-the own name `codeguru42/tasker#857` to a session that started with `/tasker start codeguru42/tasker#857`. That session
-later drafted issues as an ad hoc planner. That own name has no slug, and the Agent tool refuses a name that holds `/`
-or `#`.
+draft file. It also takes the place of `<own name>` in the name of each issue subagent. An own name with no slug, or
+with `/` or `#`, needs an ad hoc name, because the Agent tool refuses a name that holds `/` or `#`.
 
 If the own name is a GitHub issue key of the form `<owner>/<repo>#<number>`, the ad hoc name is `adhoc-<number>`. An
 example is `adhoc-857`. For each other own name, the ad hoc planner picks an ad hoc name of the form `adhoc-<word>`. The
@@ -549,10 +535,7 @@ its `<result>`, the starter takes that text as the report. If the Agent call fai
 an end with no report.
 
 The starter never reads the output file of an agent to judge whether the agent runs. The output file is the transcript
-of the agent, and its last record does not show an end. The result of the Agent tool also says not to read the file. On
-2026-11-04, a subagent of planner-m16 read the transcript of a subagent that it started, 16 seconds after the start. It
-took the last record, an API request, as an end, and handed back with no report. The started subagent reported about 5
-minutes after its start.
+of the agent, and its last record does not show an end. The result of the Agent tool also says not to read the file.
 
 After the starter starts an agent, it does these steps:
 
@@ -567,12 +550,10 @@ After the starter starts an agent, it does these steps:
 The starter starts no background `sleep` for the wait, and it reads no clock. The wait has no time limit. The harness
 starts the starter again with the report and with each harness notification.
 
-On 2026-11-04, planner-m16-ticket-pi-extensions-1 ended its turn while the subagents that it started ran, and it got
-each report.
+A starter can end its turn while the agents that it started run. It gets each report.
 
 A late report is a report of an issue subagent that arrives after its starter ended the work on that step, or after the
-result of a planner subagent. On 2026-11-04, a late report started planner-m16-ticket-priority-field-1 again with its
-context, 2 minutes 43 seconds after its hand-back.
+result of a planner subagent. A late report can start that agent again with its context.
 
 For a late report, the planner uses the first bullet of this list that matches:
 

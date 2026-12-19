@@ -92,8 +92,7 @@ these steps for each planner subagent start:
 6. Pass the name of [The name](#the-name) with the `name` option of the Agent tool.
 7. Pass the prompt of [The prompt](#the-prompt).
 
-A subagent of the type `fork` gets the context of the orchestrator. On 2026-11-19, with Claude Code 2.1.329, the list of
-the subagent types gave "Tools: \*" for `general-purpose`. So its tool list holds the Agent tool.
+A subagent of the type `fork` gets the context of the orchestrator. The type `general-purpose` holds the Agent tool.
 
 If the configured start call fails, the start failed. A refused Agent call is also a failed start. After an orchestrator
 start fails, the orchestrator asks the user in its question pane, as the planner bullet of
@@ -116,8 +115,8 @@ read, [the failure rule](../shared/limits.md#the-failure-rule) applies. Then the
 that is older than the key prints no such value. A missing value is no failed read, and the count is 3.
 
 A lower count stops no planner subagent that runs. The orchestrator starts no new one until the count of the running
-ones is under the new count. The default 3 is the count that the orchestrator used before the key existed, and no doc
-gives a tested limit of Claude Code.
+ones is under the new count. The default 3 is the count that the orchestrator used before the key existed. No one
+measured a limit of Claude Code for this count.
 
 The count covers each planner subagent that the orchestrator started and that runs. A new planner subagent after an end
 with no report, as [The life of a planner subagent](#the-life-of-a-planner-subagent) says, counts. A late report that
@@ -137,7 +136,7 @@ holds. The planner subagent chooses each draft file path in a prompt, so this ne
 
 The cost: up to `maxPlannerSubagents` planner subagents and as many subagents of the three kinds run in the session of
 the orchestrator, with its task subagents. Each planner subagent that a late report starts again adds one to each count.
-No record of the docs gives a tested limit for these counts. More pulls of the local clone can start at the same moment.
+No one measured a limit for these counts. More pulls of the local clone can start at the same moment.
 [Step 1: pull the local clone](../shared/doc-reads.md#step-1-pull-the-local-clone) gives the failures of such pulls and
 their recovery.
 
@@ -264,8 +263,8 @@ These known limits hold:
 
 ### The model of the start
 
-On 2026-11-19, with Claude Code 2.1.329, the parameter `model` of the Agent tool accepted only `sonnet`, `opus`, `haiku`
-and `fable`. If the `model` of the entry is one of these values, the orchestrator passes that value as the `model`.
+The parameter `model` of the Agent tool accepts only the four family words `sonnet`, `opus`, `haiku` and `fable`. If the
+`model` of the entry is one of these values, the orchestrator passes that value as the `model`.
 
 For each other value, the orchestrator first drops a suffix `[1m]`. Then it maps the value to a family word:
 
@@ -935,8 +934,8 @@ The planner subagent keeps these rules:
    subagent", "The reason: each review costs", "The planner then does each step after the reviews", "Before the planner
    sends a question of a report", "A change of the draft after a report", "For a change of an open issue", "If an
    issue-draft subagent of a change of an open issue", "If an issue subagent ends with no report", "The fact of the
-   first sentence of the bullet", "The fact of that bullet also holds", "On 2026-11-15, the same planner" and "The
-   planner gives each draft file a name". The bans of an issue-review subagent stand in
+   first sentence of the bullet", "The fact of that bullet also holds" and "The planner gives each draft file a name".
+   The bans of an issue-review subagent stand in
    [The bans of an issue-review subagent](../issue-review.md#the-bans-of-an-issue-review-subagent), and
    [The prompt of an issue subagent](#the-prompt-of-an-issue-subagent) gives its prompt. Change 3, change 5, change 6,
    change 7 and drop 7 leave out parts of these rules. Change 8 gives their actors.
@@ -1325,8 +1324,7 @@ gets the context of its parent.
 
 The type holds the tools of the kind: the Write tool for an issue-draft subagent and an issue-post subagent, and Bash
 and the Read tool for each kind. Step 2 of [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) reads each doc
-with the Read tool. The type is `general-purpose`. On 2026-11-19, with Claude Code 2.1.329, the list of the subagent
-types gave "Tools: \*" for `general-purpose`.
+with the Read tool. The type is `general-purpose`, never `fork`, because it holds the Agent tool.
 
 The planner subagent gives each subagent a name with the `name` option of the Agent tool. Each name is new in the
 session of the orchestrator, except after a compaction, as the known limits of
@@ -1348,28 +1346,19 @@ entry, it passes no `model` and no `effort`. For an entry, it passes the `effort
 map of [The model of the start](#the-model-of-the-start). That map also covers these three keys.
 
 The chain of a planner subagent has two layers below the orchestrator: the planner subagent and one subagent of the
-three kinds. No chain needs a third layer. These records show chains of two layers:
-
-- The paragraph of [The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner) that starts "The
-  fact of the first sentence". On 2026-11-04, planner-m16-ticket-name-option-1, a subagent of planner-m16, started a
-  subagent, and its report came back.
-- The paragraph of [run-one-ticket.md](../task-subagent/run-one-ticket.md) that starts "If the proof shows no changed
-  word", with the paragraph "A split read of this form". On #506, a task subagent ran six parallel subagents.
-- [The chain of subagents](#the-chain-of-subagents) of this page. On 2026-11-21, Claude Code 2.1.330 ran it once.
-
-On 2026-11-21, no record of the docs gave a test of a third layer.
+three kinds. No chain needs a third layer. No one measured a third layer.
 
 One planner subagent runs at most one subagent of the three kinds at a time. The next step of each draft waits for the
 result of the subagent that runs. These are the reasons:
 
-- No record of the docs gives a tested limit of Claude Code on the count of subagents in one session.
+- No one measured a limit of Claude Code on the count of subagents in one session.
 - With at most `maxPlannerSubagents` planner subagents, as many subagents of the three kinds run in the session of the
   orchestrator. Each planner subagent that a late report starts again can add one more. So the count stays known and
   small.
 - Each subagent of the three kinds pulls the local clone at its start, as The read rule says. So fewer pulls start at
   the same moment, and fewer reads are slow.
 
-On 2026-11-21, with git 2.47.3, two pulls ran at the same moment in one clone 11 times.
+Two pulls can run at the same moment in one clone.
 [Step 1: pull the local clone](../shared/doc-reads.md#step-1-pull-the-local-clone) records the result. A clash costs a
 slower read and a note of the failure, and no draft is lost.
 
@@ -1584,7 +1573,4 @@ orchestrator finds it at the end of its start steps.
 
 ## The chain of subagents
 
-On 2026-11-21, with Claude Code 2.1.330, a measure ran a chain of subagents below a top-level session. The subagent
-`chain-1` started the subagent `chain-2` with the Agent tool, and the call had no error. `chain-2` replied "OK". The
-measure was one run, and `chain-1` reported it. So a subagent can start a subagent, and a planner subagent can start its
-issue subagents.
+A subagent can start a subagent, and a planner subagent can start its issue subagents.

@@ -240,9 +240,7 @@ planner links two issues when one issue needs", which names the planner.
   edits the body and links the issue to the rename ticket. The planner changes each line that describes the doc as it is
   today to the new path. It keeps each line that records a past event with the path of that time. An example is "#270
   added the start base ... to the same-patch rule of `docs/dev/orchestration.md`". A body can name a rule that an
-  earlier split moved to another page. Then the planner changes the path to the page that holds the rule today. On
-  2026-10-24, #400 renamed `planning.md` and #409 renamed `orchestration.md`. Fourteen open bodies named the old paths.
-  Five of them named rules that the split of 2026-10-18 had moved to other pages, and three lines recorded history.
+  earlier split moved to another page. Then the planner changes the path to the page that holds the rule today.
 
   This bullet also covers a ticket that moves a part of a doc, for example a section, into another doc. The old doc
   holds the part before the move, and the new doc holds it after the move. For such a ticket, the bullet covers each
@@ -259,11 +257,8 @@ planner links two issues when one issue needs", which names the planner.
   in the old doc, for example "the last section". A line that names another part of the old doc keeps the old path. The
   planner judges which part each line names, and this judgment is open on purpose.
 
-  On 2026-11-13, planner-docs posted #898, which moves the section "A question pane" of
-  `docs/dev/operator-conversations.md` into `docs/dev/question-pane.md`. #893 and #894 got the link "blocked by #898".
-  The bullet that starts "A ticket that changes the form or the layout of a file" gave that link but no body edit. Step
-  2 of the opener prompt of #893 read the old doc to find the session block. Requirement 6 of #894 linked to
-  `operator-conversations.md#start`. Then planner-docs changed 5 lines of #893 and 4 lines of #894 to the new doc.
+  A ticket that moves a part of a doc also needs a body edit in each open issue that names the old place. A link to the
+  ticket alone leaves the old path in those issues.
 
 - A ticket on hold gets no new same-file link as the blocker.
   [A ticket on hold](orchestrator/pick-the-tickets.md#a-ticket-on-hold) defines a ticket on hold and a same-file link.
@@ -311,12 +306,11 @@ planner links two issues when one issue needs", which names the planner.
 - A docs-only issue goes in the milestone that it is about while that milestone is open, unless its orchestrator ran and
   then stopped. If the milestone is closed, or its orchestrator ran and then stopped, the issue goes in the milestone
   "Docs" (number 21). If a docs-only issue is about no milestone, it also goes in "Docs". For example, on 2026-10-25,
-  the user moved #436 from the open milestone "M21 — Release" to "Docs", because orchestrator-m21 ran and then stopped.
-  Also on 2026-10-25, planner-docs posted #490 and #493 in "M22 — Operator". The reason of the user was: "Note: issues
-  involving operators belong in M22, not docs. They can be planned here, but they go to that milestone." In the plan and
-  in the landing, the tickets of "Docs" have no order with the numbered milestones. The start order of the tickets that
-  can start comes from [the priority rule](orchestrator/pick-the-tickets.md#pick-the-tickets), and a milestone does not
-  change it.
+  the user moved #436 from the open milestone "M21 — Release" to "Docs". Also on 2026-10-25, planner-docs posted #490
+  and #493 in "M22 — Operator". The reason of the user was: "Note: issues involving operators belong in M22, not docs.
+  They can be planned here, but they go to that milestone." In the plan and in the landing, the tickets of "Docs" have
+  no order with the numbered milestones. The start order of the tickets that can start comes from
+  [the priority rule](orchestrator/pick-the-tickets.md#pick-the-tickets), and a milestone does not change it.
 - GitHub holds the state of each issue and each piece of pending work. If the planner defers a fix, it writes the fix as
   an issue in its later milestone at once.
 

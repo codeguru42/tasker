@@ -150,24 +150,6 @@ The search of step 4 is its read before an ordinary comment write. The reason co
 issue body and the repo. A task subagent copies a comment into its feedback only after the orchestrator sends the link
 of that comment. So a comment changes no input of the plan session of a task in flight.
 
-### The gh facts of a comment post
-
-The task subagent of #1054 measured these facts on 2026-11-24, on the local machine:
-
-- `gh --version` gave `gh version 2.105.0 (2026-11-17)`.
-- `gh issue comment --help` shows these flags: `-F, --body-file file` (read the body from a file, and `-` reads standard
-  input), `-R, --repo [HOST/]OWNER/REPO` and `--attach`. With `--attach`, gh rewrites a reference in the body. So the
-  comment post does not use `--attach`.
-- `gh issue view 426 -R codeguru42/tasker --json comments --jq '.comments | length'` gave 7. The command
-  `gh api repos/codeguru42/tasker/issues/426 --jq .comments` also gave 7, so the two counts agree on this issue.
-- One comment of that read had these keys: `author`, `authorAssociation`, `body`, `createdAt`, `id`,
-  `includesCreatedEdit`, `isMinimized`, `minimizedReason`, `reactionGroups`, `url` and `viewerDidAuthor`. An example
-  `url` is `https://github.com/codeguru42/tasker/issues/426#issuecomment-6392740148`. The search and the compare use
-  `body`. The result uses `url`. To list the keys of one comment, use `.comments[0] | keys`. A filter that applies
-  `keys` to `.comments` fails with "expected an object but got: array", because `.comments` is an array.
-- `gh issue list -R codeguru42/tasker --state all --limit 1000 --json number,comments` showed that the issue with the
-  most comments has 7. Nobody measured whether the read gives all the comments of an issue with many comments.
-
 ### The result of a comment post
 
 The result of a comment post follows [The result of an issue-post subagent](#the-result-of-an-issue-post-subagent) with
@@ -180,9 +162,8 @@ these changes:
 4. A stop before the post, for example a failed count or a failed read of the body file, says that the post is not
    complete. It gives the command and the error.
 5. Item 5 of [The result of an issue-post subagent](#the-result-of-an-issue-post-subagent) also covers a denied
-   `gh issue comment` call. On 2026-10-30, the classifier of auto mode denied `gh issue comment` of planner-m26, as the
-   paragraph of [the tool-block rule](shared/tasker-commands.md#the-tool-block-rule) that starts "The classifier of auto
-   mode can deny a `gh` write" says.
+   `gh issue comment` call, as the paragraph of [the tool-block rule](shared/tasker-commands.md#the-tool-block-rule)
+   that starts "The classifier of auto mode can deny a `gh` write" says.
 6. If the approved recurrence text fails the first-line mark check, the result says that the exact first-line mark is
    missing and that the post is incomplete. This local check gives no command or command error.
 
@@ -222,7 +203,7 @@ of a comment:
 A change of the title only sends no body file, as the sentence "Use only the flags for the change" of
 [The reads before the write](shared/issues.md#the-reads-before-the-write) says. It gets no count. The second post after
 a failed compare of [Before a post](shared/issues.md#before-a-post) gets no new count. It sends the same body file, and
-the first count already measured that file.
+the first count already counted that file.
 
 The count is `wc -m <absolute path of the body file>`. It runs alone in its own plain call, after the subagent writes
 the body file. For a new issue, the count runs before the create. It can run between the duplicate search and the
@@ -272,9 +253,9 @@ A post is complete after these steps:
 
 If a link command fails, a read of the column fails, or the second read does not print `Todo`, the post is not complete.
 
-The exit code 124 of the wait is its normal end. The wait uses `timeout` because Claude Code 2.1.310 blocked a
-foreground `sleep 40` of a task subagent on #523 (2026-10-25), as [first-refine.md](task-subagent/first-refine.md) says.
-No one measured a foreground `sleep` of an issue-post subagent.
+The exit code 124 of the wait is its normal end. The wait uses `timeout` because a subagent cannot run a foreground
+`sleep`, as [first-refine.md](task-subagent/first-refine.md) says. No one measured a foreground `sleep` of an issue-post
+subagent.
 
 Only a planner moves an issue into a milestone. An issue-post subagent moves no issue into a milestone.
 

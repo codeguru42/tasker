@@ -114,13 +114,7 @@ A file under `$HOME/.claude/` can hold the settings, the transcripts and the log
 subagent of a planner the scratchpad folder of the planner, so two issue-review subagents can write and read one file.
 [The folder bullet of Limits](shared/limits.md#limits) says the same for a task subagent. Claude Code saves a large
 output of a tool call to a file under `$HOME/.claude/projects/` and gives only a preview in the result. So an
-issue-review subagent needs that read to see the full output. The subagents of planner-m16 that reviewed drafts on
-2026-11-07 wrote each file with Bash, which an issue-review subagent needs for its reads of the repo and of GitHub.
-
-On 2026-11-07, three subagents of planner-m16 that reviewed drafts wrote a file with the name `open.json` in the
-scratchpad folder. The prompt of one of them banned that write. Another one read two saved outputs of its own commands
-with the Read tool, although its prompt banned each read under `$HOME/.claude/projects`. The auto mode classifier denied
-its Bash `grep` of a third saved output with the reason "[PII Data Handling]". Its reads with the Read tool got no
-denial.
+issue-review subagent needs that read to see the full output. An issue-review subagent needs Bash for its reads of the
+repo and of GitHub, but it writes no file. It reads a saved output with the Read tool.
 
 The prompt of an issue-review subagent gives this list word for word through the placeholder REVIEW_BANS.
