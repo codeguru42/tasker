@@ -4,6 +4,8 @@ import type { PiFiles } from "../../../src/assistant/pi/args.js";
 import type { RunInput } from "../../../src/assistant/provider.js";
 import { runInput as sharedRunInput } from "../../helpers/fake-claude.js";
 
+const REVIEW_TOOLS_ARG = "read,grep,find,ls,review_git,submit_answer";
+
 function callPiArgs(input: RunInput, files: PiFiles, limitsPath: string, schemaPath: string | undefined): string[] {
   return piArgs(input, files, limitsPath, schemaPath);
 }
@@ -129,7 +131,7 @@ describe("piArgs", () => {
     const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
     const args = callPiArgs(runInput({ reviewRange }), files, "/limits", "/schema");
 
-    expect(args).toContain("read,grep,find,ls,review_git,submit_answer");
+    expect(args).toContain(REVIEW_TOOLS_ARG);
     expect(callPiArgs(runInput(), files, "/limits", "/schema")).toContain("read,grep,find,ls,submit_answer");
   });
 
@@ -137,6 +139,6 @@ describe("piArgs", () => {
     const readRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
     const args = callPiArgs(runInput({ readRange }), files, "/limits", "/schema");
 
-    expect(args).toContain("read,grep,find,ls,review_git,submit_answer");
+    expect(args).toContain(REVIEW_TOOLS_ARG);
   });
 });

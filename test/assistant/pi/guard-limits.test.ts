@@ -68,6 +68,11 @@ function runInput(access: RunInput["access"] = "read-only"): RunInput {
 
 const tools = [{ name: "read", path: "builtin:read", source: "builtin" }];
 const bashTool = { name: "bash", path: guardExtensionPath, source: "cli" };
+// The read tools and the scoped Git tool from its trusted source.
+const reviewGitTools = [
+  ...PI_READ_TOOL_NAMES.map(makeBuiltInTool),
+  { name: "review_git", path: guardExtensionPath, source: "cli" },
+];
 
 describe("guardLimits agent folder type", () => {
   it("rejects a missing agent folder at compile time", () => {
@@ -133,43 +138,28 @@ describe("guardLimits", () => {
 
   it("keeps the pinned range in the read-only guard limits", () => {
     const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
-    const limits = makeLimits({ ...runInput(), reviewRange }, [
-      ...PI_READ_TOOL_NAMES.map(makeBuiltInTool),
-      { name: "review_git", path: guardExtensionPath, source: "cli" },
-    ]);
+    const limits = makeLimits({ ...runInput(), reviewRange }, reviewGitTools);
 
     expect(limits).toMatchObject({ reviewRange });
   });
 
   it("keeps the captured range of a read range run in the guard limits", () => {
     const readRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
-    const limits = makeLimits({ ...runInput(), readRange }, [
-      ...PI_READ_TOOL_NAMES.map(makeBuiltInTool),
-      { name: "review_git", path: guardExtensionPath, source: "cli" },
-    ]);
+    const limits = makeLimits({ ...runInput(), readRange }, reviewGitTools);
 
     expect(limits).toMatchObject({ reviewRange: readRange });
   });
 
   it("rejects the captured range of a read range run with write access", () => {
     const readRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
-    const readRangeTools = [
-      ...PI_READ_TOOL_NAMES.map(makeBuiltInTool),
-      { name: "review_git", path: guardExtensionPath, source: "cli" },
-    ];
-
-    expect(() => makeLimits({ ...runInput("workspace-write"), readRange }, readRangeTools)).toThrow(
+    expect(() => makeLimits({ ...runInput("workspace-write"), readRange }, reviewGitTools)).toThrow(
       "the review Git tool requires read-only access",
     );
   });
 
   it("accepts only the independent review tool list", () => {
     const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
-    const reviewTools = [
-      ...PI_READ_TOOL_NAMES.map(makeBuiltInTool),
-      { name: "submit_answer", path: "/pi/answer-tool.js", source: "cli" },
-      { name: "review_git", path: guardExtensionPath, source: "cli" },
-    ];
+    const reviewTools = [...reviewGitTools, { name: "submit_answer", path: "/pi/answer-tool.js", source: "cli" }];
 
     expect(makeLimits({ ...runInput(), reviewRange }, reviewTools).tools).toEqual(reviewTools);
   });
@@ -179,11 +169,7 @@ describe("guardLimits", () => {
     { name: "submit_answer", path: "relative/answer-tool.js", source: "cli" },
   ])("rejects submit_answer with an untrusted source or path", (answerTool) => {
     const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
-    const reviewTools = [
-      ...PI_READ_TOOL_NAMES.map(makeBuiltInTool),
-      answerTool,
-      { name: "review_git", path: guardExtensionPath, source: "cli" },
-    ];
+    const reviewTools = [...reviewGitTools, answerTool];
 
     expect(() => makeLimits({ ...runInput(), reviewRange }, reviewTools)).toThrow();
   });
@@ -194,9 +180,8 @@ describe("guardLimits", () => {
   ])("rejects a %s review tool", (_kind, extraTools) => {
     const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
     const reviewTools = [
-      ...PI_READ_TOOL_NAMES.map(makeBuiltInTool),
+      ...reviewGitTools,
       { name: "submit_answer", path: "/pi/answer-tool.js", source: "cli" },
-      { name: "review_git", path: guardExtensionPath, source: "cli" },
       ...extraTools,
     ];
 
@@ -205,12 +190,7 @@ describe("guardLimits", () => {
 
   it("rejects the review Git tool for a workspace-write run", () => {
     const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
-    const reviewTools = [
-      ...PI_READ_TOOL_NAMES.map(makeBuiltInTool),
-      { name: "review_git", path: guardExtensionPath, source: "cli" },
-    ];
-
-    expect(() => makeLimits({ ...runInput("workspace-write"), reviewRange }, reviewTools)).toThrow(
+    expect(() => makeLimits({ ...runInput("workspace-write"), reviewRange }, reviewGitTools)).toThrow(
       "the review Git tool requires read-only access",
     );
   });

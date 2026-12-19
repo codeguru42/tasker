@@ -137,7 +137,7 @@ function validReviewLimits(): GuardLimits {
     tools: [
       ...PI_READ_TOOL_NAMES.map((name) => ({ name, path: `builtin:${name}`, source: "builtin" })),
       { name: "submit_answer", path: "/pi/answer-tool.js", source: "cli" },
-      { name: "review_git", path: guardExtensionPath, source: "cli" },
+      REVIEW_GIT_LIMIT_TOOL,
     ],
   };
 }
@@ -1065,10 +1065,7 @@ describe("guard extension review Git registration", () => {
 describe("guard extension captured range of a plan run", () => {
   it("reads a captured range of a plan run with no shell", async () => {
     const fixture = await reviewGitFixture();
-    const tools = [
-      ...PI_READ_TOOL_NAMES.map(builtInTool),
-      { name: "review_git", path: guardExtensionPath, source: "cli" },
-    ];
+    const tools = [...PI_READ_TOOL_NAMES.map(builtInTool), REVIEW_GIT_LIMIT_TOOL];
     const limits = guardLimits(
       sharedRunInput({ readRange: fixture.reviewRange, cwd: fixture.worktree }),
       tools,

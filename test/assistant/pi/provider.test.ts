@@ -47,6 +47,8 @@ vi.mock("node:os", async (importOriginal) => {
   return { ...actual, platform: vi.fn(() => "linux") };
 });
 
+const REVIEW_GIT_TOOL = { name: "review_git", path: guardExtensionPath, source: "cli" };
+const REVIEW_TOOLS_ARG = "read,grep,find,ls,review_git,submit_answer";
 const TRUSTED = ["builtin:llama.cpp", "builtin:codemode", "builtin:tool-search"];
 const VALID_TOKENS = {
   inputTokens: 1447,
@@ -950,12 +952,10 @@ describe("createPiProvider runs", () => {
     const outcome = await callPi(input, files);
 
     expect(outcome.kind).toBe("success");
-    expect(fake.calls()[0].args[fake.calls()[0].args.indexOf("--tools") + 1]).toBe(
-      "read,grep,find,ls,review_git,submit_answer",
-    );
+    expect(fake.calls()[0].args[fake.calls()[0].args.indexOf("--tools") + 1]).toBe(REVIEW_TOOLS_ARG);
     const limits = readLimits(input);
     expect(limits).toMatchObject({ reviewRange });
-    expect(limits.tools).toContainEqual({ name: "review_git", path: guardExtensionPath, source: "cli" });
+    expect(limits.tools).toContainEqual(REVIEW_GIT_TOOL);
   });
 
   it("gives a captured range of a plan run the trusted Git tool in its args and guard limits", async () => {
@@ -970,12 +970,10 @@ describe("createPiProvider runs", () => {
     const outcome = await callPi(input, files);
 
     expect(outcome.kind).toBe("success");
-    expect(fake.calls()[0].args[fake.calls()[0].args.indexOf("--tools") + 1]).toBe(
-      "read,grep,find,ls,review_git,submit_answer",
-    );
+    expect(fake.calls()[0].args[fake.calls()[0].args.indexOf("--tools") + 1]).toBe(REVIEW_TOOLS_ARG);
     const limits = readLimits(input);
     expect(limits).toMatchObject({ reviewRange: readRange });
-    expect(limits.tools).toContainEqual({ name: "review_git", path: guardExtensionPath, source: "cli" });
+    expect(limits.tools).toContainEqual(REVIEW_GIT_TOOL);
   });
 
   it("refuses an execute run with a captured range before pi starts", async () => {
