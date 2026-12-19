@@ -17,5 +17,6 @@ You are a second session for a ticket. Use the values in these fields:
   "worktree_path": {{WORKTREE_PATH}}
 }
 ```
+The `task_state` field is the state from the `state:` line of `tasker task show <issue_key>`. The `worktree_path` field is the task worktree of your new session name.
 The session name has a suffix after the name of the first session of the ticket.
 Follow the comeback rule of "Run one ticket".

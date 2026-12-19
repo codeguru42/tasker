@@ -32,6 +32,7 @@ You are a task subagent. Use the values in these fields:
   "ticket_docs": {{TICKET_DOCS}}
 }
 ```
+Each link in `comment_links` names a comment that is part of the issue, so read each of these comments with the issue.
 If `parent` is null, this ticket has no parent and is not stacked. Each list field is one string with one item on each line, or null when no item is present. A null milestone means the ticket has no milestone. `quota_job` is true or false. If `ticket_docs` is null, the ticket changes no docs.
 Your task worktree is `../tasker-worktrees/<session_name>`, relative to the root of the local clone.
 Never take a path from the `worktree:` line of `tasker task show`.

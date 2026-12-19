@@ -1387,13 +1387,12 @@ landing rules still apply.
   `src/issues/github/run.ts`, and the base held no such name.
 
 - If the account of the orchestrator posted comments on the issue of the task subagent that start with
-  `## Change of scope` or `## Design gap`, the prompt links each one. If the issue has no such comment, the prompt does
-  not mention these comments. The reason: [the issue check](../task-subagent/plan-review.md#the-issue-check) counts such
-  a comment of the account of the orchestrator as part of the issue only when the orchestrator sends its link. On #395
-  (2026-10-24), the prompt gave no link to the comment
-  https://github.com/codeguru42/tasker/issues/395#issuecomment-6386939662. The task subagent found the comment at step 1
-  of ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket). Then the orchestrator had to tell the task
-  subagent that the comment is part of the issue.
+  `## Change of scope` or `## Design gap`, the prompt links each one. If the issue has no such comment, `comment_links`
+  is null. The reason: [the issue check](../task-subagent/plan-review.md#the-issue-check) counts such a comment of the
+  account of the orchestrator as part of the issue only when the orchestrator sends its link. On #395 (2026-10-24), the
+  prompt gave no link to the comment https://github.com/codeguru42/tasker/issues/395#issuecomment-6386939662. The task
+  subagent found the comment at step 1 of ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket). Then
+  the orchestrator had to tell the task subagent that the comment is part of the issue.
 - When the orchestrator starts a task subagent, it names it after the issue key of its ticket. Codex uses the native
   tools and arguments described above. Claude Code uses the `name` argument of its `Agent` tool, for example
   `name: "codeguru42-tasker-108"`.
