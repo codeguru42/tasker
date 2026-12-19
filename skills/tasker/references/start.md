@@ -6,8 +6,16 @@ gives the states.
 
 ## `tasker start`
 
-Makes a task for an issue and takes it to the state `workspace_ready`: `tasker start <issue>`. The command reads the
-issue, makes the clone, resolves the base branch, makes the worktree and runs bootstrap.
+Makes a task for an issue and takes it to the state `workspace_ready`: `tasker start <issue>`. The command runs the
+doctor checks of the issue tracker first. Then it reads the issue, makes the clone and resolves the base branch. Last,
+it makes the worktree and runs bootstrap.
+
+The doctor checks of the issue tracker run for the repo of the issue only. They run on each start, also on a second run
+of a task. [The reference of `tasker doctor`](setup.md#tasker-doctor) names these checks.
+
+The command prints each `warn` and `error` result of these checks in the form of `tasker doctor`. It prints no `ok`
+result. A `warn` result lets the start go on. An `error` result of a check that is not required also lets the start go
+on.
 
 `--base <branch>` sets the base branch of this task only. Give a branch on origin, or `refs/heads/<branch>` for a local
 branch of the clone. With `--base`, the command does not read the issue hint (the `base:` label, or the base branch
@@ -72,8 +80,8 @@ but the task has no parent.
 If you press Ctrl-C at the question, the command stops. The task goes to the state `failed` with the error
 `no answer: the question was cancelled`. Run the command again to continue it.
 
-The question and the notes of the base step go to stderr. As a result, stdout holds only the field lines and the lines
-of the tracker writes.
+The question and the notes of the base step go to stderr. The results of the doctor checks of the issue tracker also go
+to stderr. As a result, stdout holds only the field lines and the lines of the tracker writes.
 
 If `issueTracker.updateOnStart` is `true`, the command writes to the issue tracker after the task reaches
 `workspace_ready`. It prints one line on stdout for each write that works, after the field lines:
@@ -107,6 +115,9 @@ The error can span two lines. To finish the write, mark the issue on the tracker
 The command stops with exit code 1 and prints the error on stderr in these cases:
 
 - The configuration or the issue key is not valid. Fix it, then run the command again.
+- A required doctor check of the issue tracker gives `error`. The command prints the result of the check, with its fix
+  if it has one. Then it prints `a required doctor check of the tracker of <repo> failed`. The command makes no task and
+  records no event. Fix the cause, then run the command again.
 - The issue is a Jira issue with more comments than `acli` gives. The error is
   `acli gave <n> of <total> comments for <key>`. tasker cannot start this issue, and the command makes no task.
 - The issue does not exist, or it is closed and has no task. The error names the issue. Open the issue again or use

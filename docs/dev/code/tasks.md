@@ -29,6 +29,10 @@ It has no option to take over a lock of a live process.
 
 The order follows what each step needs and what a failure can leave.
 
+- The doctor checks of the issue tracker run before the issue read. The reason: a broken setup of the issue tracker then
+  gives the output of `tasker doctor`, with its fix, before any work.
+  [The start command](../../../skills/tasker/references/start.md#tasker-start) says which results stop the start.
+  [The shared wrapper](doctor.md#the-shared-wrapper) gives the timeout and signal rules of these checks.
 - The issue is read, and the closed check runs, before a task exists. As a result, a bad key, a missing issue or a
   closed issue leaves no task.
 - The blocker step runs before the task exists, so a refusal leaves no new task. On a second run, a refusal leaves the
@@ -78,7 +82,8 @@ A second run continues a task that did not reach `workspace_ready`. It does not 
   the task stays in `provisioning` with no error on record. The next start continues it.
 - A failure in a clone step or in bootstrap moves the task to `failed` with the error. The next run moves it back and
   continues.
-- A task that is past this step is not changed. The command only prints it.
+- A task that is past this step keeps its state. After the doctor checks of the issue tracker, the command only prints
+  it.
 - The stored base stays on a second run. A `--base` option or an issue hint wins and is stored as the new base. A second
   run with no stored base runs the blocker step.
 - Each run that writes the base also writes the column `parent_task_id` again, with the rule of
@@ -98,8 +103,9 @@ transition. As a result, a failure in a later step still keeps the earlier value
 ### Why stderr holds the question and the notes
 
 A task subagent reads stdout. It holds the fields of the task, then the lines of the tracker writes, so the task
-subagent can parse it. The warnings of a failed tracker write go to stderr, and so do the question for the base branch
-and the notes of the base step.
+subagent can parse it. The warnings of a failed tracker write go to stderr. The question for the base branch and the
+notes of the base step go to stderr too. The `warn` and `error` results of the doctor checks of the issue tracker also
+go to stderr.
 
 ### The tracker writes
 

@@ -58,7 +58,9 @@ that the caller passes, never `process.env`.
   `no Jira API token: set TASKER_JIRA_TOKEN or issueTracker.apiToken`.
 - The email is `TASKER_JIRA_EMAIL` when it is set, by the same rule, else `issueTracker.email`, else the email of
   `readLogin()`. Without all three, the call fails with `no Jira email: set TASKER_JIRA_EMAIL or issueTracker.email`.
-- In both cases, the lookup fails. `tasker start` stops before the task exists, and `tasker plan` stops.
+- If the token or the email is missing, the check `jira token: <repo key>` gives `error`, as
+  [The doctor check](#the-doctor-check) says. As a result, `tasker start` stops at the doctor checks of the issue
+  tracker, before the task exists. The command `tasker plan` stops at the lookup.
 - The REST call uses the email and the token for basic auth.
 - tasker never writes the token or the email in a log, an event, an error message, a report or the doctor output. A
   failed REST call gives the HTTP status, the site and the issue key, never the reply body.
