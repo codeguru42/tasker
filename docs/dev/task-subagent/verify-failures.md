@@ -184,11 +184,12 @@ current history and base, then fix established cause commits with these steps:
    also applies when the cause commit is the tip or a `test:` commit. If the command fails, stop and report. The staged
    repair stays, and git makes no fixup commit.
 4. At once, run `GIT_SEQUENCE_EDITOR=: git rebase --autosquash <base commit>` on the task branch.
-   `GIT_SEQUENCE_EDITOR=:` makes sure that the rebase does not wait for an editor. The `--autosquash` The rebase
-   squashes the fixup commit into the commit that it names. As a result, the fix is part of the history before the
-   session looks at the next commit. If the rebase fails, for example with a conflict, run `git rebase --abort`, then
-   stop and report. If abort succeeds, the branch returns to its pre-rebase state with the fixup commit on top. If abort
-   fails, report the exact state.
+   `GIT_SEQUENCE_EDITOR=:` makes sure that the rebase does not wait for an editor. The `--autosquash` flag works without
+   `-i`. With the flag, the rebase does not depend on the `rebase.autoSquash` configuration. The rebase squashes the
+   fixup commit into the commit that it names. As a result, the fix is part of the history before the session looks at
+   the next commit. If the rebase fails, for example with a conflict, run `git rebase --abort`, then stop and report. If
+   abort succeeds, the branch returns to its pre-rebase state with the fixup commit on top. If abort fails, report the
+   exact state.
 5. After `git rebase --autosquash`, invalidate old hashes and bounds. Never reuse an audit list from before a rewrite.
 6. Use the exhaustive audit result as the first audit result after a fallback. After every repair, run the full
    [session check](#the-session-check) on current history and base. The audit lists broken commits oldest first. If it
@@ -217,7 +218,8 @@ rule permits one refine.
 The pushed-branch rule covers a task whose task branch was pushed to `origin` at step 9 of
 [docs/dev/task-subagent/rebase-conflicts.md](rebase-conflicts.md). After that push, a fixup commit and an autosquash
 rebase change the task branch of tasker, and `origin` keeps the pushed commits. The fix of a broken commit under the tip
-still goes into its cause commit. The task subagent does the rule after a step 11 of that page that records a
+still goes into its cause commit. The next `tasker update-branch` can fail until a delete with a lease removes the old
+task branch on `origin`. The task subagent does the rule after a step 11 of that page that records a
 [`<taken>`](rebase-conflicts.md#procedure). The rule does not run in [the loop](rebase-conflicts.md#procedure) of step
 11 of that page. The task subagent does the rule before each later `tasker task update-branch` of the task, until step
 21 of that page ends. The `tasker task update-branch <issue> --take-remote` of step 11 is not a command of the rule. The
@@ -242,8 +244,6 @@ or in a worktree of tasker. The git commands change no task, for example a task 
    last step 11 of that page and a [`<pushed>`](rebase-conflicts.md#procedure) of a take. A `<pushed>` of a new conflict
    does not count. If the task subagent holds neither hash, stop. If `<commit>` differs from each hash that the task
    subagent holds, stop. Nothing changes.
-
-   The orchestrator approved a delete with a lease at the pushed tip.
 
 6. Delete the task branch on `origin` with a lease:
    `git push --force-with-lease=refs/heads/<task branch>:<commit> origin --delete <task branch>`. If the push fails, for

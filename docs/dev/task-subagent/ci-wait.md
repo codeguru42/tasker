@@ -102,12 +102,12 @@ ticket". The task subagent does these steps:
    step change no task.
 9. Rerun the failed jobs of the run one time: `gh run rerun <run id> --failed`. Do not rerun a second time. Exit code 0
    means that GitHub accepted the rerun. Any other exit code means that the rerun did not start, and nothing changed on
-   GitHub. The command exits with 0 It exits with 1 when GitHub refuses it, for example while the run is still running,
-   or when the run does not exist. If the rerun did not start, write down the error, and go to step 10 of the CI wait.
-   If the rerun started, wait for it as steps 5 and 6 of the CI wait do. A new 30-minute limit counts from the first
-   `gh run watch` of the rerun. When step 5 or step 6 finds that the rerun passed, or step 6 finds that it failed, go to
-   step 10 of the CI wait, not to step 7. If the rerun is not complete when the 30 minutes end, go to step 10 of the CI
-   wait. If `gh run view` fails in step 6, that is a stop, as step 6 says.
+   GitHub. The command exits with 0 when GitHub accepts the rerun. It exits with 1 when GitHub refuses it, for example
+   while the run is still running, or when the run does not exist. If the rerun did not start, write down the error, and
+   go to step 10 of the CI wait. If the rerun started, wait for it as steps 5 and 6 of the CI wait do. A new 30-minute
+   limit counts from the first `gh run watch` of the rerun. When step 5 or step 6 finds that the rerun passed, or step 6
+   finds that it failed, go to step 10 of the CI wait, not to step 7. If the rerun is not complete when the 30 minutes
+   end, go to step 10 of the CI wait. If `gh run view` fails in step 6, that is a stop, as step 6 says.
 10. Decide the verdict. The verdict is flaky when the rerun passes. The verdict is broken for every other result: the
     rerun fails again, the rerun does not start, or the rerun does not complete in its 30 minutes. The local run of step
     8 of the CI wait is evidence for the report. It does not change the verdict.
@@ -122,10 +122,10 @@ ticket". The task subagent does these steps:
     failed run, the verdict and the new issue.
 
 The Bash tool can still move a long call to the background, also with the `timeout` option at 600000. The Bash tool can
-move a long call of step 5 to the background after 180 seconds. Step 5 waits for 170 seconds, because the tool moved
-calls of step 5 after 180 seconds. In a background session of the Agent tool, a call of this form can stay in the
-foreground. Step 5 uses `--foreground`, so that `timeout` signals only `gh run watch`. Without `--foreground`, the
-signal also stops `tail`
+move a call of step 5 to the background after 180 seconds. For this reason, step 5 waits for 170 seconds. In a
+background session of the Agent tool, a call of this form can stay in the foreground. Step 5 uses `--foreground`, so
+that `timeout` signals only `gh run watch`. Without `--foreground`, the signal also stops `tail` in the Bash tool, and
+the pipe gives exit code 143.
 
 If the tool moves a call of step 5, wait for the report of the Bash tool. Until the report, start no second copy of the
 call and no other long wait. While you wait, run only the short wait of the bullet "To wait for the end of a long

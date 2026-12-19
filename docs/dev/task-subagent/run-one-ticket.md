@@ -56,9 +56,6 @@ gives the state of the task after its command succeeds.
    execute timeout, follow [The run times](../shared/tasker-commands.md#the-run-times). For a possible Codex limit,
    follow [A Codex limit](../orchestrator/quota.md#a-codex-limit).
 
-   The first said it approved plans v5 and v7 before it read the milestones of two tasks in the warning. Both tasks were
-   in `M31 — Orchestrator`, and the report came late. The second said it sent its plan file list late after approval.
-
    If you have no job, send [the run-start report](../orchestrator/quota.md#when-there-is-no-reset-time-yet) to the
    orchestrator before you run `tasker task verify`. Run `tasker task verify`. If the verify commands pass, the task
    goes to `awaiting_work_review`. If they fail, follow the verify-failure rule above. Run `tasker task review`. If the
@@ -191,10 +188,9 @@ gives the state of the task after its command succeeds.
     `error: unable to delete '<task branch>': remote ref does not exist`. For another failure, the task branch on
     `origin` can still exist.
 11. After `tasker task finish`, post a comment on the issue that starts with `## Decisions made during implementation`.
-    List the choices that the issue did not state, with the reasons. Name each detail that the issue did not give. If
-    the issue asks to remove or keep doc passages, the comment also lists each kept and removed passage. It gives the
-    reason for each kept passage. A list item of the comment has no bold text at its start. The task subagent writes the
-    comment in its final form. Before the post, it follows [the self-check rule](../shared/rules.md#docs) of rules.md.
+    List the choices that the issue did not state, with the reasons. Name each detail that the issue did not give. A
+    list item of the comment has no bold text at its start. The task subagent writes the comment in its final form.
+    Before the post, it follows [the self-check rule](../shared/rules.md#docs) of rules.md.
 
 ### The final report
 
@@ -217,7 +213,7 @@ ends after step 11, or when the orchestrator tells the task subagent to end its 
   [the task list](../orchestrator/handoff-orchestrator.md#the-task-list) needs them.
 - Each leftover that the task subagent fixed under [the leftover exception](review-findings.md#review-findings). For
   each one, the item gives the finding and the false text. It also gives the earlier loop or other step of the ticket
-  that made the text false. The item also says that no sixth review ran.
+  that made the text false. The item also says whether a sixth review ran.
 - The edge cases that the task subagent left out (see ["Review findings"](review-findings.md#review-findings)).
 - Each claim of the issue that was no longer true and each conflict (see
   [the issue check](plan-review.md#the-issue-check)). For a false claim, the bullet gives the current fact and the
@@ -378,19 +374,18 @@ which steps follow.
 
 Before each `tasker task accept` of step 9, the task subagent reads the full diff of the task branch against the base
 branch, unless [the docs-only update](review-findings.md#the-docs-only-update) applies. The task subagent does this also
-after a review with no findings. In one milestone, this read found real duplication and false doc text on four tickets
-where the review found nothing. In the local clone of the orchestrator, the task subagent does the remote setup. The
-remote setup is steps 1 to 5 of [docs/dev/task-subagent/rebase-conflicts.md](rebase-conflicts.md#procedure). The clone
-gets the read-only `tasker` remote, and the task subagent reads the base branch. The fetch of step 5 fetches both
-remotes. It reads the tasker clone through the read-only `tasker` remote, and it changes nothing there. Then the task
-subagent does [the update rule](../shared/limits.md#the-update-rule) in the task worktree. The task subagent reads whole
-files of the task there. Then the task subagent runs `git diff origin/<base branch>...tasker/<task branch>`. For a
-stacked task, the task subagent runs `git diff <start base>...tasker/<task branch>` in place of that command.
-`<start base>` is the start base of the last read, as [the same-patch rule](review-findings.md#review-findings) defines
-it. After a rewrite of the parent, `tasker/<parent branch>` holds the old commits of the parent, and a diff against it
-shows them too. A diff from the start base shows only the work of the task. If the task subagent holds no start base,
-the diff read stops. The task branch is on the `branch:` line of `tasker task show <issue>`. The task subagent reads the
-full diff.
+after a review with no findings. The reason: a review with no findings can miss duplication and false doc text. In the
+local clone of the orchestrator, the task subagent does the remote setup. The remote setup is steps 1 to 5 of
+[docs/dev/task-subagent/rebase-conflicts.md](rebase-conflicts.md#procedure). The clone gets the read-only `tasker`
+remote, and the task subagent reads the base branch. The fetch of step 5 fetches both remotes. It reads the tasker clone
+through the read-only `tasker` remote, and it changes nothing there. Then the task subagent does
+[the update rule](../shared/limits.md#the-update-rule) in the task worktree. The task subagent reads whole files of the
+task there. Then the task subagent runs `git diff origin/<base branch>...tasker/<task branch>`. For a stacked task, the
+task subagent runs `git diff <start base>...tasker/<task branch>` in place of that command. `<start base>` is the start
+base of the last read, as [the same-patch rule](review-findings.md#review-findings) defines it. After a rewrite of the
+parent, `tasker/<parent branch>` holds the old commits of the parent, and a diff against it shows them too. A diff from
+the start base shows only the work of the task. If the task subagent holds no start base, the diff read stops. The task
+branch is on the `branch:` line of `tasker task show <issue>`. The task subagent reads the full diff.
 
 A same patch id or a [same-patch review](review-findings.md#review-findings) does not replace this read. The patch id
 covers only the diff of the task. The diff read also reads whole files of the task after the update and searches each
@@ -428,10 +423,10 @@ A split read of this form counts as the full read. The reason: the machine proof
 subagents read each line, and the task subagent reads each other change itself.
 
 The task subagent also searches each test file of the diff for a helper name that is defined two times, for example in
-the test file and in `test/helpers/`. A clean review missed such copies on more than one ticket. Such a copy is a
-duplication. If the task subagent finds a duplication, a fact that the docs lost, or a doc sentence that is false, it
-adds the work with the add-work rule. ["Review findings"](review-findings.md#review-findings) limits the number of
-loops. Right before `tasker task accept`, after the task subagent read the diff, the task subagent fetches again, as
+the test file and in `test/helpers/`. A clean review can miss such copies. Such a copy is a duplication. If the task
+subagent finds a duplication, a fact that the docs lost, or a doc sentence that is false, it adds the work with the
+add-work rule. ["Review findings"](review-findings.md#review-findings) limits the number of loops. Right before
+`tasker task accept`, after the task subagent read the diff, the task subagent fetches again, as
 [the base rule](#the-base-rule) says: `git fetch --multiple tasker origin` for a stacked task, and `git fetch origin`
 for a plain base. Then it runs `git merge-base --is-ancestor origin/<base branch> tasker/<task branch>`. This command
 uses `origin/<base branch>` one time, so it needs no hash read. If the exit code is 0, the task branch contains the tip

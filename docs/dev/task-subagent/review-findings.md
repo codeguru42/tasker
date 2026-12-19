@@ -60,17 +60,16 @@ The readers of this page are the task subagent of a ticket, and the orchestrator
   After a `tasker task update-branch` that reports a rebase conflict, the start base of the last read stays. The first
   patch id of a stacked task and the case of step 7 of
   [docs/dev/task-subagent/rebase-conflicts.md](rebase-conflicts.md#procedure) use the start base of the last read. The
-  loop of step 11 is the exception for step 7 of that page. The right start base was then the tip of the parent under
-  the task branch, not the commit of the start. If a command of a read of the start base fails, the task subagent holds
-  no start base. For the first patch id, that is a failed command of this rule, as the bullet "The review after
-  `tasker task update-branch` counts as a loop" says; an incomplete-evidence failure of that review still adds zero. The
-  second patch id: after `tasker task update-branch`, while the task is in `executed` and before `tasker task verify`,
-  the task subagent runs the same two commands again. The three dots diff against the merge base. As a result, the first
-  patch id uses the old base, and the second patch id uses the new base. The task subagent must run the fetch before
-  each read. The reads of this rule are each read of a patch id and each read of a text id of the same-text compare. The
-  fetch before each such read is also a read of this rule. The reads are a new step at each `tasker task update-branch`.
-  The task subagent runs each read in its plain form: one read alone in its own Bash call, as
-  [the plain-form rule](../shared/tasker-commands.md#the-plain-form-rule) asks for a `tasker` command. No `cd` comes
+  loop of step 11 is the exception for step 7 of that page. If a command of a read of the start base fails, the task
+  subagent holds no start base. For the first patch id, that is a failed command of this rule, as the bullet "The review
+  after `tasker task update-branch` counts as a loop" says; an incomplete-evidence failure of that review still adds
+  zero. The second patch id: after `tasker task update-branch`, while the task is in `executed` and before
+  `tasker task verify`, the task subagent runs the same two commands again. The three dots diff against the merge base.
+  As a result, the first patch id uses the old base, and the second patch id uses the new base. The task subagent must
+  run the fetch before each read. The reads of this rule are each read of a patch id and each read of a text id of the
+  same-text compare. The fetch before each such read is also a read of this rule. The reads are a new step at each
+  `tasker task update-branch`. The task subagent runs each read in its plain form: one read alone in its own Bash call,
+  as [the plain-form rule](../shared/tasker-commands.md#the-plain-form-rule) asks for a `tasker` command. No `cd` comes
   before the read, and no other command is in the same call. Each git command of the read has the form
   [`git -C <local clone>`](../shared/tasker-commands.md#the-tool-block-rule), as the tool-block rule gives for a git
   command in the local clone. The `set -o pipefail;` and the pipe of a read are part of that one read. A denial of a
@@ -134,8 +133,7 @@ The readers of this page are the task subagent of a ticket, and the orchestrator
   between `tasker task update-branch` and the review, for example with a refine after a failed `tasker task verify`.
 - The limit of 5 loops counts each review that the rules above count; an incomplete-evidence review failure adds zero.
   For a task in `reviewed`, the bullet of ["Land the work"](../orchestrator/land-the-work.md#land-the-work) that starts
-  "If the task was in `reviewed`" gives the count. Each `tasker update-branch` from `awaiting_work_review` forced a new
-  review, and each complete-evidence review counted as a loop.
+  "If the task was in `reviewed`" gives the count.
 - The early update: this rule covers a task in `reviewed` when the earlier ticket of a landing order shares a file with
   the task. Before each refine of step 8, the later task subagent reads the state of the earlier task one time on the
   `state:` line of `tasker task show <earlier issue>`. If the earlier task is in `landed`, `finishing` or `finished`,
@@ -181,8 +179,8 @@ The readers of this page are the task subagent of a ticket, and the orchestrator
   covers [the rebase procedure](rebase-conflicts.md#procedure). The bullet "After the 5th loop" still applies to such a
   review.
 
-  On 2026-10-18, the user decided that the ticket lands after loop 7. On 2026-11-03, the user chose that a docs-only
-  update after the 5th loop needs no decision of the user.
+  On 2026-10-18, the user decided that #302 lands after loop 7. On 2026-11-03, the user chose that a docs-only update
+  after the 5th loop needs no decision of the user.
 
 - After the 5th loop, if a real finding is still open, or the diff read finds work, the task subagent stops. The
   orchestrator reports to the user. The bullet "The leftover exception" gives the one exception.
@@ -230,8 +228,7 @@ The readers of this page are the task subagent of a ticket, and the orchestrator
   [the stop rule](plan-review.md#the-stop-rule) wins over the exception. It stops the task subagent before
   `tasker task approve`, also when the finding of review 5 meets both tests.
 
-  The reason: a stop for a small fix that is certain costs the user a decision. The task subagent fixed it with an
-  add-work refine and its own diff read, and no sixth review ran.
+  The reason: a stop for a small fix that is certain costs the user a decision.
 
 - On the 5th loop, the task subagent dismisses cosmetic findings with a reason.
 - If a finding is an edge case outside the issue, and it is not a security gap and not a bug in the core path, the task

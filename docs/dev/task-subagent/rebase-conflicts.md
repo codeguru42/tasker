@@ -132,7 +132,8 @@ Run each git command in the clone of the driver or in its worktree.
     that person decides. If the driver is an assistant session, it reports the stop to the person who runs it. The
     worktree and the local task branch stay.
 
-    On 2026-10-24, the user said: "go ahead with the delete, no need to ask next time".
+    On 2026-10-24, the user said about the delete with a lease of item 4: "go ahead with the delete, no need to ask next
+    time".
 
 11. Run `tasker task update-branch <issue> --take-remote`. tasker resets its task branch to the task branch on `origin`.
     Then tasker rebases or merges that branch onto the newest base branch.
@@ -149,8 +150,6 @@ Run each git command in the clone of the driver or in its worktree.
     In the worktree, run `git fetch origin`. If the fetch fails, stop. Otherwise, go back to step 7 in the same
     worktree. Do not do step 6, because the update rule there drops the fix that only the local task branch holds. This
     return from step 11 to step 7 is the loop.
-
-    Then `main` moved to 4554ff97, and step 11 exited with 1 on a new conflict.
 
     The case of a new conflict covers no other failure of this step. One such failure prints a line that starts with
     `updating branch failed: `, and the task goes to `failed`. That line can also hold `stopped on conflicts:`.

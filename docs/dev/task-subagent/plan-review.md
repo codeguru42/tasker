@@ -55,7 +55,7 @@ A fact test of a limit on output entries uses a count over the expected limit, b
 expected limit comes from a doc of the tool, a page size, a field such as `maxResults` or an earlier measure. A fact
 test that a read gives all entries is also such a fact test. If no source gives a limit, the session picks the count,
 and this choice is open on purpose. The result then names the highest count, and it says that no one measured a higher
-count. A fact test of a limit uses a count over the limit.
+count.
 
 A fact test can decide between two or more options, for example before a decision of the user. Then it runs each option
 in the way that the option will run after the choice. It does not run a smaller or a simpler form of an option, because
@@ -73,9 +73,8 @@ makes the folder, the session starts it with `mkdir -p <folder> && cd <folder> |
 A scratch folder can be gone, for example after a pause of several days. In `bash`, a failed `cd` does not stop the rest
 of the command after the `;`. The rest then runs in the working folder of the shell, which is often the local clone.
 
-A shell command that starts with a `cd` needs `cd <folder> || exit 1`, so that a failed `cd` stops the command.
-
-An answer of a model about its own instructions is not a fact test. The planner asks for the source of a claim.
+An answer of a model about its own instructions is not a fact test. If a claim rests only on such an answer, the planner
+asks for another source.
 
 ### The state of the user
 
@@ -228,11 +227,11 @@ conflict:
 A Docs item can give a reason why the doc does not change. If that reason is false, the task subagent handles it as a
 false claim that does not change what the ticket must do. It puts the current fact in the same feedback text.
 
-A needed doc change can also show after the issue check, in a finding of a later review. The rule and its bounds still
-hold then. The task subagent makes the change in that later step, for example in the fix of a real finding of a review.
-For a finding of review 5, see the bullet that starts "If a finding contradicts an exact rule of the issue" in
-[Review findings](review-findings.md#review-findings). No session asks the user whether the ticket can make a needed doc
-change.
+A needed doc change can also show after the issue check, for example in a finding of reviews 1 to 4. The rule and its
+bounds still hold then. The task subagent makes the change in that later step, for example in the fix of a real finding
+of a review. For a finding of review 5, see the bullet that starts "If a finding contradicts an exact rule of the issue"
+in [Review findings](review-findings.md#review-findings). No session asks the user whether the ticket can make a needed
+doc change.
 
 Whether an acceptance case or the consistency rule needs a change of a doc is a judgment, open on purpose. The drafting
 session makes this judgment for Docs. The task subagent makes it in the issue check and in later steps.
@@ -256,9 +255,9 @@ The separate reason for the acceptance-case basis is that the acceptance cases a
 the user does not decide whether the ticket can meet them. A compliant new issue avoids a Docs conflict with the
 consistency rule. An older issue can still have one.
 
-On 2026-11-22, the question whether #968 can make these changes reached the user. The user answered in a question pane:
-"This shouldn't be a question for me." A planner subagent decided the case of #968 on the word of the user. No one
-measured the path of the question, or the order of the answer and the body change.
+On 2026-11-22, the question whether #968 can make a needed doc change reached the user. The user answered in a question
+pane: "This shouldn't be a question for me." A planner subagent decided the case of #968 on the word of the user. No one
+measured the path of the question, or the order of the answer and a change of the body of #968.
 
 In an issue, a measure of an outside tool is the one exception to "A requirement is not a claim". It is also a
 requirement, as [Rule 2](../issue-text.md#rule-2-give-requirements-not-implementation-details) says.
