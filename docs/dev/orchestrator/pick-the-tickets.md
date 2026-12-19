@@ -1266,8 +1266,7 @@ close. At its next read of the board, it reads the milestone again and goes on f
 
 After the close, the orchestrator of a milestone scope sends the report that the milestone is done. The report is a
 progress report in its own tab. It also gives the URL of the milestone and the result of the last read of the milestone.
-The orchestrator sends this report before the own close. The row "The survival of a final report" of
-[codex-sessions.md](../code/codex-sessions.md) found no reply after the close of a tab.
+The orchestrator sends this report before the own close. No reply reaches the orchestrator after the close of its tab.
 
 Before the report, the orchestrator runs the environment and agent-list checks of
 [The own-session closure](milestone-close.md#the-own-session-closure). If both pass, the report gives the `pane_id` of
@@ -1295,8 +1294,7 @@ If a check or a command fails, the orchestrator closes nothing. It tells the use
 its output. The user then closes the tab, and the milestone keeps its state.
 
 A pi orchestrator runs the rounds, the end reads and the wait of this subsection. It does no own close, because no one
-tested the closure of a pi session, as the row "The own-session closure" of
-[docs/dev/code/pi-sessions.md](../code/pi-sessions.md#own-session-closure) says.
+tested the closure of a pi session.
 
 A pi orchestrator of a milestone scope closes no milestone. After end reads that find no open issue, it sends the report
 that the close started and the report that the milestone is done. Then the user closes its tab.

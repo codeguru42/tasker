@@ -32,8 +32,7 @@ that name, as [the glossary](dev/shared/GLOSSARY.md) says. The own name and the 
 If `PI_SESSION_FILE` is not set, the read fails, or the name is not the expected form, the pi session does no role work.
 It tells the user in its own tab. An orchestrator can have a first prompt that names a handoff file. Then the message
 also gives the path of the handoff file and the way on, as [The start checks](orchestrator.md#the-start-checks) say. The
-read uses the file form of pi 1.1.0 and was measured with a bash tool.
-[docs/dev/code/pi-sessions.md](dev/code/pi-sessions.md) gives the limits.
+read uses the pi session file and needs a `bash` tool.
 
 For every spec planner start, take the repo key and planner slug from the start prompt. The prompt identifies the role
 as `spec-planner`. When the current session uses a prompt from a `planner` request, use `spec-planner-<planner_slug>` as
@@ -152,7 +151,7 @@ and waits for it to end before it removes `decisionDir`.
 ### The facts of a herdr start
 
 The facts that follow are facts of the kind `claude`. They were measured on 2026-10-24 with herdr 0.9.3 and Claude Code
-2.1.310. [docs/dev/code/pi-sessions.md](dev/code/pi-sessions.md) records the facts of the kind `pi`.
+2.1.310.
 
 - Herdr sets `HERDR_WORKSPACE_ID` in each pane that it manages. As a result, the new tab opens in the workspace of the
   starting session.
@@ -195,8 +194,7 @@ session of the name fails, because the second session still runs.
 
 This gate applies to a pi session started by the regular herdr session flow. It makes sure that the new session runs
 with the expected own name before the starting session goes on. The starting session is the actor of each step and each
-read. The M32 ticket planner uses its acknowledgment gate for both kinds. The facts are in
-[docs/dev/code/pi-sessions.md](dev/code/pi-sessions.md).
+read. The M32 ticket planner uses its acknowledgment gate for both kinds.
 
 - Pending: the time from `herdr agent start` until the read gives a result, or until the limit ends. The flag `-n` makes
   the name exist right after the start. So the starting session starts to read as soon as `herdr agent start` returns.

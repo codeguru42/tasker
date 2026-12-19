@@ -378,10 +378,10 @@ hoc draft, the keys `issue-draft` and `issue-review` also set them for an issue 
 
 The orchestrator starts a task subagent for each ticket and for each task change. Only an orchestrator of the kind
 `claude` reads the key `task`. A read of the tool schema of the Claude Code `Agent` tool gives the parameters `model`
-and `effort`. [docs/dev/code/codex-sessions.md](dev/code/codex-sessions.md) records no model parameter and no effort
-parameter of a native Codex subagent start, and no one measured one. No measure shows that a pi session can start a
-subagent. [The start of a task subagent](dev/orchestrator/pick-the-tickets.md#the-start-of-a-task-subagent) gives the
-steps of the start.
+and `effort`. No one measured a model parameter or an effort parameter of a native Codex subagent start. No measure
+shows that a pi session can start a subagent.
+[The start of a task subagent](dev/orchestrator/pick-the-tickets.md#the-start-of-a-task-subagent) gives the steps of the
+start.
 
 Each pane owner can start an opener and reuse subagent for its own question pane. The orchestrator starts its own opener
 and reuse subagents, as [Start](dev/question-pane/question-pane.md#start) and
@@ -469,9 +469,8 @@ A model with both faults gets only the first error. One kind covers each session
 For the same reason, the subagent roles `issue-draft`, `issue-review`, `issue-post`, `write`, `opener`, `reuse` and
 `task` must hold a pi model under `pi`. No measure shows that a pi session can start a subagent.
 
-The loader accepts each of the five efforts under `pi`. The efforts `xhigh` and `max` are measured. For the measured
-model, pi used the level max after `--thinking xhigh`, and no one measured the cause. The efforts `low`, `medium` and
-`high` are not measured. [docs/dev/code/pi-sessions.md](dev/code/pi-sessions.md) records the measures and their limits.
+The loader accepts each of the five efforts under `pi`. pi can use the level `max` for `xhigh`, and no one knows the
+cause. No one measured the efforts `low`, `medium` and `high`.
 
 Under `pi`, a role with no entry gets no model flag and no effort flag. The defaults of pi then choose the model and the
 upstream.
@@ -498,13 +497,8 @@ A pi session has these limits:
 
 - The shell tool of pi runs with the rights of the user. No guard extension and no sandbox of tasker applies.
 - The start gives no permission flag, because no one measured a permission mode.
-- The start command for the trace test sessions included `--no-approve`. In the trace, pi showed no prompt of trust and
-  no question before a tool call. For K1 to K4, the record lists `--tools bash --no-mcp`. The record gives no
-  information about `--no-approve` for these runs. It does not say whether pi showed a question before a tool call. No
-  record shows whether pi asks before a tool call after a start without `--no-approve`. See
-  [the trace](dev/code/pi-sessions.md#the-start-and-the-send) and
-  [the records for K1 to K4](dev/code/pi-sessions.md#the-start-flags-and-the-own-name).
-- The default tool set of pi is not measured. The measured sessions had only the tool `bash`.
+- No one knows whether pi asks before a tool call after a start without `--no-approve`.
+- The default tool set of pi is not measured.
 - A valid kind does not show that each procedure after the start supports the kind. For example, the messages outside a
   question pane, the session list and the closure of a session are not shown for `pi`.
 

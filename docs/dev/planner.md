@@ -367,8 +367,7 @@ main session starts the issue-draft and issue-review subagents, and the ad hoc p
 
 The reason: on 2026-11-21, the user moved the work on each draft of a planner session to the issue subagents.
 
-A pi planner session has no rule here. No one measured a pi session that starts a subagent, and the measured pi sessions
-had only `bash`, as [pi-sessions.md](code/pi-sessions.md) says.
+A pi planner session has no rule here. No one measured a pi session that starts a subagent.
 
 These rules of the planner subagent do not hold for a planner session:
 [The result](planner-subagent/planner-subagent.md#the-result),

@@ -56,9 +56,6 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/shared/doc-rea
 - [docs/dev/code/phases.md](docs/dev/code/phases.md): the phases.
 - [docs/dev/code/assistants.md](docs/dev/code/assistants.md): the assistant providers.
 - [docs/dev/code/prompt-templates.md](docs/dev/code/prompt-templates.md): the prompt templates.
-- [docs/dev/code/codex-sessions.md](docs/dev/code/codex-sessions.md): the measured facts of Codex sessions.
-- [docs/dev/code/pi-sessions.md](docs/dev/code/pi-sessions.md): measured pi tools and limits for a pi session in a herdr
-  pane.
 - [docs/dev/code/release.md](docs/dev/code/release.md): the releases.
 
 ## docs/dev/shared/
