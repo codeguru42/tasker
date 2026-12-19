@@ -220,4 +220,15 @@ WHERE sessions.role = 'review'
       LIMIT 1
     ) IS 'reviewing'
   );`,
+  `ALTER TABLE tasks ADD COLUMN pr_url TEXT;
+UPDATE tasks
+SET pr_url = (
+  SELECT json_extract(events.data, '$.url')
+  FROM events
+  WHERE events.task_id = tasks.id
+    AND events.type = 'pr_opened'
+  ORDER BY events.id DESC
+  LIMIT 1
+)
+WHERE pr_number IS NOT NULL;`,
 ];

@@ -72,6 +72,7 @@ export interface Task {
   acceptedRevision: string | null;
   publishedRevision: string | null;
   prNumber: number | null;
+  prUrl: string | null;
   mergeOrigin: string | null;
   trackerMarked: boolean;
   cardMarked: boolean;
@@ -119,6 +120,7 @@ export interface TaskChanges {
   acceptedRevision?: string | null;
   publishedRevision?: string | null;
   prNumber?: number | null;
+  prUrl?: string | null;
   mergeOrigin?: string | null;
   trackerMarked?: boolean;
   cardMarked?: boolean;
@@ -463,7 +465,7 @@ export interface TaskStore extends LockStore {
   acceptTask(id: number, revision: string, check?: (current: Task) => NewEvent | undefined): Task;
   // Stores the published revision, appends its event, moves pushing to pushed, and removes its run marker in one transaction.
   recordPublication(id: number, revision: string, check: (current: Task) => NewEvent | undefined): Task;
-  // Stores the PR number, appends its event, moves opening_pr or pushed to in_peer_review, and removes its run marker in one transaction.
+  // Stores the PR number and link, appends its event, moves opening_pr or pushed to in_peer_review, and removes its run marker in one transaction.
   recordPullRequest(id: number, pullRequest: PullRequestRecord, check: (current: Task) => NewEvent | undefined): Task;
   // The questions of a revision with their state. The newest revision has only open questions.
   // A resolved question names the next version, and its answer is the feedback of that version.
@@ -581,6 +583,7 @@ interface TaskRow {
   accepted_revision: string | null;
   published_revision: string | null;
   pr_number: number | null;
+  pr_url: string | null;
   merge_origin: string | null;
   tracker_marked: number;
   card_marked: number;
@@ -636,6 +639,7 @@ function rowToTask(row: TaskRow): Task {
     acceptedRevision: row.accepted_revision,
     publishedRevision: row.published_revision,
     prNumber: row.pr_number,
+    prUrl: row.pr_url,
     mergeOrigin: row.merge_origin,
     trackerMarked: row.tracker_marked === 1,
     cardMarked: row.card_marked === 1,
@@ -811,7 +815,7 @@ function setUp(db: DatabaseSync) {
        SET state = ?, branch = ?, worktree_path = ?, title = ?, short_ref = ?, base = ?,
            synced_base_tip = ?, undo_before_head = ?, undo_after_head = ?, undo_synced_base_tip = ?,
            undo_before_base = ?, undo_before_parent_task_id = ?, undo_after_base = ?, undo_after_parent_task_id = ?,
-           reopen_start_head = ?, accepted_revision = ?, published_revision = ?, pr_number = ?, merge_origin = ?, tracker_marked = ?, card_marked = ?, parent_task_id = ?, updated_at = ?
+           reopen_start_head = ?, accepted_revision = ?, published_revision = ?, pr_number = ?, pr_url = ?, merge_origin = ?, tracker_marked = ?, card_marked = ?, parent_task_id = ?, updated_at = ?
        WHERE id = ?
        RETURNING *`,
     ),
@@ -1119,6 +1123,7 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
     if (changes.acceptedRevision !== undefined) next.acceptedRevision = changes.acceptedRevision;
     if (changes.publishedRevision !== undefined) next.publishedRevision = changes.publishedRevision;
     if (changes.prNumber !== undefined) next.prNumber = changes.prNumber;
+    if (changes.prUrl !== undefined) next.prUrl = changes.prUrl;
     if (changes.mergeOrigin !== undefined) next.mergeOrigin = changes.mergeOrigin;
     if (changes.trackerMarked !== undefined) next.trackerMarked = changes.trackerMarked;
     if (changes.cardMarked !== undefined) next.cardMarked = changes.cardMarked;
@@ -1142,6 +1147,7 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
       next.acceptedRevision,
       next.publishedRevision,
       next.prNumber,
+      next.prUrl,
       next.mergeOrigin,
       next.trackerMarked ? 1 : 0,
       next.cardMarked ? 1 : 0,
@@ -1947,8 +1953,11 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
     },
 
     recordPullRequest(id, pullRequest, check) {
-      return writeTask(id, { state: "in_peer_review", prNumber: pullRequest.number }, check, () =>
-        endRunStep(id, "in_peer_review"),
+      return writeTask(
+        id,
+        { state: "in_peer_review", prNumber: pullRequest.number, prUrl: pullRequest.url },
+        check,
+        () => endRunStep(id, "in_peer_review"),
       );
     },
 
