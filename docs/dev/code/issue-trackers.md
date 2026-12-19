@@ -49,10 +49,10 @@ the variable. `-f` always sends a string.
 ## The token
 
 Before the first call of an account, tasker reads its token with `gh auth token --hostname github.com --user <account>`.
-With `--user`, gh 2.101.0 ignores `GH_TOKEN`.
+With `--user`, `gh` ignores `GH_TOKEN`.
 
-Never call `gh auth token` with an empty user. With `--user ""`, gh 2.101.0 falls back to the active account and prints
-its token.
+Never call `gh auth token` with an empty user. With `--user ""`, `gh` falls back to the active account and prints its
+token.
 
 - tasker reads the token one time for each account in one process. Concurrent calls share one read. A failed read is not
   kept, so the next call reads the token again.
@@ -81,8 +81,8 @@ The project and the number come from the stored key, so the stored spelling is u
 The field `components` of `Issue` gives the component names, as the tracker gives them. The GitHub read gives `[]`. The
 field `status` of `Issue` gives the name of the status, as the tracker gives it. The GitHub read gives no status.
 
-gh 2.101.0 gives a pull request with exit code 0, and in any state. So the read finds a pull request from the path of
-its `url`: `/<owner>/<repo>/issues/<N>` for an issue and `/<owner>/<repo>/pull/<N>` for a pull request.
+`gh` gives a pull request with exit code 0, and in any state. So the read finds a pull request from the path of its
+`url`: `/<owner>/<repo>/issues/<N>` for an issue and `/<owner>/<repo>/pull/<N>` for a pull request.
 
 A missing repo stays a gh error here, because `gh issue view` gives only stderr.
 
@@ -106,12 +106,12 @@ The order is the order of GitHub, from the oldest to the newest. The read does n
 An answer that does not match gives the bad-output error:
 `gh issue view gave bad output for <key>: the fields do not match`.
 
-One `gh` call gives all the comments of an issue, so the read needs no paging. No one measured an issue with more
-comments than that call gave.
+One `gh` call gives all the comments of an issue, also more than 100. So the read needs no paging. No one measured the
+highest count that one call gives.
 
 Each comment has these keys: `author`, `authorAssociation`, `body`, `createdAt`, `id`, `includesCreatedEdit`,
-`isMinimized`, `minimizedReason`, `reactionGroups`, `url` and `viewerDidAuthor`. The `author` of a comment has the key
-`login`.
+`isMinimized`, `minimizedReason`, `reactionGroups`, `url` and `viewerDidAuthor`. The `author` of a comment has only the
+key `login`.
 
 ### The base branch hint
 
@@ -139,7 +139,7 @@ The read gives every issue that blocks one GitHub issue.
 
 The Jira writes are in [The writes](jira.md#the-writes).
 
-The writes read nothing before they write. They rely on these facts of the gh 2.101.0 source:
+The writes read nothing before they write. They rely on these facts of the `gh` source:
 
 - `pkg/cmd/issue/close/close.go`: for an issue that is already closed, `gh issue close` prints
   `! Issue <owner>/<repo>#<N> (<title>) is already closed` to stderr and exits 0. It makes this check before any change.
@@ -164,9 +164,9 @@ the names differ only in letter case. tasker adds the review label first because
 issue from another start. If the add fails, tasker warns and leaves the marker. If the marker removal fails, tasker
 warns and both labels can remain. Neither failure changes the recorded PR or the task state.
 
-The remove of the in-progress label uses `gh issue edit --remove-label`. `gh` exits 0 whether or not the issue has the
-label. In each case it sends the issue query, the label list query and the `removeLabelsFromLabelable` mutation. So `gh`
-does not read the labels of the issue before the remove.
+The remove of the in-progress label uses `gh issue edit --remove-label`. If the repo has the label, `gh` exits 0 whether
+or not the issue has it. In each case it sends the issue query, the label list query and the `removeLabelsFromLabelable`
+mutation. So `gh` does not read the labels of the issue before the remove.
 
 If the repo does not have the label, `gh` sends no mutation. It prints
 `failed to update <issue url>: '<label>' not found` and `failed to update 1 issue`, and it exits 1.
@@ -176,11 +176,10 @@ Limit: no one measured how GitHub itself answers a remove of a label that the is
 The assignee `@me` passes to `gh` as it is. `gh` resolves it to the user of the token, which is the account of the
 tracker.
 
-`gh issue edit` splits the value of `--add-label`, of `--remove-label` and of `--add-assignee` on commas (gh 2.101.0).
+`gh issue edit` splits the value of `--add-label`, of `--remove-label` and of `--add-assignee` on commas.
 
 `gh project item-edit` uses `--owner` to select the board owner and `--url` to name the issue. It uses `--field` to name
-the single-select field and `--value` to name its option (gh 2.102.1). These facts come from the source of gh at the tag
-`v2.102.1`:
+the single-select field and `--value` to name its option. These facts come from the source of `gh`:
 
 - `pkg/cmd/project/shared/queries/resolve_fields.go`, `ResolveFieldByName`: the field name matches without regard to
   case. Two matches give an ambiguous-field error.

@@ -56,7 +56,7 @@ The first argument is the git subcommand, never an option, so an error of git al
   clone. Limit: a non-bare git dir is out of scope, because its configuration can give git a work tree even with
   `--bare`. A command that needs a work tree runs in a task worktree.
 - tasker removes the repo-local git variables, because it owns its repo. The list is what
-  `git rev-parse --local-env-vars` prints (git 2.47.3), plus `GIT_NAMESPACE`, and each `GIT_CONFIG_KEY_<n>` and
+  `git rev-parse --local-env-vars` prints, plus `GIT_NAMESPACE`, and each `GIT_CONFIG_KEY_<n>` and
   `GIT_CONFIG_VALUE_<n>`. `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_SYSTEM` and `GIT_CONFIG_NOSYSTEM` still reach git, because
   they set the configuration of the user and of the machine and do not choose the repo.
 - `GIT_TERMINAL_PROMPT=0` always wins, so git asks no credential question.
@@ -213,7 +213,9 @@ The name of the clone folder must not end in `.git`. When the cwd of `claude` is
 `claude` adds all of `<common>` to the write list of its sandbox. No setting of `claude` turns this off. For this
 reason, the clone folder is `bare-repo`.
 
-A `denyWrite` setting does not fix the `.git` case. A deny of each file cannot cover a new file name.
+A `denyWrite` setting does not fix the `.git` case. A deny of the whole clone also blocks `objects/` and the admin dir,
+so `git commit` fails. A deny of each file cannot cover a new file name. A deny of a missing file leaves a placeholder
+file, and `git pack-refs` then fails.
 
 Known limit: the assistant can move any ref of the clone, for example the branch of another task or
 `refs/remotes/origin/main`. A narrower path does not work, because a commit writes `refs/heads/<branch>.lock` in the
@@ -427,7 +429,7 @@ tasker does not check for a shared slug.
 
 ## Facts about outside tools
 
-These facts hold for git 2.47.3 and OpenSSH 10.0p2.
+These are facts of git and OpenSSH.
 
 - A rewritten `commondir` file that names a repo with `core.fsmonitor` makes `git status`, `git reset --hard` and
   `git diff HEAD` run the fsmonitor command. `git rev-parse` does not run it. When HEAD does not resolve in that repo,

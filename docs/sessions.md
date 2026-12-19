@@ -116,8 +116,6 @@ session that runs these steps. For spec planner starts, use
    [The start gate of a pi session](#the-start-gate-of-a-pi-session) applies. Otherwise the failure case that follows
    applies.
 
-   A start can report these errors while the session runs.
-
    If the command fails in another way, or the new session does not run, the starting session tells the user the command
    and the error. The new tab stays open. The starting session does not close the tab without the user.
 
@@ -154,12 +152,11 @@ The facts that follow are facts of the kind `claude`.
   starting session.
 - The flag `-n` sets the session name, and the last argument is the first prompt of the session.
   [The seam of an agent kind](config.md#the-seam-of-an-agent-kind) is the home of these flags.
-- A row of a session that `herdr agent start` started has the field `name`, with the herdr agent name. A task subagent
-  reads the row soon after a `herdr agent start` that exits with 0. The row for a pane that `herdr pane report-agent`
-  reported, with no `herdr agent start` in that pane, has no `name` field.
+- A row of a session that `herdr agent start` started can have the field `name`, with the herdr agent name. The row for
+  a pane that `herdr pane report-agent` reported, with no `herdr agent start` in that pane, has no `name` field.
 - A row of `herdr agent list` can have no `name` field, also for a session that `herdr agent start` started. The cause
-  of the missing field is not known. A `herdr agent start` can exit with 1 and the error code `timeout`. The result of a
-  start is not known for each row.
+  of the missing field is not known. A row can lack the field after a start that exits with 1 and the error code
+  `timeout`.
 - `herdr agent start` refuses a herdr agent name that already runs. It exits with code 1 and prints the error code
   `agent_name_taken`.
 - The new session is a top-level session, not a subagent of the starting session.

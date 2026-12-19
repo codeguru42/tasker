@@ -158,7 +158,6 @@ a hold before an install, the hold then stays, as [The hold before an install](#
   scratch folder, with no `-g`. A global install replaces the installed tasker.
 - Without `npm run install:global`, a plain `npm pack` builds a package with the version `0.0.0`. Then
   `tasker --version` of that install prints `0.0.0`.
-
 - `npm publish --dry-run` refuses `20261019.0100` and `20261019.010000-c0c0d1a5` with `npm error Invalid version`. It
   accepts `2026.1.5`.
 - `date -u +%Y.%-m.%-d` prints the date with no leading zeros, for example `2026.10.24`.

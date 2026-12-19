@@ -84,8 +84,8 @@ empty value, gives no email.
 
 The active site is the value of the first line of stdout that starts with `Site:` after any leading white space. tasker
 matches `Site:` with its exact case. tasker removes the white space around the value and folds it to lower case with
-`asciiFold()`. A non-zero exit, stdout with no `Site:` line, or an empty value gives `JiraLoginError`. The `Site:` line
-is known for one login. The form of the output with more than one login is not known.
+`asciiFold()`. A non-zero exit, stdout with no `Site:` line, or an empty value gives `JiraLoginError`. tasker knows the
+rule of the `Site:` line only from one login. No one measured the form of the output with more than one login.
 
 ## The site guard
 
@@ -97,8 +97,8 @@ site. A call on the wrong site reads or changes the wrong issue.
 tasker reads the active site again for each call of the guard. It keeps no value between two calls. The reason: the user
 can switch the site of `acli` while tasker runs.
 
-tasker supports repos on more than one site through `issueTracker.site`. Only one site and one login are known. No test
-covers a switch between two sites.
+tasker supports repos on more than one site through `issueTracker.site`. The facts about `acli` cover one site and one
+login only. No test covers a switch between two sites.
 
 ## The conversion of ADF
 
@@ -404,13 +404,13 @@ lookup of the field id of each repo, also a failure.
 
 ## A failed call
 
-A missing issue gives exit code 1 and an empty stdout. On stderr, the message starts with
-`✗ Error: Issue does not exist`.
+`acli jira workitem view <key> --json` for a missing issue gives exit code 1 and an empty stdout. The stderr is
+`✗ Error: Issue does not exist or you do not have permission to see it.`
 
 ## The login output
 
-`acli jira auth status` prints `✓ Authenticated` on stdout, then these lines. The `Site:` line is the form that
-`src/issues/jira/site.ts` reads.
+`acli jira auth status` gives exit code 0, an empty stderr and these lines on stdout. `src/issues/jira/site.ts` reads
+the `Site:` line and the `Email:` line.
 
 ```
 ✓ Authenticated
@@ -424,8 +424,9 @@ because the task subagent must not log out.
 
 ## The ADF description
 
-`--description-file` takes the file as ADF, not as plain text. The `--json` output is one JSON object, and the ADF
-document is the value of `fields.description`. A read gives back the nodes, marks and attrs of the file.
+`acli jira workitem create` takes the file of `--description-file` as ADF, not as plain text. The output of
+`acli jira workitem view <key> --json --fields description` is one JSON object. The ADF document is the value of
+`fields.description`. The read gives back the nodes, marks and attrs of the file.
 
 ## The issue read output
 
@@ -441,7 +442,7 @@ results:
 - An issue with no labels or no components gives `[]`.
 - An issue with no description gives `null` for `fields.description`.
 - `fields.status.name` is the name of the status.
-- `fields.status.statusCategory.key` is `new` for a Backlog status and `done` for a Done status.
+- `fields.status.statusCategory.key` is `new` for the status `Backlog` and `done` for the status `Done`.
 
 ## The blockers read output
 
@@ -455,16 +456,18 @@ The command `acli jira workitem view <key> --json --fields issuelinks` gives the
 - Each link has either `inwardIssue` or `outwardIssue`. The key of the other side is missing.
 - For a `Blocks` link, `type.name` is `Blocks`, `type.inward` is `is blocked by` and `type.outward` is `blocks`. For a
   `Relates` link, `type.name` is `Relates`, and both directions are `relates to`.
-- In `inwardIssue`, `fields.status.statusCategory.key` gives the status category of the other issue.
+- `inwardIssue` holds the `key` of the other issue and its `fields.status.statusCategory.key`.
 - An issue with no links gives `[]` for `fields.issuelinks`.
 - With no `--fields`, the output has no `issuelinks`.
 
 ## The comments read output
 
-The view gives at most the newest 100 comments. `fields.comment` then holds `maxResults`, `startAt` and `total`, and
-`total` gives the full count. Comments are in oldest-first order.
+`acli jira workitem view <key> --json --fields summary,description,labels,status,components,comment` gives the comments
+in `fields.comment`. That object holds `comments`, `maxResults`, `startAt` and `total`. `total` gives the full count.
+The comments are in oldest-first order. For a long list, the view gives only the newest comments. `--fields '*all'`
+gives no more comments than this field list. Without `--fields`, the view gives no `comment` field.
 
-No one measured a count between 60 and 1,010. The expected limit is 100 entries, and the code does not hold it. As a
+No one measured the exact limit of the view. The expected limit is 100 entries, and the code does not hold it. As a
 result, tasker cannot read an issue with more comments than the view gives, and `tasker task start` and
 `tasker task plan` fail for it. The read fails for a short list, so that a plan never runs on a part of the comments
 without a word. The user chose this failure, because an issue with that many comments is unlikely.
@@ -473,29 +476,33 @@ Each entry has `author`, `body`, `created`, `id`, `jsdPublic`, `self`, `updateAu
 object, and its `displayName` is the name. `body` is a full ADF document. The `author` object also holds personal
 fields. No one measured a comment of a deleted user. The `displayName` of such an entry can be missing.
 
-The command `acli jira workitem comment list --key <key> --json --paginate` has no `created` in its entries, and its
-`body` is a flat string that loses the bullet list. For these reasons, tasker does not use `comment list`.
+The entries of `acli jira workitem comment list --key <key> --json --paginate` have no `created`. Their `body` is a flat
+string that can lose a bullet list. With `--paginate`, the command gives one JSON document for each page. For these
+reasons, tasker does not use `comment list`.
 
-`acli jira workitem search --fields comment` fails with `field 'comment' is not allowed`. An issue with no comments has
-`{"comments": [], "maxResults": 0, "startAt": 0, "total": 0}` for `fields.comment`.
+`acli jira workitem search --jql <query> --fields comment` fails with `field 'comment' is not allowed`. An issue with no
+comments has `{"comments": [], "maxResults": 0, "startAt": 0, "total": 0}` for `fields.comment`.
 
 ## The write output
 
 Each write has the flag `--json`. Each result has `status` `SUCCESS` or `FAILURE`, a `message` and an `id`, and the
 results are in `results`, with `totalCount` and `successCount`.
 
-- A refused write exits with 0. Its stdout starts with `✗ Failure:`, and its JSON result has the status `FAILURE`.
+- A refused write exits with 0. Without `--json`, its stdout starts with `✗ Failure:`. With `--json`, its stdout is one
+  JSON object, and the `status` of the item in `results` is `FAILURE`.
 - A transition to the current status succeeds.
+- A second assign of the same assignee also succeeds.
 - A refused call leaves the status or the assignee as it was.
-- A status name in lower case also exits with 0.
+- A transition to the current status with its name in lower case also exits with 0.
 
-The refused transitions used only names that the workflow of `TEST` does not offer. No one found a status of that
-workflow that the workflow refuses.
+No one measured a refused transition to a status that the workflow has. A refusal is known only for a status name that
+the workflow does not offer.
 
 ## A custom field
 
-The value of a custom field is a plain JSON string, for example a bare branch name of the form `release/<name>`. A field
-with no value gives `null`, and the key of the field stays in `fields`. The id of a field can differ on each Jira site.
+The value of a branch field such as "Release Branch" is a plain JSON string, for example a bare branch name of the form
+`release/<name>`. A field with no value gives `null`, and the key of the field stays in `fields`. The id of a field can
+differ on each Jira site.
 
 - `acli jira workitem view <key> --fields 'key,<field id>' --json` gives the value at `fields.<field id>`.
   `--fields '*all'` also gives the field.
@@ -504,11 +511,13 @@ with no value gives `null`, and the key of the field stays in `fields`. The id o
 - `acli jira workitem search --fields 'key,<field id>'` fails with `field '<field id>' is not allowed`.
 - REST `GET /rest/api/3/issue/<key>?expand=names` gives a `names` map from each field id to its name.
 
-No one measured the read of a value of a custom field with tasker. No one measured the REST lookup of
+A field that `acli jira field create` made on the test site does not show on the issues of `TEST`, also with
+`--fields '*all'`. `acli jira workitem edit` cannot set a custom field. As a result, no one measured the read of a value
+on the test site. No one measured the REST lookup of
 [The lookup of the base branch field](#the-lookup-of-the-base-branch-field) with tasker. No one measured whether a
 context or a screen of the field makes it show on an issue. No one measured whether the field `additionalAttributes` of
-`acli jira workitem create --from-json` sets a custom field. [The issue read output](#the-issue-read-output) gives the
-command for a component.
+`acli jira workitem create --from-json` sets a custom field. [The issue read output](#the-issue-read-output) shows how
+`acli jira workitem create --from-json` makes a component.
 
-On 2026-11-03, the user chose to keep the test-site field "Release Branch" (`customfield_10044`) on the test site. No
-session asks the user again to delete the field.
+On 2026-11-03, the user chose to keep the field "Release Branch" (`customfield_10044`) on the test site. No session asks
+the user again to delete the field. A later measure of a custom field on the test site can use the field.
