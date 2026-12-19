@@ -13,6 +13,9 @@ the errors that many commands share.
 Prints the configuration as JSON, with the defaults filled in. It prints `"***"` in place of `apiToken` and `email` of
 each `issueTracker`.
 
+With `--all`, it also prints each optional key that has no default and that the file does not set. The value of each
+such key is `null`.
+
 If the repo key of `--repo` does not exist, the command prints an error and exits with code 1.
 
 ## `tasker show-config-schema`

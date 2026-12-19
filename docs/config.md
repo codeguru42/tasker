@@ -30,9 +30,13 @@ Run `tasker show-config` to print the configuration as tasker reads it. The outp
 `dataRoot` and `skillsDirs` expanded.
 
 The output prints `"***"` in place of the value of `apiToken` and `email` of each `issueTracker`, under `repos` and
-under `trackers`. A key that is not set stays out of the output.
+under `trackers`. An optional key that has no default, and that the file does not set, stays out of the output.
 
-Run `tasker show-config --repo <key>` to print one repo.
+Run `tasker show-config --all` to print these keys too, each with the value `null`. An unset object, for example
+`forge`, prints as `null`, without the keys inside it. The output lists the keys of each tracker provider. For example,
+a `github` repo also lists `inProgressStatus`, which is a key for `jira`. This output is not a valid configuration file.
+
+Run `tasker show-config --repo <key>` to print one repo. You can use `--repo` and `--all` together.
 
 If the configuration is invalid, the command prints the errors from the "Errors" section and exits with code 1.
 
