@@ -65,6 +65,7 @@ describe("a Jira repo", () => {
     expect(code).toBe(0);
     expect(argsOf(acli)).toEqual([
       AUTH_STATUS_ARGS,
+      AUTH_STATUS_ARGS,
       issueViewArgs("TEST-5"),
       AUTH_STATUS_ARGS,
       linksViewArgs("TEST-5"),
@@ -80,6 +81,22 @@ describe("a Jira repo", () => {
     ]);
   });
 
+  it("stops tasker start at the doctor check for another site", async () => {
+    const { dataRoot, acli } = await useJiraTask({ site: "other.atlassian.net" });
+
+    const result = await runCommand(start, "start", "TEST-5");
+
+    expect(result).toEqual({
+      code: 1,
+      out: "",
+      err:
+        "error acli auth: repo codeguru42/tasker names the site other.atlassian.net, but acli uses codeguru42.atlassian.net\n      Run acli jira auth switch --site other.atlassian.net.\n" +
+        "a required doctor check of the tracker of codeguru42/tasker failed\n",
+    });
+    expect(argsOf(acli)).toEqual([AUTH_STATUS_ARGS]);
+    expect(eventDataOf(dataRoot, "TEST-5", "tracker_update")).toEqual([]);
+  });
+
   it("warns when Jira has no in-progress status and still assigns the issue", async () => {
     const { dataRoot, acli } = await useJiraTask({ inProgressStatus: undefined });
 
@@ -92,6 +109,7 @@ describe("a Jira repo", () => {
     );
     expect(out).toContain("assigned TEST-5 to @me on the tracker\n");
     expect(argsOf(acli)).toEqual([
+      AUTH_STATUS_ARGS,
       AUTH_STATUS_ARGS,
       issueViewArgs("TEST-5"),
       AUTH_STATUS_ARGS,

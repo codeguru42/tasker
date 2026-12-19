@@ -585,7 +585,7 @@ describe("start", () => {
 
     expect(code).toBe(0);
     expect(help).toContain(
-      "Make a task for an issue and take it to workspace_ready: read the issue, make the clone, resolve the base, make the worktree and run bootstrap",
+      "Make a task for an issue and take it to workspace_ready: run the doctor checks of the issue tracker, read the issue, make the clone, resolve the base, make the worktree and run bootstrap",
     );
     expect(help).toContain("Use the repo with this key when two repos share the project of the issue");
     expect(help).toContain(
@@ -1193,5 +1193,121 @@ describe("the blocker step", () => {
       );
       expect(taskState(fixture.dataRoot)).toBe("failed");
     });
+  });
+});
+
+describe("the tracker checks", () => {
+  const LOGIN = ["api", "user", "--jq", ".login"];
+  const WRONG_LOGIN = { args: LOGIN, stdout: "hubot\n" };
+  const MISSING_LABEL = {
+    args: ["api", "repos/codeguru42/tasker/labels/peer-review"],
+    stderr: "gh: Not Found (HTTP 404)\n",
+    exitCode: 1,
+  };
+  const BASE_LINE = "tasker saved main as the default base branch of codeguru42/tasker.\n";
+  const WARN =
+    'warn  gh labels: codeguru42/tasker: codeguru42/tasker:\n      the label "peer-review" of issueTracker.reviewLabel does not exist in codeguru42/tasker: the review write of each tasker open-pr fails and only warns\n      Create each missing label in codeguru42/tasker on GitHub, or change issueTracker.reviewLabel.\n';
+  const AUTH =
+    "error gh auth: codeguru42: the token of the account codeguru42 is for the login hubot\n      Run `gh auth login --hostname github.com` and log in as codeguru42.\n";
+  const STOP = "a required doctor check of the tracker of codeguru42/tasker failed\n";
+  const isCall = (args: string[], command: string, verb?: string) =>
+    args[0] === command && (verb === undefined || args[1] === verb);
+
+  it("prints no check and runs the checks before the issue read", async () => {
+    const fixture = await useStartFixture();
+
+    const result = await runCommand(start, "start", KEY);
+
+    expect(result.code).toBe(0);
+    expect(result.out).toBe(fieldLines(fixture.dataRoot));
+    expect(result.err).toBe(BASE_LINE);
+    const calls = fixture.gh.calls().map((call) => call.args);
+    const version = calls.findIndex((args) => isCall(args, "--version"));
+    const user = calls.findIndex((args) => args.join(" ") === LOGIN.join(" "));
+    const repo = calls.findIndex((args) => args.join(" ") === "repo view codeguru42/tasker --json nameWithOwner");
+    const issue = calls.findIndex((args) => isCall(args, "issue", "view"));
+    expect(version).toBeGreaterThanOrEqual(0);
+    expect(user).toBeGreaterThanOrEqual(0);
+    expect(repo).toBeGreaterThanOrEqual(0);
+    expect(issue).toBeGreaterThanOrEqual(0);
+    expect(Math.max(version, user, repo)).toBeLessThan(issue);
+  });
+
+  it("prints a warning and goes on", async () => {
+    const fixture = await useStartFixture({
+      repo: trackerRepo({ reviewLabel: "peer-review" }),
+      ghAnswers: [MISSING_LABEL],
+    });
+
+    const result = await runCommand(start, "start", KEY);
+
+    expect(result.code).toBe(0);
+    expect(result.err).toBe(WARN + BASE_LINE);
+    expect(taskState(fixture.dataRoot)).toBe("workspace_ready");
+  });
+
+  it("stops at an error of a required check and makes no task", async () => {
+    const fixture = await useStartFixture({ ghAnswers: [WRONG_LOGIN] });
+
+    const result = await runCommand(start, "start", KEY);
+
+    expect(result).toEqual({ code: 1, out: "", err: AUTH + STOP });
+    expect(hasTask(fixture.dataRoot)).toBe(false);
+    expect(lockNames(fixture.dataRoot)).toEqual([]);
+    expect(fixture.gh.calls().some((call) => isCall(call.args, "issue", "view"))).toBe(false);
+  });
+
+  it("runs the checks on a second run of a failed task and appends no event", async () => {
+    const fixture = await useStartFixture({ ghAnswers: [WRONG_LOGIN] });
+    seedTasks(fixture.dataRoot, [
+      {
+        issueKey: KEY,
+        repoKey: fixture.repoKey,
+        state: "provisioning",
+        at: dayAt(1),
+        failWith: "boom",
+        title: "Issue 5",
+      },
+    ]);
+
+    await expectCommandRefused(
+      { dataRoot: fixture.dataRoot, key: KEY },
+      () => runCommand(start, "start", KEY),
+      AUTH + STOP,
+    );
+  });
+
+  it("runs the checks for a task that is already started", async () => {
+    const fixture = await useStartFixture({
+      repo: trackerRepo({ reviewLabel: "peer-review" }),
+      ghAnswers: [MISSING_LABEL],
+    });
+    seedTasks(fixture.dataRoot, [
+      { issueKey: KEY, repoKey: fixture.repoKey, state: "workspace_ready", at: dayAt(1), title: "Issue 5" },
+    ]);
+
+    const result = await runCommand(start, "start", KEY);
+
+    expect(result.code).toBe(0);
+    expect(result.err).toBe(WARN);
+    expect(result.out.startsWith("task already started\n")).toBe(true);
+  });
+
+  it("runs the checks of the repo of the issue only", async () => {
+    const fixture = await useStartFixture();
+    const config = JSON.parse(readFileSync(fixture.configPath, "utf8"));
+    config.repos["codeguru42/other"] = {
+      ...config.repos["codeguru42/tasker"],
+      issueTracker: { provider: "github", account: "hubot" },
+    };
+    writeFileSync(fixture.configPath, JSON.stringify(config));
+
+    const result = await runCommand(start, "start", KEY);
+
+    expect(result.code).toBe(0);
+    const calls = fixture.gh.calls().map((call) => call.args);
+    expect(calls.some((args) => isCall(args, "--version"))).toBe(true);
+    expect(calls.some((args) => args.join(" ") === "repo view codeguru42/tasker --json nameWithOwner")).toBe(true);
+    expect(calls.some((args) => args.some((arg) => arg === "hubot" || arg === "codeguru42/other"))).toBe(false);
   });
 });
