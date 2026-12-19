@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { checkPlanAnswer } from "../../src/plan/answer.js";
@@ -10,7 +10,7 @@ import { transitionTask } from "../../src/state/machine.js";
 import type { Task } from "../../src/store/store.js";
 import { planRevisionPath, planTranscriptPath } from "../../src/store/layout.js";
 import { taskLockName } from "../../src/store/locks.js";
-import { NO_OWN_COMMITS } from "../../src/vcs/git/changes.js";
+import { approve } from "../../src/commands/approve.js";
 import { runCommand, runHelp } from "../helpers/cli.js";
 import { captureAssistantStartInputs } from "../helpers/assistant-run.js";
 import { splitRoleModelsRepo } from "../helpers/config.js";
@@ -22,7 +22,9 @@ import {
   withEventBeforeResult,
   withEventFirst,
 } from "../helpers/fake-claude.js";
-import { commitInWorktree } from "../helpers/git.js";
+import { commitInWorktree, gitBeforeCommandEnv, gitOutput } from "../helpers/git.js";
+import { realCommandPath } from "../helpers/fake-commands.js";
+import { useProcessEnv, useTempDir } from "../helpers/temp.js";
 import {
   answerStream,
   planRevisionOf,
@@ -51,6 +53,7 @@ import { failureContextExpected, promotionContextExpected } from "../helpers/rev
 import {
   useLocalBase,
   expectNoAssistantRun,
+  taskBranchTipOf,
   type PlanFixture,
   useRefineFixture,
   useReviewedRefineFixture,
@@ -107,6 +110,19 @@ const expectNoWrite = (
   expect(existsSync(planTranscriptPath(dataRoot, task, 2))).toBe(false);
   expect(existsSync(refinePromptPath(dataRoot))).toBe(false);
 };
+
+const GIT = "git --no-pager --no-optional-locks --no-replace-objects";
+const normalizeIds = (text: string) => text.replace(/\b[0-9a-f]{40}\b/g, "ID");
+const LARGE_CONTENT = `large-content-marker\n${"x".repeat(1_100_000)}`;
+const LARGE_MESSAGE = `large-message-marker ${"m".repeat(40_000)}`;
+
+// Starts a refine on a task with one commit of change, or with no commit when change is null. It gives the stdin.
+async function refineStdinWith(change: { file: string; content: string; message: string } | null): Promise<string> {
+  const fixture = await useRefineFixture({ stream: answerStream(V2_ANSWER) });
+  if (change !== null) await commitInWorktree(fixture.started.worktree, fixture.started.env, change);
+  await runRefine();
+  return fixture.claude.calls()[0].stdin;
+}
 
 describe("refine", () => {
   it("passes the plan answer check to the provider", async () => {
@@ -170,7 +186,7 @@ describe("refine", () => {
     expect(eventDataOf(fixture.started.dataRoot, KEY, "sandbox_cleanup")).toEqual([{ removed: [".bashrc"] }]);
   });
 
-  it("gives the plan, the context, the feedback, the open questions and the branch commits on the stdin", async () => {
+  it("gives the plan, the context, the feedback and the open questions on the stdin", async () => {
     const fixture = await useRefineFixture({ stream: answerStream(V2_ANSWER) }, { answer: V1_ANSWER });
 
     await runRefine();
@@ -180,31 +196,119 @@ describe("refine", () => {
     expect(stdin).toContain(`<context>${PLAIN_REFINE_CONTEXT}</context>`);
     expect(stdin).toContain(`<feedback>${FEEDBACK}</feedback>`);
     expect(stdin).toContain(`<open-questions>${openQuestionsText(V1_ANSWER.questions)}</open-questions>`);
-    expect(stdin).toContain(`<branch-commits>${NO_OWN_COMMITS}</branch-commits>`);
   });
 
-  it("gives the commits of the branch on the stdin", async () => {
+  it("gives the full ids of the base and of the branch tip, and the four Git reads, on the stdin", async () => {
     const fixture = await useRefineFixture({ stream: answerStream(V2_ANSWER) });
-    await commitInWorktree(fixture.started.worktree, fixture.started.env, { file: "src/b.ts" });
+    const { clone, env } = fixture.started;
+    const base = await gitOutput({ gitDir: clone }, env, "rev-parse", "refs/remotes/origin/main^{commit}");
+    const tip = await taskBranchTipOf({ clone, env, task: fixture.task });
 
     await runRefine();
 
     const stdin = fixture.claude.calls()[0].stdin;
-    const block = /<branch-commits>([\s\S]*)<\/branch-commits>/.exec(stdin)?.[1];
-    expect(block).toContain("src/b.ts");
-    expect(block).not.toContain(NO_OWN_COMMITS);
+    expect(stdin).toContain(`<base-revision>${base}</base-revision>`);
+    expect(stdin).toContain(`<tip-revision>${tip}</tip-revision>`);
+    expect(stdin).not.toContain("<branch-commits>");
+    expect(stdin).toContain(`${GIT} log --reverse`);
+    expect(stdin).toContain(`${GIT} diff --no-color`);
+    expect(stdin).toContain(`${GIT} show -c --no-color`);
+    expect(stdin).toContain(`${GIT} show 'TIP:path/to/file'`);
   });
 
-  it("gives the commits of a task with a local base", async () => {
+  it("gives the id of a local base as the base revision", async () => {
     const fixture = await useRefineFixture({ stream: answerStream(V2_ANSWER) });
-    await commitInWorktree(fixture.started.worktree, fixture.started.env, { file: "src/b.ts" });
     await useLocalBase({ ...fixture.started, task: fixture.task }, "refs/remotes/origin/main");
+    const base = await gitOutput({ gitDir: fixture.started.clone }, fixture.started.env, "rev-parse", "refs/heads/x");
 
     await runRefine();
 
-    const stdin = fixture.claude.calls()[0].stdin;
-    const block = /<branch-commits>([\s\S]*)<\/branch-commits>/.exec(stdin)?.[1];
-    expect(block).toContain("src/b.ts");
+    expect(fixture.claude.calls()[0].stdin).toContain(`<base-revision>${base}</base-revision>`);
+  });
+
+  it("passes the captured range to the provider as the read range and no review range", async () => {
+    const inputs = captureAssistantStartInputs("prepareTaskPlanModeRun");
+    const fixture = await useRefineFixture({ stream: answerStream(V2_ANSWER) });
+    const { clone, env } = fixture.started;
+    const baseRevision = await gitOutput({ gitDir: clone }, env, "rev-parse", "refs/remotes/origin/main^{commit}");
+    const tipRevision = await taskBranchTipOf({ clone, env, task: fixture.task });
+
+    await runRefine();
+
+    expect(inputs).toHaveLength(1);
+    expect((inputs[0] as unknown as { readRange?: unknown }).readRange).toEqual({ baseRevision, tipRevision });
+    expect((inputs[0] as unknown as { reviewRange?: unknown }).reviewRange).toBeUndefined();
+  });
+
+  it("keeps a large commit and its large message out of the stdin", async () => {
+    const small = await refineStdinWith({ file: "src/small.txt", content: "small\n", message: "small change" });
+    const large = await refineStdinWith({ file: "src/big.txt", content: LARGE_CONTENT, message: LARGE_MESSAGE });
+
+    expect(large).not.toContain("large-content-marker");
+    expect(large).not.toContain("large-message-marker");
+    expect(large.length).toBe(small.length);
+  });
+
+  it("gives the same stdin for a branch with no commit and a branch with one, once the ids are replaced", async () => {
+    const empty = await refineStdinWith(null);
+    const withCommit = await refineStdinWith({ file: "src/b.ts", content: "b\n", message: "add b" });
+
+    expect(normalizeIds(withCommit)).toBe(normalizeIds(empty));
+  });
+
+  it("gives the hand-edited v1 plan on the stdin", async () => {
+    const fixture = await useRefineFixture({ stream: answerStream(V2_ANSWER) }, { answer: V1_ANSWER });
+    const edited = "## Summary\n\nA hand edit of the plan.\n";
+    writeFileSync(planRevisionPath(fixture.started.dataRoot, fixture.task, 1), edited);
+
+    await runRefine();
+
+    expect(fixture.claude.calls()[0].stdin).toContain(`<current-plan>${edited}</current-plan>`);
+  });
+
+  it("refuses a base that does not resolve and writes nothing", async () => {
+    const fixture = await useRefineFixture({ stream: answerStream(V2_ANSWER) });
+    const { dataRoot } = fixture.started;
+    withDataRootStore(dataRoot, (store) => store.updateTask(fixture.task.id, { base: "no-such-branch" }));
+    const before = eventsOf(dataRoot, KEY);
+
+    const result = await runRefine();
+
+    expect(result.code).toBe(1);
+    expectNoWrite(fixture, fixture.task, before, "awaiting_plan_review");
+  });
+
+  it("refuses when git cannot read a commit id and writes nothing", async () => {
+    const fixture = await useRefineFixture({ stream: answerStream(V2_ANSWER) });
+    const { dataRoot } = fixture.started;
+    const before = eventsOf(dataRoot, KEY);
+    const wrapper = gitBeforeCommandEnv(useTempDir("tasker-refine-git-"), process.env, "cat-file", [
+      realCommandPath("false"),
+    ]);
+    useProcessEnv({ PATH: wrapper.PATH });
+
+    const result = await runRefine();
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain("cat-file");
+    expectNoWrite(fixture, fixture.task, before, "awaiting_plan_review");
+  });
+
+  it("records an open question that the answer adds, and approve lists it", async () => {
+    const answer = validPlanAnswer({
+      plan_markdown: "## Summary\n\nAdd the b module, test first.\n",
+      todos: [{ id: "only-todo", title: "Do the work", description: "Do all of it.", depends_on: [] }],
+      questions: [{ id: "unread-diff", question: "The net diff read failed.", context: "Page 2 stays unread." }],
+    });
+    const fixture = await useRefineFixture({ stream: answerStream(answer) }, { answer: V1_ANSWER });
+
+    const refined = await runRefine();
+    const approved = await runCommand(approve, "approve", KEY);
+
+    expect(refined.code).toBe(0);
+    expect(planRevisionOf(fixture.started.dataRoot, fixture.task.id, 2)).toMatchObject({ version: 2 });
+    expect(approved.code).toBe(0);
+    expect(approved.out).toContain("at revision v2\n1 open question:\n  unread-diff: The net diff read failed.\n");
   });
 
   it("counts a question that the new revision leaves out as answered by the feedback", async () => {

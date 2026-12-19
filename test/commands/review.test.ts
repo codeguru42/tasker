@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -81,7 +81,9 @@ import {
   signalTasker,
 } from "../helpers/remote-push.js";
 import { runGit } from "../../src/vcs/git/run.js";
-import { commitInWorktree, gitOutput } from "../helpers/git.js";
+import { commitInWorktree, gitBeforeCommandEnv, gitOutput } from "../helpers/git.js";
+import { realCommandPath } from "../helpers/fake-commands.js";
+import { useProcessEnv, useTempDir } from "../helpers/temp.js";
 
 const KEY = "codeguru42/tasker#5";
 const REPO = "codeguru42/tasker";
@@ -1211,6 +1213,57 @@ describe("review with feedback", () => {
     expect(result.code).toBe(0);
     expect(result.help).toContain("<issue> [feedback]");
     expect(result.help).toContain("Your feedback on the committed work, quoted as one argument.");
+  });
+  it("gives the full ids of the base and of the tip, and keeps a large commit out of the stdin", async () => {
+    const fixture = await startFeedback({ stream: answerStream(V2_ANSWER) });
+    await commitInWorktree(fixture.started.worktree, fixture.started.env, {
+      file: "src/big.txt",
+      content: `large-content-marker\n${"x".repeat(1_100_000)}`,
+      message: `large-message-marker ${"m".repeat(40_000)}`,
+    });
+    const { clone, env } = fixture.started;
+    const base = await gitOutput({ gitDir: clone }, env, "rev-parse", "refs/remotes/origin/main^{commit}");
+    const tip = await taskBranchTipOf({ clone, env, task: fixture.task });
+
+    await runReviewFeedback(FEEDBACK);
+
+    const stdin = fixture.claude.calls()[0].stdin;
+    expect(stdin).not.toContain("large-content-marker");
+    expect(stdin).not.toContain("large-message-marker");
+    expect(stdin).toContain(`<base-revision>${base}</base-revision>`);
+    expect(stdin).toContain(`<tip-revision>${tip}</tip-revision>`);
+  });
+
+  it("refuses a missing v1 plan file and changes no state, event or assistant run", async () => {
+    const fixture = await startFeedback({ stream: answerStream(V2_ANSWER) });
+    const { dataRoot } = fixture.started;
+    const before = eventsOf(dataRoot, KEY);
+    rmSync(planRevisionPath(dataRoot, fixture.task, 1));
+
+    const result = await runReviewFeedback(FEEDBACK);
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain("cannot read the plan file");
+    expect(latestTaskOf(dataRoot, KEY).state).toBe("awaiting_work_review");
+    expect(eventsOf(dataRoot, KEY)).toEqual(before);
+    expectNoAssistantRun({ claude: fixture.claude, started: { dataRoot } });
+  });
+
+  it("refuses when git cannot read a commit id and changes no state, event or assistant run", async () => {
+    const fixture = await startFeedback({ stream: answerStream(V2_ANSWER) });
+    const { dataRoot } = fixture.started;
+    const before = eventsOf(dataRoot, KEY);
+    const wrapper = gitBeforeCommandEnv(useTempDir("tasker-review-git-"), process.env, "cat-file", [
+      realCommandPath("false"),
+    ]);
+    useProcessEnv({ PATH: wrapper.PATH });
+
+    const result = await runReviewFeedback(FEEDBACK);
+
+    expect(result.code).toBe(1);
+    expect(latestTaskOf(dataRoot, KEY).state).toBe("awaiting_work_review");
+    expect(eventsOf(dataRoot, KEY)).toEqual(before);
+    expectNoAssistantRun({ claude: fixture.claude, started: { dataRoot } });
   });
 });
 

@@ -6,7 +6,8 @@ describe('refine', () => {
     expect(
       promptFileProblems('refine', {
   CURRENT_PLAN: "sample",
-  BRANCH_COMMITS: "sample",
+  BASE_REVISION: "sample",
+  TIP_REVISION: "sample",
   CONTEXT: "sample",
   FEEDBACK: "sample",
   OPEN_QUESTIONS: "sample",

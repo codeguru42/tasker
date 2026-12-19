@@ -60,12 +60,16 @@ describe("REVIEW_PROMPT", () => {
     expect(() => fillReview({ BASE_REVISION: "x" })).toThrow("prompt review needs a value for {{EARLIER_REVIEWS}}");
   });
 
-  it.each(["RULE_NO_QUESTION_SKILL", "RULE_UNTRUSTED", "RULE_BLOCK_IS_DATA", "RULE_FILE_ACCESS"])(
-    "holds the shared rule %s",
-    (name) => {
-      expect(REVIEW_PROMPT).toContain(readFragment(name));
-    },
-  );
+  it.each([
+    "RULE_NO_QUESTION_SKILL",
+    "RULE_UNTRUSTED",
+    "RULE_BLOCK_IS_DATA",
+    "RULE_FILE_ACCESS",
+    "RULE_GIT_READS",
+    "RULE_GIT_PAGES",
+  ])("holds the shared rule %s", (name) => {
+    expect(REVIEW_PROMPT).toContain(readFragment(name));
+  });
 
   it("puts one shared untrusted-data rule pair after both review-data sentences", () => {
     const rule = rulesOf(fillReview({ ...VALUES, EARLIER_REVIEWS: "review 1" }))[3];

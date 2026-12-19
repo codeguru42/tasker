@@ -13,7 +13,9 @@ import { taskerPrompt } from "../../src/prompts/tasker-template.js";
 import { planRevisionPath, planTranscriptPath } from "../../src/store/layout.js";
 import { runCommand, runHelp } from "../helpers/cli.js";
 import { TEST_SESSION_ID } from "../helpers/fake-claude.js";
-import { commitInWorktree, copyCloneBranchToOrigin, gitOutput } from "../helpers/git.js";
+import { commitInWorktree, copyCloneBranchToOrigin, gitBeforeCommandEnv, gitOutput } from "../helpers/git.js";
+import { realCommandPath } from "../helpers/fake-commands.js";
+import { useProcessEnv, useTempDir } from "../helpers/temp.js";
 import { answerStream, planRevisionOf, turnResultStream, validPlanAnswer } from "../helpers/plan.js";
 import { installForgeGh, openPrTokenAnswer, openPrViewArgs, OPEN_PR_FORGE_ACCOUNT } from "../helpers/forge-gh.js";
 import {
@@ -336,6 +338,51 @@ describe("reopen", () => {
 
     expect(result.code).toBe(0);
     expect(latestTaskOf(fixture.dataRoot, fixture.stacked.key).state).toBe("awaiting_plan_review");
+  });
+
+  it("gives the new main commit and the branch tip after the resync as the captured range", async () => {
+    const fixture = await useReopenFixture({ stream: answerStream(V2) });
+    const newMain = await fixture.started.origin.addCommit("main", { file: "reopen-base.txt" });
+
+    const result = await runReopen();
+
+    expect(result.code).toBe(0);
+    const tip = await taskBranchTipOf({ ...fixture.started, task: fixture.task });
+    const stdin = fixture.claude.calls()[0].stdin;
+    expect(stdin).toContain(`<base-revision>${newMain}</base-revision>`);
+    expect(stdin).toContain(`<tip-revision>${tip}</tip-revision>`);
+  });
+
+  it("keeps a large commit of the worktree out of the stdin", async () => {
+    const fixture = await useReopenFixture({ stream: answerStream(V2) });
+    await commitInWorktree(fixture.started.worktree, fixture.started.env, {
+      file: "src/big.txt",
+      content: `large-content-marker\n${"x".repeat(1_100_000)}`,
+      message: `large-message-marker ${"m".repeat(40_000)}`,
+    });
+
+    const result = await runReopen();
+
+    expect(result.code).toBe(0);
+    const stdin = fixture.claude.calls()[0].stdin;
+    expect(stdin).not.toContain("large-content-marker");
+    expect(stdin).not.toContain("large-message-marker");
+  });
+
+  it("fails the task when git cannot read a commit id, and starts no assistant", async () => {
+    const fixture = await useReopenFixture({ stream: answerStream(V2) });
+    const wrapper = gitBeforeCommandEnv(useTempDir("tasker-reopen-git-"), process.env, "cat-file", [
+      realCommandPath("false"),
+    ]);
+    useProcessEnv({ PATH: wrapper.PATH });
+
+    const result = await runReopen();
+
+    expect(result.code).toBe(1);
+    expect(latestTaskOf(fixture.started.dataRoot, KEY).state).toBe("failed");
+    expect(result.err).toMatch(/reopening failed: /);
+    expect(result.err).toContain("cat-file");
+    expectNoAssistantRun(fixture);
   });
 
   it("reports an assistant failure and does not record a revision", async () => {
