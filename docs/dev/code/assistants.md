@@ -9,9 +9,8 @@ An assistant is a coding-agent program. Tasker starts it in the worktree of a ta
 The assistant interface lets tasker run each assistant program in the same way. A command never imports the module of
 one assistant.
 
-Standalone herdr scripts and the functions they call run within the same provider limits as the caller. Existing
-measures of direct herdr commands and shell wrappers still describe those forms. No measure covers the new script paths
-for the deny rule, sandbox or auto-mode classifier.
+Standalone herdr scripts and the functions they call run within the same provider limits as the caller. No one measured
+the new script paths for the deny rule, sandbox or auto-mode classifier.
 
 tasker stores a value that an assistant gives for a session in one form for each provider. The code that stores and
 passes the value has no case for one provider. Each provider turns the report of its program into that form, and a
@@ -113,15 +112,14 @@ sandbox. They get the scoped `review_git` tool for the captured range. The guard
 tools and checks the review tool against the trusted limits file (see [The pi provider](#the-pi-provider)). Pi's
 ordinary `read`, `grep`, `find` and `ls` tools can read worktree files.
 
-Plan mode blocks Claude Code `Edit` and `Write`, but it does not block a shell write. A host test on Claude Code 2.1.300
-showed this. The plan sandbox limits shell writes to its allowed paths. Review also blocks shell writes to the worktree
-and shared Git folder with explicit sandbox denies. Provider tests check both deny paths. A native Linux bwrap probe
-showed that writes to both paths fail while a positive allowed-path write succeeds. The provider refuses these roles in
-the same cases as the execute role (see [Sandbox](#sandbox)).
+Plan mode blocks Claude Code `Edit` and `Write`, but it does not block a shell write. The plan sandbox limits shell
+writes to its allowed paths. Review also blocks shell writes to the worktree and shared Git folder with explicit sandbox
+denies. Provider tests check both deny paths. The provider refuses these roles in the same cases as the execute role
+(see [Sandbox](#sandbox)).
 
 herdr is the terminal workspace manager that holds the sessions of the user. The reason for the deny rule of `herdr`: a
 session that can send input to the pane of another session can approve the permission prompts of that session. These
-`herdr` commands act on another pane or another session (herdr 0.9.3, measured on 2026-10-25):
+`herdr` commands act on another pane or another session:
 
 - Input: `pane send-text`, `pane send-keys`, `pane run`, `agent send-keys` and `agent prompt`.
 - Close or stop: `pane close`, `tab close`, `workspace close`, `worktree remove`, `session stop` and `session delete`.
@@ -135,11 +133,10 @@ session that can send input to the pane of another session can approve the permi
   `pane neighbor`, `pane edges`, `pane list`, `agent read`, `agent wait`, `agent get`, `agent explain`, `agent list`,
   `tab get`, `tab list`, `workspace get`, `workspace list`, `worktree list` and `session list`.
 
-The deny rule does not cover `sh -c 'herdr agent list'`, and it also does not cover other forms that start a new shell,
-for example `bash -c 'herdr agent list'` and `printf 'herdr agent list' | sh` (`claude` 2.1.310). It covers
-`cd /tmp && herdr agent list`, `env herdr agent list` and the absolute path of the `herdr` program. In the sandbox of
-these roles, `herdr agent list` and `sh -c 'herdr agent list'` exit with 1 and print `Operation not permitted` (measured
-on 2026-10-25).
+The deny rule does not cover forms that start a new shell, for example `sh -c 'herdr agent list'`,
+`bash -c 'herdr agent list'` and `printf 'herdr agent list' | sh`. It covers `cd /tmp && herdr agent list`,
+`env herdr agent list` and the absolute path of the `herdr` program. In the sandbox of these roles, `herdr agent list`
+and `sh -c 'herdr agent list'` exit with 1 and print `Operation not permitted`.
 
 ### The execute role
 
@@ -148,11 +145,10 @@ each question that no allow rule or deny rule decides. It allows only a Write or
 `<worktree>/.claude/skills/`. It denies each other question, so a tool call that no allow rule covers is still denied.
 The hook writes no file. The deny rules run before the hook.
 
-These facts of `claude` 2.1.310 give the reason for the mode. Under `dontAsk`, `claude` denies each write under
-`.claude/`, also with an allow rule, a sandbox write path or a `PreToolUse` hook, and a `PermissionRequest` hook does
-not run. Under `default`, the hook can answer. The hook allows only the one folder `.claude/skills/`, because a write to
-`.claude/settings.json` can change the permissions of a later session. The shell still cannot write under
-`.claude/skills/`, because the sandbox blocks it.
+The reason for the mode is this. Under `dontAsk`, `claude` denies each write under `.claude/`, also with an allow rule,
+a sandbox write path or a `PreToolUse` hook, and a `PermissionRequest` hook does not run. Under `default`, the hook can
+answer. The hook allows only the one folder `.claude/skills/`, because a write to `.claude/settings.json` can change the
+permissions of a later session. The shell still cannot write under `.claude/skills/`, because the sandbox blocks it.
 
 The hook makes four checks on `tool_input.file_path`, in this order. It denies the question at the first check that
 fails, and the deny message gives the reason:
@@ -163,9 +159,9 @@ fails, and the deny message gives the reason:
 4. No part of the path, from `<worktree>/.claude` down, is a symbolic link. The hook reads each part with `lstat`. It
    stops at the first part that does not exist.
 
-The Write tool of `claude` 2.1.310 resolves `..` as text before it writes, and the kernel follows a link first. A real
-path would have to follow both rules, and the two can disagree. A check on the text, with no link and no `.` or `..`
-part, needs no real path. As a result, the text of the path and the path that the kernel writes cannot disagree.
+The Write tool of `claude` resolves `..` as text before it writes, and the kernel follows a link first. A real path
+would have to follow both rules, and the two can disagree. A check on the text, with no link and no `.` or `..` part,
+needs no real path. As a result, the text of the path and the path that the kernel writes cannot disagree.
 
 The deadline is the execute deadline of the configuration. One deadline covers every turn of a run. A start can replace
 it with the time that is left (see "The rules for the caller").
@@ -182,18 +178,18 @@ The allow list holds these rules, in this order:
 - `Agent` and `Task`.
 - `Read` of `<configuration folder>/skills/**` and of `<configuration folder>/plugins/**`.
 
-`Read`, `Glob` and `Grep` need a path rule. A plain `Glob` or `Grep` lists and searches files outside the worktree. A
-host test showed this. With a path rule, a call outside the worktree is denied. Without any `Glob` or `Grep` rule, the
-tools are not available at all.
+`Read`, `Glob` and `Grep` need a path rule. A plain `Glob` or `Grep` lists and searches files outside the worktree. With
+a path rule, a call outside the worktree is denied. Without any `Glob` or `Grep` rule, the tools are not available at
+all.
 
 The deny list names only `Edit` for the `.git` entry of the worktree and for the shared git folder of the clone. The
-`Edit` rules cover each tool that edits a file, also `Write`. `claude` 2.1.310 warns that a `Write` deny rule does not
-match in the file permission checks. A deny wins over an allow. As a result, git data changes only through `git`
-commands in the sandboxed shell.
+`Edit` rules cover each tool that edits a file, also `Write`. `claude` warns that a `Write` deny rule does not match in
+the file permission checks. A deny wins over an allow. As a result, git data changes only through `git` commands in the
+sandboxed shell.
 
 The sandbox stops `herdr`. In the sandboxed shell, `herdr agent list`, `sh -c 'herdr agent list'` and the absolute path
-of the `herdr` program each exit with 1 and print `Operation not permitted` (herdr 0.9.3, `claude` 2.1.310, measured on
-2026-10-25). As a result, the execute role gets no deny rule for `herdr`.
+of the `herdr` program each exit with 1 and print `Operation not permitted`. As a result, the execute role gets no deny
+rule for `herdr`.
 
 The sandbox follows the rules in [Sandbox](#sandbox). Its write paths and its shared folder come from the version
 control. Its read deny list holds these paths:
@@ -276,18 +272,13 @@ The caller writes the filter bytes to a pipe at fd 3 of `bwrap` and closes the p
 `--seccomp 3` tells `bwrap` to read the filter from fd 3. The bytes never come from a file, so no file can change the
 filter.
 
-tasker measured these facts on 2026-11-04 and again on 2026-11-15 on Debian with Linux 6.12 on x86-64 with `bubblewrap`
-0.12.0.
+The filter has these effects:
 
 - `bwrap --help` lists `--seccomp FD`.
-- With no filter, a connect to a socket at a path and a connect to an abstract socket work.
-- With the filter, each such connect fails with `EPERM`. This holds also in a child of a child.
-- With the filter, `socket(AF_UNIX)` fails. `socketpair()`, `AF_INET`, `AF_INET6` and `AF_NETLINK` work.
-- `io_uring_setup` fails with `EPERM` with the filter. Without the filter, it works.
-- With the filter and `--unshare-pid --new-session --die-with-parent`, `git --version`, `sort`, a background job of
-  `bash` and `getent hosts github.com` work.
-- A `node` script that spawned `bwrap` with a fourth stdio pipe, wrote the program and ended the pipe, held the filter.
-- A message of 7 bytes, an empty fd 3 and a closed fd 3 each make `bwrap` exit with 1.
+- With the filter, `socket(AF_UNIX)` and `io_uring_setup` fail with `EPERM`. A connect to a Unix socket at a path or to
+  an abstract socket fails with `EPERM`, also in a child of a child.
+- `socketpair()`, `AF_INET`, `AF_INET6` and `AF_NETLINK` work with the filter.
+- An empty fd 3 and a closed fd 3 each make `bwrap` exit with 1.
 - The call numbers and the offsets come from `asm/unistd_64.h`, `linux/audit.h` and `linux/seccomp.h`.
 
 Nobody measured a real pi run with the filter, a socket that `io_uring` makes, a 32-bit or x32 program, or a host with
@@ -310,20 +301,19 @@ It makes no budget in money, because a money budget means nothing on a subscript
 
 `claude` refuses the streaming output format in print mode unless verbose output is on. The provider always turns it on.
 
-Each tool rule goes as its own argument, so a rule with a space stays one rule. The host measure showed this. The two
-tool lists take any number of values, so they come last. The prompt cannot follow them, and it goes to stdin. A review
-adds `--setting-sources ""`, `--strict-mcp-config` and `--tools Read,Glob,Grep,Bash,Skill,StructuredOutput`. The empty
-source list skips user, project and local settings. Tasker supplies review settings inline. Strict MCP configuration
-gives review no MCP servers. The tool list omits editing, delegation and tools that can leave plan mode. A measured
-Claude Code 2.1.332 plan-mode request succeeded with empty setting sources and strict MCP configuration. Provider tests
-check review settings, structured answers and the exact tool list.
+Each tool rule goes as its own argument, so a rule with a space stays one rule. The two tool lists take any number of
+values, so they come last. The prompt cannot follow them, and it goes to stdin. A review adds `--setting-sources ""`,
+`--strict-mcp-config` and `--tools Read,Glob,Grep,Bash,Skill,StructuredOutput`. The empty source list skips user,
+project and local settings. Tasker supplies review settings inline. Strict MCP configuration gives review no MCP
+servers. The tool list omits editing, delegation and tools that can leave plan mode. Provider tests check review
+settings, structured answers and the exact tool list.
 
-In a test by hand on the local machine, write `--allowedTools=Bash`, and send the prompt on stdin or close stdin with
-`< /dev/null`. A plain `claude -p --allowedTools Bash "<prompt>"` reads the prompt as a tool name (`claude` 2.1.300).
+Write `--allowedTools=Bash`, and send the prompt on stdin or close stdin with `< /dev/null`. A plain
+`claude -p --allowedTools Bash "<prompt>"` reads the prompt as a tool name.
 
 The schema goes inline as JSON text. `claude` parses the argument as JSON, and a file path fails on its first character.
 
-A continued session also gets the model. A host measure showed that a resume with a model runs the given model.
+A continued session also gets the model. A resume with a model runs the given model.
 
 One prepared run serves every turn of a session. The first start of a new session creates the session with
 `--session-id`. Each later start continues it with `--resume`. A continued session uses `--resume` from the first start.
@@ -333,20 +323,19 @@ The flag changes when `start` is called, not when the run ends.
 
 These facts of `claude` give the reasons for some rules of the allow list of [the execute role](#the-execute-role).
 
-The program `claude` answers `--json-schema` through a tool named `StructuredOutput`. A real capture showed a denial of
-this tool under `dontAsk` without a rule. A measure on `claude` 2.1.300 showed no denial. The rule stays, so that both
-cases work. The hook denies such a call in the `default` mode in the same way, so the rule is still needed.
+The program `claude` answers `--json-schema` through a tool named `StructuredOutput`. `dontAsk` can deny this tool
+without a rule. The hook denies such a call in the `default` mode in the same way, so the rule is still needed.
 
-The model calls the subagent tool `Agent`, and the `init` event of `claude` 2.1.300 lists it as `Task`. A measure on
-2.1.300 showed that neither is denied without a rule. The list names both, because a later `claude` can use either name.
+The model calls the subagent tool `Agent`, and the `init` event can list it as `Task`. The list names both, because a
+later `claude` can use either name.
 
 A skill points the model at reference files in the skills folder and the plugins folder of the configuration folder of
-`claude`. The configuration folder is `CLAUDE_CONFIG_DIR`, or `.claude` under `HOME`. A measure on `claude` 2.1.300
-showed that `dontAsk` denies the read of a skill file without a rule. In the `default` mode, the hook denies the same
-call, so the rules stay. With the two rules, the read of a skill file and of a plugin skill file passes, and the read of
-`settings.json` stays denied. The two rules name exactly the patterns `<configuration folder>/skills/**` and
-`<configuration folder>/plugins/**`. Never allow the whole configuration folder, because it holds the credentials and
-the settings. When neither variable is set, the list has no skill rule.
+`claude`. The configuration folder is `CLAUDE_CONFIG_DIR`, or `.claude` under `HOME`. `dontAsk` denies the read of a
+skill file without a rule. In the `default` mode, the hook denies the same call, so the rules stay. With the two rules,
+the read of a skill file and of a plugin skill file passes, and the read of `settings.json` stays denied. The two rules
+name exactly the patterns `<configuration folder>/skills/**` and `<configuration folder>/plugins/**`. Never allow the
+whole configuration folder, because it holds the credentials and the settings. When neither variable is set, the list
+has no skill rule.
 
 ### The environment
 
@@ -363,9 +352,9 @@ error. The filter drops these keys for this reason.
 Each event is one JSON object on one line. A kill or a deadline can leave a cut last line. The provider drops a line
 that does not parse and keeps the events before it.
 
-The `init` event names the requested model, and this is not always the model that ran. A measure under the plan
-permission mode showed the difference. Only `init` keeps the `[1m]` suffix of a long-context model. Subagent messages
-and `<synthetic>` messages do not name the model of the main thread, so the provider skips them.
+The `init` event names the requested model, and this is not always the model that ran. Only `init` keeps the `[1m]`
+suffix of a long-context model. Subagent messages and `<synthetic>` messages do not name the model of the main thread,
+so the provider skips them.
 
 The model usage of the `result` event adds up each model of the session, also of earlier runs.
 
@@ -409,12 +398,11 @@ before the start, and the reason holds the error code and no path. macOS uses th
 `seccomp` cannot filter by path.
 
 The sandbox can always write the folder `claude-<uid>` in the temp root (`/tmp/claude-<uid>`). So a test of the sandbox
-on the local machine runs outside that folder (`claude` 2.1.300).
+runs outside that folder.
 
 The sandbox leaves placeholder files in the worktree. `bwrap` makes an empty read-only file for each protected path that
 does not exist, for example `.bashrc`, `.mcp.json` and some entries of `.claude/`. A killed `claude` does not clean
-them, and a normal exit still leaves `.claude/.cc-writes` and `.claude`. Measures on `claude` 2.1.289 and 2.1.299 gave
-the same lists.
+them, and a normal exit still leaves `.claude/.cc-writes` and `.claude`.
 
 After each sandboxed run that reached the start, the provider removes these placeholders. It removes a path only when
 git does not track it and the path is an empty file with a read-only mode and one link, or an empty folder. The cleanup
@@ -426,16 +414,14 @@ The limits of the sandbox:
 
 - Plan and execute shells can connect to all domains, because their assistant and package hosts need network access.
   Review sets `allowedDomains` to an empty list for the shell. The Claude Code process stays outside the sandbox and can
-  reach its model service. A native Linux bwrap probe showed that a shell network namespace can block a loopback Git
-  push while an enabled control can push. Provider tests check the review sandbox settings.
+  reach its model service. A shell network namespace can block a loopback Git push. Provider tests check the review
+  sandbox settings.
 - Only the shell of the assistant is in the sandbox. The `claude` program is not.
 - A plan or execute shell command can write `objects/`, `refs/` and `logs/` of the clone, because `git commit` needs
   them. Review denies writes to its shared Git folder. See the known limit in
   [version-control.md](version-control.md#sandbox-write-paths).
-- In the bare clone of a live sandboxed execute run, `claude` 2.1.310 shows no `config.lock`, but `claude` 2.1.284 to
-  2.1.289 can hold one.
-- After a kill of `claude` 2.1.310, the bare clone keeps no `config.lock`, `.mcp.json` or `.claude/` folder, but
-  `claude` 2.1.299 left them there.
+- In the bare clone of a live sandboxed execute run, `claude` can hold a `config.lock`.
+- After a kill of `claude`, the bare clone can keep a `config.lock`, a `.mcp.json` or a `.claude/` folder.
 - A later `claude` can widen the write list in a way that the guard of the `.git` name does not catch. The guard follows
   `claude` 2.1.299.
 
@@ -480,12 +466,11 @@ An approval stores the `resetsAt` of the pause record. The approved window is th
 The events have these facts:
 
 - Under `rateLimitType: "overage"`, the flat use and reset time describe the cap of paid usage, not the spend of the
-  subscription. A capture showed `utilization: 0.99` there while `isUsingOverage` was `false`.
+  subscription.
 - Under `rateLimitType: "overage"`, the relevant window and the spent window can differ.
 - Each policy compares its own window with the approved window. Under `decline`, it is the spent window. Under `ask`, it
   is the window of the warning.
-- `unifiedWindows` is missing in older captures. A real `allowed` event has no flat use, so the entry of the window must
-  win.
+- `unifiedWindows` can be missing. An `allowed` event can have no flat use, so the entry of the window must win.
 - The last warning window counts, not the highest. A run can pass into a new window, and the high use of the old window
   must not hide the new one.
 - A warning with no reset time never matches an approval, so the pause comes again.
@@ -524,8 +509,8 @@ The hooks of the user run in each execute run. The argument `--dangerously-bypas
 continued session.
 
 - `--ignore-user-config` and `--ignore-rules` leave out the configuration and the rules of the user and of the worktree.
-  They do not leave out the hooks of the user (see "Measures and limits"). A `.codex/config.toml` in the worktree loads
-  without `--ignore-user-config`.
+  They do not leave out the hooks of the user (see "The limits of the codex provider"). A `.codex/config.toml` in the
+  worktree loads without `--ignore-user-config`.
 - `-c approval_policy="never"`: the run asks no question, because nobody answers.
 - `-c web_search="disabled"` alone does not turn off web search, because the model can still search through an MCP tool.
   Together with `-c features.apps=false` it does.
@@ -552,8 +537,8 @@ continued session.
   `codexHookArgs()` builds them. The matcher is `^apply_patch$`, the command is a TOML string, and the timeout is 10
   seconds. A continued session gets the same arguments.
 - `-c permissions.tasker.network.enabled=true`: plan, refine and execute enable command networking. A review with a
-  pinned range sets this value to `false`. The Codex argument test checks both values. A separate native Linux bwrap
-  probe showed that closed networking blocks a loopback Git push and that the open-network control can push.
+  pinned range sets this value to `false`. The Codex argument test checks both values. Closed networking blocks a
+  loopback Git push, and open networking can push.
 - Never use `-s`, `--sandbox` or `sandbox_mode`, because a profile does not compose with them. Never use `--ephemeral`,
   because an ephemeral session cannot be continued.
 
@@ -596,9 +581,8 @@ A deny of the hook adds no event, so `permissionDenials` stays `[]`.
 ### What the sandbox blocks and what stays open
 
 No `-c` key and no flag gives one run a `forbidden` rule. A rules file loads only from the Codex home of the user or
-from a trusted worktree, and `--ignore-user-config` drops the trust. `--ignore-rules` drops each rule. So the task
-subagent tested no form that passes a rule, because no rule exists. The sandbox is the only limit on `deniedCommands`,
-and it does not block every entry.
+from a trusted worktree, and `--ignore-user-config` drops the trust. `--ignore-rules` drops each rule. So no form passes
+a rule, because no rule exists. The sandbox is the only limit on `deniedCommands`, and it does not block every entry.
 
 Plan, refine and execute commands can connect to each Unix socket at a path that no deny key covers, because their
 network is on. The profile denies the herdr folder, the file of `SSH_AUTH_SOCK`, the folder of `XDG_RUNTIME_DIR` and the
@@ -662,16 +646,13 @@ the hook allows the patch.
 `doctorChecks()` gives the checks `codex version` and `codex login`. They run once for all repos of the provider.
 `codex version` makes sure that `codex` is on `PATH` and starts. `codex login` makes sure that `codex` has a login.
 
-The task subagent measured `codex login status` on `codex-cli 0.166.0` on 2026-10-31. With a login, the exit code was 0.
-With an empty folder as `CODEX_HOME`, the exit code was 1 and stderr was `Not logged in`.
+`codex login status` exits with 0 when a login exists. With an empty folder as `CODEX_HOME`, it exits with 1 and prints
+`Not logged in` on stderr.
 
 `CODEX_HOME` passes [the filter](phases.md#the-environment-of-a-phase) on purpose. It locates the credentials and the
 configuration of the child.
 
-### Measures and limits
-
-Each measure below ran on `codex-cli 0.166.0` on 2026-10-31, unless it names another date. All measures ran on Linux. A
-run on macOS or Windows is unmeasured.
+### The limits of the codex provider
 
 - Prompt: `codex exec -` and `codex exec resume <id> -` read the prompt from stdin.
 - Session id: the `thread.started` event gives `thread_id`. `codex exec resume <thread_id>` continues the session and
@@ -684,86 +665,72 @@ run on macOS or Windows is unmeasured.
 - Structured answer in a continued session: `codex exec resume` takes `--output-schema`, and the answer follows the
   schema.
 - Effort: `low`, `medium`, `high` and `xhigh` work through `-c model_reasoning_effort`. Codex does not refuse another
-  value at the start. The model call fails, with an `error` event and a `turn.failed` event, and the exit code is 1.
+  value at the start. The model call fails with an `error` event and a `turn.failed` event, and the exit code is 1.
 - One permission profile: the `-c` values of "The arguments" define a profile with no file of the Codex home. A write of
   a command fails with `Read-only file system`. A profile that grants read to less than `"/"` makes each command fail.
 - Read deny: a path of `denyRead` gives `Permission denied` for a file and for a folder, also with a dot, a space or a
   quote in the name. A path that does not exist is no error. The login still works with `auth.json` on the list.
 - Network: a command reaches the network only with `permissions.tasker.network.enabled=true`.
-- Denied command: no `-c` key and no flag gives one run a `forbidden` rule. A rules file loaded only from a trusted
-  worktree, and it held under `approval_policy="never"`. `--ignore-user-config` and `--ignore-rules` each drop it.
+- Denied command: no `-c` key and no flag gives one run a `forbidden` rule. A rules file loads only from a trusted
+  worktree, and it holds under `approval_policy="never"`. `--ignore-user-config` and `--ignore-rules` each drop it.
 - Blocked command in the stream: a command that a `forbidden` rule refuses gives no event, only an error line on stderr.
   A command that the sandbox blocks is a normal `command_execution` item. A failed model call gives an `error` event and
   a `turn.failed` event, and the exit code is 1.
 - Other rules: a rules file in a trusted worktree loads without the two flags. `--ignore-rules` drops it.
 - Usage: `input_tokens` includes `cached_input_tokens`, and `output_tokens` includes the reasoning tokens.
   `turn.completed` gives a total for the whole thread.
-- herdr (2026-11-01): with the network on, `herdr agent list` and `sh -c 'herdr agent list'` work, also with only
-  `"/"="read"` in the table. With the network off they fail with `Operation not permitted`. With a deny key for
-  `<home>/.config/herdr`, both fail with `Permission denied`, and the run still finishes.
-- ssh agent (2026-11-01): with the network on, `ssh-add -l` and a connect to `SSH_AUTH_SOCK` work. With a deny key for
-  the real path of the socket, both fail with `Permission denied`.
-- Runtime folder and Docker (2026-11-04): with the network on and only `"/"="read"`, a connect to
-  `$XDG_RUNTIME_DIR/bus`, to `/var/run/docker.sock` and to `/run/docker.sock` works. With deny keys for the real paths
-  of `XDG_RUNTIME_DIR` and of `/var/run/docker.sock`, each connect fails with `Permission denied`. A connect to an
-  abstract socket still works.
-
-  On 2026-11-05, `codexArgs()` with this branch and the host env built a `read-only` table with deny keys
-  `/home/codeguru/.config/herdr`, `/run/user/30033` and `/run/docker.sock`. With that table and the network on,
-  `codex sandbox` returned `EACCES Permission denied` for connects to `/run/user/30033/bus`, `/var/run/docker.sock` and
-  `/run/docker.sock`. One real `codex exec` with the final `read-only` arguments exited 0 and gave `thread.started` and
-  `turn.completed`.
-
-- Keys of the table (2026-11-01): a key that is a symbolic link makes the start fail with
+- herdr: with the network on, `herdr agent list` and `sh -c 'herdr agent list'` work, also with only `"/"="read"` in the
+  table. With the network off they fail with `Operation not permitted`. With a deny key for `<home>/.config/herdr`, both
+  fail with `Permission denied`, and the run still finishes.
+- ssh agent: with the network on, `ssh-add -l` and a connect to `SSH_AUTH_SOCK` work. With a deny key for the real path
+  of the socket, both fail with `Permission denied`.
+- Runtime folder and Docker: with the network on and only `"/"="read"`, a connect to `$XDG_RUNTIME_DIR/bus`, to
+  `/var/run/docker.sock` and to `/run/docker.sock` works. With deny keys for the real paths of `XDG_RUNTIME_DIR` and of
+  `/var/run/docker.sock`, each connect fails with `Permission denied`. A connect to an abstract socket still works.
+- Keys of the table: a key that is a symbolic link makes the start fail with
   `bwrap: Can't mount on symlink destination`. An existing path under a denied folder makes the start fail with
   `bwrap: Can't create file ...: Read-only file system`. A missing path under a denied folder is fine. A deny key under
-  a write key holds. A write key under a deny key reopens the path: the run started, and a write to it worked. The
-  provider never builds such a table: it drops the write key.
-- Write profile (2026-11-01): plain keys with `write` for the worktree, the temp folder and the clone paths give the
-  same results as `extends=":workspace"`. `git commit` works in a linked worktree of a bare clone, and `<clone>/logs`
-  must exist. The line about `packed-refs.lock` on stderr is known.
-- Edit of denied paths (2026-11-01): `apply_patch` cannot change `<worktree>/.git`, `<clone>/description` or
-  `<clone>/hooks/*`. It can add files under `<clone>/refs`, `objects`, `logs` and `worktrees/<name>`. A patch path
-  `sub/../x.txt` writes `x.txt`. The shell has no `apply_patch`.
-- Config folders (2026-11-01): `apply_patch` and the shell cannot write `<worktree>/.codex/` and `<worktree>/.agents/`.
-- Hook (2026-11-01): the inline `-c hooks.PreToolUse=[...]` form needs no file in the Codex home. It runs only with
+  a write key holds. A write key under a deny key reopens the path, so the provider drops such a write key.
+- Write profile: plain keys with `write` for the worktree, the temp folder and the clone paths give the same results as
+  `extends=":workspace"`. `git commit` works in a linked worktree of a bare clone, and `<clone>/logs` must exist. The
+  `packed-refs.lock` line on stderr is known.
+- Edit of denied paths: `apply_patch` cannot change `<worktree>/.git`, `<clone>/description` or `<clone>/hooks/*`. It
+  can add files under `<clone>/refs`, `objects`, `logs` and `worktrees/<name>`. A patch path `sub/../x.txt` writes
+  `x.txt`. The shell has no `apply_patch`.
+- Config folders: `apply_patch` and the shell cannot write `<worktree>/.codex/` and `<worktree>/.agents/`.
+- Hook: the inline `-c hooks.PreToolUse=[...]` form needs no file in the Codex home. It runs only with
   `--dangerously-bypass-hook-trust`, in `codex exec` and in `codex exec resume`. `tool_name` is `apply_patch`, and
   `tool_input.command` holds the bare patch text. A deny line with exit 0, or exit 2 with the reason on stderr, blocks
   the call. A crash, output that is not JSON, a timeout and a missing script allow the patch. The unit of the hook
-  timeout is seconds: a hook with `timeout=2` that sleeps 15 seconds let the patch pass, and the real hook with
-  `timeout=10` ran in about a second and denied the patch. The flag adds two `error` items to the stream, and the reader
-  ignores them.
-- Hooks of the user (2026-11-01): the hook in `~/.codex/hooks.json` does not run under `--ignore-user-config`. With
+  timeout is seconds. The flag adds two `error` items to the stream, and the reader ignores them.
+- Hooks of the user: the hook in `~/.codex/hooks.json` does not run under `--ignore-user-config`. With
   `--dangerously-bypass-hook-trust` it runs.
-- Hooks of the repo (2026-11-01): a `.codex/hooks.json` of an untrusted worktree did not run, also with
-  `--dangerously-bypass-hook-trust` and `--ignore-user-config`. A trusted worktree is unmeasured.
-- Placeholders: a `read-only` run leaves no file in the worktree, after a normal exit and after SIGKILL. A write run
-  (2026-11-01) makes the empty folders `.agents`, `.aws` and `.codex` during the run, and they stayed after the run in
-  some runs and not in others. In a real provider run, the cleanup removed the folders that were still there after the
-  run, and `sandboxCleanup.removed` listed them. The state after SIGKILL is unmeasured.
-- bwrap: not measured. The run cannot make the sandbox fail on the test host.
+- Hooks of the repo: a `.codex/hooks.json` of an untrusted worktree does not run, also with
+  `--dangerously-bypass-hook-trust` and `--ignore-user-config`. No one measured a hook of a trusted worktree.
+- Placeholders: a `read-only` run leaves no file in the worktree after a normal exit. No one measured the state after
+  SIGKILL.
+- bwrap: No one measured a host where `bwrap` cannot start.
 - Other tools: web search stays on through an MCP tool unless `features.apps=false` is set. `--ignore-user-config`
   leaves out the MCP servers of the user.
 - Configuration: `--ignore-user-config` leaves out `config.toml` of the user. A `.codex/config.toml` of a trusted
-  worktree loads without the flag and not with it. Hooks did not run in `codex exec` without
+  worktree loads without the flag and not with it. Hooks do not run in `codex exec` without
   `--dangerously-bypass-hook-trust`.
 
-Some measures are weaker. The measures of the profile, of the rules and of the configuration ran on the real Codex home
-of the user. A rules file of the user is not proven to load, because none existed. `--ignore-rules` rests on its help
-text. Nobody measured a host where the sandbox cannot start. Nobody measured a hook of a trusted worktree.
+Some limits are weaker. A rules file of the user is not proven to load. `--ignore-rules` rests on its help text. Nobody
+measured a host where the sandbox cannot start.
 
 - `overageStop` has no effect.
 - A hook that crashes, times out or names a missing file lets the patch pass. The guards of "The limits of the execute
   role" reduce this.
 - A tool path that skips the hook skips `deniedEditPaths`. The sandbox still limits it to the write paths.
 - An abstract socket and a socket at a path that no deny key covers stay open to a command.
-- macOS and Windows are unmeasured.
+- No one measured a run on macOS or Windows.
 - A sandboxed command can outlive a SIGKILL of `codex`.
 
 ## The pi provider
 
-After each upgrade of `pi`, a person measures these facts again, because no test shows a change of them. Later tickets
-add their items to this list:
+After each upgrade of `pi`, a person measures these facts again and puts the results in an issue, because no test shows
+a change of them. Later tickets add their items to this list:
 
 - The output of `pi list --no-approve`.
 - The output and the exit codes of `pi auth check --json`.
@@ -788,8 +755,7 @@ add their items to this list:
 
 The agent folder of `pi` holds its credentials, its `settings.json` and its extensions. `pi` takes the folder from
 `PI_CODING_AGENT_DIR`, else from `.pi/agent` under the home folder. It expands a value of `~` or `~/...` with the home
-folder. It converts a `file://` URL to a path. It uses a relative value as it stands. A measure on `pi` 1.1.0 on
-2026-11-03 showed these facts.
+folder. It converts a `file://` URL to a path. It uses a relative value as it stands.
 
 `piAgentDir()` in `src/assistant/config-folders.ts` is the one home of the agent folder in tasker. It reads
 `TASKER_PI_CODING_AGENT_DIR`, and it follows the rules of `pi` for the value, with three differences. A blank value
@@ -852,8 +818,8 @@ unset or blank value passes no such name. A set value that is not absolute gives
 the refusal, see the paragraph of [the agent folder](#the-agent-folder) that starts "A run of the pi provider and each
 doctor check". Its sentence about the cwd of the `pi` process also holds for the session folder.
 
-`pi --version`, `pi auth check` and `pi list` end before `pi` reads `PI_CODING_AGENT_SESSION_DIR`. This fact comes from
-a read of the package code of `pi` 1.1.0 on 2026-11-07. No one ran `pi` for it.
+`pi --version`, `pi auth check` and `pi list` end before `pi` reads `PI_CODING_AGENT_SESSION_DIR`. No one ran `pi` for
+this.
 
 ### The model forms
 
@@ -877,31 +843,17 @@ The rest is the pattern. pi matches the pattern in this order, with no regard to
 If nothing matches, pi makes a custom model with the pattern as its id. A custom id is an id that pi sends as it is,
 with no entry in its catalog. Then pi warns
 `Model "<pattern>" not found for provider "<provider>". Using custom model id.` The source is `resolveCliModel()` in
-`dist/core/model-resolver.js` of the package `@earendil-works/pi-coding-agent` 1.1.0.
+`dist/core/model-resolver.js` of the package `@earendil-works/pi-coding-agent`.
 
-A task subagent measured the results below on 2026-11-18 with `pi` 1.1.0. No measure called a model. The measure ran the
-resolver of `pi` over the `openrouter` models of its package, with the real `name` of each model. Each resolved model
-has the provider `openrouter`.
+The resolver of `pi` gives these results for the `openrouter` models. Each resolved model has the provider `openrouter`.
 
-| Case            | Configured model                      | Form    | `--model`                                        | Resolved id                                   | Real name                 | Warning                                                                                                 |
-| --------------- | ------------------------------------- | ------- | ------------------------------------------------ | --------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------- |
-| 1               | `openrouter/openrouter/auto`          | task    | `openrouter/openrouter/openrouter/auto`          | `openrouter/auto`                             | Auto Router               | None                                                                                                    |
-| 2               | `openrouter/anthropic/claude-fable-5` | task    | `openrouter/openrouter/anthropic/claude-fable-5` | `anthropic/claude-fable-5`                    | Anthropic: Claude Fable 5 | None                                                                                                    |
-| 3               | `openrouter/anthropic/claude-new-x`   | task    | `openrouter/openrouter/anthropic/claude-new-x`   | custom id `openrouter/anthropic/claude-new-x` | Same as the id            | `Model "openrouter/anthropic/claude-new-x" not found for provider "openrouter". Using custom model id.` |
-| 4               | `openrouter/auto-be`                  | task    | `openrouter/openrouter/auto-be`                  | `openrouter/auto-beta`                        | Auto Router (Beta)        | None                                                                                                    |
-| 5               | `openrouter/auto`                     | task    | `openrouter/openrouter/auto`                     | `auto`                                        | Auto                      | None                                                                                                    |
-| 1, session form | `openrouter/openrouter/auto`          | session | `openrouter/openrouter/auto`                     | `auto`                                        | Auto                      | None                                                                                                    |
-
-In the rows of the task form, a catalog id resolves to itself (cases 1, 2 and 5). An id that the catalog does not hold
-resolves to a model other than the configured one. That model is the custom id `<upstream>/<id>` (case 3), or a catalog
-model whose id or name holds `<upstream>/<id>` as a part (case 4).
-
-The form `--model <model>` is a trap. On 2026-11-16, a run of `pi` 1.1.0 with
-`--provider openrouter --model openrouter/openrouter/auto` made one model call. The assistant message had the provider
-`openrouter` and the model `auto`, not `openrouter/auto`. For the configured model `openrouter/openrouter/auto`, that
-value is the form `--model <model>`, the form of a pi role session. The last row of the table gives the same result with
-no model call. The same value is the task form of the configured model `openrouter/auto` (case 5). For that model,
-`auto` is the right model.
+- In the task form, a catalog id resolves to its catalog model.
+- An id that the catalog does not hold can resolve to another model. That model is the custom id `<upstream>/<id>`, or a
+  catalog model whose id or name holds `<upstream>/<id>` as a part.
+- The form `--model <model>` is a trap. With `--provider openrouter --model openrouter/openrouter/auto`, the run uses
+  the model `auto`, not `openrouter/auto`. For the configured model `openrouter/openrouter/auto`, that value is the form
+  `--model <model>` of a pi role session. The same value in the task form belongs to the configured model
+  `openrouter/auto`, and there `auto` is the right model.
 
 To test that the catalog holds a model id, follow these steps:
 
@@ -915,8 +867,8 @@ The test has these limits:
   line also holds the provider and the other columns. So `grep -x -F <id>` over the whole output never matches.
 - The argument of `--list-models` is a fuzzy search over the text `<provider> <id>` of each model. It is not a filter by
   provider. A fuzzy search matches a text that holds the letters of the search word in the same order. So the output can
-  hold rows of other providers. For example, on 2026-11-17 with `pi` 1.1.0, `pi --offline --list-models anthropic`
-  printed 35 rows of the provider `openrouter`.
+  hold rows of other providers. For example, `pi --offline --list-models anthropic` can print rows of the provider
+  `openrouter`.
 - The output holds only the models of a provider that has a login. The resolve of a task run reads all models. So the
   list can differ from the catalog of a task run. No one tested whether the list equals the catalog of a task run, or
   whether a task run without `--offline` changes the catalog from the remote catalog of pi.
@@ -936,19 +888,14 @@ upstream of the recorded model, it also runs `pi-auth:<upstream>` for that upstr
 `tasker doctor` tests only the upstreams of the configuration. `modelChecks` of `pi` does not give this check. If a
 check fails, the command refuses the run with `<name> runs on <model>, and pi refuses it: <detail>`.
 
-A task subagent measured these facts on 2026-11-07 with `pi` 1.1.0 on Linux. No measure called a model.
+These are the output forms of `pi` that the checks read:
 
-- `pi --version` printed `1.1.0`.
-- `pi auth check --provider openrouter --json --no-refresh` with a login exited 0 and printed
-  `{"status":"ready","provider":"openrouter","authType":"oauth"}`.
-- The same command for `nosuchprov` exited 1 and printed
-  `{"status":"not_ready","provider":"nosuchprov","reason":"provider_not_found"}`.
-- The same command for `openrouter` with an empty folder as `PI_CODING_AGENT_DIR` and no variable that ends in
-  `_API_KEY` exited 1 and printed
-  `{"status":"not_ready","provider":"openrouter","reason":"credentials_not_configured"}`.
-- `pi list --no-approve` with an empty folder as `PI_CODING_AGENT_DIR` exited 0 and printed `No packages installed.`.
-- `pi list --no-approve` with a package of the user printed `User packages:`, a line with two spaces and the source, and
-  a line with four spaces and the path.
+- `pi --version` prints a version, for example `1.1.0`.
+- `pi auth check --provider <upstream> --json --no-refresh` prints one JSON object. Its `status` is `ready` or
+  `not_ready`. A `not_ready` object gives a `reason`, such as `provider_not_found` or `credentials_not_configured`.
+- `pi list --no-approve` prints `No packages installed.` when no package exists.
+- `pi list --no-approve` prints `User packages:` for a package of the user. Each package has a line with two spaces and
+  its source, and a line with four spaces and its path.
 
 The reasons for the checks:
 
@@ -1014,10 +961,10 @@ the agent folder, and its `auth.json`, `settings.json`, `sessions` and `extensio
 above a protected path. It keeps a skill root under a protected path, so the two skill folders work. The read deny list
 still applies to each skill root.
 
-Bash can already read paths under the protected parents. Only the read deny list limits an allowed skill root. The
-measured `--no-approve` runs took no project skill path from `.pi/settings.json`. They also took no skill through any of
-the six measured links. Those forms did not add a skill root for a later start. Another link form can still place a
-skill root under `$HOME`.
+Bash can already read paths under the protected parents. Only the read deny list limits an allowed skill root. With
+`--no-approve`, pi takes no project skill path from `.pi/settings.json`, and it takes no skill through the links
+`.agents/skills`, `.pi/skills`, `.agents` or `.pi`, or through a skill folder inside `.agents/skills` or `.pi/skills`.
+Only `--approve` takes project skills. Another link form can still place a skill root under `$HOME`.
 
 The agent folder comes from `TASKER_PI_CODING_AGENT_DIR` or its default. A `PI_CODING_AGENT_DIR` in the run input does
 not select it.
@@ -1061,16 +1008,15 @@ holds the default agent folder. The decision of 2026-11-12 forbids writes under 
 An execute run can change the configuration that a later `claude` or `codex` session loads in the worktree. For example,
 `.claude/settings.json` can set the permissions of a later Claude session.
 
-A task subagent measured these facts with pi 1.1.0, Debian Linux 6.12, bubblewrap 0.12.0 and git 2.47.3. Measures 1 to 3
-ran on 2026-11-10. Measure 4 ran on 2026-11-11, and its link part ran on 2026-11-15.
+These facts hold for the pi sandbox:
 
-- A commit in a linked worktree moved its branch, but git printed a read-only error for `packed-refs.lock`.
-- A write to `$HOME/x` failed.
-- `herdr agent list`, `ssh-add -l` and a connection to a D-Bus socket failed inside the sandbox and worked outside it.
-- The npm and git packages installed under the scratch agent folder. Only the npm cache was under the scratch `HOME`.
-- Under `--no-approve`, pi took no skill from the project file `.pi/settings.json`. It took no skill through six links:
-  `.agents/skills`, `.pi/skills`, `.agents`, `.pi`, a skill folder inside `.agents/skills` and a skill folder inside
-  `.pi/skills`. Each matching `--approve` run took the skill on 2026-11-15.
+- A commit in a linked worktree moves its branch, but git can print a read-only error for `packed-refs.lock`.
+- A write to `$HOME/x` fails.
+- `herdr agent list`, `ssh-add -l` and a connection to a D-Bus socket fail inside the sandbox and work outside it.
+- The npm and git packages install under the agent folder. Only the npm cache is under `HOME`.
+- Under `--no-approve`, pi takes no skill from the project file `.pi/settings.json`. It takes no skill through the six
+  links `.agents/skills`, `.pi/skills`, `.agents`, `.pi`, a skill folder inside `.agents/skills` and a skill folder
+  inside `.pi/skills`. Only `--approve` takes project skills.
 
 ### The answer tool
 
@@ -1081,13 +1027,13 @@ against the schema. Tasker tests the answer again with `RunInput.checkAnswer`, a
 
 The tool returns `Answer accepted.` and `terminate: true` for a valid call. pi ends the turn after the calls of one
 message only when each call returns `terminate: true`. So a valid call alone ends the run with no other request to the
-model. With another call in the same message, the model gets another request (measure 11), and the answer is still the
-last accepted call. The guard limits name the tool with source `cli`, because pi reports tools from `-e` extensions with
-source `cli`. A valid call has a `toolResult` with `isError` false. Tasker takes the raw arguments of the last accepted
-top-level call. Tasker takes the arguments as the model sent them, not the form that pi changed. pi changes some types
-of the arguments before its own test, and tasker trusts only its own test. The matching `toolResult` must have `isError`
-false. The provider tests this call first with `RunInput.checkAnswer`. If the call fails the test, the provider tests
-the text object next. The first candidate that passes wins.
+model. With another call in the same message, the model gets another request, and the answer is still the last accepted
+call. The guard limits name the tool with source `cli`, because pi reports tools from `-e` extensions with source `cli`.
+A valid call has a `toolResult` with `isError` false. Tasker takes the raw arguments of the last accepted top-level
+call. Tasker takes the arguments as the model sent them, not the form that pi changed. pi changes some types of the
+arguments before its own test, and tasker trusts only its own test. The matching `toolResult` must have `isError` false.
+The provider tests this call first with `RunInput.checkAnswer`. If the call fails the test, the provider tests the text
+object next. The first candidate that passes wins.
 
 Tasker reads the text of the last assistant message for the text object. It parses the whole text as JSON first. If that
 fails, it takes the last valid JSON code fence. The answer extension adds the `tasker-answer` section to the system
@@ -1251,82 +1197,42 @@ from anywhere in the text before that marker, only when each value is complete a
 
 Only a 402 counts. pi retries most 429 errors itself, so a pause at a 429 can stop work that the next try finishes.
 
-The rules follow the error forms of pi 1.1.0, not a capture of a real upstream. `formatProviderError()` of pi writes
+The rules follow the error forms of pi, not a capture of a real upstream. `formatProviderError()` of pi writes
 `402: <body>`. The `anthropic-messages` API of pi writes `402 <body>` with no colon, and its body is the whole response.
 Some other APIs of pi put a label before the status, for example `OpenAI API error (402): <body>`. This labeled form
 gives a failure.
 
-### The measures of the plan and review roles
+### The behavior of pi in the plan and review roles
 
-These measures ran with pi 1.1.0 on Linux on 2026-11-07. Each run used a new scratch folder, a new empty folder as
-`PI_CODING_AGENT_DIR`, a scratch `HOME`, `PI_TELEMETRY=0`, `--offline`, a scripted `fauxp` provider and no real model.
-
-1. The faux provider exited with 0, and the assistant text was `faux answer`. Pi made `auth.json` and
-   `models-store.json`, each with `{}`, in the empty agent folder. A new `--session-id` prints this on stderr:
-   `Warning: No project session found with id '<id>'; creating a new session with that id.`
-2. The user message is not exactly the text of stdin. pi trims leading and trailing whitespace. Stdin
-   `  lead\n\nmid  line\ntail \n\n` gave the content `[{"type":"text","text":"lead\n\nmid  line\ntail"}]`. Stdin
-   `no newline` gave `no newline`.
-3. `--session-id s3` made `<dir>/2026-11-08T02-21-01-485Z_s3.jsonl` with 6 lines. A later run with
-   `--session s3 --session-dir <dir>` kept that file and added the user message and assistant message at its end (9
-   lines). The stream of the later run started with a `session` record, then `agent_start`, `turn_start` and
-   `message_start` with role `user`.
-4. A missing session exited with 1. Stderr was `No session found matching 'nosuch'`, stdout was empty, and pi made no
-   session file.
-5. With `--tools read,grep,find,ls,submit_answer`, `toolsAdded` of the first system message was
-   `["read","grep","find","ls","submit_answer"]`. With `--tools read,grep,find,ls`, it was
-   `["read","grep","find","ls"]`.
-6. The plan schema and review schema both started with exit 0. A schema file with text `not json {` gave exit 1, empty
-   stdout and no session file. Stderr had `Error: Unknown option: --tasker-answer-schema` and
-   `Error: Failed to load extension "<path>": Failed to load extension: the answer extension cannot read its schema file`.
-   A schema file `[1]` gave the same results with `the answer extension schema is not a JSON object`.
-7. A valid call had a `toolResult` with `isError` false and text `Answer accepted.`. The model got no other request (1
-   request), and pi exited with 0. The final assistant message had `stopReason` `stop`, the default of the faux
-   provider. The limits entry needs source `cli`. With source `local`, the guard blocked the valid call with
-   `the tool source does not match the guard limits`. `pi.getAllTools()` reported
-   `{"path":"<absolute path of the -e file>","source":"cli","scope":"temporary","origin":"top-level"}` for a tool of an
-   `-e` extension.
-8. A rejected call had a `toolResult` with `isError` true and this text:
-
-   ```text
-   Validation failed for tool "submit_answer":
-     - findings: must be array
-
-   Received arguments:
-   {
-     "findings": "x"
-   }
-   ```
-
-   The model got another request (2 requests).
-
-9. Three rejected calls were followed by a fourth call with valid arguments. The request after the third rejected call
-   had this extra system message at the end of its messages:
-   `{"role":"system","content":"","toolsRemoved":[{"name":"submit_answer"}]}`. That request still had the
-   `tasker-answer` section in the first system message's sections: preamble, tools, rules, docs, cwd, tasker-answer. The
-   fourth call had `isError` true and text `Tool submit_answer not found`. The prototype added the section with
-   `event.systemPromptOptions.sections["tasker-answer"] = text` in the `before_agent_start` handler. It withdrew the
-   tool with `pi.registerTool({... exposure: "hidden"})` after the third `tool_execution_end` event with `isError` true
-   and no `parentToolCallId`.
-10. A final assistant message with `stopReason` `error` and `errorMessage` `scripted provider failure` made pi exit
-    with 0. The `message_end` event held the `stopReason` and `errorMessage`. Pi made no `auto_retry_*` event and made 1
-    request. With `errorMessage` `429 rate limit exceeded, overloaded`, pi made 4 requests. Events were
-    `auto_retry_start` `{"attempt":1,"maxAttempts":3,"delayMs":2000,"errorMessage":...}`, then attempt 2 with `delayMs`
-    4000, then attempt 3 with `delayMs` 8000. An `entry_appended` event followed each `auto_retry_start`, and an
-    `agent_end` event followed each failed turn. Then came `auto_retry_end`
-    `{"success":false,"attempt":3,"finalError":"429 rate limit exceeded, overloaded"}` and `agent_settled`. Pi exited
-    with 0. The script gave the same error on each retry. A stream can hold more than one `agent_end` event.
-11. Two calls in one message, a `read` call and a valid `submit_answer` call, both ran. Both `toolResult` messages had
-    `isError` false, and the model got another request (2 requests). The text of the second assistant message ended the
-    run.
-12. The `read` call for the denied file had `isError` true and text `the file path is denied`.
-13. Models `m` and `fauxp/m` were used with `--provider fauxp`. `--model fauxp/fauxp/m` ran model `m`, not `fauxp/m`.
-    `--model fauxp/fauxp/fauxp/m` ran model `fauxp/m`. `--model fauxp/m` ran `m`, and `--model m` ran `m`. The cause is
-    `findExactModelReferenceMatch()` in `dist/core/model-resolver.js` of pi. After pi removes the prefix `<provider>/`
-    from `--model`, it first matches a model whose `<provider>/<id>` equals the pattern. It then matches a model whose
-    id equals the pattern.
-14. A scripted `bash` call and a scripted `write` call each had `isError` true, with text `Tool bash not found` and
-    `Tool write not found`. No file appeared in the run folder.
+- pi trims leading and trailing whitespace from stdin before it makes the user message.
+- A new `--session-id` with no session file prints a warning on stderr and starts a new session. The warning is
+  `Warning: No project session found with id '<id>'; creating a new session with that id.`
+- `--session-id <id>` writes a session file named `<dir>/<timestamp>_<id>.jsonl`. A later run with
+  `--session <id> --session-dir <dir>` keeps that file and adds its messages at the end.
+- `--session` with an id that has no session exits with 1. Stderr has `No session found matching '<id>'`, stdout is
+  empty, and pi writes no session file.
+- `--tools` sets the tools that the first system message lists.
+- A plan or review schema starts with exit 0. A schema file that is not JSON gives exit 1, empty stdout and no session
+  file. Stderr then says that the answer extension cannot read its schema file. A schema file that is a JSON array gives
+  the same exit, with the text `the answer extension schema is not a JSON object`.
+- A valid `submit_answer` call has a `toolResult` with `isError` false and the text `Answer accepted.`. The model gets
+  no other request, and pi exits with 0. The limits entry needs source `cli`. With source `local`, the guard blocks the
+  valid call with `the tool source does not match the guard limits`.
+- A rejected call has a `toolResult` with `isError` true. Its text starts with
+  `Validation failed for tool "submit_answer":`, then lists each problem and the received arguments. The model gets
+  another request.
+- After the third rejected call, the next request holds a system message that removes `submit_answer`. A later call to
+  the tool fails with `Tool submit_answer not found`.
+- Each call in one message runs. With a `read` call and a valid `submit_answer` call in one message, both results have
+  `isError` false. The model gets another request, and the text of its next assistant message ends the run.
+- A `read` of a denied file gives `isError` true with the text `the file path is denied`.
+- A final assistant message with `stopReason` `error` makes pi exit with 0. For a 429 error, pi retries up to three
+  times before it ends the turn.
+- A read-only tool set makes `bash` and `write` not found. A call to either gives `isError` true with the text
+  `Tool bash not found` or `Tool write not found`.
+- After pi removes the prefix `<provider>/` from `--model`, it matches first a model whose `<provider>/<id>` equals the
+  pattern, then a model whose id equals the pattern. The cause is `findExactModelReferenceMatch()` in
+  `dist/core/model-resolver.js`.
 
 ### The guard extension
 
@@ -1364,45 +1270,38 @@ blocks such a root if the list names it.
 The guard has one limit. A later extension can change a call's input after the guard passes it. Pi loads extensions
 named with `-e` first. The limit applies to each extension that pi loads after the guard.
 
-A task subagent measured facts 1–11 on 2026-11-07 with pi 1.1.0 on Linux. Each run used a new scratch folder, a scratch
-home folder and an empty `PI_CODING_AGENT_DIR`. Each run set `PI_TELEMETRY=0` and used `-p --mode json --offline`, a
-faux provider and no real model.
+Pi loads these built-in extensions by default: `builtin:llama.cpp`, `builtin:mcp`, `builtin:codemode` and
+`builtin:tool-search`. The commands `llama` and `mcp` come from the first two. The tools `codemode` and `tool_search`
+come from the last two, and they report source `builtin`. An unknown built-in extension makes pi exit with code 1.
 
-1. Pi loaded these built-in extensions by default: `builtin:llama.cpp`, `builtin:mcp`, `builtin:codemode` and
-   `builtin:tool-search`. The commands `llama` and `mcp` came from `builtin:llama.cpp` and `builtin:mcp`. The tools
-   `codemode` and `tool_search` came from `builtin:codemode` and `builtin:tool-search`. An unknown built-in extension
-   made pi exit with code 1. The tools `codemode` and `tool_search` reported source `builtin`.
-2. A `-builtin:<name>` entry in the extensions list of the agent configuration stopped each of those built-in extensions
-   from loading.
-3. `--no-mcp` stopped `builtin:mcp`, including when the command also named `-e builtin:mcp`.
-4. Built-in tools reported source `builtin` and paths `builtin:<tool name>`. Tools from a file named with `-e` reported
-   source `cli` and that file's absolute path. No built-in extension tool shared a built-in tool's name. By default, pi
-   enabled `read`, `bash`, `edit` and `write`. The tools `grep`, `find` and `ls` needed `--tools`.
-5. A tool from an extension named with `-e` replaced the built-in `read`. `pi.getAllTools()` reported the source of the
-   replacement tool, and that tool ran.
-6. A factory error made pi exit with code 1 before the faux provider received a request. The error text appeared on
-   stderr, so factory errors must not include limits-file values.
-7. The factory saw `--tasker-guard-limits` and its path as separate `process.argv` entries. The
-   `--tasker-guard-limits=<path>` form was one entry and failed validation. `pi.getFlag()` had no value during factory
-   load; `session_start` had the path.
-8. A `before_agent_start` event gave each skill's `filePath`, `baseDir` and `sourceInfo`.
-9. Pi dropped one leading `@`: `@at.txt` opened `at.txt`, and `@@at.txt` opened `@at.txt`. It expanded `~` and `~/`. It
-   converted lowercase `file://` paths and decoded `%20`. `file://localhost` worked.
-
-   A file URL with another host failed. Pi treated uppercase `FILE://` as a relative path. It changed U+00A0, U+202F and
-   U+3000 to plain spaces. A file with U+00A0 in its name did not open from a path with U+00A0.
-
-   For a missing `read` path, pi tried the narrow no-break space in ` AM.` and ` PM.` matches, NFD, right apostrophes,
-   and NFD with right apostrophes. The case of `AM` or `PM` stayed the same, and pi did not try NFC. `read` without a
-   path failed before the guard event. `grep`, `find` and `ls` without a path used the worktree.
-
-10. The project held `.pi/extensions/probe.ts` and `.pi` configuration entries `../pe.ts`, `+builtin:mcp` and package
-    `../pkg`. The user configuration disabled `builtin:mcp`. Under `--no-approve`, nothing from the project loaded, and
-    `builtin:mcp` stayed off. With `--approve`, the three project extensions ran and `builtin:mcp` loaded. An earlier
-    try used `./pe.ts` and `./pkg`; they resolved against `.pi` and did not load.
-11. A built extension loaded with `-e` imported a relative module from a scratch built-file layout and `node:fs`. Pi ran
-    its factory, and the imported function returned its value. Pi exited with code 0. This measure did not use tasker's
-    actual `dist/` folder.
+- A `-builtin:<name>` entry in the extensions list of the agent configuration stops that built-in extension from
+  loading.
+- `--no-mcp` stops `builtin:mcp`, also when the command also names `-e builtin:mcp`.
+- Built-in tools report source `builtin` and paths `builtin:<tool name>`. Tools from a file named with `-e` report
+  source `cli` and that file's absolute path. No built-in extension tool shares a built-in tool's name.
+- By default, pi enables `read`, `bash`, `edit` and `write`. The tools `grep`, `find` and `ls` need `--tools`.
+- A tool from an extension named with `-e` replaces the built-in `read`. `pi.getAllTools()` reports the source of the
+  replacement, and that tool runs.
+- A factory error makes pi exit with code 1 before the provider receives a request. The error text appears on stderr, so
+  factory errors must not include limits-file values.
+- The factory sees `--tasker-guard-limits` and its path as separate `process.argv` entries. The
+  `--tasker-guard-limits=<path>` form is one entry and fails validation. `pi.getFlag()` has no value during factory
+  load, but `session_start` has the path.
+- A `before_agent_start` event gives each skill's `filePath`, `baseDir` and `sourceInfo`.
+- Pi drops one leading `@` from a path: `@at.txt` opens `at.txt`, and `@@at.txt` opens `@at.txt`. It expands `~` and
+  `~/`. It converts lowercase `file://` paths and decodes `%20`. `file://localhost` works, and a file URL with another
+  host fails. Uppercase `FILE://` is a relative path.
+- Pi changes U+00A0, U+202F and U+3000 to plain spaces. So a file with U+00A0 in its name does not open from a path with
+  U+00A0.
+- For a missing `read` path, pi tries the narrow no-break space in ` AM.` and ` PM.` matches, NFD, right apostrophes,
+  and NFD with right apostrophes. The case of `AM` or `PM` stays the same, and pi does not try NFC. `read` without a
+  path fails before the guard event. `grep`, `find` and `ls` without a path use the worktree.
+- A project with `.pi/extensions/probe.ts` and `.pi` configuration entries `../pe.ts`, `+builtin:mcp` and package
+  `../pkg`: under `--no-approve`, nothing from the project loads, and `builtin:mcp` stays off. With `--approve`, the
+  three project extensions run and `builtin:mcp` loads. The relative paths `./pe.ts` and `./pkg` resolve against `.pi`,
+  so they do not load.
+- A built extension loaded with `-e` can import a relative module and `node:fs`, and its factory runs. The probe did not
+  use tasker's actual `dist/` folder.
 
 The reasons for the guard rules:
 
@@ -1448,8 +1347,8 @@ the other tools of `pi`. It also runs "non-LLM models, such as classifiers and i
 `pi` says. So a built-in extension needs trust too.
 
 The precheck must find too many extensions, never too few. So each entry of the folder `extensions/` counts. Each run
-gets `--no-mcp`, so the list has no default key `builtin:mcp`. The entry `-builtin:<name>` removes a key only where
-[the guard-extension measure](#the-guard-extension) records that it stops that built-in extension.
+gets `--no-mcp`, so the list has no default key `builtin:mcp`. The entry `-builtin:<name>` removes a key only for a
+built-in extension that [the guard extension](#the-guard-extension) stops.
 
 An agent folder in the worktree holds files that come from the repo, and a run in the execute role can change them. The
 extension precheck rejects such a folder.
@@ -1546,7 +1445,7 @@ The reasons for the check:
   blocks the call.
 - The value of a parameter expansion or of a command substitution among the arguments of `find` can be an action.
 - An alias, the history of bash, `BASH_CMDS` and `BASH_ENV` can run a command under a name that the check does not see.
-- A test runs under bash each line that the check passes. It shows that bash runs no denied command for such a line.
+- The tests run each line that the check passes under bash, and they check that bash runs no denied command for it.
 
 The known limits. The guard extension reads only the text of the call:
 
@@ -1619,59 +1518,47 @@ The sandbox does not limit network access. The seccomp filter blocks each new Un
 in `/proc/1/cmdline`, `/proc/self/mountinfo` and host `ps -o args`, but it cannot read the hidden contents. The command
 can still read the list of hide paths.
 
-Measures ran on 2026-11-09 on Debian Linux 6.12 with bubblewrap 0.12.0, pi 1.1.0 and git 2.47.3. They made no real model
-call. Before the deny rule was added, a sandbox read a fake `acli` login file (`acli-exit=0`), while a fake SSH file was
-hidden (`ssh-exit=1`). The measured Jira login folder was `$HOME/.config/acli`; it held nine YAML files with mode 0600
-and its folder had mode 0700. The shared deny list now hides that folder from assistant sandboxes. A
-sequential-execution probe showed that pi's `read` handler could see a marker left by an earlier Bash call; without
-sequential execution it could not see the marker. A scripted probe of pi 1.1.0 loaded Bash with `-e` in a scratch folder
-with a faux provider. It reported
-`{"path":"<absolute extension path>","source":"cli","scope":"temporary","origin":"top-level"}` for Bash and a built-in
-source for `read`. They also showed that a sandboxed `git rebase -i --autosquash main` in a linked worktree printed
-`packed-refs.lock` errors but exited 0 and left `CHERRY_PICK_HEAD` in the worktree admin folder.
-`git status --porcelain` printed no line, while plain `git status` reported a cherry-pick. `git cherry-pick --quit` did
-not remove the file. Moving it out of the writable admin folder worked, and a control rebase outside the sandbox left no
-`CHERRY_PICK_HEAD`. This ticket documents the state; a separate issue handles a fix. It adds no clone-root write bind
-and no cleanup step.
+The shared deny list hides the Jira login folder of `acli`, `$HOME/.config/acli`, from assistant sandboxes.
 
-The following bubblewrap facts were measured on 2026-11-03 on Debian Linux 6.12 with bubblewrap 0.12.0 and git 2.47.3.
-Each probe used `--ro-bind / / --dev /dev --proc /proc` and the named flags in a scratch folder.
+pi needs sequential execution, so that the `read` tool sees the effects of an earlier Bash call.
 
-- A Unix socket in a read-only bind still accepts a connection. An abstract socket also accepts a connection. These
-  facts were measured without the seccomp filter.
-- `--tmpfs <folder>` hides a folder, and a connection to a socket in it fails with `FileNotFoundError`.
+A sandboxed `git rebase -i` in a linked worktree can print `packed-refs.lock` errors, exit 0 and leave
+`CHERRY_PICK_HEAD` in the worktree admin folder. `git status --porcelain` then prints no line, and
+`git cherry-pick --quit` does not remove the file. No step removes the file, and the sandbox adds no clone-root write
+bind.
+
+The bubblewrap facts below hold with `--ro-bind / / --dev /dev --proc /proc` and the named flags.
+
+- Without the seccomp filter, a Unix socket in a read-only bind still accepts a connection, and so does an abstract
+  socket.
+- `--tmpfs <folder>` hides a folder. A connection to a socket in it fails with `FileNotFoundError`.
 - `--ro-bind /dev/null <socket>` makes a connection fail with `ConnectionRefusedError`. Over a file, a read fails with
   `Permission denied`.
-- A hide mount before a parent `--bind` does not stay hidden; the connection works. A hide mount after the bind stays
-  hidden.
+- A hide mount before a parent `--bind` does not stay hidden. A hide mount after the bind stays hidden.
 - `--bind`, `--tmpfs` and `--ro-bind /dev/null` each fail on a symbolic-link destination with
   `bwrap: Can't mount on symlink destination <path>` and exit code 1.
-- `--ro-bind /dev/null <missing path>` in the read-only root fails with
-  `bwrap: Can't create file <path>: Read-only file system`. The same mount in a write bind exits 0 and leaves an empty
-  read-only file on the host. `--tmpfs` on a missing folder in a write bind leaves an empty folder on the host.
+- In a read-only root, `--ro-bind /dev/null <missing path>` fails with
+  `bwrap: Can't create file <path>: Read-only file system`. In a write bind, the same mount exits 0 and leaves an empty
+  read-only file on the host. A `--tmpfs` on a missing folder in a write bind leaves an empty folder on the host.
 - A `--tmpfs` hide of a folder and a `--ro-bind /dev/null` hide of a file inside it work in either order.
-- With `--unshare-pid`, `sh -c 'sleep 4242 & echo bg started'` leaves no `sleep` after the call. Without it, `sleep`
-  stays.
+- With `--unshare-pid`, a background job ends with the call. Without it, the job stays.
 - With `--die-with-parent`, a `SIGKILL` of the parent of `bwrap` ends the command. Without it, the command stays.
-- With `--new-session`, `ps -o pid,sid,tty,comm` shows no terminal (`?`).
-- A review probe started `bwrap` with `setsid`, then ran `kill -KILL -<process group>`. With `--die-with-parent`, the
-  command and its background job ended. Without it, the inner `bwrap`, Bash and both `sleep` processes stayed.
+- With `--new-session`, the command has no terminal.
+- With `--die-with-parent`, a kill of the process group ends the command and its background job. Without it, the inner
+  `bwrap` and its processes stay.
 - `bash -c 'exit 7'` gives exit code 7. `kill -TERM $$` in the command gives exit code 143.
-- A probe with `--bind <worktree> <worktree> --tmpfs <hidden> --unshare-pid --new-session --die-with-parent` and
-  `/bin/bash -c ...` showed each argument in `/proc/1/cmdline` and each hide path in `/proc/self/mountinfo`. With
-  `bwrap --args 3`, the command line no longer showed the paths, but `mountinfo` still listed them.
-- `--ro-bind <worktree>/.git <worktree>/.git` after `--bind <worktree> <worktree>` makes a `.git` write fail with
-  `Read-only file system`; `rm` and `mv` fail with `Device or resource busy`. A new worktree file can be written.
-- A probe used a bare clone and linked worktree. It bound the worktree, `objects/`, `refs/`, `logs/` and the worktree's
-  admin folder. `git commit` exited 0 and moved the branch, but printed
-  `Unable to create '<clone>/packed-refs.lock': Read-only file system`. Writes to clone `config` and `hooks/x` failed
+- With `bwrap --args 3`, the command line no longer shows the paths, but `/proc/self/mountinfo` still lists them.
+- After `--bind <worktree> <worktree>`, a `--ro-bind <worktree>/.git <worktree>/.git` makes a `.git` write fail with
+  `Read-only file system`. `rm` and `mv` fail with `Device or resource busy`. A new worktree file can be written.
+- With the worktree, `objects/`, `refs/`, `logs/` and the admin folder of a linked worktree bound, `git commit` in a
+  bare clone exits 0 and moves the branch, but can print
+  `Unable to create '<clone>/packed-refs.lock': Read-only file system`. Writes to the clone `config` and `hooks/x` fail
   with `Read-only file system`.
 - `--setenv TMPDIR <folder>` with a bind of that folder makes `mktemp` create its file there.
-- In `bwrap ... -- /bin/sh -c '...'`, flags end at `--`. An unknown flag prints `bwrap: Unknown option --bogus` and
-  exits 1.
+- In `bwrap ... -- /bin/sh -c '...'`, flags end at `--`. An unknown flag makes `bwrap` print
+  `bwrap: Unknown option <flag>` and exit 1.
 
-The following pi package facts were read on 2026-11-03 from pi 1.1.0 (`@earendil-works/pi-coding-agent`). No model call
-ran.
+The following pi package facts come from the package `@earendil-works/pi-coding-agent`.
 
 - `_refreshToolRegistry()` in `dist/core/agent-session.js` adds built-in tools first and extension tools after them. An
   extension tool with a built-in name replaces it. `getAllTools()` reports the extension's `sourceInfo`.
@@ -1693,31 +1580,28 @@ ran.
 - `pi --help` lists built-in tools `read`, `bash`, `powershell`, `edit`, `write`, `grep`, `find` and `ls`.
 - `shellPath` and `shellCommandPrefix` in `docs/settings.md` apply to pi's built-in shell.
 
-A probe on 2026-11-09 ran pi 1.1.0 with a faux provider (no model call), the built guard extension with sandbox limits,
-bubblewrap 0.12.0 and a scratch git repository. It found the contract of the `bash` operations of pi, which pi 1.1.0
-expects:
+The `bash` operations of pi have this contract:
 
-- `onData` takes a `Buffer`. The output accumulator of pi decodes it with a streaming `TextDecoder`. A string made pi
+- `onData` takes a `Buffer`. The output accumulator of pi decodes it with a streaming `TextDecoder`. A string makes pi
   exit with code 1 and a `TypeError`.
-- `exec` resolves `{ exitCode }`, not a number. A number made the tool print `Command exited with code undefined`.
-- `timeout` is a number of seconds. pi throws `timeout:<timeout>` with that value. A value used as milliseconds killed a
-  command with `timeout: 5` after 5 ms.
+- `exec` resolves `{ exitCode }`, not a number. A number makes the tool print `Command exited with code undefined`.
+- `timeout` is a number of seconds. pi throws `timeout:<timeout>` with that value. A value used as milliseconds kills a
+  command at once.
 
-With the fixes, the probe gave these results:
+With these fixes, the sandboxed `bash` tool does these things:
 
 - A write in the worktree works. A write outside the write paths fails with `Read-only file system`.
 - A read of a path on the hide list fails with `Permission denied`. A connect to a socket behind a link on the hide list
   fails with `ConnectionRefusedError`.
-- A background job `sleep 31 &` ends with the call. `git status` works. A command that the guard denies, such as
-  `git push`, gets the reason of the guard and does not start.
-- `{"command":"sleep 32 & sleep 5","timeout":2}` ended after 2008 ms with `Command timed out after 2 seconds`, and no
-  `sleep 32` stayed on the host.
-- A command that prints 3000 lines, and one that prints 3000 and 70000 multibyte characters, gave the right counts.
-  `TMPDIR` was the temp folder of the start, and `mktemp` made its file there. A command with `exit 7` gave
-  `Command exited with code 7`.
-- The calls of one message ran one after the other.
+- A background job ends with the call. `git status` works. A command that the guard denies, such as `git push`, gets the
+  reason of the guard and does not start.
+- A command with `timeout: 2` ends at the timeout with `Command timed out after 2 seconds`, and no background job stays
+  on the host.
+- Large output arrives complete, also with multibyte characters. `TMPDIR` is the temp folder of the start. A command
+  with `exit 7` gives `Command exited with code 7`.
+- The calls of one message run one after the other.
 
-The probe made no real model call, and it did not test abort.
+No one tested abort.
 
 Nobody measured these cases:
 
