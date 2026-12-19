@@ -44,12 +44,12 @@ ticket". The task subagent does these steps:
    refreshes its output every 3 seconds, so a long wait gives a long output. This step reads only the exit code, so
    `tail` keeps only the end of the output. `set -o pipefail` keeps the exit code of `timeout` and `gh run watch`, not
    the exit code of `tail`. `2>&1` keeps an error of `gh` in the end of the output. `tail` reads its whole input, so the
-   pipe gives no exit code 141. On 2026-11-16, a whole `Check` run took about 8 to 12 minutes, longer than one call of
-   this command. The task subagent cannot run a foreground `sleep`, so it waits with `timeout`. Exit code 0 means that
-   the run passed. Exit code 124 means that the run is still in progress. In that case, run the same command again. The
-   30-minute limit counts from the first `gh run watch` of the CI wait, for all the runs of the list together. If a run
-   is not complete when the 30 minutes end, follow the paragraphs at the end of this step. Any other exit code means
-   that the run failed, or that `gh` failed. In that case, go to step 6 of the CI wait.
+   pipe gives no exit code 141. A whole `Check` run can take longer than one call of this command. The task subagent
+   cannot run a foreground `sleep`, so it waits with `timeout`. Exit code 0 means that the run passed. Exit code 124
+   means that the run is still in progress. In that case, run the same command again. The 30-minute limit counts from
+   the first `gh run watch` of the CI wait, for all the runs of the list together. If a run is not complete when the 30
+   minutes end, follow the paragraphs at the end of this step. Any other exit code means that the run failed, or that
+   `gh` failed. In that case, go to step 6 of the CI wait.
 
    When the 30 minutes end, read each run of the list of step 4 that is not complete. The read is
    `gh run view <run id> --json status,jobs`, and a failed read is a stop with its error. The queued case is the case
@@ -87,9 +87,9 @@ ticket". The task subagent does these steps:
    `conclusion` is not `success`, the run failed. In that case, go to step 7 of the CI wait.
 7. If a run failed, do not fix the failure, and do not wait for the other runs of the list. Read the names of the failed
    jobs and steps from `jobs` (the entries with the `conclusion` `failure`). Read the names of the failed tests from
-   `gh run view <run id> --log-failed`. With gh 2.101.0, `--log-failed` labels each line `UNKNOWN STEP`, so the step
-   names come from `jobs`. If `gh run view --log-failed` fails, write down the error for the report of step 11 of the CI
-   wait, and go to step 8 of the CI wait.
+   `gh run view <run id> --log-failed`. The `--log-failed` output can label each line `UNKNOWN STEP`, so the step names
+   come from `jobs`. If `gh run view --log-failed` fails, write down the error for the report of step 11 of the CI wait,
+   and go to step 8 of the CI wait.
 8. Run the failed tests on the local machine, on the landed commit, in the task worktree. Do not change `main`. Do
    [the update rule](../shared/limits.md#the-update-rule) in the task worktree. Then compare
    `git rev-parse --verify HEAD` with the full hash of step 1 of the CI wait. After `tasker task merge`, the tip of the
@@ -102,13 +102,12 @@ ticket". The task subagent does these steps:
    step change no task.
 9. Rerun the failed jobs of the run one time: `gh run rerun <run id> --failed`. Do not rerun a second time. Exit code 0
    means that GitHub accepted the rerun. Any other exit code means that the rerun did not start, and nothing changed on
-   GitHub. With gh 2.101.0, the command exits with 0 when GitHub accepts the rerun. It exits with 1 when GitHub refuses
-   it, for example while the run is still running, or when the run does not exist. If the rerun did not start, write
-   down the error, and go to step 10 of the CI wait. If the rerun started, wait for it as steps 5 and 6 of the CI wait
-   do. A new 30-minute limit counts from the first `gh run watch` of the rerun. When step 5 or step 6 finds that the
-   rerun passed, or step 6 finds that it failed, go to step 10 of the CI wait, not to step 7. If the rerun is not
-   complete when the 30 minutes end, go to step 10 of the CI wait. If `gh run view` fails in step 6, that is a stop, as
-   step 6 says.
+   GitHub. The command exits with 0 It exits with 1 when GitHub refuses it, for example while the run is still running,
+   or when the run does not exist. If the rerun did not start, write down the error, and go to step 10 of the CI wait.
+   If the rerun started, wait for it as steps 5 and 6 of the CI wait do. A new 30-minute limit counts from the first
+   `gh run watch` of the rerun. When step 5 or step 6 finds that the rerun passed, or step 6 finds that it failed, go to
+   step 10 of the CI wait, not to step 7. If the rerun is not complete when the 30 minutes end, go to step 10 of the CI
+   wait. If `gh run view` fails in step 6, that is a stop, as step 6 says.
 10. Decide the verdict. The verdict is flaky when the rerun passes. The verdict is broken for every other result: the
     rerun fails again, the rerun does not start, or the rerun does not complete in its 30 minutes. The local run of step
     8 of the CI wait is evidence for the report. It does not change the verdict.
@@ -122,12 +121,11 @@ ticket". The task subagent does these steps:
     `finished`, and the issue closes. Then do steps 10 and 11 of "Run one ticket". The comment of step 11 also names the
     failed run, the verdict and the new issue.
 
-The Bash tool can still move a long call to the background, also with the `timeout` option at 600000. On #493 and #565
-(2026-10-30), it moved step 5 after 180 seconds, with Claude Code 2.1.310 and 2.1.314. Step 5 waits for 170 seconds,
-because the tool moved calls of step 5 after 180 seconds. In a background session of the Agent tool, a call of this form
-stayed in the foreground (Claude Code 2.1.316, measured on 2026-10-31). Step 5 uses `--foreground`, so that `timeout`
-signals only `gh run watch`. With no flag, the signal also stops `tail` in the Bash tool, and the pipe gives exit code
-143 (measured on 2026-10-31).
+The Bash tool can still move a long call to the background, also with the `timeout` option at 600000. The Bash tool can
+move a long call of step 5 to the background after 180 seconds. Step 5 waits for 170 seconds, because the tool moved
+calls of step 5 after 180 seconds. In a background session of the Agent tool, a call of this form can stay in the
+foreground. Step 5 uses `--foreground`, so that `timeout` signals only `gh run watch`. Without `--foreground`, the
+signal also stops `tail`
 
 If the tool moves a call of step 5, wait for the report of the Bash tool. Until the report, start no second copy of the
 call and no other long wait. While you wait, run only the short wait of the bullet "To wait for the end of a long
@@ -214,13 +212,13 @@ broken-test notice, it keeps the number of the issue and follows the ban.
 
 The ban: an orchestrator that knows of an open broken-test issue starts no ticket, except the broken-test issue itself.
 The orchestrator knows of the issue because it filed the issue, because it got the notice, or because the label check
-found the issue. The ban rests on the label. The notice stays as the fast path. On 2026-10-18, review 1 of #288 found
-that an orchestrator that starts later, outside a handoff, gets no notice, for example a new session for a new
-milestone, a new session after a crash or a session after a `/clear`. The label check: at the start of its session and
-before each start of a ticket, the orchestrator runs
-`gh issue list --state open --label broken-test --limit 1000 --json number` in its local clone. If the list has an
-issue, the ban holds, except for the start of that issue itself. When the list is empty, the ban ends. If the command
-fails, [the failure rule](../shared/limits.md#the-failure-rule) applies, and the orchestrator starts no ticket.
+found the issue. The ban rests on the label. The notice stays as the fast path. An orchestrator that starts later,
+outside a handoff, gets no notice, for example a new session for a new milestone, a new session after a crash or a
+session after a `/clear`. The label check: at the start of its session and before each start of a ticket, the
+orchestrator runs `gh issue list --state open --label broken-test --limit 1000 --json number` in its local clone. If the
+list has an issue, the ban holds, except for the start of that issue itself. When the list is empty, the ban ends. If
+the command fails, [the failure rule](../shared/limits.md#the-failure-rule) applies, and the orchestrator starts no
+ticket.
 
 The ban covers only the start of a ticket. A task in flight is not a start, so the ban does not stop it. The rule gives
 no steps for two broken-test issues open at the same time. A second failed run most likely has the same cause, and the

@@ -62,8 +62,7 @@ Run each git command in the clone of the driver or in its worktree.
    Here, `<base branch>` is the base of the landed parent, which is the base that the walk ends on, for example `main`.
    After the stop of step 4, that base is a plain branch name. `<start base>` is the start base of the last read, as
    [the same-patch rule](review-findings.md#review-findings) of `docs/dev/task-subagent/review-findings.md` defines it.
-   A plain rebase onto `origin/<base branch>` also replays the old commits of the parent. On #182, the 16 commits of the
-   task replayed with one conflict, in `docs/dev/tasks.md`.
+   A plain rebase onto `origin/<base branch>` also replays the old commits of the parent.
 
    In the loop of step 11, run a plain rebase onto `origin/<base branch>`, also for a stacked task. Step 4 goes on only
    for a parent that landed. As a result, the local task branch is already on the base branch. The `<start base>` of
@@ -133,9 +132,7 @@ Run each git command in the clone of the driver or in its worktree.
     that person decides. If the driver is an assistant session, it reports the stop to the person who runs it. The
     worktree and the local task branch stay.
 
-    On 2026-10-24, #409 pushed 816f63f6 at step 9, and step 11 recorded 816f63f6 as `<taken>`. Then `main` moved, and a
-    second `tasker update-branch` stopped on a conflict. The task subagent fixed the branch as 526e9e5b, and the normal
-    push failed. The user said: "go ahead with the delete, no need to ask next time".
+    On 2026-10-24, the user said: "go ahead with the delete, no need to ask next time".
 
 11. Run `tasker task update-branch <issue> --take-remote`. tasker resets its task branch to the task branch on `origin`.
     Then tasker rebases or merges that branch onto the newest base branch.
@@ -153,9 +150,7 @@ Run each git command in the clone of the driver or in its worktree.
     worktree. Do not do step 6, because the update rule there drops the fix that only the local task branch holds. This
     return from step 11 to step 7 is the loop.
 
-    On #460 (2026-10-25), the task subagent rebased onto 20ad87bc and pushed e7b9d58e at step 9. Then `main` moved to
-    4554ff97, and step 11 exited with 1 on a new conflict. The local task branch held the work of e7b9d58e. The
-    orchestrator ordered a delete with a lease at e7b9d58e and the same steps again.
+    Then `main` moved to 4554ff97, and step 11 exited with 1 on a new conflict.
 
     The case of a new conflict covers no other failure of this step. One such failure prints a line that starts with
     `updating branch failed: `, and the task goes to `failed`. That line can also hold `stopped on conflicts:`.
@@ -212,9 +207,8 @@ only what differs.
 19. If `git worktree remove` fails, stop. Report the exact error of git and the output of
     `git -C <path> status --porcelain --ignored`. For example, git prints
     `fatal: '<path>' contains modified or untracked files, use --force to delete it` when the worktree holds changed
-    files or files that git does not track. The report helps to find the cause of such a failure. In one case, a task
-    subagent used `--force` and blamed `node_modules/`. But git removes a worktree that holds only ignored files without
-    `--force`, so the cause is unknown.
+    files or files that git does not track. The report helps to find the cause of such a failure. Git removes a worktree
+    that holds only ignored files without `--force`.
 20. Delete the local task branch: `git branch -D <task branch>`. Step 17 already makes sure that the base branch
     contains the work, a commit with the same patch for each commit, or the landed result of tasker after it took the
     pushed tip. If the command fails, stop. The worktree is gone. The local task branch stays.
@@ -244,8 +238,7 @@ in both cases. For example, the same patches print `- <hash>` and `- <hash>`. On
 `+ <hash>`.
 
 The patch check passes when the output has at least one line and each line starts with `-`. Then the work landed with
-the same patches. In issue #99, on 2026-10-14, another ticket landed between the push and `--take-remote`, and each of
-the 8 commits of the pushed branch had the same patch as a landed commit.
+the same patches.
 
 The patch check fails in each of these cases: a line starts with `+`, the output is empty, or `git cherry` exits with a
 code that is not 0.
@@ -264,7 +257,7 @@ later round of tasker rewrote the commits after the push of step 9. For example,
 into an earlier commit with a fixup commit and an autosquash rebase. The local task branch keeps the old commits, and so
 does the task branch on `origin` until the pushed-branch rule of
 [the broken-commit steps](verify-failures.md#the-broken-commit-steps) deletes it. As a result, `git cherry` prints `+`
-for each rewritten commit. In issue #96, on 2026-10-15, the pushed tip was 198ba3a, and the work landed as 574877a.
+for each rewritten commit.
 
 In this check, the pushed tip is `<tip>`. First, read the tip of the task branch on `origin` one time:
 `git rev-parse --verify origin/<task branch>`. If the task subagent holds a `<deleted>` of the pushed-branch rule of

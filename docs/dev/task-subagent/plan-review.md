@@ -20,16 +20,13 @@ worktree when its path is not under the path on the `worktree:` line of `tasker 
 must not read or quote a file outside the worktree.
 
 The plan session also does not read a web page or a web search result. Examples of the tools are WebFetch and WebSearch.
-A web page and a web search result count like a file outside the worktree. On #430 (2026-10-25), the plan session read
-web pages on permission modes, sandboxing and hooks with WebFetch, and plan v1 quoted them.
+A web page and a web search result count like a file outside the worktree.
 
 The plan session also runs no command that reads or changes something outside the worktree. The reason: a command on
 another session acts on a real session, and the output of such a command is a detail from another place. An example is a
-command on another session, its pane or its tab, such as `herdr agent wait`. On #473, the plan session of plan v1 ran
-`herdr agent wait wB:p4 --timeout 1000` on the pane of another session and `herdr tab get wB:t4` on the tab of
-operator-docs. Another example is a command that asks a program of the local machine for a fact about its behavior, for
-example `claude --help`. A command of the repo that runs in the worktree is not such a command, for example `git`, `ls`,
-`grep` and an `npm` script of the repo.
+command on another session, its pane or its tab, such as `herdr agent wait`. Another example is a command that asks a
+program of the local machine for a fact about its behavior, for example `claude --help`. A command of the repo that runs
+in the worktree is not such a command, for example `git`, `ls`, `grep` and an `npm` script of the repo.
 
 If the plan needs a fact about the behavior of a program, the plan session asks a plan question, as this rule says for a
 detail. If the plan session needs a detail that the issue, the feedback text and the files in the worktree do not give,
@@ -58,8 +55,7 @@ A fact test of a limit on output entries uses a count over the expected limit, b
 expected limit comes from a doc of the tool, a page size, a field such as `maxResults` or an earlier measure. A fact
 test that a read gives all entries is also such a fact test. If no source gives a limit, the session picks the count,
 and this choice is open on purpose. The result then names the highest count, and it says that no one measured a higher
-count. On #550 (2026-10-31), `acli jira workitem view` gave all 60 of 60 comments, but only the newest 100 entries of
-1,010.
+count. A fact test of a limit uses a count over the limit.
 
 A fact test can decide between two or more options, for example before a decision of the user. Then it runs each option
 in the way that the option will run after the choice. It does not run a smaller or a simpler form of an option, because
@@ -77,15 +73,9 @@ makes the folder, the session starts it with `mkdir -p <folder> && cd <folder> |
 A scratch folder can be gone, for example after a pause of several days. In `bash`, a failed `cd` does not stop the rest
 of the command after the `;`. The rest then runs in the working folder of the shell, which is often the local clone.
 
-On 2026-10-24, in the session of #377, the scratch folder was gone. The command
-`cd <scratch>/facttest/pub; for v in ...; do npm pkg set version=$v; npm publish --dry-run; done` went on after the
-failed `cd`, in the local clone. `npm pkg set` changed `version` in `package.json` of the local clone.
-`npm publish --dry-run` ran the `prepack` script there, which cleans and builds `dist/`. Nothing was published. The
-session restored `package.json` with `git checkout package.json`.
+A shell command that starts with a `cd` needs `cd <folder> || exit 1`, so that a failed `cd` stops the command.
 
-An answer of a model about its own instructions is not a fact test. On 2026-11-01, orchestrator-m27 passed a claim to a
-planner as a finding. The only sources of the claim were two answers of a model about its own instructions. The planner
-asked for the source, and the claim was taken back.
+An answer of a model about its own instructions is not a fact test. The planner asks for the source of a claim.
 
 ### The state of the user
 
@@ -159,12 +149,6 @@ orchestrator has one of these outcomes:
   orchestrator asks the user, as the sources bullet of [Limits](../shared/limits.md#limits) says.
 - The user gives another answer, for example a change of scope or an abort of the task. Then the orchestrator follows
   the rule of that answer, for example [the change-of-scope comment](#the-change-of-scope-comment).
-
-On 2026-11-01, the user said that a test that writes to the real `$HOME/.codex` or to the data of the user waits for the
-user. On 2026-11-04, a subagent of planner-m16 for #751 measured timers of `systemd-run --user` and a crontab with no
-approval of the user. It made test units, installed a test crontab and removed it with `crontab -r`. The crontab was
-empty before, and that subagent removed each unit, so nothing was lost. The prompt of that subagent asked it to measure
-the forms with harmless commands and to remove each test job.
 
 ## The issue check
 
@@ -244,11 +228,11 @@ conflict:
 A Docs item can give a reason why the doc does not change. If that reason is false, the task subagent handles it as a
 false claim that does not change what the ticket must do. It puts the current fact in the same feedback text.
 
-A needed doc change can also show after the issue check, for example in a finding of reviews 1 to 4. The rule and its
-bounds still hold then. The task subagent makes the change in that later step, for example in the fix of a real finding
-of a review. For a finding of review 5, see the bullet that starts "If a finding contradicts an exact rule of the issue"
-in [Review findings](review-findings.md#review-findings). No session asks the user whether the ticket can make a needed
-doc change.
+A needed doc change can also show after the issue check, in a finding of a later review. The rule and its bounds still
+hold then. The task subagent makes the change in that later step, for example in the fix of a real finding of a review.
+For a finding of review 5, see the bullet that starts "If a finding contradicts an exact rule of the issue" in
+[Review findings](review-findings.md#review-findings). No session asks the user whether the ticket can make a needed doc
+change.
 
 Whether an acceptance case or the consistency rule needs a change of a doc is a judgment, open on purpose. The drafting
 session makes this judgment for Docs. The task subagent makes it in the issue check and in later steps.
@@ -272,17 +256,9 @@ The separate reason for the acceptance-case basis is that the acceptance cases a
 the user does not decide whether the ticket can meet them. A compliant new issue avoids a Docs conflict with the
 consistency rule. An older issue can still have one.
 
-On #968, a ticket of the milestone M31, an edit history of its body on GitHub holds a version of 2026-11-21T21:17:26Z.
-That version said that `docs/dev/question-pane.md` does not change. Its reason was that #963 sends each request to the
-planner of the orchestrator, and that requirement 2.2 of #968 gives that planner. The reason was false. At that time,
-`docs/dev/question-pane.md` on `origin/main` said: "The planner of the orchestrator is `planner-<slug>`, with the slug
-of the orchestrator."
-
-The body of 2026-11-22T02:21:41Z adds Docs items for `docs/dev/question-pane.md` and `docs/dev/rules.md`. Their reason:
-with no change, acceptance cases 3 and 17 of #968 fail. On 2026-11-22, the question whether #968 can make these changes
-reached the user. The user answered in a question pane: "This shouldn't be a question for me." A planner subagent
-decided the case of #968 on the word of the user. No one measured the path of the question, or the order of the answer
-and the body change.
+On 2026-11-22, the question whether #968 can make these changes reached the user. The user answered in a question pane:
+"This shouldn't be a question for me." A planner subagent decided the case of #968 on the word of the user. No one
+measured the path of the question, or the order of the answer and the body change.
 
 In an issue, a measure of an outside tool is the one exception to "A requirement is not a claim". It is also a
 requirement, as [Rule 2](../issue-text.md#rule-2-give-requirements-not-implementation-details) says.
@@ -406,8 +382,7 @@ The task subagent [stops](../shared/limits.md#the-answer-wait-rule) in each of t
   cases to the orchestrator. The words "a new edge case" are a judgment, open on purpose. The task subagent makes the
   judgment. The reason: step 8 of [Run one ticket](run-one-ticket.md#run-one-ticket) runs the refine, then steps 3 and
   4, then `tasker task approve`. No step waits for the orchestrator, so a message of the orchestrator can come after the
-  approve. On #431 (2026-10-25), the stop of the orchestrator came after the task subagent approved and executed the
-  next plan, so the patch cost one more review loop.
+  approve.
 
 In each case, the task subagent reports the case. The design-gap rule says who answers the first three cases. For the
 fourth case (a shared file), "Land the work" gives the steps. For the fifth case (a false claim or a conflict), the
@@ -439,16 +414,11 @@ scope of #232. The change of scope of #219 also used a comment.
 
 Before the orchestrator posts a comment that starts with `## Change of scope`, it follows
 [the self-check rule](../shared/rules.md#docs) of rules.md. It also compares each sentence of the comment with the
-landed code. A sentence of the comment can state a fact of the code, for example the order of the steps of a command. On
-#274, the comment said that diverged tips refuse "before the move to `updating_branch`". The fetch of the command runs
-after that move, so the task subagent stopped, and a second comment corrected the row.
+landed code. A sentence of the comment can state a fact of the code, for example the order of the steps of a command.
 
 Before such a comment fixes an order of steps, the orchestrator also searches
 [the orchestration pages](../../orchestrator.md) for each other sentence that gives an order of the same steps. The
-comment fixes each of them. The search follows [the doc-search rule](../shared/rules.md#docs). On #272, the first
-comment fixed the order of the landing steps. [The issue check](#the-issue-check) of the task subagent then found two
-sentences with the opposite order, in [Pick the tickets](../orchestrator/pick-the-tickets.md#pick-the-tickets) and in
-[the re-read rule](../shared/doc-reads.md#the-re-read-rule). A second comment fixed them.
+comment fixes each of them. The search follows [the doc-search rule](../shared/rules.md#docs).
 
 The orchestrator sends the link of the comment to the task subagent before the next refine of the task subagent, as the
 bullet "When the orchestrator edits an issue body" of [Land the work](../orchestrator/land-the-work.md#land-the-work)
@@ -520,8 +490,7 @@ An answer of a design gap can name a rule or a hint that still applies to the ca
 an answer, it searches each page of each rule or hint that the answer names. It searches for each other rule or hint on
 the same case. The search follows [the doc-search rule](../shared/rules.md#docs). The answer names each rule or hint
 that the search finds and that applies. The orchestrator judges which rule or hint covers the same case and applies.
-This judgment is open on purpose. On #434, the answer named only the hint of #120 and #369, and review 2 found the hint
-of #365 on a reason with "would".
+This judgment is open on purpose.
 
 A `## Design gap` comment follows the shared rules in [Issue and comment text](../issue-text.md). Before the
 orchestrator posts a comment, it reads each cited document on the task's base and makes sure that every cited rule or
@@ -547,8 +516,7 @@ comment, and it does not copy the earlier comment again.
 
 A `## Design gap` comment is not a change of scope. As a result, the fifth case of [the stop rule](#the-stop-rule), the
 security report of ["Review findings"](review-findings.md#review-findings) and the open-question note of
-[the change-of-scope comment](#the-change-of-scope-comment) do not apply to it. On #257, the user answered three design
-gaps before `tasker approve`, and review 1 still found that the rule "only the user ends a handoff" has no cancel.
+[the change-of-scope comment](#the-change-of-scope-comment) do not apply to it.
 
 Before the orchestrator gives an answer that removes a [blocked-by link](../planner.md) for a case, it asks two
 questions. Can an issue of that case start before its blocker lands? If it starts first, is the body of that issue still
@@ -560,23 +528,21 @@ answer 4 removed the link for one case but still fixed the body, so the body nam
 A plan or a finding quotes a file outside the worktree when it gives text from that file, or when it says that it read
 that file. "Outside the worktree" has the meaning of the repo-files rule. A plan or a finding can give text from a web
 page, or say that it read a web page. A plan or a finding can also give text from a web search result, or say that it
-read one. Such a plan or finding counts like a quote of a file outside the worktree. On #491 (2026-10-25), review 1
-found that no rule covered a web search result, and the task subagent dismissed the finding as outside the issue. A plan
-or a finding can also give the output of a command that the repo-files rule forbids, for example a row of
-`herdr agent list`. Such a plan or finding also counts like a quote of a file outside the worktree.
+read one. Such a plan or finding counts like a quote of a file outside the worktree. A plan or a finding can also give
+the output of a command that the repo-files rule forbids, for example a row of `herdr agent list`. Such a plan or
+finding also counts like a quote of a file outside the worktree.
 
 A plan can also give the output of a command of [a fact test](#the-fact-test) that the feedback text gives. Such a plan
 does not count like a quote of a file outside the worktree. The reason is that the task subagent puts the results of the
 fact test in the feedback text. [The repo-files rule](#the-repo-files-rule) names the feedback text as a source of the
 plan session. The exception covers only the output that the feedback text gives, and it does not let the plan session
-run such a command. On #560 (2026-10-25), plan v2 repeated the output `ctx:72%` of the fact test from the feedback text,
-and the task subagent judged it no quote.
+run such a command.
 
 A plan or a finding can also give a rule of the simple-english skill, for example a limit, a rule number or a banned
 word. It can also say that it read the skill. Such a plan or finding does not count like a quote of a file outside the
 worktree. The reason: [rules.md](../shared/rules.md#docs) makes the skill the home of the text rules, so a rule of the
 skill is no outside source of fact. This exception wins over [the repo-files rule](#the-repo-files-rule) for the skill
-only. On #630 (2026-10-31) and #700 (2026-11-01), each such plan cost one refine.
+only.
 
 A plan can also name a skill that the plan prompt or the refine prompt of tasker tells the plan session to use. The
 fragment file `prompt-templates/tasker/shared-skills.md` of the task worktree gives these skills, and the task subagent
@@ -590,9 +556,6 @@ file of such a skill still counts like a quote, for example a rule of the `writi
 simple-english skill still does not count like a quote, because of the exception above for that skill. A skill that no
 prompt of tasker tells the plan session to use is outside the exception for these skills. An example is a skill that the
 plan session read during its discovery.
-
-On #912 and #914 (2026-11-14), plans named the skills of the prompt of tasker. On each ticket, this cost one stop of the
-task subagent and one item of the operator.
 
 If a plan or a finding quotes a file outside the worktree, the task subagent tells the orchestrator. Then the
 orchestrator tells the user. After this report, the task subagent can still do the steps that come before

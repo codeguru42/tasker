@@ -16,14 +16,12 @@ gives the state of the task after its command succeeds.
 
 1. Run `tasker doctor`. A timeout line is a line of the output of `tasker doctor` that starts with `error` and ends with
    `the check did not finish in <n> ms`. `<n>` is a number. If the output of the first run has a timeout line, run
-   `tasker doctor` one more time. On #562 (2026-10-25), the first run printed
-   `error gh project: codeguru42/tasker: the check did not finish in 15000 ms`, and the second run printed no error. If
-   the output of the second run has no timeout line, go on with this step. If it has a timeout line,
-   [stop](../shared/limits.md#the-answer-wait-rule), and give the output of both runs in the report. The two runs of
-   `tasker doctor` change no task. Run `tasker doctor` at most two times in this step. After the stop, the answer of the
-   orchestrator can say otherwise. Then read the issue with `gh issue view <number>`, and compare the issue body with
-   the prompt of the task subagent. If the body differs from the prompt, report each change to the orchestrator. The
-   body can change while the task subagent works. Each `tasker` command of steps 1 to 11 follows
+   `tasker doctor` one more time. If the output of the second run has no timeout line, go on with this step. If it has a
+   timeout line, [stop](../shared/limits.md#the-answer-wait-rule), and give the output of both runs in the report. The
+   two runs of `tasker doctor` change no task. Run `tasker doctor` at most two times in this step. After the stop, the
+   answer of the orchestrator can say otherwise. Then read the issue with `gh issue view <number>`, and compare the
+   issue body with the prompt of the task subagent. If the body differs from the prompt, report each change to the
+   orchestrator. The body can change while the task subagent works. Each `tasker` command of steps 1 to 11 follows
    [the command rules](../shared/tasker-commands.md#the-command-rules).
 2. If `tasker task status --issue <issue>` already lists a task for the ticket, for example a parked task that came back
    (see [the defer rule](../orchestrator/pick-the-tickets.md#the-defer-rule)), follow
@@ -58,12 +56,8 @@ gives the state of the task after its command succeeds.
    execute timeout, follow [The run times](../shared/tasker-commands.md#the-run-times). For a possible Codex limit,
    follow [A Codex limit](../orchestrator/quota.md#a-codex-limit).
 
-   On 2026-11-26, the orchestrator relayed two task-subagent reports. The first said it approved plans v5 and v7 before
-   it read the milestones of two tasks in the warning. Both tasks were in `M31 — Orchestrator`, and the report came
-   late. The second said it sent its plan file list late after approval. This session did not measure these reports
-   again. The source issue records them: [#1076](https://github.com/codeguru42/tasker/issues/1076),
-   [#1023](https://github.com/codeguru42/tasker/issues/1023), [#947](https://github.com/codeguru42/tasker/issues/947),
-   and [#1053](https://github.com/codeguru42/tasker/issues/1053).
+   The first said it approved plans v5 and v7 before it read the milestones of two tasks in the warning. Both tasks were
+   in `M31 — Orchestrator`, and the report came late. The second said it sent its plan file list late after approval.
 
    If you have no job, send [the run-start report](../orchestrator/quota.md#when-there-is-no-reset-time-yet) to the
    orchestrator before you run `tasker task verify`. Run `tasker task verify`. If the verify commands pass, the task
@@ -109,10 +103,6 @@ gives the state of the task after its command succeeds.
    The issue check asks for a list of the files that the task subagent read from the base commit. The reads of this step
    need no such list. If a statement is false or a file read fails, change the reason, or take the finding as real.
 
-   On #857 (2026-11-11), a reason said wrongly that the gap of a test fixture came before the ticket. It said this for
-   each state that `tasker reopen` accepts. #857 itself added the state `in_peer_review` to `tasker reopen`, with the
-   same gap. A second comment had to correct the comment of step 11.
-
 8. If real findings are still open, run one `tasker task refine <issue> "<feedback>"`. It acts on all the open findings.
    Add the repo-files rule to the feedback text. The task goes to `awaiting_plan_review`. After the refine, do steps 3
    and 4 for the new plan. Then do steps 5 to 8 again, starting with `tasker task approve`. The
@@ -137,16 +127,14 @@ gives the state of the task after its command succeeds.
    branch moved. In that case, do not run `tasker task retry`, because the land fails again on the moved base. Before
    `tasker task update-branch`, do each read of [the same-patch rule](review-findings.md#review-findings) that belongs
    to that update, for example the first patch id. Run `tasker task update-branch`. The task goes to `executed`. Then
-   continue this step as it says after the first `tasker task update-branch`. On #286 (2026-10-18), #283 landed between
-   `tasker accept` and `tasker merge`, so `origin` refused the push as non-fast-forward, and the task went to `failed`.
-   If the exit code is 0, `tasker task merge` failed for another reason. In that case, follow the paragraph "If a
-   command fails" of [the verify-failure rule](verify-failures.md#the-verify-failure-rule). If `git fetch` or
-   `git merge-base` fails, or the exit code is not 0 and not 1, [stop](../shared/limits.md#the-answer-wait-rule). This
-   stop does not cover the reads of the same-patch rule. That rule gives the result of a failed read. After a
-   `tasker task merge` that succeeds, do [the CI wait](ci-wait.md#the-ci-wait). The task stays in `landed`. If the CI
-   wait passes, run `tasker task finish`. The task goes to `finished`, and the issue closes. If a run failed, step 12 of
-   the CI wait runs `tasker task finish`. If the CI wait stops and never passes, do not run `tasker task finish` or do
-   steps 10 and 11.
+   continue this step as it says after the first `tasker task update-branch`. If the exit code is 0, `tasker task merge`
+   failed for another reason. In that case, follow the paragraph "If a command fails" of
+   [the verify-failure rule](verify-failures.md#the-verify-failure-rule). If `git fetch` or `git merge-base` fails, or
+   the exit code is not 0 and not 1, [stop](../shared/limits.md#the-answer-wait-rule). This stop does not cover the
+   reads of the same-patch rule. That rule gives the result of a failed read. After a `tasker task merge` that succeeds,
+   do [the CI wait](ci-wait.md#the-ci-wait). The task stays in `landed`. If the CI wait passes, run
+   `tasker task finish`. The task goes to `finished`, and the issue closes. If a run failed, step 12 of the CI wait runs
+   `tasker task finish`. If the CI wait stops and never passes, do not run `tasker task finish` or do steps 10 and 11.
 10. After `tasker task finish`, make sure that `origin` has no task branch of the ticket. Do not rely on
     `tasker task finish` for this. Do this step after each `tasker task finish`. At the end of this step, whatever its
     result, run `git fetch --prune tasker` in the local clone of the orchestrator. The fetch deletes each ref
@@ -406,9 +394,8 @@ full diff.
 
 A same patch id or a [same-patch review](review-findings.md#review-findings) does not replace this read. The patch id
 covers only the diff of the task. The diff read also reads whole files of the task after the update and searches each
-test file. On #543 (2026-10-30), the task subagent did not read the full diff again before its last `tasker accept`,
-because the patch id stayed the same. [The docs-only update](review-findings.md#the-docs-only-update) gives the one case
-where the task subagent can skip this read.
+test file. [The docs-only update](review-findings.md#the-docs-only-update) gives the one case where the task subagent
+can skip this read.
 
 If the full diff is too large for one context, the task subagent can split the read. This choice is open on purpose, and
 the task subagent makes it. The mechanical files of a commit are the files that the task subagent names as files with a
@@ -438,8 +425,7 @@ read. The task subagent applies [the add-work rule](#the-add-work-rule) to each 
 as for a finding of the task subagent.
 
 A split read of this form counts as the full read. The reason: the machine proof shows that no word changes. The
-subagents read each line, and the task subagent reads each other change itself. On #506, the full diff had 12726 lines.
-Six parallel subagents read the wrap commit, and the task subagent ran the machine proof.
+subagents read each line, and the task subagent reads each other change itself.
 
 The task subagent also searches each test file of the diff for a helper name that is defined two times, for example in
 the test file and in `test/helpers/`. A clean review missed such copies on more than one ticket. Such a copy is a
@@ -476,6 +462,5 @@ The task subagent records the result and continues the diff read. A command of t
 example because `npm ci` fails, is also a failed command of the diff read. The diff read then stops, as it says. The
 task subagent does not rely on the execute session for the numbers. No read-only `tasker` command prints the last
 message of that session. A direct read of a transcript of tasker follows
-[the own-worktree rule](../shared/limits.md#the-own-worktree-rule). On #111, the task subagent measured the loops of the
-test again in its own worktree of the task branch. The task subagent gives the commands and the numbers of the last
-measure in the comment of step 11.
+[the own-worktree rule](../shared/limits.md#the-own-worktree-rule). The task subagent gives the commands and the numbers
+of the last measure in the comment of step 11.
