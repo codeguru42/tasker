@@ -24,14 +24,12 @@ import {
 } from "../helpers/fake-claude.js";
 import {
   commitInWorktree,
-  gitBeforeCommandEnv,
   gitOutput,
   LARGE_CHANGE,
   LARGE_CONTENT_MARKER,
   LARGE_MESSAGE_MARKER,
+  useFailingGit,
 } from "../helpers/git.js";
-import { realCommandPath } from "../helpers/fake-commands.js";
-import { useProcessEnv, useTempDir } from "../helpers/temp.js";
 import {
   answerStream,
   planRevisionOf,
@@ -287,10 +285,7 @@ describe("refine", () => {
     const fixture = await useRefineFixture({ stream: answerStream(V2_ANSWER) });
     const { dataRoot } = fixture.started;
     const before = eventsOf(dataRoot, KEY);
-    const wrapper = gitBeforeCommandEnv(useTempDir("tasker-refine-git-"), process.env, "cat-file", [
-      realCommandPath("false"),
-    ]);
-    useProcessEnv({ PATH: wrapper.PATH });
+    useFailingGit("cat-file");
 
     const result = await runRefine();
 

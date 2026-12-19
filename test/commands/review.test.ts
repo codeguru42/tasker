@@ -83,14 +83,12 @@ import {
 import { runGit } from "../../src/vcs/git/run.js";
 import {
   commitInWorktree,
-  gitBeforeCommandEnv,
   gitOutput,
   LARGE_CHANGE,
   LARGE_CONTENT_MARKER,
   LARGE_MESSAGE_MARKER,
+  useFailingGit,
 } from "../helpers/git.js";
-import { realCommandPath } from "../helpers/fake-commands.js";
-import { useProcessEnv, useTempDir } from "../helpers/temp.js";
 
 const KEY = "codeguru42/tasker#5";
 const REPO = "codeguru42/tasker";
@@ -1248,10 +1246,7 @@ describe("review with feedback", () => {
     const fixture = await startFeedback({ stream: answerStream(V2_ANSWER) });
     const { dataRoot } = fixture.started;
     const before = eventsOf(dataRoot, KEY);
-    const wrapper = gitBeforeCommandEnv(useTempDir("tasker-review-git-"), process.env, "cat-file", [
-      realCommandPath("false"),
-    ]);
-    useProcessEnv({ PATH: wrapper.PATH });
+    useFailingGit("cat-file");
 
     const result = await runReviewFeedback(FEEDBACK);
 

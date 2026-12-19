@@ -10,7 +10,7 @@ import { taskBranchName, taskWorktreePath } from "../../src/vcs/git/worktree.js"
 import { createVcsProvider, type VcsContext, type VcsProvider } from "../../src/vcs/provider.js";
 import { logLine, pathWithFirst, readArgLog, realCommandPath, writeFakeCommand } from "./fake-commands.js";
 import { failureOf } from "./errors.js";
-import { makeTempDir, writeFileWithParents } from "./temp.js";
+import { makeTempDir, useProcessEnv, useTempDir, writeFileWithParents } from "./temp.js";
 
 // The fixed author and committer of every commit that a git test makes.
 export const GIT_TEST_IDENTITY = { name: "Tasker Test", email: "tasker-test@example.com" };
@@ -440,6 +440,13 @@ export function gitBeforeCommandEnv(
     ].join("\n"),
   );
   return { ...base, PATH: pathWithFirst(bin, base) };
+}
+
+// Makes each Git command of subcommand fail for the rest of the test. Call it inside a test.
+export function useFailingGit(subcommand: string): void {
+  const dir = useTempDir("tasker-failing-git-");
+  const wrapper = gitBeforeCommandEnv(dir, process.env, subcommand, [realCommandPath("false")]);
+  useProcessEnv({ PATH: wrapper.PATH });
 }
 
 // The recorded git calls whose arguments include the push subcommand.

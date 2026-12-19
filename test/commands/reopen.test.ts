@@ -16,14 +16,12 @@ import { TEST_SESSION_ID } from "../helpers/fake-claude.js";
 import {
   commitInWorktree,
   copyCloneBranchToOrigin,
-  gitBeforeCommandEnv,
   gitOutput,
   LARGE_CHANGE,
   LARGE_CONTENT_MARKER,
   LARGE_MESSAGE_MARKER,
+  useFailingGit,
 } from "../helpers/git.js";
-import { realCommandPath } from "../helpers/fake-commands.js";
-import { useProcessEnv, useTempDir } from "../helpers/temp.js";
 import { answerStream, planRevisionOf, turnResultStream, validPlanAnswer } from "../helpers/plan.js";
 import { installForgeGh, openPrTokenAnswer, openPrViewArgs, OPEN_PR_FORGE_ACCOUNT } from "../helpers/forge-gh.js";
 import {
@@ -375,10 +373,7 @@ describe("reopen", () => {
 
   it("fails the task when git cannot read a commit id, and starts no assistant", async () => {
     const fixture = await useReopenFixture({ stream: answerStream(V2) });
-    const wrapper = gitBeforeCommandEnv(useTempDir("tasker-reopen-git-"), process.env, "cat-file", [
-      realCommandPath("false"),
-    ]);
-    useProcessEnv({ PATH: wrapper.PATH });
+    useFailingGit("cat-file");
 
     const result = await runReopen();
 

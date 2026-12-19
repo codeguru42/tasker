@@ -32,6 +32,7 @@ import {
   captureRejectedRemoteTaskBranchDeletion,
   type GitOrigin,
   localBranches,
+  useFailingGit,
   LARGE_CHANGE,
   LARGE_CONTENT_MARKER,
   LARGE_MESSAGE_MARKER,
@@ -567,6 +568,16 @@ describe("gitBeforeCommandEnv", () => {
     expect(existsSync(marker)).toBe(false);
     await failureOf(runGit(["fetch"], { cwd: dir, env }), GitError);
     expect(existsSync(marker)).toBe(true);
+  });
+});
+
+describe("useFailingGit", () => {
+  it("makes the given Git command fail and runs the other Git commands", async () => {
+    const cwd = useTempDir("tasker-failing-git-run-");
+    useFailingGit("version");
+    const env = gitTestEnv(cwd);
+    await expect(runGit(["version"], { cwd, env })).rejects.toBeInstanceOf(GitError);
+    await runGit(["init", "--quiet"], { cwd, env });
   });
 });
 
