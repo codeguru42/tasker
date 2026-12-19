@@ -9,6 +9,7 @@ import {
   boardMoveCalls,
   orderedTrackerWriteCalls,
   fakeGh,
+  githubDoctorAnswers,
   ghTokenAnswer,
   githubBlockersAnswer,
   githubIssueAnswer,
@@ -453,5 +454,90 @@ describe("blockerReadCalls", () => {
     const gh = fakeGh(useTempDir("tasker-blocker-calls-"), {}, []);
 
     expect(blockerReadCalls(gh)).toEqual([]);
+  });
+});
+
+describe("githubDoctorAnswers", () => {
+  const repoKey = "codeguru42/tasker";
+  const runAll = (gh: ReturnType<typeof fakeGh>, args: readonly string[]) => runFakeGh(gh.env, args);
+
+  it("answers the version, the user, the repo and each label that is set", () => {
+    const gh = fakeGh(
+      useTempDir("tasker-doctor-answers-"),
+      {},
+      githubDoctorAnswers(repoKey, {
+        account: "codeguru42",
+        inProgressLabel: "in progress",
+        doneLabel: "done",
+        reviewLabel: "peer-review",
+      }),
+    );
+
+    expect(runAll(gh, ["--version"])).toMatchObject({ status: 0, stdout: "gh version 2.101.0 (2026-09-15)\n" });
+    expect(runAll(gh, ["api", "user", "--jq", ".login"])).toMatchObject({ status: 0, stdout: "codeguru42\n" });
+    expect(runAll(gh, ["repo", "view", repoKey, "--json", "nameWithOwner"])).toMatchObject({ status: 0, stdout: "{}" });
+    expect(runAll(gh, ["api", "repos/codeguru42/tasker/labels/in%20progress"])).toMatchObject({
+      status: 0,
+      stdout: "{}",
+    });
+    expect(runAll(gh, ["api", "repos/codeguru42/tasker/labels/done"])).toMatchObject({ status: 0, stdout: "{}" });
+    expect(runAll(gh, ["api", "repos/codeguru42/tasker/labels/peer-review"])).toMatchObject({
+      status: 0,
+      stdout: "{}",
+    });
+    expect(gh.unanswered()).toEqual([]);
+  });
+
+  it("uses tracker.project for the repo and the labels when it is set", () => {
+    const gh = fakeGh(
+      useTempDir("tasker-doctor-answers-"),
+      {},
+      githubDoctorAnswers(repoKey, { account: "codeguru42", project: "octo/other", reviewLabel: "review" }),
+    );
+
+    expect(runAll(gh, ["repo", "view", "octo/other", "--json", "nameWithOwner"]).status).toBe(0);
+    expect(runAll(gh, ["api", "repos/octo/other/labels/review"]).status).toBe(0);
+    rmSync(`${gh.logPath}.unanswered`, { force: true });
+  });
+
+  it("answers the field list of the board with the set values, one time each without regard to case", () => {
+    const gh = fakeGh(
+      useTempDir("tasker-doctor-answers-"),
+      {},
+      githubDoctorAnswers(repoKey, {
+        account: "codeguru42",
+        board: { owner: "octo", number: 3, inProgress: "Doing", done: "Done", abort: "doing" },
+      }),
+    );
+
+    const result = runAll(gh, ["project", "field-list", "3", "--owner", "octo", "--format", "json", "--limit", "100"]);
+
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual({
+      fields: [
+        {
+          id: "Status",
+          name: "Status",
+          type: "ProjectV2SingleSelectField",
+          options: [
+            { id: "Doing", name: "Doing" },
+            { id: "Done", name: "Done" },
+          ],
+        },
+      ],
+      totalCount: 1,
+    });
+  });
+
+  it("names the field of the board with board.field", () => {
+    const gh = fakeGh(
+      useTempDir("tasker-doctor-answers-"),
+      {},
+      githubDoctorAnswers(repoKey, { account: "codeguru42", board: { owner: "octo", number: 3, field: "Column" } }),
+    );
+
+    const result = runAll(gh, ["project", "field-list", "3", "--owner", "octo", "--format", "json", "--limit", "100"]);
+
+    expect(JSON.parse(result.stdout).fields[0].name).toBe("Column");
   });
 });

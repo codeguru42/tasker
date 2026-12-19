@@ -32,9 +32,11 @@ import { type FakeClaude, type FakeClaudeControl, useFakeClaude, useFakeClaudeOn
 import {
   type FakeGh,
   type FakeGhAnswer,
+  type GithubDoctorTracker,
   fakeGh,
   ghTokenAnswer,
   githubBlockersAnswer,
+  githubDoctorAnswers,
   githubIssueAnswer,
   githubWriteAnswer,
 } from "./fake-gh.js";
@@ -133,27 +135,36 @@ export interface StartFixture {
 }
 
 // The answers of the fake gh of a start fixture, in order: the token, the read of each issue, the extra answers,
-// then the blockers read of each issue. The default issue is number 5 of repoKey.
+// then the blockers read of each issue, then the doctor answers of a github tracker (see githubDoctorAnswers()). The
+// doctor answers come last, so a ghAnswers entry for the same call wins. The default issue is number 5 of repoKey.
 function startGhAnswers(
   repoKey: string,
+  issueTracker: Record<string, unknown>,
   options: { issues?: Parameters<typeof githubIssueAnswer>[0][]; ghAnswers?: readonly FakeGhAnswer[] },
 ): FakeGhAnswer[] {
   const issues = options.issues ?? [{ project: repoKey, number: 5 }];
+  const doctor =
+    issueTracker.provider === "github"
+      ? githubDoctorAnswers(repoKey, issueTracker as unknown as GithubDoctorTracker)
+      : [];
   return [
     ghTokenAnswer("codeguru42", "gho_test"),
     ...issues.map(githubIssueAnswer),
     ...(options.ghAnswers ?? []),
     ...issues.map(({ project, number }) => githubBlockersAnswer({ project, number })),
+    ...doctor,
   ];
 }
 
 // Replaces the answers of the fake gh of a start fixture. The options are the issues and ghAnswers options of
-// useStartFixture, with the same answer order. The log of the calls stays, and the PATH stays valid.
+// useStartFixture, with the same answer order. The doctor answers follow the issueTracker of the repo in config. The log
+// of the calls stays, and the PATH stays valid.
 export function replaceStartGh(
-  fixture: Pick<StartFixture, "gh" | "repoKey">,
+  fixture: Pick<StartFixture, "gh" | "repoKey" | "config">,
   options: { issues?: Parameters<typeof githubIssueAnswer>[0][]; ghAnswers?: readonly FakeGhAnswer[] },
 ): void {
-  fakeGh(dirname(fixture.gh.logPath), {}, startGhAnswers(fixture.repoKey, options));
+  const issueTracker = fixture.config.repos[fixture.repoKey].issueTracker as unknown as Record<string, unknown>;
+  fakeGh(dirname(fixture.gh.logPath), {}, startGhAnswers(fixture.repoKey, issueTracker, options));
 }
 
 // The setup of the tests of tasker start: a local origin with main, one repo codeguru42/tasker that
@@ -161,8 +172,9 @@ export function replaceStartGh(
 // The default issue is codeguru42/tasker#5. A key of options.repo that is undefined is removed.
 // options.limits changes the limits of the configuration file.
 // options.ghAnswers adds answers to the fake gh, after the token and issue answers.
-// Last, each issue gets an answer of the blockers read with no blockers. An answer of
-// options.ghAnswers for the same read comes first, so it wins.
+// Then each issue gets an answer of the blockers read with no blockers. A github tracker
+// gets the doctor answers (see githubDoctorAnswers()) last. An answer of options.ghAnswers for the same call
+// comes first, so it wins.
 // TASKER_GH_BIN selects fake gh. PATH also includes its bin folder for other tools.
 // Call it inside a test. After the test, it removes the folders and restores the env.
 export async function useStartFixture(
@@ -193,7 +205,7 @@ export async function useStartFixture(
   raw.limits = { ...raw.limits, ...options.limits };
   const written = writeDataRootConfig(raw);
   onTestFinished(() => rmSync(written.dir, { recursive: true, force: true }));
-  const gh = fakeGh(written.dir, {}, startGhAnswers(repoKey, options));
+  const gh = fakeGh(written.dir, {}, startGhAnswers(repoKey, repo.issueTracker as Record<string, unknown>, options));
   useProcessEnv({
     TASKER_CONFIG: written.path,
     PATH: `${String(gh.env.PATH)}${delimiter}${String(process.env.PATH)}`,

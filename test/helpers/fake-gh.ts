@@ -267,3 +267,68 @@ export function blockerReadCalls(gh: FakeGh): string[][] {
     .map((call) => call.args)
     .filter(([command, verb]) => command === "api" && verb === "graphql");
 }
+
+// The tracker of a repo in the github doctor answers: the account, then the keys that the checks read.
+export interface GithubDoctorTracker {
+  account: string;
+  project?: string;
+  inProgressLabel?: string;
+  doneLabel?: string;
+  reviewLabel?: string;
+  board?: { owner: string; number: number; field?: string; inProgress?: string; done?: string; abort?: string };
+}
+
+// The answers that make each github doctor check ok for a repo: the version, the user of the account, the repo, each
+// label that is set and the field list of the board. tracker.project is the project of the repo, and it is repoKey by
+// default. The board options are the set values of inProgress, done and abort, one time each without regard to case.
+export function githubDoctorAnswers(repoKey: string, tracker: GithubDoctorTracker): FakeGhAnswer[] {
+  const project = tracker.project ?? repoKey;
+  const labels = [tracker.inProgressLabel, tracker.doneLabel, tracker.reviewLabel].filter(
+    (name): name is string => name !== undefined,
+  );
+  const answers: FakeGhAnswer[] = [
+    { args: ["--version"], stdout: "gh version 2.101.0 (2026-09-15)\n" },
+    { args: ["api", "user", "--jq", ".login"], stdout: `${tracker.account}\n` },
+    { args: ["repo", "view", project, "--json", "nameWithOwner"], stdout: "{}" },
+    ...labels.map((name) => ({ args: ["api", `repos/${project}/labels/${encodeURIComponent(name)}`], stdout: "{}" })),
+  ];
+  if (tracker.board) {
+    const board = tracker.board;
+    const seen = new Set<string>();
+    const options = [board.inProgress, board.done, board.abort]
+      .filter((name): name is string => name !== undefined)
+      .filter((name) => {
+        const key = name.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .map((name) => ({ id: name, name }));
+    const fieldList = {
+      fields: [
+        {
+          id: board.field ?? "Status",
+          name: board.field ?? "Status",
+          type: "ProjectV2SingleSelectField",
+          options,
+        },
+      ],
+      totalCount: 1,
+    };
+    answers.push({
+      args: [
+        "project",
+        "field-list",
+        String(board.number),
+        "--owner",
+        board.owner,
+        "--format",
+        "json",
+        "--limit",
+        "100",
+      ],
+      stdout: JSON.stringify(fieldList),
+    });
+  }
+  return answers;
+}

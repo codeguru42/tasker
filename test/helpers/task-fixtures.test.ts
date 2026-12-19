@@ -1189,3 +1189,22 @@ describe("useMovedBaseTask", () => {
     expect(files).toBe("moved.txt");
   });
 });
+
+describe("useStartFixture doctor answers", () => {
+  it("answers the version and the label call of a configured reviewLabel", async () => {
+    const fixture = await useStartFixture({ repo: trackerRepo({ reviewLabel: "peer-review" }) });
+
+    expect(runFakeGh(fixture.gh.env, ["--version"]).status).toBe(0);
+    expect(runFakeGh(fixture.gh.env, ["api", "repos/codeguru42/tasker/labels/peer-review"]).status).toBe(0);
+  });
+
+  it("lets a ghAnswers entry for api user win over the default answer", async () => {
+    const fixture = await useStartFixture({
+      ghAnswers: [{ args: ["api", "user", "--jq", ".login"], stdout: "hubot\n" }],
+    });
+
+    const result = runFakeGh(fixture.gh.env, ["api", "user", "--jq", ".login"]);
+
+    expect(result.stdout).toBe("hubot\n");
+  });
+});

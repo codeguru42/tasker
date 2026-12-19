@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { run } from "../../src/cli.js";
 import { start } from "../../src/commands/start.js";
@@ -14,10 +14,8 @@ import {
   boardMoveCalls,
   blockerReadCalls,
   blockersGraphqlArgs,
-  ghTokenAnswer,
   githubBlockersAnswer,
   trackerWriteCalls,
-  writeFakeGh,
 } from "../helpers/fake-gh.js";
 import { commitInWorktree, taskNames } from "../helpers/git.js";
 import { spawnTasker, startLockHolder, waitUntil, waitUntilGone } from "../helpers/processes.js";
@@ -474,24 +472,25 @@ describe("start", () => {
     });
 
     it("gives the error of an issue that does not exist and makes no task", async () => {
-      const fixture = await useStartFixture();
       const stderr = "GraphQL: Could not resolve to an issue or pull request with the number of 5.\n";
-      writeFakeGh(join(dirname(fixture.gh.logPath), "bin"), fixture.gh.logPath, [
-        ghTokenAnswer("codeguru42", "gho_test"),
-        {
-          args: [
-            "issue",
-            "view",
-            "5",
-            "-R",
-            "codeguru42/tasker",
-            "--json",
-            "number,title,body,url,labels,state,comments",
-          ],
-          stderr,
-          exitCode: 1,
-        },
-      ]);
+      const fixture = await useStartFixture({
+        issues: [],
+        ghAnswers: [
+          {
+            args: [
+              "issue",
+              "view",
+              "5",
+              "-R",
+              "codeguru42/tasker",
+              "--json",
+              "number,title,body,url,labels,state,comments",
+            ],
+            stderr,
+            exitCode: 1,
+          },
+        ],
+      });
 
       const result = await runCommand(start, "start", KEY);
 
@@ -655,7 +654,7 @@ describe("start", () => {
           `moved the card of ${KEY} to "In progress" on the tracker\n`,
       );
       expect(boardMoveCalls(fixture.gh)).toEqual([boardArgs]);
-      expect(fixture.gh.calls().find((call) => call.args[0] === "project")?.ghToken).toBe("gho_test");
+      expect(fixture.gh.calls().find((call) => call.args[1] === "item-edit")?.ghToken).toBe("gho_test");
       expect(eventDataOf(fixture.dataRoot, KEY, "tracker_update")).toEqual([
         { action: "assign", result: "ok" },
         { action: "board_in_progress", result: "ok" },
