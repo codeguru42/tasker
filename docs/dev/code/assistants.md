@@ -10,7 +10,7 @@ The assistant interface lets tasker run each assistant program in the same way. 
 one assistant.
 
 Standalone herdr scripts and the functions they call run within the same provider limits as the caller. No one measured
-the new script paths for the deny rule, sandbox or auto-mode classifier.
+the paths of these scripts for the deny rule, sandbox or auto-mode classifier.
 
 tasker stores a value that an assistant gives for a session in one form for each provider. The code that stores and
 passes the value has no case for one provider. Each provider turns the report of its program into that form, and a
@@ -272,14 +272,14 @@ The caller writes the filter bytes to a pipe at fd 3 of `bwrap` and closes the p
 `--seccomp 3` tells `bwrap` to read the filter from fd 3. The bytes never come from a file, so no file can change the
 filter.
 
-The filter has these effects:
+`bwrap` and the filter behave as follows:
 
-- `bwrap --help` lists `--seccomp FD`.
 - With the filter, `socket(AF_UNIX)` and `io_uring_setup` fail with `EPERM`. A connect to a Unix socket at a path or to
   an abstract socket fails with `EPERM`, also in a child of a child.
 - `socketpair()`, `AF_INET`, `AF_INET6` and `AF_NETLINK` work with the filter.
-- An empty fd 3 and a closed fd 3 each make `bwrap` exit with 1.
-- The call numbers and the offsets come from `asm/unistd_64.h`, `linux/audit.h` and `linux/seccomp.h`.
+- A cut filter, an empty fd 3 and a closed fd 3 each make `bwrap` exit with 1.
+
+The call numbers and the offsets come from `asm/unistd_64.h`, `linux/audit.h` and `linux/seccomp.h`.
 
 Nobody measured a real pi run with the filter, a socket that `io_uring` makes, a 32-bit or x32 program, or a host with
 `nss-resolve`.
@@ -308,8 +308,8 @@ project and local settings. Tasker supplies review settings inline. Strict MCP c
 servers. The tool list omits editing, delegation and tools that can leave plan mode. Provider tests check review
 settings, structured answers and the exact tool list.
 
-Write `--allowedTools=Bash`, and send the prompt on stdin or close stdin with `< /dev/null`. A plain
-`claude -p --allowedTools Bash "<prompt>"` reads the prompt as a tool name.
+If you run `claude -p` by hand, write `--allowedTools=Bash`. Send the prompt on stdin, or close stdin with
+`< /dev/null`. A plain `claude -p --allowedTools Bash "<prompt>"` reads the prompt as a tool name.
 
 The schema goes inline as JSON text. `claude` parses the argument as JSON, and a file path fails on its first character.
 
@@ -397,8 +397,8 @@ use a Unix socket. Review gets no optional socket grant. When the provider canno
 before the start, and the reason holds the error code and no path. macOS uses this rule. Linux ignores it, because
 `seccomp` cannot filter by path.
 
-The sandbox can always write the folder `claude-<uid>` in the temp root (`/tmp/claude-<uid>`). So a test of the sandbox
-runs outside that folder.
+The sandbox can always write the folder `claude-<uid>` in the temp root (`/tmp/claude-<uid>`). If you test the sandbox
+on your machine, run the test outside that folder.
 
 The sandbox leaves placeholder files in the worktree. `bwrap` makes an empty read-only file for each protected path that
 does not exist, for example `.bashrc`, `.mcp.json` and some entries of `.claude/`. A killed `claude` does not clean
@@ -537,8 +537,8 @@ continued session.
   `codexHookArgs()` builds them. The matcher is `^apply_patch$`, the command is a TOML string, and the timeout is 10
   seconds. A continued session gets the same arguments.
 - `-c permissions.tasker.network.enabled=true`: plan, refine and execute enable command networking. A review with a
-  pinned range sets this value to `false`. The Codex argument test checks both values. Closed networking blocks a
-  loopback Git push, and open networking can push.
+  pinned range sets this value to `false`. The Codex argument test checks both values. With closed networking, a
+  loopback Git push fails. With open networking, it passes.
 - Never use `-s`, `--sandbox` or `sandbox_mode`, because a profile does not compose with them. Never use `--ephemeral`,
   because an ephemeral session cannot be continued.
 
@@ -581,8 +581,9 @@ A deny of the hook adds no event, so `permissionDenials` stays `[]`.
 ### What the sandbox blocks and what stays open
 
 No `-c` key and no flag gives one run a `forbidden` rule. A rules file loads only from the Codex home of the user or
-from a trusted worktree, and `--ignore-user-config` drops the trust. `--ignore-rules` drops each rule. So no form passes
-a rule, because no rule exists. The sandbox is the only limit on `deniedCommands`, and it does not block every entry.
+from a trusted worktree, and `--ignore-user-config` drops the trust. `--ignore-rules` drops each rule. No one tested a
+form that passes a rule, because no rule exists. The sandbox is the only limit on `deniedCommands`, and it does not
+block every entry.
 
 Plan, refine and execute commands can connect to each Unix socket at a path that no deny key covers, because their
 network is on. The profile denies the herdr folder, the file of `SSH_AUTH_SOCK`, the folder of `XDG_RUNTIME_DIR` and the
@@ -707,8 +708,8 @@ configuration of the child.
   `--dangerously-bypass-hook-trust` it runs.
 - Hooks of the repo: a `.codex/hooks.json` of an untrusted worktree does not run, also with
   `--dangerously-bypass-hook-trust` and `--ignore-user-config`. No one measured a hook of a trusted worktree.
-- Placeholders: a `read-only` run leaves no file in the worktree after a normal exit. No one measured the state after
-  SIGKILL.
+- Placeholders: a `read-only` run leaves no file in the worktree after a normal exit and after SIGKILL. For a write run,
+  no one measured the state after SIGKILL.
 - bwrap: No one measured a host where `bwrap` cannot start.
 - Other tools: web search stays on through an MCP tool unless `features.apps=false` is set. `--ignore-user-config`
   leaves out the MCP servers of the user.
@@ -716,8 +717,8 @@ configuration of the child.
   worktree loads without the flag and not with it. Hooks do not run in `codex exec` without
   `--dangerously-bypass-hook-trust`.
 
-Some limits are weaker. A rules file of the user is not proven to load. `--ignore-rules` rests on its help text. Nobody
-measured a host where the sandbox cannot start.
+Some facts have weaker proof. No one proved that a rules file of the user loads. `--ignore-rules` rests on its help
+text. Nobody measured a host where the sandbox cannot start.
 
 - `overageStop` has no effect.
 - A hook that crashes, times out or names a missing file lets the patch pass. The guards of "The limits of the execute
@@ -818,8 +819,8 @@ unset or blank value passes no such name. A set value that is not absolute gives
 the refusal, see the paragraph of [the agent folder](#the-agent-folder) that starts "A run of the pi provider and each
 doctor check". Its sentence about the cwd of the `pi` process also holds for the session folder.
 
-`pi --version`, `pi auth check` and `pi list` end before `pi` reads `PI_CODING_AGENT_SESSION_DIR`. No one ran `pi` for
-this.
+`pi --version`, `pi auth check` and `pi list` end before `pi` reads `PI_CODING_AGENT_SESSION_DIR`. No one ran `pi` to
+test this fact.
 
 ### The model forms
 
@@ -847,9 +848,9 @@ with no entry in its catalog. Then pi warns
 
 The resolver of `pi` gives these results for the `openrouter` models. Each resolved model has the provider `openrouter`.
 
-- In the task form, a catalog id resolves to its catalog model.
-- An id that the catalog does not hold can resolve to another model. That model is the custom id `<upstream>/<id>`, or a
-  catalog model whose id or name holds `<upstream>/<id>` as a part.
+- The task form is `--model <upstream>/<model>`. In this form, a catalog id resolves to its catalog model.
+- An id that the catalog does not hold resolves to a model other than the configured one. That model is the custom id
+  `<upstream>/<id>`, or a catalog model whose id or name holds `<upstream>/<id>` as a part.
 - The form `--model <model>` is a trap. With `--provider openrouter --model openrouter/openrouter/auto`, the run uses
   the model `auto`, not `openrouter/auto`. For the configured model `openrouter/openrouter/auto`, that value is the form
   `--model <model>` of a pi role session. The same value in the task form belongs to the configured model
@@ -892,8 +893,9 @@ These are the output forms of `pi` that the checks read:
 
 - `pi --version` prints a version, for example `1.1.0`.
 - `pi auth check --provider <upstream> --json --no-refresh` prints one JSON object. Its `status` is `ready` or
-  `not_ready`. A `not_ready` object gives a `reason`, such as `provider_not_found` or `credentials_not_configured`.
-- `pi list --no-approve` prints `No packages installed.` when no package exists.
+  `not_ready`. A `not_ready` object gives a `reason`, such as `provider_not_found` or `credentials_not_configured`. A
+  `ready` object also gives `authType`, and the command exits with 0. For `not_ready`, it exits with 1.
+- With no package, `pi list --no-approve` exits with 0 and prints `No packages installed.`
 - `pi list --no-approve` prints `User packages:` for a package of the user. Each package has a line with two spaces and
   its source, and a line with four spaces and its path.
 
@@ -964,7 +966,8 @@ still applies to each skill root.
 Bash can already read paths under the protected parents. Only the read deny list limits an allowed skill root. With
 `--no-approve`, pi takes no project skill path from `.pi/settings.json`, and it takes no skill through the links
 `.agents/skills`, `.pi/skills`, `.agents` or `.pi`, or through a skill folder inside `.agents/skills` or `.pi/skills`.
-Only `--approve` takes project skills. Another link form can still place a skill root under `$HOME`.
+With `--no-approve`, these forms add no skill root for a later start. Another link form can still place a skill root
+under `$HOME`.
 
 The agent folder comes from `TASKER_PI_CODING_AGENT_DIR` or its default. A `PI_CODING_AGENT_DIR` in the run input does
 not select it.
@@ -1013,10 +1016,10 @@ These facts hold for the pi sandbox:
 - A commit in a linked worktree moves its branch, but git can print a read-only error for `packed-refs.lock`.
 - A write to `$HOME/x` fails.
 - `herdr agent list`, `ssh-add -l` and a connection to a D-Bus socket fail inside the sandbox and work outside it.
-- The npm and git packages install under the agent folder. Only the npm cache is under `HOME`.
-- Under `--no-approve`, pi takes no skill from the project file `.pi/settings.json`. It takes no skill through the six
-  links `.agents/skills`, `.pi/skills`, `.agents`, `.pi`, a skill folder inside `.agents/skills` and a skill folder
-  inside `.pi/skills`. Only `--approve` takes project skills.
+- The npm and git packages install under the agent folder. The npm cache is under `HOME`, not under the agent folder.
+- Under `--no-approve`, pi takes no skill from the project file `.pi/settings.json`. It takes no skill through these
+  links: `.agents/skills`, `.pi/skills`, `.agents`, `.pi`, a skill folder inside `.agents/skills` and a skill folder
+  inside `.pi/skills`. With `--approve`, pi takes the skill in each of these cases.
 
 ### The answer tool
 
@@ -1204,6 +1207,8 @@ gives a failure.
 
 ### The behavior of pi in the plan and review roles
 
+No one measured these facts with a real model.
+
 - pi trims leading and trailing whitespace from stdin before it makes the user message.
 - A new `--session-id` with no session file prints a warning on stderr and starts a new session. The warning is
   `Warning: No project session found with id '<id>'; creating a new session with that id.`
@@ -1212,27 +1217,27 @@ gives a failure.
 - `--session` with an id that has no session exits with 1. Stderr has `No session found matching '<id>'`, stdout is
   empty, and pi writes no session file.
 - `--tools` sets the tools that the first system message lists.
-- A plan or review schema starts with exit 0. A schema file that is not JSON gives exit 1, empty stdout and no session
-  file. Stderr then says that the answer extension cannot read its schema file. A schema file that is a JSON array gives
-  the same exit, with the text `the answer extension schema is not a JSON object`.
-- A valid `submit_answer` call has a `toolResult` with `isError` false and the text `Answer accepted.`. The model gets
-  no other request, and pi exits with 0. The limits entry needs source `cli`. With source `local`, the guard blocks the
-  valid call with `the tool source does not match the guard limits`.
+- A run with the plan schema or the review schema starts and exits with 0. A schema file that is not JSON gives exit 1,
+  empty stdout and no session file. Stderr then says that the answer extension cannot read its schema file. A schema
+  file that is a JSON array gives the same results, with the text `the answer extension schema is not a JSON object`.
+- A valid `submit_answer` call has a `toolResult` with `isError` false and the text `Answer accepted.`. When it is the
+  only call in its message, the model gets no other request, and pi exits with 0. The limits entry needs source `cli`.
+  With source `local`, the guard blocks the valid call with `the tool source does not match the guard limits`.
 - A rejected call has a `toolResult` with `isError` true. Its text starts with
   `Validation failed for tool "submit_answer":`, then lists each problem and the received arguments. The model gets
   another request.
 - After the third rejected call, the next request holds a system message that removes `submit_answer`. A later call to
-  the tool fails with `Tool submit_answer not found`.
-- Each call in one message runs. With a `read` call and a valid `submit_answer` call in one message, both results have
-  `isError` false. The model gets another request, and the text of its next assistant message ends the run.
+  the tool fails with `Tool submit_answer not found`. That request still holds the `tasker-answer` section.
+- When one message holds a `read` call and a valid `submit_answer` call, both calls run. Both results have `isError`
+  false. The model gets another request, and the text of its next assistant message ends the run.
 - A `read` of a denied file gives `isError` true with the text `the file path is denied`.
 - A final assistant message with `stopReason` `error` makes pi exit with 0. For a 429 error, pi retries up to three
   times before it ends the turn.
-- A read-only tool set makes `bash` and `write` not found. A call to either gives `isError` true with the text
-  `Tool bash not found` or `Tool write not found`.
+- With a read-only `--tools` list, pi does not find `bash` or `write`. A call to either gives `isError` true with the
+  text `Tool bash not found` or `Tool write not found`. Such a `write` call makes no file.
 - After pi removes the prefix `<provider>/` from `--model`, it matches first a model whose `<provider>/<id>` equals the
-  pattern, then a model whose id equals the pattern. The cause is `findExactModelReferenceMatch()` in
-  `dist/core/model-resolver.js`.
+  pattern, then a model whose id equals the pattern. `findExactModelReferenceMatch()` in `dist/core/model-resolver.js`
+  of pi does this match.
 
 ### The guard extension
 
@@ -1272,7 +1277,8 @@ named with `-e` first. The limit applies to each extension that pi loads after t
 
 Pi loads these built-in extensions by default: `builtin:llama.cpp`, `builtin:mcp`, `builtin:codemode` and
 `builtin:tool-search`. The commands `llama` and `mcp` come from the first two. The tools `codemode` and `tool_search`
-come from the last two, and they report source `builtin`. An unknown built-in extension makes pi exit with code 1.
+come from the last two, and they report source `builtin`. An unknown built-in extension makes pi exit with code 1. No
+one measured the facts below with a real model.
 
 - A `-builtin:<name>` entry in the extensions list of the agent configuration stops that built-in extension from
   loading.
@@ -1296,12 +1302,12 @@ come from the last two, and they report source `builtin`. An unknown built-in ex
 - For a missing `read` path, pi tries the narrow no-break space in ` AM.` and ` PM.` matches, NFD, right apostrophes,
   and NFD with right apostrophes. The case of `AM` or `PM` stays the same, and pi does not try NFC. `read` without a
   path fails before the guard event. `grep`, `find` and `ls` without a path use the worktree.
-- A project with `.pi/extensions/probe.ts` and `.pi` configuration entries `../pe.ts`, `+builtin:mcp` and package
-  `../pkg`: under `--no-approve`, nothing from the project loads, and `builtin:mcp` stays off. With `--approve`, the
-  three project extensions run and `builtin:mcp` loads. The relative paths `./pe.ts` and `./pkg` resolve against `.pi`,
-  so they do not load.
-- A built extension loaded with `-e` can import a relative module and `node:fs`, and its factory runs. The probe did not
-  use tasker's actual `dist/` folder.
+- Under `--no-approve`, nothing from the project loads, also from `.pi/extensions/` and the `.pi` configuration. With
+  `--approve`, the project extensions load. A relative path of a `.pi` entry resolves against `.pi`. Under
+  `--no-approve`, a `builtin:mcp` that the user configuration disables stays off, also with `+builtin:mcp` in the
+  project. With `--approve`, that project entry loads it.
+- A built extension loaded with `-e` can import a relative module and `node:fs`, and its factory runs. No one tested
+  this with the actual `dist/` folder of tasker.
 
 The reasons for the guard rules:
 
@@ -1348,7 +1354,8 @@ the other tools of `pi`. It also runs "non-LLM models, such as classifiers and i
 
 The precheck must find too many extensions, never too few. So each entry of the folder `extensions/` counts. Each run
 gets `--no-mcp`, so the list has no default key `builtin:mcp`. The entry `-builtin:<name>` removes a key only for a
-built-in extension that [the guard extension](#the-guard-extension) stops.
+removable built-in extension. [The guard extension](#the-guard-extension) says that this entry stops such an extension
+from loading.
 
 An agent folder in the worktree holds files that come from the repo, and a run in the execute role can change them. The
 extension precheck rejects such a folder.
@@ -1523,9 +1530,9 @@ The shared deny list hides the Jira login folder of `acli`, `$HOME/.config/acli`
 pi needs sequential execution, so that the `read` tool sees the effects of an earlier Bash call.
 
 A sandboxed `git rebase -i` in a linked worktree can print `packed-refs.lock` errors, exit 0 and leave
-`CHERRY_PICK_HEAD` in the worktree admin folder. `git status --porcelain` then prints no line, and
-`git cherry-pick --quit` does not remove the file. No step removes the file, and the sandbox adds no clone-root write
-bind.
+`CHERRY_PICK_HEAD` in the worktree admin folder. `git status --porcelain` then prints no line, but `git status` reports
+a cherry-pick. `git cherry-pick --quit` does not remove the file. A move of the file out of the admin folder removes
+this state. tasker has no cleanup step for the file, and the sandbox adds no clone-root write bind.
 
 The bubblewrap facts below hold with `--ro-bind / / --dev /dev --proc /proc` and the named flags.
 
@@ -1544,21 +1551,22 @@ The bubblewrap facts below hold with `--ro-bind / / --dev /dev --proc /proc` and
 - With `--unshare-pid`, a background job ends with the call. Without it, the job stays.
 - With `--die-with-parent`, a `SIGKILL` of the parent of `bwrap` ends the command. Without it, the command stays.
 - With `--new-session`, the command has no terminal.
-- With `--die-with-parent`, a kill of the process group ends the command and its background job. Without it, the inner
-  `bwrap` and its processes stay.
+- With `--die-with-parent`, a kill of the process group of `bwrap` ends the command and its background job. Without it,
+  the inner `bwrap` and its processes stay.
 - `bash -c 'exit 7'` gives exit code 7. `kill -TERM $$` in the command gives exit code 143.
-- With `bwrap --args 3`, the command line no longer shows the paths, but `/proc/self/mountinfo` still lists them.
+- Without `--args`, `/proc/1/cmdline` shows each argument of `bwrap`. With `bwrap --args 3`, the command line does not
+  show the hide paths, but `/proc/self/mountinfo` still lists them.
 - After `--bind <worktree> <worktree>`, a `--ro-bind <worktree>/.git <worktree>/.git` makes a `.git` write fail with
   `Read-only file system`. `rm` and `mv` fail with `Device or resource busy`. A new worktree file can be written.
 - With the worktree, `objects/`, `refs/`, `logs/` and the admin folder of a linked worktree bound, `git commit` in a
-  bare clone exits 0 and moves the branch, but can print
+  linked worktree of a bare clone exits 0 and moves the branch, but can print
   `Unable to create '<clone>/packed-refs.lock': Read-only file system`. Writes to the clone `config` and `hooks/x` fail
   with `Read-only file system`.
 - `--setenv TMPDIR <folder>` with a bind of that folder makes `mktemp` create its file there.
 - In `bwrap ... -- /bin/sh -c '...'`, flags end at `--`. An unknown flag makes `bwrap` print
   `bwrap: Unknown option <flag>` and exit 1.
 
-The following pi package facts come from the package `@earendil-works/pi-coding-agent`.
+The facts below come from the code of the `pi` packages, such as `@earendil-works/pi-coding-agent`.
 
 - `_refreshToolRegistry()` in `dist/core/agent-session.js` adds built-in tools first and extension tools after them. An
   extension tool with a built-in name replaces it. `getAllTools()` reports the extension's `sourceInfo`.
@@ -1585,23 +1593,22 @@ The `bash` operations of pi have this contract:
 - `onData` takes a `Buffer`. The output accumulator of pi decodes it with a streaming `TextDecoder`. A string makes pi
   exit with code 1 and a `TypeError`.
 - `exec` resolves `{ exitCode }`, not a number. A number makes the tool print `Command exited with code undefined`.
-- `timeout` is a number of seconds. pi throws `timeout:<timeout>` with that value. A value used as milliseconds kills a
-  command at once.
+- `timeout` is a number of seconds. pi throws `timeout:<timeout>` with that value. If `exec` uses the value as
+  milliseconds, it kills the command too early.
 
-With these fixes, the sandboxed `bash` tool does these things:
+The sandboxed `bash` tool does these things:
 
 - A write in the worktree works. A write outside the write paths fails with `Read-only file system`.
 - A read of a path on the hide list fails with `Permission denied`. A connect to a socket behind a link on the hide list
   fails with `ConnectionRefusedError`.
 - A background job ends with the call. `git status` works. A command that the guard denies, such as `git push`, gets the
   reason of the guard and does not start.
-- A command with `timeout: 2` ends at the timeout with `Command timed out after 2 seconds`, and no background job stays
-  on the host.
-- Large output arrives complete, also with multibyte characters. `TMPDIR` is the temp folder of the start. A command
-  with `exit 7` gives `Command exited with code 7`.
+- A command that runs past its `timeout` ends with `Command timed out after <timeout> seconds`. No background job of the
+  command stays on the host.
+- `TMPDIR` is the temp folder of the start. A command with `exit 7` gives `Command exited with code 7`.
 - The calls of one message run one after the other.
 
-No one tested abort.
+No one tested an abort of the sandboxed `bash` tool.
 
 Nobody measured these cases:
 
