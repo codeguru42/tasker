@@ -31,6 +31,15 @@ describe("codexArgs", () => {
     );
   });
 
+  it("gives a captured range the same arguments as a run with no range", () => {
+    const readRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
+    const sandbox = sandboxLimits({ denyRead: ["/h/.ssh"] });
+    const args = argsOf({ readRange, sandbox });
+
+    expect(args).toEqual(argsOf({ sandbox }));
+    expect(args).toContain("permissions.tasker.network.enabled=true");
+  });
+
   it("closes tool networking only for a pinned review range", () => {
     const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
     const args = argsOf({ reviewRange, sandbox: sandboxLimits({ denyRead: ["/h/.ssh"] }) });

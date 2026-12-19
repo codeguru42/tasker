@@ -1,6 +1,6 @@
 import { existsSync, rmSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { permissionHookSettings } from "../../src/assistant/claude-code/permission-hook.js";
 import type { Config } from "../../src/config/schema.js";
 import type { AssistantEvent } from "../../src/assistant/provider.js";
@@ -114,6 +114,7 @@ const runPlanMode = async (
     task?: (task: Task) => Task;
     jsonSchema?: Record<string, unknown>;
     reviewRange?: ReviewRange;
+    readRange?: ReviewRange;
     approvedResetsAt?: number;
     runConfig?: Config;
     runEnv?: NodeJS.ProcessEnv;
@@ -139,6 +140,7 @@ const runPlanMode = async (
     const outcome = await prepared.start({
       prompt: "p",
       reviewRange: options.reviewRange,
+      readRange: options.readRange,
       jsonSchema: options.jsonSchema,
       onEvent: (e) => events.push(e),
     });
@@ -524,6 +526,26 @@ describe("prepareTaskPlanModeRun", () => {
     expect(call.settings).toMatchObject({ disableAllHooks: true });
     expect(existsSync(logs)).toBe(false);
     expect(call.settings).not.toMatchObject(permissionHookSettings(fixture.started.worktree));
+  });
+
+  it("passes the captured range of a plan run to the provider and no review range", async () => {
+    const fixture = await useAssistantRunFixture({ claude: { stream: claudeSample("json-schema") } });
+    const readRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
+    let runSpy: { mock: { calls: unknown[][] }; mockRestore(): void } | undefined;
+    const { outcome } = await runPlanMode(fixture, {
+      jsonSchema: schema,
+      readRange,
+      beforeStart: (prepared) => {
+        runSpy = vi.spyOn(prepared.provider, "run");
+      },
+    });
+    onTestFinished(() => runSpy?.mockRestore());
+
+    expect(outcome.kind).toBe("success");
+    expect(runSpy).toBeDefined();
+    const providerInput = runSpy!.mock.calls[0][0] as { readRange?: unknown; reviewRange?: unknown };
+    expect(providerInput.readRange).toEqual(readRange);
+    expect(providerInput.reviewRange).toBeUndefined();
   });
 
   it("pins the whole argument list of the plan role", async () => {

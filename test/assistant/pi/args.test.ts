@@ -132,4 +132,11 @@ describe("piArgs", () => {
     expect(args).toContain("read,grep,find,ls,review_git,submit_answer");
     expect(callPiArgs(runInput(), files, "/limits", "/schema")).toContain("read,grep,find,ls,submit_answer");
   });
+
+  it("adds the scoped Git tool for a read range", () => {
+    const readRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
+    const args = callPiArgs(runInput({ readRange }), files, "/limits", "/schema");
+
+    expect(args).toContain("read,grep,find,ls,review_git,submit_answer");
+  });
 });

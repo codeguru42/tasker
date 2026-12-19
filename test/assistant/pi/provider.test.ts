@@ -958,6 +958,37 @@ describe("createPiProvider runs", () => {
     expect(limits.tools).toContainEqual({ name: "review_git", path: guardExtensionPath, source: "cli" });
   });
 
+  it("gives a captured range of a plan run the trusted Git tool in its args and guard limits", async () => {
+    const readRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
+    const input = validInput({ readRange, jsonSchema: planAnswerJsonSchema() });
+    const files = makeFiles();
+    const fake = useFakePi([
+      { args: expectedArgs(input, files), stream: measures.valid.stdout, session: measures.valid.session },
+    ]);
+    input.env = { ...input.env, ...fake.env };
+
+    const outcome = await callPi(input, files);
+
+    expect(outcome.kind).toBe("success");
+    expect(fake.calls()[0].args[fake.calls()[0].args.indexOf("--tools") + 1]).toBe(
+      "read,grep,find,ls,review_git,submit_answer",
+    );
+    const limits = readLimits(input);
+    expect(limits).toMatchObject({ reviewRange: readRange });
+    expect(limits.tools).toContainEqual({ name: "review_git", path: guardExtensionPath, source: "cli" });
+  });
+
+  it("refuses an execute run with a captured range before pi starts", async () => {
+    const onSpawn = vi.fn();
+    const readRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
+    const setup = executeSetup({ onSpawn, readRange });
+
+    const outcome = await callPi(setup.input, setup.files);
+
+    expect(refusalOf(outcome).reason).toBe("a pinned review range needs read-only access");
+    expectNothingStarted(setup, onSpawn);
+  });
+
   it.each([true, false])("keeps guard tools aligned with --tools (schema: %s)", async (withSchema) => {
     const input = validInput(withSchema ? { jsonSchema: reviewAnswerJsonSchema() } : {});
     const files = makeFiles();

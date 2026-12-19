@@ -12,7 +12,8 @@ import { runGit } from "../../../src/vcs/git/run.js";
 import { gitOutput, gitRecorderEnv, makeGitOrigin, writeFakeGit } from "../../helpers/git.js";
 import { logLine, readArgLog, realCommandPath } from "../../helpers/fake-commands.js";
 import { shellQuote } from "../../../src/shell-quote.js";
-import type { GuardLimits } from "../../../src/assistant/pi/guard-limits.js";
+import { builtInTool, guardLimits, type GuardLimits } from "../../../src/assistant/pi/guard-limits.js";
+import { runInput as sharedRunInput } from "../../helpers/fake-claude.js";
 import { PI_READ_TOOL_NAMES } from "../../../src/assistant/pi/args.js";
 import guardExtension from "../../../src/assistant/pi/guard-extension.js";
 import { guardExtensionPath } from "../../../src/assistant/pi/guard-start.js";
@@ -1058,6 +1059,38 @@ describe("guard extension review Git registration", () => {
     fake.pi.registerTool(tool("review_git", "/tmp/replaced-review-tool.js", "cli"));
 
     expectBlock(await callTool(fake, "review_git", { operation: "log" }, worktree), "source");
+  });
+});
+
+describe("guard extension captured range of a plan run", () => {
+  it("reads a captured range of a plan run with no shell", async () => {
+    const fixture = await reviewGitFixture();
+    const tools = [
+      ...PI_READ_TOOL_NAMES.map(builtInTool),
+      { name: "review_git", path: guardExtensionPath, source: "cli" },
+    ];
+    const limits = guardLimits(
+      sharedRunInput({ readRange: fixture.reviewRange, cwd: fixture.worktree }),
+      tools,
+      "/agent",
+    );
+    const fake = invokeGuard(limitsArgs(writeLimits(limits)), fixture.baseTools);
+
+    const log = reviewPayload(await callTool(fake, "review_git", { operation: "log" }, fixture.worktree));
+    expect(log.output).toContain(fixture.tipRevision);
+    const diff = reviewPayload(await callTool(fake, "review_git", { operation: "diff" }, fixture.worktree));
+    expect(diff.output).toContain("large.txt");
+    const show = reviewPayload(
+      await callTool(fake, "review_git", { operation: "show", revision: fixture.tipRevision }, fixture.worktree),
+    );
+    expect(show.output).toContain("review fixture commit");
+    const file = reviewPayload(
+      await callTool(fake, "review_git", { operation: "file", path: fixture.literalPath }, fixture.worktree),
+    );
+    expect(file.output).toBe(fixture.literalText);
+
+    const outcomes = await dispatchToolCall(fake, { toolName: "bash", input: { command: "git status" } });
+    expect(outcomes).toContainEqual(expect.objectContaining({ block: true }));
   });
 });
 

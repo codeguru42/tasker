@@ -141,6 +141,28 @@ describe("guardLimits", () => {
     expect(limits).toMatchObject({ reviewRange });
   });
 
+  it("keeps the captured range of a read range run in the guard limits", () => {
+    const readRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
+    const limits = makeLimits({ ...runInput(), readRange }, [
+      ...PI_READ_TOOL_NAMES.map(makeBuiltInTool),
+      { name: "review_git", path: guardExtensionPath, source: "cli" },
+    ]);
+
+    expect(limits).toMatchObject({ reviewRange: readRange });
+  });
+
+  it("rejects the captured range of a read range run with write access", () => {
+    const readRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
+    const readRangeTools = [
+      ...PI_READ_TOOL_NAMES.map(makeBuiltInTool),
+      { name: "review_git", path: guardExtensionPath, source: "cli" },
+    ];
+
+    expect(() => makeLimits({ ...runInput("workspace-write"), readRange }, readRangeTools)).toThrow(
+      "the review Git tool requires read-only access",
+    );
+  });
+
   it("accepts only the independent review tool list", () => {
     const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
     const reviewTools = [

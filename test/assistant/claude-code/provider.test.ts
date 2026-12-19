@@ -584,6 +584,37 @@ describe("createClaudeCodeProvider run with a sandbox", () => {
     });
   });
 
+  it("gives a captured range the same settings as a run with no range", async () => {
+    const worktree = useTempDir("tasker-read-range-worktree-");
+    const sharedFolder = useTempDir("tasker-read-range-git-");
+    const plain = await sandboxed({ stream: claudeSample("plain") }, { sharedFolder, overrides: { cwd: worktree } });
+    const ranged = await sandboxed(
+      { stream: claudeSample("plain") },
+      {
+        sharedFolder,
+        overrides: {
+          cwd: worktree,
+          readRange: { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) },
+        },
+      },
+    );
+
+    expect(ranged.outcome.kind).toBe("success");
+    const plainSettings = plain.fake.calls()[0].settings as { sandbox: Record<string, unknown> };
+    const rangedSettings = ranged.fake.calls()[0].settings as { sandbox: Record<string, unknown> };
+    // Each run makes its own temp root, so only the socket path of the network part differs.
+    expect({
+      ...rangedSettings,
+      sandbox: { ...plainSettings.sandbox, network: rangedSettings.sandbox.network },
+    }).toEqual(rangedSettings);
+    expect(rangedSettings).toEqual(
+      expect.objectContaining({
+        sandbox: expect.objectContaining({ network: expect.objectContaining({ allowedDomains: ["*"] }) }),
+      }),
+    );
+    expect(rangedSettings).not.toHaveProperty("disableAllHooks");
+  });
+
   it("adds the permission hook to the settings of a sandboxed run with workspace-write access", async () => {
     const { outcome, fake, tmpRoot, cwd } = await sandboxed(
       { stream: claudeSample("plain") },

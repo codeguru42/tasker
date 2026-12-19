@@ -87,6 +87,13 @@ describe("claudeArgs", () => {
     expect(args).not.toContain("--disallowedTools");
   });
 
+  it("gives a captured range the same arguments as a run with no range", () => {
+    const readRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
+    const jsonSchema = { type: "object" };
+
+    expect(claudeArgs(runInput({ readRange, jsonSchema }))).toEqual(claudeArgs(runInput({ jsonSchema })));
+  });
+
   it("uses the closed review tool surface only when a range is pinned", () => {
     const reviewRange = { baseRevision: "a".repeat(40), tipRevision: "b".repeat(40) };
     const args = claudeArgs(runInput({ reviewRange, jsonSchema: { type: "object" } }));
