@@ -268,9 +268,9 @@ The program has 15 instructions of 8 bytes each. The numbers are little-endian.
 The filter leaves `socketpair` open, because a socket pair cannot reach another program. It blocks the `io_uring` calls,
 because an `io_uring` operation can make a socket that the filter does not see.
 
-The caller writes the filter bytes to a pipe at fd 3 of `bwrap` and closes the pipe right after the spawn. The argument
-`--seccomp 3` tells `bwrap` to read the filter from fd 3. The bytes never come from a file, so no file can change the
-filter.
+The caller writes the filter bytes to a pipe at fd 3 of `bwrap` and closes the pipe right after the spawn. In a `node`
+spawn, that pipe is the fourth entry of `stdio`. The argument `--seccomp 3` tells `bwrap` to read the filter from fd 3.
+The bytes never come from a file, so no file can change the filter.
 
 `bwrap` and the filter behave as follows:
 
@@ -281,8 +281,7 @@ filter.
 - Without the filter, a connect to a Unix socket and `io_uring_setup` work.
 - With the filter and `--unshare-pid --new-session --die-with-parent`, `git --version`, `sort`, a background job of
   `bash` and `getent hosts` work.
-- A cut filter, an empty fd 3 and a closed fd 3 each make `bwrap` exit with 1. A `node` script that spawned `bwrap` with
-  a fourth stdio pipe held the filter, after it wrote the program and ended the pipe.
+- A cut filter, an empty fd 3 and a closed fd 3 each make `bwrap` exit with 1.
 
 The call numbers and the offsets come from `asm/unistd_64.h`, `linux/audit.h` and `linux/seccomp.h`.
 
@@ -735,7 +734,7 @@ configuration of the child.
   make the empty folders `.agents`, `.aws` and `.codex`, and they can stay after the run. The cleanup removes the
   folders that are still there, and `sandboxCleanup.removed` lists them. No one measured the state of a write run after
   SIGKILL.
-- bwrap: The run cannot make `bwrap` fail on the test host.
+- bwrap: No one measured a host where `bwrap` cannot start.
 - Other tools: web search stays on through an MCP tool unless `features.apps=false` is set. `--ignore-user-config`
   leaves out the MCP servers of the user.
 - Configuration: `--ignore-user-config` leaves out `config.toml` of the user. A `.codex/config.toml` of a trusted
@@ -1298,8 +1297,9 @@ No one measured these facts with a real model. In an empty agent folder, pi make
   the tool fails with `Tool submit_answer not found`. That request still holds the `tasker-answer` section.
 - A `read` of a denied file gives `isError` true with the text `the file path is denied`.
 - A final assistant message with `stopReason` `error` makes pi exit with 0. For a 429 error, pi retries up to three
-  times, with a longer delay each time. It sends `auto_retry_start` and `auto_retry_end` events. For the error
-  `scripted provider failure`, pi makes no retry.
+  times, with a longer delay each time. It sends `auto_retry_start` and `auto_retry_end` events. For the error For an
+  error message with no HTTP status and no rate-limit text, pi can end the turn with no retry. No one measured which
+  other errors pi retries.
 - After pi removes the prefix `<provider>/` from `--model`, it matches first a model whose `<provider>/<id>` equals the
   pattern, then a model whose id equals the pattern. `findExactModelReferenceMatch()` in `dist/core/model-resolver.js`
   of pi does this match.
@@ -1418,8 +1418,9 @@ the other tools of `pi`. It also runs "non-LLM models, such as classifiers and i
 
 The precheck must find too many extensions, never too few. So each entry of the folder `extensions/` counts. Each run
 gets `--no-mcp`, so the list has no default key `builtin:mcp`. The entry `-builtin:<name>` removes a key only for a
-removable built-in extension. A built-in extension is removable only if this entry stops it from loading. See
-[The guard extension](#the-guard-extension).
+removable built-in extension. The removable built-in extensions are `builtin:llama.cpp`, `builtin:codemode` and
+`builtin:tool-search`. A built-in extension is on this list only if this entry stops it from loading, as
+[The guard extension](#the-guard-extension) says.
 
 An agent folder in the worktree holds files that come from the repo, and a run in the execute role can change them. The
 extension precheck rejects such a folder.
@@ -1673,8 +1674,8 @@ The sandboxed `bash` tool does these things:
   reason of the guard and does not start.
 - A command that runs past its `timeout` ends with `Command timed out after <timeout> seconds`. No background job of the
   command stays on the host.
-- `TMPDIR` is the temp folder of the start `mktemp` makes its file there. A command with a non-zero exit code gives
-  `Command exited with code <code>`..
+- `TMPDIR` is the temp folder of the start, and `mktemp` makes its file there. A command with a non-zero exit code gives
+  `Command exited with code <code>`.
 - The calls of one message run one after the other.
 
 No one tested an abort of the sandboxed `bash` tool.
@@ -1701,7 +1702,7 @@ Nobody measured these cases:
   session name.
 - No one found a pi command or tool that gives the name. A later pi version can change the form of the session file.
 - The terminal title can hold the name.
-- With no `--thinking` flag, pi can use the level `high` for a model.
+- With no `--thinking` flag, pi can use the level `high` for the model `openrouter/deepseek/deepseek-v4.1-flash`.
 - A session with `--tools bash --no-mcp` has no tool that sends a message or lists the sessions. No one tested the
   default tool set.
 - In a new pane that herdr started, the `HERDR_` pane variables, `herdr pane current --current` and the
@@ -1714,7 +1715,7 @@ Nobody measured these cases:
 - No one tested a send by herdr agent name, to a busy or waiting session, or how pi acts on input during a turn.
 - No one measured how a pi session closes itself, the observer read of a closure, or a replacement. No one knows whether
   the record of a closed session stays. A `herdr agent start` of a pi session can time out while pi still runs. No one
-  measured the cause of the timeout. The measures used one model of one upstream.
+  measured the cause of the timeout.
 
 ## The plan answer and the prompts
 
