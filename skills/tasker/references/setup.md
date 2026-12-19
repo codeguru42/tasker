@@ -59,9 +59,9 @@ The command runs these checks one at a time, in this order:
   repo. The board check runs after the project and label checks for each repo that sets `board`. For `jira`, `acli auth`
   runs once, and `jira token: <repo key>` runs for each repo that sets `baseBranchFieldName`.
 - Once for each assistant provider that the configuration uses, in the order of first use: the checks of the provider.
-  For `claude-code`, this is `claude version`, and on Linux also `sandbox: bwrap` and `sandbox: socat`. For `codex`,
-  these are `codex version` and `codex login`. For `pi`, these are `pi version`, on Linux also `sandbox: bwrap`,
-  `pi-auth:<upstream>` for each upstream, `superpowers:pi` and `simple-english:pi`.
+  For `claude-code`, these are `claude version` and `claude login`, and on Linux also `sandbox: bwrap` and
+  `sandbox: socat`. For `codex`, these are `codex version` and `codex login`. For `pi`, these are `pi version`, on Linux
+  also `sandbox: bwrap`, `pi-auth:<upstream>` for each upstream, `superpowers:pi` and `simple-english:pi`.
 
 After the version line, the command prints one line for each check. Each line, also the version line, has a status
 (`ok`, `warn` or `error`), a name and the first line of the detail. The other lines of the detail and the remediation
@@ -74,8 +74,10 @@ The command exits with these codes:
 - 0 in all other cases. A `warn` never changes the exit code.
 
 The checks never change the remote, GitHub or the clone. The writes are one temporary file in `dataRoot`, which the
-check deletes, and the credentials file of pi. `pi-auth:<upstream>` can write the credentials file of pi, because pi
-refreshes an expired OAuth login in that check.
+check deletes, the credentials file of pi and files of Claude Code. `pi-auth:<upstream>` can write the credentials file
+of pi, because pi refreshes an expired OAuth login in that check. `claude login` runs `claude auth status --json`. In an
+empty `CLAUDE_CONFIG_DIR` folder, `claude auth status` creates `.claude.json`, `.claude.json.lock` and `backups`. No one
+measured a folder that holds a login.
 
 ## `tasker install-skills`
 
