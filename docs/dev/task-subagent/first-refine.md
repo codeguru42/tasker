@@ -123,9 +123,9 @@ compare for the orchestrator.
   [rules.md](../shared/rules.md#code) in the first refine. The parser keeps its fold, because its type accepts a value
   that the schema did not lower.
 - If a review finding depends on the timing of the event loop, ask for a failing test first. If execute cannot make a
-  test fail, dismiss the finding with the evidence from the local machine. The evidence is a loop of runs of that test.
-  Such a loop finds a test that fails only sometimes. Before the dismiss, the task subagent runs the loop in the task
-  worktree, as [the measure rule](run-one-ticket.md#the-measure-rule) does, after the npm ci bullet of
+  test fail, dismiss the finding with the evidence from the local machine. The evidence is a loop of about 200 runs of
+  that test. Such a loop finds a test that fails only sometimes. Before the dismiss, the task subagent runs the loop in
+  the task worktree, as [the measure rule](run-one-ticket.md#the-measure-rule) does, after the npm ci bullet of
   [Limits](../shared/limits.md#limits). If the plan depends on the timing of the event loop, the task subagent runs
   [the fact test](plan-review.md#the-fact-test) two times. The task subagent gives both results in the first refine. One
   run starts the code in top-level code. The other run starts it inside a callback of the poll phase (the phase of the

@@ -56,7 +56,7 @@ The first argument is the git subcommand, never an option, so an error of git al
   clone. Limit: a non-bare git dir is out of scope, because its configuration can give git a work tree even with
   `--bare`. A command that needs a work tree runs in a task worktree.
 - tasker removes the repo-local git variables, because it owns its repo. The list is what
-  `git rev-parse --local-env-vars` prints, plus `GIT_NAMESPACE`, and each `GIT_CONFIG_KEY_<n>` and
+  `git rev-parse --local-env-vars` prints (git 2.47.3), plus `GIT_NAMESPACE`, and each `GIT_CONFIG_KEY_<n>` and
   `GIT_CONFIG_VALUE_<n>`. `GIT_CONFIG_GLOBAL`, `GIT_CONFIG_SYSTEM` and `GIT_CONFIG_NOSYSTEM` still reach git, because
   they set the configuration of the user and of the machine and do not choose the repo.
 - `GIT_TERMINAL_PROMPT=0` always wins, so git asks no credential question.
@@ -151,9 +151,9 @@ If `sshKey` is set, the include file holds this text, where `<value>` is the ssh
 If `sshKey` is not set, the include file is empty.
 
 Inside the double quotes, git reads `\\`, `\"` and `\n` (a newline) as escapes. A raw newline ends the value. For this
-reason, provision writes `\` as `\\`, `"` as `\"` and a newline as `\n`. Git reads every other character of a quoted
-value as it is. A path cannot hold NUL. As a result, `git config --get core.sshCommand` in the clone returns the ssh
-command for any key path.
+reason, provision writes `\` as `\\`, `"` as `\"` and a newline as `\n`. With git 2.47.3, git reads every other
+character of a quoted value as it is. A path cannot hold NUL. As a result, `git config --get core.sshCommand` in the
+clone returns the ssh command for any key path.
 
 Use `git config --get core.sshCommand` to read the value. `git config --local --get core.sshCommand` does not show it,
 because `--local` does not follow includes.
@@ -211,10 +211,11 @@ One `git commit` in a worktree writes new objects in `objects/`, the branch ref 
 The name of the clone folder must not end in `.git`. When the cwd of `claude` is a linked worktree, `claude` reads the
 `.git` file of the worktree. If the admin dir is `<common>/worktrees/<name>` and the name of `<common>` ends in `.git`,
 `claude` adds all of `<common>` to the write list of its sandbox. No setting of `claude` turns this off. For this
-reason, the clone folder is `bare-repo`. These facts hold with a bare clone, one linked worktree and the write paths of
-this section. With the clone folder `repo.git`, the sandbox of `claude` can permit `touch HEAD`, `touch info/x`,
-`touch description`, a new file in the clone root and `git pack-refs`. With the clone folder `bare-repo`, each of these
-fails with `Read-only file system`. `git commit` in the worktree still exits with 0 and moves the branch.
+reason, the clone folder is `bare-repo`. These facts hold with `claude` 2.1.299, a bare clone, one linked worktree and
+the write paths of this section. With the clone folder `repo.git`, the sandbox of `claude` can permit `touch HEAD`,
+`touch info/x`, `touch description`, a new file in the clone root and `git pack-refs`. With the clone folder
+`bare-repo`, each of these fails with `Read-only file system`. `git commit` in the worktree still exits with 0 and moves
+the branch.
 
 A `denyWrite` setting does not fix the `.git` case. A deny of the whole clone also blocks `objects/` and the admin dir,
 so `git commit` fails. A deny of each file cannot cover a new file name. A deny of a missing file leaves a placeholder
@@ -432,7 +433,7 @@ tasker does not check for a shared slug.
 
 ## Facts about outside tools
 
-These facts hold for the tested versions of git and OpenSSH.
+These facts hold for git 2.47.3 and OpenSSH 10.0p2.
 
 - A rewritten `commondir` file that names a repo with `core.fsmonitor` makes `git status`, `git reset --hard` and
   `git diff HEAD` run the fsmonitor command. `git rev-parse` does not run it. When HEAD does not resolve in that repo,

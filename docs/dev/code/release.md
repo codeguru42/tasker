@@ -157,8 +157,8 @@ a hold before an install, the hold then stays, as [The hold before an install](#
 - Without `npm run install:global`, a plain `npm pack` builds a package with the version `0.0.0`. Then
   `tasker --version` of that install prints `0.0.0`.
 - `date -u +%Y.%-m.%-d` prints the date with no leading zeros, for example `2026.10.24`.
-- `npm publish --dry-run` refuses a version that is not semver. It accepts a version with no leading zero in a number
-  part.
+- `npm publish --dry-run` refuses a version that is not semver, for example `20261019.0100`. An example of a version
+  that it accepts is `2026.1.5`.
 - `npm pkg set version=<value>`, `npm pack` and `npm install -g` keep a version exactly as written, also one that is not
   semver.
 - Only `npm publish` changes a number part of a pre-release that has a leading zero. For example, `2026.10.19-0123456`

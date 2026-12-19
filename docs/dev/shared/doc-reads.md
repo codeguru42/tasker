@@ -251,8 +251,8 @@ These sessions keep the old read, also for a doc that they reach by a link:
   and the actor reads a doc. This covers each linked doc. It excludes issue subagents. A planner subagent started by a
   ticket set planner or M32 ticket planning session, and each covered helper they start, keep this same read.
 - A read subagent that a session with no role starts for a read of code or docs.
-- A session of a kind other than `claude`, for example `pi`. Such a session runs no pull. A `pi` session can have only
-  the tool `bash`.
+- A session of a kind other than `claude`, for example `pi`. Such a session runs no pull. The measured `pi` sessions had
+  only the tool `bash`. No one measured the default tool set of `pi`.
 
 A session with no local clone has no step 1 and gets no command.
 
