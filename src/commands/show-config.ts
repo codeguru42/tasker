@@ -22,7 +22,7 @@ export const showConfig: RegisterCommand = (program, io) => {
     .command("show-config")
     .description("Print the configuration as JSON, with the defaults filled in")
     .option("--repo <key>", "Print only the repo with this key")
-    .option("--all", "Also print each optional key that the file does not set, as null")
+    .option("--all", "Also print each optional key that has no default and that the file does not set, as null")
     .action((options: { repo?: string; all?: boolean }) => {
       const config = loadConfigOrFail(io);
       const key = options.repo;
