@@ -231,4 +231,8 @@ describe("skills/tasker/SKILL.md", () => {
   it("links each command in tasker --help to its heading in a reference file", async () => {
     expect(await missingReferences(readSkill(), readReferenceFile)).toEqual([]);
   });
+
+  it("links each command in tasker task --help to its heading in a reference file", async () => {
+    expect(await missingReferences(readSkill(), readReferenceFile, undefined, ["task"])).toEqual([]);
+  });
 });
