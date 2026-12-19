@@ -123,9 +123,9 @@ compare for the orchestrator.
   [rules.md](../shared/rules.md#code) in the first refine. The parser keeps its fold, because its type accepts a value
   that the schema did not lower.
 - If a review finding depends on the timing of the event loop, ask for a failing test first. If execute cannot make a
-  test fail, dismiss the finding with the evidence from the local machine. The evidence is a loop of about 200 runs of
-  that test. Such a loop finds a test that fails only sometimes. Before the dismiss, the task subagent runs the loop in
-  the task worktree, as [the measure rule](run-one-ticket.md#the-measure-rule) does, after the npm ci bullet of
+  test fail, dismiss the finding with the evidence from the local machine. The evidence is a loop of runs of that test.
+  Such a loop finds a test that fails only sometimes. Before the dismiss, the task subagent runs the loop in the task
+  worktree, as [the measure rule](run-one-ticket.md#the-measure-rule) does, after the npm ci bullet of
   [Limits](../shared/limits.md#limits). If the plan depends on the timing of the event loop, the task subagent runs
   [the fact test](plan-review.md#the-fact-test) two times. The task subagent gives both results in the first refine. One
   run starts the code in top-level code. The other run starts it inside a callback of the poll phase (the phase of the
@@ -556,7 +556,7 @@ compare for the orchestrator.
 - If a plan rewrites a sentence, ask the plan to keep the scope of each example and to add no reference that the old
   sentence does not name.
 - To add a new rule for a session, ask for "The session also follows X", not "X also covers Y". The second form can
-  claim too much about X. On #242, the task subagent learned this.
+  claim too much about X (#242).
 - If a refine removes a bullet of a list, ask the plan to read the lead-in sentence of that list again. The removal can
   make that lead-in sentence false.
 - A list can hold bullets that point to "the bullet before this one". Before a ticket inserts a bullet into such a list,
@@ -631,10 +631,9 @@ compare for the orchestrator.
   it.
 - A page can have no `##` heading. For example, `docs/orchestrator.md` had no `##` heading before #490. An issue can ask
   for a section after the intro of such a page. Then ask the plan to put the section at the end of the page. Ask the
-  plan to give the reason: a section right after the intro takes the next paragraphs under its heading. On #490, the
-  task subagent gave this answer.
+  plan to give the reason: a section right after the intro takes the next paragraphs under its heading. (#490)
 - If an issue says that link text "is the issue key", ask the plan which form of the key it uses. A short form of the
-  key can differ from the full key. On #230, the task subagent found this.
+  key can differ from the full key (#230).
 - In step 7 of [the rebase-conflict procedure](rebase-conflicts.md#procedure), resolve only the conflict hunk.
   `git checkout --theirs <file>` takes the whole file. As a result, it can drop text that another ticket added. A script
   for the conflict chains its steps with `&&`, so that a failed step stops the script (#201). If two tickets each add an
@@ -703,14 +702,13 @@ compare for the orchestrator.
 - If a label does not exist, `gh issue list --label <name> --limit 1000 --json number` prints `[]` and exits with 0.
   Without `--json`, the command prints nothing and exits with 0. So an empty list does not show that the label exists.
   Before a plan rests on a label, the task subagent runs `gh label list --limit 1000` and makes sure that the label is
-  on the list. A rule that rests on a label also makes sure that the label exists. On #376, the label `broken-test` did
-  not exist. A design gap answered this: the label is made outside the ticket, and the user created it on 2026-10-24.
+  on the list. A rule that rests on a label also makes sure that the label exists. A design gap answered the missing
+  label case (#376): the label is made outside the ticket, and the user created it on 2026-10-24.
 - If a requirement of the issue gives a reason as a fact about a command or a flow, test that fact against the code of
-  each case before the first refine, as [the issue check](plan-review.md#the-issue-check) does for a claim. On #365, the
-  issue said that each refine of a pushed task puts the branch in the note case. A refine with an amend gets the at-risk
-  error instead. A change of scope of the user narrowed that sentence of the issue. The hint also covers a reason that a
-  hint or a refine adds about a state: before the feedback asks for it, search the docs for each rule that changes that
-  state. The search follows [the doc-search rule](../shared/rules.md#docs).
+  each case before the first refine, as [the issue check](plan-review.md#the-issue-check) does for a claim. A change of
+  scope of the user narrowed such a sentence of an issue (#365). The hint also covers a reason that a hint or a refine
+  adds about a state: before the feedback asks for it, search the docs for each rule that changes that state. The search
+  follows [the doc-search rule](../shared/rules.md#docs).
 - If the issue gives a reason with a condition, for example "a failure would stop each update", ask the plan for the
   form "If X, Y" in the first refine. The simple-english skill bans "would". A plan that only drops the word loses the
   condition.
@@ -933,7 +931,7 @@ parser of the ticket.
   - The names and the count of the tests, from `npm run test:list -- --json`. Put `--json` last, or use the form
     `--json=<path>`, because Vitest reads the word after `--json` as an output path. For a script that parses the
     output, ask for `npm run --silent` or `--json=<path>`. npm prints two banner lines before the JSON, so a parse of
-    stdout fails. On #222, the task subagent found this.
+    stdout fails (#222).
   - A sorted diff of the bodies, without the import lines.
   - The import graph.
 - If a refactor moves tests onto shared defaults, ask the plan to compare the old local builder with the shared builder.
@@ -1079,9 +1077,9 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
   come, not only for one such way. See the hint that starts "If a rule waits for a report from another orchestrator",
   which asks for an end case when the waited object leaves the flow. If two reviews in a row each find a new way that
   the later start fails to come, offer the simpler rule, as
-  [Simplify over special rules](../shared/working-with-the-user.md#simplify-over-special-rules) says. On #443, each new
-  trigger of the hold brought a new case where the hold never ends. On #443 (2026-10-25), the user chose the simpler
-  rule for the hold of [the parent-hold rule](../orchestrator/pick-the-tickets.md#the-parent-hold-rule).
+  [Simplify over special rules](../shared/working-with-the-user.md#simplify-over-special-rules) says. A new trigger of
+  the hold can bring a new case where the hold never ends (#443). On #443 (2026-10-25), the user chose the simpler rule
+  for the hold of [the parent-hold rule](../orchestrator/pick-the-tickets.md#the-parent-hold-rule).
 - If a new rule deletes a thing that a check reads, for example the tip on origin, ask the plan to
   [name the hash one time](../shared/limits.md#the-shared-clone-rule). Ask it to use that name in each sentence of the
   check, also in its pass sentence.

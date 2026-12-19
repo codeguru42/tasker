@@ -257,8 +257,8 @@ approval.
   comment to the issue. The comment names the wrong text and gives the right fact under
   [the shared rules for issue and comment text](issue-text.md). The session does not edit the body. For this comment,
   the session also follows the first bullet of [Before a post](shared/issues.md#before-a-post) of issues.md, so it shows
-  the draft to the user first. On #160, the Summary still named the latest review after the user removed the review from
-  the requirements, and a comment recorded the fix.
+  the draft to the user first. A Summary can still name a review that the user removed from the requirements, so a
+  comment records the fix (#160).
 
 ### Wrong text of an open issue
 
