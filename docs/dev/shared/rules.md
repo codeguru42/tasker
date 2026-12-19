@@ -158,10 +158,19 @@ task.
   types of a file. A plain list of the files of a folder is not allowed either. A list that gives the purpose of each
   folder or file that it names is allowed.
 - The docs give only what the code cannot show. They give the purpose of a part, the reasons for a design and the rules
-  that apply across files. They also give the limits and the facts about outside tools, for example a git behavior that
-  a flag guards against. A user does not read the code. As a result, the user docs (`README.md`, `docs/config.md`,
-  `skills/tasker/SKILL.md` and `skills/tasker/references/`) describe the behavior that a user sees, for example the
-  commands, the flags and the configuration.
+  that apply across files. They also give the limits, and the rules and reasons that rest on an outside tool, for
+  example a git behavior that a flag guards against. They give no measured result, as the next bullet says. A user does
+  not read the code. As a result, the user docs (`README.md`, `docs/config.md`, `skills/tasker/SKILL.md` and
+  `skills/tasker/references/`) describe the behavior that a user sees, for example the commands, the flags and the
+  configuration.
+- A tracked doc holds no measured fact. A measured fact goes in an issue, where it supports a rule. A measured fact is
+  the record of a run, also with no date and no tool version. For example, the record gives a command with its output,
+  or a count that a run found. These texts are no measured fact:
+  - A rule that states how a command behaves, with no report of a run.
+  - A dated case of a session that reports no run, no count and no output.
+  - A tool version that code reads as a form.
+  - A user quote or a user decision, with its date.
+  - A statement that no one measured a thing.
 - Update the docs in the same change as the code.
 - The section-split rule covers each tracked Markdown file. A tracked Markdown file is a Markdown file that git tracks
   in this repo. This set includes files under `prompt-templates/`, `skills/` and `.claude/skills/`. The set covers the
@@ -230,9 +239,7 @@ task.
   text runs the self-check over that part, and the rest stays as it was.
 
   The reason: GitHub keeps the history of each edit of a comment, so a fix after the post leaves the flagged text in
-  that history. On 2026-11-16, the comment of step 11 on #939 had two sentences that a self-check flagged after the
-  post. On 2026-10-15, a draft had four sentences over the limit, and one search and one word count over the draft file
-  found them.
+  that history.
 
 - Each session writes "task subagent" for the session that [docs/dev/shared/GLOSSARY.md](GLOSSARY.md) defines as a task
   subagent, also where the text of an issue says "agent".
@@ -291,8 +298,7 @@ task.
   puts the indent of the next line between the words. The search runs `tr '\n' ' ' < FILE | grep -o -E '<pattern>'` on
   each file. The joined text has no line numbers. So the search finds the line break of a hit. It searches for each word
   of the hit at the end of a line and shows the next line too, for example `git grep -n -A1 -E 'index$'`. The right hit
-  is the line whose next line starts with the next word of the hit. On #506, plan v1 searched for `index lines?`. It
-  missed "index" at the end of one line and "line" at the start of the next line.
+  is the line whose next line starts with the next word of the hit.
 
 ## The installed skill
 

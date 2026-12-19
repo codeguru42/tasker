@@ -768,7 +768,7 @@ The reason for the content: on 2026-11-14, the first reply of the question pane 
   retry, a longer timeout and a skip of a failed test. The session adds no workaround that hides the fault. A workaround
   hides the fault: the fault stays, but no session sees it any more.
 - A root cause can be in an outside tool, for example Claude Code, `gh` or GitHub. Then the repo cannot fix that cause.
-  The session records the measured fact of the fault in a doc or an issue. A workaround for that fault names the fact.
+  The session records the measured fact of the fault in an issue. A workaround for that fault names that issue.
 - The rule covers each session that the intro of this page covers. It also covers each task subagent, because
   [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) names this page. It
   does not cover the sessions that tasker starts for plan, execute and review.

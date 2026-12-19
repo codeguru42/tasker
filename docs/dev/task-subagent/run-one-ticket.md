@@ -196,16 +196,17 @@ gives the state of the task after its command succeeds.
     `git push --force-with-lease=refs/heads/<task branch>:<commit> origin --delete <task branch>`. With the lease, git
     deletes the branch only when the branch on `origin` is still at `<commit>`. As a result, the delete cannot remove a
     commit that someone pushed to the task branch after the check. If the push succeeds, it exits with 0, and git prints
-    `- [deleted]  <task branch>`. The step is complete, and the task stays in `finished`. If the push fails, for any
+    `- [deleted] <task branch>`. The step is complete, and the task stays in `finished`. If the push fails, for any
     reason, delete nothing more. For example, if someone pushed a new commit to the task branch after the check, the
-    push exits with 1, and git prints `! [rejected]  (delete) -> <task branch> (stale info)`. The task branch on
-    `origin` stays with the new commit. If someone deleted the branch after the check, the push exits with 1, and git
-    prints `error: unable to delete '<task branch>': remote ref does not exist`. For another failure, the task branch on
+    push exits with 1, and git prints `! [rejected] (delete) -> <task branch> (stale info)`. The task branch on `origin`
+    stays with the new commit. If someone deleted the branch after the check, the push exits with 1, and git prints
+    `error: unable to delete '<task branch>': remote ref does not exist`. For another failure, the task branch on
     `origin` can still exist.
 11. After `tasker task finish`, post a comment on the issue that starts with `## Decisions made during implementation`.
-    List the choices that the issue did not state, with the reasons. Name each detail that the issue did not give. A
-    list item of the comment has no bold text at its start. The task subagent writes the comment in its final form.
-    Before the post, it follows [the self-check rule](../shared/rules.md#docs) of rules.md.
+    List the choices that the issue did not state, with the reasons. Name each detail that the issue did not give. If
+    the issue asks to remove or keep doc passages, the comment also lists each kept and removed passage. It gives the
+    reason for each kept passage. A list item of the comment has no bold text at its start. The task subagent writes the
+    comment in its final form. Before the post, it follows [the self-check rule](../shared/rules.md#docs) of rules.md.
 
 ### The final report
 
