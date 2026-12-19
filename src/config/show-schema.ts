@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { buildConfigSchema } from "./schema.js";
+import { isObject } from "../object.js";
+import { type Config, buildConfigSchema } from "./schema.js";
 
 type JsonSchemaNode = Record<string, unknown>;
 
@@ -72,6 +73,12 @@ function asNode(value: unknown): JsonSchemaNode | undefined {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as JsonSchemaNode) : undefined;
 }
 
+// The schema that holds the keys of node. A union gives its first branch.
+function keySchema(node: JsonSchemaNode): JsonSchemaNode | undefined {
+  const branches = (node.oneOf ?? node.anyOf) as unknown[] | undefined;
+  return branches?.length ? asNode(branches[0]) : node;
+}
+
 function schemaEntries(schema: JsonSchemaNode): ConfigSchemaEntry[] {
   const entries: ConfigSchemaEntry[] = [];
 
@@ -94,13 +101,8 @@ function schemaEntries(schema: JsonSchemaNode): ConfigSchemaEntry[] {
       entries.push(entry);
     }
 
-    const branches = (node.oneOf ?? node.anyOf) as unknown[] | undefined;
-    if (branches?.length) {
-      const selected = asNode(branches[0]);
-      if (selected !== undefined) visitChildren(selected, path);
-      return;
-    }
-    visitChildren(node, path);
+    const source = keySchema(node);
+    if (source !== undefined) visitChildren(source, path);
   }
 
   function visitChildren(node: JsonSchemaNode, path: string): void {
@@ -126,13 +128,38 @@ function schemaEntries(schema: JsonSchemaNode): ConfigSchemaEntry[] {
   return entries;
 }
 
-export function configSchemaEntries(keyPath?: string): ConfigSchemaEntry[] {
-  const schema = z.toJSONSchema(buildConfigSchema(process.env, process.env.HOME ?? "/"), {
+function configJsonSchema(): JsonSchemaNode {
+  return z.toJSONSchema(buildConfigSchema(process.env, process.env.HOME ?? "/"), {
     io: "input",
     unrepresentable: "any",
-  }) as JsonSchemaNode;
-  const entries = schemaEntries(schema);
+  });
+}
+
+export function configSchemaEntries(keyPath?: string): ConfigSchemaEntry[] {
+  const entries = schemaEntries(configJsonSchema());
   if (keyPath === undefined) return entries;
   const selected = entries.filter((entry) => entry.path === keyPath || entry.path.startsWith(`${keyPath}.`));
   return selected;
+}
+
+// Gives null for each schema key that the value does not hold. Each key of a record uses the value schema.
+function fillUnsetKeys(node: JsonSchemaNode | undefined, value: unknown): unknown {
+  const source = node === undefined ? undefined : keySchema(node);
+  if (source === undefined || !isObject(value)) return value;
+  const properties = asNode(source.properties);
+  const set = Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [
+      key,
+      fillUnsetKeys(asNode(properties === undefined ? source.additionalProperties : properties[key]), child),
+    ]),
+  );
+  if (properties === undefined) return set;
+  // The keys that the value holds keep their order. The unset keys follow them.
+  const unset = Object.keys(properties).filter((key) => !Object.hasOwn(value, key));
+  return { ...set, ...Object.fromEntries(unset.map((key) => [key, null])) };
+}
+
+// config with null for each schema key that it does not hold. An unset object is null, without its inner keys.
+export function configWithUnsetKeys(config: Config): { repos: Record<string, unknown> } {
+  return fillUnsetKeys(configJsonSchema(), config) as { repos: Record<string, unknown> };
 }

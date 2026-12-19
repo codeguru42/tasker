@@ -1,4 +1,5 @@
 import type { RegisterCommand } from "../cli.js";
+import { configWithUnsetKeys } from "../config/show-schema.js";
 import type { RepoConfig } from "../config/schema.js";
 import { loadConfigOrFail, printJson, repoKeyOrFail } from "./shared.js";
 
@@ -21,19 +22,18 @@ export const showConfig: RegisterCommand = (program, io) => {
     .command("show-config")
     .description("Print the configuration as JSON, with the defaults filled in")
     .option("--repo <key>", "Print only the repo with this key")
-    .action((options: { repo?: string }) => {
+    .option("--all", "Also print each optional key that the file does not set, as null")
+    .action((options: { repo?: string; all?: boolean }) => {
       const config = loadConfigOrFail(io);
       const key = options.repo;
-      if (key === undefined) {
-        const masked = {
-          ...config,
-          trackers: Object.fromEntries(Object.entries(config.trackers).map(([name, t]) => [name, maskTracker(t)])),
-          repos: Object.fromEntries(Object.entries(config.repos).map(([name, r]) => [name, maskRepo(r)])),
-        };
-        printJson(io, masked);
-        return;
-      }
-      repoKeyOrFail(io, config, key);
-      printJson(io, maskRepo(config.repos[key]));
+      if (key !== undefined) repoKeyOrFail(io, config, key);
+      const masked = {
+        ...config,
+        trackers: Object.fromEntries(Object.entries(config.trackers).map(([name, t]) => [name, maskTracker(t)])),
+        repos: Object.fromEntries(Object.entries(config.repos).map(([name, r]) => [name, maskRepo(r)])),
+      };
+      // The mask runs first, so that a null of --all does not print as ***.
+      const shown: { repos: Record<string, unknown> } = options.all ? configWithUnsetKeys(masked) : masked;
+      printJson(io, key === undefined ? shown : shown.repos[key]);
     });
 };
