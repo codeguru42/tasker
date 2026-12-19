@@ -34,6 +34,10 @@ code 1.
 Makes sure that the configuration, the data root, git, `gh`, `acli`, `claude`, `codex`, `pi` and the accounts work
 before you start a task. The command has no options.
 
+The command first prints the version line, `ok    tasker version: <version>`. `<version>` is the text that
+`tasker --version` prints. The command prints this line before it loads the configuration. As a result, the line also
+shows when no check runs. The line never changes the exit code.
+
 The command runs these checks one at a time, in this order:
 
 - `data root`: makes the missing folders of `dataRoot`, then writes one temporary file there and deletes it.
@@ -59,9 +63,9 @@ The command runs these checks one at a time, in this order:
   these are `codex version` and `codex login`. For `pi`, these are `pi version`, on Linux also `sandbox: bwrap`,
   `pi-auth:<upstream>` for each upstream, `superpowers:pi` and `simple-english:pi`.
 
-The command prints one line for each check, with the status (`ok`, `warn` or `error`), the name and the first line of
-the detail. The other lines of the detail and the remediation follow with an indent. The command prints the lines of a
-check before the next check starts.
+After the version line, the command prints one line for each check. Each line, also the version line, has a status
+(`ok`, `warn` or `error`), a name and the first line of the detail. The other lines of the detail and the remediation
+follow with an indent. The command prints the lines of a check before the next check starts.
 
 The command exits with these codes:
 
