@@ -101,8 +101,7 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   A measure that changes [the state of the user](../planner.md#the-state-of-the-user) waits for the word of the user.
   The recommendation mode of this section does not cover such a measure.
 
-  On 2026-11-01, in the plan of #660, the user said "let's measure, not guess". The user said on 2026-11-03: "Measure
-  this."
+  On 2026-11-01, in the plan of #660, the user said "let's measure, not guess".
 
 - Before the session tells the user that a rule of the repo bans or requires an action, it reads the rule on
   `origin/main`. It reads the rule as the bullet that starts "Before the session answers a question" of
@@ -151,7 +150,7 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
 
   The hold record of the GitHub milestone M24 stood at the end of its description. Rule 2 of
   [A milestone hold](#a-milestone-hold) puts the hold record at the start. Rule 3 makes the word of the user for the
-  hold the approval of the write of the hold record. The operator asked the user whether to move the record. On
+  hold the approval of the write of the hold record. The operator asked the user whether to move the record. On On
   2026-11-13, the user said: "yes...this shouldn't even be a question for me to decide."
 
 - A question can have a clear recommendation, and the only effect of its answer can be a harmless cleanup. Then the
@@ -271,19 +270,19 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   of this bullet still covers the meaning of the other words of such an answer, for example "post it" in "1 post it".
 
   A short reply of the user can refer to more than one open question. Then it is an unclear answer, and the session asks
-  in one line which question the reply answers. On 2026-10-24, orchestrator-m21 had two open questions: gap A of #395
-  and the planner of a proposed issue. The user wrote "There is an issue in M22 that will add this rule." and meant
-  #404. The session took it as the answer to gap A, sent two messages and took back both.
+  in one line which question the reply answers. On 2026-10-24, orchestrator-m21 had open questions: gap A of #395 and
+  the planner of a proposed issue. The user wrote "There is an issue in M22 that will add this rule." and meant #404.
+  The session took it as the answer to gap A, sent messages and took them back.
 
   An answer to one question can also mean two different choices or steps of that question. On 2026-11-14, the user
   answered "1 post it" to a numbered list, and later said "I mean follow your recommendation". The answer can mean the
   draft as it stood or the recommended order. Under this bullet, the session asks first.
 
 - The session can ask the user to approve a plan or a change of scope. If the approval settles a choice that the session
-  and the user discussed before, the question names each choice that the approval drops. On 2026-10-24, the user
-  approved the commit design. No one named the tag-only design in that approval. Later that day the user said "I thought
-  we were using tags for the version and not updating nor committing a version in package.json" and chose tag only
-  (#425).
+  and the user discussed before, the question names each choice that the approval drops. On 2026-10-24, the user gave
+  approval to the commit design. No one named the tag-only design in that approval. Later that day the user said "I
+  thought we were using tags for the version and not updating nor committing a version in package.json" and chose tag
+  only (#425).
 - The user can let the session decide open choices by its own recommendation. The session then tells the user each
   choice and its reason in its reply. In this mode, this bullet wins over the first bullet of this section. It also wins
   over each rule that sends such a choice to the user, for example
@@ -554,8 +553,8 @@ doc notice and a landing order. An orchestrator acts on no note for later from a
   fails, or no session of that name runs, [the failure rule](limits.md#the-failure-rule) applies, and the reader still
   takes no action on the message.
 
-The user meant a note for later with the message "When you reach #635, ask the user through your operator." A reader can
-take such a message as a request to act now.
+The message "When you reach #635, ask the user through your operator." is a note for later. A reader can take such a
+message as a request to act now.
 
 ## A milestone hold
 
