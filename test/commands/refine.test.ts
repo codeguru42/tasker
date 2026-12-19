@@ -239,8 +239,8 @@ describe("refine", () => {
     await runRefine();
 
     expect(inputs).toHaveLength(1);
-    expect((inputs[0] as unknown as { readRange?: unknown }).readRange).toEqual({ baseRevision, tipRevision });
-    expect((inputs[0] as unknown as { reviewRange?: unknown }).reviewRange).toBeUndefined();
+    expect(inputs[0].readRange).toEqual({ baseRevision, tipRevision });
+    expect(inputs[0].reviewRange).toBeUndefined();
   });
 
   it("keeps a large commit and its large message out of the stdin", async () => {
