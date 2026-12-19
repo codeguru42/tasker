@@ -94,7 +94,7 @@ describe("a Jira repo", () => {
         "a required doctor check of the tracker of codeguru42/tasker failed\n",
     });
     expect(argsOf(acli)).toEqual([AUTH_STATUS_ARGS]);
-    expect(eventDataOf(dataRoot, "TEST-5", "tracker_update")).toEqual([]);
+    expect(withDataRootStore(dataRoot, (store) => store.findLatestTask("codeguru42/tasker", "TEST-5"))).toBeUndefined();
   });
 
   it("warns when Jira has no in-progress status and still assigns the issue", async () => {

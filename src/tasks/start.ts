@@ -1,6 +1,7 @@
 import type { Io } from "../cli.js";
 import type { Config } from "../config/schema.js";
 import type { IssueRef } from "../issue-key/ref.js";
+import { runChecks } from "../doctor/run-checks.js";
 import { BaseHintError } from "../issues/issue.js";
 import { issueProviderFor } from "../issues/provider.js";
 import { bootstrapLogPath, runBootstrap } from "../phases/bootstrap.js";
@@ -37,7 +38,7 @@ export interface StartRequest {
   note: (line: string) => void;
   // Starts also when the issue already has the in-progress marker.
   reclaim: boolean;
-  // Gets the success lines and the warnings of the tracker writes.
+  // Gets the success lines and the warnings of the tracker writes, and the results of the tracker checks that are not ok.
   trackerIo: Pick<Io, "stdout" | "stderr">;
 }
 
@@ -67,6 +68,10 @@ async function startLocked(store: TaskStore, request: StartRequest): Promise<Sta
   const { config, ref, env } = request;
   const repo = config.repos[ref.repoKey];
   const issueProvider = issueProviderFor(config, ref.repoKey);
+  const checks = issueProvider.doctorChecks([{ key: ref.repoKey, issueTracker: repo.issueTracker }]);
+  if ((await runChecks(checks, env, request.trackerIo.stderr, { hideOk: true })) !== 0) {
+    throw new Error(`a required doctor check of the tracker of ${ref.repoKey} failed`);
+  }
   const issue = await issueProvider.fetchIssue(ref, env);
   const active = store.findActiveTask(ref.repoKey, ref.key);
   // The table names start for the states it accepts. It cannot hold the rule for a task that failed in

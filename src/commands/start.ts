@@ -17,7 +17,7 @@ export const start: RegisterCommand = (program, io) => {
   program
     .command("start")
     .description(
-      "Make a task for an issue and take it to workspace_ready: read the issue, make the clone, resolve the base, make the worktree and run bootstrap",
+      "Make a task for an issue and take it to workspace_ready: run the doctor checks of the issue tracker, read the issue, make the clone, resolve the base, make the worktree and run bootstrap",
     )
     .argument("<issue>", ISSUE_ARGUMENT_DESCRIPTION)
     .option("--repo <key>", REPO_OPTION_DESCRIPTION)
