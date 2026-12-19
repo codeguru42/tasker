@@ -13,6 +13,7 @@ import { withTaskLock } from "../store/locks.js";
 import type { TaskStore } from "../store/store.js";
 import { vcsForRepo } from "../vcs/provider.js";
 import { prepareTaskPlanModeRun } from "./assistant-run.js";
+import { capturedRange } from "./captured-range.js";
 import { runPlanModeAnswer } from "./plan-run.js";
 import { failRun, phaseFailureMessage } from "./run-outcome.js";
 import { assertBaseMoved } from "./parent.js";
@@ -53,10 +54,10 @@ async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<R
   requireWorktree(task);
   const branch = requireBranch(task);
   const { vcs, ctx } = vcsForRepo(config, task.repoKey, env);
-  const baseRef = requireBaseRevision(vcs, task);
-  const tipRefRevision = await vcs.taskRefRevision(ctx, { taskRef: branch });
-  const baseRevision = await vcs.resolveCommitRevision(ctx, { revision: baseRef });
-  const tipRevision = await vcs.resolveCommitRevision(ctx, { revision: tipRefRevision });
+  const { baseRevision, tipRevision } = await capturedRange(vcs, ctx, {
+    baseRef: requireBaseRevision(vcs, task),
+    branch,
+  });
   const reviewRange = { baseRevision, tipRevision };
   const tipGuard = await startTipGuard(vcs, ctx, branch);
   const reviews = store.listReviews(task.id);

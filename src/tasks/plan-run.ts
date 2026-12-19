@@ -47,6 +47,8 @@ export interface PlanRunRequest {
   feedback?: string;
   // The caller already moved the task into refining and started its run marker.
   alreadyRefining?: boolean;
+  // The captured range that the run can read with no shell. Only a refine run sets it.
+  readRange?: ReviewRange;
 }
 
 // The request of one plan-mode run that ends in a structured answer. A is the answer, R is the result of record.
@@ -59,6 +61,7 @@ export interface PlanModeAnswerRequest<A, R> {
   phase: "planning" | "refining" | "reviewing";
   prompt: string;
   reviewRange?: ReviewRange;
+  readRange?: ReviewRange;
   // The user feedback of a refine. The move into the phase records it.
   feedback?: string;
   // The caller already moved the task into the phase.
@@ -104,6 +107,7 @@ export async function runPlanModeAnswer<A, R>(request: PlanModeAnswerRequest<A, 
     phase,
     prompt,
     reviewRange,
+    readRange,
     feedback,
     prepared,
     tipGuard,
@@ -132,6 +136,7 @@ export async function runPlanModeAnswer<A, R>(request: PlanModeAnswerRequest<A, 
       outcome = await prepared.start({
         prompt,
         ...(reviewRange === undefined ? {} : { reviewRange }),
+        ...(readRange === undefined ? {} : { readRange }),
         jsonSchema,
         checkAnswer: check,
         onSpawn: (at) => {
@@ -206,6 +211,7 @@ export function runPlanRevision(request: PlanRunRequest): Promise<PlanResult> {
     source,
     feedback,
     alreadyRefining,
+    readRange,
   } = request;
   return runPlanModeAnswer({
     store,
@@ -215,6 +221,7 @@ export function runPlanRevision(request: PlanRunRequest): Promise<PlanResult> {
     phase,
     alreadyInPhase: alreadyRefining,
     prompt,
+    readRange,
     feedback,
     prepared,
     tipGuard,

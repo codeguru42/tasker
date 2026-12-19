@@ -18,6 +18,7 @@ import { readPlanFile } from "../store/plan-file.js";
 import type { PlanRevision, PlanRevisionSource, StoredSession, Task, TaskStore } from "../store/store.js";
 import { vcsForRepo } from "../vcs/provider.js";
 import { prepareTaskPlanModeRun } from "./assistant-run.js";
+import { capturedRange } from "./captured-range.js";
 import { runPlanRevision, type PlanResult } from "./plan-run.js";
 import { assertSessionModel } from "./session-model.js";
 import { assertBaseMoved } from "./parent.js";
@@ -133,14 +134,14 @@ export async function runRefine(store: TaskStore, run: RefineRun): Promise<PlanR
   const { config, env, io, task, source, context, feedback } = run;
   const { revision, session, currentPlan } = run.prepared ?? (await prepareRefine(store, config, env, task));
   const { vcs, ctx } = vcsForRepo(config, task.repoKey, env);
-  const baseRevision = requireBaseRevision(vcs, task);
   const branch = requireBranch(task);
-  const branchCommits = await vcs.ownCommits(ctx, { taskRef: branch, baseRevision });
+  const range = await capturedRange(vcs, ctx, { baseRef: requireBaseRevision(vcs, task), branch });
   const tipGuard = await startTipGuard(vcs, ctx, branch);
   const template = taskerPrompt(REFINE_PROMPT_NAME);
   const prompt = fillTemplate(REFINE_PROMPT_NAME, template, {
     CURRENT_PLAN: currentPlan,
-    BRANCH_COMMITS: branchCommits,
+    BASE_REVISION: range.baseRevision,
+    TIP_REVISION: range.tipRevision,
     CONTEXT: context,
     FEEDBACK: feedback ?? "None.",
     OPEN_QUESTIONS: openQuestionsText(revision.answer.questions),
@@ -171,5 +172,6 @@ export async function runRefine(store: TaskStore, run: RefineRun): Promise<PlanR
     source,
     feedback,
     alreadyRefining: run.alreadyRefining,
+    readRange: range,
   });
 }
