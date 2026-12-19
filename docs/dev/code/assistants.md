@@ -505,10 +505,13 @@ The model check of a continued session uses the model forms of the configuration
 - [The own-session closure](../orchestrator/milestone-close.md#the-own-session-closure) holds the procedure.
 - Right after a session closes its tab, `herdr pane get` can still succeed. Later, `herdr tab get`, `herdr pane get` and
   `herdr agent get` exit with 1. They give `tab_not_found`, `pane_not_found` and `agent_not_found`.
-- No one measured a reader that is busy, `blocked` or at a permission prompt. A tab can close before Claude Code writes
-  the last reply of the session. So a final report can be lost in its own-session closure.
+- An idle session that got a message from the closing session can read the state of that session after the close. No one
+  measured this read by a session that is busy, `blocked` or at a permission prompt.
+- A tab can close before Claude Code writes the last reply of the session. So a final report can be lost in its
+  own-session closure.
 - A `success` result of `SendMessage` means that the message is in the inbox. It does not mean that the session read it.
-- The receipt does not tell two sessions with the same name apart.
+- A session that got a message from the closing session can answer with a reply by name, the receipt. The receipt does
+  not tell two sessions with the same name apart.
 - After the close, a message by name can reach a new session with the same name. Its pane, tab and process id differ
   from those of the closed session.
 
@@ -775,8 +778,8 @@ of the user. No rules file of the user existed there. No one proved that a rules
 - `codex --help` lists `--model`, a `[PROMPT]` argument, `--approve-for-me`, `--sandbox` and `--ask-for-approval`. It
   does not list `--effort` or `-n`.
 - No one measured the interactive model, effort, first prompt, permission mode, approval policy or sandbox. No one
-  measured a native rename, a same-UUID read-back, an exact-name lookup, an automatic Herdr binding or a replacement
-  binding.
+  measured a native rename, a same-UUID read-back, an exact-name lookup or an automatic Herdr binding. No one measured
+  the Herdr binding of a new session with the name of a closed session.
 - No one measured a native skill call, persistent notes, user rules or the context-use status. A read of `SKILL.md` as
   instructions is no skill call.
 - In herdr, the row of a Codex pane can have no `agent_session` value. The terminal title is a display title, not the
@@ -784,8 +787,10 @@ of the user. No rules file of the user existed there. No one proved that a rules
 - `herdr pane current --current` uses the inherited context. No one measured a bind of a Codex UUID to a pane.
 - Automatic pane and workspace selection stays blocked until a measured current UUID joins to exactly one pane and its
   current workspace.
-- No one measured how a Codex session closes itself, or the pane bind, last report, observer read, receipt and
-  replacement check. The user declined these measures on 2026-11-13.
+- No one measured how a Codex session closes itself, its pane bind or its last report. No one measured a read of the
+  closed session by a session that got a message from it. No one measured a reply by name from that session. No one
+  measured how to tell a new session apart from a closed session with the same name. The user declined these measures on
+  2026-11-13.
 
 ## The pi provider
 
@@ -957,9 +962,10 @@ These are the output forms of `pi` that the checks read:
   `not_ready`. A `not_ready` object gives a `reason`, such as `provider_not_found` or `credentials_not_configured`. A
   `ready` object also gives `authType`. A `ready` result exits with 0, and a `not_ready` result exits with 1. An unknown
   provider gives `provider_not_found`. An empty agent folder and no variable that ends in `_API_KEY` give
-  `credentials_not_configured`. With no package, `pi list --no-approve` exits with 0 and lists no package.
+  `credentials_not_configured`.
 - `pi list --no-approve` prints `User packages:` for a package of the user. Each package has a line with two spaces and
-  its source, and a line with four spaces and its path.
+  its source, and a line with four spaces and its path. With no package, `pi list --no-approve` exits with 0 and lists
+  no package.
 
 The reasons for the checks:
 
@@ -1693,8 +1699,8 @@ Nobody measured these cases:
   use it.
 - `herdr agent start` takes `--kind pi`. Its `--pane` takes a pane at an interactive shell prompt. Its `--timeout` has a
   default of 30000 and a maximum of 300000 milliseconds.
-- pi takes its flags and the first prompt as the last argument. With `--no-approve`, it can start with no trust prompt
-  and no question before a tool call.
+- pi takes its flags first, and it takes the first prompt as the last argument. With `--no-approve`, it can start with
+  no trust prompt and no question before a tool call.
 - The `agent_session` value of a pi row is the path of the session file. It is not the native id of `--session-id`.
 - The row field `name` is the herdr agent name, not the pi name. A match of the herdr agent name alone does not prove
   the session.
@@ -1713,9 +1719,10 @@ Nobody measured these cases:
 - A send by pane id can fail with `agent_not_ready` while `herdr agent list` shows the session by name as `working`. No
   one measured the cause.
 - No one tested a send by herdr agent name, to a busy or waiting session, or how pi acts on input during a turn.
-- No one measured how a pi session closes itself, the observer read of a closure, or a replacement. No one knows whether
-  the record of a closed session stays. A `herdr agent start` of a pi session can time out while pi still runs. No one
-  measured the cause of the timeout.
+- No one measured how a pi session closes itself. No one measured a read of the closed session by a session that got a
+  message from it. No one measured a new pi session with the name of a closed session. No one knows whether the record
+  of a closed session stays. A `herdr agent start` of a pi session can time out while pi still runs. No one measured the
+  cause of the timeout.
 
 ## The plan answer and the prompts
 
