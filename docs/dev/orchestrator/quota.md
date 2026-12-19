@@ -74,8 +74,8 @@ third job, the pi job. [A pi stop](#a-pi-stop) and [The pi wait](#the-pi-wait) g
   | `unifiedWindows` has a `five_hour` key                                      | Five-hour window. The present rules apply. A `five_hour` reset time in the past still means "no reset time yet". |
   | `unifiedWindows` has a `seven_day` key and no `five_hour` key               | No five-hour window.                                                                                             |
 
-  On 2026-10-31, on an account with no five-hour limit, the keys were `["seven_day"]`. The orchestrator keeps the case
-  of its last read in its session, until the next read that gives a case. The handoff file does not hold it.
+  The orchestrator keeps the case of its last read in its session, until the next read that gives a case. The handoff
+  file does not hold it.
 
 - The event is the last one that tasker saw, so its reset time can be in the past. A reset time in the past, a missing
   `five_hour` value, or no entry, means "no reset time yet". A seven-day reset time in the past, or no entry, means "no
@@ -166,8 +166,7 @@ of the task subagent for that reset. The delays prevent a resume of all the task
   the job time of a pi job is not later than the current time, the stop counts as a full stop, as A pi stop says. So a
   pi job has no second run.
 
-- The reason for this rule: on 2026-10-24 at 18:01:22, the orchestrator scheduled the five-hour job of #416 for 18:01,
-  and the job did not fire (#431).
+- The reason for this rule: a five-hour job can be scheduled and then not fire.
 - When the orchestrator schedules a job, its template has one `json` fence with `issue` and `task_subagent`. The
   orchestrator JSON-encodes both values, joins prompt lines with one space, and applies shell quoting after the join
   when it sends the prompt through herdr. It fills each template before combining it with another template. The prompt
@@ -386,10 +385,10 @@ After each one, the orchestrator deletes with CronDelete each other job of the t
 delete, the ticket has no job of that kind, as
 [Schedule a job when a task subagent starts](#schedule-a-job-when-a-task-subagent-starts) says for a deleted id. The
 reason: after a resume message, this section schedules the next job, so an older job of the ticket sends only a second
-resume message. Review 1 of #249 found that a late five-hour job can resume the task subagent before the seven-day job,
-which then sends a second resume message. The CronList step of the first paragraph of "When the job fires" covers the
-fire of a seven-day job, and this step covers each job. If CronDelete fails,
-[the failure rule](../shared/limits.md#the-failure-rule) applies, and the job and its id stay.
+resume message. A late five-hour job can resume the task subagent before the seven-day job, which then sends a second
+resume message. The CronList step of the first paragraph of "When the job fires" covers the fire of a seven-day job, and
+this step covers each job. If CronDelete fails, [the failure rule](../shared/limits.md#the-failure-rule) applies, and
+the job and its id stay.
 
 Then the orchestrator schedules the next job: it runs `tasker show-quota` and reads the reset time, as [Terms](#terms)
 says. The orchestrator also applies [the seven-day rule](#the-seven-day-rule). If there is a reset time, the
@@ -591,8 +590,8 @@ its question open. The task stays in `failed`.
 #### The capture and the next step
 
 Make the capture a proposed comment with the date, `codex --version` output, first user answer, report lines, and any
-permitted copy in a code block. If an open issue adds the Codex quota outcome, propose the comment there; on 2026-11-11
-that issue was #662. Otherwise give the capture to the planner as a proposed issue, as the planner bullet of
+permitted copy in a code block. If an open issue adds the Codex quota outcome, propose the comment there. Otherwise give
+the capture to the planner as a proposed issue, as the planner bullet of
 [The prompt of a task subagent](pick-the-tickets.md#the-prompt-of-a-task-subagent) says.
 
 If the issue-state read fails, post nothing, tell the user, and keep the capture only in the report in the tab. Ask the
@@ -634,8 +633,7 @@ time is unknown. After the answers of a capture, tell the task subagent to wait.
   the orchestrator starts the new session. At that start, the slot passes to the new session. Then the orchestrator
   schedules the jobs for the new session name, as
   [Schedule a job when a task subagent starts](#schedule-a-job-when-a-task-subagent-starts) says. The reason: a job
-  lives in the session of the orchestrator, and its prompt names the old task subagent. On 2026-10-24, the jobs survived
-  a resume of that session.
+  lives in the session of the orchestrator, and its prompt names the old task subagent.
 - The bullet before this one does not apply to a new task subagent of an entry of
   [the task list](handoff-orchestrator.md#the-task-list). The old jobs and the old slot end with the old orchestrator.
   The new task subagent gets its own jobs and its own slot at its start.

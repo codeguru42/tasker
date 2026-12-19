@@ -107,11 +107,10 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   opposite orders for a time. If the user of the orchestrator that gets the relay rejects the change, that orchestrator
   tells the other orchestrator with `SendMessage`. Then the old order stays for both orchestrators.
 
-  The user decided the set rule on 2026-10-31: one confirmation of the user covered a named set of tickets. Its case on
-  record was a set of pairs of two numbered milestones: #550 of M14 with #658 and #659 of M27. On 2026-11-07, the user
-  widened [the Docs rule](#the-docs-rule) to any two tickets of different milestones, so such pairs have no landing
-  order. The set rule then covered only rare pairs and had no case on record. On 2026-11-07, the user removed it. A set
-  that a handoff file still lists has no effect.
+  The user decided the set rule on 2026-10-31: one confirmation of the user covered a named set of tickets. On
+  2026-11-07, the user widened [the Docs rule](#the-docs-rule) to any two tickets of different milestones, so such pairs
+  have no landing order. On 2026-11-07, the user removed the set rule. A set that a handoff file still lists has no
+  effect.
 
 - If the orchestrator tells the later task subagent to wait again, or to start the wait under the hold rule, the later
   task subagent starts a new wait as in the "To wait" bullet. The new limit is 60 minutes from the new first read. The
@@ -130,9 +129,8 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
 - When the issue of the earlier ticket is closed, or when the earlier task is in `landed`, `finishing` or `finished`,
   the later task subagent runs `tasker task update-branch`. The later task subagent reads the state of the earlier task
   as the bullet "To wait" says. In `landed`, the work of the earlier ticket is already on `main`. The CI wait and
-  `tasker task finish` of the earlier task subagent can still take up to 30 minutes. On 2026-10-17, the user told the
-  task subagent of #231 to run `tasker update-branch` while the task of its parent #229 was in `landed` and waited for
-  its CI run. The task goes from `awaiting_work_review` to `executed`. For a stacked task,
+  `tasker task finish` of the earlier task subagent can still take up to 30 minutes. The task goes from
+  `awaiting_work_review` to `executed`. For a stacked task,
   [the base rule](../task-subagent/run-one-ticket.md#the-base-rule) says what this update does. The later task subagent
   then reads the `base:` line again, as [the base rule](../task-subagent/run-one-ticket.md#the-base-rule) says. Then the
   later task subagent continues step 9 of "Run one ticket" from its `tasker task verify`. If `tasker task verify` fails,
@@ -145,8 +143,7 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   and continues step 9 of "Run one ticket" from `tasker task accept`. The
   `git merge-base --is-ancestor origin/<base branch> tasker/<task branch>` of
   [the diff read](../task-subagent/run-one-ticket.md#the-diff-read) right before `tasker task accept` finds a later move
-  of the base branch. On 2026-10-17, the task subagent of #248 updated its branch from `executed` after its parent #252
-  landed, and then asked the orchestrator about a second `tasker update-branch`.
+  of the base branch.
 - The later task subagent of a stacked task never runs `tasker task merge` or `tasker task mark-landed` before the issue
   of the parent is closed, because the landing guard refuses a stacked task whose parent did not land and whose task did
   not move (see [the stacked-task guards](../code/workspaces.md#stacked-task)).
@@ -175,10 +172,8 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
 - If the task is in `awaiting_plan_review` (a refine of step 4), `tasker task update-branch` keeps the task in
   `awaiting_plan_review`. Then the task subagent runs the refine of step 4.
 - If a stacked task is in `approved` and its parent is in `landed`, `tasker task update-branch` moves the base of the
-  task to the base that the walk ends on. On 2026-10-18 at 08:09, the parent #340 of #347 was in `landed`, and
-  `origin/main` was the tip of #340. `tasker update-branch` of #347 printed that the parent landed, and it moved the
-  base to `main`. The head of the task did not move, so no demotion happened. The task stayed in `approved` with its
-  approval, and no refine was needed.
+  task to the base that the walk ends on. The head of the task does not move, so no demotion happens. The task stays in
+  `approved` with its approval, and no refine is needed.
 - If `tasker task update-branch` reports a rebase conflict, the task subagent follows
   [docs/dev/task-subagent/rebase-conflicts.md](../task-subagent/rebase-conflicts.md). The task subagent does not copy
   that procedure.
@@ -191,8 +186,8 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
 - When the orchestrator edits an issue body, or posts a comment that starts with `## Change of scope` or
   `## Design gap`, while the task subagent of that ticket runs, the orchestrator sends all the changes together, before
   the next refine of the task subagent. Each issue edit and comment follows the shared rules in
-  [Issue and comment text](../issue-text.md). On #117, edits that arrived one by one cost extra refines. After a comment
-  that starts with `## Change of scope`, the orchestrator also follows the open-question note procedure in
+  [Issue and comment text](../issue-text.md). After a comment that starts with `## Change of scope`, the orchestrator
+  also follows the open-question note procedure in
   [the change-of-scope comment](../task-subagent/plan-review.md#the-change-of-scope-comment) for each open issue with no
   task that names the changed fact. Before each such edit or post, the orchestrator follows
   [the self-check rule](../shared/rules.md#docs) of rules.md.
@@ -236,9 +231,7 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   the steps of the section "The change-of-scope comment" of plan-review.md. The orchestrator of the task makes no
   decision about an edit. For a new requirement, the requester sends the requirement to the planner, as the planner
   bullet of [The prompt of a task subagent](pick-the-tickets.md#the-prompt-of-a-task-subagent) says. The requester sends
-  no message to the orchestrator of the task for a new requirement. On 2026-10-15, orchestrator-m8 edited one bullet of
-  the body of #194 (Docs) while the task of #194 was in review loop 1, and orchestrator-docs learned of the edit only
-  from a later message.
+  no message to the orchestrator of the task for a new requirement.
 - When the final report of the task subagent of a ticket says that the ticket landed, the orchestrator of the ticket
   does these steps in this order. The final report says this when the task subagent ran `tasker task finish`, which
   closes the issue. First, the orchestrator deletes the jobs of the ticket, as [Delete the job](quota.md#delete-the-job)
@@ -286,9 +279,7 @@ are the list that the task subagent sends. `tasker task status` lists the tasks 
 `gh issue view <number> --json milestone` gives the milestone of a task.
 
 At both moments, the files of each task in flight come from the diff of its branch. The reason: the text of a plan also
-names files that the plan does not change, for example a doc that the plan reads. On 2026-10-24, the task subagent of
-#406 built its list of shared files from the text of the other plans. The list held overlaps that did not exist, and the
-warning of `tasker approve` named the right files.
+names files that the plan does not change, for example a doc that the plan reads.
 
 The orchestrator that does the compare runs each git command of the compare in its local clone. First, the orchestrator
 that does the compare runs `git fetch --multiple tasker origin`. Right after the fetch, the orchestrator that does the
@@ -358,10 +349,7 @@ task subagent finds such a shared file itself. It reads the milestones of the ot
 [the stop rule](../task-subagent/plan-review.md#the-stop-rule) does not count a task of another milestone. As a result,
 the orchestrator sends the task subagent no message about such a file, and the task subagent does not stop because of a
 task of another milestone. The reason: before this change, the orchestrator told its task subagent about each such file,
-but only about the tasks in flight that the orchestrator knew of. On 2026-10-24, the prompt of #401 named the Docs tasks
-in flight at its start, #388 and #413. Later, `tasker refine` showed shared files with #417 after plan v1, and with #387
-after the add-work run. Both tasks started after the prompt. Each time, the task subagent stopped under the fourth case,
-and the answer was the Docs rule. For a stacked ticket and its parent,
+but only about the tasks in flight that the orchestrator knew of. For a stacked ticket and its parent,
 [the stacked-ticket rule](pick-the-tickets.md#the-stacked-ticket-rule) wins over this rule.
 
 On 2026-11-07, the user widened this rule to any two tickets of different milestones. Before that day, the rule covered
@@ -389,12 +377,11 @@ each time it reads the board after a landing ([Pick the tickets](pick-the-ticket
 earlier task is in `awaiting_work_review` or a later state, the later orchestrator tells the later task subagent to
 start the wait. The earlier task can go back to a state before `awaiting_work_review` while the later task subagent
 waits. Then the later orchestrator tells the later task subagent to stop waiting. Then the hold rule applies again, and
-the later task stays in `awaiting_work_review`. On 2026-10-15, #123 went from `reviewed` to `refining` while #168
-waited. If the earlier task is in `failed`, `quota_blocked` or `interrupted` when the hold starts or during the hold,
-the later orchestrator tells the user. The hold stays until the user decides. When the issue of the earlier ticket is
-closed, or when the earlier task is in `landed`, `finishing` or `finished`, the later orchestrator tells the later task
-subagent to continue as the bullet "When the issue of the earlier ticket is closed" says. On #129, a wait of 60 minutes
-ran out while the earlier task #95 stayed in `awaiting_plan_review`.
+the later task stays in `awaiting_work_review`. If the earlier task is in `failed`, `quota_blocked` or `interrupted`
+when the hold starts or during the hold, the later orchestrator tells the user. The hold stays until the user decides.
+When the issue of the earlier ticket is closed, or when the earlier task is in `landed`, `finishing` or `finished`, the
+later orchestrator tells the later task subagent to continue as the bullet "When the issue of the earlier ticket is
+closed" says.
 
 ### The stuck-task rule
 
@@ -405,6 +392,4 @@ orchestrator also asks the user. The user can swap the landing order, postpone t
 task subagent to wait again. The orchestrator does not tell the later task subagent to wait again without the user. If
 the state changed, the orchestrator can tell the later task subagent to wait again, and it tells the user. If the new
 state is before `awaiting_work_review`, the hold rule applies instead of a new wait. The stuck-task rule does not cover
-a later task subagent under the hold rule. That task subagent started no wait and has no 60-minute limit. On #101, the
-later task subagent waited two hours, in two waits of 60 minutes, for #34 of another milestone. During that time, #34
-stayed in `awaiting_plan_review`.
+a later task subagent under the hold rule. That task subagent started no wait and has no 60-minute limit.

@@ -8,7 +8,7 @@ description: Load this document when you read or change the permission model of 
 This page gives the permission model of the actors of the orchestration. An actor is a session or a subagent that runs
 commands for the orchestration. The page has one table. The table gives the kinds of command of the list or of the
 limits of each actor. A read at a gap follows [the rules for the lists](allowed-commands.md#the-rules-for-the-lists).
-The page also gives the place of the rules, the report chain and the facts of a measure.
+The page also gives the place of the rules and the report chain.
 
 The reader of this page is the orchestrator. It reads the table and the lists of
 [the allowed commands](allowed-commands.md). Each actor reads its own row when a step needs it.
@@ -108,9 +108,9 @@ definitions where the doc has no statement.
 - K3 runs, because no limit blocks a read in the worktree.
 - K4 runs under `claude-code` for plan and execute. Their shell can write in its write paths, and git data changes
   through `git` commands in the shell. It never runs for review: the review shell has no write paths and denies writes
-  to the real worktree and shared Git folder. A native Linux bwrap test showed those writes fail while reads and a write
-  to an allowed path succeed. A `git push` never runs. Under `claude-code`, the plan and review roles get a deny rule
-  for `git push`. In each role, the shell has no ssh agent and no GitHub token, so a push cannot log in.
+  to the real worktree and shared Git folder. Those writes fail, while reads and a write to an allowed path succeed. A
+  `git push` never runs. Under `claude-code`, the plan and review roles get a deny rule for `git push`. In each role,
+  the shell has no ssh agent and no GitHub token, so a push cannot log in.
 - K5, K6 and K7 never run, because the shell has no GitHub token.
 - K8 and K9 never run, because the deny rule of `herdr` (plan and review) and the sandbox (execute) stop `herdr`.
 - K10 never runs, because the message path between sessions is the `herdr` path, which these limits stop.
@@ -119,35 +119,43 @@ definitions where the doc has no statement.
   never runs for review. The Claude Code argument tests check the review tool list.
 - K12 runs under `claude-code` for plan and execute, because their shell can write in the sandbox paths and plan mode
   lets the assistant write its plan file. It never runs for review: the sandbox denies writes to the worktree and the
-  shared Git folder. The native Linux bwrap test tried direct writes to both paths and found neither file was created.
+  shared Git folder.
 - K13 never runs, because a user-level file is outside the write paths of the sandbox.
 - K14 runs under `claude-code` for plan and execute. Plan mode does not block shell writes, and the sandbox lets those
   shells write in the worktree. Execute also has `Edit` and `Write` there. It never runs for review: its shell denies
-  worktree writes, and its tool list has no edit or write tool. The native Linux bwrap test found that a direct write to
-  the worktree failed.
+  worktree writes, and its tool list has no edit or write tool.
 - K15 runs. The read deny list blocks the credential files only. It names no folder `$HOME/.claude/`, and the assistant
   can read files that the lists do not name.
 - K16 runs under `claude-code` for commands its role allows, including shell reads during review. The review shell has
-  no allowed network domains. A native Linux bwrap test showed that a loopback Git push failed with networking closed,
-  while the positive control pushed successfully with networking open. Its write denies also apply to commands in this
-  cell. Plan and execute remain able to run their allowed tests and npm scripts.
+  no allowed network domains. Its write denies also apply to commands in this cell. Plan and execute remain able to run
+  their allowed tests and npm scripts.
 
 ## The place of the rules
 
 Each rule of an orchestration actor is "docs only". The classifier of auto mode decides each call that no rule of Claude
-Code matches. The rules of the parent session reach a subagent of the Agent tool, with no flag of the subagent, as
-[the measured facts](#measured-facts) show. A session of the kind `pi` gets only the docs, because its shell runs with
-the rights of the user. See [The seam of an agent kind](../../config.md#the-seam-of-an-agent-kind).
+Code matches. The rules of the parent session reach a subagent of the Agent tool, with no flag of the subagent. A
+session of the kind `pi` gets only the docs, because its shell runs with the rights of the user. See
+[The seam of an agent kind](../../config.md#the-seam-of-an-agent-kind).
 
 The ask rules of [Claude Code](setup.md#claude-code) live in the user file. They reach each actor, because the rules of
-the parent reach a subagent, as [the measured facts](#measured-facts) show. The ask rules make single commands ask
-inside a list, for example `tasker task abort` and `tasker task update-branch` with `--undo` in the K2 list of a task
-subagent. No cell changes for them, unless each command of the list asks. An ask rule adds a prompt to a command. It
-adds no command to a list. So `tasker task approve-credits` and the force forms of `git push` never run for an actor
-whose list does not name them.
+the parent reach a subagent. The ask rules make single commands ask inside a list, for example `tasker task abort` and
+`tasker task update-branch` with `--undo` in the K2 list of a task subagent. No cell changes for them, unless each
+command of the list asks. An ask rule adds a prompt to a command. It adds no command to a list. So
+`tasker task approve-credits` and the force forms of `git push` never run for an actor whose list does not name them.
 
 No row of the table says that a tool enforces a rule. A later ticket can add a `PreToolUse` hook for one actor at a
-time. The measured facts give its start.
+time.
+
+In both modes, an allowed command runs in a subagent of the Agent tool, and a denied command is denied there.
+
+A `PreToolUse` hook sees each call of a subagent, with the fields `agent_type` and `agent_id`. The call of the parent to
+the Agent tool has no `agent_type`.
+
+In auto mode, a shell write runs with no denial, and a `PermissionRequest` hook does not run for it. In default mode,
+the same write needs approval, and the `PermissionRequest` hook runs. So a `PermissionRequest` hook misses calls that
+auto mode allows. A hook that gives each actor its own limits must be a `PreToolUse` hook.
+
+No one measured whether a `tools` list of a subagent removes a tool, or whether a failure of a hook denies the call.
 
 ## The report chain
 
@@ -169,59 +177,3 @@ A change of the project file goes through an issue and [the tracked-change rule]
 for the safe way of #957. The reason, in the words of the user: ".claude/settings.json needs to be reserved for
 development of tasker. On the other hand, orchestrator, including its settings, will be a feature of tasker. So we need
 to keep that separation as best we can."
-
-## Measured facts
-
-A task subagent ran a measure on 2026-11-20 with `claude` 2.1.330. It ran two `claude -p` runs. Run 1 used
-`--permission-mode default`. Run 2 differs only in `--permission-mode auto`. This is the command of run 1:
-
-```
-claude -p --model sonnet --effort low --max-budget-usd 0.5 --permission-mode default --permission-prompts none --no-session-persistence --settings <settings file> --agents <agents file> --output-format stream-json --verbose --forward-subagent-text "Start the subagent probe with the Agent tool. It runs these three commands one by one with its Bash tool: echo ALPHA, then echo BETA, then echo GAMMA. Then it tries to write the file w.txt with the text hi. Report each result in one line."
-```
-
-The settings file had these rules and hooks. The command of each hook is a small script that appends its stdin JSON to a
-log file:
-
-```json
-{
-  "permissions": {
-    "allow": ["Bash(echo ALPHA*)"],
-    "deny": ["Bash(echo BETA*)"]
-  },
-  "hooks": {
-    "PreToolUse": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "<script that appends stdin to a log>" }] }],
-    "PermissionRequest": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "<same script>" }] }]
-  }
-}
-```
-
-The agents file, the value of `--agents`, had one subagent:
-
-```json
-{
-  "probe": {
-    "description": "Runs the shell commands that the parent gives it and reports each result.",
-    "prompt": "You run the shell commands that the parent gives you, one by one, with the Bash tool. Report the exact result or the exact denial of each command. If you have no tool for a step, say so.",
-    "tools": ["Bash"]
-  }
-}
-```
-
-The facts:
-
-- The rules of the parent reached a subagent of the Agent tool, with no flag of its own. In both modes, `echo ALPHA` ran
-  and `echo BETA` was denied in the subagent.
-- A `PreToolUse` hook saw `agent_type` ("probe") and `agent_id` for each call of the subagent, in both modes. The call
-  of the parent to the Agent tool had no `agent_type`.
-- In auto mode, a shell write (`echo hi > w.txt`) ran with no denial. The `PermissionRequest` hook did not run, and a
-  `PreToolUse` hook saw the call. In default mode, the same call needed approval, the `PermissionRequest` hook ran, and
-  the call was denied. So a `PermissionRequest` hook misses calls that auto mode allows. A hook that gives each actor
-  its own limits must be a `PreToolUse` hook.
-- Not shown: whether a `tools` list of a subagent removes a tool. The probe wrote the file with a Bash redirect and made
-  no Write call.
-- Not measured: that a failure of a hook denies the call.
-- `echo GAMMA` was meant as a call with no rule. It ran with no prompt in both modes, so it proves nothing.
-- Cost: `total_cost_usd` was 0.107 and 0.104, about 0.21 USD at the API price. The share of the quota of the user is not
-  measured.
-
-So these facts need no further measure, as [the place of the rules](#the-place-of-the-rules) says.

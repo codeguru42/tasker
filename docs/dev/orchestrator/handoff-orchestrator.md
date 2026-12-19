@@ -65,20 +65,15 @@ The ban on a new ticket holds until the go, as
 [The steps of the old orchestrator](#the-steps-of-the-old-orchestrator) and the paragraph after the steps hold. The
 reason for this ban in the wait case: each task in flight, except a parked task, must land before the handoff file. Step
 2 of "The steps of the old orchestrator" says this. So a new ticket delays the handoff. In the stopping-point case, a
-new ticket adds a task to stop and to start again. The ban holds in both cases. On 2026-10-25, orchestrator-docs sent
-the suggestion at the landing count of 12 and started no new ticket until the go.
+new ticket adds a task to stop and to start again. The ban holds in both cases.
 
 The reason that the ban starts at the count of 12: the steps of a landing can read the board before the landing report
-goes out. So a ban that starts with the reply comes too late. On 2026-10-25, review 1 of #530 found that the landing of
-count 12 can start a new ticket before its landing report.
+goes out. So a ban that starts with the reply comes too late.
 
 In a new session after a handoff, the count starts again at 0.
 
 The reason for the count: it leaves room for the session review and the handoff file before an automatic compaction. An
-automatic compaction loses context. On 2026-10-24, the context size of orchestrator-docs was about 175k tokens after the
-doc reads at the start, and about 400k after 15 landings (about 15k for a quiet landing). Three more landings, a quota
-resume, the filing of one issue and several question rounds brought it to about 507k (about 30k for a busy landing). An
-automatic compaction ran right after, and the session review and the handoff file then used about 30k to 50k tokens.
+automatic compaction loses context.
 
 The old orchestrator shows each answer to
 [a question of the user](../shared/working-with-the-user.md#a-question-of-the-user) as a progress report in its own tab.
@@ -138,9 +133,7 @@ after the close of that pane. Each step has one purpose and its own number, so t
 6. Close your own tab, as [The start of the new orchestrator](#the-start-of-the-new-orchestrator) says. That section
    also covers a failed close.
 
-The handoff ends after step 6. Until the end, the old orchestrator starts no new ticket, also after step 6. On
-2026-10-17, the Docs orchestrator saw that its handoff started too early. It then started a new ticket without the word
-of the user.
+The handoff ends after step 6. Until the end, the old orchestrator starts no new ticket, also after step 6.
 
 ## The wait for the subagents
 
@@ -299,7 +292,7 @@ The wait holds for an orchestrator of the kind `claude` and for an orchestrator 
 wait and the kinds of notification stay rules of the kind `claude`.
 
 A pi orchestrator has no planner subagent and no send. No one measured how a pi orchestrator sees the end of a subagent.
-Issue #1038 adds that rule from the measures of #1028.
+Issue #1038 adds that rule.
 
 ## The stopping-point case
 
@@ -829,10 +822,9 @@ If a read for the report fails, the fallback of [The orchestrator folder](../sha
 applies. The report then names each question whose read failed, with its id. A failed read drops no question from the
 report.
 
-The reason: on 2026-11-22, the user asked orchestrator-m31 to start a ticket next. An open question held the start of
-that ticket, and that question got no automatic start. The handoff file of that day named the question as a question
-with no automatic start. But no rule told the new orchestrator to tell the user. So the list alone does not fix the
-case. The case also needs this report and the start-word rule of [Start](../question-pane/question-pane.md#start).
+The reason: a handoff file can name a question with no automatic start, but no rule tells the new orchestrator to tell
+the user. So the list alone does not fix the case. The case also needs this report and the start-word rule of
+[Start](../question-pane/question-pane.md#start).
 
 The user said: "oh, I didn't know there was an open question about 973". The user also said: "and you didn't open that
 question first after the handoff...".

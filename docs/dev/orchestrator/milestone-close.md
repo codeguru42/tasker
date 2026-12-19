@@ -73,10 +73,10 @@ The orchestrator of the kind `claude` uses this procedure after its last report,
   the agent row" says.
 - Read `HERDR_TAB_ID` and `HERDR_PANE_ID`. If either is unset, close nothing.
 - Run `herdr agent list`. Exactly one row in `.result.agents` must have `terminal_title_stripped` equal to the session's
-  own name. Its `tab_id` and `pane_id` must match the two environment variables. Otherwise, close nothing. The measured
-  binding covered only a new pane started by herdr, not an older stale inherited id.
-- Run `herdr tab get <tab id>`. If `.result.tab.pane_count` is not 1, close nothing. The closure measure covered only a
-  one-pane tab; no one tested own closure in a tab with more panes.
+  own name. Its `tab_id` and `pane_id` must match the two environment variables. Otherwise, close nothing. No one
+  measured the binding for an older, stale inherited id.
+- Run `herdr tab get <tab id>`. If `.result.tab.pane_count` is not 1, close nothing. No one tested own closure in a tab
+  with more panes.
 - Run `herdr tab close <tab id>` as the last tool call. Plan no text after the call.
 - If the session cannot close itself, a check fails, or a command fails, close nothing more and stay open. Tell the user
   that the session cannot close itself. After a failed check or command, give the command and output. The user closes
@@ -101,8 +101,8 @@ opened in a pane, or cannot establish its own pane, tab and one-pane tab stays o
 eligibility decision, it makes `<scripts_dir>/close-own-tab.js` its last tool call, with one JSON argument containing
 its own name. The script reads `HERDR_TAB_ID` and `HERDR_PANE_ID`, checks the matching agent row and one-pane count,
 then runs `herdr tab close` last. On failure, the planner stays open and reports the command and captured output. On
-success, the tab can close before any success message. The live measurement covered a herdr-started one-pane tab; it did
-not measure resumed or restarted sessions, sessions opened by hand, or tabs with more panes.
+success, the tab can close before any success message. No one measured the closure of a resumed or restarted session, of
+a session opened by hand, or of a tab with more panes.
 
 ## The table of the close
 

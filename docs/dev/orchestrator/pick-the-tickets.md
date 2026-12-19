@@ -68,8 +68,7 @@ The orchestrator does all the steps of this section.
   makes no offer at that moment. If the session list fails, the failure rule applies, and the orchestrator makes no
   offer at that moment. If the read of the milestone fails, the failure rule applies, and the orchestrator makes no
   offer at that moment. After a failure, the orchestrator does the check again at its next read of the board. On
-  2026-10-18, each ticket of M20 waited on a ticket of M19 (#137, #61, #63, #47 and #236) that no orchestrator ran, and
-  the user told orchestrator-m20: "Go ahead and work on the issues from M19 that block M20 issues."
+  2026-10-18, the user said: "Go ahead and work on the issues from M19 that block M20 issues."
 - The outside-blocker offer: in a set scope, an issue of the set can wait for an open blocker outside the set that is
   not ready to stack. The set read of the board-read bullet gives the open blockers. The orchestrator does these steps
   for each such blocker:
@@ -199,8 +198,8 @@ The orchestrator does all the steps of this section.
   [the failure rule](../shared/limits.md#the-failure-rule) applies, and the orchestrator starts no ticket until the read
   works.
 
-  A measure on 2026-11-22, with gh 2.105.0, found no pair of issues of this repo out of the order of creation. The list
-  order of [Start](../question-pane/question-pane.md#start) also uses the lower issue number after the priority.
+  The list order of [Start](../question-pane/question-pane.md#start) also uses the lower issue number after the
+  priority.
 
   The rule changes no other rule of this section. The tie breaker is a part of the priority rule, so each rule that wins
   over the priority rule also wins over the tie breaker. A ticket with a priority still waits as
@@ -229,20 +228,15 @@ The orchestrator does all the steps of this section.
   for each issue of the set: `gh issue view <number> -R <repo> --json state,projectItems,milestone,blockedBy`. Take the
   state from `.state`, the column from `.projectItems[].status.name`, and the milestone from `.milestone.title`. Take
   the open blockers from the nodes of `.blockedBy.nodes` with the state `OPEN`. The milestone is empty for an issue with
-  no milestone. On 2026-11-20, with gh 2.102.1,
-  `gh issue view 964 -R codeguru42/tasker --json state,projectItems,milestone,blockedBy` gave `OPEN`, `Todo`, the
-  milestone title and the open blocker 963. A new issue can join a milestone while a run is in progress. An open issue
-  can also lose its last open blocker while no ticket lands. In one milestone, a new issue stayed in Todo for hours,
-  because the orchestrator read the board only at the start. On 2026-10-25, #495 and three new issues had no open
-  blocker, and two slots of orchestrator-m22 stayed free for about an hour. The bullet "When the final report of the
-  task subagent of a ticket says that the ticket landed" of [Land the work](land-the-work.md#land-the-work) gives the
-  place of this read among the landing steps. After this read at a landing, the orchestrator runs
-  [the outside-Todo find](#pick-the-tickets). The orchestrator also reads the board when a message of another session
-  names one of these changes. For a milestone scope, the changes are a new issue in the milestone of the orchestrator,
-  an added or a removed blocked-by link of an open issue of that milestone, or a move of an issue into that milestone.
-  For a set scope, the one change is an added or a removed blocked-by link of an open issue of the set. A message about
-  a new issue in the milestone of an issue of the set starts no read. A message of another session never adds an issue
-  to the set. No peer sends such a message, as
+  no milestone. A new issue can join a milestone while a run is in progress. An open issue can also lose its last open
+  blocker while no ticket lands. The bullet "When the final report of the task subagent of a ticket says that the ticket
+  landed" of [Land the work](land-the-work.md#land-the-work) gives the place of this read among the landing steps. After
+  this read at a landing, the orchestrator runs [the outside-Todo find](#pick-the-tickets). The orchestrator also reads
+  the board when a message of another session names one of these changes. For a milestone scope, the changes are a new
+  issue in the milestone of the orchestrator, an added or a removed blocked-by link of an open issue of that milestone,
+  or a move of an issue into that milestone. For a set scope, the one change is an added or a removed blocked-by link of
+  an open issue of the set. A message about a new issue in the milestone of an issue of the set starts no read. A
+  message of another session never adds an issue to the set. No peer sends such a message, as
   [The kinds of peer message](../../orchestrator.md#the-kinds-of-peer-message) says. If a read of the board fails,
   [the failure rule](../shared/limits.md#the-failure-rule) applies. The orchestrator starts no ticket that the read
   covers until a later read works. A failed milestone link read is a failed board read. This covers a message of each
@@ -287,17 +281,14 @@ The orchestrator does all the steps of this section.
   card and the labels of the open issues of the milestone with
   `gh issue list --milestone "<milestone>" --state open --limit 1000 --json number,labels,projectItems --jq '.[] | "\(.number)|\([.projectItems[].status.name] | join(","))|\([.labels[].name] | join(","))"'`.
   Each line of the output gives the number of an issue, the columns of its cards separated by commas, and its labels
-  separated by commas. A `|` separates the three parts. On 2026-11-21, with gh 2.102.1, the command printed one line for
-  each of the 25 open issues of M31, for example `748|Todo|on hold`. It reads `tasker task status` for the tasks in
-  flight.
+  separated by commas. A `|` separates the three parts. It reads `tasker task status` for the tasks in flight.
 
-  On 2026-11-21, with gh 2.105.0, the filter of this read printed `748||on hold` for input with no card and the label
-  `on hold`. So an empty second part shows an issue with no card.
+  An empty second part shows an issue with no card.
 
   For a milestone scope, the read of the open blockers is a read of the find:
-  `gh issue list --milestone "<milestone>" --state open --limit 1000 --json number,blockedBy`. On 2026-11-21, with gh
-  2.105.0, each node of `.blockedBy.nodes` had a state, and a closed blocker also showed in the nodes. So the find keeps
-  only the nodes with the state `OPEN`.
+  `gh issue list --milestone "<milestone>" --state open --limit 1000 --json number,blockedBy`. Each node of
+  `.blockedBy.nodes` has a state, and a closed blocker can also show in the nodes. So the find keeps only the nodes with
+  the state `OPEN`.
 
   For a milestone scope, an open blocker is outside the scope when its number is not in the list of the open issues of
   the milestone. The find reads no milestone of a blocker for this test. For the open blockers of one issue, the find
@@ -486,8 +477,7 @@ The orchestrator does all the steps of this section.
   no more tickets. At its next read of the board, it starts a ticket that can then start. The fill rule does not raise
   the number of slots.
 
-  The reason for the fill rule is the case of 2026-10-25 that the bullet "Each time a ticket lands, read the board
-  again" records.
+  The reason for the fill rule is a free slot that stays unused until the next read of the board.
 
 - The pi gate: while [the pi wait](quota.md#the-pi-wait) lasts, start no task subagent for a ticket of a repo whose
   `assistant.provider` is `pi`. A new session for a task of the pi wait is not held back. Read the provider of the repo
@@ -514,20 +504,14 @@ The orchestrator does all the steps of this section.
   file also means to add, move or delete it. This bullet and [the link offer](#the-link-offer) count two kinds of files
   of a ticket before its start: the files that the Requirements section or the Docs section of the issue asks to change,
   and each file that a hint of the orchestrator for the first refine asks the ticket to change. Examples are `AGENTS.md`
-  for the index entry of a page and `docs/orchestrator.md` for the list "The pages". On 2026-10-19, the orchestrator
-  gave #339 and #314 a hint to change their index entries in `AGENTS.md` and in the list "The pages", and #382 already
-  changed `AGENTS.md`. As a result, the three tickets shared files, and the orchestrator had to set the landing order
-  #382, #314, #339. Each other file that the issue names does not count. Examples are a file that the issue names only
-  as the target of a link, as context or in its Out of scope section. The orchestrator judges whether an item of the
-  Requirements section or the Docs section asks to change a file. The judgment of the orchestrator is open on purpose.
-  On 2026-10-25, #554 and #489 gave examples of a file that an issue names but does not change: #554 named
-  `docs/dev/pick-the-tickets.md` only as context and as the target of a link, and #489 named three docs only as context,
-  as the target of a link or in its Out of scope section and changed only `docs/dev/planner.md`. If a ticket can start
-  except for this bullet, because it shares a file with a task in flight of the same scope,
-  [the link offer](#the-link-offer) applies. This bullet covers two tickets of the scope of the orchestrator. For a task
-  in flight outside the scope, for example a task of another milestone,
-  [the overlap rule](land-the-work.md#the-overlap-rule) applies instead. For a stacked ticket and its parent,
-  [the stacking rule](#the-stacking-rule) wins.
+  for the index entry of a page and `docs/orchestrator.md` for the list "The pages". Each other file that the issue
+  names does not count. Examples are a file that the issue names only as the target of a link, as context or in its Out
+  of scope section. The orchestrator judges whether an item of the Requirements section or the Docs section asks to
+  change a file. The judgment of the orchestrator is open on purpose. If a ticket can start except for this bullet,
+  because it shares a file with a task in flight of the same scope, [the link offer](#the-link-offer) applies. This
+  bullet covers two tickets of the scope of the orchestrator. For a task in flight outside the scope, for example a task
+  of another milestone, [the overlap rule](land-the-work.md#the-overlap-rule) applies instead. For a stacked ticket and
+  its parent, [the stacking rule](#the-stacking-rule) wins.
 
   If two tickets edit only different places of each shared file, the second ticket can start. The first ticket can still
   be in flight then. The ticket that lands second runs `tasker task update-branch`, as
@@ -551,13 +535,6 @@ The orchestrator does all the steps of this section.
   that lands second. Two edits on lines next to each other can still give a conflict at `tasker task update-branch`.
   [docs/dev/task-subagent/rebase-conflicts.md](../task-subagent/rebase-conflicts.md) gives the steps for such a
   conflict. Before that day, this bullet counted the whole file.
-
-  #853 edited "The tools of a session" of `docs/dev/working-with-the-user.md`. #822 asked for an edit of "The form of a
-  reply" of the same doc. #853 waited until the user gave a one-time exception, because #822 waited for a decision of
-  the user with no date.
-
-  On 2026-11-12, #877 edited "The fact test" of `docs/dev/plan-review.md`. #871 asked for edits of two other sections of
-  that doc. #877 started only because no task of #871 was in flight.
 
 - The move rule: a moving ticket is a ticket that moves or splits a whole shared file, for example the split of
   `test/helpers.ts` into the folder `test/helpers/` on #140. The orchestrator starts a moving ticket only after each
@@ -597,9 +574,7 @@ when these facts are true:
   [the parent-hold rule](#the-parent-hold-rule) says.
 
 The other rules of [Pick the tickets](#pick-the-tickets) still apply. The orchestrator does not wait for the landing of
-the parent. The reason: on 2026-10-17, the Docs orchestrator waited for each parent to land through most of the day. The
-chain ran slower than the user wanted. The user said: "Stack one as soon as you can". On 2026-10-18, #322 to #336 ran
-stacked with no rebase conflict.
+the parent. The reason: on 2026-10-17, the user said: "Stack one as soon as you can".
 
 The user can tell the orchestrator to wait for each landing, for example to test a new version of tasker on a few
 tickets. Then the word of the user wins over the default stack until the user ends it. On 2026-10-24, the user said: "we
@@ -733,9 +708,9 @@ This rule covers the parent of a stacked ticket before the stacked ticket starts
 ready state with the refine of step 8 of [Run one ticket](../task-subagent/run-one-ticket.md#run-one-ticket). It also
 moves its task out of a ready state with `tasker task review <issue> "<feedback>"` of
 [the add-work rule](../task-subagent/run-one-ticket.md#the-add-work-rule), `tasker task update-branch` or
-`tasker task merge`. `tasker task merge` moves the task from `accepted` to `merging` and `landed`. On #215, a refine of
-step 8 moved the parent out of a ready state before the task subagents of two stacked tickets ran `tasker start`.
-`tasker start` refused both of them (see
+`tasker task merge`. `tasker task merge` moves the task from `accepted` to `merging` and `landed`. A refine of step 8
+can move the parent out of a ready state before the task subagents of stacked tickets run `tasker start`. `tasker start`
+then refuses them (see
 [the facts of the installed tasker](../shared/tasker-commands.md#the-facts-of-the-installed-tasker)).
 
 The orchestrator plans to start a stacked ticket on a parent that is not ready yet. It tells the task subagent of the
@@ -749,8 +724,7 @@ parent ends its turn again, as [the answer-wait rule](../shared/limits.md#the-an
 The orchestrator sends the hold only when a [slot](quota.md#the-delay-of-each-task-subagent) is free for the stacked
 ticket. If no slot is free, the orchestrator sends no hold (see the bullet "Run at most `maxTaskSubagents` task
 subagents at the same time" of [Pick the tickets](#pick-the-tickets)). The reason: a hold with no free slot stalls a fix
-round of the parent and starts nothing. On 2026-10-18, orchestrator-docs held #279 for #282 while all 3 slots were in
-use, and it ended the hold at once.
+round of the parent and starts nothing.
 
 When the orchestrator sends the hold, it keeps that free slot for the planned stacked ticket. A kept slot is not free
 for another hold or for the start of another ticket. While the hold runs, the orchestrator counts the kept slot as one
@@ -853,8 +827,7 @@ The orchestrator counts a new link of the planner at its next read of the states
 [the stacking rule](#the-stacking-rule). Two of these reads come before each start and each time the orchestrator reads
 the board. With a new link, the orchestrator starts the ticket or lets it wait as
 [the stacking rule](#the-stacking-rule) says, and [the parent-hold rule](#the-parent-hold-rule) applies as it says. On
-2026-10-17, the Docs orchestrator offered the link to #244 on #252, and the user answered that the planner
-`planning-docs` adds the links.
+2026-10-17, the user answered that the planner `planning-docs` adds the links.
 
 The orchestrator offers the user a link: the ticket is blocked by the issue of that task. The orchestrator follows
 [A decision of the user](../shared/working-with-the-user.md#a-decision-of-the-user).
@@ -943,7 +916,7 @@ An issue can hold an open question that stops its start. The note of
 `## Open question after the change of scope` and the hold comment of [A ticket on hold](#a-ticket-on-hold) are forms of
 such a question. Under the full priority rule, the orchestrator counts such a ticket as a ticket that can start. If that
 ticket is next for a free agent, the orchestrator asks the user about the question. Before that, the orchestrator does
-not ask, also with a free agent. On 2026-10-31, #635 held such a question.
+not ask, also with a free agent.
 
 While the answer waits, the next ticket under the full priority rule takes the free agent. After the answer, and after
 each body edit that the issue asks for, the ticket can start.
@@ -951,10 +924,9 @@ each body edit that the issue asks for, the ticket can start.
 ### The defer rule
 
 To defer a ticket means that the user moves its issue to a later milestone, for example "Future". This rule covers a
-deferred ticket that has a task in flight. A parked task is the task of such a ticket. On 2026-10-14, the user moved #34
-from M5 to "Future" while its task was in `awaiting_plan_review`. The user did not want the task aborted, because
-`tasker abort` deletes the work of the task subagent. When the user defers a ticket that has a task in flight, the
-orchestrator does these steps:
+deferred ticket that has a task in flight. A parked task is the task of such a ticket. The user did not want the task
+aborted, because `tasker abort` deletes the work of the task subagent. When the user defers a ticket that has a task in
+flight, the orchestrator does these steps:
 
 1. Tell the task subagent of the ticket to end its work. A message to a task subagent that has ended starts the task
    subagent again (see ["Terms" in "Quota"](quota.md#terms)). The task subagent ends its work after its current `tasker`
@@ -1343,18 +1315,13 @@ landing rules still apply.
 
 - The prompt never tells the task subagent to take a path from the `worktree:` line of `tasker task show`. The reason:
   that line prints the worktree of tasker, and [the own-worktree rule](../shared/limits.md#the-own-worktree-rule) bans
-  each read and each run there. On 2026-10-24 and 2026-10-25, the prompts of orchestrator-m21 for #395, #425 and #418
-  said "Take your task worktree from the `worktree:` line of `tasker show`". The task subagent of #418 followed the
-  own-worktree rule and used `../tasker-worktrees/<session name>`.
+  each read and each run there.
 - A hint of the orchestrator can resolve a conflict. Before the orchestrator gives such a hint, it compares the hint
   with the Out of scope section of the issue. If the Out of scope section excludes what the hint asks for, the
   orchestrator does not give the hint. Then the task subagent reports the conflict under the fifth case of
-  [the stop rule](../task-subagent/plan-review.md#the-stop-rule), and the user decides. On #301, a hint asked the plan
-  to extend another hint of the page, but the Out of scope section excluded "A change of other hints".
+  [the stop rule](../task-subagent/plan-review.md#the-stop-rule), and the user decides.
 - The prompt names the source of each fact that it gives. The source is the issue body, a comment with its link, or the
-  code. On #274, a hint of the prompt said that the issue body states that the stored base revision is a ref. Only a
-  comment on #273 stated it, and the task subagent reported the difference at step 1 of
-  ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket).
+  code.
 
   A hint can give a fact with a file of the repo as its source. Before the orchestrator sends the prompt, it reads that
   fact in the base of the ticket:
@@ -1381,28 +1348,22 @@ landing rules still apply.
   with 128, and that error is a failure. The two texts are an answer because the read of the hash in the step before
   already found the commit. A search with no hit is such a case too: `git grep` exits with 1. If the fetch or the read
   of the hash fails, or a command fails in another way, [the failure rule](../shared/limits.md#the-failure-rule)
-  applies. Then the prompt drops the fact. On #539 (2026-10-25), a hint named a resolve of `TASKER_GH_BIN` in
-  `src/issues/github/run.ts`, and the base held no such name.
+  applies. Then the prompt drops the fact.
 
 - If the account of the orchestrator posted comments on the issue of the task subagent that start with
   `## Change of scope` or `## Design gap`, the prompt links each one. If the issue has no such comment, `comment_links`
   is null. The reason: [the issue check](../task-subagent/plan-review.md#the-issue-check) counts such a comment of the
-  account of the orchestrator as part of the issue only when the orchestrator sends its link. On #395 (2026-10-24), the
-  prompt gave no link to the comment https://github.com/codeguru42/tasker/issues/395#issuecomment-6386939662. The task
-  subagent found the comment at step 1 of ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket). Then
-  the orchestrator had to tell the task subagent that the comment is part of the issue.
+  account of the orchestrator as part of the issue only when the orchestrator sends its link.
 - When the orchestrator starts a task subagent, it names it after the issue key of its ticket. Codex uses the native
   tools and arguments described above. Claude Code uses the `name` argument of its `Agent` tool, for example
   `name: "codeguru42-tasker-108"`.
   - The list of the options of the Agent tool does not show `name`, but the tool accepts it. The `description` option is
-    not the session name. The M7 orchestrator tested `name` on 2026-10-15. In Claude Code, an Agent call with
-    `name: "codeguru42-tasker-nametest"` started the task subagent with no error. A SendMessage with
-    `to: "codeguru42-tasker-nametest"` reached that task subagent, and the task subagent answered. The report of the
-    task subagent came back from `codeguru42-tasker-nametest`.
+    not the session name. In Claude Code, an Agent call with `name` starts the task subagent with that name. A
+    SendMessage to that name reaches the task subagent.
   - In Claude Code, the session name has the form `<owner>-<repo>-<number>`, for example `codeguru42-tasker-108` for
-    `codeguru42/tasker#108`. Its Agent tool refuses a name that does not match `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`
-    (tested on 2026-10-14). The issue key itself does not match. The Docs orchestrator tested this on 2026-10-15. An
-    Agent call with `name: "codeguru42/tasker#143"` failed before the task subagent started, with the error
+    `codeguru42/tasker#108`. Its Agent tool refuses a name that does not match `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`. The
+    issue key itself does not match. An Agent call with `name: "codeguru42/tasker#143"` fails before the task subagent
+    starts, with the error
     `name must start with a letter or digit and contain only letters, digits, underscores, or hyphens (max 64 chars)`.
     This error gives the same rule as the pattern. No later session tests the issue key as a name again.
   - In Claude Code, the orchestrator uses the session name for each message to the task subagent, for each resume
@@ -1422,8 +1383,7 @@ landing rules still apply.
     the state of the task from `tasker task show <issue>`. The prompt gives the task worktree of the new name, as the
     first bullet of this section says. The comeback rule then finds the old task worktree through the branch-exists case
     of [the own-worktree rule](../shared/limits.md#the-own-worktree-rule). The orchestrator moves the quota jobs of the
-    ticket, as [Delete the job](quota.md#delete-the-job) says. On #409 (2026-10-24), a SendMessage failed in this way
-    after a resume of the session of the orchestrator at a `/rename`.
+    ticket, as [Delete the job](quota.md#delete-the-job) says.
   - The new task subagent of an entry of [the task list](handoff-orchestrator.md#the-task-list) is also a second session
     for the ticket. Its suffix follows
     [The start of the new orchestrator](handoff-orchestrator.md#the-start-of-the-new-orchestrator). The move of the
@@ -1460,9 +1420,7 @@ landing rules still apply.
   and the other steps after a denial.
 
   The reason: the classifier of auto mode can deny a call that is not in the plain form, as
-  [the plain-form rule](../shared/tasker-commands.md#the-plain-form-rule) says. On 2026-11-03, the report of the task
-  subagent of #563 called the denied call "plain form `tasker merge codeguru42/tasker#563`". The denied call had
-  `2>&1 | tail -6` after the command. The same report gave the text of the denial with "..." in place of its end.
+  [the plain-form rule](../shared/tasker-commands.md#the-plain-form-rule) says.
 
 - For all the rules, the prompt names the docs of "the base list". The base list is the list in
   [`prompt-templates/subagents/task.md`](../../../prompt-templates/subagents/task.md). It is the same for the task
@@ -1503,16 +1461,13 @@ landing rules still apply.
   A request of [the user](../shared/GLOSSARY.md) to draft an issue, or to change the title or the body of an issue, is a
   proposed issue of this bullet. [The orchestrator](../../orchestrator.md) gives it to its planner with no question to
   the user, and [tells the user](../shared/working-with-the-user.md#reports-and-questions-of-a-session) that it did. The
-  prompt gives the words of the user and the date, and [the ticket](../../orchestrator.md) when one exists. On
-  2026-10-26, the user asked the orchestrator of #391 to draft the issues of a new milestone. The orchestrator drafted
-  and posted 8 issues and 4 changes itself, with no review loop. Review loop 1 later found from 9 to 14 findings in each
-  draft.
+  prompt gives the words of the user and the date, and [the ticket](../../orchestrator.md) when one exists.
 
 - The source bullet: a message of the planner bullet, and the prompt of a planner subagent, names the source of each
   fact of the message or the prompt. Examples of a source are the final report, a comment, a command and its output, a
   doc, or the words of the user. The message or the prompt marks each cause or claim that nobody measured as not
-  measured. A claim of a final report with no command and no read is such a claim. The reason: in M14, two claims that
-  nobody measured reached the planner as facts. A guess can then go into a tracked doc as a fact.
+  measured. A claim of a final report with no command and no read is such a claim. The reason: two claims that nobody
+  measured can reach the planner as facts. A guess can then go into a tracked doc as a fact.
 
 ### The start of a task subagent
 
@@ -1529,13 +1484,11 @@ An orchestrator of the kind `claude` does these steps at each start of a task su
 5. Pass the subagent type `general-purpose`, as the planner subagent start does. Never pass the type `fork`, and never
    leave out the type.
 
-A fork gets the context of the orchestrator, and the prompt of a task subagent gives only the context of its ticket. On
-2026-11-21, the tool schema of the `Agent` tool said that a fork ignores `model` and `effort`. On 2026-11-22, it said
-again that a fork ignores `effort`.
+A fork gets the context of the orchestrator, and the prompt of a task subagent gives only the context of its ticket. The
+tool schema of the `Agent` tool says that a fork ignores `model` and `effort`.
 
-A task subagent writes files. On 2026-11-21, the list of the subagent types left `Edit` and `Write` out of the tools of
-`Explore` and `Plan`. No one read the version of Claude Code at these reads. They are reads of a tool schema and of a
-list, not measures of a start.
+A task subagent writes files. The list of the subagent types leaves `Edit` and `Write` out of the tools of `Explore` and
+`Plan`.
 
 The steps cover each start of a task subagent. This includes a task subagent for a whole ticket and a task subagent for
 one task change. It also includes a second session for the same ticket, with a suffix.
