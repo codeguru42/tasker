@@ -66,10 +66,11 @@ its sections on the start of a session, the start gate of a pi session and a blo
 start doc before any other work, as [the doc-read rule](dev/shared/doc-reads.md#the-doc-read-rule) says. The pages of
 the list "The pages" below are not start docs. [The start reads](#the-start-reads) gives the reads of the start.
 
-On 2026-11-26, the user asked: "what are the 12 orchestration pages?" The user then said that the orchestrator reads
-these pages only for a step that needs them. After that, the user said: "yes, start a planner to draft this as a new
-rule". The rule covers each page of the list for two reasons. First, no doc names the 12 pages. Second, the list "The
-pages" is the one set of pages that a rule can name.
+On 2026-11-26, an orchestrator said that some pages of the list "The pages" stayed unread at its start. The user then
+asked: "what are the 12 orchestration pages?" The user then said that the orchestrator reads these pages only for a step
+that needs them. After that, the user said: "yes, start a planner to draft this as a new rule". The rule covers each
+page of the list for two reasons. First, no doc names those pages. They are only the pages that one session left unread.
+Second, the list "The pages" is the one set of pages that a rule can name.
 
 The orchestration pages are `docs/orchestrator.md` and the pages of this list, "The pages". Each entry names the
 sections of its page. The orchestrator uses the list to find the page that a step needs, as
@@ -325,19 +326,17 @@ or the handoff file gives no tab id, step 3 stops it. If `herdr agent list` fail
 user the command and the error.
 
 The first line of the output of `ListAgents` names the own session, as [docs/sessions.md](sessions.md) says. The rows
-after it name the other sessions. `claude -n` accepts a second session with the same name, also with herdr. The two
-sessions run with different session refs.
+after it name the other sessions. With herdr as the start tool, `claude -n` does not refuse a second session with the
+same name. The two sessions run with different session refs. No session lists itself in `ListAgents`. Each session lists
+the other session as a row with the same name. These facts hold only with herdr as the start tool. No one measured a
+start in two herdr workspaces.
 
-Each session does not list itself in `ListAgents`. Each session lists the other session as a row with the same name. The
-facts hold only with herdr as the start tool.
-
-A second start with the same name can have four outcomes:
+A second start with the same name can have three outcomes:
 
 - `claude -n` refuses the second start: the user sees the error, and no second session runs. Step 3 stays.
-- Both sessions start, and `ListAgents` lists both: step 3 stops the new orchestrator.
+- Both sessions start, and `ListAgents` lists both: step 3 stops the new orchestrator. This outcome applies with herdr.
 - Both sessions start, and `ListAgents` lists only one: step 3 cannot see the second session. The user alone then keeps
-  the slugs apart, as for pi.
-- No one measured whether the user alone keeps the slugs apart, as for pi.
+  the slugs apart, as for pi. For a start tool that no one measured, the user alone keeps the slugs apart, as for pi.
 
 Suppose that the first prompt names a handoff file, and a step of the start checks fails. The session after that step is
 "the failed session". This holds for the kinds `claude` and `pi`, and it holds if the old orchestrator or the user
@@ -470,7 +469,7 @@ board. A pi orchestrator that cannot make the job gets a failure only at two kin
 which no ticket waits for a slot, and a failed read of the board.
 [The failure rule](dev/shared/limits.md#the-failure-rule) then tells the user each time.
 
-The description of the CronCreate tool gives these facts:
+A description of the CronCreate tool gave these facts:
 
 - A job lives only in its session.
 - A job fires only while the session is idle.
@@ -479,7 +478,9 @@ The description of the CronCreate tool gives these facts:
 - CronCreate returns a job id that CronDelete takes.
 - CronList lists the jobs of the session.
 
-The renewal rule below covers two figures for the expiry of a recurring job, 7 days and 30 days.
+In another session, the description of the CronCreate tool said that a recurring job expires after 30 days. No one
+measured this expiry. The version of that description is not known. The renewal rule below covers two figures for the
+expiry of a recurring job, 7 days and 30 days.
 
 The board watch rule has these parts:
 

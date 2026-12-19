@@ -74,7 +74,7 @@ The orchestrator of the kind `claude` uses this procedure after its last report,
 - Read `HERDR_TAB_ID` and `HERDR_PANE_ID`. If either is unset, close nothing.
 - Run `herdr agent list`. Exactly one row in `.result.agents` must have `terminal_title_stripped` equal to the session's
   own name. Its `tab_id` and `pane_id` must match the two environment variables. Otherwise, close nothing. No one
-  measured the binding for an older, stale inherited id.
+  measured the binding outside a new pane that herdr started. This includes an older, stale inherited id.
 - Run `herdr tab get <tab id>`. If `.result.tab.pane_count` is not 1, close nothing. No one tested own closure in a tab
   with more panes.
 - Run `herdr tab close <tab id>` as the last tool call. Plan no text after the call.
@@ -101,8 +101,8 @@ opened in a pane, or cannot establish its own pane, tab and one-pane tab stays o
 eligibility decision, it makes `<scripts_dir>/close-own-tab.js` its last tool call, with one JSON argument containing
 its own name. The script reads `HERDR_TAB_ID` and `HERDR_PANE_ID`, checks the matching agent row and one-pane count,
 then runs `herdr tab close` last. On failure, the planner stays open and reports the command and captured output. On
-success, the tab can close before any success message. No one measured the closure of a resumed or restarted session, of
-a session opened by hand, or of a tab with more panes.
+success, the tab can close before any success message. The closure can work in a one-pane tab that herdr started. No one
+measured the closure of a resumed or restarted session, of a session opened by hand, or of a tab with more panes.
 
 ## The table of the close
 

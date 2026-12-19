@@ -68,7 +68,8 @@ The orchestrator does all the steps of this section.
   makes no offer at that moment. If the session list fails, the failure rule applies, and the orchestrator makes no
   offer at that moment. If the read of the milestone fails, the failure rule applies, and the orchestrator makes no
   offer at that moment. After a failure, the orchestrator does the check again at its next read of the board. On
-  2026-10-18, the user said: "Go ahead and work on the issues from M19 that block M20 issues."
+  2026-10-18, tickets of M20 waited on tickets of M19 that no orchestrator ran. The user then told orchestrator-m20: "Go
+  ahead and work on the issues from M19 that block M20 issues."
 - The outside-blocker offer: in a set scope, an issue of the set can wait for an open blocker outside the set that is
   not ready to stack. The set read of the board-read bullet gives the open blockers. The orchestrator does these steps
   for each such blocker:
@@ -229,14 +230,15 @@ The orchestrator does all the steps of this section.
   state from `.state`, the column from `.projectItems[].status.name`, and the milestone from `.milestone.title`. Take
   the open blockers from the nodes of `.blockedBy.nodes` with the state `OPEN`. The milestone is empty for an issue with
   no milestone. A new issue can join a milestone while a run is in progress. An open issue can also lose its last open
-  blocker while no ticket lands. The bullet "When the final report of the task subagent of a ticket says that the ticket
-  landed" of [Land the work](land-the-work.md#land-the-work) gives the place of this read among the landing steps. After
-  this read at a landing, the orchestrator runs [the outside-Todo find](#pick-the-tickets). The orchestrator also reads
-  the board when a message of another session names one of these changes. For a milestone scope, the changes are a new
-  issue in the milestone of the orchestrator, an added or a removed blocked-by link of an open issue of that milestone,
-  or a move of an issue into that milestone. For a set scope, the one change is an added or a removed blocked-by link of
-  an open issue of the set. A message about a new issue in the milestone of an issue of the set starts no read. A
-  message of another session never adds an issue to the set. No peer sends such a message, as
+  blocker while no ticket lands. If the orchestrator reads the board only at the start, such an issue can stay in Todo
+  for hours. Slots can then stay free. The bullet "When the final report of the task subagent of a ticket says that the
+  ticket landed" of [Land the work](land-the-work.md#land-the-work) gives the place of this read among the landing
+  steps. After this read at a landing, the orchestrator runs [the outside-Todo find](#pick-the-tickets). The
+  orchestrator also reads the board when a message of another session names one of these changes. For a milestone scope,
+  the changes are a new issue in the milestone of the orchestrator, an added or a removed blocked-by link of an open
+  issue of that milestone, or a move of an issue into that milestone. For a set scope, the one change is an added or a
+  removed blocked-by link of an open issue of the set. A message about a new issue in the milestone of an issue of the
+  set starts no read. A message of another session never adds an issue to the set. No peer sends such a message, as
   [The kinds of peer message](../../orchestrator.md#the-kinds-of-peer-message) says. If a read of the board fails,
   [the failure rule](../shared/limits.md#the-failure-rule) applies. The orchestrator starts no ticket that the read
   covers until a later read works. A failed milestone link read is a failed board read. This covers a message of each
@@ -477,7 +479,7 @@ The orchestrator does all the steps of this section.
   no more tickets. At its next read of the board, it starts a ticket that can then start. The fill rule does not raise
   the number of slots.
 
-  The reason for the fill rule is a free slot that stays unused until the next read of the board.
+  The reason for the fill rule: a free slot can stay unused for a long time while a ticket can start.
 
 - The pi gate: while [the pi wait](quota.md#the-pi-wait) lasts, start no task subagent for a ticket of a repo whose
   `assistant.provider` is `pi`. A new session for a task of the pi wait is not held back. Read the provider of the repo
@@ -504,14 +506,15 @@ The orchestrator does all the steps of this section.
   file also means to add, move or delete it. This bullet and [the link offer](#the-link-offer) count two kinds of files
   of a ticket before its start: the files that the Requirements section or the Docs section of the issue asks to change,
   and each file that a hint of the orchestrator for the first refine asks the ticket to change. Examples are `AGENTS.md`
-  for the index entry of a page and `docs/orchestrator.md` for the list "The pages". Each other file that the issue
-  names does not count. Examples are a file that the issue names only as the target of a link, as context or in its Out
-  of scope section. The orchestrator judges whether an item of the Requirements section or the Docs section asks to
-  change a file. The judgment of the orchestrator is open on purpose. If a ticket can start except for this bullet,
-  because it shares a file with a task in flight of the same scope, [the link offer](#the-link-offer) applies. This
-  bullet covers two tickets of the scope of the orchestrator. For a task in flight outside the scope, for example a task
-  of another milestone, [the overlap rule](land-the-work.md#the-overlap-rule) applies instead. For a stacked ticket and
-  its parent, [the stacking rule](#the-stacking-rule) wins.
+  for the index entry of a page and `docs/orchestrator.md` for the list "The pages". The reason to count hint files: a
+  hint can make tickets share a file, and then they need a landing order. Each other file that the issue names does not
+  count. Examples are a file that the issue names only as the target of a link, as context or in its Out of scope
+  section. The orchestrator judges whether an item of the Requirements section or the Docs section asks to change a
+  file. The judgment of the orchestrator is open on purpose. If a ticket can start except for this bullet, because it
+  shares a file with a task in flight of the same scope, [the link offer](#the-link-offer) applies. This bullet covers
+  two tickets of the scope of the orchestrator. For a task in flight outside the scope, for example a task of another
+  milestone, [the overlap rule](land-the-work.md#the-overlap-rule) applies instead. For a stacked ticket and its parent,
+  [the stacking rule](#the-stacking-rule) wins.
 
   If two tickets edit only different places of each shared file, the second ticket can start. The first ticket can still
   be in flight then. The ticket that lands second runs `tasker task update-branch`, as
@@ -574,7 +577,8 @@ when these facts are true:
   [the parent-hold rule](#the-parent-hold-rule) says.
 
 The other rules of [Pick the tickets](#pick-the-tickets) still apply. The orchestrator does not wait for the landing of
-the parent. The reason: on 2026-10-17, the user said: "Stack one as soon as you can".
+the parent. The reason: a chain that waits for each parent to land can run slower than the user wants. On 2026-10-17,
+the Docs orchestrator waited in this way. The user said: "Stack one as soon as you can".
 
 The user can tell the orchestrator to wait for each landing, for example to test a new version of tasker on a few
 tickets. Then the word of the user wins over the default stack until the user ends it. On 2026-10-24, the user said: "we
@@ -827,7 +831,8 @@ The orchestrator counts a new link of the planner at its next read of the states
 [the stacking rule](#the-stacking-rule). Two of these reads come before each start and each time the orchestrator reads
 the board. With a new link, the orchestrator starts the ticket or lets it wait as
 [the stacking rule](#the-stacking-rule) says, and [the parent-hold rule](#the-parent-hold-rule) applies as it says. On
-2026-10-17, the user answered that the planner `planning-docs` adds the links.
+2026-10-17, the Docs orchestrator offered the user the link to #244 on #252. The user answered that the planner
+`planning-docs` adds the links.
 
 The orchestrator offers the user a link: the ticket is blocked by the issue of that task. The orchestrator follows
 [A decision of the user](../shared/working-with-the-user.md#a-decision-of-the-user).
@@ -924,9 +929,10 @@ each body edit that the issue asks for, the ticket can start.
 ### The defer rule
 
 To defer a ticket means that the user moves its issue to a later milestone, for example "Future". This rule covers a
-deferred ticket that has a task in flight. A parked task is the task of such a ticket. The user did not want the task
-aborted, because `tasker abort` deletes the work of the task subagent. When the user defers a ticket that has a task in
-flight, the orchestrator does these steps:
+deferred ticket that has a task in flight. A parked task is the task of such a ticket. On 2026-10-14, the user moved #34
+from M5 to "Future" while its task was in `awaiting_plan_review`. The user did not want the task aborted, because
+`tasker abort` deletes the work of the task subagent. When the user defers a ticket that has a task in flight, the
+orchestrator does these steps:
 
 1. Tell the task subagent of the ticket to end its work. A message to a task subagent that has ended starts the task
    subagent again (see ["Terms" in "Quota"](quota.md#terms)). The task subagent ends its work after its current `tasker`
@@ -1238,7 +1244,8 @@ close. At its next read of the board, it reads the milestone again and goes on f
 
 After the close, the orchestrator of a milestone scope sends the report that the milestone is done. The report is a
 progress report in its own tab. It also gives the URL of the milestone and the result of the last read of the milestone.
-The orchestrator sends this report before the own close. No reply reaches the orchestrator after the close of its tab.
+The orchestrator sends this report before the own close. The tab can close before Claude Code writes a reply of the
+orchestrator. So a reply after the close call can be lost.
 
 Before the report, the orchestrator runs the environment and agent-list checks of
 [The own-session closure](milestone-close.md#the-own-session-closure). If both pass, the report gives the `pane_id` of
@@ -1359,7 +1366,7 @@ landing rules still apply.
   `name: "codeguru42-tasker-108"`.
   - The list of the options of the Agent tool does not show `name`, but the tool accepts it. The `description` option is
     not the session name. In Claude Code, an Agent call with `name` starts the task subagent with that name. A
-    SendMessage to that name reaches the task subagent.
+    SendMessage to that name reaches the task subagent. The report of the task subagent can come back from that name.
   - In Claude Code, the session name has the form `<owner>-<repo>-<number>`, for example `codeguru42-tasker-108` for
     `codeguru42/tasker#108`. Its Agent tool refuses a name that does not match `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`. The
     issue key itself does not match. An Agent call with `name: "codeguru42/tasker#143"` fails before the task subagent
@@ -1375,15 +1382,15 @@ landing rules still apply.
   - One task subagent runs one ticket, so one name belongs to one task. If the orchestrator starts a second session for
     the same ticket, the orchestrator adds a suffix, for example `codeguru42-tasker-108-2`, and says so in the prompt of
     the new task subagent. [`task-restart.md`](../../../prompt-templates/subagents/task-restart.md) gives the words of
-    that prompt. A SendMessage to a task subagent can fail with "No transcript found for agent ID". Then the
-    orchestrator cannot resume that task subagent. In that case, the orchestrator starts a second session for the
-    ticket, with the suffix of this bullet. The Claude Code `SendMessage` failure described above does not define Codex
-    message behavior. The new task subagent follows
-    [the comeback rule](../task-subagent/run-one-ticket.md#the-comeback-rule). The prompt of the new task subagent gives
-    the state of the task from `tasker task show <issue>`. The prompt gives the task worktree of the new name, as the
-    first bullet of this section says. The comeback rule then finds the old task worktree through the branch-exists case
-    of [the own-worktree rule](../shared/limits.md#the-own-worktree-rule). The orchestrator moves the quota jobs of the
-    ticket, as [Delete the job](quota.md#delete-the-job) says.
+    that prompt. A SendMessage to a task subagent can fail with "No transcript found for agent ID". This failure can
+    follow a resume of the session of the orchestrator at a `/rename`. Then the orchestrator cannot resume that task
+    subagent. In that case, the orchestrator starts a second session for the ticket, with the suffix of this bullet. The
+    Claude Code `SendMessage` failure described above does not define Codex message behavior. The new task subagent
+    follows [the comeback rule](../task-subagent/run-one-ticket.md#the-comeback-rule). The prompt of the new task
+    subagent gives the state of the task from `tasker task show <issue>`. The prompt gives the task worktree of the new
+    name, as the first bullet of this section says. The comeback rule then finds the old task worktree through the
+    branch-exists case of [the own-worktree rule](../shared/limits.md#the-own-worktree-rule). The orchestrator moves the
+    quota jobs of the ticket, as [Delete the job](quota.md#delete-the-job) says.
   - The new task subagent of an entry of [the task list](handoff-orchestrator.md#the-task-list) is also a second session
     for the ticket. Its suffix follows
     [The start of the new orchestrator](handoff-orchestrator.md#the-start-of-the-new-orchestrator). The move of the
@@ -1420,7 +1427,8 @@ landing rules still apply.
   and the other steps after a denial.
 
   The reason: the classifier of auto mode can deny a call that is not in the plain form, as
-  [the plain-form rule](../shared/tasker-commands.md#the-plain-form-rule) says.
+  [the plain-form rule](../shared/tasker-commands.md#the-plain-form-rule) says. A report of a task subagent can call a
+  denied call plain although the call had a pipe or a redirect. It can also cut the text of the denial.
 
 - For all the rules, the prompt names the docs of "the base list". The base list is the list in
   [`prompt-templates/subagents/task.md`](../../../prompt-templates/subagents/task.md). It is the same for the task
@@ -1461,7 +1469,8 @@ landing rules still apply.
   A request of [the user](../shared/GLOSSARY.md) to draft an issue, or to change the title or the body of an issue, is a
   proposed issue of this bullet. [The orchestrator](../../orchestrator.md) gives it to its planner with no question to
   the user, and [tells the user](../shared/working-with-the-user.md#reports-and-questions-of-a-session) that it did. The
-  prompt gives the words of the user and the date, and [the ticket](../../orchestrator.md) when one exists.
+  prompt gives the words of the user and the date, and [the ticket](../../orchestrator.md) when one exists. The reason:
+  an issue that the orchestrator drafts and posts with no review loop can hold many defects.
 
 - The source bullet: a message of the planner bullet, and the prompt of a planner subagent, names the source of each
   fact of the message or the prompt. Examples of a source are the final report, a comment, a command and its output, a
@@ -1488,7 +1497,7 @@ A fork gets the context of the orchestrator, and the prompt of a task subagent g
 tool schema of the `Agent` tool says that a fork ignores `model` and `effort`.
 
 A task subagent writes files. The list of the subagent types leaves `Edit` and `Write` out of the tools of `Explore` and
-`Plan`.
+`Plan`. These statements about the tool schema and the list are not measures of a start.
 
 The steps cover each start of a task subagent. This includes a task subagent for a whole ticket and a task subagent for
 one task change. It also includes a second session for the same ticket, with a suffix.

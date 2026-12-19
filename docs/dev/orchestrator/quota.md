@@ -74,8 +74,8 @@ third job, the pi job. [A pi stop](#a-pi-stop) and [The pi wait](#the-pi-wait) g
   | `unifiedWindows` has a `five_hour` key                                      | Five-hour window. The present rules apply. A `five_hour` reset time in the past still means "no reset time yet". |
   | `unifiedWindows` has a `seven_day` key and no `five_hour` key               | No five-hour window.                                                                                             |
 
-  The orchestrator keeps the case of its last read in its session, until the next read that gives a case. The handoff
-  file does not hold it.
+  An account with no five-hour limit can give only the `seven_day` key. The orchestrator keeps the case of its last read
+  in its session, until the next read that gives a case. The handoff file does not hold it.
 
 - The event is the last one that tasker saw, so its reset time can be in the past. A reset time in the past, a missing
   `five_hour` value, or no entry, means "no reset time yet". A seven-day reset time in the past, or no entry, means "no
@@ -166,7 +166,7 @@ of the task subagent for that reset. The delays prevent a resume of all the task
   the job time of a pi job is not later than the current time, the stop counts as a full stop, as A pi stop says. So a
   pi job has no second run.
 
-- The reason for this rule: a five-hour job can be scheduled and then not fire.
+- The reason for this rule: if its minute already started, a one-shot five-hour job can fail to fire (#431).
 - When the orchestrator schedules a job, its template has one `json` fence with `issue` and `task_subagent`. The
   orchestrator JSON-encodes both values, joins prompt lines with one space, and applies shell quoting after the join
   when it sends the prompt through herdr. It fills each template before combining it with another template. The prompt
@@ -633,7 +633,8 @@ time is unknown. After the answers of a capture, tell the task subagent to wait.
   the orchestrator starts the new session. At that start, the slot passes to the new session. Then the orchestrator
   schedules the jobs for the new session name, as
   [Schedule a job when a task subagent starts](#schedule-a-job-when-a-task-subagent-starts) says. The reason: a job
-  lives in the session of the orchestrator, and its prompt names the old task subagent.
+  lives in the session of the orchestrator, and its prompt names the old task subagent. The jobs can survive a resume of
+  that session.
 - The bullet before this one does not apply to a new task subagent of an entry of
   [the task list](handoff-orchestrator.md#the-task-list). The old jobs and the old slot end with the old orchestrator.
   The new task subagent gets its own jobs and its own slot at its start.

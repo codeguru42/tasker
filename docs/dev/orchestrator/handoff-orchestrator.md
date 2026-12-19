@@ -292,7 +292,7 @@ The wait holds for an orchestrator of the kind `claude` and for an orchestrator 
 wait and the kinds of notification stay rules of the kind `claude`.
 
 A pi orchestrator has no planner subagent and no send. No one measured how a pi orchestrator sees the end of a subagent.
-Issue #1038 adds that rule.
+Issue #1038 adds that rule from the measures of #1028.
 
 ## The stopping-point case
 
@@ -822,8 +822,10 @@ If a read for the report fails, the fallback of [The orchestrator folder](../sha
 applies. The report then names each question whose read failed, with its id. A failed read drops no question from the
 report.
 
-The reason: a handoff file can name a question with no automatic start, but no rule tells the new orchestrator to tell
-the user. So the list alone does not fix the case. The case also needs this report and the start-word rule of
+The reason: a handoff file can name a question with no automatic start, and the user still does not know about it. In
+one case, the user asked orchestrator-m31 to start a ticket next. An open question held that ticket, and the question
+had no automatic start. The handoff file named it, but no rule told the new orchestrator to tell the user. So the list
+alone does not fix the case. The case also needs this report and the start-word rule of
 [Start](../question-pane/question-pane.md#start).
 
 The user said: "oh, I didn't know there was an open question about 973". The user also said: "and you didn't open that

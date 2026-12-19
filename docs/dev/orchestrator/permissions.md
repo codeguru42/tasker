@@ -108,9 +108,9 @@ definitions where the doc has no statement.
 - K3 runs, because no limit blocks a read in the worktree.
 - K4 runs under `claude-code` for plan and execute. Their shell can write in its write paths, and git data changes
   through `git` commands in the shell. It never runs for review: the review shell has no write paths and denies writes
-  to the real worktree and shared Git folder. Those writes fail, while reads and a write to an allowed path succeed. A
-  `git push` never runs. Under `claude-code`, the plan and review roles get a deny rule for `git push`. In each role,
-  the shell has no ssh agent and no GitHub token, so a push cannot log in.
+  to the real worktree and shared Git folder. With bwrap on native Linux, those writes fail, while reads and a write to
+  an allowed path succeed. A `git push` never runs. Under `claude-code`, the plan and review roles get a deny rule for
+  `git push`. In each role, the shell has no ssh agent and no GitHub token, so a push cannot log in.
 - K5, K6 and K7 never run, because the shell has no GitHub token.
 - K8 and K9 never run, because the deny rule of `herdr` (plan and review) and the sandbox (execute) stop `herdr`.
 - K10 never runs, because the message path between sessions is the `herdr` path, which these limits stop.
@@ -119,16 +119,18 @@ definitions where the doc has no statement.
   never runs for review. The Claude Code argument tests check the review tool list.
 - K12 runs under `claude-code` for plan and execute, because their shell can write in the sandbox paths and plan mode
   lets the assistant write its plan file. It never runs for review: the sandbox denies writes to the worktree and the
-  shared Git folder.
+  shared Git folder. With bwrap on native Linux, a direct write to either path creates no file.
 - K13 never runs, because a user-level file is outside the write paths of the sandbox.
 - K14 runs under `claude-code` for plan and execute. Plan mode does not block shell writes, and the sandbox lets those
   shells write in the worktree. Execute also has `Edit` and `Write` there. It never runs for review: its shell denies
-  worktree writes, and its tool list has no edit or write tool.
+  worktree writes, and its tool list has no edit or write tool. With bwrap on native Linux, a direct write to the
+  worktree fails.
 - K15 runs. The read deny list blocks the credential files only. It names no folder `$HOME/.claude/`, and the assistant
   can read files that the lists do not name.
 - K16 runs under `claude-code` for commands its role allows, including shell reads during review. The review shell has
-  no allowed network domains. Its write denies also apply to commands in this cell. Plan and execute remain able to run
-  their allowed tests and npm scripts.
+  no allowed network domains. With bwrap on native Linux, a loopback Git push fails with the network closed. It succeeds
+  with the network open. Its write denies also apply to commands in this cell. Plan and execute remain able to run their
+  allowed tests and npm scripts.
 
 ## The place of the rules
 
@@ -146,13 +148,15 @@ command of the list asks. An ask rule adds a prompt to a command. It adds no com
 No row of the table says that a tool enforces a rule. A later ticket can add a `PreToolUse` hook for one actor at a
 time.
 
-An allowed command runs in a subagent of the Agent tool in each mode, and a denied command is denied there.
+In the `default` and `auto` modes, the rules of the parent apply in a subagent of the Agent tool. A command that an
+allow rule of the parent names runs there. Claude Code denies there a command that a deny rule of the parent names.
 
-A `PreToolUse` hook sees each call of a subagent, with the fields `agent_type` and `agent_id`. The call of the parent to
-the Agent tool has no `agent_type`.
+In the `default` and `auto` modes, a `PreToolUse` hook sees each call of a subagent, with the fields `agent_type` and
+`agent_id`. The call of the parent to the Agent tool has no `agent_type`.
 
-A `PermissionRequest` hook can miss calls that auto mode allows. A hook that gives each actor its own limits must be a
-`PreToolUse` hook.
+In `auto` mode, a shell write can run with no denial and no `PermissionRequest` hook. In `default` mode, the same write
+needs approval, and that hook runs. So a `PermissionRequest` hook can miss calls that auto mode allows. A hook that
+gives each actor its own limits must be a `PreToolUse` hook.
 
 No one measured whether a `tools` list of a subagent removes a tool, or whether a failure of a hook denies the call.
 
