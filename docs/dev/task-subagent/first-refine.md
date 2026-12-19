@@ -14,7 +14,8 @@ A hint states what to ask the plan for, and why. When the plan gets the hints in
 have to find them one loop at a time.
 
 The task subagent gives each hint that fits its ticket in the first refine. The task subagent also gives each hint that
-fits a later refine in the feedback of that refine, for example in a fix of a review loop.
+fits a later refine in the feedback of that refine, for example in a fix of a review loop. The reason: a later refine
+can break such a hint.
 
 An issue gives exact hint words only when they are the requirement. The ticket plan chooses the target and words of a
 doc change, as [the body of an issue](../issue-text.md#rule-2-give-requirements-not-implementation-details) says.
@@ -55,7 +56,8 @@ compare for the orchestrator.
   module boundary is the line between two folders of `src/`, for example `src/review/` and `src/plan/`. Such a finding
   can be an altitude finding, which names code at the wrong level, for example a general helper inside one command or
   one feature folder. Ask the plan to list each import from the other folder in the changed files, and to say for each
-  one if it moves or stays, with the reason. Ask it to fix all of them in the same refine.
+  one if it moves or stays, with the reason. Ask it to fix all of them in the same refine. Otherwise a later loop can
+  find the next import.
 - If a function becomes the one home of a rule, the old callers use only its result
   ([the one-home rule](../shared/rules.md#code)).
 - A rule can have a check in a caller, and that check must stay. Then ask the plan to put the rule in the caller only
@@ -90,8 +92,9 @@ compare for the orchestrator.
   `git merge-base HEAD origin/<base branch>`. After `tasker task update-branch`, the plan uses the new base commit that
   the refine of step 4 of [Run one ticket](run-one-ticket.md#run-one-ticket) gives, as
   [the broken-commit steps](verify-failures.md#the-broken-commit-steps) say. The plan does not ask the execute session
-  for `git merge-base` against a local branch in the worktree of tasker. If `origin` holds the task branch from step 9
-  of [docs/dev/task-subagent/rebase-conflicts.md](rebase-conflicts.md), the task subagent does the pushed-branch rule of
+  for `git merge-base` against a local branch in the worktree of tasker. The reason: such a local branch can point to an
+  old commit. If `origin` holds the task branch from step 9 of
+  [docs/dev/task-subagent/rebase-conflicts.md](rebase-conflicts.md), the task subagent does the pushed-branch rule of
   [the broken-commit steps](verify-failures.md#the-broken-commit-steps) after step 11 of that page. It does this before
   each later `tasker task update-branch`. The parent of a
   [stacked task](../orchestrator/pick-the-tickets.md#the-stacked-ticket-rule) can land with changed commits before the
@@ -109,7 +112,7 @@ compare for the orchestrator.
   `main`, because `main` can move after the start.
 - A `git fetch` over ssh in the local clone can hang for many minutes. A `timeout` around a `git fetch` keeps it short.
   The ban on `timeout` of [the command rules](../shared/tasker-commands.md#the-command-rules) covers only a `tasker`
-  command.
+  command. The next fetch can pass at once.
 - `git merge-tree` of the tip of the task onto the base names more conflicting files than the rebase of the commits of
   the task alone. It is a rough read, not the list of the real conflicts.
 - If a change removes a state that the tests depend on, ask the plan to search the tests for it and to name each hit.
@@ -127,10 +130,11 @@ compare for the orchestrator.
   [the fact test](plan-review.md#the-fact-test) two times. The task subagent gives both results in the first refine. One
   run starts the code in top-level code. The other run starts it inside a callback of the poll phase (the phase of the
   event loop that runs the callbacks of input and output), for example after an `await` of a file read. A real run of
-  tasker starts its code in such a callback. Inside such a callback, one `setImmediate` turn can lose a SIGTERM that the
-  process sends to itself.
+  tasker starts its code in such a callback. In top-level code, one `setImmediate` turn can be enough. Inside such a
+  callback, one turn can lose a SIGTERM that the process sends to itself. Two turns can keep it.
 - If tests wait in a loop, ask for one shared wait helper.
-- For a test on fake timers, ask for `vi.runAllTimersAsync()` and not a helper that moves the clock a fixed amount.
+- For a test on fake timers, ask for `vi.runAllTimersAsync()` and not a helper that moves the clock a fixed amount. Such
+  a helper can draw a finding about a false comment.
 - If two test files need one expected value, ask the plan to put the value in `test/helpers/`
   ([the one-home rule](../shared/rules.md#code)). Ask the plan to make each test file import it, also the existing test
   file. Examples are the literal text of a default fixture, the arguments of a call and an error message.
@@ -148,22 +152,28 @@ compare for the orchestrator.
   overlap, name the row that wins". Ask the plan to mark the fallback with a word such as "still". Then the review reads
   one rule with a fallback, not two rules that do not agree.
 - If the issue gives the words of a scope exception, ask the plan whether the exception covers a bullet or a sentence.
-- Ask the plan to add no reason that the issue does not give. Also ask the plan to add no reference that the issue does
-  not name. This hint settles a plan question about the scope of a new rule. When the first refine gives this hint, it
-  also names each link that [the one-home rule](../shared/rules.md#code) asks for. It also names each link to the home
-  of a term that the issue uses, for example [the fact test](plan-review.md#the-fact-test). Such a link is not a
-  reference that the hint bans.
+  The reason: words such as "except where a bullet names the planning session" can take the whole
+  [draft-first rule](../shared/issues.md#before-a-post) away from the other sessions.
+- Ask the plan to add no reason that the issue does not give. Such a reason can draw a contradiction finding. Also ask
+  the plan to add no reference that the issue does not name. This hint settles a plan question about the scope of a new
+  rule. When the first refine gives this hint, it also names each link that [the one-home rule](../shared/rules.md#code)
+  asks for. It also names each link to the home of a term that the issue uses, for example
+  [the fact test](plan-review.md#the-fact-test). Such a link is not a reference that the hint bans. Without these names,
+  the plan can drop a link that the one-home rule needs.
 - If an issue says that a page or a bullet stays, ask the plan to change no line of it. For a needed doc change, this
   hint gives way to [the needed-doc-change rule](plan-review.md#the-issue-check).
 - Before `tasker task approve`, the task subagent reads the todos and the risks of the plan, and it looks for each claim
   about the source of a text. Examples of such a claim are "the user dictated this text" and "the user decided that X".
   The task subagent tests each such claim against the issue and the feedback of each refine. If neither gives that
   source, the task subagent asks the plan in a refine to remove the claim. If neither the issue nor an answer of the
-  orchestrator gives the source of a text, a feedback text names no source. It says "the task subagent".
+  orchestrator gives the source of a text, a feedback text names no source. It says "the task subagent". The reason: the
+  plan can copy a source from a feedback text. A plan can also give a false source, for example to keep a sentence over
+  the word limit.
 
   A first refine can give a fact that the task subagent measured, or a decision of the task subagent. Then the first
   refine asks the plan to name no source for that fact or decision, or to say "the task subagent". It also says: "Do not
-  name the user as the source of this fact or decision."
+  name the user as the source of this fact or decision." The reason: a plan can name the user as the source, also when
+  the feedback names no source.
 
 - If an issue gives a reason in an example, ask the plan to compare that reason with the docs.
   [The body of an issue](../issue-subagents.md#the-body-of-an-issue) asks the planner to make the same compare before
@@ -171,19 +181,19 @@ compare for the orchestrator.
 - A condition of the issue that now holds is not a difference, for example "After #199 lands" when #199 is closed. Say
   this in the first refine.
 - After [a change of scope](plan-review.md#the-stop-rule), compare the hints of the earlier refines with the new text
-  before the next refine.
+  before the next refine. The reason: an earlier hint can remove a sentence that the new text requires.
 - If the plan copies issue text, ask the plan to rewrite each word that the simple-english skill bans
-  ([rules.md](../shared/rules.md#docs)). Examples are "should" and "could". Ask the plan to run step 4 of the self-check
-  of the simple-english skill over its text, not only a search for "should", "could" and "might". Step 4 of the
-  self-check replaces the words "config", "settings" and "options" with "configuration". As a result, a hit of step 4
-  counts only in the meaning of the configuration. The word "option" in the meaning of a choice is not such a hit. A
-  change of "option" to "choice" fits when the section already uses "choice" for that meaning. The skill also bans the
-  present perfect and the past perfect, for example "has ended" and "had ended". Of the perfect forms, the search of
-  step 2 of the self-check finds only "has been" and "have been". As a result, ask the plan to read each "has", "have"
-  and "had" of the copied text. If the issue uses a perfect form, ask the plan for one plain term in its place. Ask the
-  plan to use that term in each place of the form. A term that a doc defines stays as it is, for example "A subagent has
-  ended" of "Terms" in `docs/dev/orchestrator/quota.md`. Ask the plan to make sure that the plain term keeps the meaning
-  of the issue.
+  ([rules.md](../shared/rules.md#docs)). Examples are "should" and "could". A review can miss such a word. Ask the plan
+  to run step 4 of the self-check of the simple-english skill over its text, not only a search for "should", "could" and
+  "might". Step 4 of the self-check replaces the words "config", "settings" and "options" with "configuration". As a
+  result, a hit of step 4 counts only in the meaning of the configuration. The word "option" in the meaning of a choice
+  is not such a hit. A change of "option" to "choice" fits when the section already uses "choice" for that meaning. The
+  skill also bans the present perfect and the past perfect, for example "has ended" and "had ended". Of the perfect
+  forms, the search of step 2 of the self-check finds only "has been" and "have been". As a result, ask the plan to read
+  each "has", "have" and "had" of the copied text. If the issue uses a perfect form, ask the plan for one plain term in
+  its place. Ask the plan to use that term in each place of the form. A term that a doc defines stays as it is, for
+  example "A subagent has ended" of "Terms" in `docs/dev/orchestrator/quota.md`. Ask the plan to make sure that the
+  plain term keeps the meaning of the issue.
 - Ask the plan to start each item of a vertical list with an uppercase letter, as the simple-english skill says
   ([rules.md](../shared/rules.md#docs)).
 - An issue can add or change a sentence of a doc. Such a sentence can be over its word limit in the simple-english
@@ -217,11 +227,13 @@ compare for the orchestrator.
 - If the ticket derives a name from a key, for example a session name from an issue key, say that a collision of derived
   names is not an issue ([Core features first](../shared/working-with-the-user.md#core-features-first)). Otherwise the
   plan raises the question (#115).
-- If a plan step or a doc step points to a report, link to the item of the report, not to the step as a whole.
+- If a plan step or a doc step points to a report, link to the item of the report, not to the step as a whole. A link to
+  a whole step can draw a finding.
 - A hint or a sentence that names a step also names the page of the step, for example "step 8 of
   [Run one ticket](run-one-ticket.md#run-one-ticket)".
 - If a plan searches for the callers of a function, ask it to search each form of a use, not only `name(`. Examples are
-  an import, a pass as a value, for example `map(name)`, and a call through another name.
+  an import, a pass as a value, for example `map(name)`, and a call through another name. A search for `name(` can miss
+  such callers.
 - In `grep -E`, write `|` for an alternative, not `\|`. In an extended regular expression, `\|` matches a literal bar.
 - If the work of [the add-work rule](run-one-ticket.md#the-add-work-rule) adds tests and code, ask the plan for a
   `test:` commit and then a `feat:` or `fix:` commit, as [Tests](../shared/rules.md#tests) and
@@ -230,18 +242,22 @@ compare for the orchestrator.
   [Commits](../shared/rules.md#commits) of rules.md says.
 - If the plan depends on a fact about a program on the local machine, for example the behavior of `claude` under a
   permission mode, measure the fact and give it in the first refine with the command and its result
-  ([the fact test](plan-review.md#the-fact-test)). Ask the plan to add no test that the issue or
-  [Tests](../shared/rules.md#tests) of rules.md does not ask for. A fact test is the work of the task subagent. It runs
-  in [the folder of the task subagent](../shared/limits.md#limits) or in the task worktree, before the refine, and never
-  a todo of the plan.
+  ([the fact test](plan-review.md#the-fact-test)). Ask the plan to add no test Otherwise the plan session can try to get
+  the fact itself, outside the worktree. that the issue or [Tests](../shared/rules.md#tests) of rules.md does not ask
+  for. A fact test is the work of the task subagent. It runs in
+  [the folder of the task subagent](../shared/limits.md#limits) or in the task worktree, before the refine, and never a
+  todo of the plan.
 - If a ticket adds a security check of a path for an outside tool, the real path can disagree with the tool. An example
   is a hook of `claude`. In each [diff read](run-one-ticket.md#the-diff-read), the task subagent also runs the real tool
   end to end with the built code of the task. The task subagent runs it in the task worktree, in the same way as
-  [the measure rule](run-one-ticket.md#the-measure-rule). If the run finds a gap, the task subagent adds the work with
+  [the measure rule](run-one-ticket.md#the-measure-rule). The reason: such a run can find gaps that the unit tests do
+  not find. If the run finds a gap, the task subagent adds the work with
   [the add-work rule](run-one-ticket.md#the-add-work-rule). Also ask the plan for a check on the text of the path, not
   on the real path. The check on the text denies each symbolic link and each `.` or `..` part. The reason: such a check
-  needs no real path, so the text of the path and the path that the kernel writes cannot disagree. On #430 (2026-10-25),
-  the user changed the rule from a check on the real path to a check on the text.
+  needs no real path, so the text of the path and the path that the kernel writes cannot disagree. The first hook of
+  #430 used a check on the real path. That check can have a gap with a symbolic link to a path that does not exist. The
+  text `..` and the kernel read of a symbolic link can also disagree. On #430 (2026-10-25), the user changed the rule
+  from a check on the real path to a check on the text.
 
 - A ticket can build or change code that reads an input. Its issue can give the shapes of that input. An example of a
   shape is the form of the lines of a file in a section "Facts" of the issue. Then ask the plan to build the test data
@@ -271,25 +287,28 @@ compare for the orchestrator.
   starts "For [a fact test](plan-review.md#the-fact-test) in a scratch repo" gives the folder. The prompt asks the
   session to list the descriptions of its skills and to run no skill. The run uses
   `--model haiku --max-turns 1 --disallowedTools Bash Write Edit`. A control skill that only the scratch repo holds
-  shows that the run reads the skills of the scratch repo.
+  shows that the run reads the skills of the scratch repo. Claude Code can load a copy in `$HOME/.claude/skills/` in
+  place of the copy in the scratch repo.
 - If a ticket depends on a `SessionEnd` hook, the task subagent measures the hook with `claude -p` in a scratch repo.
   The hint that starts "For [a fact test](plan-review.md#the-fact-test) in a scratch repo" gives the folder. A project
   hook for `SessionEnd` in the scratch repo logs its input. The task subagent first runs
   `claude -p "<prompt>" --model haiku --max-turns 1`. Then `claude -p --continue "/clear" --model haiku --max-turns 1`
   runs the hook `SessionEnd` with `"reason":"clear"`. The transcript file still exists when the hook runs.
 - If [a fact test](plan-review.md#the-fact-test) takes more than 30 minutes, the task subagent starts it in the first
-  tool call of the work. The task subagent gives its result in the comment of step 11 of
-  [Run one ticket](run-one-ticket.md#run-one-ticket).
+  tool call of the work. Otherwise the result can come after the landing. The task subagent gives its result in the
+  comment of step 11 of [Run one ticket](run-one-ticket.md#run-one-ticket).
 - For [a fact test](plan-review.md#the-fact-test) in a scratch repo, make a new folder inside
   [the folder of the task subagent](../shared/limits.md#limits) with `mkdir`. Start each command in that folder as
-  [the fact test](plan-review.md#the-fact-test) says. Do not clear a folder with `rm -rf`.
+  [the fact test](plan-review.md#the-fact-test) says. Do not clear a folder with `rm -rf`. A Bash call with `rm -rf` can
+  draw a permission prompt.
 - If [a fact test](plan-review.md#the-fact-test) starts `claude` from a Bash call of the task subagent, the test run
   gets no `HERDR_*` name in its environment. A test session that `herdr agent start` starts is not covered. For example,
   the test starts `claude -p` with `env -i` and only the names of `ALLOWED_ENV_NAMES` in
   `src/config/allowed-env-names.ts`, the filter of
   [The environment of a phase](../code/phases.md#the-environment-of-a-phase). The reason is that the hook
   `herdr-agent-state.sh` of the user configuration of Claude Code runs at each `SessionStart`. The hook can report the
-  session onto the pane that the `HERDR_*` names give.
+  session onto the pane that the `HERDR_*` names give. With this filter, no `HERDR_*` name passes, and the hook does
+  nothing.
 - If [a fact test](plan-review.md#the-fact-test) needs a command that runs for a set time, the task subagent uses
   `timeout <seconds> tail -f /dev/null`. An example is a stand-in for a slow command. The task subagent cannot run a
   foreground `sleep`, as step 5 of [the CI wait](ci-wait.md#the-ci-wait) says.
@@ -300,12 +319,14 @@ compare for the orchestrator.
 - For [a fact test](plan-review.md#the-fact-test) about `grep`, call `/usr/bin/grep`. In the Bash tool of a task
   subagent, `grep` is a shell function that runs `ugrep`, not GNU grep.
 - To read a value in a scratch test, for example the real error of a git command, write the value to a file in
-  [the folder of the task subagent](../shared/limits.md#limits), for example with `appendFileSync`.
-- [A fact test](plan-review.md#the-fact-test) tests the exact assertion of the plan, not only the text of the doc.
+  [the folder of the task subagent](../shared/limits.md#limits), for example with `appendFileSync`. The output of
+  `console.log` in a scratch test can be absent from the output of `npm test`.
+- [A fact test](plan-review.md#the-fact-test) tests the exact assertion of the plan, not only the text of the doc. For
+  example, zod removes the unknown keys before the schema runs `refine()`, so `toEqual([input])` can fail.
 - To run [a fact test](plan-review.md#the-fact-test) of a Vitest assertion in a scratch folder, run
   `npm test -- --root <folder> --dir <folder>` from the task worktree. The hint that starts "For
   [a fact test](plan-review.md#the-fact-test) in a scratch repo" gives the folder. The worktree needs no new file.
-  Import `expect` from `vitest`, not from `@vitest/expect`. Vitest bundles `@vitest/expect` into its own files, so
+  Import `expect` from `vitest`, not from `@vitest/expect`. Vitest can bundle `@vitest/expect` into its own files. Then
   `node_modules` holds no `@vitest/expect` package, and a direct import from `node` fails.
 - To measure a `gh` write with no call to GitHub, run `gh` against a fake local HTTPS server. Set `SSL_CERT_FILE` and
   `GH_ENTERPRISE_TOKEN`. Name the host of the server in the repo of the command, for example
@@ -314,12 +335,13 @@ compare for the orchestrator.
 - `gh api -i <path>` prints the header `X-Accepted-OAuth-Scopes` from a GET alone. The header gives the scope that the
   call needs. The output holds no token. The task subagent of #317 used this.
 - In a feedback text, name a file [outside the worktree](plan-review.md#the-repo-files-rule) only as "a file outside the
-  worktree". The hint also covers a [web page](plan-review.md#the-repo-files-rule). A feedback text names such a page
-  only as "a web page", with no URL. [The repo-files rule](plan-review.md#the-repo-files-rule) also bans a command that
-  reads something outside the worktree, for example `gh issue view`. If the issue names another issue as its example,
-  ask the plan session in the first refine to read no other issue. The first refine comes after plan v1, so the ask
-  covers plan v2 and the later plans. If a refine bans such a command, also ask the plan to name the command nowhere.
-  The plan names it in no note of an earlier plan and in no ban for the execute session.
+  worktree". The reason: the plan can copy a name from the feedback. The hint also covers a
+  [web page](plan-review.md#the-repo-files-rule). A feedback text names such a page only as "a web page", with no URL.
+  [The repo-files rule](plan-review.md#the-repo-files-rule) also bans a command that reads something outside the
+  worktree, for example `gh issue view`. If the issue names another issue as its example, ask the plan session in the
+  first refine to read no other issue. The first refine comes after plan v1, so the ask covers plan v2 and the later
+  plans. If a refine bans such a command, also ask the plan to name the command nowhere. The plan names it in no note of
+  an earlier plan and in no ban for the execute session. The reason: a later plan can still name a banned command.
 - If the issue gives the exact form of an entry, for example an index entry of `AGENTS.md`, say "no other words after
   the colon" in the first refine. Otherwise the plan adds a lead-in, as other entries have. The hint covers two more
   cases. In the first case, the issue gives the exact words of a change. The hint covers each such change. In the second
@@ -338,7 +360,7 @@ compare for the orchestrator.
   deadline keeps from its start.
 - If a shared rule names several options, ask the plan to make sure that the rule is true for each one.
 - Before the task subagent acts on a finding about a missing check, it looks for the check in the shared steps that the
-  code calls.
+  code calls. For example, the shared refine step checks the base revision before any write.
 - A finding about a test gap that names two values needs a scratch check of each value.
 - A refine can ask for a check that throws for a value that the code always has. Such a check cannot fail, and the
   dead-code rule of [rules.md](../shared/rules.md#code) bans it. Point the plan to the existing form, for example
@@ -356,14 +378,17 @@ compare for the orchestrator.
   with a condition" still apply.
 
   A copied reason can lose its quotes and join the next sentence, also when the first refine asks for a word-for-word
-  copy. Look for this in [the diff read](run-one-ticket.md#the-diff-read).
+  copy. Look for this in [the diff read](run-one-ticket.md#the-diff-read). A plan can also change a reason into a
+  sentence with a banned modal, for example "would".
 
 - If the issue gives a table that a doc gets, ask the plan to copy the table word for word. If a cell holds a word that
   the simple-english skill bans, the hint that starts "If the plan copies issue text" still applies.
-  [The diff read](run-one-ticket.md#the-diff-read) compares that table with the issue cell by cell.
+  [The diff read](run-one-ticket.md#the-diff-read) compares that table with the issue cell by cell. The reason: the
+  execute session can change cells, also when the plan asks for a word-for-word copy.
 - If the issue changes a table row, ask the plan to compare each cell of that row with the issue. Also ask the plan to
   change the old row in place, not to add a new row beside it. Then ask the plan to count the rows of the table before
-  and after the edit. The two counts differ only by the rows that the issue adds or removes.
+  and after the edit. The two counts differ only by the rows that the issue adds or removes. The reason: an edit can put
+  new text in the wrong column, and a cell can lose words.
 - An issue can ask that a doc section holds its numbered requirements. Ask the plan to write the text of each
   requirement paragraph into its todo, from the words of the issue. Also ask the plan to compare that text with the
   issue, requirement by requirement. The compare is a judgment of the plan session, open on purpose. If the section has
@@ -373,13 +398,15 @@ compare for the orchestrator.
 
   The hint also covers an issue that gives its rules as requirements and gives no doc text for them. Ask the plan to
   write the exact text of each item of a requirement into its todo. That text has the form of the item in the doc, for
-  example a bullet. The new text of the doc holds no number of a part of the issue that the doc does not hold. This ban
-  also covers the text of a link. Examples of such a number are "requirement 5", "Item 2" and "items 3 to 5".
+  example a bullet. The reason: an execute run can leave out small rules of the issue, and a review can miss this. The
+  new text of the doc holds no number of a part of the issue that the doc does not hold. This ban also covers the text
+  of a link. Examples of such a number are "requirement 5", "Item 2" and "items 3 to 5".
 
 - A ticket can give doc text word for word in its Docs section. Then ask the plan for a search step in each todo that
   adds or changes such text. The step runs in the execute run, after the edits and before `npm run format`. In the task
   worktree, the step searches the doc of each Docs item of the todo. It searches for each piece of the new text of that
-  Docs item. The search follows [the doc-search rule](../shared/rules.md#docs).
+  Docs item. The search follows [the doc-search rule](../shared/rules.md#docs). The reason: an execute run can leave out
+  a part of such text, and `tasker verify` and a review can both pass.
 
   A piece is a paragraph, a heading, a list item, a table or a fenced block of the new text. In a list item with two or
   more paragraphs, each paragraph is a piece. A nested list item and a fenced block inside a list item are also pieces.
@@ -397,6 +424,7 @@ compare for the orchestrator.
   that piece. Otherwise the execute session adds the piece and runs the search again. If the second search also exits
   with 1, or a search exits with another code, the turn reports `blocked` with the exit code.
 
+  An execute run can also put new text at a wrong place. A search for a key word finds the text also at a wrong place.
   Also ask the plan to copy the place of each Docs item word for word into the todo. The todo also holds the exact new
   text, with its quotation marks. The plan reads the doc and names in the todo the text right before and right after the
   new text. A new bullet "right after the bullet X" goes after the last paragraph of X, so no indented line of X follows
@@ -443,7 +471,8 @@ compare for the orchestrator.
   the sentence before it. Make sure that the reason argues for that sentence, not against it.
 - To find a copied test helper, search the exact form of a mapping step, for example `({ name, required, timeoutMs })`.
 - Read the doc diff right after `tasker task execute`, before the first review. Then a fix of a copied rule, or of a
-  reason that the issue does not give, goes into the refine of loop 1.
+  reason that the issue does not give, goes into the refine of loop 1. The reason: a review can miss such a copy or
+  reason.
 - After `tasker task execute`, read the bytes of each test string outside ASCII, for example with `grep -P "\x{212A}"`.
   If a ticket has tests that need a character outside ASCII, ask the plan in its first refine to build the character
   with `String.fromCodePoint(<code point>)`, for example `String.fromCodePoint(0x212a)`. The reason: the execute session
@@ -452,7 +481,8 @@ compare for the orchestrator.
   `grep -v '^[-+][-+]'`. A changed bullet line of a doc starts with `+-` or `--`, so the filter also drops it. Read the
   full diff.
 - If [the diff read](run-one-ticket.md#the-diff-read) finds small work and the ticket must wait under a landing order,
-  the task subagent adds the work before the wait.
+  the task subagent adds the work before the wait. Then the review after `tasker update-branch` can have nothing new to
+  find.
 - For a [stacked task](../orchestrator/pick-the-tickets.md#the-stacked-ticket-rule) whose parent is in `landed` while
   plan v1 is under review, wait for the close of the issue of the parent. Then run `tasker task update-branch` before
   the first refine. `tasker task refine` refuses the task until the update, with the error of the moved-base guard
@@ -501,13 +531,14 @@ compare for the orchestrator.
   to or quotes. If no listed file is a plan file, the task subagent follows
   [step 5 of "Run one ticket"](run-one-ticket.md#run-one-ticket) through `tasker task execute`, after the plan review of
   step 3. In this case, an exit 1 of the check before `tasker task execute` does not stop the execute. Then the task
-  subagent runs `tasker task update-branch` from `executed`. If a listed file is a plan file, the task subagent still
-  runs `tasker task update-branch` before the refine, as that sentence says. If the update from `executed` reports a
-  rebase conflict, the task subagent follows [the rebase-conflict procedure](rebase-conflicts.md#procedure). If another
-  command of this exception fails, the task subagent [stops](../shared/limits.md#the-answer-wait-rule) and reports the
-  error. The update from `executed` does not take the place of the update after the parent lands, which
-  [Land the work](../orchestrator/land-the-work.md#land-the-work) gives. This order has a cost: the parent can move
-  again after the update. Then each later update of the task can cost a review loop, as
+  subagent runs `tasker task update-branch` from `executed`. After this update, the task can stay in `executed`. If a
+  listed file is a plan file, the task subagent still runs `tasker task update-branch` before the refine, as that
+  sentence says. If the update from `executed` reports a rebase conflict, the task subagent follows
+  [the rebase-conflict procedure](rebase-conflicts.md#procedure). If another command of this exception fails, the task
+  subagent [stops](../shared/limits.md#the-answer-wait-rule) and reports the error. The update from `executed` does not
+  take the place of the update after the parent lands, which
+  [Land the work](../orchestrator/land-the-work.md#land-the-work) gives. This order can save refines. This order has a
+  cost: the parent can move again after the update. Then each later update of the task can cost a review loop, as
   [Review findings](review-findings.md#review-findings) says.
 - A docs ticket with a stacked parent can need one spare review loop. After the parent lands,
   `tasker task update-branch` moves the task onto `main`. If the changed lines change in the move, for example in a
@@ -583,8 +614,9 @@ compare for the orchestrator.
   to search each doc for the same list. The search follows [the doc-search rule](../shared/rules.md#docs).
 - If a ticket writes files across the whole repo, for example a format run or a rename in each file, ask the plan to
   leave out the folder `.claude/`. The execute session cannot write some files under `.claude/`, for example
-  `.claude/settings.json`. The Write tool and the Edit tool of the execute session can write under `.claude/skills/`.
-  Each other path under `.claude/` stays blocked for them, and the shell cannot write under `.claude/skills/` (see
+  `.claude/settings.json`. A format run can leave such a file as it was, and then `tasker verify` can fail on it. The
+  Write tool and the Edit tool of the execute session can write under `.claude/skills/`. Each other path under
+  `.claude/` stays blocked for them, and the shell cannot write under `.claude/skills/` (see
   [the execute role](../code/assistants.md#the-execute-role)).
 - If two test helpers share a one-line rule, for example a PATH prefix, ask the plan to put the rule in one shared
   helper up front ([rules.md](../shared/rules.md#tests)).
@@ -604,13 +636,14 @@ compare for the orchestrator.
 - If an issue says that link text "is the issue key", ask the plan which form of the key it uses. A short form of the
   key can differ from the full key. On #230, the task subagent found this.
 - In step 7 of [the rebase-conflict procedure](rebase-conflicts.md#procedure), resolve only the conflict hunk.
-  `git checkout --theirs <file>` takes the whole file. A script for the conflict chains its steps with `&&`, so that a
-  failed step stops the script (#201). If two tickets each add an import line to the same file of `test/helpers/`, the
-  conflict is in the import lines. The fix keeps both imports.
+  `git checkout --theirs <file>` takes the whole file. As a result, it can drop text that another ticket added. A script
+  for the conflict chains its steps with `&&`, so that a failed step stops the script (#201). If two tickets each add an
+  import line to the same file of `test/helpers/`, the conflict is in the import lines. The fix keeps both imports.
 - Run `git merge-base --is-ancestor` in its own command, or read its exit code right after it. In a chain with `&&`,
   `grep -c` exits with 1 for a count of 0, and the chain stops there. The exit code that the task subagent reads then
   belongs to `grep`.
-- If the issue puts a command out of scope, ask the plan not to edit the docs of that command.
+- If the issue puts a command out of scope, ask the plan not to edit the docs of that command. A review can read such an
+  edit as a promise of a case that the ticket does not build.
 - If the Out of scope section of an issue limits a new rule, ask the plan to state that limit in the doc text. A reader
   of the doc does not see the issue, so a review can find the rule too wide.
 
@@ -639,6 +672,7 @@ compare for the orchestrator.
   say for each one if it changes.
 - If a ticket adds an option that takes numbers, name the raw-string rule to the plan. The comment of the helper that
   reads whole-number options in `src/commands/shared.ts` gives the rule: an error prints the value as the user typed it.
+  Otherwise a very large number can print as a changed number.
 - Before the plan adds a test helper, ask it to search `test/commands/`, `test/tasks/` and `test/helpers/` for a helper
   that does the same job.
 - The rule of [Tests](../shared/rules.md#tests) on shared test helpers also covers a one-line wrapper around a shared
@@ -649,14 +683,17 @@ compare for the orchestrator.
   implementation commit as the registration of the command. Otherwise the test that each row names only a command that
   `tasker task --help` lists fails in each implementation commit between the two.
 - A `test:` commit that changes a shared test helper of `test/helpers/` also changes the test file of that helper,
-  `test/helpers/<name>.test.ts`. In the first refine, name the test file of each helper that the plan changes.
+  `test/helpers/<name>.test.ts`. In the first refine, name the test file of each helper that the plan changes. Otherwise
+  the old literal expectations of that test file can fail.
 - A ticket can add several rules that refuse input, in pairs of a `test:` commit and a `feat:` commit. Ask the plan to
   give each new test data that passes the rules of the later commits. Otherwise a later rule refuses that data, and the
   `toEqual` of an earlier test fails.
 - If a shared step prints a next command, for example "run tasker task resume", ask the plan to print it after the last
-  check of the caller that can still change the state of the task.
+  check of the caller that can still change the state of the task. For example, the push guard of `tasker execute` can
+  move the task to `failed`, where `tasker resume` refuses.
 
-- If a refine removes the first sentence of a paragraph, the feedback gives the new lead-in of that paragraph.
+- If a refine removes the first sentence of a paragraph, the feedback gives the new lead-in of that paragraph. Otherwise
+  the paragraph can lose its subject.
 - A test with one case is a plain `it`, not an `it.each`.
 - For the rows of an `it.each`, ask the plan to read what the test helper does with each value. A default parameter of
   the helper takes `undefined` as a missing argument. As a result, a row with `undefined` tests the default value, not
@@ -761,7 +798,7 @@ compare for the orchestrator.
   the review raises cases that cannot occur.
 - Test on the local machine each mechanism that the refine names, and the user configuration keys of each git command
   ([the fact test](plan-review.md#the-fact-test)). The reason: a configuration key of a git command can have no effect,
-  or give a wrong result with no error.
+  or give a wrong result with no error. For example, `-c core.bare=true` can have no effect.
 - Name the rules of [version-control.md](../code/version-control.md) and [workspaces.md](../code/workspaces.md) that the
   code must follow, for example [the environment of git](../code/version-control.md#rungit) and
   [the exact ref reads](../code/workspaces.md#revisions).
@@ -808,7 +845,7 @@ compare for the orchestrator.
   sandbox. The task subagent then asks the plan to state that a deny path wins over a write path, as
   [The arguments](../code/assistants.md#the-arguments) gives it for `codex`. The plan also states that each key of the
   table is a real path, with a symbolic link resolved in every part. The plan also states that the table drops a write
-  key on or under a deny path.
+  key on or under a deny path. Without these rules, each review loop can find a new edge case of the table.
 
 ## A ticket that adds or changes a guard or a parser
 
@@ -901,9 +938,10 @@ parser of the ticket.
   - The import graph.
 - If a refactor moves tests onto shared defaults, ask the plan to compare the old local builder with the shared builder.
   Ask the plan to list each value that only the old builder has. Ask the plan to say for each value if a test depends on
-  it.
+  it. Otherwise a test can lose a check.
 - If a refactor moves steps of a command into a shared function, ask the plan to say where each input of the moved steps
-  comes from. Ask the plan to pass an input that the caller already holds.
+  comes from. Ask the plan to pass an input that the caller already holds. Otherwise the shared function can read that
+  input a second time.
 - A move of a shared helper leaves copies of its reason in the comments of its callers. Ask the plan for each such
   comment.
 
@@ -972,6 +1010,7 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
 - The link to the home of a term goes on the first use of the term in the section. That first use can be in a step that
   the ticket does not change.
 - A ticket can define a common word. Then ask the plan to find each use of the word in another sense on the same pages.
+  Otherwise a link on the word can narrow a condition.
 - A rule that names `tasker task review` covers each outcome: findings, no findings, all findings dismissed, and new
   findings after `tasker task update-branch`. Start a rule with the state ("If the task is in X ..."), not with the
   steps that lead to it.
@@ -985,25 +1024,29 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
 - A fenced code block at column 0 inside a numbered list ends the list. Then `npm run format:check` can fail, for
   example when indented text of the same step follows the block. Indent the block three spaces.
 - Scope a new rule narrowly. A ban on X everywhere clashes with docs that must name X to describe a behavior. Compare
-  each sentence that scopes a case out ("the rules do not cover X") word for word with the issue.
+  each sentence that scopes a case out ("the rules do not cover X") word for word with the issue. The plan can turn such
+  a sentence into a ban, for example "X does no handoff".
 - If an issue adds an exception to a paragraph that holds several bans, ask the plan to list each ban of the paragraph.
-  For each ban, the plan says whether the exception covers it. On #271, the user decided that the exception "a read that
-  the user permits" does not cover a worktree of tasker.
+  For each ban, the plan says whether the exception covers it. On #271, the exception "a read that the user permits" and
+  the ban "never read, search or run anything in a worktree of tasker" disagreed. The user decided that the exception
+  does not cover a worktree.
 - If an exception needs its own git test, offer the user the rule with no exception as the first choice at once. Do not
   wait for the two loops of
-  [Simplify over special rules](../shared/working-with-the-user.md#simplify-over-special-rules). On #302, the user
-  dropped an exception of this kind.
+  [Simplify over special rules](../shared/working-with-the-user.md#simplify-over-special-rules). Such a test can have a
+  new edge case in each loop. On #302, the user dropped an exception of this kind.
 - If a ticket adds a rule that bans an action in the reply to the user, ask the plan for a scope bullet. Before
   `tasker task approve`, the task subagent decides whether the issue covers two cases: a request in the form of a
-  question. The other is an offer that another doc requires.
+  question. The other is an offer that another doc requires. A review can find both cases. The task subagent can
+  [dismiss such a finding with the words of the issue](review-findings.md#review-findings).
 - If an issue names an example doc for a new rule, ask the plan to make the example sentence claim only the one fact
   that the rule needs. Also ask the plan to list the sentences of that doc that the rule still bans, so that the task
-  subagent can report them in [its final report](run-one-ticket.md#the-final-report).
+  subagent can report them in [its final report](run-one-ticket.md#the-final-report). The reason: a review can test the
+  whole example doc against the new rule.
 - If a step contains a nested step with its own result, say what each result means for the outer step. The failure rule
   of the outer step must name each result of the nested step (#125).
 - Ask the plan to copy the exact condition of a nested check into each place that links to it, for example an exit code
   of `git cherry` (#163). The outer step owns the stops and the "continue" sentences. Each check owns its own cases, and
-  a link keeps only the condition.
+  a link keeps only the condition. A full copy next to each link can draw duplication findings.
 - If one rule has two actors of the same kind, for example an earlier and a later task, name the actor in each sentence
   (#125). The same holds for two issues. A section can use "the issue" for the issue of the ticket. If a new rule in
   that section is about another issue, ask the plan to name that other issue in each sentence of the rule. Also ask the
@@ -1011,12 +1054,13 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
   the issue of the ticket.
 - If one rule has two kinds of actor, for example the orchestrator and a task subagent, ask the plan to list each
   sentence with its actor. Otherwise the review finds each failure path that names only one actor (#135). If a rule lets
-  a task subagent get something through the orchestrator, ask the plan to say who does the action. On #271, the user
-  decided that the orchestrator does the permitted read for a task subagent. The orchestrator gives the fact to the task
-  subagent as an answer.
+  a task subagent get something through the orchestrator, ask the plan to say who does the action. On #271, the text did
+  not say who does a read that the user permits for a task subagent. The user decided that the orchestrator does this
+  read. The orchestrator gives the fact to the task subagent as an answer.
 - If a rule waits for a report from another orchestrator, it also gives that orchestrator the duty to send the report.
   Otherwise the wait has no end. If a rule ends a wait on named events, ask the plan for an end case when the waited
-  object leaves the flow.
+  object leaves the flow. For example, [the parent hold](../orchestrator/pick-the-tickets.md#the-parent-hold-rule) also
+  ends when the issue of the parent closes.
 - A rule that says "the order of X wins over the hold" also tells X to send that order to the held task subagent. The
   order is a message to the held task subagent, for example from the orchestrator, not a landing order. Without that
   order, the held task subagent reads only
@@ -1030,13 +1074,14 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
   [The re-read rule](../shared/doc-reads.md#the-re-read-rule) is an example of such a rule.
 - If a rule records a value, say how long the value lives. Cover each later step that uses it, also on another page.
   Also ask the plan to name the end of the life of the value across a second round of the same procedure.
-- If a rule keeps a resource for a later start, ask the plan for the moment when the rule no longer keeps it. Ask the
-  plan for an end case for each way that the later start can fail to come, not only for one such way. See the hint that
-  starts "If a rule waits for a report from another orchestrator", which asks for an end case when the waited object
-  leaves the flow. If two reviews in a row each find a new way that the later start fails to come, offer the simpler
-  rule, as [Simplify over special rules](../shared/working-with-the-user.md#simplify-over-special-rules) says. On #443
-  (2026-10-25), the user chose the simpler rule for the hold of
-  [the parent-hold rule](../orchestrator/pick-the-tickets.md#the-parent-hold-rule).
+- If a rule keeps a resource for a later start, ask the plan for the moment when the rule no longer keeps it. Otherwise
+  the rule can count a kept slot two times. Ask the plan for an end case for each way that the later start can fail to
+  come, not only for one such way. See the hint that starts "If a rule waits for a report from another orchestrator",
+  which asks for an end case when the waited object leaves the flow. If two reviews in a row each find a new way that
+  the later start fails to come, offer the simpler rule, as
+  [Simplify over special rules](../shared/working-with-the-user.md#simplify-over-special-rules) says. On #443, each new
+  trigger of the hold brought a new case where the hold never ends. On #443 (2026-10-25), the user chose the simpler
+  rule for the hold of [the parent-hold rule](../orchestrator/pick-the-tickets.md#the-parent-hold-rule).
 - If a new rule deletes a thing that a check reads, for example the tip on origin, ask the plan to
   [name the hash one time](../shared/limits.md#the-shared-clone-rule). Ask it to use that name in each sentence of the
   check, also in its pass sentence.
@@ -1044,7 +1089,8 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
   the quota event gives only the windows `five_hour` and `seven_day`, and that it can give only `seven_day` (#648). For
   the safe command, see [Terms](../orchestrator/quota.md#terms).
 - If a rule runs at each read of a value, ask the plan to put the rule right after the read, not inside a branch such as
-  "If there is a reset time".
+  "If there is a reset time". Otherwise a stale five-hour time can give no
+  [seven-day job](../orchestrator/quota.md#terms).
 - If a ticket turns one job of a ticket into two, ask the plan to find each rule that leaves a task subagent out or
   schedules no new job. Ask it to make sure that each such rule is true for the other job that still lives.
 - A rule takes a fact about one event from the report of that event, not from a diff since the last read. An example is
@@ -1056,21 +1102,25 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
   `[^.:]*`. The search follows [the doc-search rule](../shared/rules.md#docs). The pattern `[^.]*` misses the lead-in of
   a list, which ends with a colon.
 - If a rule takes sentences from one case for a new kind of case, ask the plan whether each borrowed sentence fits the
-  new kind. A new table row that copies the cells of the row next to it also takes sentences from one case for a new
-  kind of case. Ask the plan whether each copied cell fits the new case.
+  new kind. For example, a sentence for a false claim can let a conflict skip the refine that changes the plan. A new
+  table row that copies the cells of the row next to it also takes sentences from one case for a new kind of case. Ask
+  the plan whether each copied cell fits the new case.
 - If a rule says "use X in place of Y" for a message, say if it means the address or the text of the message.
 - A shared failure sentence after a chain of checks names the real stop cases. If one check hands over to the next, the
   sentence otherwise reads as a stop at each check (#163). Ask the plan for one general rule, not a list of the stop
-  cases that other steps own. The same holds for a sentence such as "each step that uses X stops, as that step says". If
-  one such step does not stop, the sentence claims too much. Ask the plan for "each step does what it says for that
-  case", with the steps that stop as examples, not a full list. A new sentence can put a read of another rule inside a
-  step of a procedure. Then ask the plan to say whether the failure sentence of the step covers that read.
+  cases that other steps own. Such a list can be incomplete. The same holds for a sentence such as "each step that uses
+  X stops, as that step says". If one such step does not stop, the sentence claims too much. Ask the plan for "each step
+  does what it says for that case", with the steps that stop as examples, not a full list. A new sentence can put a read
+  of another rule inside a step of a procedure. Then ask the plan to say whether the failure sentence of the step covers
+  that read.
 - If a rule lets a task subagent skip a step, it names each later bullet that no longer applies. If the step that the
   task subagent skips depends on a fact that the rule takes away, the rule also tells the task subagent. The task
-  subagent skips the step.
+  subagent skips the step. Otherwise another rule can still stop the task subagent, for example the fourth case of
+  [the stop rule](plan-review.md#the-stop-rule).
 
   Such a rule can also replace a sentence in a bullet that runs at another moment. Then ask the plan to say when the
-  skip applies.
+  skip applies. Otherwise words such as "gives the next step" can send the task subagent past the refine of step 8 of
+  [Run one ticket](run-one-ticket.md#run-one-ticket).
 
 - If a rule adds a new path to an existing step, ask the plan to search the whole paragraph of that step for the words
   of the old path. Ask it to fix each such sentence in one commit. The search follows
@@ -1079,7 +1129,7 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
 - If a rule lets the user choose to skip a ban, for example with the answer "start now", ask the plan to say which rule
   wins in each case that the rule covers. Cover a task of the same milestone and a task of another milestone.
 - If a rule offers the user a choice, ask the plan to say what happens to later offers after the user says no or the
-  command fails.
+  command fails. Otherwise the same offer can come back at each read of the board.
 - If a rule changes how a task subagent ends its turn, ask the plan to list each place on the page where the task
   subagent ends its turn or gives a report. Also ask for each place where the orchestrator reads the last report.
 - If a ticket changes how a session numbers the questions of a message, ask the plan in the first refine for a list. The
@@ -1109,12 +1159,13 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
 - An issue or a hint can ask a step to name one item of a group that a rule defines. Then ask the plan for the group,
   with the item as an example. An example form is "each read of the same-patch rule that belongs to that update, for
   example the first patch id". The group form links to the rule, here
-  [the same-patch rule](review-findings.md#review-findings), and copies none of its items.
+  [the same-patch rule](review-findings.md#review-findings), and copies none of its items. A step that names only one
+  item can skip another item, for example the first text id.
 - If a rule puts an action in a report or a reply, ask the plan to name the doc that defines that report. Also ask the
   plan to say which rule of the replies wins for it.
 - If a ticket adds a fact that names a fix for a `tasker task verify` failure, compare the fact with
-  [the verify-failure rule](verify-failures.md#the-verify-failure-rule) before the first refine. On #366, the user added
-  a sentence for such a failure in a change of scope.
+  [the verify-failure rule](verify-failures.md#the-verify-failure-rule) before the first refine. On #366, the
+  verify-failure rule sent such a failure to a retry and a stop. The user added a sentence for it in a change of scope.
 - If a rule or a design-gap answer reads a value from a source, for example the `based on` note of `tasker task start`,
   ask for the case when the source is missing. If a rule or a definition gives a default, ask the plan to test each case
   that uses the default.
@@ -1157,13 +1208,14 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
   the same pane, with no real assistant session. The task subagent runs `herdr pane report-agent` as above, and
   `herdr pane run <own pane id> "printf '\033]0;<title>\007'"`. Then the row of that pane in `herdr agent list` has
   `<title>` as its `terminal_title_stripped`. To make a test pane with `herdr pane split <pane id>`, the task subagent
-  gives `--direction`, for example `--direction right`. With no `--direction`, the command prints output that is not
-  JSON and makes no pane. A `herdr agent start` of a test session in a new folder stops at the trust prompt of Claude
+  gives `--direction`, for example `--direction right`. With no `--direction`, the command can print output that is not
+  JSON and make no pane. A `herdr agent start` of a test session in a new folder stops at the trust prompt of Claude
   Code. Then the start fails with `agent_not_ready`. Ask the plan to start a test session in a folder that Claude Code
-  already trusts. After a failed start, the task subagent closes the prompt with
-  `herdr agent send-keys <pane id of the test session> esc`. In a fact test of the stop of a session, ask the plan for a
-  log. The log holds `herdr agent get` and `herdr pane read` of the test session every 0.2 seconds. One read after the
-  wait does not show the order of the events.
+  already trusts. An example is the local clone of the orchestrator, but this folder is not required. After a failed
+  start, the task subagent closes the prompt with `herdr agent send-keys <pane id of the test session> esc`. In a fact
+  test of the stop of a session, ask the plan for a log. The log holds `herdr agent get` and `herdr pane read` of the
+  test session every 0.2 seconds. One read after the wait does not show the order of the events. For example, the wait
+  can end in `done` right before a message starts a new turn.
 - A Claude Code session that starts with `--effort <level>` cannot see its own effort level, so its answer does not show
   it. The session can report its model. A [fact test](plan-review.md#the-fact-test) of the effort reads the screen of
   the session with `herdr agent read`. The start banner shows the effort, for example "Sonnet 5.5 with low effort". The
@@ -1171,7 +1223,8 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
 - A new page of a ticket can give the form of a message. Then each other step of the new pages that sends that message
   links to that rule. Ask the plan to search each message form across all the new pages. The search follows
   [the doc-search rule](../shared/rules.md#docs).
-- If a hint or a plan line asks to cut a part of a list sentence, it also gives the full new sentence.
+- If a hint or a plan line asks to cut a part of a list sentence, it also gives the full new sentence. Otherwise the
+  execute session can break the list.
 - Another ticket can change a later step of the same numbered list. Then the plan puts its new text inside an existing
   step, so that the numbers of the steps do not change.
 - If a rule limits a count of running task subagents, ask the plan in the first refine for a list. The list names each
@@ -1213,16 +1266,18 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
 
   Searching `skills/tasker/` counts as reading those files. Cover them only when
   [the installed-skill rule](../shared/rules.md#the-installed-skill) permits that read. Reviews then avoid finding
-  pointers one loop at a time. Skills and prompt templates outside `docs/` can also contain rules that sessions follow.
-  An example is the tracked file `.claude/skills/session-review/SKILL.md`.
+  pointers one loop at a time. No one measured this saving. Skills and prompt templates outside `docs/` can also contain
+  rules that sessions follow. An example is the tracked file `.claude/skills/session-review/SKILL.md`.
 
 - Each kept rule keeps its conditions and its definitions. When a rule moves from one doc to another, keep every fact of
   each moved sentence. In a ticket that moves text, ask the plan to keep each old sentence and to change only the words
-  that point to a place. The one home of a merged rule covers each case of the old copies. If the
-  [home](../shared/rules.md#code) of a merged fact uses a term that an old copy defined, ask the plan to move the
-  definition to the home too. If a ticket gives a term its one home, ask the plan to search the docs for each other
-  sentence that defines the same term. The search follows [the doc-search rule](../shared/rules.md#docs). Link to the
-  home of the term, and do not define it again.
+  that point to a place. A reworded sentence can gain a fact. The one home of a merged rule covers each case of the old
+  copies. If the [home](../shared/rules.md#code) of a merged fact uses a term that an old copy defined, ask the plan to
+  move the definition to the home too. If a ticket gives a term its one home, ask the plan to search the docs for each
+  other sentence that defines the same term. The search follows [the doc-search rule](../shared/rules.md#docs). Link to
+  the home of the term, and do not define it again. For example, "fewer agents run than the limit" is a wrong definition
+  of a free slot. A slot stays held until [Delete the job](../orchestrator/quota.md#delete-the-job) frees it, also after
+  the turn of the task subagent ends.
 - A code comment can name a doc heading. Search `src/` and `test/` for a heading before a rename.
 - Write a gap that no code covers yet as a rule for the caller with "must", not as a claim that the code does it.
 - If the issue calls a sentence a copy of a home ([the one-home rule](../shared/rules.md#code)), ask the plan to compare
@@ -1231,7 +1286,7 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
   ([Review findings](review-findings.md#review-findings)), the task subagent makes sure that the claim of the issue is
   true.
 - If a rule moves from a narrow heading to a section for the whole page, ask the plan to keep the words that gave the
-  scope of the old heading.
+  scope of the old heading. Otherwise the rule can read as false for the whole page.
 - If a ticket turns the lead-in of a rule into a heading, ask the plan to read the first sentence of each rule again.
   After the change, a pronoun in that sentence can name nothing (#203).
 - In a ticket that moves sections to another page, ask the plan to list each "this page" in the text that stays. The
@@ -1307,12 +1362,13 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
 - Before the task subagent asks the plan to extend a bullet, the plan chooses the target from current doc text. If an
   older issue names the target bullet, the task subagent follows that direction, as the hint that starts "If an older
   issue names a hint's target bullet" says. The task subagent runs `git blame --ignore-revs-file .git-blame-ignore-revs`
-  on the target bullet at the root of its [task worktree](../shared/limits.md#the-own-worktree-rule). The issue can put
-  the bullets of earlier tickets out of scope (#169).
+  on the target bullet at the root of its [task worktree](../shared/limits.md#the-own-worktree-rule). The reason: a
+  plain `git blame` can show the wrap commit of #506, not the commit that wrote the line. The issue can put the bullets
+  of earlier tickets out of scope (#169).
 - A hint of an issue can use a banned word, for example "check" as a verb.
   [The self-check rule](../shared/rules.md#docs) of rules.md gives the self-check of each draft.
 - If a hint of the issue starts with a rule that a doc already gives, ask the plan to state only the new fact. Then the
-  old rule is only the source of an example, with a link.
+  old rule is only the source of an example, with a link. A link plus a restatement still counts as a copy.
 - A hint that gives a read of a remote-tracking ref also gives the fetch before the read and the `--verify` of
   [the shared-clone rule](../shared/limits.md#the-shared-clone-rule). A hint about a value that changes later names the
   moment that it covers.
