@@ -172,7 +172,8 @@ before the remove.
 If the repo does not have the label, `gh` sends no mutation. It prints
 `failed to update <issue url>: '<label>' not found` and `failed to update 1 issue`, and it exits 1.
 
-Limit: no one measured how GitHub itself answers a remove of a label that the issue does not have.
+Limit: the check of gh used a fake local HTTPS server, which answered the mutation. So no one measured how GitHub itself
+answers a remove of a label that the issue does not have.
 
 The assignee `@me` passes to `gh` as it is. `gh` resolves it to the user of the token, which is the account of the
 tracker.

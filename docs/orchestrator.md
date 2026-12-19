@@ -67,10 +67,10 @@ start doc before any other work, as [the doc-read rule](dev/shared/doc-reads.md#
 the list "The pages" below are not start docs. [The start reads](#the-start-reads) gives the reads of the start.
 
 On 2026-11-26, an orchestrator said that some pages of the list "The pages" stayed unread at its start. The user then
-asked: "what are the 12 orchestration pages?" The user then said that the orchestrator reads these pages only for a step
-that needs them. After that, the user said: "yes, start a planner to draft this as a new rule". The rule covers each
-page of the list for two reasons. First, no doc names those pages. They are only the pages that one session left unread.
-Second, the list "The pages" is the one set of pages that a rule can name.
+asked about those pages: "what are the 12 orchestration pages?" The user then said that the orchestrator reads these
+pages only for a step that needs them. After that, the user said: "yes, start a planner to draft this as a new rule".
+The rule covers each page of the list for two reasons. First, no doc names those pages. They are only the pages that one
+session left unread. Second, the list "The pages" is the one set of pages that a rule can name.
 
 The orchestration pages are `docs/orchestrator.md` and the pages of this list, "The pages". Each entry names the
 sections of its page. The orchestrator uses the list to find the page that a step needs, as

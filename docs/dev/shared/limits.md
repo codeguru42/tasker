@@ -254,8 +254,8 @@ The forms of the calls for the kind `claude`:
 - A delete: `rm <file>` in a plain call, with no `-r` and no `-f`.
 
 An orchestrator of the kind `pi` or `codex` runs the same `ls`, `mkdir -p` and `rm` in its shell. It reads a file with
-`cat <file>`. It writes a file with `cat > <file> <<'EOF'`, with a quoted end word. A `pi` session can have only the
-tool `bash`, as [The kind of the orchestrator](../planner-subagent/planner-subagent.md#the-kind-of-the-orchestrator)
+`cat <file>`. It writes a file with `cat > <file> <<'EOF'`, with a quoted end word. The measured `pi` sessions had only
+the tool `bash`, as [The kind of the orchestrator](../planner-subagent/planner-subagent.md#the-kind-of-the-orchestrator)
 says.
 
 No one measured these calls on a file under the data root, for any kind. No one measured whether Claude Code asks a

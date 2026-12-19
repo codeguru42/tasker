@@ -107,10 +107,11 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   opposite orders for a time. If the user of the orchestrator that gets the relay rejects the change, that orchestrator
   tells the other orchestrator with `SendMessage`. Then the old order stays for both orchestrators.
 
-  The user decided the set rule on 2026-10-31: one confirmation of the user covered a named set of tickets. On
-  2026-11-07, the user widened [the Docs rule](#the-docs-rule) to any two tickets of different milestones. Such pairs
-  have no landing order. The set rule then covered only rare pairs. On 2026-11-07, the user removed the set rule. A set
-  that a handoff file still lists has no effect.
+  The user decided the set rule on 2026-10-31: one confirmation of the user covered a named set of tickets. Its case on
+  record was a set of pairs of two numbered milestones: #550 of M14 with #658 and #659 of M27. On 2026-11-07, the user
+  widened [the Docs rule](#the-docs-rule) to any two tickets of different milestones. Such pairs have no landing order.
+  The set rule then covered only rare pairs and had no case on record. On 2026-11-07, the user removed the set rule. A
+  set that a handoff file still lists has no effect.
 
 - If the orchestrator tells the later task subagent to wait again, or to start the wait under the hold rule, the later
   task subagent starts a new wait as in the "To wait" bullet. The new limit is 60 minutes from the new first read. The

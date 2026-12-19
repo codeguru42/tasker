@@ -875,7 +875,8 @@ This rule follows [#1102](https://github.com/codeguru42/tasker/issues/1102), whi
 before a pane reply. The reason: on 2026-11-25, the first reply of orchestrator-m31-395 made a wrong claim about
 [#1053](https://github.com/codeguru42/tasker/issues/1053). It said that #1053 asked for a lower bound in steps 1 and 7
 of `.claude/skills/session-review/SKILL.md`. The Out of scope section of #1053 says,
-"`.claude/skills/session-review/SKILL.md` does not change." The user chose from that first reply.
+"`.claude/skills/session-review/SKILL.md` does not change." The user chose from that first reply. The lower bound is now
+in [session-review-rounds.md](../shared/session-review-rounds.md).
 
 The reason: an issue line can name the topic of its issue and still disagree with its title. The issue line of
 orchestrator-1133-2 said "make tasker review give the diff, not the steps." The title of

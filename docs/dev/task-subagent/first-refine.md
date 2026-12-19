@@ -242,8 +242,8 @@ compare for the orchestrator.
   [Commits](../shared/rules.md#commits) of rules.md says.
 - If the plan depends on a fact about a program on the local machine, for example the behavior of `claude` under a
   permission mode, measure the fact and give it in the first refine with the command and its result
-  ([the fact test](plan-review.md#the-fact-test)). Ask the plan to add no test Otherwise the plan session can try to get
-  the fact itself, outside the worktree. that the issue or [Tests](../shared/rules.md#tests) of rules.md does not ask
+  ([the fact test](plan-review.md#the-fact-test)). The plan session can try to get such a fact itself, outside the
+  worktree. Ask the plan to add no test that the issue or [Tests](../shared/rules.md#tests) of rules.md does not ask
   for. A fact test is the work of the task subagent. It runs in
   [the folder of the task subagent](../shared/limits.md#limits) or in the task worktree, before the refine, and never a
   todo of the plan.
@@ -1070,8 +1070,8 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
   reads the states at once. Otherwise the ticket waits until the next landing.
 - If a rule records a commit of the shared clone, the rule reads the hash before the work that the hash stamps. Another
   task subagent can move the clone between the read and the work, as
-  [the shared-clone rule](../shared/limits.md#the-shared-clone-rule) says.
-  [The re-read rule](../shared/doc-reads.md#the-re-read-rule) is an example of such a rule.
+  [the shared-clone rule](../shared/limits.md#the-shared-clone-rule) says. A review found this race in
+  [the re-read rule](../shared/doc-reads.md#the-re-read-rule).
 - If a rule records a value, say how long the value lives. Cover each later step that uses it, also on another page.
   Also ask the plan to name the end of the life of the value across a second round of the same procedure.
 - If a rule keeps a resource for a later start, ask the plan for the moment when the rule no longer keeps it. Otherwise

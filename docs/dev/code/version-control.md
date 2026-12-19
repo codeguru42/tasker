@@ -432,7 +432,7 @@ tasker does not check for a shared slug.
 
 ## Facts about outside tools
 
-These are facts of git and OpenSSH.
+These facts hold for the tested versions of git and OpenSSH.
 
 - A rewritten `commondir` file that names a repo with `core.fsmonitor` makes `git status`, `git reset --hard` and
   `git diff HEAD` run the fsmonitor command. `git rev-parse` does not run it. When HEAD does not resolve in that repo,

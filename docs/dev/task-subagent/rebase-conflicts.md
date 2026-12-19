@@ -208,8 +208,8 @@ only what differs.
     `git -C <path> status --porcelain --ignored`. For example, git prints
     `fatal: '<path>' contains modified or untracked files, use --force to delete it` when the worktree holds changed
     files or files that git does not track. The report helps to find the cause of such a failure. Git removes a worktree
-    that holds only ignored files without `--force`. So ignored files, for example `node_modules/`, are not the cause of
-    such a failure.
+    that holds only ignored files without `--force`. So the cause of such a failure is unknown. No evidence shows that
+    ignored files, for example `node_modules/`, cause it.
 20. Delete the local task branch: `git branch -D <task branch>`. Step 17 already makes sure that the base branch
     contains the work, a commit with the same patch for each commit, or the landed result of tasker after it took the
     pushed tip. If the command fails, stop. The worktree is gone. The local task branch stays.

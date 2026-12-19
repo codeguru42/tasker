@@ -154,8 +154,8 @@ redirect gets its own check.
 
 A read in an earlier call can be old, because a task can start or the issue can close between the read and the write.
 
-The reads and the write are separate calls of one session, with little time between them. The section already accepts an
-older read: a walk in an earlier call can be old at the write. The race paragraph removes a link that lands on a task in
+The reads and the write are separate calls of one session, a few seconds apart. The section already accepts an older
+read: a walk in an earlier call can be old at the write. The race paragraph removes a link that lands on a task in
 flight.
 
 A link can still land on a task that started between the reads and the write. Then the session removes the link with the
@@ -164,8 +164,9 @@ case, the orchestrator did not skip a blocker.
 
 Before a session asks the user to approve a write that the reads can skip, it runs `tasker task status` and reads the
 issue state. The question names the result, for example: "#863 is in flight in orchestrator-docs, in
-`awaiting_plan_review`. Do you want the link anyway?" One answer of the user then covers the case of a skip too. This
-rule does not apply to a session that already has the approval of the user and does not ask.
+`awaiting_plan_review`. Do you want the link anyway?" One answer of the user then covers the case of a skip too. The
+reason: an approval that does not name the skip can need a second question. This rule does not apply to a session that
+already has the approval of the user and does not ask.
 
 For a blocked-by link, the skip of an issue in flight covers only a soft blocker. A soft blocker is a link with no need
 of the work of the other ticket, for example for two tickets that edit one file. A hard blocker is a link for a ticket

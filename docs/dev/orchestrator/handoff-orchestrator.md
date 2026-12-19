@@ -67,8 +67,8 @@ reason for this ban in the wait case: each task in flight, except a parked task,
 2 of "The steps of the old orchestrator" says this. So a new ticket delays the handoff. In the stopping-point case, a
 new ticket adds a task to stop and to start again. The ban holds in both cases.
 
-The reason that the ban starts at the count of 12: the steps of a landing can read the board before the landing report
-goes out. So a ban that starts with the reply comes too late.
+The reason that the ban starts at the count of 12: The steps of a landing can read the board and start a new ticket
+before the landing report goes out. So a ban that starts with the reply comes too late.
 
 In a new session after a handoff, the count starts again at 0.
 

@@ -433,9 +433,9 @@ A session role with no entry in `models` gets no model and no effort. The sessio
 A subagent role with no entry gets no model and no effort from tasker. The `Agent` tool then uses its default model and
 its usual effort. This rule differs from a session role with no entry, which uses the defaults of the agent.
 
-These rules hold for the `Agent` tool of Claude Code. With no model, the subagent uses the model of its agent
-definition. Without one, it uses the default, which is the model of the parent session. A configured default subagent
-model wins over the model of the parent session. With no effort, the subagent runs at its usual effort.
+A read of the tool schema of the `Agent` tool of Claude Code gave these facts. With no model, the subagent uses the
+model of its agent definition. Without one, it uses the default, which is the model of the parent session. A configured
+default subagent model wins over the model of the parent session. With no effort, the subagent runs at its usual effort.
 
 For the kind `claude`, `model` must have one of the forms that [`assistant`](#assistant) gives for the `claude-code`
 provider. Any other model gives the error
@@ -467,8 +467,9 @@ A model with both faults gets only the first error. One kind covers each session
 For the same reason, the subagent roles `issue-draft`, `issue-review`, `issue-post`, `write`, `opener`, `reuse` and
 `task` must hold a pi model under `pi`. No one measured a pi session that starts a subagent.
 
-The loader accepts each of the five efforts under `pi`. With `--thinking xhigh`, pi can use the level `max` for a model,
-and no one measured the cause. No one measured the efforts `low`, `medium` and `high`.
+The loader accepts each of the five efforts under `pi`. Only xhigh and max were measured, and for one model only. For
+some models, pi can use the level `max` after `--thinking xhigh`. No one measured the cause. No one measured the efforts
+`low`, `medium` and `high`.
 
 Under `pi`, a role with no entry gets no model flag and no effort flag. The defaults of pi then choose the model and the
 upstream.
@@ -495,7 +496,7 @@ A pi session has these limits:
 
 - The shell tool of pi runs with the rights of the user. No guard extension and no sandbox of tasker applies.
 - The start gives no permission flag, because no one measured a permission mode.
-- With `--no-approve`, pi can show no prompt of trust and no question before a tool call.
+- No record shows whether the runs with `--tools bash --no-mcp` used `--no-approve`.
 - No one measured whether pi asks before a tool call after a start without `--no-approve`.
 - The default tool set of pi is not measured.
 - A valid kind does not show that each procedure after the start supports the kind. For example, the messages outside a

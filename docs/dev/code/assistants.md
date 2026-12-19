@@ -114,8 +114,8 @@ ordinary `read`, `grep`, `find` and `ls` tools can read worktree files.
 
 Plan mode blocks Claude Code `Edit` and `Write`, but it does not block a shell write. The plan sandbox limits shell
 writes to its allowed paths. Review also blocks shell writes to the worktree and shared Git folder with explicit sandbox
-denies. Provider tests check both deny paths. The provider refuses these roles in the same cases as the execute role
-(see [Sandbox](#sandbox)).
+denies. On Linux, a write to either deny path fails. A write to an allowed path succeeds. The provider refuses these
+roles in the same cases as the execute role (see [Sandbox](#sandbox)).
 
 herdr is the terminal workspace manager that holds the sessions of the user. The reason for the deny rule of `herdr`: a
 session that can send input to the pane of another session can approve the permission prompts of that session. These
@@ -281,7 +281,8 @@ filter.
 - Without the filter, a connect to a Unix socket and `io_uring_setup` work.
 - With the filter and `--unshare-pid --new-session --die-with-parent`, `git --version`, `sort`, a background job of
   `bash` and `getent hosts` work.
-- A cut filter, an empty fd 3 and a closed fd 3 each make `bwrap` exit with 1.
+- A cut filter, an empty fd 3 and a closed fd 3 each make `bwrap` exit with 1. A `node` script that spawned `bwrap` with
+  a fourth stdio pipe held the filter, after it wrote the program and ended the pipe.
 
 The call numbers and the offsets come from `asm/unistd_64.h`, `linux/audit.h` and `linux/seccomp.h`.
 
@@ -505,7 +506,8 @@ The model check of a continued session uses the model forms of the configuration
 - [The own-session closure](../orchestrator/milestone-close.md#the-own-session-closure) holds the procedure.
 - Right after a session closes its tab, `herdr pane get` can still succeed. Later, `herdr tab get`, `herdr pane get` and
   `herdr agent get` exit with 1. They give `tab_not_found`, `pane_not_found` and `agent_not_found`.
-- No one measured a reader that is busy, `blocked` or at a permission prompt.
+- No one measured a reader that is busy, `blocked` or at a permission prompt. No one measured whether a final report of
+  a Claude Code session survives its own-session closure.
 - A `success` result of `SendMessage` means that the message is in the inbox. It does not mean that the session read it.
 - The receipt does not tell two sessions with the same name apart.
 - After the close, a message by name can reach a new session with the same name. Its pane, tab and process id differ
@@ -733,7 +735,7 @@ configuration of the child.
   make the empty folders `.agents`, `.aws` and `.codex`, and they can stay after the run. The cleanup removes the
   folders that are still there, and `sandboxCleanup.removed` lists them. No one measured the state of a write run after
   SIGKILL.
-- bwrap: No one measured a host where `bwrap` cannot start.
+- bwrap: The run cannot make `bwrap` fail on the test host.
 - Other tools: web search stays on through an MCP tool unless `features.apps=false` is set. `--ignore-user-config`
   leaves out the MCP servers of the user.
 - Configuration: `--ignore-user-config` leaves out `config.toml` of the user. A `.codex/config.toml` of a trusted
@@ -765,14 +767,17 @@ of the user. No rules file of the user existed there. No one proved that a rules
   subagent.
 - The shell of a native subagent has its own id in `CODEX_THREAD_ID` and the parent id in `CODEX_SESSION_ID`.
 - With the native team tools, `spawn_agent` starts a subagent, `send_message` reaches it and `followup_task` resumes it.
-  `wait_agent` gives its report to the parent. No one measured messages between independent role sessions.
+  `wait_agent` gives its report to the parent. No one measured messages between independent role sessions. The spawn
+  does not prove that a Herdr agent or an independent role session started. No one measured a native exact-name lookup.
 - `exec_command` can return a session ID with no later pushed report. `write_stdin` then gives the exit code. No one
   measured a pushed report.
 - No one found a scheduled-job tool in the app-server ClientRequest schema or the native team tools. This does not prove
   that none exists.
 - `codex --help` lists `--model`, a `[PROMPT]` argument, `--approve-for-me`, `--sandbox` and `--ask-for-approval`. It
   does not list `--effort` or `-n`.
-- No one measured the interactive model, effort, first prompt, permission mode, approval policy or sandbox.
+- No one measured the interactive model, effort, first prompt, permission mode, approval policy or sandbox. No one
+  measured a native rename, a same-UUID read-back, an exact-name lookup, an automatic Herdr binding or a replacement
+  binding.
 - No one measured a native skill call, persistent notes, user rules or the context-use status. A read of `SKILL.md` as
   instructions is no skill call.
 - In herdr, the row of a Codex pane can have no `agent_session` value. The terminal title is a display title, not the
@@ -1697,7 +1702,7 @@ Nobody measured these cases:
 - No one found a pi command or tool that gives the name. A later pi version can change the form of the session file.
 - The terminal title can hold the name.
 - With no `--thinking` flag, pi can use the level `high` for a model.
-- A session with `--tools bash --no-mcp` can have no tool that sends a message or lists the sessions. No one tested the
+- A session with `--tools bash --no-mcp` has no tool that sends a message or lists the sessions. No one tested the
   default tool set.
 - In a new pane that herdr started, the `HERDR_` pane variables, `herdr pane current --current` and the
   `herdr agent list` row can agree.
@@ -1708,7 +1713,8 @@ Nobody measured these cases:
   one measured the cause.
 - No one tested a send by herdr agent name, to a busy or waiting session, or how pi acts on input during a turn.
 - No one measured how a pi session closes itself, the observer read of a closure, or a replacement. No one knows whether
-  the record of a closed session stays.
+  the record of a closed session stays. A `herdr agent start` of a pi session can time out while pi still runs. No one
+  measured the cause of the timeout. The measures used one model of one upstream.
 
 ## The plan answer and the prompts
 

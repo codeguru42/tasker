@@ -180,7 +180,8 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   of the question session, a question with a clear recommendation and only a harmless cleanup effect does not go to the
   user.
 
-- Do not ask with a popup that holds only a short summary.
+- Do not ask with a popup that holds only a short summary. The reason: a user can reject such a popup. One user wrote:
+  "I need more context. What is happening?"
 - When you list open questions or proposed issues, give each one what happened, why it matters and a recommendation. If
   you ask about an issue outside your milestone or topic, say why your work cares about it. If your work has no such
   reason, say so.
@@ -287,7 +288,8 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   no role gave the user a numbered list. The first item recommended an order: first a change of a draft of an issue,
   then new review loops, then its post. The user answered "1 post it", and the session posted the draft as it stood.
   Then the user said "I mean follow your recommendation". The answer "1 post it" can mean the draft as it stood or the
-  recommended order. Under this bullet, the session asks first.
+  recommended order. A wrong guess then made the session change the posted body, with new reviews and a body edit. Under
+  this bullet, the session asks first.
 
 - The session can ask the user to approve a plan or a change of scope. If the approval settles a choice that the session
   and the user discussed before, the question names each choice that the approval drops. On 2026-10-19, in the plan
