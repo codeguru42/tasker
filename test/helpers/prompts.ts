@@ -16,25 +16,10 @@ export function fieldsOf(prompt: string): Record<string, unknown> {
   const fences: string[] = [];
   const opening = /```json/gu;
   while (opening.exec(prompt)) {
-    let payloadStart = opening.lastIndex;
-    while (prompt[payloadStart] === " " || prompt[payloadStart] === "\t") payloadStart += 1;
-    const multiline = prompt[payloadStart] === "\n" || prompt.slice(payloadStart, payloadStart + 2) === "\r\n";
-    if (multiline) {
-      payloadStart += prompt[payloadStart] === "\r" ? 2 : 1;
-      const closing = /^[ \t]*```[ \t]*\r?$/gmu;
-      closing.lastIndex = payloadStart;
-      const match = closing.exec(prompt);
-      if (!match) break;
-      const lineStart = prompt.lastIndexOf("\n", match.index - 1) + 1;
-      fences.push(prompt.slice(payloadStart, lineStart));
-      opening.lastIndex = closing.lastIndex;
-      continue;
-    }
-
     let quoted = false;
     let escaped = false;
     let end = -1;
-    for (let index = payloadStart; index < prompt.length; index += 1) {
+    for (let index = opening.lastIndex; index < prompt.length; index += 1) {
       const character = prompt[index];
       if (quoted) {
         if (escaped) escaped = false;
@@ -47,7 +32,7 @@ export function fieldsOf(prompt: string): Record<string, unknown> {
       }
     }
     if (end === -1) break;
-    fences.push(prompt.slice(payloadStart, end));
+    fences.push(prompt.slice(opening.lastIndex, end));
     opening.lastIndex = end + 3;
   }
   if (fences.length !== 1) throw new Error(`expected one json fence, found ${fences.length}`);
