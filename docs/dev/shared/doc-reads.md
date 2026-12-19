@@ -126,7 +126,8 @@ subagent in flight.
 
 ## The task subagent notice
 
-After a landing, the orchestrator tells each task subagent in flight which sections of its docs changed.
+After a landing, the orchestrator tells each task subagent in flight which sections of its docs changed. The reason: a
+landing can change a rule of a task subagent in flight, for example the order of its steps.
 
 The docs of a task subagent are the docs that its prompt names for all the rules and for the change of its ticket, as
 [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) of
@@ -250,8 +251,8 @@ These sessions keep the old read, also for a doc that they reach by a link:
   and the actor reads a doc. This covers each linked doc. It excludes issue subagents. A planner subagent started by a
   ticket set planner or M32 ticket planning session, and each covered helper they start, keep this same read.
 - A read subagent that a session with no role starts for a read of code or docs.
-- A session of a kind other than `claude`, for example `pi`. The tools of a `pi` session other than `bash` are not
-  measured. Such a session runs no pull.
+- A session of a kind other than `claude`, for example `pi`. Such a session runs no pull. A `pi` session can have only
+  the tool `bash`.
 
 A session with no local clone has no step 1 and gets no command.
 
@@ -292,7 +293,8 @@ The session does step 1 one time for each group of reads that one step of its wo
 
 An error with "cannot lock" counts as a lock error. So does `Unable to create '<path>/index.lock': File exists`. The
 text "fatal: Cannot fast-forward to multiple branches." names no lock, so it follows item 7. A fetch of the old read
-with a lock error takes the same wait.
+with a lock error takes the same wait. Two pulls that run at the same moment in one clone can fail. One pull can fail on
+a ref lock, and the other on a fast-forward. After both pulls end, `HEAD` and `origin/main` can differ.
 
 On 2026-11-22, the allowed pull of item 3 failed in the local clone, in real use, in two cases: case A and case B. In
 real use means in a session at work in the local clone, not in a scratch clone of a measure. In each of cases A and B,
@@ -670,7 +672,8 @@ with `git show` keeps the old read procedure.
 
 The Read tool caps a call at 25000 tokens and at 256KB. A Read call on a long doc can fail with the error "File content
 (N tokens) exceeds maximum allowed tokens (25000)". A call can also show only part of the doc. So the session reads a
-long doc in pieces, with `offset` and `limit`.
+long doc in pieces, with `offset` and `limit`. A piece with `offset` and `limit` can also go above a cap and fail. For a
+file above the size cap, a call with no `limit` can fail.
 
 A missing doc is an answer, not a failure. With the old read, the two `fatal:` texts below are the answer. With the Read
 tool, an error that starts "File does not exist." is the answer. A Read call on a missing file of the local clone
@@ -685,9 +688,10 @@ read.
 Each reader makes a complete read of each doc that it reads. A complete read is a read of each part of the output of the
 doc read, in order. A failed read is never a complete read. Each other failed read follows the failure rule.
 
-Claude Code cuts a long output. It saves the full output to a file and shows a preview. Then the session reads the rest
-of that file in parts, in order, with the Read tool, before its next action. A read with a cut output is not a complete
-read. Before the read is complete, the session reports no start read as done.
+Claude Code cuts a long output. It saves the full output to a file and shows a preview. The preview shows only the start
+of the output. A call that prints only one doc can also be cut. Then the session reads the rest of that file in parts,
+in order, with the Read tool, before its next action. A read with a cut output is not a complete read. Before the read
+is complete, the session reports no start read as done.
 
 `git show` does not resolve `..`: `git show origin/main:docs/dev/../config.md` fails with
 `fatal: path 'docs/dev/../config.md' exists on disk, but not in 'origin/main'`.
@@ -739,7 +743,8 @@ in two cases only. It then changes in the same change as the step. In the first 
 prompt or list untrue. In the second case, the change alters a command that the prompt or list gives.
 
 The reason for the complete read: each start prompt that reads this doc at its start makes the same read of it. The old
-read in the session prompt already reads the whole file.
+read in the session prompt already reads the whole file. With a prompt that names only one section, a session can read
+only that section.
 
 `CLAUDE.md` loads `AGENTS.md` before step 1. So after step 1, the session reads `AGENTS.md` again. An issue subagent
 does not. On 2026-11-01, the new operator-m27 read a checkout that was behind `origin/main` and used old rules for

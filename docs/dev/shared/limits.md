@@ -37,7 +37,8 @@ give the kinds of command of the list of each of them. A read at a gap follows
   Before each direct npm script or test there, the task subagent applies both install cases below. If the worktree has
   no `node_modules`, the task subagent runs `npm ci` there. If `package-lock.json` differs from the copy of the last
   install, the task subagent runs `npm ci` there. Examples are `npm run check`, `npm run format:check` and the test loop
-  of [the measure rule](../task-subagent/run-one-ticket.md#the-measure-rule). Use the copy of
+  of [the measure rule](../task-subagent/run-one-ticket.md#the-measure-rule). For example, `npm run format:check` can
+  fail in a new task worktree until `npm ci` runs there. Use the copy of
   [the commit check](../task-subagent/verify-failures.md#the-commit-check):
   `L=$(git rev-parse --git-path npm-ci-lock); cmp -s "$L" package-lock.json || { npm ci && cp package-lock.json "$L"; }`.
 
@@ -253,9 +254,9 @@ The forms of the calls for the kind `claude`:
 - A delete: `rm <file>` in a plain call, with no `-r` and no `-f`.
 
 An orchestrator of the kind `pi` or `codex` runs the same `ls`, `mkdir -p` and `rm` in its shell. It reads a file with
-`cat <file>`. It writes a file with `cat > <file> <<'EOF'`, with a quoted end word. The tools of a `pi` session other
-than `bash` are not measured, as
-[The kind of the orchestrator](../planner-subagent/planner-subagent.md#the-kind-of-the-orchestrator) says.
+`cat <file>`. It writes a file with `cat > <file> <<'EOF'`, with a quoted end word. A `pi` session can have only the
+tool `bash`, as [The kind of the orchestrator](../planner-subagent/planner-subagent.md#the-kind-of-the-orchestrator)
+says.
 
 No one measured these calls on a file under the data root, for any kind. No one measured whether Claude Code asks a
 permission prompt for them. No one measured whether the classifier of the auto mode denies them. The first use can show
@@ -417,11 +418,12 @@ ends. The manual fix and rebase-conflicts.md link to this rule.
 
 ### The shared-clone rule
 
-Every orchestrator and every task subagent on the machine run git in one local clone. As a result, a git command of any
-session, for example `git fetch`, can run between two commands of a step. A remote-tracking ref is the copy of a branch
-of a remote in the local clone, for example `origin/<branch>` or `tasker/<branch>`. If a step uses a remote-tracking ref
-in more than one command, the step reads the full hash of the ref one time, with `git rev-parse --verify <ref>`. Each
-later command of the step uses that hash, not the ref. For example, if step 10 of
+Every orchestrator and every task subagent on the machine run git in one local clone. For example, `git worktree list`
+there can list the worktrees of the task subagents of other orchestrators. As a result, a git command of any session,
+for example `git fetch`, can run between two commands of a step. A remote-tracking ref is the copy of a branch of a
+remote in the local clone, for example `origin/<branch>` or `tasker/<branch>`. If a step uses a remote-tracking ref in
+more than one command, the step reads the full hash of the ref one time, with `git rev-parse --verify <ref>`. Each later
+command of the step uses that hash, not the ref. For example, if step 10 of
 ["Run one ticket"](../task-subagent/run-one-ticket.md#run-one-ticket) read `origin/<task branch>` for the check and
 again for the delete, a fetch between the two reads can move the ref, and the delete then acts on a commit that the
 check did not see. Use `--verify`, because plain `git rev-parse` also prints the name on its output when it fails. If
@@ -457,7 +459,7 @@ In Claude Code, a subagent gives its final answer with the tool `SubagentHandbac
 text at the end of a turn does not reach the orchestrator. It also says "Use it once", "The call ends your run" and "do
 not use it for progress updates or questions". The subagent still uses this tool for an interim report, because it has
 no other final answer. A `SendMessage` after a `SubagentHandback` call can start a background subagent again with its
-context. After this start, a second `SubagentHandback` call of that subagent also reaches the session that started the
+context. After this start, a second `SubagentHandback` call of that subagent can also reach the session that started the
 subagent.
 
 A refused `SubagentHandback` call is a call of that tool whose result says that nothing was sent. An example of such a
@@ -473,17 +475,17 @@ stop. It also does not cover the interim final answer of a task subagent that st
 `SubagentHandback` call as the report of that call. If the `SendMessage` call fails, the task subagent ends its turn,
 and the report stays only in its transcript.
 
-Claude Code can refuse a second `SubagentHandback` call after a start by the end of a background command. On #734, the
-task subagent gave an interim report with `SubagentHandback` while its background command ran, against the wait bullet
-of [the command rules](tasker-commands.md#the-command-rules). The end of that command started the task subagent again,
-with no message of the orchestrator. Claude Code refuses its next `SubagentHandback` call. The final report then does
-not reach the orchestrator as a message.
+Claude Code can refuse a second `SubagentHandback` call after a start by the end of a background command. For example, a
+task subagent can give an interim report with `SubagentHandback` while its background command runs. This is against the
+wait bullet of [the command rules](tasker-commands.md#the-command-rules). The end of that command then starts the task
+subagent again, with no message of the orchestrator. Claude Code can refuse its next `SubagentHandback` call, for
+example the final report. The final report then does not reach the orchestrator as a message.
 
 A `SendMessage` can start a subagent again, and its second call can reach the session that started it. The end of a
-background command can also start a subagent again. Claude Code refuses its second call, and a `SendMessage` after it
-reaches the session that started the subagent. No one measured how often Claude Code refuses a second call, a third
-call, or a call after a start by another event. An example of another event is the report of a subagent of the task
-subagent.
+background command can also start a subagent again. Claude Code can then refuse its second call. A `SendMessage` after
+the refused call can reach the session that started the subagent. No one measured how often Claude Code refuses a second
+call, a third call, or a call after a start by another event. An example of another event is the report of a subagent of
+the task subagent.
 
 A stop of a task subagent has these parts:
 

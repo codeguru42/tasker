@@ -162,7 +162,7 @@ more commands, for example a chain with `&&`, `||` or `;`, or a pipe. A part is 
 match, each part of the call must match an allow rule. Claude Code splits a call at `&&`, `||`, `;`, `|`, `|&`, `&` and
 newlines. This holds for each allow rule, not only for `gh`.
 
-The section "Compound commands" of https://code.claude.com/docs/en/permissions says:
+The section "Compound commands" of https://code.claude.com/docs/en/permissions said:
 
 > Claude Code is aware of shell operators, so a rule like `Bash(safe-cmd *)` won't give it permission to run the command
 > `safe-cmd && other-cmd`. The recognized command separators are `&&`, `||`, `;`, `|`, `|&`, `&`, and newlines. Every
@@ -174,7 +174,7 @@ The check uses the `Edit` rules, the protected paths and the working directories
 Claude Code allows file edits with no prompt. An allow rule of the command does not cover its target. A target outside
 the working directories, with no `Edit` allow rule, matches no rule.
 
-In the permission-modes page, the section "Redirections" said:
+The section "Redirections" of https://code.claude.com/docs/en/permissions said:
 
 > When a command redirects output or input, Claude Code checks the redirect target against your file rules as if Claude
 > wrote or read that file directly:
@@ -226,8 +226,9 @@ Each report of a denial quotes the exact denied call word for word, as the trans
 holds it. A short form or a description of the call does not take its place. This also applies to a message, a later
 correction of a report, a summary of past denials and a short question to the user. If a report of a denial gives no
 exact call, the session that gets the report asks the sender for the exact call. It asks before it states or changes a
-conclusion that rests on the call. In the quote, a token, a key or a password becomes `[redacted]`, and on GitHub,
-`$HOME` replaces the path of the home folder.
+conclusion that rests on the call. The reason: a short form can hide a chain in the call. A conclusion about the denial
+can then be wrong. In the quote, a token, a key or a password becomes `[redacted]`, and on GitHub, `$HOME` replaces the
+path of the home folder.
 
 The classifier of auto mode can deny a `gh` write of a planner subagent. The planner subagent gives the exact command,
 the folder and the exact text of the denial in its result, as
@@ -250,10 +251,11 @@ A check failure is a denial whose text says that the classifier of auto mode gav
 block, with these differences:
 
 - After a check failure, the task subagent runs the same call again one time, in the same form. The text of the failure
-  permits this one try. For a check failure, this one try wins over the paragraph that starts "A denial covers the whole
-  action" and over the stop of the paragraph that starts "After a tool block". Apart from this one try, the task
-  subagent runs the action in no other form, and no part of it, as the paragraph that starts "A denial covers the whole
-  action" says.
+  permits this one try. The failure text also says that Claude Code slows repeated tries with a growing delay. It says
+  that the turn stops after many tries with no verdict. For a check failure, this one try wins over the paragraph that
+  starts "A denial covers the whole action" and over the stop of the paragraph that starts "After a tool block". Apart
+  from this one try, the task subagent runs the action in no other form, and no part of it, as the paragraph that starts
+  "A denial covers the whole action" says.
 - If the second try runs, the task subagent continues its work. If the second try also fails with a check failure, the
   task subagent stops, as the paragraph that starts "After a tool block" says. In its report, the task subagent also
   says that the denial is a check failure. If the second try gets a denial that is not a check failure, that denial is a
@@ -289,10 +291,10 @@ form stays in the record. A form can also replace text that is no token.
 
 The script makes a record only for a session that started in the local clone of this repo.
 
-The script reads the transcripts in the form that Claude Code writes them. It keeps the fields `serverClassifierContext`
-and `serverClassifierRequest` out of each record, because they can hold the text that Claude Code sends to the
-classifier. The script also says whether an allow rule matches each part of a denied call. That match is a guess of the
-script, not the match of Claude Code.
+The script reads the transcripts in the form of Claude Code 2.1.318. It keeps the fields `serverClassifierContext` and
+`serverClassifierRequest` out of each record, because they can hold the text that Claude Code sends to the classifier.
+The script also says whether an allow rule matches each part of a denied call. That match is a guess of the script, not
+the match of Claude Code.
 
 A planner makes the records on the word of the user, with these steps:
 
@@ -480,8 +482,8 @@ no fact of the list. As a result, the rule that the task subagent first does the
   `tasker task execute` then fails with `executing todo '<todo>' ... failed: claude exited 1`. The task goes to
   `failed`, and the task branch is unchanged. This failure does not come from the code. After the user logs in to Claude
   again, `tasker task retry <issue>` moves the task to `approved` and runs `tasker task execute` again.
-- `tasker task start` can wait on `git ls-remote` over ssh and then fail with a git transport error. If `tasker doctor`
-  then passes, the task subagent runs `tasker task start` again.
+- `tasker task start` can wait for a long time on `git ls-remote` over ssh and then fail with a git transport error. If
+  `tasker doctor` then passes, the task subagent runs `tasker task start` again.
 - `tasker task update-branch` prints `origin/<branch> does not exist; nothing to sync from` for a task branch that was
   never pushed. This output is normal.
 - `tasker task dismiss-review` prints `dismissed findings <positions> of review <number> of <issue key>`. This output is

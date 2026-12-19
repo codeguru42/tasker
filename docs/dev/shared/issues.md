@@ -59,7 +59,8 @@ GitHub.
   label. The title is the title text, not a command that reads it. Write each single quote of the title as `'\''`, as
   [The reads before the write](#the-reads-before-the-write) says.
 
-  A compound call needs an allow rule for each part, and a redirect gets its own check.
+  Auto mode can deny a compound `gh issue create` call. A compound call needs an allow rule for each part, and a
+  redirect gets its own check.
 
 - If an issue already covers the change, the session that posts the issue offers the user an extension of that issue
   (its body or its links) instead of a new issue. That session tells the user what each draft has that the other one
@@ -121,8 +122,8 @@ covers the command that the session shows the user and the command that the sess
 and the shell runs the text between two backticks as a command. The shell reads no character inside single quotes.
 
 If a title holds a single quote, write each single quote of the title as `'\''`. For example, the title `It's ready`
-becomes `--title 'It'\''s ready'`. The shell keeps each of these characters of a title as text: `'`, a backtick, `$`,
-`\` and `"`. It runs no command.
+becomes `--title 'It'\''s ready'`. With this form, the shell keeps each of these characters of a title as text: `'`, a
+backtick, `$`, `\` and `"`. It runs no command.
 
 If the issue is in flight or closed, the session skips the write, and the session tells the user. The issue is in flight
 when `tasker task status` lists a task for the full key of the issue. If `tasker task status` or a read of the issue
@@ -145,14 +146,17 @@ fails, the session skips the write and tells the user. If the session reverses a
 the walk.
 
 While no ticket of a cycle is in flight, a cycle stops each ticket of the cycle and each ticket that waits for one of
-them. A walk in an earlier call can be old at the write, and this rule accepts that.
+them. GitHub can take a link that closes a cycle. A walk in an earlier call can be old at the write, and this rule
+accepts that.
 
-A compound call needs an allow rule for each part. A redirect gets its own check.
+The classifier of auto mode can deny a compound call for a link. A compound call needs an allow rule for each part. A
+redirect gets its own check.
 
 A read in an earlier call can be old, because a task can start or the issue can close between the read and the write.
 
-The reads and the write are separate calls of one session. The section already accepts an older read: a walk in an
-earlier call can be old at the write. The race paragraph removes a link that lands on a task in flight.
+The reads and the write are separate calls of one session, with little time between them. The section already accepts an
+older read: a walk in an earlier call can be old at the write. The race paragraph removes a link that lands on a task in
+flight.
 
 A link can still land on a task that started between the reads and the write. Then the session removes the link with the
 command of [The blocked-by links](#the-blocked-by-links). The session tells the user that the link was a race. In that
@@ -211,7 +215,8 @@ defined above. This section covers each session, also during the work.
   issue-subagents.md. A change of the links follows [The blocked-by links](../issue-subagents.md#the-blocked-by-links)
   of issue-subagents.md, as for any issue. That also covers the read of `tasker task status` before a link.
 
-The user said on 2026-10-24: "if we see a recurrence we can bump up its priority and adjust the milestone and blockers."
+On 2026-10-24, #406 showed the problem of #391 again during the work, not in a `/session-review`. The user said: "if we
+see a recurrence we can bump up its priority and adjust the milestone and blockers."
 
 The user gave the count thresholds on 2026-11-25: “also draft a new ticket that the second recurrence comment bumps a
 ticket to P1 and the 4th bumps it to P0 automatically”. The user settled the remaining rules on 2026-11-30.
@@ -324,9 +329,9 @@ The commands below need `gh` with the features that the bullets name:
   `[null]` for a card with no priority.
 - `gh project item-list` lists at most 30 items by default. So each `gh project item-list` command of the docs gives
   `--limit 1000`.
-- The list of `gh project item-list` can miss the card of an open issue, while
-  `gh issue view <number> --json projectItems` shows the card. No one measured the cause. So the commands of the docs
-  that change a card find the card from the issue, not from the list.
+- The list of `gh project item-list` can miss the card of an issue, while `gh issue view <number> --json projectItems`
+  shows the card. No one measured the cause. So the commands of the docs that change a card find the card from the
+  issue, not from the list.
 - A workflow of the board adds each new issue with the status Todo within a minute. The planner does not run
   `gh project item-add` for a new issue. The workflow sets no priority, so a new issue has no priority.
 - The board moves an issue to Done when the issue closes. The board archives a closed item 7 days after its last update.

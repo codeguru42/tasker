@@ -36,7 +36,7 @@ the count at which the old session suggests a handoff, the count of a suggestion
 at which event.
 
 The reason: the old session does not see its own status line, and no rule tells it to read its context use. The count of
-the role page stands in for that read.
+the role page stands in for that read. A guess of a session about its context use can be wrong.
 
 In the setup of the user, the status line of each session shows its context use, for example `ctx:32%`. Another session
 can read the status line with `herdr pane read <pane id>`.
@@ -162,7 +162,7 @@ that reaches the old orchestrator after the send becomes a planning request, and
 
 The handoff file names each session other than the new session by its name, also in the prompt. It gives no
 [session ref and no socket address](GLOSSARY.md) of such a session. `ListAgents` gives the current name and session ref
-of each session.
+of each session. A session ref and a socket address can become stale when that session hands off.
 
 The reason for the rules of this section: each part of the file costs tokens at the write, at the read and at each later
 turn of the new session.
@@ -291,8 +291,10 @@ session from the handoff file, and the prompt of the file is the first prompt. F
 of the role page, [The end of a handoff](#the-end-of-a-handoff) and [The stop and the start](#the-stop-and-the-start) do
 not apply.
 
-The user said on 2026-10-25: "we don't need to handoff this entire session. Just include what is necessary to continue a
-session for planning NPM publish."
+On 2026-10-25, the user asked orchestrator-m21 for "a handoff for a new session to plan publishing to NPM". The session
+first wrote the full orchestrator handoff. The user said: "we don't need to handoff this entire session. Just include
+what is necessary to continue a session for planning NPM publish."
 
-The user said on 2026-10-25: "I said "write a handoff". That does not imply "start a new session with the handoff you
-wrote"".
+On 2026-10-25, the user told operator-docs "yes, write a handoff". operator-docs wrote the file and started
+planner-messages at once. The user said: "I said "write a handoff". That does not imply "start a new session with the
+handoff you wrote"".

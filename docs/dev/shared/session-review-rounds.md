@@ -27,9 +27,9 @@ A round ran only after a call of the session-review skill for it. The report of 
 ran, and its count of rounds is the count of the rounds that ran. It names no round that the session plans or did not
 start. This rule holds for each session that this page covers. The user and the pane owner can then trust the count.
 
-The reason: a report can name rounds that did not run, as
-[The rounds before the close](../question-pane/question-pane.md#the-rounds-before-the-close) says. The user needs each
-count to be right.
+The reason: a session can send its report after round 1, before round 2 runs. Such a report can say that 2 rounds ran,
+as [The rounds before the close](../question-pane/question-pane.md#the-rounds-before-the-close) says. The user then must
+make sure of each count.
 
 In each round, the session runs each step of `/session-review`. A question session still skips the steps that
 [The rounds before the close](../question-pane/question-pane.md#the-rounds-before-the-close) lets a question session
@@ -50,7 +50,8 @@ new finding, as step 7 (e) of the skill says.
 The reason for the full run and the summary of each round: the user can then trust the count of the rounds. The user can
 also trust the claim that the last round found nothing new. On 2026-11-22, the user said, word for word: "you must run
 an entire session review of the transcript since the last review" and "1. This is general for session review rounds, not
-specific to the question pane."
+specific to the question pane." That day, a round was only a check in the thinking of a session, with no summary to the
+user.
 
 Each session that this page covers does these steps for its rounds:
 
