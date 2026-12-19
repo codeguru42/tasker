@@ -2,12 +2,15 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { run } from "../../src/cli.js";
 import { showConfig } from "../../src/commands/show-config.js";
+import { SESSION_ROLES } from "../../src/config/schema.js";
 import { loadConfig } from "../../src/config/load.js";
-import { captureIo } from "../helpers/cli.js";
+import { captureIo, runCommand } from "../helpers/cli.js";
 import { printedJson } from "../helpers/command-output.js";
 import { useConfigFile, validConfig } from "../helpers/config.js";
 import { useProcessEnv } from "../helpers/temp.js";
 import { expectNoFakeSecret, FAKE_EMAIL, FAKE_TOKEN } from "../helpers/fake-credentials.js";
+
+const showConfigRun = (...extra: string[]) => runCommand(showConfig, "show-config", ...extra);
 
 describe("show-config", () => {
   it("prints the configuration with the defaults filled in", async () => {
@@ -221,6 +224,70 @@ describe("show-config", () => {
       const printed = JSON.parse(io.out.join(""));
       expect(printed.repos.tasker.issueTracker).not.toHaveProperty("apiToken");
       expect(printed.repos.tasker.issueTracker).not.toHaveProperty("email");
+    });
+  });
+
+  describe("--all", () => {
+    it("adds each optional key that the file does not set as null", async () => {
+      useConfigFile(() => JSON.stringify(validConfig()));
+
+      const plain = await showConfigRun();
+      const all = await showConfigRun("--all");
+
+      const plainRepo = JSON.parse(plain.out).repos.tasker;
+      expect(plainRepo).not.toHaveProperty("forge");
+      expect(plainRepo.issueTracker).not.toHaveProperty("inProgressStatus");
+      expect(all).toMatchObject({ code: 0, err: "" });
+      const repo = JSON.parse(all.out).repos.tasker;
+      expect(repo.forge).toBeNull();
+      expect(repo.defaultBaseBranch).toBeNull();
+      expect(repo.issueTracker.inProgressStatus).toBeNull();
+      expect(repo.issueTracker.apiToken).toBeNull();
+      expect(repo.issueTracker.email).toBeNull();
+      expect(repo.assistant.account).toBeNull();
+      expect(repo.vcs.config).toEqual({ authorName: null, authorEmail: null, sshKey: null });
+      expect(repo.sessions.models).toEqual(Object.fromEntries(SESSION_ROLES.map((role) => [role, null])));
+    });
+
+    it("keeps the output for each key that the file sets", async () => {
+      const raw = validConfig();
+      raw.trackers = { acme: { provider: "jira", apiToken: FAKE_TOKEN, email: FAKE_EMAIL } };
+      raw.repos.tasker.issueTracker = { tracker: "acme", project: "TEST" };
+      raw.repos.tasker.forge = { provider: "github", account: "codeguru42" };
+      raw.repos.other = {
+        ...validConfig().repos.tasker,
+        remote: "git@github.com:codeguru42/other.git",
+        issueTracker: {
+          provider: "github",
+          account: "codeguru42",
+          board: { owner: "codeguru42", number: 1, done: "Done" },
+        },
+      };
+      useConfigFile(() => JSON.stringify(raw));
+
+      const plain = await showConfigRun();
+      const all = await showConfigRun("--all");
+
+      expect(all).toMatchObject({ code: 0, err: "" });
+      const dropNulls = (_key: string, value: unknown) => (value === null ? undefined : value);
+      expect(printedJson(JSON.parse(all.out, dropNulls))).toBe(plain.out);
+      const printed = JSON.parse(all.out);
+      expect(printed.repos.other.issueTracker.board).toMatchObject({ done: "Done", inProgress: null, abort: null });
+      expect(printed.trackers.acme.site).toBeNull();
+      expect(printed.trackers.acme.apiToken).toBe("***");
+      expect(printed.trackers.acme.email).toBe("***");
+      expectNoFakeSecret(all.out);
+    });
+
+    it("prints one repo with --repo", async () => {
+      useConfigFile(() => JSON.stringify(validConfig()));
+
+      const one = await showConfigRun("--repo", "tasker", "--all");
+      const whole = await showConfigRun("--all");
+
+      expect(one).toMatchObject({ code: 0, err: "" });
+      expect(JSON.parse(one.out).forge).toBeNull();
+      expect(one.out).toBe(printedJson(JSON.parse(whole.out).repos.tasker));
     });
   });
 });
