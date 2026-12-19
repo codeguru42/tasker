@@ -681,7 +681,7 @@ rule. Then it writes the file or puts the text in the prompt. So a question file
 fails the link check. The link check covers only the first-reply text. A message between two sessions keeps the plain
 key, and the question session still shows the text word for word.
 
-The reason is that the question session cannot fix a missed link, because it shows the text word for word. On
+The reason is that the question session cannot fix a missed link, because it shows the text word for word. On On
 2026-11-22, the user said: "link for all mentioned issues".
 
 The orchestrator also runs the name and state check over the first-reply text. It runs this check each time that it runs
@@ -704,7 +704,7 @@ The check also finds each mention of an issue outside a code span and outside a 
 first mention of each issue gives the current state of the issue. If the text has an issue line, the issue line is the
 first mention of its issue. A later mention of the same issue gives no state. The state is "open", "closed as <reason>
 on <date>", or "closed on <date>" for a close with no reason. The reason is the close reason of GitHub in plain words,
-as in "closed as completed" and "closed as not planned".
+for example "closed as completed".
 
 The text never says "landed" for a close as completed. A close as completed does not prove that a task landed. For
 example, [#671](https://github.com/codeguru42/tasker/issues/671) is an issue of manual steps for the user, and it closed
@@ -872,7 +872,8 @@ before a pane reply.
 The reason: an issue line can name a topic that disagrees with the title of its issue. The issue line of
 orchestrator-1133-2 said "make tasker review give the diff, not the steps." The title of
 [#1133](https://github.com/codeguru42/tasker/issues/1133) is "`tasker review` gives the diff steps, not the diff." The
-phrase named the topic but disagreed with its title. The name and state check reads the state without the title or body.
+issue line named a topic that disagreed with its title. The name and state check reads the state without the title or
+body.
 
 ### The question session
 
@@ -984,8 +985,8 @@ shorter, like 5 sentences max". These words narrow the earlier words of the user
 On 2026-11-13, the user chose that the definitions and the order of the steps stay past five sentences. The words of the
 user were: "keep it short as possible but going over 5 sentences is allowed".
 
-On 2026-11-24, the user answered, "I don't understand the question. Provide more context."
-[#1085](https://github.com/codeguru42/tasker/issues/1085)
+On 2026-11-24, the user answered, "I don't understand the question. Provide more context." See
+[#1085](https://github.com/codeguru42/tasker/issues/1085).
 
 [The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) holds the fact that herdr refuses a
 prompt with a newline. So the opener subagent and the reuse subagent put the word `LINE-BREAK` in place of each newline
@@ -1232,7 +1233,7 @@ A planned edit is not a [write action](#terms). So the shown edit gives no comma
 [title or body request](#terms) does not change either. The shown edit never gives an old or a new title or body of an
 issue.
 
-The reason: a reply can name an edit and not show it. The user then asked in the pane: "what is the proposed edit?".
+The reason: a reply can name an edit and not show it. The user asked in the pane: "what is the proposed edit?".
 
 ### The prompts
 
@@ -1473,8 +1474,7 @@ For a path that ends with `.json`, the new text must be one JSON object. Before 
 session runs `printf '%s' '<new text>' | jq -s -e 'length == 1 and (.[0] | type == "object")'`. If the exit code is not
 0, the change does not go to the user, and the question session tells the user the output.
 
-The form `jq -e 'type == "object"'` without `-s` does not serve for a text with two values, because it gives 0 for both
-values.
+The form `jq -e 'type == "object"'` without `-s` does not serve for a text with two values.
 
 A value that a `tasker` command sets goes through that command, not through a write of a file. An example is
 `sessions.models`, which `tasker model` sets.

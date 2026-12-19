@@ -90,7 +90,7 @@ A question session runs this skill in the rounds of [The rounds before the close
 
    The wait of a decision ends in one of two cases. In the first case, the words of the user settle the decision in full. Each kind of answer ends the wait: an accept, a change, a reject or a drop. Whether the words settle the decision in full is open on purpose, and the session judges it. In the second case, the session drops the decision as moot work by step 7 (c), and the summary names the drop.
 
-   On 2026-11-12 and 2026-11-13, the user asked: "Is anything remaining that needs my decision?" The four decisions still waited for the user at that point, so the session lists each waiting decision in a numbered list.
+   On 2026-11-12 and 2026-11-13, the user asked: "Is anything remaining that needs my decision?" The session then lists each waiting decision in a numbered list.
 
    In the rounds of [the initial planner](../../../docs/dev/planner.md#the-start-of-the-initial-planner) after the initial planning, give one line above the proposals of the summary. The line names `/session-review` as the source of the proposals. It says that they are a look back at the process, apart from the milestone. It also says that no ticket of the milestone waits for them.
 
