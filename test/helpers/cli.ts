@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { commands as rootCommands, registerTask, taskCommands } from "../../src/commands/index.js";
-import { type Io, type RegisterCommand, run } from "../../src/cli.js";
+import { buildProgram, type Io, type RegisterCommand, run } from "../../src/cli.js";
 
 export { spawnTasker, spawnTaskerWithPathAndHome } from "./processes.js";
 
@@ -38,40 +38,22 @@ export const greet: RegisterCommand = (program) => {
 };
 
 const allProductionRegistrations = [...rootCommands, ...taskCommands];
-const MOVED_COMMANDS = new Set([
-  "start",
-  "plan",
-  "refine",
-  "reopen",
-  "approve",
-  "unapprove",
-  "execute",
-  "verify",
-  "review",
-  "dismiss-review",
-  "retry",
-  "resume",
-  "approve-credits",
-  "accept",
-  "merge",
-  "push",
-  "open-pr",
-  "mark-landed",
-  "update-branch",
-  "finish",
-  "abort",
-  "status",
-  "show",
-  "show-bootstrap",
-  "show-events",
-  "show-plan",
-  "show-questions",
-  "show-review",
-  "show-verify",
-]);
 
-function isProductionRegistration(command: RegisterCommand | readonly RegisterCommand[] | undefined): boolean {
-  if (command === undefined || command === rootCommands) return true;
+// The names of the commands in the task group of the production program. The group comes from the same
+// builder that production uses, so the names follow the real command tree.
+function taskCommandNames(): Set<string> {
+  const program = buildProgram(undefined, captureIo());
+  const group = program.commands.find((command) => command.name() === "task");
+  if (group === undefined) {
+    throw new Error("test setup error: the production program has no task group");
+  }
+  return new Set(group.commands.map((command) => command.name()));
+}
+
+const MOVED_COMMANDS = taskCommandNames();
+
+function isProductionRegistration(command: RegisterCommand | readonly RegisterCommand[]): boolean {
+  if (command === rootCommands) return true;
   const registrations = Array.isArray(command) ? command : [command];
   return (
     registrations.length > 0 &&
@@ -113,8 +95,8 @@ function runArguments(
   argv: readonly string[],
   forceTask = false,
 ) {
-  if (!isProductionRegistration(command)) {
-    return { argv, commands: command === undefined ? undefined : Array.isArray(command) ? command : [command] };
+  if (command !== undefined && !isProductionRegistration(command)) {
+    return { argv, commands: Array.isArray(command) ? command : [command] };
   }
   const alreadyNested = argv[0] === "task";
   const moved = argv[0] !== undefined && MOVED_COMMANDS.has(argv[0]);

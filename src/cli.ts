@@ -59,7 +59,7 @@ export function createDefaultIo(
 const defaultIo: Io = createDefaultIo();
 const defaultCommands = [...rootCommands, registerTask];
 
-export function buildProgram(commands: readonly RegisterCommand[], io: Io): Command {
+export function buildProgram(commands: readonly RegisterCommand[] = defaultCommands, io: Io = defaultIo): Command {
   const program = new Command("tasker")
     .description("Drive an AI coding assistant through an issue")
     .version(readVersion())
@@ -74,7 +74,7 @@ export function buildProgram(commands: readonly RegisterCommand[], io: Io): Comm
 }
 
 export async function run(argv: readonly string[], options: RunOptions = {}): Promise<number> {
-  const program = buildProgram(options.commands ?? defaultCommands, options.io ?? defaultIo);
+  const program = buildProgram(options.commands, options.io);
   try {
     if (argv.length === 0) {
       program.help({ error: true });

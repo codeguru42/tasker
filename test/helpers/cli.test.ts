@@ -26,6 +26,29 @@ describe("runCommand", () => {
     expect(fixtureHelp.help).toContain("Fixture status");
   });
 
+  it("routes the task view show-events to the task group", async () => {
+    const result = await runCommand(undefined, "show-events", "--help");
+
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("Usage: tasker task show-events");
+  });
+
+  it("keeps the root command plan-spec at the root", async () => {
+    const result = await runCommand(undefined, "plan-spec", "--help");
+
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("Usage: tasker plan-spec");
+    expect(result.out).not.toContain("Usage: tasker task plan-spec");
+  });
+
+  it("does not route a command to the task group for an explicit empty fixture list", async () => {
+    const result = await runCommand([], "status");
+
+    expect(result.code).toBe(1);
+    expect(result.out).not.toContain("Usage: tasker task status");
+    expect(result.err).toContain("status");
+  });
+
   it("runs a command from a list", async () => {
     const result = await runCommand([greet, farewell], "farewell", "--help");
 
