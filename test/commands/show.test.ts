@@ -18,12 +18,14 @@ import { findingText, reviewFinding } from "../helpers/review.js";
 import {
   dayAt,
   pauseTaskFrom,
+  placeTask,
   seedDeadRun,
   seedReview,
   seedTaskWithReviews,
   seedTasks,
   withDataRootStore,
 } from "../helpers/store.js";
+import { recordPr } from "../helpers/task-fixtures.js";
 import { repoPaths } from "../../src/vcs/git/repo-paths.js";
 import type { PlanAnswer } from "../../src/plan/answer.js";
 import {
@@ -126,7 +128,7 @@ function seedPrTask(dataRoot: string, state: TaskState): void {
   withDataRootStore(dataRoot, (store) => {
     store.updateTask(task.id, { publishedRevision: PUBLISHED });
     transitionWithPrOpened(store, task.id, { ...PR, head: "issue-5", base: "main", adopted: false });
-    store.updateTask(task.id, { state });
+    placeTask(store, task.id, state);
   });
 }
 
@@ -699,7 +701,7 @@ describe("show", () => {
   it("prints the pr line with no link for a task with no stored PR link", async () => {
     const { dataRoot } = useThreeRepoDataRoot();
     const [task] = seedTasks(dataRoot, [{ issueKey: `${TASKER}#5`, repoKey: TASKER, state: "pushed", at: dayAt(2) }]);
-    withDataRootStore(dataRoot, (store) => store.updateTask(task.id, { prNumber: 12 }));
+    recordPr(dataRoot, task.id, 12);
 
     const result = await runShow(`${TASKER}#5`, "--repo", TASKER);
 
