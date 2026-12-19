@@ -390,7 +390,8 @@ although the handoff is due. It is the only such question. After the go, until t
 before the start and during the handoff, the condition holds for each question.
 [The suggestion of a handoff](../shared/handoff.md#the-suggestion-of-a-handoff) says how the suggestion works.
 
-On 2026-11-15, the user asked: "did you do the handoff I requested a while ago?"
+On 2026-11-15, the old operator-m16 opened and reused question panes during the wait of step 1 of its handoff. The
+handoff took a long time. The user asked: "did you do the handoff I requested a while ago?"
 
 An example of an automatic start comes at the arrival of an open question. A word of the user that names an open
 question starts a pane. A word of the user that asks to discuss the open questions starts a run. The orchestrator does
@@ -682,7 +683,8 @@ fails the link check. The link check covers only the first-reply text. A message
 key, and the question session still shows the text word for word.
 
 The reason is that the question session cannot fix a missed link, because it shows the text word for word. On
-2026-11-22, the user said: "link for all mentioned issues".
+2026-11-22, the first-reply text of the question orchestrator-m31-221 named issues as plain keys outside its issue line.
+The user said: "link for all mentioned issues".
 
 The orchestrator also runs the name and state check over the first-reply text. It runs this check each time that it runs
 the link check, so it covers the same writes, prompts and questions with no file. The link check stays as it is. The
@@ -704,7 +706,7 @@ The check also finds each mention of an issue outside a code span and outside a 
 first mention of each issue gives the current state of the issue. If the text has an issue line, the issue line is the
 first mention of its issue. A later mention of the same issue gives no state. The state is "open", "closed as <reason>
 on <date>", or "closed on <date>" for a close with no reason. The reason is the close reason of GitHub in plain words,
-for example "closed as completed".
+as in "closed as completed on 2026-11-24" and "closed as not planned on 2026-11-22".
 
 The text never says "landed" for a close as completed. A close as completed does not prove that a task landed. For
 example, [#671](https://github.com/codeguru42/tasker/issues/671) is an issue of manual steps for the user, and it closed
@@ -736,9 +738,12 @@ says. The content of a local name and the state of an issue stand in the sentenc
 They add no sentence to the five-sentence limit of [The question session](#the-question-session), and in the issue line,
 the state does not count in the 10 words of its phrase.
 
-The reason: a reply can use part numbers that only a comment defines. The user asked: "wdym parts 12 to 16? Are these
-new on the #984 branch?", "by "now" do you mean when #978 is implemented?" and "I'm confused. This question session said
-it was about #984 and now you are talking about #978 that already landed."
+The reason: on 2026-11-25, the first reply of the question orchestrator-m31-385 said "parts 12 to 16 of
+docs/sessions.md" and "After the move of #978". Only a comment on
+[#978](https://github.com/codeguru42/tasker/issues/978) defined those part numbers. The text did not give the state of
+#978. The user asked: "wdym parts 12 to 16? Are these new on the #984 branch?", "by "now" do you mean when #978 is
+implemented?" and "I'm confused. This question session said it was about #984 and now you are talking about #978 that
+already landed."
 
 At each pane start and each reuse, the orchestrator reads the question file of the question. It puts the text of the
 file in the opener prompt or the reuse prompt as the first-reply text. For a question with no file, and under the
@@ -867,13 +872,15 @@ their current priority. Keep the current exclusions and put details that do not 
 and link rules stay as they are.
 
 This rule follows [#1102](https://github.com/codeguru42/tasker/issues/1102), which asks for current issue evidence
-before a pane reply.
+before a pane reply. The reason: on 2026-11-25, the first reply of orchestrator-m31-395 made a wrong claim about
+[#1053](https://github.com/codeguru42/tasker/issues/1053). It said that #1053 asked for a lower bound in steps 1 and 7
+of `.claude/skills/session-review/SKILL.md`. The Out of scope section of #1053 says,
+"`.claude/skills/session-review/SKILL.md` does not change." The user chose from that first reply.
 
-The reason: an issue line can name a topic that disagrees with the title of its issue. The issue line of
+The reason: an issue line can name the topic of its issue and still disagree with its title. The issue line of
 orchestrator-1133-2 said "make tasker review give the diff, not the steps." The title of
 [#1133](https://github.com/codeguru42/tasker/issues/1133) is "`tasker review` gives the diff steps, not the diff." The
-issue line named a topic that disagreed with its title. The name and state check reads the state without the title or
-body.
+phrase named the topic but disagreed with its title. The name and state check reads the state without the title or body.
 
 ### The question session
 
@@ -982,11 +989,14 @@ The reason: on 2026-11-13, the user said, as operator-docs relayed it: "details 
 shorter, like 5 sentences max". These words narrow the earlier words of the user on the details in the question pane, in
 [The form of a reply](../shared/working-with-the-user.md#the-form-of-a-reply).
 
-On 2026-11-13, the user chose that the definitions and the order of the steps stay past five sentences. The words of the
+On 2026-11-13, the first replies of two question panes gave no definition of some terms, and the user asked what some
+meant. In one pane, the user also gave back the order of the steps of a test and asked whether it was right. On
+2026-11-13, the user chose that the definitions and the order of the steps stay past five sentences. The words of the
 user were: "keep it short as possible but going over 5 sentences is allowed".
 
-On 2026-11-24, the user answered, "I don't understand the question. Provide more context." See
-[#1085](https://github.com/codeguru42/tasker/issues/1085).
+On 2026-11-24, the first reply of `orchestrator-m31-335` used "requirement 23", "planning request" and "match" without
+definitions. The reply omitted the risk that two planner subagents write to the same draft file. The user answered, "I
+don't understand the question. Provide more context." See [#1085](https://github.com/codeguru42/tasker/issues/1085).
 
 [The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) holds the fact that herdr refuses a
 prompt with a newline. So the opener subagent and the reuse subagent put the word `LINE-BREAK` in place of each newline
@@ -1000,7 +1010,8 @@ define these terms. The session uses no AskUserQuestion tool. It then waits for 
 
 The reason: on 2026-11-13, the user said in the operator chat about the first replies of the question panes: "we need to
 do something about the text you send to the question pane. It needs to be formatted better in the same way that
-questions are formatted here."
+questions are formatted here." On that day, the first replies of the question panes showed as one block of text, with no
+list and no paragraph.
 
 Before its first reply, the question session does step 1 of
 [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule). Then it reads `docs/dev/shared/doc-reads.md`, before its
@@ -1020,7 +1031,7 @@ is not the first reply.
 
 The reason: on 2026-11-13, the user said to operator-docs: "question pane should fetch its instructions first then show
 the question". These words reverse the words of the user of 2026-11-11 in [Measured facts](#measured-facts). The start
-line tells the user the cause of that wait.
+reads make the user wait for the first reply. The start line tells the user the cause of that wait.
 
 Each time that Claude Code asks the question session for a status before its first reply, the session shows the start
 line again, word for word, with no other text, and then continues its start steps. A status is a short text about what
@@ -1182,8 +1193,10 @@ A reply that shows a text for approval and a command keeps the two apart. The us
 which part is the command. An approval of a request or of a text in the pane is not a tool permission prompt. It
 approves no such prompt.
 
-The reason: on 2026-11-16, the user gave this rule: "There is no need for an "undo step" when you ask for approval to
-post an issue."
+The reason: on 2026-11-16, in a question pane, the user picked the choice that posts a reviewed draft. The question
+session asked again for an approval and showed the draft with its last section shortened. The user asked what the
+approval covered. Then the user gave this rule: "There is no need for an "undo step" when you ask for approval to post
+an issue."
 
 ### The shown edit
 
@@ -1233,7 +1246,8 @@ A planned edit is not a [write action](#terms). So the shown edit gives no comma
 [title or body request](#terms) does not change either. The shown edit never gives an old or a new title or body of an
 issue.
 
-The reason: a reply can name an edit and not show it. The user asked in the pane: "what is the proposed edit?".
+The reason: on 2026-11-23, the first reply of the question orchestrator-m31-304 said "Plan v1 of #978 edits line 74 of
+that file". It did not show the edit. The user then asked in the pane: "what is the proposed edit?".
 
 ### The prompts
 
@@ -1300,7 +1314,8 @@ The question session runs with the model and the effort of the entry `sessions.m
 [`sessions`](../../config.md#sessions). If `sessions.models` has no entry `question`, the rule of that section for a
 role with no entry applies.
 
-The reason: on 2026-11-13, the user said: "File an issue to make it a tracked doc rather than embedded in the operator
+The reason: on 2026-11-13, operator-docs wrote the prompt of the question session in its own words at each pane start.
+The words differed. The user said: "File an issue to make it a tracked doc rather than embedded in the operator
 instructions". The user then decided on an opener subagent with two prompts in a tracked doc. The user also gave a
 reason for the session prompt. A session prompt that the operator writes adds tokens to the context of the operator that
 a real use does not have.
@@ -1439,7 +1454,7 @@ pick. For this case only, this paragraph and the two before it win over the para
 and over the sentence "It then judges the new words again, and a new direct pick is sent at once". A decision message
 after a direct pick with no guess still goes at once, with no confirm question.
 
-The reason for the doc proposal: on 2026-11-21, the user accepted the rule.
+The reason for the doc proposal: on 2026-11-21, the user accepted the rule, as orchestrator-m31 relayed it.
 
 For a measure that changes user state, the question session also gives the command and undo step verbatim. It gives the
 same for each [write action](#terms). For an action with no undo step, it says that the action has no undo step. The
@@ -1474,7 +1489,7 @@ For a path that ends with `.json`, the new text must be one JSON object. Before 
 session runs `printf '%s' '<new text>' | jq -s -e 'length == 1 and (.[0] | type == "object")'`. If the exit code is not
 0, the change does not go to the user, and the question session tells the user the output.
 
-The form `jq -e 'type == "object"'` without `-s` does not serve for a text with two values.
+The form `jq -e 'type == "object"'` without `-s` does not serve. It can exit with 0 for a text with two values.
 
 A value that a `tasker` command sets goes through that command, not through a write of a file. An example is
 `sessions.models`, which `tasker model` sets.
@@ -1767,7 +1782,7 @@ tells the user that the results are not known.
 
 For a removal of a link-removal request, the report of the write subagent gives the exit code and the output, and the
 pane owner tells the user. A non-zero exit code is a failed command, also for a link that does not exist. Exit code 0
-counts as a removed link. No one measured the exit code of such a removal before.
+counts as a removed link. This is the first-run measure, because no one measured the exit code of such a removal before.
 
 A call of the write subagent can get a [tool block](../shared/tasker-commands.md#the-tool-block-rule). After a check
 failure of that rule, the write subagent first runs the same call again one time, in the same form. After each other
@@ -1782,10 +1797,10 @@ the owner starts a fresh write subagent for the remaining batch. The orchestrato
 its existing path. If the user declines the call, the call fails, or it does not run, later writes stay stopped. The
 owner reports them under the existing rules.
 
-The reason: on 2026-11-13, the user said: "Write the rule in the positive voice: All write actions are sent back to the
-operator, including Github, (fill in anything else that is appropriate). The operator spawns a subagent to perform the
-action." The user also approved the list of write actions of [Terms](#terms). A message that starts with "From the
-user:" is a word of the user, as
+The reason: on 2026-11-13, the question session question-move-522-822 ran `gh issue edit` calls itself. The user then
+said: "Write the rule in the positive voice: All write actions are sent back to the operator, including Github, (fill in
+anything else that is appropriate). The operator spawns a subagent to perform the action." The user also approved the
+list of write actions of [Terms](#terms). A message that starts with "From the user:" is a word of the user, as
 [Reports and questions of a session](../shared/working-with-the-user.md#reports-and-questions-of-a-session) says. So the
 pane owner relays a message to another session itself.
 
@@ -1888,8 +1903,9 @@ approval of the user. It still runs each other rule of [Before a post](../shared
 paragraph is a reading of the answer of the user, not the words of the user.
 
 The reason: the planner runs its review loops on each new issue that the user asks for, also from a question pane. On
-2026-11-13, the user said "file separate tickets for codex and pi. Put them in the appropriate milestones". The session
-sent the request to the sender as a requested draft change, with no command.
+2026-11-13, in the pane of the question session question-914-codex, the user said "file separate tickets for codex and
+pi. Put them in the appropriate milestones". The session sent the request to the sender as a requested draft change,
+with no command.
 
 The reason of issue #992: on 2026-11-20, in a question pane, the user said that a change to an issue goes through a
 planner and a review, like a new issue. The user wrote: "A change to a github issue must go through a planner and review
@@ -1984,7 +2000,8 @@ at most one close request for each question of a pane. Each question of a pane g
 clear or its close. The report is not a later pane message that an answer in the pane owner's tab wins over.
 
 The reason for the words "until a round finds nothing new": the words ", then report" alone can read as a report after
-one round. The user chose the new words on 2026-11-21.
+one round. A question session can then send its report before round 2 runs, and that report can say that 2 rounds ran.
+The user chose the new words on 2026-11-21.
 
 After the close request, the question session does the steps of the list of
 [Session-review rounds](../shared/session-review-rounds.md), with the user in its pane. The rounds keep each rule of
