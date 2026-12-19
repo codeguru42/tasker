@@ -16,12 +16,13 @@ gives the state of the task after its command succeeds.
 
 1. Run `tasker doctor`. A timeout line is a line of the output of `tasker doctor` that starts with `error` and ends with
    `the check did not finish in <n> ms`. `<n>` is a number. If the output of the first run has a timeout line, run
-   `tasker doctor` one more time. If the output of the second run has no timeout line, go on with this step. If it has a
-   timeout line, [stop](../shared/limits.md#the-answer-wait-rule), and give the output of both runs in the report. The
-   two runs of `tasker doctor` change no task. Run `tasker doctor` at most two times in this step. After the stop, the
-   answer of the orchestrator can say otherwise. Then read the issue with `gh issue view <number>`, and compare the
-   issue body with the prompt of the task subagent. If the body differs from the prompt, report each change to the
-   orchestrator. The body can change while the task subagent works. Each `tasker` command of steps 1 to 11 follows
+   `tasker doctor` one more time. The reason: a timeout line of one run can be absent from the next run. If the output
+   of the second run has no timeout line, go on with this step. If it has a timeout line,
+   [stop](../shared/limits.md#the-answer-wait-rule), and give the output of both runs in the report. The two runs of
+   `tasker doctor` change no task. Run `tasker doctor` at most two times in this step. After the stop, the answer of the
+   orchestrator can say otherwise. Then read the issue with `gh issue view <number>`, and compare the issue body with
+   the prompt of the task subagent. If the body differs from the prompt, report each change to the orchestrator. The
+   body can change while the task subagent works. Each `tasker` command of steps 1 to 11 follows
    [the command rules](../shared/tasker-commands.md#the-command-rules).
 2. If `tasker task status --issue <issue>` already lists a task for the ticket, for example a parked task that came back
    (see [the defer rule](../orchestrator/pick-the-tickets.md#the-defer-rule)), follow
@@ -121,17 +122,18 @@ gives the state of the task after its command succeeds.
    `tasker task merge` fails, the task goes to `failed` from `merging`, and nothing lands. `tasker task show <issue>`
    then prints `tasker task retry` as the next command. To find the cause, run `git fetch --multiple tasker origin`.
    Then run `git merge-base --is-ancestor origin/<base branch> tasker/<task branch>`. If the exit code is 1, the base
-   branch moved. In that case, do not run `tasker task retry`, because the land fails again on the moved base. Before
-   `tasker task update-branch`, do each read of [the same-patch rule](review-findings.md#review-findings) that belongs
-   to that update, for example the first patch id. Run `tasker task update-branch`. The task goes to `executed`. Then
-   continue this step as it says after the first `tasker task update-branch`. If the exit code is 0, `tasker task merge`
-   failed for another reason. In that case, follow the paragraph "If a command fails" of
-   [the verify-failure rule](verify-failures.md#the-verify-failure-rule). If `git fetch` or `git merge-base` fails, or
-   the exit code is not 0 and not 1, [stop](../shared/limits.md#the-answer-wait-rule). This stop does not cover the
-   reads of the same-patch rule. That rule gives the result of a failed read. After a `tasker task merge` that succeeds,
-   do [the CI wait](ci-wait.md#the-ci-wait). The task stays in `landed`. If the CI wait passes, run
-   `tasker task finish`. The task goes to `finished`, and the issue closes. If a run failed, step 12 of the CI wait runs
-   `tasker task finish`. If the CI wait stops and never passes, do not run `tasker task finish` or do steps 10 and 11.
+   branch moved. In that case, do not run `tasker task retry`, because the land fails again on the moved base. On a
+   moved base, `origin` can refuse the push as non-fast-forward. Before `tasker task update-branch`, do each read of
+   [the same-patch rule](review-findings.md#review-findings) that belongs to that update, for example the first patch
+   id. Run `tasker task update-branch`. The task goes to `executed`. Then continue this step as it says after the first
+   `tasker task update-branch`. If the exit code is 0, `tasker task merge` failed for another reason. In that case,
+   follow the paragraph "If a command fails" of [the verify-failure rule](verify-failures.md#the-verify-failure-rule).
+   If `git fetch` or `git merge-base` fails, or the exit code is not 0 and not 1,
+   [stop](../shared/limits.md#the-answer-wait-rule). This stop does not cover the reads of the same-patch rule. That
+   rule gives the result of a failed read. After a `tasker task merge` that succeeds, do
+   [the CI wait](ci-wait.md#the-ci-wait). The task stays in `landed`. If the CI wait passes, run `tasker task finish`.
+   The task goes to `finished`, and the issue closes. If a run failed, step 12 of the CI wait runs `tasker task finish`.
+   If the CI wait stops and never passes, do not run `tasker task finish` or do steps 10 and 11.
 10. After `tasker task finish`, make sure that `origin` has no task branch of the ticket. Do not rely on
     `tasker task finish` for this. Do this step after each `tasker task finish`. At the end of this step, whatever its
     result, run `git fetch --prune tasker` in the local clone of the orchestrator. The fetch deletes each ref
@@ -213,7 +215,7 @@ ends after step 11, or when the orchestrator tells the task subagent to end its 
   [the task list](../orchestrator/handoff-orchestrator.md#the-task-list) needs them.
 - Each leftover that the task subagent fixed under [the leftover exception](review-findings.md#review-findings). For
   each one, the item gives the finding and the false text. It also gives the earlier loop or other step of the ticket
-  that made the text false. The item also says whether a sixth review ran.
+  that made the text false. The item also says that no sixth review ran.
 - The edge cases that the task subagent left out (see ["Review findings"](review-findings.md#review-findings)).
 - Each claim of the issue that was no longer true and each conflict (see
   [the issue check](plan-review.md#the-issue-check)). For a false claim, the bullet gives the current fact and the

@@ -115,8 +115,8 @@ read, [the failure rule](../shared/limits.md#the-failure-rule) applies. Then the
 that is older than the key prints no such value. A missing value is no failed read, and the count is 3.
 
 A lower count stops no planner subagent that runs. The orchestrator starts no new one until the count of the running
-ones is under the new count. The default 3 is the count that the orchestrator used before the key existed. No one
-measured a limit of Claude Code for this count.
+ones is under the new count. The default 3 is the count that the orchestrator used before the key existed. No doc gives
+a tested limit of Claude Code for this count.
 
 The count covers each planner subagent that the orchestrator started and that runs. A new planner subagent after an end
 with no report, as [The life of a planner subagent](#the-life-of-a-planner-subagent) says, counts. A late report that
@@ -136,7 +136,7 @@ holds. The planner subagent chooses each draft file path in a prompt, so this ne
 
 The cost: up to `maxPlannerSubagents` planner subagents and as many subagents of the three kinds run in the session of
 the orchestrator, with its task subagents. Each planner subagent that a late report starts again adds one to each count.
-No one measured a limit for these counts. More pulls of the local clone can start at the same moment.
+No doc gives a tested limit for these counts. More pulls of the local clone can start at the same moment.
 [Step 1: pull the local clone](../shared/doc-reads.md#step-1-pull-the-local-clone) gives the failures of such pulls and
 their recovery.
 
@@ -1346,12 +1346,12 @@ entry, it passes no `model` and no `effort`. For an entry, it passes the `effort
 map of [The model of the start](#the-model-of-the-start). That map also covers these three keys.
 
 The chain of a planner subagent has two layers below the orchestrator: the planner subagent and one subagent of the
-three kinds. No chain needs a third layer. No one measured a third layer.
+three kinds. No chain needs a third layer. No doc gives a test of a third layer.
 
 One planner subagent runs at most one subagent of the three kinds at a time. The next step of each draft waits for the
 result of the subagent that runs. These are the reasons:
 
-- No one measured a limit of Claude Code on the count of subagents in one session.
+- No doc gives a tested limit of Claude Code on the count of subagents in one session.
 - With at most `maxPlannerSubagents` planner subagents, as many subagents of the three kinds run in the session of the
   orchestrator. Each planner subagent that a late report starts again can add one more. So the count stays known and
   small.

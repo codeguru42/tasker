@@ -251,7 +251,7 @@ approval.
 - The initial planner first starts an issue-draft subagent for each issue of the milestone. It posts each draft after
   its reviews under [The post of a draft](#the-post-of-a-draft).
 - If the request does not say which kinds of GitHub objects to make (milestones, issues, project items), the planner
-  asks the user before a post.
+  asks the user before a post. The reason: a request such as "post everything" can mean milestones only.
 - If a ticket that landed needs a change, the planner writes a new follow-up issue. It does not edit the body of a
   closed issue. If a closed issue has wrong text but right landed work, each session, not only the planner, adds a
   comment to the issue. The comment names the wrong text and gives the right fact under
@@ -366,7 +366,8 @@ main session starts the issue-draft and issue-review subagents, and the ad hoc p
 
 The reason: on 2026-11-21, the user moved the work on each draft of a planner session to the issue subagents.
 
-A pi planner session has no rule here. No one measured a pi session that starts a subagent.
+A pi planner session has no rule here. No one measured a pi session that starts a subagent. A pi session can have only
+the tool `bash`.
 
 These rules of the planner subagent do not hold for a planner session:
 [The result](planner-subagent/planner-subagent.md#the-result),
@@ -449,7 +450,7 @@ defines it.
 The fact of the first sentence of the bullet that starts "The list of the options of the Agent tool" in
 [The prompt of a task subagent](orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) also holds for the Agent
 tool of a subagent of a planner. The prompt of an issue subagent gives the rule to pass `name` and says that the tool
-accepts `name` but does not list it.
+accepts `name` but does not list it. The report of such a subagent can come as a message from that name.
 
 The fact of that bullet also holds for the Agent tool of the planner. If that list shows no `name`, the planner still
 passes the name of each issue subagent with the `name` option.
@@ -461,8 +462,9 @@ refuses a name, the planner gives the draft file a shorter name. A subagent is n
 gives no role and no slug in the sense of [docs/dev/shared/GLOSSARY.md](shared/GLOSSARY.md).
 
 An ad hoc planner uses an ad hoc name in two places. The ad hoc name takes the place of `<slug>` in the path of each
-draft file. It also takes the place of `<own name>` in the name of each issue subagent. The reason: an own name can have
-no slug, and the Agent tool refuses a name that holds `/` or `#`.
+draft file. It also takes the place of `<own name>` in the name of each issue subagent. The reason: a session that
+starts with `/tasker start <issue>` can get the issue key as its own name. Such a name has no slug, and the Agent tool
+refuses a name that holds `/` or `#`.
 
 If the own name is a GitHub issue key of the form `<owner>/<repo>#<number>`, the ad hoc name is `adhoc-<number>`. An
 example is `adhoc-857`. For each other own name, the ad hoc planner picks an ad hoc name of the form `adhoc-<word>`. The

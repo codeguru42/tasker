@@ -71,10 +71,12 @@ the session starts each shell command that works in a scratch folder with `cd <f
 makes the folder, the session starts it with `mkdir -p <folder> && cd <folder> || exit 1`.
 
 A scratch folder can be gone, for example after a pause of several days. In `bash`, a failed `cd` does not stop the rest
-of the command after the `;`. The rest then runs in the working folder of the shell, which is often the local clone.
+of the command after the `;`. The rest then runs in the working folder of the shell, which is often the local clone. For
+example, `npm pkg set` then changes `package.json` of the local clone. `npm publish --dry-run` then runs the `prepack`
+script there, which cleans and builds `dist/`.
 
-An answer of a model about its own instructions is not a fact test. If a claim rests only on such an answer, the planner
-asks for another source.
+An answer of a model about its own instructions is not a fact test. In one case, the only sources of a claim were such
+answers. The planner asked for the source, and the claim was taken back.
 
 ### The state of the user
 
@@ -256,8 +258,9 @@ the user does not decide whether the ticket can meet them. A compliant new issue
 consistency rule. An older issue can still have one.
 
 On 2026-11-22, the question whether #968 can make a needed doc change reached the user. The user answered in a question
-pane: "This shouldn't be a question for me." A planner subagent decided the case of #968 on the word of the user. No one
-measured the path of the question, or the order of the answer and a change of the body of #968.
+pane: "This shouldn't be a question for me." A planner subagent decided the case of #968 on the word of the user. The
+body of #968 got Docs items for the question pane doc and the rules doc. With no such change, acceptance cases of #968
+fail. No one measured the path of the question, or the order of the answer and a change of the body of #968.
 
 In an issue, a measure of an outside tool is the one exception to "A requirement is not a claim". It is also a
 requirement, as [Rule 2](../issue-text.md#rule-2-give-requirements-not-implementation-details) says.

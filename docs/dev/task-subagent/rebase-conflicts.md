@@ -62,7 +62,8 @@ Run each git command in the clone of the driver or in its worktree.
    Here, `<base branch>` is the base of the landed parent, which is the base that the walk ends on, for example `main`.
    After the stop of step 4, that base is a plain branch name. `<start base>` is the start base of the last read, as
    [the same-patch rule](review-findings.md#review-findings) of `docs/dev/task-subagent/review-findings.md` defines it.
-   A plain rebase onto `origin/<base branch>` also replays the old commits of the parent.
+   A plain rebase onto `origin/<base branch>` also replays the old commits of the parent. This replay can stop on a
+   conflict.
 
    In the loop of step 11, run a plain rebase onto `origin/<base branch>`, also for a stacked task. Step 4 goes on only
    for a parent that landed. As a result, the local task branch is already on the base branch. The `<start base>` of
@@ -207,7 +208,8 @@ only what differs.
     `git -C <path> status --porcelain --ignored`. For example, git prints
     `fatal: '<path>' contains modified or untracked files, use --force to delete it` when the worktree holds changed
     files or files that git does not track. The report helps to find the cause of such a failure. Git removes a worktree
-    that holds only ignored files without `--force`.
+    that holds only ignored files without `--force`. So ignored files, for example `node_modules/`, are not the cause of
+    such a failure.
 20. Delete the local task branch: `git branch -D <task branch>`. Step 17 already makes sure that the base branch
     contains the work, a commit with the same patch for each commit, or the landed result of tasker after it took the
     pushed tip. If the command fails, stop. The worktree is gone. The local task branch stays.
