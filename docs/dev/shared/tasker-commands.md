@@ -55,8 +55,8 @@ The orchestrator runs only read-only commands itself. A task subagent runs each 
 These commands are read-only:
 
 - `tasker show-config`, `tasker show-config-schema`, `tasker show-quota` and `tasker status`.
-- `tasker show`, `tasker show-bootstrap`, `tasker show-plan`, `tasker show-questions`, `tasker show-verify` and
-  `tasker show-review`.
+- `tasker show`, `tasker show-bootstrap`, `tasker show-events`, `tasker show-plan`, `tasker show-questions`,
+  `tasker show-verify` and `tasker show-review`.
 - `tasker doctor`.
 - `tasker model` with no new model and no `--effort`.
 - `tasker --version`, `tasker --help` and `tasker help`.
