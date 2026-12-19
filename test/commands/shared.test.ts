@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { CommanderError } from "commander";
 import { describe, expect, it } from "vitest";
 import {
+  eventText,
   fail,
   printJson,
   issueKeyOrFail,
@@ -443,6 +444,23 @@ describe("wholeNumberOptionsOrFail", () => {
     expect(io.err).toEqual([
       "--run must be a whole number of 1 or more: 0\n--command must be a whole number of 1 or more: 01\n",
     ]);
+  });
+});
+
+const eventTextOf = (data: unknown, noData?: string) =>
+  eventText({ id: 1, taskId: 1, at: "2026-01-01T00:00:00.000Z", type: "note", data }, noData);
+
+describe("eventText", () => {
+  it("gives the time, the type and the data as JSON on one line", () => {
+    expect(eventTextOf({ text: "a\nb" }, "none")).toBe(String.raw`2026-01-01T00:00:00.000Z note {"text":"a\nb"}`);
+  });
+
+  it("gives the noData text for an event with no data", () => {
+    expect(eventTextOf(null, "none")).toBe("2026-01-01T00:00:00.000Z note none");
+  });
+
+  it("ends after the type for an event with no data and no noData text", () => {
+    expect(eventTextOf(null)).toBe("2026-01-01T00:00:00.000Z note");
   });
 });
 

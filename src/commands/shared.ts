@@ -10,7 +10,7 @@ import { createDataRoot } from "../store/layout.js";
 import { handleDeadRun } from "../tasks/dead-run.js";
 import { findOverlaps, overlapWarning } from "../tasks/overlap.js";
 import { taskById } from "../tasks/task-state.js";
-import { openStore, type Task, type TaskStore } from "../store/store.js";
+import { openStore, type Task, type TaskEvent, type TaskStore } from "../store/store.js";
 
 // Another command can hold the clone for a long first fetch.
 export const REPO_LOCK_WAIT_MS = 300_000;
@@ -145,6 +145,14 @@ function fieldValue(value: string | number | null | undefined): string {
 // The lines `field: value`, each ending in a line end.
 export function formatFields(fields: [string, string | number | null | undefined][]): string {
   return fields.map(([field, value]) => `${field}: ${fieldValue(value)}\n`).join("");
+}
+
+// The time, the type and the data of an event on one line, with no line end. The data is the JSON text of the data,
+// or noData when the event has no data. JSON text escapes each line break, so the line stays one line.
+// With no noData, an event with no data ends after its type.
+export function eventText({ at, type, data }: TaskEvent, noData?: string): string {
+  if (data !== null) return `${at} ${type} ${JSON.stringify(data)}`;
+  return noData === undefined ? `${at} ${type}` : `${at} ${type} ${noData}`;
 }
 
 // Left-aligned columns: each column is as wide as its widest cell, and two spaces separate the columns.

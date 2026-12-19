@@ -9,13 +9,13 @@ const TASKER = "codeguru42/tasker";
 const OTHER = "codeguru42/other";
 const KEY = `${TASKER}#5`;
 
-// The line of the created event of the task that seedApprovedTask seeds.
+// The line of the created event of the task that seedEventsTask seeds.
 const CREATED_LINE = `${dayAt(2)} created {"state":"approved"}\n`;
 
 const runShowEvents = (...args: string[]) => runCommand(showEvents, "show-events", ...args);
 
 // Seeds the task KEY in approved at dayAt(2).
-function seedApprovedTask(dataRoot: string) {
+function seedEventsTask(dataRoot: string) {
   const [task] = seedTasks(dataRoot, [{ issueKey: KEY, repoKey: TASKER, state: "approved", at: dayAt(2) }]);
   return task;
 }
@@ -28,7 +28,7 @@ function appendAt(dataRoot: string, taskId: number, day: number, type: string, d
 describe("show-events", () => {
   it("prints one line for each event in the order of the event id", async () => {
     const { dataRoot } = useThreeRepoDataRoot();
-    const task = seedApprovedTask(dataRoot);
+    const task = seedEventsTask(dataRoot);
     appendAt(dataRoot, task.id, 4, "first", { number: 1 });
     appendAt(dataRoot, task.id, 3, "second", { number: 2 });
 
@@ -43,7 +43,7 @@ describe("show-events", () => {
 
   it("prints no third field for an event with no data", async () => {
     const { dataRoot } = useThreeRepoDataRoot();
-    const task = seedApprovedTask(dataRoot);
+    const task = seedEventsTask(dataRoot);
     appendAt(dataRoot, task.id, 3, "note");
 
     const result = await runShowEvents(KEY, "--repo", TASKER);
@@ -53,7 +53,7 @@ describe("show-events", () => {
 
   it("prints data that is zero, false or an empty text", async () => {
     const { dataRoot } = useThreeRepoDataRoot();
-    const task = seedApprovedTask(dataRoot);
+    const task = seedEventsTask(dataRoot);
     appendAt(dataRoot, task.id, 3, "zero", 0);
     appendAt(dataRoot, task.id, 3, "no", false);
     appendAt(dataRoot, task.id, 3, "empty", "");
@@ -69,7 +69,7 @@ describe("show-events", () => {
 
   it("prints data with a line break and a space on one line as JSON", async () => {
     const { dataRoot } = useThreeRepoDataRoot();
-    const task = seedApprovedTask(dataRoot);
+    const task = seedEventsTask(dataRoot);
     appendAt(dataRoot, task.id, 3, "note", { feedback: "use main\nand keep\r\nthe tests" });
 
     const result = await runShowEvents(KEY, "--repo", TASKER);
@@ -80,7 +80,7 @@ describe("show-events", () => {
 
   it("picks the task of the repo of --repo", async () => {
     const { dataRoot } = useThreeRepoDataRoot();
-    seedApprovedTask(dataRoot);
+    seedEventsTask(dataRoot);
     seedTasks(dataRoot, [{ issueKey: KEY, repoKey: "fork", state: "workspace_ready", at: dayAt(3) }]);
 
     const result = await runShowEvents(KEY, "--repo", "fork");
@@ -111,7 +111,7 @@ describe("show-events", () => {
 
   it("writes no event and changes no task", async () => {
     const { dataRoot } = useThreeRepoDataRoot();
-    seedApprovedTask(dataRoot);
+    seedEventsTask(dataRoot);
     const count = eventsOf(dataRoot, KEY).length;
     const task = latestTaskOf(dataRoot, KEY);
 
@@ -124,7 +124,7 @@ describe("show-events", () => {
 
   it("ends the list with the move of a dead run to interrupted and writes the note on stderr", async () => {
     const { dataRoot } = useThreeRepoDataRoot();
-    const task = seedApprovedTask(dataRoot);
+    const task = seedEventsTask(dataRoot);
     seedDeadRun(dataRoot, task.id, "executing");
 
     const result = await runShowEvents(KEY, "--repo", TASKER);

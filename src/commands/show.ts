@@ -18,6 +18,7 @@ import {
   loadConfigOrFail,
   oneLine,
   REPO_OPTION_DESCRIPTION,
+  eventText,
   withIssueTask,
 } from "./shared.js";
 
@@ -111,7 +112,7 @@ function formatTask(store: TaskStore, task: Task, clone: string): string {
     ["clone", clone],
     ["created", task.createdAt],
     ["updated", task.updatedAt],
-    ["last event", last && `${last.at} ${last.type} ${JSON.stringify(last.data)}`],
+    ["last event", last && eventText(last, "null")],
   ];
   if (task.syncedBaseTip !== null) {
     fields.splice(fields.findIndex(([name]) => name === "base") + 1, 0, ["synced base tip", task.syncedBaseTip]);
