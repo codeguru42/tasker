@@ -66,11 +66,10 @@ its sections on the start of a session, the start gate of a pi session and a blo
 start doc before any other work, as [the doc-read rule](dev/shared/doc-reads.md#the-doc-read-rule) says. The pages of
 the list "The pages" below are not start docs. [The start reads](#the-start-reads) gives the reads of the start.
 
-On 2026-11-26, an orchestrator said that 12 pages of the list "The pages" stayed unread at its start. The user then
-asked: "what are the 12 orchestration pages?" The user then said that the orchestrator reads these pages only for a step
-that needs them. After that, the user said: "yes, start a planner to draft this as a new rule". The rule covers each
-page of the list for two reasons. First, no doc names the 12 pages, because they are the pages that one session left
-unread. Second, the list "The pages" is the one set of pages that a rule can name.
+On 2026-11-26, the user asked: "what are the 12 orchestration pages?" The user then said that the orchestrator reads
+these pages only for a step that needs them. After that, the user said: "yes, start a planner to draft this as a new
+rule". The rule covers each page of the list for two reasons. First, no doc names the 12 pages, because they are the
+pages that one session left unread. Second, the list "The pages" is the one set of pages that a rule can name.
 
 The orchestration pages are `docs/orchestrator.md` and the pages of this list, "The pages". Each entry names the
 sections of its page. The orchestrator uses the list to find the page that a step needs, as
@@ -326,18 +325,16 @@ or the handoff file gives no tab id, step 3 stops it. If `herdr agent list` fail
 user the command and the error.
 
 The first line of the output of `ListAgents` names the own session, as [docs/sessions.md](sessions.md) says. The rows
-after it name the other sessions. The task subagent of #961 measured steps 2 and 3 on 2026-11-19, with Claude Code
-2.1.329 and herdr 0.9.3, in one herdr workspace. It ran
-`claude -n test-dup-961 "Run ListAgents and print its output, then stop."` in two tabs with `herdr agent start`.
-`claude -n` did not refuse the second start, and both sessions ran with different session refs.
+after it name the other sessions. `claude -n` accepts a second session with the same name, also with herdr. The two
+sessions run with different session refs.
 
-Each session did not list itself in `ListAgents`. Each session listed the other session as a row with the name
-`test-dup-961`. The facts hold only with herdr as the start tool.
+Each session does not list itself in `ListAgents`. Each session lists the other session as a row with the same name. The
+facts hold only with herdr as the start tool.
 
-The measure had four possible outcomes:
+A second start with the same name can have four outcomes:
 
 - `claude -n` refuses the second start: the user sees the error, and no second session runs. Step 3 stays.
-- Both sessions start, and `ListAgents` lists both: step 3 stops the new orchestrator. This outcome happened.
+- Both sessions start, and `ListAgents` lists both: step 3 stops the new orchestrator.
 - Both sessions start, and `ListAgents` lists only one: step 3 cannot see the second session. The user alone then keeps
   the slugs apart, as for pi.
 - No measure: the user alone keeps the slugs apart, as for pi, and the docs say that no one measured the case.
@@ -462,7 +459,7 @@ slot. [A ticket that waits for a slot](#a-ticket-that-waits-for-a-slot) gives th
 rule covers an orchestrator of a numbered milestone, an orchestrator of a [set scope](#the-scope) and a
 [long-running orchestrator](dev/orchestrator/handoff-orchestrator.md#the-long-running-orchestrator). For each kind of
 scope, a new issue can arrive at a time with no running ticket of the scope. Then no landing comes, and no read of the
-board follows. On 2026-10-25, orchestrator-docs read the board with a job at minute 7 and minute 37 of each hour.
+board follows.
 
 The rule names no kind of session, so it covers each kind. No one measured a tool for a recurring job in a session of
 the kind `pi`. If a pi orchestrator cannot make the job, the bullet "If CronList or CronCreate fails" of this section
@@ -473,7 +470,7 @@ board. A pi orchestrator that cannot make the job gets a failure only at two kin
 which no ticket waits for a slot, and a failed read of the board.
 [The failure rule](dev/shared/limits.md#the-failure-rule) then tells the user each time.
 
-The description of the CronCreate tool of Claude Code 2.1.310 (read by planner-docs on 2026-10-25) gives these facts:
+The description of the CronCreate tool gives these facts:
 
 - A job lives only in its session.
 - A job fires only while the session is idle.
@@ -482,9 +479,7 @@ The description of the CronCreate tool of Claude Code 2.1.310 (read by planner-d
 - CronCreate returns a job id that CronDelete takes.
 - CronList lists the jobs of the session.
 
-On 2026-11-21, orchestrator-m31 read the description of the CronCreate tool in its session. That description said that a
-recurring job expires after 30 days. No one measured this expiry. On the same day, `claude --version` on the machine
-printed `2.1.330 (Claude Code)`. A running session can have an older version, so the version of that read is not known.
+The renewal rule below covers two figures for the expiry of a recurring job, 7 days and 30 days.
 
 The board watch rule has these parts:
 

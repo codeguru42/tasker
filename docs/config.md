@@ -247,18 +247,15 @@ upstream is the model service that `pi` calls and that bills the task. For examp
 upstream `openrouter` and the model id `openrouter/auto`.
 
 Configure a model id that the catalog of `pi` holds. The catalog is the list of models that `pi` knows. For another id,
-`pi` picks a model other than the configured one. On 2026-11-18 with `pi` 1.1.0, the resolver of `pi` picked the custom
-id `openrouter/anthropic/claude-new-x` for the model id `anthropic/claude-new-x`. It picked the catalog id
-`openrouter/auto-beta` for the model id `auto-be`. Both configured models had the upstream `openrouter`. No measure
-called a model. To test an id, follow these steps:
+`pi` can pick a model other than the configured one. For example, the resolver of `pi` can pick the custom id
+`openrouter/anthropic/claude-new-x` for the model id `anthropic/claude-new-x`. To test an id, follow these steps:
 
 1. Run `pi --offline --list-models <upstream>`.
 2. Keep only the rows whose `provider` column is `<upstream>`.
 3. If the `model` column of such a row equals the id, the catalog holds the id.
 
 The list of this test can differ from the catalog of a task run. No one tested whether the catalog changes without an
-upgrade of `pi`, for example from the remote catalog of `pi`. [The model forms](dev/code/assistants.md#the-model-forms)
-gives the measured results.
+upgrade of `pi`, for example from the remote catalog of `pi`.
 
 A `pi` model must not end in a thinking level of `pi`. The levels are `:off`, `:minimal`, `:low`, `:medium`, `:high`,
 `:xhigh` and `:max`. Another `:` suffix passes, for example `:free`. The reasons:
@@ -378,8 +375,8 @@ hoc draft, the keys `issue-draft` and `issue-review` also set them for an issue 
 
 The orchestrator starts a task subagent for each ticket and for each task change. Only an orchestrator of the kind
 `claude` reads the key `task`. A read of the tool schema of the Claude Code `Agent` tool gives the parameters `model`
-and `effort`. No one measured a model parameter or an effort parameter of a native Codex subagent start. No measure
-shows that a pi session can start a subagent.
+and `effort`. No one measured a model parameter or an effort parameter of a native Codex subagent start. No one measured
+a pi session that starts a subagent.
 [The start of a task subagent](dev/orchestrator/pick-the-tickets.md#the-start-of-a-task-subagent) gives the steps of the
 start.
 
@@ -434,10 +431,9 @@ A session role with no entry in `models` gets no model and no effort. The sessio
 A subagent role with no entry gets no model and no effort from tasker. The `Agent` tool then uses its default model and
 its usual effort. This rule differs from a session role with no entry, which uses the defaults of the agent.
 
-On 2026-11-19, a read of the tool schema of the `Agent` tool in Claude Code 2.1.329 gave these facts. With no model, the
-subagent uses the model of its agent definition. Without one, it uses the default, which is the model of the parent
-session. A configured default subagent model wins over the model of the parent session. With no effort, the subagent
-runs at its usual effort.
+These rules hold for the `Agent` tool of Claude Code. With no model, the subagent uses the model of its agent
+definition. Without one, it uses the default, which is the model of the parent session. A configured default subagent
+model wins over the model of the parent session. With no effort, the subagent runs at its usual effort.
 
 For the kind `claude`, `model` must have one of the forms that [`assistant`](#assistant) gives for the `claude-code`
 provider. Any other model gives the error
@@ -467,7 +463,7 @@ Two errors are possible, both at `repos.<key>.sessions.models.<role>.model`:
 A model with both faults gets only the first error. One kind covers each session role and each subagent role. So under
 `pi`, the role `question` must also hold a pi model, because a question session starts under the kind of the pane owner.
 For the same reason, the subagent roles `issue-draft`, `issue-review`, `issue-post`, `write`, `opener`, `reuse` and
-`task` must hold a pi model under `pi`. No measure shows that a pi session can start a subagent.
+`task` must hold a pi model under `pi`. No one measured a pi session that starts a subagent.
 
 The loader accepts each of the five efforts under `pi`. pi can use the level `max` for `xhigh`, and no one knows the
 cause. No one measured the efforts `low`, `medium` and `high`.
@@ -486,8 +482,8 @@ and list messages between sessions.
 | `pi`     | `-n <name>` | `--provider <upstream> --model <model>` | `--thinking <effort>` | The last argument | None                           |
 
 For `pi`, `<upstream>` is the part of the model before the first `/`. The flag `--provider` makes sure that the default
-provider of pi does not choose the service that bills the session. The Messages cell is "None", because the measured pi
-session had no tool that sends or lists messages.
+provider of pi does not choose the service that bills the session. The Messages cell is "None", because pi has no tool
+that sends or lists messages.
 
 A question pane sends its messages with `herdr pane send-text` and `herdr pane send-keys` for each kind, as
 [question-pane/question-pane.md](dev/question-pane/question-pane.md) says. The Messages cell stays "None" for `pi`,

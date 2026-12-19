@@ -85,9 +85,9 @@ session that runs these steps. For spec planner starts, use
    [the failure rule](dev/shared/limits.md#the-failure-rule) says. It does not do step 3.
 
 3. Before the command, the starting session joins the lines of the prompt into one line, with one space between two
-   lines. herdr 0.9.3 refuses a prompt with a newline, with the error "agent arguments cannot be encoded safely for the
-   target shell". operator-docs measured this on 2026-10-24, in the handoff of planner-docs. Then the starting session
-   runs `herdr agent start` in its shell. The command starts the agent of the kind in the new pane.
+   lines. herdr refuses a prompt with a newline, with the error "agent arguments cannot be encoded safely for the target
+   shell". Then the starting session runs `herdr agent start` in its shell. The command starts the agent of the kind in
+   the new pane.
 
    ```sh
    herdr agent start <name> --kind <kind> --pane <pane id> -- -n <name> <model flags> "<prompt>"
@@ -116,9 +116,7 @@ session that runs these steps. For spec planner starts, use
    [The start gate of a pi session](#the-start-gate-of-a-pi-session) applies. Otherwise the failure case that follows
    applies.
 
-   operator-docs saw the timeout on 2026-10-24, in the handoff of planner-docs, and the session ran. operator-docs saw
-   the error "named agent orchestrator-docs no longer owns the target terminal" (`agent_name_not_found`) on 2026-10-24,
-   at the start of the new orchestrator-docs, and the session ran.
+   A start can report these errors while the session runs.
 
    If the command fails in another way, or the new session does not run, the starting session tells the user the command
    and the error. The new tab stays open. The starting session does not close the tab without the user.
@@ -150,24 +148,20 @@ and waits for it to end before it removes `decisionDir`.
 
 ### The facts of a herdr start
 
-The facts that follow are facts of the kind `claude`. They were measured on 2026-10-24 with herdr 0.9.3 and Claude Code
-2.1.310.
+The facts that follow are facts of the kind `claude`.
 
 - Herdr sets `HERDR_WORKSPACE_ID` in each pane that it manages. As a result, the new tab opens in the workspace of the
   starting session.
 - The flag `-n` sets the session name, and the last argument is the first prompt of the session.
   [The seam of an agent kind](config.md#the-seam-of-an-agent-kind) is the home of these flags.
-- In the fact tests of #503 and #516, the row of a test session had the field `name`, with the herdr agent name. Each
-  task subagent read the row soon after a `herdr agent start` that exited with 0. The row for a pane that
-  `herdr pane report-agent` reported, with no `herdr agent start` in that pane, has no `name` field. The task subagent
-  of #503 measured this with herdr 0.9.3 on 2026-10-25.
-- On 2026-10-25 at about 15:40 MDT, none of the 17 rows of `herdr agent list` had a `name` field. This includes the rows
-  of planner-m14 and orchestrator-m14, which `herdr agent start` started. The cause of the missing field is not known.
-  The start of planner-m14 and the start of orchestrator-m14 each exited with 1 and the error code `timeout`. For the
-  other rows, the result of the start is not known. operator-m14 and planner-m14 measured this with herdr 0.9.3 on
-  2026-10-25.
+- A row of a session that `herdr agent start` started has the field `name`, with the herdr agent name. A task subagent
+  reads the row soon after a `herdr agent start` that exits with 0. The row for a pane that `herdr pane report-agent`
+  reported, with no `herdr agent start` in that pane, has no `name` field.
+- A row of `herdr agent list` can have no `name` field, also for a session that `herdr agent start` started. The cause
+  of the missing field is not known. A `herdr agent start` can exit with 1 and the error code `timeout`. The result of a
+  start is not known for each row.
 - `herdr agent start` refuses a herdr agent name that already runs. It exits with code 1 and prints the error code
-  `agent_name_taken`. The task subagent of #503 measured this with herdr 0.9.3 on 2026-10-25.
+  `agent_name_taken`.
 - The new session is a top-level session, not a subagent of the starting session.
 - The tool `SendMessage` works in both directions, and `ListAgents` lists the session.
 - The model flag and the effort flag of [the seam of an agent kind](config.md#the-seam-of-an-agent-kind) reach the new

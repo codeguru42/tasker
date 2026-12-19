@@ -12,8 +12,6 @@ describes.
 
 ## The tools
 
-On 2026-10-18, the machine used Node 26.7.0, git 2.47.3, gh 2.101.0 and Claude Code 2.1.302.
-
 1. Install git, gh, Claude Code and nvm.
 2. Log in to gh as the account `codeguru42`: `gh auth login --hostname github.com --scopes project`. The scope `project`
    is for the project board. [The token scopes of docs/config.md](../../config.md#token-scopes) give the scope that
@@ -105,8 +103,7 @@ The exception is the ask rules of the steps below. They live in the user file an
 7. In `$HOME/.claude/CLAUDE.md`, add the line `activate simple-english in all sessions`.
 8. Install the skills `grilling` and `domain-modeling` from the GitHub repository `mattpocock/skills`. The source of
    `grilling` is `skills/productivity/grilling/`. The source of `domain-modeling` is
-   `skills/engineering/domain-modeling/`. On 2026-12-16, the first command below installed both skills at commit
-   `0cf239c83ccd814b53e8d526dd7bef0e9a49aca3`.
+   `skills/engineering/domain-modeling/`. The first command below installs both skills.
    - Make an empty folder, run `git init` in it, and run
      `npx skills@latest add mattpocock/skills --skill grilling --skill domain-modeling --agent claude-code --yes` there.
    - Copy the folders `.claude/skills/grilling/` and `.claude/skills/domain-modeling/` of that folder to
