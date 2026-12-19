@@ -13,7 +13,6 @@ import {
   changedPaths,
   fetchBaseContainment,
   fetchOnBase,
-  ownCommitsText,
   remoteTaskBranchSides,
   remoteTaskBranchState,
   uncommittedChanges,
@@ -125,10 +124,6 @@ export function createGitProvider({ remote, config }: { remote: string; config: 
     async diffAgainstBase(ctx, { path, baseRevision }) {
       const { clone } = pathsOf(ctx);
       return worktreeDiff({ clone, env: ctx.env, path, baseRevision });
-    },
-    async ownCommits(ctx, { taskRef, baseRevision }) {
-      const { clone } = pathsOf(ctx);
-      return ownCommitsText({ clone, env: ctx.env, branch: taskRef, baseRevision });
     },
     async taskRefRevision(ctx, { taskRef }) {
       const { clone } = pathsOf(ctx);

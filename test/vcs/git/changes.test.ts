@@ -9,8 +9,6 @@ import {
   hasCommitsNotIn,
   isAncestor,
   mergeBase,
-  NO_OWN_COMMITS,
-  ownCommitsText,
   remoteTaskBranchSides,
   remoteTaskBranchState,
   uncommittedChanges,
@@ -68,8 +66,6 @@ describe("git changes", () => {
     worktreeDiff({ clone, env, path, baseRevision: BASE, ...extra });
   const paths = (extra: Partial<Parameters<typeof changedPaths>[0]> = {}) =>
     changedPaths({ clone, env, branch, baseRevision: BASE, ...extra });
-  const ownCommits = (extra: Partial<Parameters<typeof ownCommitsText>[0]> = {}) =>
-    ownCommitsText({ clone, env, branch, baseRevision: BASE, ...extra });
   const changes = (extra: Partial<Parameters<typeof uncommittedChanges>[0]> = {}) =>
     uncommittedChanges({ clone, env, path, ...extra });
   const containment = (extra: Partial<Parameters<typeof fetchBaseContainment>[0]> = {}) =>
@@ -84,38 +80,6 @@ describe("git changes", () => {
   const moveBase = async () => {
     await origin.addCommit("main", { file: "base-only.txt" });
     await runGit(["fetch", "origin"], { gitDir: clone, env });
-  };
-
-  // Writes a fake gpg into dir. It logs each call to <dir>/gpg.log. A sign call (-bsau) reads
-  // stdin, prints a fake signature and the SIG_CREATED status line. A --verify call prints
-  // GPG_MARKER. It gives the path of the program and of the log.
-  const GPG_MARKER = "FAKE GPG VERIFY";
-  const writeFakeGpg = (dir: string) => {
-    mkdirSync(dir, { recursive: true });
-    const program = join(dir, "gpg");
-    const logPath = join(dir, "gpg.log");
-    writeFileSync(
-      program,
-      [
-        "#!/bin/sh",
-        `printf '%s\\n' "$*" >> '${logPath}'`,
-        'case " $* " in',
-        '  *" -bsau "*)',
-        "    cat > /dev/null",
-        "    printf '\\n[GNUPG:] SIG_CREATED D 1 8 00 0 0\\n' >&2",
-        "    printf '%s\\n' '-----BEGIN PGP SIGNATURE-----' 'fake' '-----END PGP SIGNATURE-----'",
-        "    ;;",
-        '  *" --verify "*)',
-        `    echo '${GPG_MARKER}'`,
-        `    echo '${GPG_MARKER}' >&2`,
-        "    ;;",
-        "esac",
-        "exit 0",
-        "",
-      ].join("\n"),
-      { mode: 0o755 },
-    );
-    return { program, logPath };
   };
 
   describe("worktreeDiff", () => {
@@ -197,54 +161,6 @@ describe("git changes", () => {
     it("refuses a missing task branch", async () => {
       const error = await failureOf(paths({ branch: MISSING_BRANCH }), Error);
       expect(error.message).toBe(`cannot resolve the task branch: ${MISSING_BRANCH}`);
-    });
-  });
-
-  describe("ownCommitsText", () => {
-    it("gives the no commits text for a fresh branch", async () => {
-      expect(await ownCommits()).toBe(NO_OWN_COMMITS);
-      expect(NO_OWN_COMMITS).toBe("This branch has no commits of its own since its base yet.");
-    });
-
-    it("gives the commits oldest first, each with its diff", async () => {
-      const first = await commitInWorktree(path, env, {
-        file: "one.txt",
-        content: "one text",
-        message: "first",
-      });
-      const second = await commitInWorktree(path, env, {
-        file: "two.txt",
-        content: "two text",
-        message: "second",
-      });
-      const text = await ownCommits();
-      const at = (needle: string) => text.indexOf(needle);
-      expect(at(`commit ${first}`)).toBeGreaterThanOrEqual(0);
-      expect(at(`commit ${first}`)).toBeLessThan(at("+one text"));
-      expect(at("+one text")).toBeLessThan(at(`commit ${second}`));
-      expect(at(`commit ${second}`)).toBeLessThan(at("+two text"));
-    });
-
-    it("does not show a file that the base got after the fork", async () => {
-      await commitInWorktree(path, env, { file: "feature.txt" });
-      await moveBase();
-      expect(await ownCommits()).not.toContain("base-only.txt");
-    });
-
-    it("starts no gpg and shows no signature when the configuration asks for one", async () => {
-      const gpg = writeFakeGpg(join(origin.dir, "gpg"));
-      // Git writes the signature to a temp file before it starts gpg. It uses TMPDIR for it.
-      env.TMPDIR = origin.dir;
-      await runGit(["config", "gpg.program", gpg.program], { gitDir: clone, env });
-      await runGit(["config", "log.showSignature", "true"], { gitDir: clone, env });
-      writeFileSync(join(path, "signed.txt"), "signed text\n");
-      await git("add", "-A");
-      await git("commit", "-S", "-m", "signed");
-      expect(readFileSync(gpg.logPath, "utf8")).toContain("-bsau");
-      const text = await ownCommits();
-      expect(text).toContain("+signed text");
-      expect(text).not.toContain(GPG_MARKER);
-      expect(readFileSync(gpg.logPath, "utf8")).not.toContain("--verify");
     });
   });
 

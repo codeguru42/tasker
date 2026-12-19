@@ -14,7 +14,6 @@ import { commitText } from "../../helpers/prompts.js";
 import { baseRevision, resolveBaseBranch } from "../../../src/vcs/git/base-branch.js";
 import {
   changedPaths,
-  ownCommitsText,
   remoteTaskBranchSides,
   remoteTaskBranchState,
   uncommittedChanges,
@@ -181,16 +180,13 @@ describe("createGitProvider", () => {
       expect(git.baseRevision("refs/heads/x")).toBe(baseRevision("refs/heads/x"));
     });
 
-    it("gives the diff and the own commits like the git functions", async () => {
-      const { git, path, taskRef } = await workspace();
+    it("gives the diff like the git function", async () => {
+      const { git, path } = await workspace();
       await commitInWorktree(path, fixture.context.env, { file: "a.txt" });
       const { clone } = paths();
       const env = fixture.context.env;
       expect(await git.diffAgainstBase(fixture.context, { path, baseRevision: base })).toBe(
         await worktreeDiff({ clone, env, path, baseRevision: base }),
-      );
-      expect(await git.ownCommits(fixture.context, { taskRef, baseRevision: base })).toBe(
-        await ownCommitsText({ clone, env, branch: taskRef, baseRevision: base }),
       );
     });
 
