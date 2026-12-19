@@ -170,7 +170,7 @@ The column `reopen_start_head` holds the worktree HEAD from the start of a reope
 Schema version 20 adds it. Existing task rows get NULL. `startReopen` writes the head with the move into `refining`, its
 feedback transition event and the run marker in one transaction. After resync, `completeReopen` records
 `synced_base_tip` and clears `reopen_start_head` and all update-branch undo columns in one write. It keeps
-`accepted_revision`, `published_revision` and `pr_number`.
+`accepted_revision`, `published_revision`, `pr_number` and `pr_url`.
 
 If the process stops before `completeReopen`, `resume` or eligible `approve-credits` restores the saved head under the
 repo lock before returning the task to its origin. The move and the `resume` event clear `reopen_start_head` in one
@@ -183,8 +183,12 @@ The nullable integer column `pr_number` holds the number of the pull request tas
 there is no record. Schema version 21 adds it. Existing task rows get NULL. `tasker open-pr` writes the number, the
 `pr_opened` event, the move from `opening_pr` to `in_peer_review` and the run-marker removal in one transaction.
 `tasker push` writes the same data in one transaction when it moves the task from `pushed`. This keeps the PR number,
-event, state and marker in sync. Later code reads `pr_number`, not the event, because events are an audit log and not
-data.
+link, event, state and marker in sync. Later code reads `pr_number`, not the event, because events are an audit log and
+not data.
+
+The nullable text column `pr_url` holds the link of that pull request. When there is no record, the column holds NULL.
+Schema version 28 adds it. The migration fills it once from the newest `pr_opened` event of each task that has a PR
+number. tasker writes it in the same transaction as `pr_number`. `tasker show` reads the column, not the event.
 
 The nullable text column `merge_origin` holds the state that a merge started from: `accepted` for a trunk merge, or
 `in_peer_review` for a PR merge. Schema version 22 adds it. The migration backfills only tasks still in `merging`, and
