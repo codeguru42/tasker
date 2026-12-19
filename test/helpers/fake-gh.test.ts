@@ -497,7 +497,6 @@ describe("githubDoctorAnswers", () => {
 
     expect(runAll(gh, ["repo", "view", "octo/other", "--json", "nameWithOwner"]).status).toBe(0);
     expect(runAll(gh, ["api", "repos/octo/other/labels/review"]).status).toBe(0);
-    rmSync(`${gh.logPath}.unanswered`, { force: true });
   });
 
   it("answers the field list of the board with the set values, one time each without regard to case", () => {
