@@ -53,6 +53,14 @@ describe("prompt template subagents/task-restart", () => {
     expect(fieldsOf(filled.split("\n").join(" "))).toEqual(expected);
   });
 
+  it("names the source of the task state and the worktree of the new session", () => {
+    const filled = fill();
+    expect(filled).toContain(
+      "The `task_state` field is the state from the `state:` line of `tasker task show <issue_key>`.",
+    );
+    expect(filled).toContain("The `worktree_path` field is the task worktree of your new session name.");
+  });
+
   it("says that it is a second session and names the suffix", () => {
     const body = subagentTemplateBody("task-restart");
     expect(body).toContain("You are a second session for a ticket");

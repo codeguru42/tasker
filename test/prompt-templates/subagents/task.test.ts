@@ -132,7 +132,7 @@ describe("prompt template subagents/task", () => {
     expect(filled).not.toContain("{{");
   });
 
-  it("does not mention the comments when the links are none", () => {
+  it("holds a null comment_links field when there are no comment links", () => {
     const filled = fill({ COMMENT_LINKS: null });
     expect(filled).toContain(ONE_WRITE);
     expect(fieldsOf(filled).comment_links).toBeNull();
@@ -142,5 +142,12 @@ describe("prompt template subagents/task", () => {
     const links = "https://github.com/codeguru42/tasker/issues/108#issuecomment-1\nhttps://github.com/codeguru42/tasker/issues/108#issuecomment-2";
     const filled = fill({ COMMENT_LINKS: links });
     expect(fieldsOf(filled).comment_links).toBe(links);
+  });
+
+  it("tells the task subagent that each comment link is part of the issue", () => {
+    const filled = fill({ COMMENT_LINKS: "https://github.com/codeguru42/tasker/issues/108#issuecomment-1" });
+    expect(filled).toContain(
+      "Each link in `comment_links` names a comment that is part of the issue, so read each of these comments with the issue.",
+    );
   });
 });
