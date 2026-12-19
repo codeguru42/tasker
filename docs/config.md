@@ -247,8 +247,10 @@ upstream is the model service that `pi` calls and that bills the task. For examp
 upstream `openrouter` and the model id `openrouter/auto`.
 
 Configure a model id that the catalog of `pi` holds. The catalog is the list of models that `pi` knows. For another id,
-`pi` picks a model other than the configured one. For example, the resolver of `pi` picks the custom id
-`openrouter/anthropic/claude-new-x` for the model id `anthropic/claude-new-x`. To test an id, follow these steps:
+`pi` picks a model other than the configured one. For example, with the upstream `openrouter`, the resolver of `pi` can
+pick the custom id `openrouter/anthropic/claude-new-x` for the model id `anthropic/claude-new-x`. It can also pick the
+catalog id `openrouter/auto-beta` for the model id `auto-be`. No one measured a model call with these picks. To test an
+id, follow these steps:
 
 1. Run `pi --offline --list-models <upstream>`.
 2. Keep only the rows whose `provider` column is `<upstream>`.
@@ -465,8 +467,8 @@ A model with both faults gets only the first error. One kind covers each session
 For the same reason, the subagent roles `issue-draft`, `issue-review`, `issue-post`, `write`, `opener`, `reuse` and
 `task` must hold a pi model under `pi`. No one measured a pi session that starts a subagent.
 
-The loader accepts each of the five efforts under `pi`. With `--thinking xhigh`, pi can use the level `max`, and no one
-measured the cause. No one measured the efforts `low`, `medium` and `high`.
+The loader accepts each of the five efforts under `pi`. With `--thinking xhigh`, pi can use the level `max` for a model,
+and no one measured the cause. No one measured the efforts `low`, `medium` and `high`.
 
 Under `pi`, a role with no entry gets no model flag and no effort flag. The defaults of pi then choose the model and the
 upstream.
@@ -482,17 +484,18 @@ and list messages between sessions.
 | `pi`     | `-n <name>` | `--provider <upstream> --model <model>` | `--thinking <effort>` | The last argument | None                           |
 
 For `pi`, `<upstream>` is the part of the model before the first `/`. The flag `--provider` makes sure that the default
-provider of pi does not choose the service that bills the session. The Messages cell is "None", because no one measured
-a pi tool that sends or lists messages.
+provider of pi does not choose the service that bills the session. The Messages cell is "None", because a pi session
+with only the tool `bash` has no tool that sends or lists messages.
 
 A question pane sends its messages with `herdr pane send-text` and `herdr pane send-keys` for each kind, as
 [question-pane/question-pane.md](dev/question-pane/question-pane.md) says. The Messages cell stays "None" for `pi`,
-because it names the tools of the kind. No one measured a send into a pi pane.
+because it names the tools of the kind. No one measured a send with these two commands into a pi pane.
 
 A pi session has these limits:
 
 - The shell tool of pi runs with the rights of the user. No guard extension and no sandbox of tasker applies.
 - The start gives no permission flag, because no one measured a permission mode.
+- With `--no-approve`, pi can show no prompt of trust and no question before a tool call.
 - No one measured whether pi asks before a tool call after a start without `--no-approve`.
 - The default tool set of pi is not measured.
 - A valid kind does not show that each procedure after the start supports the kind. For example, the messages outside a

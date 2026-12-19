@@ -109,9 +109,9 @@ An answer that does not match gives the bad-output error:
 One `gh` call gives all the comments of an issue, also more than 100. So the read needs no paging. No one measured the
 highest count that one call gives.
 
-Each comment has these keys: `author`, `authorAssociation`, `body`, `createdAt`, `id`, `includesCreatedEdit`,
-`isMinimized`, `minimizedReason`, `reactionGroups`, `url` and `viewerDidAuthor`. The `author` of a comment has only the
-key `login`.
+A comment can have these keys: `author`, `authorAssociation`, `body`, `createdAt`, `id`, `includesCreatedEdit`,
+`isMinimized`, `minimizedReason`, `reactionGroups`, `url` and `viewerDidAuthor`. The `author` of a comment can have only
+the key `login`.
 
 ### The base branch hint
 
@@ -164,9 +164,10 @@ the names differ only in letter case. tasker adds the review label first because
 issue from another start. If the add fails, tasker warns and leaves the marker. If the marker removal fails, tasker
 warns and both labels can remain. Neither failure changes the recorded PR or the task state.
 
-The remove of the in-progress label uses `gh issue edit --remove-label`. If the repo has the label, `gh` exits 0 whether
-or not the issue has it. In each case it sends the issue query, the label list query and the `removeLabelsFromLabelable`
-mutation. So `gh` does not read the labels of the issue before the remove.
+The remove of the in-progress label uses `gh issue edit --remove-label`. If the repo has the label, `gh` exits 0 and
+prints the issue URL, whether or not the issue has it. In each case it sends the `IssueByNumber` query, the
+`RepositoryLabelList` query and the `removeLabelsFromLabelable` mutation. So `gh` does not read the labels of the issue
+before the remove.
 
 If the repo does not have the label, `gh` sends no mutation. It prints
 `failed to update <issue url>: '<label>' not found` and `failed to update 1 issue`, and it exits 1.

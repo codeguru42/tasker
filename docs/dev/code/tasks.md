@@ -952,7 +952,8 @@ These reasons explain its rules:
   the task has none, it replays the commits after the merge base of the task branch and the new tip, and it writes a
   note on stderr. The base is a name, because a move reads the current tip of the base. The synced base tip is a commit
   id, because the replay needs the commit that the task branch builds on. The commits of the parent as they landed
-  passed review and were accepted, and the replay keeps them.
+  passed review and were accepted, and the replay keeps them. A replay of the old commits of the parent can stop on a
+  conflict.
 
   The replay can also start after a merge base that is newer than the synced base tip, with a note on stderr. After a
   hand rebase, the head can build on a newer tip. A replay after the synced base tip then takes commits of other

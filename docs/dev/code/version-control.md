@@ -211,7 +211,10 @@ One `git commit` in a worktree writes new objects in `objects/`, the branch ref 
 The name of the clone folder must not end in `.git`. When the cwd of `claude` is a linked worktree, `claude` reads the
 `.git` file of the worktree. If the admin dir is `<common>/worktrees/<name>` and the name of `<common>` ends in `.git`,
 `claude` adds all of `<common>` to the write list of its sandbox. No setting of `claude` turns this off. For this
-reason, the clone folder is `bare-repo`.
+reason, the clone folder is `bare-repo`. These facts hold with a bare clone, one linked worktree and the write paths of
+this section. With the clone folder `repo.git`, the sandbox of `claude` can permit `touch HEAD`, `touch info/x`,
+`touch description`, a new file in the clone root and `git pack-refs`. With the clone folder `bare-repo`, each of these
+fails with `Read-only file system`. `git commit` in the worktree still exits with 0 and moves the branch.
 
 A `denyWrite` setting does not fix the `.git` case. A deny of the whole clone also blocks `objects/` and the admin dir,
 so `git commit` fails. A deny of each file cannot cover a new file name. A deny of a missing file leaves a placeholder

@@ -32,7 +32,8 @@ that name, as [the glossary](dev/shared/GLOSSARY.md) says. The own name and the 
 If `PI_SESSION_FILE` is not set, the read fails, or the name is not the expected form, the pi session does no role work.
 It tells the user in its own tab. An orchestrator can have a first prompt that names a handoff file. Then the message
 also gives the path of the handoff file and the way on, as [The start checks](orchestrator.md#the-start-checks) say. The
-read uses the pi session file and needs a `bash` tool.
+read uses the form of the pi session file. A later version of `pi` can change that form. No one measured the read with a
+tool other than `bash`.
 
 For every spec planner start, take the repo key and planner slug from the start prompt. The prompt identifies the role
 as `spec-planner`. When the current session uses a prompt from a `planner` request, use `spec-planner-<planner_slug>` as
@@ -152,8 +153,9 @@ The facts that follow are facts of the kind `claude`.
   starting session.
 - The flag `-n` sets the session name, and the last argument is the first prompt of the session.
   [The seam of an agent kind](config.md#the-seam-of-an-agent-kind) is the home of these flags.
-- A row of a session that `herdr agent start` started can have the field `name`, with the herdr agent name. The row for
-  a pane that `herdr pane report-agent` reported, with no `herdr agent start` in that pane, has no `name` field.
+- Soon after a `herdr agent start` that exits with 0, the row of that session can have the field `name`, with the herdr
+  agent name. The row for a pane that `herdr pane report-agent` reported, with no `herdr agent start` in that pane, has
+  no `name` field.
 - A row of `herdr agent list` can have no `name` field, also for a session that `herdr agent start` started. The cause
   of the missing field is not known. A row can lack the field after a start that exits with 1 and the error code
   `timeout`.

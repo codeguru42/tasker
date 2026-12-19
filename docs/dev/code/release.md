@@ -97,8 +97,6 @@ It also tells each task subagent to load the tasker skill again before the next 
 The reason: the install can change the tasker skill (see
 [Why the installed tasker does not change](#why-the-installed-tasker-does-not-change)).
 
-On 2026-10-25, the user said "we need a pause on all tasks to install".
-
 ## Make a stable release
 
 Do these steps in the local clone, on `main`. While tasks are in flight, do these steps as step 2 of
@@ -159,4 +157,9 @@ a hold before an install, the hold then stays, as [The hold before an install](#
 - Without `npm run install:global`, a plain `npm pack` builds a package with the version `0.0.0`. Then
   `tasker --version` of that install prints `0.0.0`.
 - `date -u +%Y.%-m.%-d` prints the date with no leading zeros, for example `2026.10.24`.
+- `npm publish` refuses a version that is not semver, for example `20261019.0100`.
+- `npm pkg set version=<value>`, `npm pack` and `npm install -g` keep a version exactly as written, also one that is not
+  semver.
+- Only `npm publish` changes a number part of a pre-release that has a leading zero. For example, `2026.10.19-0123456`
+  becomes `2026.10.19-123456`. A pre-release never goes to the registry.
 - semver sorts a pre-release before the stable release of the same day: `2026.10.23-c0c0d1a5 < 2026.10.23`.
