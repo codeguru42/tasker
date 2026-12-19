@@ -115,9 +115,9 @@ value as the event holds it, for example `0.95`. The cause `signal` prints as `c
 `cause: signal SIGTERM`. In each other state, the command prints none of these lines.
 
 Then the command prints the commands of the state, after the fields, the `failed` lines and the pause lines, and before
-the todo block. For a state with a primary command, it prints `next: tasker <primary> <issue key>` and
-`also: tasker <other> <issue key>, ...`. For a state with no primary command, it prints one line,
-`commands: tasker <a> <issue key>, ...`. For `finished` and `cancelled`, it prints no line.
+the todo block. For a state with a primary command, it prints `next: tasker task <primary> <issue key>` and
+`also: tasker task <other> <issue key>, ...`. For a state with no primary command, it prints one line,
+`commands: tasker task <a> <issue key>, ...`. For `finished` and `cancelled`, it prints no line.
 [The commands of each state](../../../docs/statemachine.md#the-commands-of-each-state) gives the table.
 
 If the pinned plan revision has at least one todo with a recorded state, the command prints a todo block after the

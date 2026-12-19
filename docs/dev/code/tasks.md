@@ -36,7 +36,7 @@ The order follows what each step needs and what a failure can leave.
 
 - The doctor checks of the issue tracker run before the issue read. The reason: a broken setup of the issue tracker then
   gives the output of `tasker doctor`, with its fix, before any work.
-  [The start command](../../../skills/tasker/references/start.md#tasker-start) says which results stop the start.
+  [The start command](../../../skills/tasker/references/start.md#tasker-task-start) says which results stop the start.
   [The shared wrapper](doctor.md#the-shared-wrapper) gives the timeout and signal rules of these checks.
 - The issue is read, and the closed check runs, before a task exists. As a result, a bad key, a missing issue or a
   closed issue leaves no task.

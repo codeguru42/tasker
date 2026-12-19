@@ -148,8 +148,8 @@ On success, the command prints these lines on stdout:
   task stays in `awaiting_plan_review`.
 - `state: <state>`.
 - The commands of that state as the last lines, in the form of `tasker task show`. A state with a primary command gets
-  `next: tasker <primary command> <issue key>` and `also: <the other commands>`. A state with no primary command gets
-  `commands: <all commands>`.
+  `next: tasker task <primary command> <issue key>` and `also: <the other commands>`. A state with no primary command
+  gets `commands: <all commands>`.
 
 When the head moved and the task stays in `failed`, the command also writes the warning
 `warning: tasker task retry runs the old session and plan against the moved tree` on stderr.

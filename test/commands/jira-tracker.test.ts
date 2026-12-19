@@ -81,7 +81,7 @@ describe("a Jira repo", () => {
     ]);
   });
 
-  it("stops tasker start at the doctor check for another site", async () => {
+  it("stops tasker task start at the doctor check for another site", async () => {
     const { dataRoot, acli } = await useJiraTask({ site: "other.atlassian.net" });
 
     const result = await runCommand(start, "start", "TEST-5");

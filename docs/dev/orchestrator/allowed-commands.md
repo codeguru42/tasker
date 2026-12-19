@@ -104,9 +104,11 @@ Sources: [the orchestrator-command rule](../shared/tasker-commands.md#the-orches
 [The orchestrator folder](../shared/limits.md#the-orchestrator-folder).
 
 - K1: the read-only `tasker` commands of
-  [the orchestrator-command rule](../shared/tasker-commands.md#the-orchestrator-command-rule). They are `show-config`,
-  `show-config-schema`, `show-quota`, `status`, `doctor`, the `show` commands for one task, `model` with no new model
-  and no `--effort`, `--version`, `--help` and `help`.
+  [the orchestrator-command rule](../shared/tasker-commands.md#the-orchestrator-command-rule). They are
+  `tasker show-config`, `tasker show-config-schema`, `tasker show-quota`, `tasker task status`, `tasker doctor`, the
+  `tasker task show` commands for one task, `tasker model` with no new model and no `--effort`, `tasker --version`,
+  `tasker --help`, `tasker help`, `tasker help <command>`, `tasker help task`, `tasker task --help` and
+  `tasker task <name> --help`.
 - K2: `tasker model` with a new model or with `--effort`. Asks the user, in a settled decision message of its question
   pane.
 - K3: `git rev-parse`, `git merge-base`, `git merge-base --is-ancestor`, `git diff`, `git show`, `git grep`,

@@ -327,7 +327,7 @@ compare for the orchestrator.
 
   If the run finds a gap, the task subagent adds the work with [the add-work rule](run-one-ticket.md#the-add-work-rule).
   Otherwise it runs `tasker task review`, as step 5 of [Run one ticket](run-one-ticket.md#run-one-ticket) says. The
-  reason: if the tests and the code share one wrong form of the input, `tasker verify` still passes.
+  reason: if the tests and the code share one wrong form of the input, `tasker task verify` still passes.
 
   On #831 (2026-11-08), the section "Facts" of the issue gave the form of the lines of a transcript. The first execute
   run invented another form, and the tests used that invented form, so `tasker verify` passed. Right after the first
@@ -606,7 +606,7 @@ compare for the orchestrator.
   full diff. On #208, the task subagent found this, and the orchestrator hit it again on the same day.
 - If [the diff read](run-one-ticket.md#the-diff-read) finds small work and the ticket must wait under a landing order,
   the task subagent adds the work before the wait. On #221, the fix landed in the loop before the wait. The review after
-  `tasker task update-branch` then had nothing new to find.
+  `tasker update-branch` then had nothing new to find.
 - For a [stacked task](../orchestrator/pick-the-tickets.md#the-stacked-ticket-rule) whose parent is in `landed` while
   plan v1 is under review, wait for the close of the issue of the parent. Then run `tasker task update-branch` before
   the first refine. `tasker task refine` refuses the task until the update, with the error of the moved-base guard
@@ -854,8 +854,8 @@ compare for the orchestrator.
   found the copy.
 - In a ticket that adds a command to the table of `src/state/commands.ts`, the rows of the command land in the same
   implementation commit as the registration of the command. Otherwise the test that each row names only a command that
-  `tasker --help` lists fails in each implementation commit between the two. On #273, the execute session split the rows
-  and the registration, and `tasker verify` failed.
+  `tasker task --help` lists fails in each implementation commit between the two. On #273, the execute session split the
+  rows and the registration, and `tasker verify` failed.
 - A `test:` commit that changes a shared test helper of `test/helpers/` also changes the test file of that helper,
   `test/helpers/<name>.test.ts`. In the first refine, name the test file of each helper that the plan changes. On #273,
   the session changed the expected rows in `test/helpers/state-commands.ts` and left the literal expectations in its
@@ -1068,9 +1068,9 @@ parser of the ticket.
   options of `git`. The table of requirement 34 had 56 rows. Many places of the check and option forms had no row.
   Examples are such a command inside `if`, `while`, `case` or `$(( ))`, and the option `--git-dir` of `git`.
 
-  The first version of the check passed `tasker task verify`, and review 1 found 6 ways to run such a command past the
-  check. The task subagent then ran 120 command lines against the built check, and the check did not block about half of
-  them. The ticket took 9 reviews and 7 review loops. No one measured whether this hint prevents such a gap.
+  The first version of the check passed `tasker verify`, and review 1 found 6 ways to run such a command past the check.
+  The task subagent then ran 120 command lines against the built check, and the check did not block about half of them.
+  The ticket took 9 reviews and 7 review loops. No one measured whether this hint prevents such a gap.
 
 - The input run is a run in which the task subagent passes its own inputs to the check in the task worktree. The task
   subagent does the input run one time, after the first `tasker task verify` that passes and before the first
@@ -1425,7 +1425,7 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
   definition gives a default, ask the plan to test each case that uses the default. On #498 (2026-10-31), if the old
   session of [a topic handoff](../shared/handoff.md#a-topic-handoff) was the operator and the prompt named no operator,
   `planner-npm` got the default `operator-npm`. No session had that name, and the gap cost one stop before
-  `tasker task approve`.
+  `tasker approve`.
 - If a ticket lets an orchestrator run a ticket of another milestone, ask the plan to list each rule that finds the
   orchestrator of a task by the milestone of its issue, for example the bullet on a change to an issue in flight and the
   overlap rule. On #368, the review found such a rule after the plan.
