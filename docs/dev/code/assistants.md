@@ -505,8 +505,8 @@ The model check of a continued session uses the model forms of the configuration
 - [The own-session closure](../orchestrator/milestone-close.md#the-own-session-closure) holds the procedure.
 - Right after a session closes its tab, `herdr pane get` can still succeed. Later, `herdr tab get`, `herdr pane get` and
   `herdr agent get` exit with 1. They give `tab_not_found`, `pane_not_found` and `agent_not_found`.
-- No one measured a reader that is busy, `blocked` or at a permission prompt. No one measured whether a final report of
-  a Claude Code session survives its own-session closure.
+- No one measured a reader that is busy, `blocked` or at a permission prompt. A tab can close before Claude Code writes
+  the last reply of the session. So a final report can be lost in its own-session closure.
 - A `success` result of `SendMessage` means that the message is in the inbox. It does not mean that the session read it.
 - The receipt does not tell two sessions with the same name apart.
 - After the close, a message by name can reach a new session with the same name. Its pane, tab and process id differ
@@ -1297,9 +1297,9 @@ No one measured these facts with a real model. In an empty agent folder, pi make
   the tool fails with `Tool submit_answer not found`. That request still holds the `tasker-answer` section.
 - A `read` of a denied file gives `isError` true with the text `the file path is denied`.
 - A final assistant message with `stopReason` `error` makes pi exit with 0. For a 429 error, pi retries up to three
-  times, with a longer delay each time. It sends `auto_retry_start` and `auto_retry_end` events. For the error For an
-  error message with no HTTP status and no rate-limit text, pi can end the turn with no retry. No one measured which
-  other errors pi retries.
+  times, with a longer delay each time. It sends `auto_retry_start` and `auto_retry_end` events. For an error message
+  with no HTTP status and no rate-limit text, pi can end the turn with no retry. No one measured which other errors pi
+  retries.
 - After pi removes the prefix `<provider>/` from `--model`, it matches first a model whose `<provider>/<id>` equals the
   pattern, then a model whose id equals the pattern. `findExactModelReferenceMatch()` in `dist/core/model-resolver.js`
   of pi does this match.
