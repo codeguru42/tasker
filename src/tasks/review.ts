@@ -54,11 +54,7 @@ async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<R
   requireWorktree(task);
   const branch = requireBranch(task);
   const { vcs, ctx } = vcsForRepo(config, task.repoKey, env);
-  const { baseRevision, tipRevision } = await capturedRange(vcs, ctx, {
-    baseRef: requireBaseRevision(vcs, task),
-    branch,
-  });
-  const reviewRange = { baseRevision, tipRevision };
+  const reviewRange = await capturedRange(vcs, ctx, { baseRef: requireBaseRevision(vcs, task), branch });
   const tipGuard = await startTipGuard(vcs, ctx, branch);
   const reviews = store.listReviews(task.id);
   let number = store.nextReview(task.id);
@@ -81,8 +77,8 @@ async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<R
   const template = taskerPrompt(REVIEW_PROMPT_NAME);
   const prompt = fillTemplate(REVIEW_PROMPT_NAME, template, {
     EARLIER_REVIEWS: earlier,
-    BASE_REVISION: baseRevision,
-    TIP_REVISION: tipRevision,
+    BASE_REVISION: reviewRange.baseRevision,
+    TIP_REVISION: reviewRange.tipRevision,
   });
   const archived = archivePrompt(config.dataRoot, REVIEW_PROMPT_NAME, template);
   const prepared = await prepareTaskPlanModeRun({
@@ -126,7 +122,7 @@ async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<R
       const message = phaseFailureMessage("reviewing", errorMessage(error));
       store.recordFailedReview(task.id, {
         number,
-        revision: tipRevision,
+        revision: reviewRange.tipRevision,
         prompt: archived.version,
         startedAt: at,
         endedAt: at,
@@ -139,7 +135,7 @@ async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<R
       if (reviewCommitted) return failRun(store, task, io, message);
       transitionWithFailedReview(store, task.id, {
         number,
-        revision: tipRevision,
+        revision: reviewRange.tipRevision,
         prompt: archived.version,
         startedAt: times.startedAt,
         endedAt: times.endedAt,
@@ -151,7 +147,7 @@ async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<R
     record: ({ findings }, { startedAt, endedAt }): Reviewed => {
       transitionWithReview(store, task.id, findings.length === 0 ? "awaiting_work_review" : "reviewed", {
         number,
-        revision: tipRevision,
+        revision: reviewRange.tipRevision,
         prompt: archived.version,
         startedAt,
         endedAt,
