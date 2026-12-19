@@ -174,7 +174,7 @@ The check uses the `Edit` rules, the protected paths and the working directories
 Claude Code allows file edits with no prompt. An allow rule of the command does not cover its target. A target outside
 the working directories, with no `Edit` allow rule, matches no rule.
 
-On the same day, the section "Redirections" of the same page said:
+In the permission-modes page, the section "Redirections" said:
 
 > When a command redirects output or input, Claude Code checks the redirect target against your file rules as if Claude
 > wrote or read that file directly:
@@ -190,8 +190,7 @@ A background subagent is a subagent of the Agent tool that runs in the backgroun
 no message in the conversation of a background subagent. A word of the user reaches it only in the prompt or in a
 message of the parent session.
 
-On the same day, the section "How the classifier evaluates actions" of https://code.claude.com/docs/en/permission-modes
-said:
+The section "How the classifier evaluates actions" of https://code.claude.com/docs/en/permission-modes said:
 
 > Each action goes through a fixed decision order. The first matching step wins:
 >

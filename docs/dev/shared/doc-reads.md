@@ -250,8 +250,8 @@ These sessions keep the old read, also for a doc that they reach by a link:
   and the actor reads a doc. This covers each linked doc. It excludes issue subagents. A planner subagent started by a
   ticket set planner or M32 ticket planning session, and each covered helper they start, keep this same read.
 - A read subagent that a session with no role starts for a read of code or docs.
-- A session of a kind other than `claude`, for example `pi`. No one measured the tools of a `pi` session other than
-  `bash`. Such a session runs no pull.
+- A session of a kind other than `claude`, for example `pi`. The tools of a `pi` session other than `bash` are not
+  measured. Such a session runs no pull.
 
 A session with no local clone has no step 1 and gets no command.
 
@@ -689,16 +689,6 @@ Claude Code cuts a long output. It saves the full output to a file and shows a p
 of that file in parts, in order, with the Read tool, before its next action. A read with a cut output is not a complete
 read. Before the read is complete, the session reports no start read as done.
 
-These facts show the cut:
-
-- On 2026-11-19, with Claude Code 2.1.329, one Bash call ran `git show 04f8307f:docs/dev/pick-the-tickets.md`. Claude
-  Code printed "Output too large (72.7KB)". It saved the full output to a file and showed only the first 2KB as a
-  preview.
-- On 2026-11-19, with git 2.47.3, `git show 04f8307f:<path> | wc -c` ran over the 18 start docs of the orchestrator. The
-  docs hold 530,345 bytes in all. The largest is `docs/dev/pick-the-tickets.md`, with 74,471 bytes.
-- On 2026-11-16, planner-m16 reported a cut read with Claude Code 2.1.325. One call that printed only
-  `docs/dev/handoff.md` gave 33.1 KB, and Claude Code showed a preview. No one measured this case again.
-
 `git show` does not resolve `..`: `git show origin/main:docs/dev/../config.md` fails with
 `fatal: path 'docs/dev/../config.md' exists on disk, but not in 'origin/main'`.
 
@@ -749,11 +739,10 @@ in two cases only. It then changes in the same change as the step. In the first 
 prompt or list untrue. In the second case, the change alters a command that the prompt or list gives.
 
 The reason for the complete read: each start prompt that reads this doc at its start makes the same read of it. The old
-read in the session prompt already reads the whole file. At commit `b410b27a`, one question session read only lines 200
-to 422 of this doc, the section "The doc-read rule", because the session prompt named only that section.
+read in the session prompt already reads the whole file.
 
 `CLAUDE.md` loads `AGENTS.md` before step 1. So after step 1, the session reads `AGENTS.md` again. An issue subagent
-does not. On 2026-11-01, the new operator-m27 read a checkout 149 commits behind `origin/main` and used old rules for
+does not. On 2026-11-01, the new operator-m27 read a checkout that was behind `origin/main` and used old rules for
 hours. The same day, planner-m27 read an old checkout and did not know the rule that some posts also give a message to
 an orchestrator.
 

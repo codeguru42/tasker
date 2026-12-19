@@ -39,7 +39,7 @@ The reason: the old session does not see its own status line, and no rule tells 
 the role page stands in for that read.
 
 In the setup of the user, the status line of each session shows its context use, for example `ctx:32%`. Another session
-can read the status line with `herdr pane read <pane id>` .
+can read the status line with `herdr pane read <pane id>`.
 
 The count starts at 0 at the start of the session. The count lives until the session ends.
 

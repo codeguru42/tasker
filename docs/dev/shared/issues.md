@@ -151,9 +151,8 @@ A compound call needs an allow rule for each part. A redirect gets its own check
 
 A read in an earlier call can be old, because a task can start or the issue can close between the read and the write.
 
-The reads and the write are now separate calls of one session, a few seconds apart. The section already accepts an older
-read: a walk in an earlier call can be old at the write. The race paragraph still removes a link that lands on a task in
-flight.
+The reads and the write are separate calls of one session. The section already accepts an older read: a walk in an
+earlier call can be old at the write. The race paragraph removes a link that lands on a task in flight.
 
 A link can still land on a task that started between the reads and the write. Then the session removes the link with the
 command of [The blocked-by links](#the-blocked-by-links). The session tells the user that the link was a race. In that
