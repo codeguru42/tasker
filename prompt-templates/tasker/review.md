@@ -1,6 +1,6 @@
 ---
 name: review
-description: Load this template when you change the words of the review prompt that tasker review sends.
+description: Load this template when you change the words of the review prompt that tasker task review sends.
 placeholders:
   EARLIER_REVIEWS: the earlier reviews of the task, from earlierReviewsText
   BASE_REVISION: the full commit ID of the base

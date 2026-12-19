@@ -261,7 +261,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
   it("names the reads of the rule texts in the allowed commands", () => {
     const body = plannerTemplateBody("planner-subagent");
     const reads = [
-      "tasker status",
+      "tasker task status",
       "gh issue view <number> --json state -q .state",
       "gh issue view <number> -R <repo> --json title,body,state",
       "git -C <local clone> log origin/main",

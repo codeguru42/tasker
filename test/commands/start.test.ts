@@ -1209,7 +1209,7 @@ describe("the tracker checks", () => {
   };
   const BASE_LINE = "tasker saved main as the default base branch of codeguru42/tasker.\n";
   const WARN =
-    'warn  gh labels: codeguru42/tasker: codeguru42/tasker:\n      the label "peer-review" of issueTracker.reviewLabel does not exist in codeguru42/tasker: the review write of each tasker open-pr fails and only warns\n      Create each missing label in codeguru42/tasker on GitHub, or change issueTracker.reviewLabel.\n';
+    'warn  gh labels: codeguru42/tasker: codeguru42/tasker:\n      the label "peer-review" of issueTracker.reviewLabel does not exist in codeguru42/tasker: the review write of each tasker task open-pr fails and only warns\n      Create each missing label in codeguru42/tasker on GitHub, or change issueTracker.reviewLabel.\n';
   const AUTH =
     "error gh auth: codeguru42: the token of the account codeguru42 is for the login hubot\n      Run `gh auth login --hostname github.com` and log in as codeguru42.\n";
   const STOP = "a required doctor check of the tracker of codeguru42/tasker failed\n";

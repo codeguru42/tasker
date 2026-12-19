@@ -36,7 +36,15 @@ import { unapprove } from "./unapprove.js";
 import { verify } from "./verify.js";
 import { planSpec } from "./plan-spec.js";
 
-export const commands: RegisterCommand[] = [showConfig, showConfigSchema, showQuota, doctor, installSkills, model];
+export const commands: RegisterCommand[] = [
+  showConfig,
+  showConfigSchema,
+  showQuota,
+  doctor,
+  installSkills,
+  model,
+  planSpec,
+];
 
 export const taskCommands: RegisterCommand[] = [
   show,
@@ -47,7 +55,6 @@ export const taskCommands: RegisterCommand[] = [
   showVerify,
   showReview,
   start,
-  planSpec,
   plan,
   refine,
   reopen,

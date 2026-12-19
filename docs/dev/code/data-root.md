@@ -182,9 +182,9 @@ NULL, the resync was recorded, so recovery keeps the current worktree state.
 The nullable integer column `pr_number` holds the number of the pull request tasker recorded for the task, or NULL when
 there is no record. Schema version 21 adds it. Existing task rows get NULL. `tasker task open-pr` writes the number, the
 `pr_opened` event, the move from `opening_pr` to `in_peer_review` and the run-marker removal in one transaction.
-`tasker task push` writes the same data in one transaction when it moves the task from `pushed`. This keeps the PR number,
-link, event, state and marker in sync. Later code reads `pr_number`, not the event, because events are an audit log and
-not data.
+`tasker task push` writes the same data in one transaction when it moves the task from `pushed`. This keeps the PR
+number, link, event, state and marker in sync. Later code reads `pr_number`, not the event, because events are an audit
+log and not data.
 
 The nullable text column `pr_url` holds the link of that pull request. When there is no record, the column holds NULL.
 Schema version 28 adds it. The migration fills it once from the newest `pr_opened` event of each task that has a PR

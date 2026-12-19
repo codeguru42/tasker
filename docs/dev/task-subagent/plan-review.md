@@ -464,8 +464,8 @@ The task subagent puts the copied text in the feedback text of the step that fit
 step 4 or step 8, or [the add-work rule](run-one-ticket.md#the-add-work-rule)). The task subagent copies no comment that
 starts with another heading. The reason for the copy: the plan prompt gives each comment as
 [untrusted data](../code/assistants.md#the-untrusted-tag). The refine prompt gives no comment. The refine prompt tells
-the plan session to answer the feedback text. `tasker plan` takes no feedback, so plan v1 can still make a design choice
-that a comment decides.
+the plan session to answer the feedback text. `tasker task plan` takes no feedback, so plan v1 can still make a design
+choice that a comment decides.
 
 The open-question note: right after the orchestrator posts a comment that starts with `## Change of scope`, it reads the
 open issues that have no task and that name the changed fact. The issues of the chain of the ticket come first: the

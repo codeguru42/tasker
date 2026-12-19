@@ -45,7 +45,7 @@ step that needs it.
 The allowed commands of your kind are these:
 - git -C <local clone> show origin/main:<path>, for each doc that you read.
 - git -C <local clone> fetch origin, before your first doc read.
-- tasker status, before a question of your result about a write that the reads before the write can skip.
+- tasker task status, before a question of your result about a write that the reads before the write can skip.
 - gh issue view <number> --json state -q .state, and gh issue view <number> -R <repo> --json title,body,state for a closed issue of a match.
 - git -C <local clone> log origin/main and git -C <local clone> show <commit>, for what a closed issue of a match landed.
 - gh issue list --milestone "<milestone>" --state open --limit 1000 --json number and gh api repos/<owner>/<repo>/issues/<number>/dependencies/blocked_by, for the blocked-by links of both milestones.

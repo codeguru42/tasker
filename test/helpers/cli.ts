@@ -63,6 +63,7 @@ const MOVED_COMMANDS = new Set([
   "status",
   "show",
   "show-bootstrap",
+  "show-events",
   "show-plan",
   "show-questions",
   "show-review",

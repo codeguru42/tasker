@@ -1,6 +1,6 @@
 ---
 name: rebase-conflicts
-description: Load this procedure when `tasker update-branch` reports a rebase conflict.
+description: Load this procedure when `tasker task update-branch` reports a rebase conflict.
 ---
 
 # Rebase conflicts
