@@ -108,10 +108,10 @@ also denies writes to the worktree and shared Git folder. Pi gives review a scop
 pi, a refine run also gets `review_git` for its captured range. A `tasker plan` run keeps the plain read tools. Claude
 Code and Codex can still use their ordinary file tools to read worktree files.
 
-Under `pi`, the plan run has no shell and no sandbox. The review run also has no shell or sandbox, but it gets the
-scoped `review_git` tool for the captured range. The guard applies the read deny list to file tools and checks the
-review tool against the trusted limits file (see [The pi provider](#the-pi-provider)). Pi's ordinary `read`, `grep`,
-`find` and `ls` tools can read worktree files.
+Under `pi`, the `tasker plan` run has no shell and no sandbox. The review and refine runs also have no shell or sandbox.
+They get the scoped `review_git` tool for the captured range. The guard applies the read deny list to file tools and
+checks the review tool against the trusted limits file (see [The pi provider](#the-pi-provider)). Pi's ordinary `read`,
+`grep`, `find` and `ls` tools can read worktree files.
 
 Plan mode blocks Claude Code `Edit` and `Write`, but it does not block a shell write. A host test on Claude Code 2.1.300
 showed this. The plan sandbox limits shell writes to its allowed paths. Review also blocks shell writes to the worktree
@@ -980,7 +980,7 @@ list.
 For a run with the access `workspace-write`, `--tools` lists `read,bash,edit,write,grep,find,ls`, plus `submit_answer`
 when the run has a schema. The other arguments stay the same.
 
-`--no-approve` keeps pi from loading extensions of the worktree. For a plan or refine run, `--tools` gives pi only the
+`--no-approve` keeps pi from loading extensions of the worktree. For a `tasker plan` run, `--tools` gives pi only the
 read tools and, when the run has a schema, `submit_answer`. A review and a refine run also get `review_git`. Pi trims
 the prompt before it makes the user message. `--no-mcp`, `-e <guard file>` and `--tasker-guard-limits <limits path>`
 load and configure [the guard extension](#the-guard-extension).
@@ -993,13 +993,13 @@ that the user trusts in `assistant.trustedExtensions`.
 
 ### The limits of the plan and review roles
 
-Pi runs the plan and review roles with read-only access. Neither role gets a shell or sandbox. Plan gets `read`, `grep`,
-`find` and `ls`. Review also gets `review_git` when tasker supplies a pinned range, and a refine run gets it for its
-captured range. That tool reads the commit list, net diff, listed commit patches and committed files at the pinned tip.
-It returns bounded pages. The guard limits have no read roots, skill roots, protected paths, write roots or denied write
-paths. The guard applies the read deny list to ordinary file tools. It checks the review tool list against the trusted
-range and source. Tests use the real guard, a linked worktree and real Git. They cover empty output, literal paths,
-paging, errors and rejected writes. See [the guard extension](#the-guard-extension).
+Pi runs the plan and review roles with read-only access. Neither role gets a shell or sandbox. A `tasker plan` run gets
+`read`, `grep`, `find` and `ls`. A review and a refine run get the same tools. When tasker supplies a captured range,
+they also get `review_git`. That tool reads the commit list, net diff, listed commit patches and committed files at the
+pinned tip. It returns bounded pages. The guard limits have no read roots, skill roots, protected paths, write roots or
+denied write paths. The guard applies the read deny list to ordinary file tools. It checks the review tool list against
+the trusted range and source. Tests use the real guard, a linked worktree and real Git. They cover empty output, literal
+paths, paging, errors and rejected writes. See [the guard extension](#the-guard-extension).
 
 ### The limits of the execute role
 
