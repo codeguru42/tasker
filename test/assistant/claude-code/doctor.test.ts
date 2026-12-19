@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { claudeModelCheck, claudeVersionCheck } from "../../../src/assistant/claude-code/doctor.js";
+import { claudeLoginCheck, claudeModelCheck, claudeVersionCheck } from "../../../src/assistant/claude-code/doctor.js";
 import { sandboxProgramCheck } from "../../../src/assistant/program-check.js";
+import type { Check } from "../../../src/doctor/check.js";
 import { createClaudeCodeProvider } from "../../../src/assistant/claude-code/provider.js";
 import { validConfig } from "../../helpers/config.js";
 import { useFakeClaude } from "../../helpers/fake-claude.js";
@@ -8,6 +9,12 @@ import { useFakeSandboxBin } from "../../helpers/fake-commands.js";
 import { useTempDir } from "../../helpers/temp.js";
 
 const VERSION = "2.1.299 (Claude Code)";
+
+const NOT_INSTALLED = {
+  status: "error",
+  detail: "claude is not installed or not on PATH",
+  remediation: "Install Claude Code and put claude on PATH.",
+};
 
 describe("claudeVersionCheck", () => {
   it("has the name, required and timeoutMs of the version check", () => {
@@ -30,11 +37,7 @@ describe("claudeVersionCheck", () => {
   it("gives the fix when claude is not installed", async () => {
     const emptyBin = useTempDir("tasker-empty-bin-");
 
-    expect(await claudeVersionCheck().run({ PATH: emptyBin })).toEqual({
-      status: "error",
-      detail: "claude is not installed or not on PATH",
-      remediation: "Install Claude Code and put claude on PATH.",
-    });
+    expect(await claudeVersionCheck().run({ PATH: emptyBin })).toEqual(NOT_INSTALLED);
   });
 
   it("gives no fix for a non-zero exit", async () => {
@@ -61,6 +64,115 @@ describe("claudeVersionCheck", () => {
       status: "error",
       detail: "the check did not finish in 300 ms",
     });
+  });
+});
+
+const LOGGED_IN = JSON.stringify({ loggedIn: true, email: "user@example.com", orgName: "Example Org" }, null, 2);
+const LOGGED_OUT = JSON.stringify({ loggedIn: false, authMethod: "none" }, null, 2);
+const NOT_LOGGED_IN = { status: "error", detail: "claude is not logged in", remediation: "Run claude auth login." };
+
+function loginCheck(timeoutMs?: number): Check {
+  return claudeLoginCheck(timeoutMs);
+}
+
+describe("claudeLoginCheck", () => {
+  it("has the name, required and timeoutMs of the login check", () => {
+    const check = loginCheck();
+
+    expect({ name: check.name, required: check.required, timeoutMs: check.timeoutMs }).toEqual({
+      name: "claude login",
+      required: true,
+      timeoutMs: 5000,
+    });
+  });
+
+  it("gives the fix when claude is not installed", async () => {
+    const emptyBin = useTempDir("tasker-empty-bin-");
+
+    expect(await loginCheck().run({ PATH: emptyBin })).toEqual(NOT_INSTALLED);
+  });
+
+  it("gives the timeout result when claude is slow", async () => {
+    const fake = useFakeClaude({ stream: [LOGGED_OUT], exitCode: 1, sleepMs: 5000 });
+
+    expect(await loginCheck(300).run(fake.env)).toEqual({
+      status: "error",
+      detail: "the check did not finish in 300 ms",
+    });
+  });
+
+  it("names the signal that stopped claude", async () => {
+    const fake = useFakeClaude({ stream: [LOGGED_OUT], killWith: "SIGTERM" });
+
+    expect(await loginCheck().run(fake.env)).toEqual({
+      status: "error",
+      detail: "claude auth status --json was killed by SIGTERM",
+    });
+  });
+
+  it("gives ok for exit 0, with no value of the output", async () => {
+    const fake = useFakeClaude({ stream: [LOGGED_IN] });
+
+    expect(await loginCheck().run(fake.env)).toEqual({ status: "ok", detail: "claude is logged in" });
+    expect(fake.calls().map((call) => call.argv)).toEqual([["auth", "status", "--json"]]);
+  });
+
+  it("gives ok for exit 0 also when the output says logged out", async () => {
+    const fake = useFakeClaude({ stream: [LOGGED_OUT] });
+
+    expect(await loginCheck().run(fake.env)).toEqual({ status: "ok", detail: "claude is logged in" });
+  });
+
+  it("gives the login fix for exit 1 with loggedIn false", async () => {
+    const fake = useFakeClaude({ stream: [LOGGED_OUT], exitCode: 1 });
+
+    expect(await loginCheck().run(fake.env)).toEqual(NOT_LOGGED_IN);
+  });
+
+  it.each<[string, string[]]>([
+    ["no output", []],
+    ["text that is not JSON", ["Not logged in"]],
+    ["JSON null", ["null"]],
+    ["a JSON array", ["[]"]],
+    ["loggedIn true", [LOGGED_IN]],
+    ["no loggedIn", [JSON.stringify({ authMethod: "none" })]],
+    ["loggedIn as a text", [JSON.stringify({ loggedIn: "false" })]],
+  ])("gives no fix for exit 1 with %s", async (_, stream) => {
+    const fake = useFakeClaude({ stream, exitCode: 1 });
+
+    expect(await loginCheck().run(fake.env)).toEqual({
+      status: "error",
+      detail: "claude auth status --json exited 1",
+    });
+  });
+
+  it("gives no fix for another exit code", async () => {
+    const fake = useFakeClaude({ stream: [LOGGED_OUT], exitCode: 2 });
+
+    expect(await loginCheck().run(fake.env)).toEqual({
+      status: "error",
+      detail: "claude auth status --json exited 2",
+    });
+  });
+
+  it("adds the first line of stderr to the exit detail", async () => {
+    const fake = useFakeClaude({ stream: [LOGGED_IN], stderr: "broken\nsecond\n", exitCode: 1 });
+
+    expect(await loginCheck().run(fake.env)).toEqual({
+      status: "error",
+      detail: "claude auth status --json exited 1: broken",
+    });
+  });
+
+  it("passes only the allowed names to claude", async () => {
+    const fake = useFakeClaude({ stream: [LOGGED_IN] });
+
+    await loginCheck().run({ ...fake.env, CLAUDE_CONFIG_DIR: "/config", ANTHROPIC_API_KEY: "key", SECRET: "s" });
+
+    const [{ envNames }] = fake.calls();
+    expect(envNames).toContain("CLAUDE_CONFIG_DIR");
+    expect(envNames).not.toContain("ANTHROPIC_API_KEY");
+    expect(envNames).not.toContain("SECRET");
   });
 });
 
@@ -124,13 +236,13 @@ describe("the claude-code provider checks", () => {
     expect(createClaudeCodeProvider().doctorChecks([])).toEqual([]);
   });
 
-  it("gives one version check for the repos on darwin", () => {
+  it("gives the version check and the login check once for the repos on darwin", () => {
     const checks = createClaudeCodeProvider({ platform: "darwin" }).doctorChecks([
       ...repos,
       { ...repos[0], key: "other" },
     ]);
 
-    expect(checks.map((check) => check.name)).toEqual(["claude version"]);
+    expect(checks.map((check) => check.name)).toEqual(["claude version", "claude login"]);
   });
 
   it("gives the two sandbox program checks once for the repos on linux", () => {
@@ -139,7 +251,12 @@ describe("the claude-code provider checks", () => {
       { ...repos[0], key: "other" },
     ]);
 
-    expect(checks.map((check) => check.name)).toEqual(["claude version", "sandbox: bwrap", "sandbox: socat"]);
+    expect(checks.map((check) => check.name)).toEqual([
+      "claude version",
+      "claude login",
+      "sandbox: bwrap",
+      "sandbox: socat",
+    ]);
   });
 
   it("gives no check for no repo on linux", () => {

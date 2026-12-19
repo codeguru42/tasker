@@ -111,6 +111,7 @@ describe("doctor", () => {
       "gh project: tasker",
       "gh labels: tasker",
       "claude version",
+      "claude login",
       ...(process.platform === "linux" ? ["sandbox: bwrap", "sandbox: socat"] : []),
     ];
     const lines = statusLines(out);
@@ -346,6 +347,7 @@ describe("doctor", () => {
       "gh labels: tasker",
       "acli auth",
       "claude version",
+      "claude login",
     ];
     expect(first).toBeGreaterThanOrEqual(0);
     names.forEach((name, index) => expect(lines[first + index]).toMatch(new RegExp(`^ok    ${name}`)));

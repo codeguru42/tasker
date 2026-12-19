@@ -140,11 +140,12 @@ function configWith(providers: Record<string, Id>) {
 }
 
 describe("assistantDoctorChecks", () => {
-  it("gives one claude version check for two claude-code repos", () => {
+  it("gives the claude checks once for two claude-code repos", () => {
     const checks = assistantDoctorChecks(configWith({ a: "claude-code", b: "claude-code" }));
 
     expect(checks.map((check) => check.name)).toEqual([
       "claude version",
+      "claude login",
       ...(process.platform === "linux" ? ["sandbox: bwrap", "sandbox: socat"] : []),
     ]);
   });

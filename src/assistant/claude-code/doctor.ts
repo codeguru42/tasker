@@ -15,6 +15,11 @@ export function claudeVersionCheck(timeoutMs = 5000): Check {
   });
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function claudeLoginCheck(_timeoutMs?: number): Check {
+  throw new Error("claudeLoginCheck is not implemented");
+}
+
 // The model forms have one home, modelIssue().
 export function claudeModelCheck(model: string): Check {
   return assistantModelCheck("claude-code", `claude model: ${model}`, model);
