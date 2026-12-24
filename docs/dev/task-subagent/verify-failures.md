@@ -218,8 +218,8 @@ rule permits one refine.
 The pushed-branch rule covers a task whose task branch was pushed to `origin` at step 9 of
 [docs/dev/task-subagent/rebase-conflicts.md](rebase-conflicts.md). After that push, a fixup commit and an autosquash
 rebase change the task branch of tasker, and `origin` keeps the pushed commits. The fix of a broken commit under the tip
-still goes into its cause commit. The next `tasker update-branch` can fail until a delete with a lease removes the old
-task branch on `origin`. The task subagent does the rule after a step 11 of that page that records a
+still goes into its cause commit. The next `tasker task update-branch` can fail until a delete with a lease removes the
+old task branch on `origin`. The task subagent does the rule after a step 11 of that page that records a
 [`<taken>`](rebase-conflicts.md#procedure). The rule does not run in [the loop](rebase-conflicts.md#procedure) of step
 11 of that page. The task subagent does the rule before each later `tasker task update-branch` of the task, until step
 21 of that page ends. The `tasker task update-branch <issue> --take-remote` of step 11 is not a command of the rule. The

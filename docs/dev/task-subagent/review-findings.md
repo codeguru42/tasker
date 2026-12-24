@@ -180,8 +180,8 @@ The readers of this page are the task subagent of a ticket, and the orchestrator
   review.
 
   On 2026-10-18, the user decided that #302 lands after loop 7, and then `main` moved. On #476, docs-only commits moved
-  `main` during the loops, and the user had to decide again. On 2026-11-03, the user chose that a docs-only update after
-  the 5th loop needs no decision of the user.
+  `main` after loop 5, and the user had to decide again. On 2026-11-03, the user chose that a docs-only update after the
+  5th loop needs no decision of the user.
 
 - After the 5th loop, if a real finding is still open, or the diff read finds work, the task subagent stops. The
   orchestrator reports to the user. The bullet "The leftover exception" gives the one exception.

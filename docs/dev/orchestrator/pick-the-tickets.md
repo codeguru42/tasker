@@ -713,8 +713,8 @@ ready state with the refine of step 8 of [Run one ticket](../task-subagent/run-o
 moves its task out of a ready state with `tasker task review <issue> "<feedback>"` of
 [the add-work rule](../task-subagent/run-one-ticket.md#the-add-work-rule), `tasker task update-branch` or
 `tasker task merge`. `tasker task merge` moves the task from `accepted` to `merging` and `landed`. A refine of step 8
-can move the parent out of a ready state before the task subagents of stacked tickets run `tasker start`. `tasker start`
-then refuses them (see
+can move the parent out of a ready state before the task subagents of stacked tickets run `tasker task start`.
+`tasker task start` then refuses them (see
 [the facts of the installed tasker](../shared/tasker-commands.md#the-facts-of-the-installed-tasker)).
 
 The orchestrator plans to start a stacked ticket on a parent that is not ready yet. It tells the task subagent of the

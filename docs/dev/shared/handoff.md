@@ -223,7 +223,7 @@ failed step stays valid.
 [The failure rule](limits.md#the-failure-rule) covers each role in this check.
 
 The reason: the new session can get an older handoff file in its first message while a newer handoff file for the same
-role exists. The older file can list issues that have closed.
+role exists. The older file can list issues that are closed.
 
 ## The end of a handoff
 

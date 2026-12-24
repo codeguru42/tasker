@@ -406,7 +406,7 @@ compare for the orchestrator.
   adds or changes such text. The step runs in the execute run, after the edits and before `npm run format`. In the task
   worktree, the step searches the doc of each Docs item of the todo. It searches for each piece of the new text of that
   Docs item. The search follows [the doc-search rule](../shared/rules.md#docs). The reason: an execute run can leave out
-  a part of such text, and `tasker verify` and a review can both pass.
+  a part of such text, and `tasker task verify` and a review can both pass.
 
   A piece is a paragraph, a heading, a list item, a table or a fenced block of the new text. In a list item with two or
   more paragraphs, each paragraph is a piece. A nested list item and a fenced block inside a list item are also pieces.
@@ -481,8 +481,8 @@ compare for the orchestrator.
   `grep -v '^[-+][-+]'`. A changed bullet line of a doc starts with `+-` or `--`, so the filter also drops it. Read the
   full diff.
 - If [the diff read](run-one-ticket.md#the-diff-read) finds small work and the ticket must wait under a landing order,
-  the task subagent adds the work before the wait. Then the review after `tasker update-branch` can have nothing new to
-  find.
+  the task subagent adds the work before the wait. Then the review after `tasker task update-branch` can have nothing
+  new to find.
 - For a [stacked task](../orchestrator/pick-the-tickets.md#the-stacked-ticket-rule) whose parent is in `landed` while
   plan v1 is under review, wait for the close of the issue of the parent. Then run `tasker task update-branch` before
   the first refine. `tasker task refine` refuses the task until the update, with the error of the moved-base guard
@@ -614,8 +614,8 @@ compare for the orchestrator.
   to search each doc for the same list. The search follows [the doc-search rule](../shared/rules.md#docs).
 - If a ticket writes files across the whole repo, for example a format run or a rename in each file, ask the plan to
   leave out the folder `.claude/`. The execute session cannot write some files under `.claude/`, for example
-  `.claude/settings.json`. A format run can leave such a file as it was, and then `tasker verify` can fail on it. The
-  Write tool and the Edit tool of the execute session can write under `.claude/skills/`. Each other path under
+  `.claude/settings.json`. A format run can leave such a file as it was, and then `tasker task verify` can fail on it.
+  The Write tool and the Edit tool of the execute session can write under `.claude/skills/`. Each other path under
   `.claude/` stays blocked for them, and the shell cannot write under `.claude/skills/` (see
   [the execute role](../code/assistants.md#the-execute-role)).
 - If two test helpers share a one-line rule, for example a PATH prefix, ask the plan to put the rule in one shared
@@ -631,7 +631,7 @@ compare for the orchestrator.
   it.
 - A page can have no `##` heading. For example, `docs/orchestrator.md` had no `##` heading before #490. An issue can ask
   for a section after the intro of such a page. Then ask the plan to put the section at the end of the page. Ask the
-  plan to give the reason: a section right after the intro takes the next paragraphs under its heading. (#490)
+  plan to give the reason: a section right after the intro takes the next paragraphs under its heading (#490).
 - If an issue says that link text "is the issue key", ask the plan which form of the key it uses. A short form of the
   key can differ from the full key (#230).
 - In step 7 of [the rebase-conflict procedure](rebase-conflicts.md#procedure), resolve only the conflict hunk.
@@ -688,8 +688,8 @@ compare for the orchestrator.
   give each new test data that passes the rules of the later commits. Otherwise a later rule refuses that data, and the
   `toEqual` of an earlier test fails.
 - If a shared step prints a next command, for example "run tasker task resume", ask the plan to print it after the last
-  check of the caller that can still change the state of the task. For example, the push guard of `tasker execute` can
-  move the task to `failed`, where `tasker resume` refuses.
+  check of the caller that can still change the state of the task. For example, the push guard of `tasker task execute`
+  can move the task to `failed`, where `tasker task resume` refuses.
 
 - If a refine removes the first sentence of a paragraph, the feedback gives the new lead-in of that paragraph. Otherwise
   the paragraph can lose its subject.
@@ -1188,7 +1188,7 @@ This section covers a ticket that writes files outside the sandbox, on paths tha
   what the second run does for each of its jobs, not only for the job that started the second run.
 - If a ticket adds a stop to one step, ask the plan to look for each other step that uses the same input. An example of
   an input is the base commit. The plan adds the same stop there. An example of such a step is the refine of step 4 of
-  [Run one ticket](run-one-ticket.md#run-one-ticket) after a `tasker update-branch`, which
+  [Run one ticket](run-one-ticket.md#run-one-ticket) after a `tasker task update-branch`, which
   [the broken-commit steps](verify-failures.md#the-broken-commit-steps) describe.
 - If a rule leaves out one kind of task, ask the plan to count each task, not each file. The reason: an exception for
   each file can hide a file. This occurs when a task shares the file with a task of the left-out kind and with a task of

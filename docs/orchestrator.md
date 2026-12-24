@@ -336,7 +336,7 @@ A second start with the same name can have three outcomes:
 - `claude -n` refuses the second start: the user sees the error, and no second session runs. Step 3 stays.
 - Both sessions start, and `ListAgents` lists both: step 3 stops the new orchestrator. This outcome applies with herdr.
 - Both sessions start, and `ListAgents` lists only one: step 3 cannot see the second session. The user alone then keeps
-  the slugs apart, as for pi. For a start tool that no one measured, the user alone keeps the slugs apart, as for pi.
+  the slugs apart, as for pi and for each start tool that no one measured.
 
 Suppose that the first prompt names a handoff file, and a step of the start checks fails. The session after that step is
 "the failed session". This holds for the kinds `claude` and `pi`, and it holds if the old orchestrator or the user
