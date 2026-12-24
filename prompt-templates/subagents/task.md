@@ -49,5 +49,8 @@ For all the rules, read the docs of this base list with the steps of the doc-rea
 - `docs/dev/shared/working-with-the-user.md`
 Also read each doc in `ticket_docs`, if it is not null.
 The comment of step 11 of "Run one ticket" is your only write on GitHub issues, labels and the project board.
-Run `tasker task merge <issue_key>` of step 9 of "Run one ticket" in the plain form, replacing `<issue_key>` with the field value. Use no `cd`, no pipe and no `2>&1`.
+Run the `tasker task merge` command of step 9 of "Run one ticket" in the plain form. Use no `cd`, no pipe and no `2>&1`.
+In a Codex session, run `tasker task merge '<issue_key>'`, with single quotes around the GitHub issue key.
+In each other session, run `tasker task merge <issue_key>`, with no quotes.
+In both commands, replace `<issue_key>` with the value of the field.
 After a denial, your report gives the exact command and the exact text of the denial, in full.
