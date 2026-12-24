@@ -1918,21 +1918,34 @@ body. It is closed as not planned, and this rule replaces its idea.
 
 #### The read of the board after a removal
 
-After a write subagent that got a link-removal request ends, the orchestrator reads the board at once. A freed ticket
-then does not wait for the board watch job.
+This section covers each write subagent that does a step of an event read, not only a link removal. The events are in
+[The event reads of a set scope](../orchestrator/pick-the-tickets.md#the-event-reads-of-a-set-scope). The orchestrator
+reads the board at once after such a write subagent ends. A freed ticket then does not wait for a later read of the
+board.
 
-- Not started: a failed start runs no removal, and no read follows. The orchestrator tells the user each action that did
-  not run.
+For an orchestrator of a milestone scope, only a link-removal request gives the read. For an orchestrator of a set
+scope, a link-removal request gives the read, and so does each other change that can let an issue of the set start.
+Examples are the close of a blocker, the move of a card to Todo, the label `on hold` and a change of the milestone. Such
+a change is a [metadata request](#terms). The pane gives such a read only to an orchestrator of a set scope.
+
+Each write subagent of this kind follows these states. The states hold for each write subagent that does a step of an
+event read, also a write subagent that no question pane request started. The states are not only for a pane.
+
+- Not started: a failed start changes nothing, so no read follows for its changes. The orchestrator tells the user each
+  action that did not run.
 - Running: the read waits for the end of the write subagent. Each other read of the board keeps its time.
-- Ended: the orchestrator reads the board after the report. A later failed command of the same write subagent does not
-  stop the read. An end with no report also gives the read, because a removal can have run.
+- Ended: the orchestrator reads the board after the report. The read also comes after a failed command, and after an end
+  with no report, because a change can have run.
+
+One read after the end covers all changes of that write subagent, also a link removal. If more than one write subagent
+does such steps, a read follows the end of each one.
 
 The read is a normal read of the board of the scope, as the board-read bullet of
 [Pick the tickets](../orchestrator/pick-the-tickets.md#pick-the-tickets) says. The fill rule applies after it. Each rule
 that stops a start still holds, for example the wait before a handoff. The read is not a write action.
 
-A failed read follows [the failure rule](../shared/limits.md#the-failure-rule). The orchestrator starts no ticket that
-the read covers until a later read works.
+A failed read follows [the failure rule](../shared/limits.md#the-failure-rule). The orchestrator tells the user the
+command and the error. It starts no ticket that the read covers until a later read works.
 
 A removed link can free an issue of another milestone. The orchestrator sends no message about it to a peer. The peer
 finds the freed issue at its next read of the board.

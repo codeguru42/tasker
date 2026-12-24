@@ -556,6 +556,11 @@ The starter handles a result under its own role rules. The orchestrator handles 
 
 The new planner subagent of such an item follows change 6.
 
+An orchestrator of a set scope also reads the board after a result that reports a posted change that an issue of the set
+waited for. The orchestrator judges whether an issue waited for the change. This judgment is open on purpose. The read
+is an event read, as
+[The event reads of a set scope](../orchestrator/pick-the-tickets.md#the-event-reads-of-a-set-scope) says.
+
 ### A settled question
 
 The user gets a question only for a choice that the docs and the code do not settle. A rule of the docs or a fact of the

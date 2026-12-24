@@ -432,13 +432,13 @@ of `tasker task status`, the read of `ListAgents`, the task list and the open pe
 
 ### The states of a start
 
-| State                         | User                         | Orchestrator                                                                                                                                                                                                                                                                                                          | Who tells whom                                 |
-| ----------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| The read of the configuration | Runs `tasker show-config`    |                                                                                                                                                                                                                                                                                                                       |                                                |
-| The read fails                | Starts no orchestrator       |                                                                                                                                                                                                                                                                                                                       | The command tells the user                     |
-| The start                     | Runs the command of the kind | Runs step 1 and the start reads, and makes no board watch job                                                                                                                                                                                                                                                         |                                                |
-| A start check fails           |                              | Does no role work and makes no board watch job. With a handoff file in the first prompt, the message also gives the path and the way on                                                                                                                                                                               | The orchestrator tells the user in its own tab |
-| The start checks pass         |                              | A new orchestrator after a handoff does the check of the handoff folder first. Lists `questions/` and `proposals/`, makes the board watch job and starts its role work. Does [the start duties](#the-start-duties) before the pick of its first ticket, at the places that The start duties and the handoff page give |                                                |
+| State                         | User                         | Orchestrator                                                                                                                                                                                                                                                                                                                                                                                                   | Who tells whom                                 |
+| ----------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| The read of the configuration | Runs `tasker show-config`    |                                                                                                                                                                                                                                                                                                                                                                                                                |                                                |
+| The read fails                | Starts no orchestrator       |                                                                                                                                                                                                                                                                                                                                                                                                                | The command tells the user                     |
+| The start                     | Runs the command of the kind | Runs step 1 and the start reads, and makes no board watch job                                                                                                                                                                                                                                                                                                                                                  |                                                |
+| A start check fails           |                              | Does no role work and makes no board watch job. With a handoff file in the first prompt, the message also gives the path and the way on                                                                                                                                                                                                                                                                        | The orchestrator tells the user in its own tab |
+| The start checks pass         |                              | A new orchestrator after a handoff does the check of the handoff folder first. Lists `questions/` and `proposals/`. An orchestrator of a milestone scope makes the board watch job, and an orchestrator of a set scope makes none. Then it starts its role work. Does [the start duties](#the-start-duties) before the pick of its first ticket, at the places that The start duties and the handoff page give |                                                |
 
 With a first prompt that names a handoff file, the message of a failed start check also gives the path and the way on of
 [the start checks](#the-start-checks). These states follow that failed start check:
@@ -453,21 +453,34 @@ With a first prompt that names a handoff file, the message of a failed start che
 
 ## The board watch job
 
-Each orchestrator reads the board with one recurring job, the board watch job, while no ticket of its scope waits for a
-slot. [A ticket that waits for a slot](#a-ticket-that-waits-for-a-slot) gives the term and the delete of the job. The
-rule covers an orchestrator of a numbered milestone, an orchestrator of a [set scope](#the-scope) and a
-[long-running orchestrator](dev/orchestrator/handoff-orchestrator.md#the-long-running-orchestrator). For each kind of
-scope, a new issue can arrive at a time with no running ticket of the scope. Then no landing comes, and no read of the
-board follows.
+Only an orchestrator of a milestone scope has the board watch job. The job is one recurring job, the board watch job. It
+reads the board while no ticket of its scope waits for a slot.
+[A ticket that waits for a slot](#a-ticket-that-waits-for-a-slot) gives the term and the delete of the job. The rule
+covers an orchestrator of a numbered milestone and a
+[long-running orchestrator](dev/orchestrator/handoff-orchestrator.md#the-long-running-orchestrator). A new issue can
+arrive in a milestone at a time with no running ticket. Then no landing comes, and no read of the board follows.
 
-The rule names no kind of session, so it covers each kind. No one measured a tool for a recurring job in a session of
-the kind `pi`. If a pi orchestrator cannot make the job, the bullet "If CronList or CronCreate fails" of this section
-applies.
+An orchestrator of a [set scope](#the-scope) never makes the job. A set gets an issue only by a word of the user, and
+that word starts a read of the board. So the job gives a set scope no new issue. The cost of this is in
+[A set scope has no board watch job](#a-set-scope-has-no-board-watch-job).
+
+On 2026-12-24, the user said to an orchestrator of a set scope: "since you are not responsible for a milestone, the
+board check serves no purpose". In that quote, "the board check" means the board watch job.
+
+Each statement about the job in this section covers an orchestrator of a milestone scope only. The time of the make, the
+two fires each hour, the renewal, the delete while a ticket waits and the delete at the go of a handoff keep their
+behavior for that scope.
+
+The rule names no kind of session, so it covers each kind of session of an orchestrator of a milestone scope. No one
+measured a tool for a recurring job in a session of the kind `pi`. If a pi orchestrator of a milestone scope cannot make
+the job, the bullet "If CronList or CronCreate fails" of this section applies.
 
 While the orchestrator has the job, the job fires two times each hour. Each fire costs the tokens of one read of the
-board. A pi orchestrator that cannot make the job gets a failure only at two kinds of read: a read of the board after
-which no ticket waits for a slot, and a failed read of the board.
+board. A pi orchestrator of a milestone scope that cannot make the job gets a failure only at two kinds of read: a read
+of the board after which no ticket waits for a slot, and a failed read of the board.
 [The failure rule](dev/shared/limits.md#the-failure-rule) then tells the user each time.
+
+An orchestrator of a set scope of the kind `pi` makes no try, so no such failure reaches it.
 
 A description of the CronCreate tool gave these facts:
 
@@ -484,17 +497,17 @@ expiry of a recurring job, 7 days and 30 days.
 
 The board watch rule has these parts:
 
-- The orchestrator makes the board watch job only after all the steps of [the start checks](#the-start-checks) pass. The
-  CronCreate of the job is role work. Until the start checks pass, the orchestrator makes no job. This holds before the
-  start checks begin, while they run and after a failed step. After a failed step, the orchestrator does no role work
-  and tells the user in its own tab, as the start checks say. Then no job exists, so no job fires later in the session
-  and no CronDelete is necessary. A pi orchestrator does not do steps 2 and 3 of the start checks, so it makes the job
-  after the other steps pass. The reason: a job can fire while the session is idle. Its prompt can start role work that
-  a failed start check bans.
-- On a start whose first prompt names no handoff file, the orchestrator makes the job after it lists `questions/` and
-  `proposals/` at the end of the start steps, and before the pick of its first ticket. A new orchestrator after
-  [a stop with no handoff](#a-stop-with-no-handoff) starts in this way. On a start after a handoff, it makes the job
-  after `ListAgents`, as
+- An orchestrator of a milestone scope makes the board watch job only after all the steps of
+  [the start checks](#the-start-checks) pass. The CronCreate of the job is role work. Until the start checks pass, the
+  orchestrator makes no job. This holds before the start checks begin, while they run and after a failed step. After a
+  failed step, the orchestrator does no role work and tells the user in its own tab, as the start checks say. Then no
+  job exists, so no job fires later in the session and no CronDelete is necessary. A pi orchestrator does not do steps 2
+  and 3 of the start checks, so it makes the job after the other steps pass. The reason: a job can fire while the
+  session is idle. Its prompt can start role work that a failed start check bans.
+- On a start whose first prompt names no handoff file, the orchestrator of a milestone scope makes the job after it
+  lists `questions/` and `proposals/` at the end of the start steps, and before the pick of its first ticket. A new
+  orchestrator after [a stop with no handoff](#a-stop-with-no-handoff) starts in this way. On a start after a handoff,
+  it makes the job after `ListAgents`, as
   [The start of the new orchestrator](dev/orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator) says.
   The cron fires two times each hour, for example `7,37 * * * *`. Each read of the board after this make follows
   [A ticket that waits for a slot](#a-ticket-that-waits-for-a-slot). So the first read of the board can delete the job.
@@ -529,11 +542,11 @@ The board watch rule has these parts:
   failed CronDelete, the id and the time stay. Before the first CronCreate, the orchestrator keeps no id and no time.
   When the list of CronList does not hold the kept id, the job ended, and the orchestrator drops the id and the time.
 - If CronList or CronCreate fails, [the failure rule](dev/shared/limits.md#the-failure-rule) applies, and the
-  orchestrator has no board watch job. At each later read of the board after which no ticket waits, and at each failed
-  read of the board, it tries again, CronList and then CronCreate, until it has a board watch job. The read of the board
-  after a landing is one such read when no ticket waits after it, as the bullet "Each time a ticket lands, read the
-  board again" of [Pick the tickets](dev/orchestrator/pick-the-tickets.md#pick-the-tickets) says. With no board watch
-  job, it reads the board at the other moments that the docs give, for example after each landing.
+  orchestrator of a milestone scope has no board watch job. At each later read of the board after which no ticket waits,
+  and at each failed read of the board, it tries again, CronList and then CronCreate, until it has a board watch job.
+  The read of the board after a landing is one such read when no ticket waits after it, as the bullet "Each time a
+  ticket lands, read the board again" of [Pick the tickets](dev/orchestrator/pick-the-tickets.md#pick-the-tickets) says.
+  With no board watch job, it reads the board at the other moments that the docs give, for example after each landing.
 - If the orchestrator keeps an id and the kept time is 6 days or more old, the renewal runs at a read after which no
   ticket waits and at a failed read of the board. It runs CronList. If the list does not hold the id, the orchestrator
   drops the id and the time, and then it runs CronCreate with no second CronList. If the list holds the id, it runs
@@ -554,15 +567,22 @@ The board watch rule has these parts:
   close of a milestone, the user ends a handoff that started, as
   [The suggestion of a handoff](dev/shared/handoff.md#the-suggestion-of-a-handoff) says. The new orchestrator makes its
   own job at its make point, as the make bullet says. A session that ends with no handoff loses the job with the
-  session. So the job keeps firing during the wait of
+  session. So an orchestrator of a milestone scope keeps the job firing during the wait of
   [The end of an orchestrator](dev/orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator), and the own close of
-  the orchestrator ends it. In that wait the scope has no live task, so each slot is free and no ticket waits for a
-  slot.
+  the orchestrator ends it. An orchestrator of a set scope has no job in that wait. In that wait the scope has no live
+  task, so each slot is free and no ticket waits for a slot.
 - The board watch job is not a job of [Quota](dev/orchestrator/quota.md#quota).
   [Delete the job](dev/orchestrator/quota.md#delete-the-job) does not cover it. The step "delete the jobs" of step 2 of
   The steps of the old orchestrator does not cover it either. The job takes no slot.
 
 ### A ticket that waits for a slot
+
+Only an orchestrator of a milestone scope judges whether a ticket waits for a slot. That judgment decides only the make
+and the delete of the job. An orchestrator of a set scope does not judge it. It runs no CronList, CronCreate or
+CronDelete for the job in any state. That holds at its start, with or without a handoff file, while it works, after any
+read of the board, after a failed read of the board, and in the wait of
+[The end of an orchestrator](dev/orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator). Its quota jobs stay as
+[Quota](dev/orchestrator/quota.md#quota) describes.
 
 These two facts make a ticket that waits for a slot:
 
@@ -631,10 +651,12 @@ reads the board. A ticket can stop its wait with no read, for example when the u
 until the next read. No start is lost, because each slot stays in use or kept until an event that reads the board.
 
 While a ticket waits, a rule that acts "at the next read of the board" or "each time it reads the board" acts at the
-next read, not at the next fire. Examples in `docs/dev/orchestrator/pick-the-tickets.md` are the notice of a moved held
-issue of a set scope, the first offer and the new try of the earlier-blocker offer and of the outside-blocker offer, the
-outside-Todo find after a failed find, and the check of a kept result of the open-question rule. The list is open on
-purpose. Each change between "a ticket waits" and "no ticket waits" costs a CronList and a CronDelete or a CronCreate.
+next read, not at the next fire. Examples in `docs/dev/orchestrator/pick-the-tickets.md` are the first offer and the new
+try of the earlier-blocker offer, the outside-Todo find after a failed find, and the check of a kept result of the
+open-question rule. The list is open on purpose. Each change between "a ticket waits" and "no ticket waits" costs a
+CronList and a CronDelete or a CronCreate. For an orchestrator of a set scope, "the next read of the board" is the next
+event read of [The event reads of a set scope](dev/orchestrator/pick-the-tickets.md#the-event-reads-of-a-set-scope) or
+the next read that another rule gives.
 
 The states of the job:
 
@@ -649,6 +671,31 @@ the delete of this subsection or at the renewal bullet. Then it drops the id and
 that waits, it makes no job. At a renewal whose CronList does not hold the kept id, it makes a new job with CronCreate,
 with no second CronList. After a CronDelete that works, the new make runs CronList first, as the renewal bullet says. No
 row makes a job during the steps of the old orchestrator.
+
+### A set scope has no board watch job
+
+An orchestrator of a set scope makes no board watch job. It does not see a change that no event read follows. The work
+that the change allows waits for the next read of the board. That work is the start of a ticket, or the end and the own
+close of the orchestrator. The user can ask for a read of the board at any time.
+
+The cases below are examples. The list is not closed.
+
+1. Another session lands a blocker outside the set, or such a blocker becomes ready to stack.
+2. A peer, which is another orchestrator, removes a blocked-by link of an issue of the set.
+3. The user changes GitHub by hand and says nothing. For example, the user moves a card or removes the label `on hold`.
+4. The broken-test ban ends because another orchestrator lands the fix.
+5. The hold of the move rule ends because another orchestrator lands the last task that changes the file.
+6. Another orchestrator lands the last open issue of the set. The end of the orchestrator then waits for the next read
+   of the board.
+7. The user or another session posts a body edit that an issue of the set waits for. No word of the user and no result
+   of an own planner subagent reports the edit.
+8. A read of the board fails, or a read right before the start of a ticket fails. The orchestrator tries again only at
+   the next event. If the read at its start fails and no
+   [live task](dev/orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) runs, the next event is most often a
+   word of the user.
+9. One of the [end reads](dev/orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) fails. The
+   [failure rule](dev/shared/limits.md#the-failure-rule) applies. The orchestrator tells the user the command and the
+   error, and it closes nothing. A word of the user that asks for a read of the board starts the reads again.
 
 ## Peer messages
 

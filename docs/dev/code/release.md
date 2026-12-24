@@ -97,6 +97,9 @@ It also tells each task subagent to load the tasker skill again before the next 
 The reason: the install can change the tasker skill (see
 [Why the installed tasker does not change](#why-the-installed-tasker-does-not-change)).
 
+After the end of the hold, an orchestrator of a set scope also reads the board. This holds for the installing session
+too, as [The event reads of a set scope](../orchestrator/pick-the-tickets.md#the-event-reads-of-a-set-scope) says.
+
 ## Make a stable release
 
 Do these steps in the local clone, on `main`. While tasks are in flight, do these steps as step 2 of

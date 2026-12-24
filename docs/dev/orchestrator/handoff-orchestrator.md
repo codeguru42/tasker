@@ -719,9 +719,10 @@ question file at its start.
 
 After these lists, it reads the tasks in flight with `tasker task status`, also
 [the parked tasks](pick-the-tickets.md#the-defer-rule). It reads the other sessions with `ListAgents`. Then, if all
-[the start checks](../../orchestrator.md#the-start-checks) passed, it makes its board watch job, as
-[the board watch rule](../../orchestrator.md#the-board-watch-job) says. The first read of the board can delete the job,
-as [A ticket that waits for a slot](../../orchestrator.md#a-ticket-that-waits-for-a-slot) says. Then, before the pick of
+[the start checks](../../orchestrator.md#the-start-checks) passed, an orchestrator of a milestone scope makes its board
+watch job, as [the board watch rule](../../orchestrator.md#the-board-watch-job) says. A new orchestrator of a set scope
+makes no job. For a milestone scope, the first read of the board can delete the job, as
+[A ticket that waits for a slot](../../orchestrator.md#a-ticket-that-waits-for-a-slot) says. Then, before the pick of
 the first ticket, it reads the record of [the outside-Todo find](pick-the-tickets.md#pick-the-tickets) from the handoff
 file and runs that find.
 
