@@ -105,9 +105,10 @@ If the command line of the user is not empty, follow these rules:
    command. After the first command succeeds, run `tasker task show <issue>` in a separate shell call. Read its `next:`
    line, then run that command in another shell call. After each successful task command, repeat the `tasker task show`
    call. Rule 2 applies before the user's first command. Each later task call has the form
-   `tasker task <command> <issue key>`. The first command of the user can have the option `--repo`, as `--repo <key>` or
-   as `--repo=<key>`. Keep that option and its value in every later call, also in `tasker task show`. Add no other
-   option. Never choose from `also:`.
+   `tasker task <command> <issue key>`. In Codex, [quote a GitHub issue key](#quote-a-github-issue-key-in-codex) in each
+   such call. The first command of the user can have the option `--repo`, as `--repo <key>` or as `--repo=<key>`. Keep
+   that option and its value in every later call, also in `tasker task show`. Add no other option. Never choose from
+   `also:`.
 
    Stop if any of these conditions apply:
 
@@ -162,6 +163,18 @@ The site is a bare host name, with no `https://` in front, and it can have any c
 `PROJ-N`, also for a key with a site.
 
 A key that does not match the form of its provider is an error. The error names the key.
+
+### Quote a GitHub issue key in Codex
+
+In Codex, put single quotes around the full GitHub issue key in each `tasker` shell command that you build. The quotes
+mark the `#` as part of the key. The rule covers a key after the command name and a key in an option value:
+
+- `tasker task show 'codeguru42/tasker#81'`
+- `tasker task status --issue='codeguru42/tasker#81'`
+
+If the user opted in to follow-up commands, the rule also covers each follow-up command. Run an exact command line of
+the user as typed, as rule 1 of [Run an ordinary command](#run-an-ordinary-command) says. Also follow the plain-form
+rules and the approval rules for the commands and sessions that they cover.
 
 ## Shared errors
 
