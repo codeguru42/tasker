@@ -18,13 +18,16 @@ This rule applies to each `tasker` command that the task subagent runs and that 
 `plan`, `refine`, `approve`, `execute`, `verify`, `review`, `dismiss-review`, `accept`, `merge`, `finish`,
 `update-branch`, `retry` and `resume`. The task subagent runs each such command alone in its own Bash call (one call of
 the Bash tool of the task subagent). The call has the plain form: `tasker task <command> <issue>` and the options of the
-command, for example `tasker task accept codeguru42/tasker#81`. The issue key has no quotes. No `cd` comes before the
-command, no pipe comes after it, and no other command is in the same call. A feedback text goes in as one argument, as
-in `tasker task refine <issue> "<feedback>"`. Inside double quotes, the shell expands backticks and `$`. Put the
-feedback text in single quotes, or keep backticks and `$` out of it. For feedback text from a file, the one allowed form
-is `tasker task refine <issue> "$(cat <absolute path of the file>)"`. `tasker task review <issue> "<feedback>"` takes
-the same form. No other command substitution is allowed. The shell does not expand backticks or `$` in the text of the
-file. As a result, the warning above covers only the text on the command line.
+command, for example `tasker task accept codeguru42/tasker#81`. The issue key has no quotes, except for a GitHub issue
+key in a Codex session. For that case, see
+[Quote a GitHub issue key in Codex](../../../skills/tasker/SKILL.md#quote-a-github-issue-key-in-codex). No `cd` comes
+before the command, no pipe comes after it, and no other command is in the same call. A feedback text goes in as one
+argument, as in `tasker task refine <issue> "<feedback>"`. Inside double quotes, the shell expands backticks and `$`.
+Put the feedback text in single quotes, or keep backticks and `$` out of it. For feedback text from a file, the one
+allowed form is `tasker task refine <issue> "$(cat <absolute path of the file>)"`.
+`tasker task review <issue> "<feedback>"` takes the same form. No other command substitution is allowed. The shell does
+not expand backticks or `$` in the text of the file. As a result, the warning above covers only the text on the command
+line.
 
 The reason: the repo file `.claude/settings.json` allows `Bash(tasker *)`. A Bash call matches this permission rule only
 when the call is one `tasker` command. Claude Code sends a call that does not match to the classifier of its auto mode
