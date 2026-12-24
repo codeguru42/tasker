@@ -224,6 +224,26 @@ describe("question-pane prompt workflow", () => {
     expect(reviewSkill).toMatch(/Common mistakes.{0,1200}M32 ticket planner.{0,160}without a separate request/i);
   });
 
+  it("states that the choices of each question start at (a)", () => {
+    const userRules = readFileSync(packagePath("docs/dev/shared/working-with-the-user.md"), "utf8");
+    const replyForm = markdownSection(userRules, "The form of a reply");
+    expect(replyForm).toBeDefined();
+    const section = (replyForm ?? "").replace(/\s+/g, " ");
+    const start = section.indexOf("- A nested list uses letters (a, b, c)");
+    const end = section.indexOf("- A reply gives each series of items as a numbered list.");
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const bullet = section.slice(start, end);
+    expect(bullet).toContain("The choices of each question start at (a).");
+    expect(bullet).toContain(
+      "They use the letters in order and do not go on from the letters of the choices of an earlier question.",
+    );
+    expect(bullet).toContain(
+      'The reason: the user said in a question pane on 2026-12-16, "every question must start their choices at a".',
+    );
+    expect(bullet).toContain("roman numerals (i, ii, iii)");
+  });
+
   it("keeps one issue-post index entry and one home for M32 worker naming", () => {
     const plannerIndex = readFileSync(packagePath("docs/planner.md"), "utf8");
     const issuePostEntries = plannerIndex.match(/^- \[docs\/dev\/issue-post\.md\]/gm) ?? [];
