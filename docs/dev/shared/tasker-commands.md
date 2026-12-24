@@ -424,9 +424,9 @@ plain-form rule and do not change it.
   [Shared errors](../../../skills/tasker/SKILL.md#shared-errors) gives the error and its exit code.
 - Never wrap a `tasker` command in `timeout`. At the end of the time, `timeout` sends SIGTERM, and tasker moves the task
   to `interrupted`.
-- Run a long `tasker` command in the background. The long commands include `plan`, `refine`, `execute`, `verify`,
-  `review` and `resume`. The task subagent sets the `run_in_background` option of its Bash tool. The call keeps the
-  plain form.
+- Run a long `tasker` command in the background. The long commands include `start`, `plan`, `refine`, `execute`,
+  `verify`, `review` and `resume`. The task subagent sets the `run_in_background` option of its Bash tool. The call
+  keeps the plain form.
 - To wait for the end of a long command, wait for the report of the Bash tool that the background job of the command
   ended. Do not wait with a loop that reads the state in `tasker task status`. Such a loop is not reliable. For example,
   a review run can end in `awaiting_work_review` or in `reviewed`, so a loop that waits while the state is `reviewing`
@@ -437,6 +437,17 @@ plain-form rule and do not change it.
   `tasker task show <issue>`. When the orchestrator starts the task subagent again, the task subagent follows
   ["What the task subagent does"](../orchestrator/quota.md#what-the-task-subagent-does) in
   ["Quota"](../orchestrator/quota.md#quota).
+- `tasker task start` is a long command because it holds the task lock of the issue until its last step ends. When
+  `issueTracker.updateOnStart` is `true`, the last steps are the tracker writes. They run after the task reaches
+  `workspace_ready`. So the state `workspace_ready` does not show the end of `tasker task start`. A `tasker` command
+  that changes the same task and starts before that end stops with the lock error. That command changes no task.
+
+  While `tasker task start` runs in step 2 of [Run one ticket](../task-subagent/run-one-ticket.md#run-one-ticket), the
+  task subagent does not do the parts after it. These parts are the read of its output, the make of the task worktree
+  and `tasker task plan`. It also runs no `tasker` command that changes the task of the issue. After the report of the
+  Bash tool, the task subagent first reads the state with `tasker task show <issue>`. The bullet before this one gives
+  this wait and this read. Then the task subagent does the parts of step 2 after `tasker task start`, in their order.
+
 - Do not wait for a process with `pgrep -f`.
 - Start a `tasker` command that reads a feedback file only after the result of the last write of that file. A feedback
   file holds the feedback text of a `tasker` command in the form `"$(cat <absolute path of the file>)"` of
