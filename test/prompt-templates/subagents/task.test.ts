@@ -103,6 +103,16 @@ describe("prompt template subagents/task", () => {
     expect(filled).toContain("Use no `cd`, no pipe and no `2>&1`.");
   });
 
+  it("gives a Codex session the single-quoted merge command", () => {
+    expect(fill()).toContain(
+      "In a Codex session, run `tasker task merge '<issue_key>'`, with single quotes around the GitHub issue key.",
+    );
+  });
+
+  it("gives each other session the unquoted merge command", () => {
+    expect(fill()).toContain("In each other session, run `tasker task merge <issue_key>`, with no quotes.");
+  });
+
   it("asks for the exact command and the full denial", () => {
     expect(fill()).toContain(DENIAL);
   });
