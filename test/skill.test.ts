@@ -3,18 +3,11 @@ import { Command } from "commander";
 import { describe, expect, it } from "vitest";
 import type { RegisterCommand } from "../src/cli.js";
 import { greet, helpText, runTaskCommand } from "./helpers/cli.js";
+import { markdownSubsection } from "./helpers/doc-text.js";
 import { commandsInHelp, commandsMissingFromSkill, commandsWithoutReference } from "./skill-coverage.js";
 
 function readSkill(): string {
   return readFileSync(new URL("../skills/tasker/SKILL.md", import.meta.url), "utf8");
-}
-
-function skillSection(heading: string): string {
-  const skill = readSkill();
-  const start = skill.indexOf(`\n${heading}\n`);
-  if (start === -1) return "";
-  const end = skill.indexOf("\n## ", start + 1);
-  return skill.slice(start + 1, end === -1 ? undefined : end);
 }
 
 function foldSpaces(text: string): string {
@@ -22,7 +15,11 @@ function foldSpaces(text: string): string {
 }
 
 function runCommandSection(): string {
-  return skillSection("## Run a command");
+  const skill = readSkill();
+  const start = skill.indexOf("\n## Run a command\n");
+  if (start === -1) return "";
+  const end = skill.indexOf("\n## ", start + 1);
+  return skill.slice(start + 1, end === -1 ? undefined : end);
 }
 
 function runCommandText(): string {
@@ -30,7 +27,7 @@ function runCommandText(): string {
 }
 
 function quoteText(): string {
-  return foldSpaces(skillSection("### Quote a GitHub issue key in Codex"));
+  return foldSpaces(markdownSubsection(readSkill(), "Quote a GitHub issue key in Codex"));
 }
 
 function skillFrontmatter(): string {
