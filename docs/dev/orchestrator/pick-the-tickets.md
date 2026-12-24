@@ -257,9 +257,11 @@ The orchestrator does all the steps of this section.
   [the parent-hold rule](#the-parent-hold-rule). It also reads the board after a stop of a task subagent whose slot it
   frees. It also reads the board after the end of a write subagent that got a link-removal request, as
   [The read of the board after a removal](../question-pane/question-pane.md#the-read-of-the-board-after-a-removal) says.
-  An orchestrator of a set scope also reads the board after the end of a write subagent that does another step of an
-  event read, as the same section says. At each of these reads and after the read at a landing, the fill rule applies
-  the full priority rule. The bullet "Run at most `maxTaskSubagents` task subagents at the same time" gives it.
+  An orchestrator of a set scope also reads the board after the end of a write subagent that does another step of one of
+  [the events of a set scope](#the-event-reads-of-a-set-scope), as
+  [the same section](../question-pane/question-pane.md#the-read-of-the-board-after-a-removal) says. At each of these
+  reads and after the read at a landing, the fill rule applies the full priority rule. The bullet "Run at most
+  `maxTaskSubagents` task subagents at the same time" gives it.
 
 - The outside-Todo find: no issue of the scope waits out of sight of the user. The pick cannot start an issue that is
   outside Todo. So the orchestrator lists each such issue and raises it one time.
@@ -278,9 +280,8 @@ The orchestrator does all the steps of this section.
   ticket. It also runs the find after the read of the board at each landing. Each other read of the board runs no find,
   except the next read of the board after a failed find. For a milestone scope, an example of such another read is the
   read of the board watch job. The find reads each open issue of the scope. While an orchestrator of a milestone scope
-  has the board watch job, the job reads the board two times each hour. An orchestrator of a set scope reads the board
-  at its event reads instead. The cost: an issue that leaves Todo between two landings gets its raise at the next
-  landing. For a set scope, it gets its raise at the next event read.
+  has the board watch job, the job reads the board two times each hour. The cost: an issue that leaves Todo between two
+  landings gets its raise at the next landing.
 
   The find only reads, raises and updates the record. It starts no ticket and stops no start. It uses a fact that a read
   of the board at that moment already gave, also the `on hold` read of [A ticket on hold](#a-ticket-on-hold). If no such
@@ -575,7 +576,7 @@ subsection. An orchestrator of a set scope has no board watch job, so it reads t
 choice is in [A set scope has no board watch job](../../orchestrator.md#a-set-scope-has-no-board-watch-job).
 
 The terms ready ticket, live task and end reads have the meanings of
-[The end of an orchestrator](#the-end-of-an-orchestrator). This subsection uses them and does not define them.
+[The end of an orchestrator](#the-end-of-an-orchestrator).
 
 The orchestrator reads the board right after each of these events:
 
@@ -596,7 +597,7 @@ The read comes after the steps of the event, for example the move of the card. T
 does these steps. For a write subagent,
 [The read of the board after a removal](../question-pane/question-pane.md#the-read-of-the-board-after-a-removal) gives
 the states. These states hold for each write subagent that does a step of one of these events, also a write subagent
-that no question pane request started. The states are not only for a pane. This subsection copies no state.
+that no question pane request started.
 
 The fill rule applies after each event read. Each rule that stops a start still wins. If a read fails,
 [the failure rule](../shared/limits.md#the-failure-rule) applies. The orchestrator tells the user the command and the
@@ -607,8 +608,8 @@ not name. A rule that acts "at the next read of the board" acts, for a set scope
 read that another rule gives.
 
 In the wait of [The end of an orchestrator](#the-end-of-an-orchestrator), an orchestrator of a set scope stays idle
-until an event. An event read starts each ticket that can start. If that read starts no ticket and finds no live task
-and no ready ticket, the end starts again.
+until an event. A read of the board starts each ticket that can start. If that read starts no ticket and finds no live
+task and no ready ticket, the end starts again.
 
 ### The stacking rule
 
@@ -1245,17 +1246,14 @@ start of the end or the rounds.
 
 The orchestrator acts on the result of the end reads as this table says. The first row that holds wins.
 
-| Result of the end reads                                                                                                                | What the orchestrator does                                                                                                                                                                  |
-| -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A read fails                                                                                                                           | [The failure rule](../shared/limits.md#the-failure-rule) applies. It closes nothing and reads again at its next read of the board. For a set scope, a word of the user that asks for a read |
-| of the board starts the reads again, as [A set scope has no board watch job](../../orchestrator.md#a-set-scope-has-no-board-watch-job) |
-| says.                                                                                                                                  |
-| A live task or a ready ticket exists                                                                                                   | A milestone scope goes back to its work. An orchestrator of a set scope reads the board, and the fill rule starts the                                                                       |
-| ticket. At the next end, the rule on new transcript decides if the rounds run again.                                                   |
-| A waiting issue exists                                                                                                                 | It waits, as the wait of this subsection says. The milestone and the tab stay open.                                                                                                         |
-| The milestone is held                                                                                                                  | It waits, as the held milestone of this subsection says. The milestone and the tab stay open.                                                                                               |
-| The orchestrator holds a hold before an install, or it is the installer                                                                | It waits for the end of the hold. Then it does the end reads again.                                                                                                                         |
-| No open issue of the scope is left                                                                                                     | It does the close of this subsection.                                                                                                                                                       |
+| Result of the end reads                                                 | What the orchestrator does                                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A read fails                                                            | [The failure rule](../shared/limits.md#the-failure-rule) applies. It closes nothing and reads again at its next read of the board. For a set scope, a word of the user that asks for a read of the board starts the reads again, as [A set scope has no board watch job](../../orchestrator.md#a-set-scope-has-no-board-watch-job) says. |
+| A live task or a ready ticket exists                                    | A milestone scope goes back to its work. An orchestrator of a set scope reads the board, and the fill rule starts the ticket. At the next end, the rule on new transcript decides if the rounds run again.                                                                                                                               |
+| A waiting issue exists                                                  | It waits, as the wait of this subsection says. The milestone and the tab stay open.                                                                                                                                                                                                                                                      |
+| The milestone is held                                                   | It waits, as the held milestone of this subsection says. The milestone and the tab stay open.                                                                                                                                                                                                                                            |
+| The orchestrator holds a hold before an install, or it is the installer | It waits for the end of the hold. Then it does the end reads again.                                                                                                                                                                                                                                                                      |
+| No open issue of the scope is left                                      | It does the close of this subsection.                                                                                                                                                                                                                                                                                                    |
 
 A new issue that a round, a planner subagent or another session puts in the scope is an issue of the scope. So it keeps
 the orchestrator at work. For a set scope, only a word of the user adds an issue, as the first bullet of
@@ -1274,8 +1272,8 @@ raise of that issue. An open question of another rule that names the issue also 
 During the wait, the milestone and the own tab stay open. Each read of the board starts each ticket that can start.
 After a read with no start, no live task and no ready ticket, the end starts again. For a milestone scope, the
 [board watch job](../../orchestrator.md#the-board-watch-job) starts a read of the board two times each hour during the
-wait. In the wait, the scope has no live task, so no ticket waits for a slot and the orchestrator keeps its job. An
-orchestrator of a set scope has no job in the wait. It stays idle until an event, as
+wait. In the wait, the scope has no live task, so no ticket waits for a slot and an orchestrator of a milestone scope
+keeps its job. An orchestrator of a set scope has no job in the wait. It stays idle until an event, as
 [The event reads of a set scope](#the-event-reads-of-a-set-scope) says.
 
 At the end of a hold before an install, the orchestrator does the end reads again. When the result of a planner subagent

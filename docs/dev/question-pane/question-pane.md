@@ -1918,18 +1918,15 @@ body. It is closed as not planned, and this rule replaces its idea.
 
 #### The read of the board after a removal
 
-This section covers each write subagent that does a step of an event read, not only a link removal. The events are in
-[The event reads of a set scope](../orchestrator/pick-the-tickets.md#the-event-reads-of-a-set-scope). The orchestrator
-reads the board at once after such a write subagent ends. A freed ticket then does not wait for a later read of the
-board.
+For an orchestrator of a milestone scope, only a write subagent that got a link-removal request gives the read. For an
+orchestrator of a set scope, each write subagent that does a link removal or another change that can let an issue of the
+set start gives the read. This covers each write subagent that does a step of one of
+[the events of a set scope](../orchestrator/pick-the-tickets.md#the-event-reads-of-a-set-scope), also one that no
+question pane request started. Examples of such a change are the close of a blocker, the move of a card to Todo, the
+label `on hold` and a change of the milestone.
 
-For an orchestrator of a milestone scope, only a link-removal request gives the read. For an orchestrator of a set
-scope, a link-removal request gives the read, and so does each other change that can let an issue of the set start.
-Examples are the close of a blocker, the move of a card to Todo, the label `on hold` and a change of the milestone. Such
-a change is a [metadata request](#terms). The pane gives such a read only to an orchestrator of a set scope.
-
-Each write subagent of this kind follows these states. The states hold for each write subagent that does a step of an
-event read, also a write subagent that no question pane request started. The states are not only for a pane.
+The orchestrator reads the board at once after such a write subagent ends. A freed ticket then does not wait for a later
+read of the board. The states below hold for each such write subagent.
 
 - Not started: a failed start changes nothing, so no read follows for its changes. The orchestrator tells the user each
   action that did not run.

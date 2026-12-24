@@ -453,10 +453,9 @@ With a first prompt that names a handoff file, the message of a failed start che
 
 ## The board watch job
 
-Only an orchestrator of a milestone scope has the board watch job. The job is one recurring job, the board watch job. It
-reads the board while no ticket of its scope waits for a slot.
-[A ticket that waits for a slot](#a-ticket-that-waits-for-a-slot) gives the term and the delete of the job. The rule
-covers an orchestrator of a numbered milestone and a
+Only an orchestrator of a milestone scope reads the board with the board watch job. This is one recurring job. It runs
+while no ticket of the scope waits for a slot. [A ticket that waits for a slot](#a-ticket-that-waits-for-a-slot) gives
+the term and the delete of the job. The rule covers an orchestrator of a numbered milestone and a
 [long-running orchestrator](dev/orchestrator/handoff-orchestrator.md#the-long-running-orchestrator). A new issue can
 arrive in a milestone at a time with no running ticket. Then no landing comes, and no read of the board follows.
 
@@ -690,9 +689,8 @@ The cases below are examples. The list is not closed.
 7. The user or another session posts a body edit that an issue of the set waits for. No word of the user and no result
    of an own planner subagent reports the edit.
 8. A read of the board fails, or a read right before the start of a ticket fails. The orchestrator tries again only at
-   the next event. If the read at its start fails and no
-   [live task](dev/orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) runs, the next event is most often a
-   word of the user.
+   the next event. If the read at its start fails and no task is in flight, the next event is most often a word of the
+   user.
 9. One of the [end reads](dev/orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) fails. The
    [failure rule](dev/shared/limits.md#the-failure-rule) applies. The orchestrator tells the user the command and the
    error, and it closes nothing. A word of the user that asks for a read of the board starts the reads again.
