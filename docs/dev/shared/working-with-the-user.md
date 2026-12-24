@@ -336,7 +336,9 @@ These rules hold for each reply to the user:
 - A reply uses no unordered list, because the user cannot name an item of an unordered list in an answer.
 - A nested list uses letters (a, b, c), for example the choices of a question. A nested list of proposed steps uses
   roman numerals (i, ii, iii) instead. The reason: a step with a letter looks like a choice, and a step with a number
-  looks like a question.
+  looks like a question. The choices of each question start at (a). They use the letters in order and do not go on from
+  the letters of the choices of an earlier question. The reason: the user said in a question pane on 2026-12-16, "every
+  question must start their choices at a".
 
 - A reply gives each series of items as a numbered list. The items of such a series have an order, or the user can
   answer or act on them one by one. Examples are a step, a choice, a question, an offer, a finding and a proposal. A
