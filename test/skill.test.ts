@@ -9,16 +9,28 @@ function readSkill(): string {
   return readFileSync(new URL("../skills/tasker/SKILL.md", import.meta.url), "utf8");
 }
 
-function runCommandSection(): string {
+function skillSection(heading: string): string {
   const skill = readSkill();
-  const start = skill.indexOf("\n## Run a command\n");
+  const start = skill.indexOf(`\n${heading}\n`);
   if (start === -1) return "";
   const end = skill.indexOf("\n## ", start + 1);
   return skill.slice(start + 1, end === -1 ? undefined : end);
 }
 
+function foldSpaces(text: string): string {
+  return text.replace(/\s+/g, " ");
+}
+
+function runCommandSection(): string {
+  return skillSection("## Run a command");
+}
+
 function runCommandText(): string {
-  return runCommandSection().replace(/\s+/g, " ");
+  return foldSpaces(runCommandSection());
+}
+
+function quoteText(): string {
+  return foldSpaces(skillSection("### Quote a GitHub issue key in Codex"));
 }
 
 function skillFrontmatter(): string {
@@ -234,5 +246,34 @@ describe("skills/tasker/SKILL.md", () => {
 
   it("links each command in tasker task --help to its heading in a reference file", async () => {
     expect(await missingReferences(readSkill(), readReferenceFile, undefined, ["task"])).toEqual([]);
+  });
+
+  it("states the Codex quoting rule", () => {
+    expect(quoteText()).toContain(
+      "put single quotes around the full GitHub issue key in each `tasker` shell command that you build",
+    );
+  });
+
+  it("shows a quoted tasker task show example", () => {
+    expect(quoteText()).toContain("tasker task show 'codeguru42/tasker#81'");
+  });
+
+  it("shows a quoted key in an option value", () => {
+    expect(quoteText()).toContain("tasker task status --issue='codeguru42/tasker#81'");
+  });
+
+  it("applies the rule to follow-up commands", () => {
+    expect(quoteText()).toContain(
+      "If the user opted in to follow-up commands, the rule also covers each follow-up command.",
+    );
+    expect(runCommandText()).toContain(
+      "In Codex, [quote a GitHub issue key](#quote-a-github-issue-key-in-codex) in each such call.",
+    );
+  });
+
+  it("keeps the exact command line of the user as typed", () => {
+    expect(quoteText()).toContain(
+      "Run an exact command line of the user as typed, as rule 1 of [Run an ordinary command](#run-an-ordinary-command) says.",
+    );
   });
 });
