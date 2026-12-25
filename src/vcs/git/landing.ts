@@ -6,8 +6,8 @@ import { originRef, refRevision } from "./refs.js";
 import { GitError, isGitExit, pipeGit, runGit, type RunGitOptions } from "./run.js";
 import { assertTaskBranch, taskBranchRevision } from "./worktree.js";
 
-// The flags of the two diffs whose patch IDs patchOfWholeTask() compares. They keep the user configuration of git out
-// of the diff text.
+// The flags of the two diffs whose patch IDs patchOfWholeTask() compares. They stop keys of the user configuration of
+// git, such as diff.context, from changing the diff text.
 const DIFF_FLAGS: readonly string[] = [
   "--no-renames",
   "--no-color",
@@ -18,6 +18,10 @@ const DIFF_FLAGS: readonly string[] = [
   "--ignore-submodules=none",
   "--src-prefix=a/",
   "--dst-prefix=b/",
+  "--unified=3",
+  "--inter-hunk-context=0",
+  "--diff-algorithm=myers",
+  "--indent-heuristic",
 ];
 
 // The clone, a tip of the base and the tip of the task branch. The tips are full revisions.
