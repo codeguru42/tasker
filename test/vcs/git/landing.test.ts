@@ -6,12 +6,13 @@ import { fetchLanding } from "../../../src/vcs/git/landing.js";
 import { GitError } from "../../../src/vcs/git/run.js";
 import { createTaskWorktree } from "../../../src/vcs/git/worktree.js";
 import { failureOf } from "../../helpers/errors.js";
-import { realCommandPath } from "../../helpers/fake-commands.js";
+import { readArgLog, realCommandPath } from "../../helpers/fake-commands.js";
 import {
   addCloneCommit,
   commitInWorktree,
   copyCloneBranchToOrigin,
   gitOutput,
+  gitRecorderEnv,
   gitRefusingEnv,
   landBranchOnOriginMain,
   makeGitClone,
@@ -108,6 +109,21 @@ describe("fetchLanding", () => {
       await origin.addCommit("main", { file: "a.txt", content: "one\n" });
       await origin.addCommit("main", { file: "a.txt", content: "one\ntwo\n" });
       expect(await landing()).toEqual(LANDED);
+    });
+
+    it("finds a squash merge that no later commit changed without the log of a base tip", async () => {
+      const base = "refs/heads/x";
+      await commit("a.txt", "one\n");
+      await commit("a.txt", "one\ntwo\n");
+      await publish();
+      await inClone("update-ref", base, BASE);
+      await origin.createBranch("x");
+      await origin.addSquash("x", branch);
+      const recorder = gitRecorderEnv(origin.dir, env);
+      expect(await landing({ base, env: recorder.env })).toEqual(LANDED);
+      const calls = readArgLog(recorder.log);
+      expect(calls.filter((args) => args.includes("log"))).toEqual([]);
+      expect(calls.filter((args) => args.includes("merge-tree"))).toHaveLength(2);
     });
 
     it("does not count a partial landing", async () => {
