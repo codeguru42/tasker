@@ -146,8 +146,8 @@ the bullet "To wait" and the bullet "Only the user changes a landing order of th
   [the diff read](../task-subagent/run-one-ticket.md#the-diff-read) right before `tasker task accept` finds a later move
   of the base branch.
 - The later task subagent of a stacked task never runs `tasker task merge` or `tasker task mark-landed` before the issue
-  of the parent is closed, because the landing guard refuses a stacked task whose parent did not land and whose task did
-  not move (see [the stacked-task guards](../code/workspaces.md#stacked-task)).
+  of the parent is closed. The reason for `tasker task merge`: the landing guard refuses a stacked task whose parent did
+  not land and whose task did not move (see [the stacked-task guards](../code/workspaces.md#stacked-task)).
 - If a refine, or the `tasker task review <issue> "<feedback>"` of the add-work rule, must change a file that another
   ticket changed and landed after this task started, the task subagent runs `tasker task update-branch` first. Otherwise
   the new work uses the old text of the file, and the rebase at landing can conflict.

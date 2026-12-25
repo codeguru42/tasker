@@ -142,10 +142,11 @@ only when no finding is left unhandled.
 ## Landing
 
 `accept` goes to `accepted`. From `accepted`, `merge` lands the work on the trunk branch. For the pull request path,
-`push` and `open-pr` take the task to `in_peer_review`, where `merge` merges the recorded PR. `mark-landed` records an
-operator declaration that work in `accepted`, `pushed` or `in_peer_review` landed outside tasker. It moves the task to
-`landed` without Git or forge queries. It also moves a task in `failed` whose last failure came from `opening_pr` to
-`landed`.
+`push` and `open-pr` take the task to `in_peer_review`, where `merge` merges the recorded PR.
+
+`mark-landed` moves work in `accepted`, `pushed` or `in_peer_review` that landed outside tasker to `landed`. It first
+uses Git to make sure that the work is on the base branch, unless the operator gives `--skip-landing-tests`. It makes no
+forge query. It also moves a task in `failed` whose last failure came from `opening_pr` to `landed`.
 
 ### Trunk path
 
