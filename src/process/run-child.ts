@@ -1,4 +1,5 @@
-import { spawn } from "node:child_process";
+import { type ChildProcessByStdio, spawn } from "node:child_process";
+import type { Readable, Writable } from "node:stream";
 import { detailSuffix } from "../detail-suffix.js";
 
 export interface RunChildOptions {
@@ -50,26 +51,44 @@ export function assertPathSet(command: string, env: NodeJS.ProcessEnv): void {
 // because a grandchild can hold the pipes open. ENOENT rejects with CommandNotFoundError
 // ("not-on-path"). Node also reports a missing cwd as ENOENT, so a caller that passes a cwd must
 // check the folder. Any other error, ENOTDIR included, passes through as it is.
-export function runChild(command: string, args: readonly string[], options: RunChildOptions): Promise<ChildResult> {
-  return new Promise((resolve, reject) => {
-    try {
-      assertPathSet(command, options.env);
-    } catch (error) {
-      reject(error);
-      return;
-    }
-    const child = spawn(command, [...args], {
-      cwd: options.cwd,
-      env: options.env,
-      stdio: ["ignore", "pipe", "pipe"],
-      signal: options.signal,
-    });
+export async function runChild(
+  command: string,
+  args: readonly string[],
+  options: RunChildOptions,
+): Promise<ChildResult> {
+  return startChild(command, args, options).result;
+}
+
+interface StartedChild {
+  child: ChildProcessByStdio<Writable | null, Readable, Readable>;
+  result: Promise<ChildResult>;
+}
+
+// Starts one child for runChild() and runPipedChildren(). runChild() describes the rules. It throws when the child
+// cannot start at once. Each later error rejects result.
+// input goes to the stdin of the child as raw bytes. With no input, the child gets no input stream.
+// With keepStdout false, the caller reads the stdout of the child, and the stdout of result is empty.
+function startChild(
+  command: string,
+  args: readonly string[],
+  options: RunChildOptions,
+  { input, keepStdout = true }: { input?: Readable; keepStdout?: boolean } = {},
+): StartedChild {
+  assertPathSet(command, options.env);
+  const child = spawn(command, [...args], {
+    cwd: options.cwd,
+    env: options.env,
+    stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
+    signal: options.signal,
+  }) as StartedChild["child"];
+  const result = new Promise<ChildResult>((resolve, reject) => {
     const stdout: Buffer[] = [];
     const stderr: Buffer[] = [];
-    child.stdout.on("data", (chunk: Buffer) => stdout.push(chunk));
+    if (keepStdout) child.stdout.on("data", (chunk: Buffer) => stdout.push(chunk));
     child.stderr.on("data", (chunk: Buffer) => stderr.push(chunk));
     child.on("error", (error: NodeJS.ErrnoException) => {
       if (error.name === "AbortError") {
+        child.stdin?.destroy();
         child.stdout.destroy();
         child.stderr.destroy();
         reject(error);
@@ -88,6 +107,12 @@ export function runChild(command: string, args: readonly string[], options: RunC
       });
     });
   });
+  if (input !== undefined && child.stdin !== null) {
+    // The child can close its stdin before the input ends (EPIPE). Its exit code tells the result.
+    child.stdin.on("error", () => {});
+    input.pipe(child.stdin);
+  }
+  return { child, result };
 }
 
 // What the two children of a pipe gave when they closed. The stdout of the source went to the sink.
@@ -96,15 +121,47 @@ export interface PipedChildren {
   sink: ChildResult;
 }
 
-/* eslint-disable @typescript-eslint/no-unused-vars */
-export function runPipedChildren(
-  _command: string,
-  _args: { source: readonly string[]; sink: readonly string[] },
-  _options: RunChildOptions,
+// Starts command two times and pipes the stdout of the source into the stdin of the sink. The bytes go through with no
+// decode, because a decode as UTF-8 can make two different inputs equal. It resolves when both children close, for
+// every exit code and for a stop by a signal. The other rules of runChild() hold for both children.
+//
+// When the sink closes first, the source loses its stdout, so its next write ends it.
+// When one child cannot start or the signal aborts, it ends the other child, waits for both and rejects with the first
+// error.
+export async function runPipedChildren(
+  command: string,
+  args: { source: readonly string[]; sink: readonly string[] },
+  options: RunChildOptions,
 ): Promise<PipedChildren> {
-  throw new Error("runPipedChildren is not implemented");
+  const source = startChild(command, args.source, options, { keepStdout: false });
+  const errors: unknown[] = [];
+  const endSource = (error: unknown) => {
+    errors.push(error);
+    source.child.kill();
+  };
+  let sink: StartedChild | undefined;
+  try {
+    sink = startChild(command, args.sink, options, { input: source.child.stdout });
+  } catch (error) {
+    endSource(error);
+  }
+  const [sourceResult, sinkResult] = await Promise.all([
+    source.result.catch((error: unknown) => {
+      errors.push(error);
+      sink?.child.kill();
+      return undefined;
+    }),
+    Promise.resolve(sink?.result)
+      .catch((error: unknown) => {
+        endSource(error);
+        return undefined;
+      })
+      .finally(() => source.child.stdout.destroy()),
+  ]);
+  if (sourceResult === undefined || sinkResult === undefined) throw errors[0];
+  const { code, signal, stderr } = sourceResult;
+  return { source: { code, signal, stderr }, sink: sinkResult };
 }
-/* eslint-enable @typescript-eslint/no-unused-vars */
 
 export interface RunTerminalChildOptions {
   cwd: string;

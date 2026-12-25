@@ -8,6 +8,8 @@ import {
   childFailureMessage,
   CommandNotFoundError,
   runChild,
+  type RunChildOptions,
+  runPipedChildren,
 } from "../../process/run-child.js";
 
 // Where git runs. cwd: a folder in a work tree, for any command that needs one.
@@ -115,57 +117,68 @@ interface Location {
 // Git asks no credential question (GIT_TERMINAL_PROMPT=0), and ssh asks no question
 // (BatchMode), unless the caller sets its own ssh command.
 // Git stays in the process group of tasker, so a Ctrl-C stops git too.
-export function runGit(args: readonly string[], options: RunGitOptions): Promise<string> {
-  if (args.length === 0) {
-    return Promise.reject(new Error("runGit needs a git subcommand"));
-  }
-  const subcommand = args[0];
-  if (subcommand.startsWith("-")) {
-    return Promise.reject(new Error("runGit needs the git subcommand as the first argument"));
+export async function runGit(args: readonly string[], options: RunGitOptions): Promise<string> {
+  const { location, commands, childOptions } = prepareGit("runGit", [args], options);
+  const result = await mapStartErrors(location, runChild("git", commands[0], childOptions));
+  if (result.code !== 0) throw gitFailure(args[0], result);
+  return result.stdout;
+}
+
+// Runs two git commands in the same place, with the stdout of the source as the stdin of the sink.
+// It resolves with the stdout of the sink. The bytes go through with no decode (see runPipedChildren()).
+// The rules of runGit() hold for both commands, apart from the input of the sink.
+// A signal usually stops the source only because the sink ended early. So a failure of the sink wins over that stop,
+// but an exit code of the source other than 0 wins over both.
+export async function pipeGit(
+  args: { source: readonly string[]; sink: readonly string[] },
+  options: RunGitOptions,
+): Promise<string> {
+  const { location, commands, childOptions } = prepareGit("pipeGit", [args.source, args.sink], options);
+  const [source, sink] = commands;
+  const result = await mapStartErrors(location, runPipedChildren("git", { source, sink }, childOptions));
+  const sourceFailure = () => gitFailure(args.source[0], { ...result.source, stdout: "" });
+  if (result.source.code !== 0 && result.source.code !== null) throw sourceFailure();
+  if (result.sink.code !== 0) throw gitFailure(args.sink[0], result.sink);
+  if (result.source.code === null) throw sourceFailure();
+  return result.sink.stdout;
+}
+
+interface PreparedGit {
+  location: Location;
+  commands: string[][];
+  childOptions: RunChildOptions;
+}
+
+// Tests the arguments, the PATH and the folder of a call, and gives the full arguments of each git command.
+// caller is the name of the function for the error messages.
+function prepareGit(caller: string, argLists: readonly (readonly string[])[], options: RunGitOptions): PreparedGit {
+  for (const args of argLists) {
+    if (args.length === 0) throw new Error(`${caller} needs a git subcommand`);
+    if (args[0].startsWith("-")) throw new Error(`${caller} needs the git subcommand as the first argument`);
   }
   try {
     assertPathSet("git", options.env);
   } catch (error) {
-    return Promise.reject(new GitNotInstalledError(errorMessage(error)));
+    throw new GitNotInstalledError(errorMessage(error));
   }
   const location: Location =
     "gitDir" in options ? { kind: "gitDir", path: options.gitDir } : { kind: "cwd", path: options.cwd };
-  const gitArgs = options.noReplaceObjects ? ["--no-replace-objects", ...args] : [...args];
-  if (!isFolder(location.path)) {
-    return Promise.reject(folderError(location));
-  }
-  if (location.kind === "cwd") {
-    return spawnGit(gitArgs, subcommand, location, childEnv(options.env), options.signal);
-  }
-  return spawnGit(
-    ["--bare", "--git-dir", location.path, ...gitArgs],
-    subcommand,
+  if (!isFolder(location.path)) throw folderError(location);
+  const globalArgs = [
+    ...(location.kind === "gitDir" ? ["--bare", "--git-dir", location.path] : []),
+    ...(options.noReplaceObjects ? ["--no-replace-objects"] : []),
+  ];
+  return {
     location,
-    childEnv(options.env),
-    options.signal,
-  );
+    commands: argLists.map((args) => [...globalArgs, ...args]),
+    childOptions: { cwd: location.path, env: childEnv(options.env), signal: options.signal },
+  };
 }
 
-/* eslint-disable @typescript-eslint/no-unused-vars */
-export function pipeGit(
-  _args: { source: readonly string[]; sink: readonly string[] },
-  _options: RunGitOptions,
-): Promise<string> {
-  throw new Error("pipeGit is not implemented");
-}
-/* eslint-enable @typescript-eslint/no-unused-vars */
-
-// Starts git once and resolves with its stdout. It rejects as runGit() describes.
-async function spawnGit(
-  fullArgs: readonly string[],
-  subcommand: string,
-  location: Location,
-  env: NodeJS.ProcessEnv,
-  signal: AbortSignal | undefined,
-): Promise<string> {
-  let result: ChildResult;
+// Gives the result of run. When git cannot start, it rejects with the error for the folder or for a missing git.
+async function mapStartErrors<T>(location: Location, run: Promise<T>): Promise<T> {
   try {
-    result = await runChild("git", fullArgs, { cwd: location.path, env, signal });
+    return await run;
   } catch (error) {
     const notFound = error instanceof CommandNotFoundError;
     if ((notFound || errnoCode(error) === "ENOTDIR") && !isFolder(location.path)) {
@@ -177,17 +190,10 @@ async function spawnGit(
     }
     throw error; // An AbortError and every other error pass through.
   }
-  const { code, signal: stopSignal, stdout, stderr } = result;
-  if (code === 0) {
-    return stdout;
-  }
-  throw new GitError(
-    childFailureMessage("git", subcommand, code, stopSignal, stderr),
-    subcommand,
-    stdout,
-    stderr,
-    code,
-  );
+}
+
+function gitFailure(subcommand: string, { code, signal, stdout, stderr }: ChildResult): GitError {
+  return new GitError(childFailureMessage("git", subcommand, code, signal, stderr), subcommand, stdout, stderr, code);
 }
 
 function isFolder(path: string): boolean {
