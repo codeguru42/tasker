@@ -6,6 +6,7 @@ import {
   childFailureMessage,
   CommandNotFoundError,
   runChild,
+  runPipedChildren,
   runTerminalChild,
   subcommandOf,
 } from "../../src/process/run-child.js";
@@ -113,6 +114,54 @@ describe("runChild", () => {
       (e: unknown) => e as Error,
     );
     expect(error?.name).toBe("AbortError");
+  });
+});
+
+describe("runPipedChildren", () => {
+  // Writes the command "tool". Its first argument selects the body that it runs.
+  const writePipedTool = (source: string, sink: string) =>
+    writeFakeCommand(bin, "tool", `case "$1" in\nsource)\n${source}\n;;\nsink)\n${sink}\n;;\nesac`);
+
+  const runPiped = (options: { path?: string; signal?: AbortSignal } = {}) =>
+    runPipedChildren(
+      "tool",
+      { source: ["source"], sink: ["sink"] },
+      { env: { PATH: options.path ?? pathWithFirst(bin, process.env) }, signal: options.signal },
+    );
+
+  it("gives the sink the bytes of the source unchanged", async () => {
+    writePipedTool(String.raw`printf '\351\n'`, "od -An -tx1");
+    const { sink } = await runPiped();
+    expect(sink.stdout.trim()).toBe("e9 0a");
+  });
+
+  it("gives the exit code and the stderr of each child", async () => {
+    writePipedTool("printf 'bad source' >&2; exit 3", "cat > /dev/null; printf 'bad sink' >&2; exit 4");
+    expect(await runPiped()).toEqual({
+      source: { code: 3, signal: null, stderr: "bad source" },
+      sink: { code: 4, signal: null, stdout: "", stderr: "bad sink" },
+    });
+  });
+
+  it("resolves when the sink exits before the source ends", async () => {
+    writePipedTool("while echo x; do :; done", "exit 2");
+    const { sink } = await runPiped();
+    expect(sink.code).toBe(2);
+  });
+
+  it("rejects when the command is not on PATH", async () => {
+    mkdirSync(bin);
+    const error = await failureOf(runPiped({ path: bin }), CommandNotFoundError);
+    expect(error.message).toBe("tool is not installed: tool was not found on PATH");
+    expect(error.reason).toBe("not-on-path");
+  });
+
+  it("rejects with the AbortError when the signal aborts", async () => {
+    writePipedTool("exec sleep 5", "exec sleep 5");
+    const started = Date.now();
+    const error = await failureOf(runPiped({ signal: AbortSignal.timeout(100) }), Error);
+    expect(error.name).toBe("AbortError");
+    expect(Date.now() - started).toBeLessThan(2000);
   });
 });
 

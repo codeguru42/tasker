@@ -1,8 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { GitError, GitNotInstalledError, gitSshCommand, isGitExit, runGit } from "../../../src/vcs/git/run.js";
+import { GitError, GitNotInstalledError, gitSshCommand, isGitExit, pipeGit, runGit } from "../../../src/vcs/git/run.js";
 import { failureOf } from "../../helpers/errors.js";
+import { pathWithFirst } from "../../helpers/fake-commands.js";
 import { gitTestEnv, writeFakeGit } from "../../helpers/git.js";
 import { startFixture } from "../../helpers/processes.js";
 import { useTempDir } from "../../helpers/temp.js";
@@ -345,6 +346,84 @@ describe("runGit keeps git from asking questions", () => {
     const pgrp = stat.slice(stat.lastIndexOf(")") + 2).split(" ")[2];
     const out = await runGit(["version"], { cwd: dir, env });
     expect(out).toBe(`${pgrp}\n`);
+  });
+});
+
+describe("pipeGit", () => {
+  let dir: string;
+  let env: NodeJS.ProcessEnv;
+
+  beforeEach(() => {
+    dir = useTempDir("tasker-pipe-git-");
+    const base = gitTestEnv(dir);
+    env = { ...base, PATH: pathWithFirst(join(dir, "bin"), base) };
+  });
+
+  // Writes a fake git that runs source for `git diff` and sink for `git patch-id`.
+  const writePipedGit = (source: string, sink: string) =>
+    writeFakeGit(join(dir, "bin"), `case "$*" in\n*patch-id*)\n${sink}\n;;\n*diff*)\n${source}\n;;\nesac`);
+
+  const pipe = (
+    options: { gitDir?: string; noReplaceObjects?: boolean } = {},
+    args: { source: string[]; sink: string[] } = { source: ["diff"], sink: ["patch-id"] },
+  ) => {
+    const { gitDir, noReplaceObjects } = options;
+    return pipeGit(args, { ...(gitDir === undefined ? { cwd: dir } : { gitDir }), env, noReplaceObjects });
+  };
+
+  it("resolves with the stdout of the sink", async () => {
+    writePipedGit("echo from-source", 'read -r line; echo "sink got $line"');
+    expect(await pipe()).toBe("sink got from-source\n");
+  });
+
+  it("puts the replacement-ref flag before each subcommand", async () => {
+    writePipedGit('echo "$*"', 'cat; echo "$*"');
+    expect(await pipe({ noReplaceObjects: true })).toBe("--no-replace-objects diff\n--no-replace-objects patch-id\n");
+  });
+
+  it.each([
+    ["the sink passes", "cat > /dev/null"],
+    ["the sink fails too", "cat > /dev/null; echo 'bad sink' >&2; exit 4"],
+  ])("rejects with the GitError of a failed source when %s", async (_name, sink) => {
+    writePipedGit("echo 'bad source' >&2; exit 3", sink);
+    const error = await failureOf(pipe(), GitError);
+    expect(error.message).toBe("git diff failed with exit code 3: bad source");
+    expect(error.subcommand).toBe("diff");
+    expect(error.stderr).toBe("bad source\n");
+    expect(error.exitCode).toBe(3);
+  });
+
+  it("rejects with the GitError of a sink that fails while the source still writes", async () => {
+    writePipedGit("while echo x; do :; done", "echo 'bad sink' >&2; exit 4");
+    const error = await failureOf(pipe(), GitError);
+    expect(error.message).toBe("git patch-id failed with exit code 4: bad sink");
+    expect(error.subcommand).toBe("patch-id");
+    expect(error.exitCode).toBe(4);
+  });
+
+  it("rejects a git dir that does not exist", async () => {
+    const missing = join(dir, "missing.git");
+    const error = await failureOf(pipe({ gitDir: missing }), Error);
+    expect(error).not.toBeInstanceOf(GitError);
+    expect(error.message).toBe(`the git dir does not exist: ${missing}`);
+  });
+
+  it.each([
+    ["an empty source", { source: [], sink: ["patch-id"] }, "needs a git subcommand"],
+    ["an empty sink", { source: ["diff"], sink: [] }, "needs a git subcommand"],
+    [
+      "a source that starts with an option",
+      { source: ["-c", "x.y=z", "diff"], sink: ["patch-id"] },
+      "needs the git subcommand as the first argument",
+    ],
+    [
+      "a sink that starts with an option",
+      { source: ["diff"], sink: ["-c", "x.y=z", "patch-id"] },
+      "needs the git subcommand as the first argument",
+    ],
+  ])("rejects %s", async (_name, args, message) => {
+    const error = await failureOf(pipe({}, args), Error);
+    expect(error.message).toContain(message);
   });
 });
 

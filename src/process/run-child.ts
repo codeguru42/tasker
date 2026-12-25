@@ -90,6 +90,22 @@ export function runChild(command: string, args: readonly string[], options: RunC
   });
 }
 
+// What the two children of a pipe gave when they closed. The stdout of the source went to the sink.
+export interface PipedChildren {
+  source: Omit<ChildResult, "stdout">;
+  sink: ChildResult;
+}
+
+/* eslint-disable @typescript-eslint/no-unused-vars */
+export function runPipedChildren(
+  _command: string,
+  _args: { source: readonly string[]; sink: readonly string[] },
+  _options: RunChildOptions,
+): Promise<PipedChildren> {
+  throw new Error("runPipedChildren is not implemented");
+}
+/* eslint-enable @typescript-eslint/no-unused-vars */
+
 export interface RunTerminalChildOptions {
   cwd: string;
   env: NodeJS.ProcessEnv;

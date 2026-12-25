@@ -146,6 +146,15 @@ export function runGit(args: readonly string[], options: RunGitOptions): Promise
   );
 }
 
+/* eslint-disable @typescript-eslint/no-unused-vars */
+export function pipeGit(
+  _args: { source: readonly string[]; sink: readonly string[] },
+  _options: RunGitOptions,
+): Promise<string> {
+  throw new Error("pipeGit is not implemented");
+}
+/* eslint-enable @typescript-eslint/no-unused-vars */
+
 // Starts git once and resolves with its stdout. It rejects as runGit() describes.
 async function spawnGit(
   fullArgs: readonly string[],
