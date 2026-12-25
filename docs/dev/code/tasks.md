@@ -965,6 +965,7 @@ lock is free again before the move of the task.
 - The tests read only the stored base. If the PR merged into another branch, the command can refuse work that landed. An
   example is a stacked task whose PR got a new base on the forge after its parent landed. The option
   `--skip-landing-tests` covers this case.
+- The tests assume that a task changes only text files, such as code.
 
 The option `--skip-landing-tests` is for work that landed but that the tests cannot find or cannot test. The command
 then records the word of the operator as given. It makes no git query, takes no lock of the clone and does not read the

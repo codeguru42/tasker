@@ -265,8 +265,10 @@ read uses the git output:
   exit codes of the ancestor test.
 
 The patch test of the whole task compares the patch ID of a `git diff` with the patch IDs of a `git log -p`. Both
-commands get the same flags, so that the user configuration changes no patch ID:
+commands get these flags, so that the user configuration changes no patch ID:
 
+- [Reasons for the flags](#reasons-for-the-flags) gives the reasons for `--no-renames`, `--no-color`, `--no-ext-diff`
+  and `--no-textconv`.
 - `--full-index` matters for binary files, because `git patch-id` hashes the blob IDs of the `index` line for them.
 - `--src-prefix=a/` and `--dst-prefix=b/` stop `diff.noprefix` and `diff.mnemonicPrefix` from changing the paths in the
   diff text.
@@ -277,9 +279,10 @@ commands get the same flags, so that the user configuration changes no patch ID:
 Without the two submodule flags, the patch ID can miss a gitlink. Then a task whose gitlink is not on the base counts as
 landed.
 
-The other flags are for the log alone. [Reasons for the flags](#reasons-for-the-flags) gives the reason for
-`--no-show-signature`. `--no-merges` keeps the result the same under a `log.diffMerges` of the user. The explicit
-`--format` keeps the commit messages out of the input of `git patch-id`.
+The flags `--no-merges`, `--no-show-signature` and `--format` are for the log alone.
+[Reasons for the flags](#reasons-for-the-flags) gives the reason for `--no-show-signature`. `--no-merges` keeps the
+result the same under a `log.diffMerges` of the user. The explicit `--format` keeps the commit messages out of the input
+of `git patch-id`.
 
 ## Reconcile
 
