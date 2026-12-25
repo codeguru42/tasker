@@ -156,6 +156,16 @@ describe("fetchLanding", () => {
       expect(await landing({ env: withGitConfig("[diff]\n\tignoreSubmodules = all\n") })).toEqual(NOT_LANDED);
     });
 
+    it("does not count the same line in another block of the file", async () => {
+      const text = (first: string, second: string) =>
+        `one\n${first}two\nthree\nfour\nfive\nsix\nseven\n${second}eight\n`;
+      await commit("a.txt", text("", ""));
+      await landBranchOnOriginMain({ origin: origin.path, clone, branch, env });
+      await commit("a.txt", text("added\n", ""));
+      await origin.addCommit("main", { file: "a.txt", content: text("", "added\n") });
+      expect(await landing({ env: withGitConfig("[diff]\n\tcontext = 0\n") })).toEqual(NOT_LANDED);
+    });
+
     it("does not change the patch of a squash merge", async () => {
       await squashAndChange();
       const config = [
