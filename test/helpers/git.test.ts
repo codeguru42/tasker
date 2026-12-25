@@ -26,6 +26,7 @@ import {
   gitBeforeCommandEnv,
   gitBeforePushEnv,
   gitRecorderEnv,
+  gitRefusingEnv,
   recordedPushCalls,
   gitTestEnv,
   rejectOriginPush,
@@ -87,6 +88,30 @@ describe("makeGitOrigin", () => {
     expect(await origin.branchHead("feature")).toBe(sha);
     expect((await git("rev-list", "--parents", "-n", "1", sha)).split(" ")).toHaveLength(3);
     expect(await git("rev-parse", `${sha}^2`)).toBe(mainHead);
+  });
+
+  it("adds the whole change of another branch as one commit", async () => {
+    await origin.createBranch("feature");
+    await origin.addCommit("feature", { file: "a.txt", content: "a" });
+    await origin.addCommit("feature", { file: "b.txt", content: "b" });
+    const mainHead = await origin.addCommit("main");
+    const sha = await origin.addSquash("main", "feature");
+    expect(await origin.branchHead("main")).toBe(sha);
+    expect(await git("rev-list", "--parents", "-n", "1", sha)).toBe(`${sha} ${mainHead}`);
+    expect(await git("diff", "--name-only", mainHead, sha)).toBe("a.txt\nb.txt");
+  });
+
+  it("picks each commit of another branch onto a branch", async () => {
+    await origin.createBranch("feature");
+    const first = await origin.addCommit("feature", { file: "a.txt", content: "a", message: "add a" });
+    const second = await origin.addCommit("feature", { file: "b.txt", content: "b", message: "add b" });
+    const mainHead = await origin.addCommit("main");
+    const sha = await origin.addRebase("main", "feature");
+    expect(await origin.branchHead("main")).toBe(sha);
+    expect(await git("log", "--format=%s", `${mainHead}..${sha}`)).toBe("add b\nadd a");
+    const picked = (await git("rev-list", `${mainHead}..${sha}`)).split("\n");
+    expect(picked).not.toContain(first);
+    expect(picked).not.toContain(second);
   });
 
   it("creates a branch at the head of main", async () => {
@@ -568,6 +593,18 @@ describe("gitBeforeCommandEnv", () => {
     expect(existsSync(marker)).toBe(false);
     await failureOf(runGit(["fetch"], { cwd: dir, env }), GitError);
     expect(existsSync(marker)).toBe(true);
+  });
+});
+
+describe("gitRefusingEnv", () => {
+  it("refuses the subcommand with a usage error and runs the other Git commands", async () => {
+    const dir = useTempDir("tasker-refusing-");
+    const env = gitRefusingEnv(dir, { ...gitTestEnv(dir), MARK: "kept" }, "status");
+    expect(env.MARK).toBe("kept");
+    await runGit(["init", "--quiet"], { cwd: dir, env });
+    const error = await failureOf(runGit(["status"], { cwd: dir, env }), GitError);
+    expect(error.exitCode).toBe(129);
+    expect(error.stderr).toBe("usage: git status\n");
   });
 });
 

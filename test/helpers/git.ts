@@ -43,6 +43,11 @@ export interface GitOrigin {
   addCommit(branch: string, change?: { file?: string; content?: string; message?: string }): Promise<string>;
   // Merges the head of from (default "main") into branch with a merge commit and returns the new commit SHA.
   addMerge(branch: string, from?: string): Promise<string>;
+  // Adds one commit to branch with the whole change of from, as a squash merge does, and returns the new commit SHA.
+  addSquash(branch: string, from: string): Promise<string>;
+  // Picks each commit of from that branch does not have onto branch, as a rebase merge does. It returns the new head
+  // SHA. Add a commit to branch first, so that the picked commits get new SHAs.
+  addRebase(branch: string, from: string): Promise<string>;
   // Makes branch name at the head of from (default "main").
   createBranch(name: string, from?: string): Promise<void>;
   // The head SHA of branch, or undefined when the branch is missing.
@@ -158,6 +163,16 @@ export async function makeGitOrigin(): Promise<GitOrigin> {
 
   let counter = 0;
 
+  // Checks out the head of branch on origin in the work repo, runs change there and pushes the result to branch.
+  // It returns the new head SHA.
+  const changeBranch = async (branch: string, change: () => Promise<unknown>): Promise<string> => {
+    await runGit(["fetch", "origin"], { cwd: work, env });
+    await runGit(["checkout", "-B", branch, `origin/${branch}`], { cwd: work, env });
+    await change();
+    await runGit(["push", "origin", `HEAD:refs/heads/${branch}`], { cwd: work, env });
+    return gitOutput({ cwd: work }, env, "rev-parse", "HEAD");
+  };
+
   return {
     dir,
     path,
@@ -171,20 +186,31 @@ export async function makeGitOrigin(): Promise<GitOrigin> {
         change.file ?? `file-${counter}.txt`,
         "addCommit needs a file inside the work repo",
       );
-      await runGit(["fetch", "origin"], { cwd: work, env });
-      await runGit(["checkout", "-B", branch, `origin/${branch}`], { cwd: work, env });
-      const sha = await writeAndCommit(work, env, target, change.content ?? message, message, ["--allow-empty"]);
-      await runGit(["push", "origin", `HEAD:refs/heads/${branch}`], { cwd: work, env });
-      return sha;
+      return changeBranch(branch, () =>
+        writeAndCommit(work, env, target, change.content ?? message, message, ["--allow-empty"]),
+      );
     },
     async addMerge(branch, from = "main") {
       assertBranchName(branch);
       assertBranchName(from);
-      await runGit(["fetch", "origin"], { cwd: work, env });
-      await runGit(["checkout", "-B", branch, `origin/${branch}`], { cwd: work, env });
-      await runGit(["merge", "--no-ff", "--no-edit", `origin/${from}`], { cwd: work, env });
-      await runGit(["push", "origin", `HEAD:refs/heads/${branch}`], { cwd: work, env });
-      return gitOutput({ cwd: work }, env, "rev-parse", "HEAD");
+      return changeBranch(branch, () =>
+        runGit(["merge", "--no-ff", "--no-edit", `origin/${from}`], { cwd: work, env }),
+      );
+    },
+    async addSquash(branch, from) {
+      assertBranchName(branch);
+      assertBranchName(from);
+      return changeBranch(branch, async () => {
+        await runGit(["merge", "--squash", `origin/${from}`], { cwd: work, env });
+        await runGit(["commit", "-m", `squash of ${from}`], { cwd: work, env });
+      });
+    },
+    async addRebase(branch, from) {
+      assertBranchName(branch);
+      assertBranchName(from);
+      return changeBranch(branch, () =>
+        runGit(["cherry-pick", `origin/${branch}..origin/${from}`], { cwd: work, env }),
+      );
     },
     async createBranch(name, from = "main") {
       assertBranchName(name);
@@ -426,14 +452,36 @@ export function gitBeforeCommandEnv(
   subcommand: string,
   command: readonly string[],
 ): NodeJS.ProcessEnv {
-  const bin = join(dir, `gitbin-before-${subcommand}`);
+  return gitWrapperEnv(join(dir, `gitbin-before-${subcommand}`), base, subcommand, [
+    `${command.map(shellQuote).join(" ")} || exit 1`,
+    "break",
+  ]);
+}
+
+// Writes a git wrapper that refuses each git call that has subcommand as an argument, as a git that does not know the
+// arguments does: it exits with 129 and prints a usage line. Each other call runs the real git.
+// The wrapper folder is dir/gitbin-refusing-<subcommand>. It returns base with that folder first on PATH.
+export function gitRefusingEnv(dir: string, base: NodeJS.ProcessEnv, subcommand: string): NodeJS.ProcessEnv {
+  return gitWrapperEnv(join(dir, `gitbin-refusing-${subcommand}`), base, subcommand, [
+    `echo ${shellQuote(`usage: git ${subcommand}`)} >&2`,
+    "exit 129",
+  ]);
+}
+
+// Writes a git wrapper into bin that runs the shell lines at the first argument that is subcommand, then the real git.
+// It returns base with bin first on PATH.
+function gitWrapperEnv(
+  bin: string,
+  base: NodeJS.ProcessEnv,
+  subcommand: string,
+  lines: readonly string[],
+): NodeJS.ProcessEnv {
   writeFakeGit(
     bin,
     [
       'for arg in "$@"; do',
       `  if [ "$arg" = ${shellQuote(subcommand)} ]; then`,
-      `    ${command.map(shellQuote).join(" ")} || exit 1`,
-      "    break",
+      ...lines.map((line) => `    ${line}`),
       "  fi",
       "done",
       `exec ${shellQuote(realCommandPath("git"))} "$@"`,

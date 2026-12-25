@@ -182,6 +182,9 @@ export interface RemoteTaskRefDeletion {
   state: "deleted" | "already-gone";
 }
 
+// Whether the work of a task ref is on its base. errors holds the message of each test that gave no answer.
+export type Landing = { landed: true } | { landed: false; errors: string[] };
+
 /**
  * The version control operations of tasker. A command gets a provider from createVcsProvider()
  * and never imports from src/vcs/git/. Each operation has the errors and the side effects of its
@@ -226,6 +229,9 @@ export interface VcsProvider {
   // Fetches the remote, reads the tip of the local task ref and the tip of its base, and says whether the base
   // contains the task ref. It reads the local copy and needs no workspace.
   taskRefOnBase(ctx: VcsContext, o: { taskRef: string; baseRevision: string }): Promise<TaskRefOnBase>;
+  // Fetches the remote, then tests whether the work of the local task ref is on its base. base is the stored form of the
+  // base. The caller holds the lock of the clone.
+  taskRefLanding(ctx: VcsContext, o: { taskRef: string; base: string }): Promise<Landing>;
   // Compares the local task ref with its copy on the remote, as the last fetch left it. It does not
   // fetch. Run baseContainment first, which fetches. The revision is the local tip of the task ref,
   // as baseContainment gives it.

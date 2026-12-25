@@ -18,6 +18,7 @@ import {
   uncommittedChanges,
   worktreeDiff,
 } from "./changes.js";
+import { fetchLanding } from "./landing.js";
 import { deleteRemoteTaskBranch, landOnBase, publishTaskBranch } from "./publish.js";
 import { gitDoctorChecks } from "./doctor.js";
 import { installPushHook } from "./push-guard.js";
@@ -144,6 +145,10 @@ export function createGitProvider({ remote, config }: { remote: string; config: 
     async taskRefOnBase(ctx, { taskRef, baseRevision }) {
       const { clone } = pathsOf(ctx);
       return fetchOnBase({ clone, env: ctx.env, sshKey: config.sshKey, branch: taskRef, baseRevision });
+    },
+    async taskRefLanding(ctx, { taskRef, base }) {
+      const { clone } = pathsOf(ctx);
+      return fetchLanding({ clone, env: ctx.env, sshKey: config.sshKey, branch: taskRef, base });
     },
     async fetchedRemoteTaskRef(ctx, { taskRef, revision }) {
       const { clone } = pathsOf(ctx);

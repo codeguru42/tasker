@@ -38,6 +38,7 @@ import {
   commitInWorktree,
   copyCloneBranchToOrigin,
   gitOutput,
+  landBranchOnOriginMain,
   localBranches,
   makeProviderFixture,
   type ProviderFixture,
@@ -212,6 +213,18 @@ describe("createGitProvider", () => {
       });
       const moved = await gitOutput({ gitDir: paths().clone }, env, "rev-parse", base);
       expect(moved).toBe(tip);
+    });
+
+    it("fetches origin and says whether the work of the task ref landed on the base", async () => {
+      const { git, path, taskRef } = await workspace();
+      const { env } = fixture.context;
+      const { clone } = paths();
+      const head = await commitInWorktree(path, env, { file: "a.txt" });
+      const landing = () => git.taskRefLanding(fixture.context, { taskRef, base: "main" });
+      expect(await landing()).toEqual({ landed: false, errors: [] });
+      await landBranchOnOriginMain({ origin: fixture.origin.path, clone, branch: taskRef, env });
+      expect(await landing()).toEqual({ landed: true });
+      expect(await gitOutput({ gitDir: clone }, env, "rev-parse", base)).toBe(head);
     });
 
     it("gives the changed paths like changedPaths", async () => {
