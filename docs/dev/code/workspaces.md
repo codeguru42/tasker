@@ -265,11 +265,15 @@ read uses the git output:
   exit codes of the ancestor test.
 
 The patch test of the whole task compares the patch ID of a `git diff` with the patch IDs of a `git log -p`. Both
-commands get these flags, so that the user configuration changes no patch ID:
+commands get these flags, so that the keys of the user configuration in this list change no patch ID:
 
 - [Reasons for the flags](#reasons-for-the-flags) gives the reasons for `--no-renames`, `--no-color`, `--no-ext-diff`
   and `--no-textconv`.
 - `--full-index` matters for binary files, because `git patch-id` hashes the blob IDs of the `index` line for them.
+- `--unified=3` stops `diff.context` from changing the number of context lines. With no context lines, the same new line
+  at two places in a file gives one patch ID. Then a task whose change is not on the base can count as landed.
+- `--inter-hunk-context=0`, `--diff-algorithm=myers` and `--indent-heuristic` stop `diff.interHunkContext`,
+  `diff.algorithm` and `diff.indentHeuristic` from changing the diff text.
 - `--src-prefix=a/` and `--dst-prefix=b/` stop `diff.noprefix` and `diff.mnemonicPrefix` from changing the paths in the
   diff text.
 - `--ignore-submodules=none` stops `diff.ignoreSubmodules` from hiding a gitlink change. A gitlink is a tree entry that
