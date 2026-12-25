@@ -375,9 +375,11 @@ it creates a new PR as a draft. See [the reference](references/landing.md#tasker
 
 ### `tasker task mark-landed`
 
-Records an operator declaration that work in `accepted`, `pushed` or `in_peer_review` landed outside tasker. It also
-accepts a task in `failed` whose last failure came from `opening_pr`. Only `tasker task show` lists `mark-landed` for
-this failure origin. See [the reference](references/landing.md#tasker-task-mark-landed).
+Moves a task in `accepted`, `pushed` or `in_peer_review` to `landed`. Before the move, the command uses Git to make sure
+that the work is on the base branch. Use it for work that landed outside tasker. An option skips the Git tests.
+
+The command also accepts a task in `failed` whose last failure came from `opening_pr`. Only `tasker task show` lists
+`mark-landed` for this failure origin. See [the reference](references/landing.md#tasker-task-mark-landed).
 
 ### `tasker task update-branch`
 

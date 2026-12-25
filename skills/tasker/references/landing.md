@@ -357,14 +357,54 @@ forge for its status before it can send another request.
 
 ## `tasker task mark-landed`
 
-Declares that work in `accepted`, `pushed` or `in_peer_review` landed: `tasker task mark-landed <issue>`. It also
-accepts a task in `failed` whose last failure came from `opening_pr`. For this case, the command moves the task from
-`failed` to `landed` and records `{ from: "failed", to: "landed" }` in the `marked_landed` event. Only
-`tasker task show` lists `mark-landed` for this failure origin. The command makes no Git or forge calls and takes no
-clone lock.
+Moves a task in `accepted`, `pushed` or `in_peer_review` to `landed` after Git finds its work on the base branch:
+`tasker task mark-landed <issue> [--skip-landing-tests]`. Use it for work that landed outside tasker. The command also
+accepts a task in `failed` whose last failure came from `opening_pr`. For this case, the `marked_landed` event records
+`{ from: "failed", to: "landed" }`. Only `tasker task show` lists `mark-landed` for this failure origin.
 
-On success, the command prints `marked <issue key> landed\n` on stdout. The command records the declaration and moves
-the task in one transaction.
+The command takes the clone lock, fetches `origin` and runs the landing tests. It makes no forge call. One test that
+passes is enough:
+
+- The base holds the tip of the task branch.
+- The base holds the patch of each task commit.
+- One commit of the base holds the patch of the whole task.
+- A merge of the task branch into the base changes nothing on the base.
+
+For a base `<x>`, the tests read the branch `<x>` on `origin`. For a local base `refs/heads/<x>`, they read the local
+branch and also the branch `<x>` on `origin`. If only one of these two branches exists, the tests use that branch. A
+test can still pass after a later revert of the work.
+
+If you know that the work landed, `--skip-landing-tests` records your word for it. With this option, the command makes
+no Git call and takes no clone lock. Use the option in these cases:
+
+- The task has no branch or no base.
+- A later commit on the base changed the same lines, and no test finds the work.
+- The PR merged into another branch.
+
+On success, the command prints `marked <issue key> landed\n` on stdout. The command records the landing and moves the
+task in one transaction.
+
+If no test finds the work, the command stops with exit code 1 and prints this error on stderr:
+
+```text
+no test finds the work of <issue key> on <base>; tasker task mark-landed needs work that landed on the base branch; to skip the tests, use --skip-landing-tests
+```
+
+If Git failed in a test, the other tests still run. When no test passes, the error then has one more line for each
+different Git error:
+
+```text
+a test gave no answer: <git error>
+```
+
+If the tests cannot start, the command stops with exit code 1 and prints this error on stderr:
+
+```text
+cannot test the landing of <issue key>: <reason>; to skip the tests, use --skip-landing-tests
+```
+
+The reason can be a missing branch or base of the task, a failed fetch, or a base branch that no longer exists. If the
+clone lock is busy, the command gives [the shared error](../SKILL.md#shared-errors) of the clone lock.
 
 For a task in `failed` with another failure origin, or with no valid failure origin, the command stops with exit code 1
 and prints this error on stderr:
@@ -373,8 +413,9 @@ and prints this error on stderr:
 the task of <issue key> is in failed; tasker task mark-landed needs accepted, pushed or in_peer_review. next: tasker task retry <issue key> (also: tasker task refine <issue key>, tasker task update-branch <issue key>, tasker task abort <issue key>)
 ```
 
-The command also stops with exit code 1 when the task does not exist, its state is not accepted, pushed, in_peer_review
-or an eligible failed task, or another process holds the task lock. A refusal leaves the task and its events unchanged.
+The command also stops with exit code 1 when the task does not exist or another process holds the task lock. It gives
+the same exit code for a task in another state that it does not accept. A refusal leaves the task and its events
+unchanged. The fetch can still move the refs of `origin` in the clone.
 
 ## `tasker task finish`
 
