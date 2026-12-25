@@ -39,6 +39,7 @@ const taskIsAncestor: LandingTest = ({ clone, env, base, task }) =>
   isAncestor({ clone, env, ancestor: task, descendant: base });
 
 // The base has the patch of each task commit: a rebase merge. No commit is no pass.
+// git cherry leaves out merge commits, so a change that only a merge commit of the task holds does not show.
 const patchOfEachCommit: LandingTest = async (input) => {
   const lines = linesOf(await runGit(["cherry", input.base, input.task], inClone(input)));
   return lines.length > 0 && lines.every((line) => line.startsWith("-"));
@@ -83,12 +84,13 @@ const mergeChangesNothing: LandingTest = async (input) => {
   return output.split("\n")[0] === baseTree.trim();
 };
 
-// The cheap tests come first. The log of a long base makes patchOfWholeTask() slow.
+// The cheap tests come first, and each test runs for every tip of the base before the next test starts.
+// patchOfWholeTask() comes last, because the log of a long base is slow.
 const LANDING_TESTS: readonly LandingTest[] = [
   taskIsAncestor,
   patchOfEachCommit,
-  patchOfWholeTask,
   mergeChangesNothing,
+  patchOfWholeTask,
 ];
 
 // The different tips of a stored base. A local base has two refs: the local branch, and the branch on origin, because a
@@ -122,8 +124,8 @@ export async function fetchLanding(o: {
   const task = await taskBranchRevision({ clone, env, branch });
   const tips = await baseTips({ clone, env, base });
   const errors = new Set<string>();
-  for (const tip of tips) {
-    for (const test of LANDING_TESTS) {
+  for (const test of LANDING_TESTS) {
+    for (const tip of tips) {
       try {
         if (await test({ clone, env, base: tip, task })) return { landed: true };
       } catch (error) {
