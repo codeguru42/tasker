@@ -68,7 +68,11 @@ The first argument is the git subcommand, never an option, so an error of git al
 - tasker does not add `process.env`, and git is found on the `PATH` of the given env. An empty `PATH` fails before git
   starts, so Node never uses the `PATH` of tasker.
 
-Git gets no input stream. It stays in the process group of tasker, so a Ctrl-C or a hangup stops it too.
+Git gets no input stream, with one exception. The landing test of the whole diff pipes a diff into `git patch-id` (see
+[Git facts of the landing tests](workspaces.md#git-facts-of-the-landing-tests)). The pipe passes raw bytes, because a
+decode can make two different patches equal.
+
+Git stays in the process group of tasker, so a Ctrl-C or a hangup stops it too.
 
 Limit: an abort sends SIGTERM to git and destroys the pipes, but git does not stop an ssh child. The ssh child runs
 until ssh ends.

@@ -31,8 +31,8 @@ Each fetch moves and prunes `refs/remotes/origin/*` in the clone, also when a la
 uses the ssh key of the repo (see [version-control.md](version-control.md#the-ssh-key)). The base is read after the
 fetch, because the fetch can make or move the ref.
 
-The resolve of the base and the containment read of the diff part fetch. No worktree or reconcile function fetches, so
-the caller resolves the base first.
+The resolve of the base and the containment read of the diff part fetch. The landing read of `tasker task mark-landed`
+also fetches. No worktree or reconcile function fetches, so the caller resolves the base first.
 
 ## Base branch
 
@@ -192,8 +192,10 @@ untracked changes do not add commits or change the content read from the capture
 how a diff renders. See [the review Git read rules](assistants.md#the-review-prompt-and-the-findings-answer).
 
 The order in each function is: the input checks, then the worktree guard, then the ref reads, then git. A function that
-takes a worktree path throws the errors of the guard. [The guard text](#the-worktree-guard) gives the reasons. Apart
-from the fetch, these reads write no ref, no file and no configuration.
+takes a worktree path throws the errors of the guard. [The guard text](#the-worktree-guard) gives the reasons.
+
+These reads write no ref, no file and no configuration, with two exceptions. The first is the fetch. The second is
+`git merge-tree --write-tree` of the landing read, which writes tree objects to the clone.
 
 ### Reasons for the flags
 
@@ -244,6 +246,40 @@ each side.
 - `git rev-list <local> ^<remote> ^<base tip>` prints the local-side commits that the base tip does not reach. It leaves
   out a base commit that the local side holds. It keeps a local merge commit and a rebased commit. The read uses this
   output for `onBase`.
+
+### Git facts of the landing tests
+
+[Mark landed](tasks.md#mark-landed) gives the reasons for the tests and their limits. These facts say how the landing
+read uses the git output:
+
+- `git cherry <base> <task>` prints one line for each task commit that the base does not reach. A line starts with `-`
+  when the base has a commit with the same patch, and with `+` when it has none. The exit code is 0 in both cases. An
+  empty output does not pass the test. [The read of the two sides](#git-facts-of-the-read-of-the-two-sides) names the
+  commits that `git cherry` leaves out.
+- `git patch-id --stable` prints one line for each patch of its input. The first field is the patch ID. For the output
+  of `git log -p`, each commit with a diff gives one line. An empty diff gives no line, so it does not pass the test.
+- `git merge-tree --write-tree <base> <task>` exits with 0 for a clean merge, and the first line is the ID of the merged
+  tree. The merge changes nothing when this ID is the tree ID of the base. Exit code 1 means a conflict, so the test
+  does not pass.
+- Each other exit code of these commands is a git error. [Git facts of the results](#git-facts-of-the-results) gives the
+  exit codes of the ancestor test.
+
+The patch test of the whole task compares the patch ID of a `git diff` with the patch IDs of a `git log -p`. Both
+commands get the same flags, so that the user configuration changes no patch ID:
+
+- `--full-index` matters for binary files, because `git patch-id` hashes the blob IDs of the `index` line for them.
+- `--src-prefix=a/` and `--dst-prefix=b/` stop `diff.noprefix` and `diff.mnemonicPrefix` from changing the paths in the
+  diff text.
+- `--ignore-submodules=none` stops `diff.ignoreSubmodules` from hiding a gitlink change. A gitlink is a tree entry that
+  names a commit of another repo.
+- `--submodule=short` stops `diff.submodule` from changing the form of a gitlink change.
+
+Without the two submodule flags, the patch ID can miss a gitlink. Then a task whose gitlink is not on the base counts as
+landed.
+
+The other flags are for the log alone. [Reasons for the flags](#reasons-for-the-flags) gives the reason for
+`--no-show-signature`. `--no-merges` keeps the result the same under a `log.diffMerges` of the user. The explicit
+`--format` keeps the commit messages out of the input of `git patch-id`.
 
 ## Reconcile
 

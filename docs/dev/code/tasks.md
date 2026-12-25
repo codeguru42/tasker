@@ -19,6 +19,9 @@ state write, so a preflight refusal leaves the task and events unchanged.
 branch contains the stored base. The reason for Accept: its guard compares with the fetched base tip. A failure after
 reopen or open-pr starts follows its failed-run path.
 
+A refused `tasker task mark-landed` can also update or prune clone refs, because it fetches origin before its
+[landing tests](#mark-landed).
+
 A refused approve or unapprove also leaves the plan revisions as they were. Each command that changes a task follows the
 no-wait rule of the task lock in [The locks](#the-locks).
 
@@ -645,9 +648,9 @@ These reasons explain its rules:
   action and prevent another request. See [Merge](#merge) for the PR operation.
 - Retry reads the `merge_origin` column because the last event into `failed` says that the merge failed, but does not
   identify whether it started from `accepted` or `in_peer_review`. Only those two saved values give a retry row. NULL or
-  another value makes retry refuse without a move and point to `tasker task mark-landed` for an external landing
-  declaration. That command accepts only `accepted`, `pushed` or `in_peer_review`, so it cannot run directly from
-  `failed`.
+  another value makes retry refuse without a move and point to `tasker task mark-landed` for an external landing. That
+  command tests the landing, unless the operator gives `--skip-landing-tests`. It accepts `accepted`, `pushed`,
+  `in_peer_review`, and `failed` after a failure in `opening_pr`. A failure from `merging` does not qualify.
 - A push can reach `origin` before tasker records the result. Retry calls the provider again with the stored published
   revision as the lease. If `origin` holds the current local task branch revision, the provider reports it without a
   second push.
@@ -706,9 +709,9 @@ These reasons explain its rules:
   [Retry](#retry). The stored origin identifies the path because the pause event only names `merging`. [Merge](#merge)
   gives the reasons for the PR queries.
 - A missing or unsupported `merge_origin` makes resume refuse without a recovery move. The error points to
-  `tasker task mark-landed` for an external landing declaration. That command accepts a task in `accepted`, `pushed` or
-  `in_peer_review`, and a task in `failed` whose last failure came from `opening_pr`. It cannot run directly from
-  `interrupted`.
+  `tasker task mark-landed` for an external landing. That command tests the landing, unless the operator gives
+  `--skip-landing-tests`. It accepts a task in `accepted`, `pushed` or `in_peer_review`, and a task in `failed` whose
+  last failure came from `opening_pr`. It cannot run directly from `interrupted`.
 - If publication finished before a push stopped, resume runs `tasker task push` again. If `origin` holds the current
   local task branch revision, the provider reports it without another push. Tasker records that revision.
 - Each cleanup step of `tasker task finish` skips what is done, so a second run finishes the rest. The target of
@@ -915,16 +918,48 @@ remote first. If the remote already has the revision, tasker records it without 
 
 ## Mark landed
 
-`tasker task mark-landed` records an operator declaration that work in `accepted`, `pushed` or `in_peer_review` landed.
-It also accepts a task in `failed` whose last failure came from `opening_pr`. Only `tasker task show` lists
-`mark-landed` for this failure origin.
+`tasker task mark-landed` moves work that landed outside tasker to `landed`. It accepts `accepted`, `pushed` and
+`in_peer_review`. It also accepts a task in `failed` whose last failure came from `opening_pr`. Only `tasker task show`
+lists `mark-landed` for this failure origin.
 
-The command checks the task and its state under the task lock. It makes no Git or forge query and takes no repo lock.
+The command checks the task and its state under the task lock. Then git must find the work of the task on its base,
+unless the operator gives `--skip-landing-tests`. The command makes no forge query and does not read the metadata of a
+parent.
+
 One transaction appends one `marked_landed` event with `{ from, to: "landed" }` and moves the task to `landed`. For a
 task in `failed` whose last failure came from `opening_pr`, `from` is `failed`. The event records the source state of
 the task and takes the place of the generic `transition` event for the move.
 
-The command records the operator declaration as given. It does not inspect branch, base or parent metadata.
+### Reasons for the landing tests
+
+One test that passes is enough, because each test finds a landing that the others can miss:
+
+- The base holds the task tip: a merge commit or a fast-forward.
+- The base holds the patch of each task commit: a rebase merge.
+- One commit of the base holds the patch of the whole task: a squash merge.
+- A merge of the task changes nothing on the base: the same result through other commits.
+
+A test with a git error does not stop the others, because another test can still find the work. A refusal names each
+different git error. [Git facts of the landing tests](workspaces.md#git-facts-of-the-landing-tests) gives the meaning of
+the git output and the reasons for the flags.
+
+A local base `refs/heads/<x>` has two tips: the local branch, and `<x>` on `origin`. The reason: `tasker task open-pr`
+opens the PR against `<x>` on `origin`, and a merge there does not move the local branch. One missing tip is no error.
+
+The lock of the clone covers the fetch and the tests, because the fetch changes refs and a test can write objects. The
+lock is free again before the move of the task.
+
+### Limits of the landing tests
+
+- A test can pass after a later revert of the work on the base.
+- If a later commit on the base changes the lines of the task, it is possible that no test finds work that landed.
+- A patch ID ignores whitespace. If the base got a patch that differs only in whitespace, the work counts as landed.
+- A base with many commits after the merge base makes the patch test of the whole task slow. The lock of the clone stays
+  busy for that time.
+
+The option `--skip-landing-tests` is for work that landed but that the tests cannot find or cannot test. The command
+then records the word of the operator as given. It makes no git query, takes no lock of the clone and does not read the
+branch or the base of the task.
 
 ## Update branch
 
