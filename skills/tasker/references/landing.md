@@ -366,18 +366,21 @@ The command takes the clone lock, fetches `origin` and runs the landing tests. I
 passes is enough:
 
 - The base holds the tip of the task branch.
-- The base holds the patch of each task commit.
-- One commit of the base holds the patch of the whole task.
+- The base holds the patch of each task commit, apart from merge commits.
 - A merge of the task branch into the base changes nothing on the base.
+- One commit of the base holds the patch of the whole task.
 
 For a base `<x>`, the tests read the branch `<x>` on `origin`. For a local base `refs/heads/<x>`, they read the local
-branch and also the branch `<x>` on `origin`. If only one of these two branches exists, the tests use that branch. A
-test can still pass after a later revert of the work.
+branch and also the branch `<x>` on `origin`. If only one of these two branches exists, the tests use that branch.
+
+A test can still pass after a later revert of the work. The patch test of each commit does not see merge commits. If
+only a merge commit of the task branch holds a change, the command can record a landing without that change on the base.
 
 If you know that the work landed, `--skip-landing-tests` records your word for it. With this option, the command makes
 no Git call and takes no clone lock. Use the option in these cases:
 
 - The task has no branch or no base.
+- The task branch is not on this machine.
 - A later commit on the base changed the same lines, and no test finds the work.
 - The PR merged into another branch.
 

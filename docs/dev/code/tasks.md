@@ -935,9 +935,9 @@ the task and takes the place of the generic `transition` event for the move.
 One test that passes is enough, because each test finds a landing that the others can miss:
 
 - The base holds the task tip: a merge commit or a fast-forward.
-- The base holds the patch of each task commit: a rebase merge.
-- One commit of the base holds the patch of the whole task: a squash merge.
+- The base holds the patch of each task commit, apart from merge commits: a rebase merge.
 - A merge of the task changes nothing on the base: the same result through other commits.
+- One commit of the base holds the patch of the whole task: a squash merge.
 
 A test with a git error does not stop the others, because another test can still find the work. A refusal names each
 different git error. [Git facts of the landing tests](workspaces.md#git-facts-of-the-landing-tests) gives the meaning of
@@ -945,6 +945,9 @@ the git output and the reasons for the flags.
 
 A local base `refs/heads/<x>` has two tips: the local branch, and `<x>` on `origin`. The reason: `tasker task open-pr`
 opens the PR against `<x>` on `origin`, and a merge there does not move the local branch. One missing tip is no error.
+
+The tests run in the order of the list above. Each test runs for every tip before the next test starts. The patch test
+of the whole task comes last, because it reads the full log of the base since the merge base.
 
 The lock of the clone covers the fetch and the tests, because the fetch changes refs and a test can write objects. The
 lock is free again before the move of the task.
@@ -955,7 +958,13 @@ lock is free again before the move of the task.
 - If a later commit on the base changes the lines of the task, it is possible that no test finds work that landed.
 - A patch ID ignores whitespace. If the base got a patch that differs only in whitespace, the work counts as landed.
 - A base with many commits after the merge base makes the patch test of the whole task slow. The lock of the clone stays
-  busy for that time.
+  busy for that time. This test runs only when no other test passes for any tip.
+- `git cherry` leaves out merge commits. A change that only a merge commit of the task branch holds does not show in
+  that test. So the command can say that the work landed although that change is not on the base branch.
+- Each test needs the tip of the task branch on the machine.
+- The tests read only the stored base. If the PR merged into another branch, the command can refuse work that landed. An
+  example is a stacked task whose PR got a new base on the forge after its parent landed. The option
+  `--skip-landing-tests` covers this case.
 
 The option `--skip-landing-tests` is for work that landed but that the tests cannot find or cannot test. The command
 then records the word of the operator as given. It makes no git query, takes no lock of the clone and does not read the
