@@ -767,6 +767,11 @@ export function recordPr(dataRoot: string, taskId: number, prNumber = 42): Task 
 // Lands the parent on main, finishes its task, then removes its worktree and its branch.
 export async function landAndDropParent(fixture: StackedTasks): Promise<void> {
   await landParent(fixture, ["accepted", "landed", "finishing", "finished"]);
+  await dropParent(fixture);
+}
+
+// Removes the worktree and the local branch of the parent. The state of its task stays as it is.
+export async function dropParent(fixture: StackedTasks): Promise<void> {
   await removeTaskWorktree({ clone: fixture.clone, env: fixture.env, path: fixture.parent.worktree });
   await deleteTaskBranch({ clone: fixture.clone, env: fixture.env, branch: fixture.parent.branch });
 }

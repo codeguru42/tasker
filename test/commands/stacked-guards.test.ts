@@ -14,11 +14,12 @@ import { updateBranch } from "../../src/commands/update-branch.js";
 import { verify } from "../../src/commands/verify.js";
 import { runCommand } from "../helpers/cli.js";
 import { installForgeGh, openPrTokenAnswer, OPEN_PR_FORGE_ACCOUNT } from "../helpers/forge-gh.js";
-import { gitOutput } from "../helpers/git.js";
+import { copyCloneBranchToOrigin, gitOutput } from "../helpers/git.js";
 import { answerStream, turnResultStream, validPlanAnswer } from "../helpers/plan.js";
 import { validReviewAnswer } from "../helpers/review.js";
 import { failTaskFrom, latestTaskOf, pauseTaskFrom, placeTask, withDataRootStore } from "../helpers/store.js";
 import {
+  dropParent,
   expectCommandRefused,
   expectNoAssistantRun,
   landAndDropParent,
@@ -126,14 +127,53 @@ describe("tasker task push for a stacked task whose parent landed", () => {
 
 describe("tasker task mark-landed for a stacked task", () => {
   const runIt = run(markLanded, "mark-landed");
+  const runWithoutTests = () => runCommand(markLanded, "mark-landed", STACKED, "--repo", REPO, "--skip-landing-tests");
 
-  async function expectDeclaredLanded(fixture: StackedTasks): Promise<void> {
+  async function expectLanded(fixture: StackedTasks, runMarkLanded: typeof runIt): Promise<void> {
     const head = await fixture.origin.branchHead("main");
-    const result = await runIt();
-    expect(result.code).toBe(0);
+    const result = await runMarkLanded();
+    expect(result.code, result.err).toBe(0);
     expect(latestTaskOf(fixture.dataRoot, STACKED).state).toBe("landed");
     expect(await fixture.origin.branchHead("main")).toBe(head);
   }
+
+  // No stacked guard applies to the command. These tests skip the landing tests to show only that.
+  const expectDeclaredLanded = (fixture: StackedTasks) => expectLanded(fixture, runWithoutTests);
+
+  // The stacked task in accepted, with its PR merged into the branch of the parent on origin.
+  async function useMergedIntoParent(): Promise<StackedTasks> {
+    const fixture = await useStackedTasks();
+    withDataRootStore(fixture.dataRoot, (store) => placeTask(store, fixture.stacked.task.id, "accepted"));
+    for (const { branch } of [fixture.parent, fixture.stacked]) {
+      await copyCloneBranchToOrigin({ origin: fixture.origin.path, clone: fixture.clone, branch, env: fixture.env });
+    }
+    await fixture.origin.addMerge(fixture.parent.branch, fixture.stacked.branch);
+    return fixture;
+  }
+
+  it("finds the work on the parent branch on origin when the local parent branch did not move", async () => {
+    await expectLanded(await useMergedIntoParent(), runIt);
+  });
+
+  it("finds the work on the parent branch on origin when the local parent branch is gone", async () => {
+    const fixture = await useMergedIntoParent();
+    await dropParent(fixture);
+
+    await expectLanded(fixture, runIt);
+  });
+
+  it("refuses when the parent branch is gone from the clone and from origin", async () => {
+    const fixture = await useStackedTasks();
+    withDataRootStore(fixture.dataRoot, (store) => placeTask(store, fixture.stacked.task.id, "accepted"));
+    await landAndDropParent(fixture);
+    const { branch } = fixture.parent;
+
+    await expectCommandRefused(
+      { dataRoot: fixture.dataRoot, key: STACKED },
+      runIt,
+      `cannot test the landing of ${STACKED}: no base tip exists: refs/heads/${branch}, refs/remotes/origin/${branch}; to skip the tests, use --skip-landing-tests\n`,
+    );
+  });
 
   it("marks a stacked task landed while its parent is in flight", async () => {
     const fixture = await useStackedTasks();

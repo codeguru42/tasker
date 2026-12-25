@@ -5,8 +5,9 @@ import { finish } from "../../src/commands/finish.js";
 import { taskLockName } from "../../src/store/locks.js";
 import { runCommand, runHelp } from "../helpers/cli.js";
 import { readArgLog } from "../helpers/fake-commands.js";
+import { installForgeGh, OPEN_PR_FORGE_ACCOUNT } from "../helpers/forge-gh.js";
 import { useFakeClaudeOnPath } from "../helpers/fake-claude.js";
-import { gitRecorderEnv } from "../helpers/git.js";
+import { gitRecorderEnv, gitRefusingEnv } from "../helpers/git.js";
 import { startLockHolder } from "../helpers/processes.js";
 import {
   databasePathOf,
@@ -24,9 +25,11 @@ import {
   moveTaskThrough,
   seedAcceptedTask,
   useAcceptedTask,
+  usePeerReviewTask,
   expectNoAssistantRun,
   useStartFixture,
   useWorkReviewTask,
+  type AcceptedTask,
   type StartFixture,
 } from "../helpers/task-fixtures.js";
 import { useProcessEnv } from "../helpers/temp.js";
@@ -37,14 +40,20 @@ const KEY = "codeguru42/tasker#5";
 const REPO = "codeguru42/tasker";
 const NEEDS = "accepted, pushed or in_peer_review";
 
-const runMarkLanded = (issueKey = KEY) => runCommand(markLanded, "mark-landed", issueKey, "--repo", REPO);
+const SKIP = "--skip-landing-tests";
+const SKIP_HINT = `; to skip the tests, use ${SKIP}`;
+const NOT_ON_BASE = `no test finds the work of ${KEY} on main; tasker task mark-landed needs work that landed on the base branch${SKIP_HINT}\n`;
+
+const runMarkLanded = (issueKey = KEY, ...options: string[]) =>
+  runCommand(markLanded, "mark-landed", issueKey, "--repo", REPO, ...options);
+const runWithoutTests = () => runMarkLanded(KEY, SKIP);
 
 // Runs mark-landed and expects a refusal that changes nothing.
 const expectRefused = async (fixture: Pick<StartFixture, "dataRoot">, error: string | RegExp) => {
   const beforeTask = latestTaskOf(fixture.dataRoot, KEY);
   const beforeEvents = eventsOf(fixture.dataRoot, KEY);
   const beforeMarker = readRunMarker(databasePathOf(fixture.dataRoot), beforeTask.id);
-  await expectCommandRefused({ dataRoot: fixture.dataRoot, key: KEY }, runMarkLanded, error);
+  await expectCommandRefused({ dataRoot: fixture.dataRoot, key: KEY }, () => runMarkLanded(), error);
   expect(latestTaskOf(fixture.dataRoot, KEY)).toEqual(beforeTask);
   expect(eventsOf(fixture.dataRoot, KEY)).toEqual(beforeEvents);
   expect(readRunMarker(databasePathOf(fixture.dataRoot), beforeTask.id)).toEqual(beforeMarker);
@@ -67,69 +76,61 @@ const expectSparseLanding = (
   expect(readRunMarker(databasePathOf(dataRoot), taskId)).toEqual(marker);
 };
 
-// Moves the task through states, declares it landed, and expects origin to keep the head of main.
-// It also expects that no run marker stays.
-const expectMarkedFrom = async (states: Parameters<typeof moveTaskThrough>[2], from: string) => {
-  const accepted = await useAcceptedTask();
-  withDataRootStore(accepted.dataRoot, (store) => moveTaskThrough(store, accepted.task.id, states));
+// Each state that mark-landed accepts: the states after accepted, and whether the last one then fails.
+const STATES: { from: string; states: Parameters<typeof moveTaskThrough>[2]; fails?: boolean }[] = [
+  { from: "accepted", states: [] },
+  { from: "pushed", states: ["pushing", "pushed"] },
+  { from: "in_peer_review", states: ["pushing", "pushed", "opening_pr", "in_peer_review"] },
+  { from: "failed", states: ["pushing", "pushed", "opening_pr"], fails: true },
+];
+
+// Runs run for the accepted task after a move to the state of the row, and expects the landing: the output, the event,
+// no run marker, no new gh call, no assistant run and the same head of main on origin. It gives the git calls of run.
+const expectMarkedFrom = async (
+  accepted: AcceptedTask,
+  { from, states, fails }: (typeof STATES)[number],
+  run: typeof runMarkLanded,
+): Promise<string[][]> => {
+  withDataRootStore(accepted.dataRoot, (store) => {
+    moveTaskThrough(store, accepted.task.id, states);
+    if (fails === true) failTask(store, accepted.task.id, "forge unavailable");
+  });
   const head = await accepted.origin.branchHead("main");
   const recorder = gitRecorderEnv(accepted.origin.dir, process.env);
   useProcessEnv(recorder.env);
   const claude = useFakeClaudeOnPath({});
   const before = eventsOf(accepted.dataRoot, KEY);
-  const gitCalls = readArgLog(recorder.log);
   const ghCalls = accepted.gh.calls();
 
-  const result = await runMarkLanded();
-  expect(readArgLog(recorder.log)).toEqual(gitCalls);
-  expect(accepted.gh.calls()).toEqual(ghCalls);
-  expectNoAssistantRun({ claude, started: { dataRoot: accepted.dataRoot } });
+  const result = await run();
+  const gitCalls = readArgLog(recorder.log);
 
   expect(result).toEqual({ code: 0, out: `marked ${KEY} landed\n`, err: "" });
+  expect(accepted.gh.calls()).toEqual(ghCalls);
+  expectNoAssistantRun({ claude, started: { dataRoot: accepted.dataRoot } });
   expect(latestTaskOf(accepted.dataRoot, KEY).state).toBe("landed");
   const events = eventsOf(accepted.dataRoot, KEY);
   expect(events.slice(0, before.length)).toEqual(before);
-  expect(events.slice(before.length)).toEqual([
-    {
-      type: "marked_landed",
-      data: { from, to: "landed" },
-    },
-  ]);
+  expect(events.slice(before.length)).toEqual([{ type: "marked_landed", data: { from, to: "landed" } }]);
   expect(await accepted.origin.branchHead("main")).toBe(head);
   expect(readRunMarker(databasePathOf(accepted.dataRoot), accepted.task.id)).toBeUndefined();
+  return gitCalls;
 };
 
 describe("tasker task mark-landed", () => {
-  it("declares an accepted task landed", () => expectMarkedFrom([], "accepted"));
-
-  it("records a landing for a task in pushed", () => expectMarkedFrom(["pushing", "pushed"], "pushed"));
-
-  it("records a landing for a task in in_peer_review", () =>
-    expectMarkedFrom(["pushing", "pushed", "opening_pr", "in_peer_review"], "in_peer_review"));
-
-  it("marks a failed opening-pr task landed without Git or forge calls", async () => {
+  it.each(STATES)("marks work on the base landed from $from after a fetch", async (row) => {
     const accepted = await useAcceptedTask();
-    withDataRootStore(accepted.dataRoot, (store) => {
-      moveTaskThrough(store, accepted.task.id, ["pushing", "pushed", "opening_pr"]);
-      failTask(store, accepted.task.id, "forge unavailable");
-    });
-    const recorder = gitRecorderEnv(accepted.origin.dir, process.env);
-    useProcessEnv(recorder.env);
-    const claude = useFakeClaudeOnPath({});
-    const before = eventsOf(accepted.dataRoot, KEY);
-    const gitCalls = readArgLog(recorder.log);
-    const ghCalls = accepted.gh.calls();
+    await landAcceptedTask(accepted);
 
-    const result = await runMarkLanded();
+    const gitCalls = await expectMarkedFrom(accepted, row, () => runMarkLanded());
 
-    expect(result).toEqual({ code: 0, out: `marked ${KEY} landed\n`, err: "" });
-    expect(readArgLog(recorder.log)).toEqual(gitCalls);
-    expect(accepted.gh.calls()).toEqual(ghCalls);
-    expectNoAssistantRun({ claude, started: { dataRoot: accepted.dataRoot } });
-    expect(latestTaskOf(accepted.dataRoot, KEY).state).toBe("landed");
-    expect(eventsOf(accepted.dataRoot, KEY).slice(before.length)).toEqual([
-      { type: "marked_landed", data: { from: "failed", to: "landed" } },
-    ]);
+    expect(gitCalls.filter((args) => args.includes("fetch"))).toHaveLength(1);
+  });
+
+  it.each(STATES)("skips the tests and makes no git call from $from with the option", async (row) => {
+    const accepted = await useAcceptedTask();
+
+    expect(await expectMarkedFrom(accepted, row, runWithoutTests)).toEqual([]);
   });
 
   it("lets finish complete a task after mark-landed handles an opening-pr failure", async () => {
@@ -139,7 +140,7 @@ describe("tasker task mark-landed", () => {
       failTask(store, accepted.task.id, "forge unavailable");
     });
 
-    expect((await runMarkLanded()).code).toBe(0);
+    expect((await runWithoutTests()).code).toBe(0);
     const finished = await runCommand(finish, "finish", KEY, "--repo", REPO);
 
     expect(finished.code).toBe(0);
@@ -159,56 +160,85 @@ describe("tasker task mark-landed", () => {
     expect(await accepted.origin.branchHead("main")).toBe(head);
   });
 
-  it("declares work landed when the task branch is not on the base", async () => {
+  it("refuses work that is not on the base", async () => {
     const accepted = await useAcceptedTask();
-    const head = await accepted.origin.addCommit("main");
+    await accepted.origin.addCommit("main");
 
-    const result = await runMarkLanded();
-
-    expect(result).toEqual({ code: 0, out: `marked ${KEY} landed\n`, err: "" });
-    expect(await accepted.origin.branchHead("main")).toBe(head);
-    expect(latestTaskOf(accepted.dataRoot, KEY).state).toBe("landed");
+    await expectRefused(accepted, NOT_ON_BASE);
   });
 
-  it("declares landed when the origin is missing", async () => {
+  it("refuses a task in in_peer_review whose PR did not merge, with no forge call", async () => {
+    const reviewed = await usePeerReviewTask({
+      repo: { forge: { provider: "github", account: OPEN_PR_FORGE_ACCOUNT } },
+    });
+    const forge = installForgeGh([], "tasker-mark-landed-forge-");
+    const ghCalls = reviewed.gh.calls();
+    expect(reviewed.task.prNumber).toBe(reviewed.prNumber);
+
+    await expectRefused(reviewed, NOT_ON_BASE);
+
+    expect(forge.calls()).toEqual([]);
+    expect(reviewed.gh.calls()).toEqual(ghCalls);
+  });
+
+  it("refuses when the fetch fails, and lands with the option", async () => {
     const accepted = await useAcceptedTask();
+    await landAcceptedTask(accepted);
     renameSync(accepted.origin.path, `${accepted.origin.path}-moved`);
 
-    const result = await runMarkLanded();
-    expect(result).toEqual({ code: 0, out: `marked ${KEY} landed\n`, err: "" });
+    await expectRefused(
+      accepted,
+      new RegExp(`^cannot test the landing of ${KEY}: git fetch failed .*${SKIP_HINT}\\n$`, "s"),
+    );
+    expect(await runWithoutTests()).toEqual({ code: 0, out: `marked ${KEY} landed\n`, err: "" });
   });
 
-  it("marks a sparse accepted task with no branch", async () => {
+  describe("with a git that refuses merge-tree", () => {
+    const useRefusedMergeTree = async () => {
+      const accepted = await useAcceptedTask();
+      useProcessEnv({ PATH: gitRefusingEnv(accepted.origin.dir, process.env, "merge-tree").PATH });
+      return accepted;
+    };
+
+    it("lands work on the base", async () => {
+      const accepted = await useRefusedMergeTree();
+      await landAcceptedTask(accepted);
+
+      expect(await runMarkLanded()).toEqual({ code: 0, out: `marked ${KEY} landed\n`, err: "" });
+    });
+
+    it("names the git error when no test finds the work", async () => {
+      const accepted = await useRefusedMergeTree();
+
+      await expectRefused(
+        accepted,
+        `${NOT_ON_BASE}a test gave no answer: git merge-tree failed with exit code 129: usage: git merge-tree\n`,
+      );
+    });
+  });
+
+  it.each([
+    ["branch", {}, null],
+    ["base", { branch: "tasker/five" }, "tasker/five"],
+  ])("refuses a sparse accepted task with no %s, and lands it with the option", async (missing, extra, branch) => {
     const fixture = await useStartFixture();
-    const task = seedAcceptedTask(fixture);
+    const task = seedAcceptedTask(fixture, extra);
     const before = latestTaskOf(fixture.dataRoot, KEY);
-    expect(before.branch).toBeNull();
-    expect(before.base).toBeNull();
-    expect(before.worktreePath).toBeNull();
-    expect(before.acceptedRevision).toBeNull();
-    expect(before.publishedRevision).toBeNull();
+    expect(before).toMatchObject({
+      branch,
+      base: null,
+      worktreePath: null,
+      acceptedRevision: null,
+      publishedRevision: null,
+    });
     const events = eventsOf(fixture.dataRoot, KEY);
     const marker = readRunMarker(databasePathOf(fixture.dataRoot), task.id);
 
-    const result = await runMarkLanded();
-    expect(result).toEqual({ code: 0, out: `marked ${KEY} landed\n`, err: "" });
-    expectSparseLanding(fixture.dataRoot, task.id, before, events, marker);
-  });
-
-  it("marks a sparse accepted task with no base", async () => {
-    const fixture = await useStartFixture();
-    const task = seedAcceptedTask(fixture, { branch: "tasker/five" });
-    const before = latestTaskOf(fixture.dataRoot, KEY);
-    expect(before.branch).toBe("tasker/five");
-    expect(before.base).toBeNull();
-    expect(before.worktreePath).toBeNull();
-    expect(before.acceptedRevision).toBeNull();
-    expect(before.publishedRevision).toBeNull();
-    const events = eventsOf(fixture.dataRoot, KEY);
-    const marker = readRunMarker(databasePathOf(fixture.dataRoot), task.id);
-
-    const result = await runMarkLanded();
-    expect(result).toEqual({ code: 0, out: `marked ${KEY} landed\n`, err: "" });
+    await expectRefused(
+      fixture,
+      `cannot test the landing of ${KEY}: the task of ${KEY} has no ${missing}${SKIP_HINT}\n`,
+    );
+    expect(await runWithoutTests()).toEqual({ code: 0, out: `marked ${KEY} landed\n`, err: "" });
     expectSparseLanding(fixture.dataRoot, task.id, before, events, marker);
   });
 
@@ -296,12 +326,15 @@ describe("tasker task mark-landed", () => {
     expect(readRunMarker(dbPath, accepted.task.id)).toBeUndefined();
   });
 
-  it("prints the description of the command and of --repo for --help", async () => {
+  it("prints the description of the command and of its options for --help", async () => {
     const { code, help } = await runHelp(markLanded, "mark-landed");
 
     expect(code).toBe(0);
     expect(help).toContain(
-      "Declare that work in accepted, pushed or in_peer_review landed, or mark a task landed after opening_pr failed. This command makes no Git or forge calls",
+      "Move a task in accepted, pushed or in_peer_review, or a task that failed in opening_pr, to landed after Git finds its work on the base branch. The command fetches origin and makes no forge calls",
+    );
+    expect(help).toContain(
+      "Skip the Git tests and record your word that the work landed. The command then makes no Git calls and takes no clone lock",
     );
     expect(help).toContain("Use the repo with this key when two repos share the project of the issue");
   });
