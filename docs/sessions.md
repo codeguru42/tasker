@@ -20,8 +20,8 @@ The [own name](dev/shared/GLOSSARY.md) of a session of the kind `claude` is in t
 role and slug of the session come from its own name, as [the glossary](dev/shared/GLOSSARY.md) says.
 
 If a pi session takes its start prompt from a `planner` request, it skips the `PI_SESSION_FILE` read and its stop rule.
-It takes the repo key from `repo_key` and the planner slug from `planner_slug` in the prompt. Then it starts its spec
-planner role work.
+It takes the repo key from `repo_key` and the milestone slug from `milestone_slug` in the prompt. Then it starts its
+spec planner role work.
 
 Every other pi session gets its own name from `-n <name>` at the start. Before its role work, it reads the name with
 `grep -m1 '"type":"session_info"' "$PI_SESSION_FILE"` and takes the value of `"name"`. Its role and its slug come from
@@ -35,23 +35,23 @@ also gives the path of the handoff file and the way on, as [The start checks](or
 read uses the form of the pi session file. A later version of `pi` can change that form. No one measured the read with a
 tool other than `bash`.
 
-For every spec planner start, take the repo key and planner slug from the start prompt. The prompt identifies the role
-as `spec-planner`. When the current session uses a prompt from a `planner` request, use `spec-planner-<planner_slug>` as
-the own name in spec planner role rules. Do not reject the current session because its actual name does not match the
+For every spec planner start, take the repo key and milestone slug from the start prompt. The prompt identifies the role
+as `spec-planner`. When the current session uses a prompt from a `planner` request, use `spec-planner-<milestone_slug>`
+as the own name in spec planner role rules. Do not reject the current session because its actual name does not match the
 general role and slug form. Keep the current session’s actual name, kind, model and effort. Use the prompt’s planner
 number and folder for workspace operations. See the Own name entry in the [glossary](dev/shared/GLOSSARY.md).
 
-When tasker launches a spec planner session, it uses `spec-planner-<planner slug>` as the full own name.
-`<planner slug>` is the path slug of the initial name, not the slug of the glossary. In a new tab, it uses the lowercase
-full name, cut to 32 characters, as the herdr agent name. Herdr allows up to 32 lowercase letters, numbers, underscores
-or hyphens, and the first character must be a letter. For example, the full name `spec-planner-M33-Spec-Planner-Resume`
-uses `spec-planner-m33-spec-planner-re` as its herdr agent name. A launched session gets its role and slug from the full
-own name, as the glossary says. To start a spec planner, use
+When tasker launches a spec planner session, it uses `spec-planner-<milestone slug>` as the full own name.
+[The glossary](dev/shared/GLOSSARY.md) defines the milestone slug. In a new tab, it uses the full name, cut to 32
+characters, as the herdr agent name. Herdr allows up to 32 lowercase letters, numbers, underscores or hyphens, and the
+first character must be a letter. For example, `spec-planner-m33-spec-planner-resume` uses
+`spec-planner-m33-spec-planner-re` as its herdr agent name. A launched session gets its role and slug from the full own
+name, as the glossary says. To start a spec planner, use
 [`tasker spec-planner start`](../skills/tasker/references/spec-planner.md#tasker-spec-planner).
 
-The M32 ticket planning session uses `planner-m32-<planner_slug>` as its own name and has the role `planner`. In a new
-tab, it uses the lowercase own name, cut to 32 characters, as its herdr agent name. That name must match
-`[a-z][a-z0-9_-]{0,31}`. Its start uses the same acknowledgment gate for Claude and Pi.
+The M32 ticket planning session uses `planner-m32-<milestone_slug>` as its own name and has the role `planner`. In a new
+tab, it uses its own name, cut to 32 characters, as its herdr agent name. That name must match `[a-z][a-z0-9_-]{0,31}`.
+Its start uses the same acknowledgment gate for Claude and Pi.
 
 ## The start of a session by the user
 

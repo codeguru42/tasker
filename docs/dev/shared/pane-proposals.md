@@ -117,8 +117,8 @@ Each pane owner has one folder for its pane proposal files:
   [milestone folder](../code/data-root.md#folders).
 - The ticket set planner: `pane-proposals/` in its ad hoc folder.
 
-The ad hoc folder is `<data root>/<repo slug>/<milestone folder name>/<ad hoc name>/`. The ad hoc name of a ticket set
-planner is its [own name](GLOSSARY.md). Two ticket set planners have two own names, so they have two folders.
+The ad hoc folder is `<data root>/<repo slug>/<milestone slug>/<ad hoc name>/`. The ad hoc name of a ticket set planner
+is its [own name](GLOSSARY.md). Two ticket set planners have two own names, so they have two folders.
 
 The pane owner finds the path of its folder from its start data. It reads no file of the data folder to find the path.
 

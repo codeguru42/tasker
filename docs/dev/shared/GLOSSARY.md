@@ -68,6 +68,11 @@ open finding or accepted proposal of a question pane, or the answers of
 the kind `claude` starts one [planner subagent](../planner-subagent/planner-subagent.md) for each item of planning work.
 A ticket set planner starts a fresh planner subagent for each pane item.
 
+**Milestone slug**: The path slug of the full name of a milestone, in lower case. For example, `M32 — Initial Planner`
+gives `m32-initial-planner`. The source of the name depends on the role. For the spec planner and the ticket planner, it
+is the initial name of the planned work. It is not the slug of a milestone, for example `m32`, which the entry
+[Slug](#slug) gives.
+
 **Orchestrator**: A top-level session that runs one scope. It picks tickets and starts task subagents.
 
 **Orchestrator folder**: The folder `<data root>/<repo slug>/orchestrators/<slug>/` of one orchestrator, with the
@@ -76,13 +81,13 @@ also holds the state file `proposal-states.md`, and only the orchestrator writes
 their issue-draft and issue-post subagents write only in `drafts/`.
 [The orchestrator folder](limits.md#the-orchestrator-folder) gives its rules.
 
-**Own name**: The name of a session. For every spec planner start, the start prompt gives the repo key and planner slug,
-and identifies the role as `spec-planner`. After a `planner` request, use `spec-planner-<planner_slug>` as the own name
-in spec planner role rules, regardless of the current session name. For a launched session whose name starts with
-`spec-planner-`, the role is `spec-planner`, and the rest is the [Planner slug](#planner-slug). This planner slug
-differs from the [Slug](#slug) of an orchestrator or milestone. For other names, the role is the part before the first
-`-`, and the rest is the slug. For example, `spec-planner-M32-Initial-Planner` has role `spec-planner` and planner slug
-`M32-Initial-Planner`. `orchestrator-docs-fix` has role `orchestrator` and slug `docs-fix`.
+**Own name**: The name of a session. For every spec planner start, the start prompt gives the repo key and milestone
+slug, and identifies the role as `spec-planner`. After a `planner` request, use `spec-planner-<milestone_slug>` as the
+own name in spec planner role rules, regardless of the current session name. For a launched session whose name starts
+with `spec-planner-`, the role is `spec-planner`, and the rest is the [Milestone slug](#milestone-slug). This milestone
+slug differs from the [Slug](#slug) of an orchestrator or milestone. For other names, the role is the part before the
+first `-`, and the rest is the slug. For example, `spec-planner-m32-initial-planner` has role `spec-planner` and
+milestone slug `m32-initial-planner`. `orchestrator-docs-fix` has role `orchestrator` and slug `docs-fix`.
 
 **Peer**: Each other orchestrator of an orchestrator: each session whose name starts with `orchestrator-`, except the
 own session.
@@ -93,8 +98,6 @@ request of the request rule.
 
 **Placeholder**: A name in double braces, for example `{{ISSUE_TEXT}}`, in the body of a prompt template. The code fills
 it with a value. [prompt-templates.md](../code/prompt-templates.md) gives the form.
-
-**Planner slug**: The identifier of a planner workspace within a repo. It is not the slug of the entry "Slug".
 
 **Planner subagent**: A subagent that handles one item of planning work. It starts the issue-draft, issue-review and
 issue-post subagents as its work needs, and it returns one result. Only an orchestrator of the kind `claude` starts it

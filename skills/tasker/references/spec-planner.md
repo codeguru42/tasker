@@ -94,7 +94,8 @@ start failure.
 The `--report-to <workspace:pane>` option gives the planner a pane for reports. For planner 2 or later, pass your own
 `$HERDR_PANE_ID` as `--report-to`.
 
-The session name is `spec-planner-<planner slug>`. See
+The session name is `spec-planner-<milestone slug>`. The milestone slug is the initial name in lower case, with one `-`
+for each run of other characters. For example, `M32 — Initial Planner` gives `m32-initial-planner`. See
 [the session naming rule](../../../docs/sessions.md#the-read-of-the-own-name). Run `tasker spec-planner start --help`
 for the full option list.
 
@@ -124,8 +125,8 @@ tasker spec-planner approve <initial name> [--repo <key>]
 [Choose the repo](#choose-the-repo) gives the repo rules for both commands. The approval command needs no issue key or
 herdr pane.
 
-tasker records the approval in the newest record for the repo and planner slug. It then points `spec-planners/final` at
-that planner’s numbered `final/` folder. A later approval points the link again. See
+tasker records the approval in the newest record for the repo and milestone slug. It then points `spec-planners/final`
+at that planner’s numbered `final/` folder. A later approval points the link again. See
 [the data-root layout](../../../docs/dev/code/data-root.md#folders).
 
 On success, tasker prints `approved spec: <link path>` on stdout and exits with code 0.
@@ -137,9 +138,9 @@ On failure, tasker prints the error on stderr and exits with code 1.
 - If the repo key is unknown, tasker prints `repo key not found: <key>`.
 - If tasker fails to read the Git origin or find a unique exact match, it tells you to pass `--repo <key>`.
 - If no record matches the exact initial name, tasker reports the repo key and the given name.
-- If the newest record for the planner slug has a different initial name, tasker reports the repo key, planner slug, and
-  both names. It records no approval and leaves the link as it was.
-- If the planner has ended, tasker reports the repo key, planner slug, and end of the work.
+- If the newest record for the milestone slug has a different initial name, tasker reports the repo key, milestone slug,
+  and both names. It records no approval and leaves the link as it was.
+- If the planner has ended, tasker reports the repo key, milestone slug, and end of the work.
 - If tasker fails to open, read, or write the planner database, it prints the database error.
 - If the link step fails, tasker prints `cannot update approved spec link at <link path>: <cause>`. The approval stays
   in the record. A retry records a new approval and tries to update the link again.

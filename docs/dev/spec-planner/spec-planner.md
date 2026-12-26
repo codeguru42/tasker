@@ -7,9 +7,9 @@ description: Load this document when you start or work as a spec planner.
 
 ## Role identity
 
-For every start path, take the repo key and planner slug from the start prompt. Use the prompt’s planner number and
+For every start path, take the repo key and milestone slug from the start prompt. Use the prompt’s planner number and
 folder for workspace operations. If the current session takes its start prompt from a `planner` request, follow the Own
-name entry in the [glossary](../shared/GLOSSARY.md). Keep `spec-planner-<planner_slug>` as its name for spec planner
+name entry in the [glossary](../shared/GLOSSARY.md). Keep `spec-planner-<milestone_slug>` as its name for spec planner
 role work, even when the current session has another name.
 
 ## The list at the start
@@ -152,7 +152,7 @@ failed start starts no wait. The user closes any tab left by a failed start.
 
 After the start succeeds, `start-tab.js` returns a successful result for the current attempt. Take `paneId` from that
 result. Wait at the prompt without a deadline. Restore newlines before reading a candidate acknowledgment. Accept only
-its fixed first line, a parsed `planner_slug` equal to the first prompt's slug, and a parsed `sender_pane_id` equal to
+its fixed first line, a parsed `milestone_slug` equal to the first prompt's slug, and a parsed `sender_pane_id` equal to
 that `paneId`. The same slug from the old pane does not satisfy the wait. On a retry, use the new start result. Only an
 acknowledgment that passes all three checks proves startup. While it is pending, keep this session open and leave End
 pending. If the user says no acknowledgment will arrive, report the failure. Keep `final/` and leave the session open
