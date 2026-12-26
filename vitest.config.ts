@@ -22,6 +22,10 @@ export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
     maxWorkers,
-    env: existsSync("/dev/shm") ? { TMPDIR: "/dev/shm" } : {},
+    env: {
+      // This folder does not exist, so no test reads or moves the real files of the user.
+      TASKER_OLD_TEMP_DIR: "/nonexistent/tasker",
+      ...(existsSync("/dev/shm") ? { TMPDIR: "/dev/shm" } : {}),
+    },
   },
 });

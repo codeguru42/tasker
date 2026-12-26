@@ -325,3 +325,10 @@ export function doctorProbePath(dataRoot: string): string {
 export function assistantSchemaPath(sessionDir: string, sessionId: string): string {
   return join(sessionDir, `${sessionId}.schema.json`);
 }
+
+// The old folder for the temporary files of the sessions. Only a layout step uses it. The variable TASKER_OLD_TEMP_DIR
+// names another folder, so that no test reads the real one.
+export function oldTempRoot(env: NodeJS.ProcessEnv): string {
+  const folder = env.TASKER_OLD_TEMP_DIR;
+  return folder === undefined || folder.trim() === "" ? "/tmp/tasker" : folder;
+}

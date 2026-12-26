@@ -16,6 +16,7 @@ import {
   milestonePlannerLayout,
   type MilestonePlannerLayout,
   oldOrchestratorsDir,
+  oldTempRoot,
   oldTicketPlannerLayout,
   orchestratorLayout,
   outsideSpecLinkLayout,
@@ -34,7 +35,6 @@ import {
   verifyCommandLogPath,
   verifyRunDir,
 } from "../../src/store/layout.js";
-import * as layoutModule from "../../src/store/layout.js";
 import { useTempDir } from "../helpers/temp.js";
 
 const REPO_SLUG = "codeguru42-tasker";
@@ -299,9 +299,7 @@ describe("oldTempRoot", () => {
     ["blank", { TASKER_OLD_TEMP_DIR: " " }, "/tmp/tasker"],
     ["set", { TASKER_OLD_TEMP_DIR: "/t/x" }, "/t/x"],
   ])("gives the old temporary folder for a variable that is %s", (_name, env, expected) => {
-    const { oldTempRoot } = layoutModule as { oldTempRoot?: (env: NodeJS.ProcessEnv) => string };
-
-    expect(oldTempRoot?.(env)).toBe(expected);
+    expect(oldTempRoot(env)).toBe(expected);
   });
 });
 

@@ -7,12 +7,15 @@ export function configWithDataRoot(dataRoot: string, trackers: Trackers = {}): C
   return { ...configWithTrackers(trackers), dataRoot };
 }
 
-// The open planner store of the data root, with a configuration that has no repo and an empty environment.
+// The open planner store of the data root, with a configuration that has no repo. The environment has only the variable
+// of the old temporary folder, so that no layout step reads the real folder.
 export function openPlannerStoreAt(dataRoot: string): Promise<PlannerStore> {
-  return openPlannerStore(configWithDataRoot(dataRoot), {});
+  return openPlannerStore(configWithDataRoot(dataRoot), { TASKER_OLD_TEMP_DIR: process.env.TASKER_OLD_TEMP_DIR });
 }
 
 // Like openPlannerStoreAt, but undefined when the data root has no role database.
 export function openExistingPlannerStoreAt(dataRoot: string): Promise<PlannerStore | undefined> {
-  return openExistingPlannerStore(configWithDataRoot(dataRoot), {});
+  return openExistingPlannerStore(configWithDataRoot(dataRoot), {
+    TASKER_OLD_TEMP_DIR: process.env.TASKER_OLD_TEMP_DIR,
+  });
 }
