@@ -1,8 +1,10 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { roleDatabasePath } from "../../src/store/layout.js";
 import { configWithDataRoot, openExistingPlannerStoreAt, openPlannerStoreAt } from "./planner-store.js";
-import { useTempDir } from "./temp.js";
+import { writeQuestion } from "./question-files.js";
+import { useProcessEnv, useTempDir, writeFileWithParents } from "./temp.js";
 
 describe("configWithDataRoot", () => {
   it("gives the data root and no repo by default", () => {
@@ -28,6 +30,21 @@ describe("openPlannerStoreAt", () => {
     (await openPlannerStoreAt(root)).close();
 
     expect(existsSync(roleDatabasePath(root))).toBe(true);
+  });
+
+  it("moves an input file from the folder in TASKER_OLD_TEMP_DIR", async () => {
+    const root = useTempDir("tasker-planner-helper-");
+    const temp = useTempDir("tasker-old-temp-");
+    useProcessEnv({ TASKER_OLD_TEMP_DIR: temp });
+    const input = join(temp, "m36-a", "drafts", "body.md");
+    writeFileWithParents(input, "body\n");
+    const planner = join(root, "octo-app", "m36-a", "spec-planners", "1");
+    writeQuestion(planner, "sp-1.1", `gh issue comment 7 --body-file ${input}\n`);
+
+    (await openPlannerStoreAt(root)).close();
+
+    expect(existsSync(input)).toBe(false);
+    expect(readFileSync(join(planner, "writer", "body.md"), "utf8")).toBe("body\n");
   });
 });
 

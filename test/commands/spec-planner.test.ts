@@ -21,7 +21,7 @@ import { milestonePlannerLayout, roleDatabasePath } from "../../src/store/layout
 import { milestoneSlug, repoSlug } from "../../src/issue-key/path-slug.js";
 import { runGit } from "../../src/vcs/git/run.js";
 import { makeGitOrigin, writeFakeGit } from "../helpers/git.js";
-import { treeSnapshot, useProcessEnv, useTempDir, writeFileWithParents } from "../helpers/temp.js";
+import { ageFile, treeSnapshot, useProcessEnv, useTempDir, writeFileWithParents } from "../helpers/temp.js";
 import { logLine, pathWithFirst, readArgLog, writeFakeCommand } from "../helpers/fake-commands.js";
 import { fakeGh, type FakeGhAnswer, ghTokenAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
 import { runCommand } from "../helpers/cli.js";
@@ -29,6 +29,7 @@ import { useDataRootConfig, validConfig } from "../helpers/config.js";
 import { herdrScriptsDir } from "../helpers/herdr.js";
 import { openPlannerStoreAt } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
+import { writeQuestion } from "../helpers/question-files.js";
 import {
   layoutStepRows,
   makeOldPlannerDatabase,
@@ -2391,7 +2392,7 @@ describe("the layout steps of the planner files", () => {
     const oldProposals = join(ticketPlanner, "proposals");
     expect(fs.readdirSync(oldProposals)).toEqual(["outside-spec"]);
     expect(fs.readdirSync(join(oldProposals, "outside-spec"))).toEqual([]);
-    expect(rowNumbers()).toEqual([1, 2, 3]);
+    expect(rowNumbers()).toEqual([1, 2, 3, 4]);
   }
 
   // Case 18
@@ -2400,7 +2401,7 @@ describe("the layout steps of the planner files", () => {
 
     expect(await start()).toEqual({ code: 0, out: prompt(), err: "" });
 
-    expect(rowNumbers()).toEqual([1, 2, 3]);
+    expect(rowNumbers()).toEqual([1, 2, 3, 4]);
     expect(contents()).toEqual({});
   });
 
@@ -2435,7 +2436,7 @@ describe("the layout steps of the planner files", () => {
       { initial_name: initialName, milestone_slug: "m32-initial-planner", spec_planner_number: 1, ended: 0 },
     ]);
     expect(roleDatabaseTables(dbPath).approvals).toMatchObject([{ role_id: 1 }]);
-    expect(rowNumbers()).toEqual([1, 2, 3]);
+    expect(rowNumbers()).toEqual([1, 2, 3, 4]);
   });
 
   // Case 51
@@ -2452,7 +2453,7 @@ describe("the layout steps of the planner files", () => {
     expect(await start()).toMatchObject({ code: 0, err: "" });
 
     expect(contents()).toEqual({ ...others, "CodeGuru42-Tasker/spec-work/a.md": "work\n" });
-    expect(rowNumbers()).toEqual([1, 2, 3]);
+    expect(rowNumbers()).toEqual([1, 2, 3, 4]);
   });
 
   // Case 52
@@ -2488,7 +2489,7 @@ describe("the layout steps of the planner files", () => {
     expect(contents()).toEqual(
       withPrefix({ "1/drafts/a.md": "draft 1\n", "2/drafts/b.md": "draft 2\n", "outside-spec/1": NEW_LINK }),
     );
-    expect(rowNumbers()).toEqual([1, 2, 3]);
+    expect(rowNumbers()).toEqual([1, 2, 3, 4]);
   });
 
   // Case 54
@@ -2570,7 +2571,7 @@ describe("the layout steps of the planner files", () => {
     expect(await start()).toMatchObject({ code: 0, err: "" });
 
     expect(contents()).toEqual({ ...withPrefix({ "1/drafts/a.md": "draft\n" }), [late]: "late\n" });
-    expect(rowNumbers()).toEqual([1, 2, 3]);
+    expect(rowNumbers()).toEqual([1, 2, 3, 4]);
     expect(layoutStepRows(dbPath)[0]).toEqual(row);
   });
 
@@ -2617,7 +2618,7 @@ describe("the layout steps of the planner files", () => {
     expect(await start()).toMatchObject({ code: 0, err: "" });
 
     expect(contents()).toEqual(files);
-    expect(rowNumbers()).toEqual([1, 2, 3]);
+    expect(rowNumbers()).toEqual([1, 2, 3, 4]);
   });
 
   describe("the orchestrator folders", () => {
@@ -2674,7 +2675,7 @@ describe("the layout steps of the planner files", () => {
       });
       expect(readFileSync(join(dataRoot, newBinary))).toEqual(bytes);
       expect(fs.readdirSync(join(dataRoot, R, "orchestrators"))).toEqual(["planner-states.md"]);
-      expect(rowNumbers()).toEqual([1, 2, 3]);
+      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
       const before = gh.calls();
       const reads = before.filter(({ args }) => args[0] === "api").map(({ args }) => args);
       expect(reads).toEqual([milestoneArgs(MAIN)]);
@@ -2694,7 +2695,7 @@ describe("the layout steps of the planner files", () => {
       expect(await start()).toMatchObject({ code: 0, err: "" });
 
       expect(contents()).toEqual({ [`${R}/m3/orchestrator/questions/q.md`]: "q\n" });
-      expect(rowNumbers()).toEqual([1, 2, 3]);
+      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
     });
 
     // Case 5
@@ -2714,7 +2715,7 @@ describe("the layout steps of the planner files", () => {
       expect(await start()).toMatchObject({ code: 0, err: "" });
 
       expect(contents()).toEqual({ [`${R}/m31-orchestrator/orchestrator/questions/a.md`]: "a\n" });
-      expect(rowNumbers()).toEqual([1, 2, 3]);
+      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
     });
 
     // Case 6
@@ -2728,7 +2729,7 @@ describe("the layout steps of the planner files", () => {
 
       expect(contents()).toEqual(files);
       expect(gh.calls()).toEqual([]);
-      expect(rowNumbers()).toEqual([1, 2, 3]);
+      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
     });
 
     // Case 7
@@ -2747,7 +2748,7 @@ describe("the layout steps of the planner files", () => {
         [`${R}/m31-orchestrator/ticket-planner/1/questions/t.md`]: "t\n",
         [`${R}/m31-orchestrator/orchestrator/questions/a.md`]: "a\n",
       });
-      expect(rowNumbers()).toEqual([1, 2, 3]);
+      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
     });
 
     // Case 8
@@ -2764,7 +2765,7 @@ describe("the layout steps of the planner files", () => {
 
       expect(gh.calls()).toContainEqual({ args: milestoneArgs("octo/app"), ghToken: "gho_octo", env: {} });
       expect(contents()).toEqual({ "octo-side/m1-start/orchestrator/questions/b.md": "b\n" });
-      expect(rowNumbers()).toEqual([1, 2, 3]);
+      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
     });
 
     // Case 9
@@ -2778,7 +2779,7 @@ describe("the layout steps of the planner files", () => {
       expect(await start()).toMatchObject({ code: 0, err: "" });
 
       expect(contents()).toEqual({ [`${R}/m31-orchestrator/orchestrator/questions/a.md`]: "a\n" });
-      expect(rowNumbers()).toEqual([1, 2, 3]);
+      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
     });
 
     it("moves no folder of any repo when the read of the second repo fails", async () => {
@@ -2830,7 +2831,7 @@ describe("the layout steps of the planner files", () => {
       expect(await start()).toMatchObject({ code: 0, err: "" });
 
       expect(contents()).toEqual({ [`${R}/qol/orchestrator/a.md`]: "a\n" });
-      expect(rowNumbers()).toEqual([1, 2, 3]);
+      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
     });
 
     it.each<[string, Record<string, string>, Record<string, Record<string, unknown>>]>([
@@ -2852,6 +2853,213 @@ describe("the layout steps of the planner files", () => {
 
       expect(contents()).toEqual(files);
       expect(gh.calls()).toEqual([]);
+      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
+    });
+  });
+
+  describe("the input files of the planners", () => {
+    const SLUG = "m36-ticket-planner";
+    const HOUR_MS = 60 * 60 * 1000;
+    const commandText = (argument: string) =>
+      `Do you approve this command?\n\n\`\`\`sh\ngh issue comment 7 ${argument}\n\`\`\`\n`;
+    const naming = (path: string) => commandText(`--body-file ${path}`);
+
+    // The fixture with an empty old temporary folder.
+    function useOldTemp() {
+      const fixture = useDataRoot();
+      const temp = useTempDir("tasker-old-temp-");
+      useProcessEnv({ TASKER_OLD_TEMP_DIR: temp });
+      const milestone = join(fixture.dataRoot, "codeguru42-tasker", SLUG);
+      return {
+        ...fixture,
+        temp,
+        specPlanner: (number: number) => join(milestone, "spec-planners", String(number)),
+        ticketPlanner: (number: number) => join(milestone, "ticket-planner", String(number)),
+        // Writes a file into the old folder of the slug and gives its path.
+        writeOld: (slug: string, name = "body.md", text = "body\n") => {
+          const path = join(temp, slug, "drafts", name);
+          writeFileWithParents(path, text);
+          return path;
+        },
+      };
+    }
+
+    async function expectMove(start: () => Promise<unknown>, from: string, roleFolder: string): Promise<void> {
+      const bytes = readFileSync(from);
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(existsSync(from)).toBe(false);
+      expect(readFileSync(join(roleFolder, "writer", basename(from)))).toEqual(bytes);
+    }
+
+    // The command passes, and each entry of the old temporary folder and of the role folders stays.
+    async function expectNoMove({ start, temp, dataRoot }: ReturnType<typeof useOldTemp>): Promise<void> {
+      const milestone = join(dataRoot, "codeguru42-tasker", SLUG);
+      const entries = () => [temp, milestone].map((folder) => (existsSync(folder) ? treeSnapshot(folder) : []));
+      const before = entries();
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(entries()).toEqual(before);
+    }
+
+    it("moves the input file of a spec planner with the same bytes and keeps a draft and a report", async () => {
+      const { start, specPlanner, writeOld } = useOldTemp();
+      const input = writeOld(SLUG);
+      const bytes = Buffer.from([0xff, 0xfe, 0x00, 0x80, 0x0a]);
+      writeFileSync(input, bytes);
+      const draft = writeOld(SLUG, "draft.md", "draft\n");
+      const report = writeOld(SLUG, "report.md", "report\n");
+      writeQuestion(specPlanner(1), "sp-1.1", naming(input));
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(existsSync(input)).toBe(false);
+      expect(readFileSync(join(specPlanner(1), "writer", "body.md"))).toEqual(bytes);
+      expect(readFileSync(draft, "utf8")).toBe("draft\n");
+      expect(readFileSync(report, "utf8")).toBe("report\n");
+    });
+
+    it("moves an input file of the M32 ticket planning session into the folder of run 1", async () => {
+      const { start, ticketPlanner, writeOld } = useOldTemp();
+      const input = writeOld(`m32-${SLUG}`);
+      writeQuestion(ticketPlanner(1), "q-1", naming(input));
+
+      await expectMove(start, input, ticketPlanner(1));
+    });
+
+    it("moves an input file of ticket planner 2 into the folder of run 2", async () => {
+      const { start, ticketPlanner, writeOld } = useOldTemp();
+      const input = writeOld(SLUG);
+      writeQuestion(ticketPlanner(2), "q-1", naming(input));
+
+      await expectMove(start, input, ticketPlanner(2));
+    });
+
+    it("moves an input file from an old folder with upper case letters", async () => {
+      const { start, specPlanner, writeOld } = useOldTemp();
+      const input = writeOld("M36-Ticket-Planner");
+      writeQuestion(specPlanner(1), "sp-1.1", naming(input));
+
+      await expectMove(start, input, specPlanner(1));
+    });
+
+    it.each(["pane-d1", "tab-1"])("moves an input file that only the decision artifact %s names", async (reference) => {
+      const { start, specPlanner, writeOld } = useOldTemp();
+      const input = writeOld(SLUG);
+      writeQuestion(specPlanner(1), "sp-1.1", "A question with no command.\n");
+      const decision = join(specPlanner(1), "decisions", `sp-1.1-${reference}.md`);
+      writeFileWithParents(decision, naming(input));
+      ageFile(decision, HOUR_MS);
+
+      await expectMove(start, input, specPlanner(1));
+    });
+
+    it.each<[string, (path: string) => string]>([
+      ["--body-file=<path>", (path) => `--body-file=${path}`],
+      ["a quoted path", (path) => `--body-file "${path}"`],
+      ["-F <path>", (path) => `-F ${path}`],
+      ["a path on the next line", (path) => `--body-file \\\n  ${path}`],
+    ])("finds the input file of a command with %s", async (_form, argument) => {
+      const { start, specPlanner, writeOld } = useOldTemp();
+      const input = writeOld(SLUG);
+      writeQuestion(specPlanner(1), "sp-1.1", commandText(argument(input)));
+
+      await expectMove(start, input, specPlanner(1));
+    });
+
+    it("keeps the file when the data root has no role folder", async () => {
+      const fixture = useOldTemp();
+      fixture.writeOld(SLUG);
+
+      await expectNoMove(fixture);
+    });
+
+    it.each<[string, (path: string) => void]>([
+      ["is missing", () => {}],
+      ["is a file", (path) => writeFileSync(path, "a file\n")],
+    ])("passes when the old temporary folder %s", async (_state, make) => {
+      const fixture = useOldTemp();
+      const oldTemp = join(fixture.temp, "old");
+      make(oldTemp);
+      useProcessEnv({ TASKER_OLD_TEMP_DIR: oldTemp });
+      writeQuestion(fixture.specPlanner(1), "sp-1.1", naming(join(oldTemp, SLUG, "drafts", "body.md")));
+
+      await expectNoMove(fixture);
+    });
+
+    it("keeps a file of the same slug that no text names", async () => {
+      const fixture = useOldTemp();
+      fixture.writeOld(SLUG);
+      writeQuestion(fixture.specPlanner(1), "sp-1.1", "A question with no command.\n");
+
+      await expectNoMove(fixture);
+    });
+
+    // Review Focus 1
+    it("keeps a draft that is older than the question that names it", async () => {
+      const fixture = useOldTemp();
+      const draft = fixture.writeOld(SLUG);
+      ageFile(draft, 2 * HOUR_MS);
+      writeQuestion(fixture.specPlanner(1), "sp-1.1", naming(draft));
+
+      await expectNoMove(fixture);
+    });
+
+    // Review Focus 2
+    it("keeps the file of an open question", async () => {
+      const fixture = useOldTemp();
+      writeQuestion(fixture.specPlanner(1), "sp-1.1", naming(fixture.writeOld(SLUG)), "open");
+
+      await expectNoMove(fixture);
+    });
+
+    // Review Focus 3
+    it("keeps a file that two role folders name", async () => {
+      const fixture = useOldTemp();
+      const input = fixture.writeOld(SLUG);
+      writeQuestion(fixture.specPlanner(1), "sp-1.1", naming(input));
+      writeQuestion(fixture.ticketPlanner(1), "q-1", naming(input));
+
+      await expectNoMove(fixture);
+    });
+
+    // Review Focus 3
+    it("keeps a file of the M32 ticket planning session that a spec planner names", async () => {
+      const fixture = useOldTemp();
+      writeQuestion(fixture.specPlanner(1), "sp-1.1", naming(fixture.writeOld(`m32-${SLUG}`)));
+
+      await expectNoMove(fixture);
+    });
+
+    // Review Focus 4
+    it.each<[string, (path: string) => void]>([
+      ["a link", (path) => symlinkSync("target.md", path)],
+      ["a folder", (path) => writeFileWithParents(join(path, "a.md"), "a\n")],
+    ])("keeps %s at the named path", async (_kind, make) => {
+      const fixture = useOldTemp();
+      const path = join(dirname(fixture.writeOld(SLUG, "target.md")), "body.md");
+      make(path);
+      writeQuestion(fixture.specPlanner(1), "sp-1.1", naming(path));
+
+      await expectNoMove(fixture);
+    });
+
+    // Review Focus 5
+    it("stops the command and keeps both files when the target has other content", async () => {
+      const { start, specPlanner, writeOld, rowNumbers } = useOldTemp();
+      const input = writeOld(SLUG);
+      const target = join(specPlanner(1), "writer", "body.md");
+      writeFileWithParents(target, "other\n");
+      writeQuestion(specPlanner(1), "sp-1.1", naming(input));
+
+      const result = await start();
+
+      expect(result).toMatchObject({ code: 1, out: "" });
+      expect(result.err).toContain("the target differs");
+      expect(readFileSync(input, "utf8")).toBe("body\n");
+      expect(readFileSync(target, "utf8")).toBe("other\n");
       expect(rowNumbers()).toEqual([1, 2, 3]);
     });
   });

@@ -35,6 +35,7 @@ import {
   verifyCommandLogPath,
   verifyRunDir,
 } from "../../src/store/layout.js";
+import * as layoutModule from "../../src/store/layout.js";
 import { useTempDir } from "../helpers/temp.js";
 
 const REPO_SLUG = "codeguru42-tasker";
@@ -300,6 +301,33 @@ describe("oldTempRoot", () => {
     ["set", { TASKER_OLD_TEMP_DIR: "/t/x" }, "/t/x"],
   ])("gives the old temporary folder for a variable that is %s", (_name, env, expected) => {
     expect(oldTempRoot(env)).toBe(expected);
+  });
+});
+
+describe("the paths of the input file step", () => {
+  const paths = layoutModule as {
+    oldInputFilesDir?: (tempRoot: string, slug: string) => string;
+    plannerRunParents?: (
+      dataRoot: string,
+      repoSlug: string,
+      milestoneSlug: string,
+    ) => { specPlanners: string; ticketPlanner: string };
+    questionStatesPath?: (questions: string) => string;
+  };
+
+  it("gives the old folder of the input files", () => {
+    expect(paths.oldInputFilesDir?.("/t", "m36-a")).toBe("/t/m36-a/drafts");
+  });
+
+  it("gives the parents of the numbered role folders", () => {
+    expect(paths.plannerRunParents?.("/data", REPO_SLUG, MILESTONE_SLUG)).toEqual({
+      specPlanners: `${M}/spec-planners`,
+      ticketPlanner: `${M}/ticket-planner`,
+    });
+  });
+
+  it("gives the state table of a questions folder", () => {
+    expect(paths.questionStatesPath?.("/q")).toBe("/q/question-states.md");
   });
 });
 
