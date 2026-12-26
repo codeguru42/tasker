@@ -194,12 +194,17 @@ subagent before the answer.
 #### The reviews of the list
 
 The list gets at most three reviews. A review counts only with a report. A review with a failed or denied read is no
-review, and it does not count. A new finding is a finding that no earlier review of the list gave.
+review, and it does not count. A new finding is a finding that no earlier review of the list gave. A remaining finding
+is each finding of the last review, also a finding that an earlier review gave. For an issue draft,
+[The issue subagents](planner-subagent/planner-subagent.md#the-issue-subagents) defines the remaining findings.
 
 - A review with no new finding ends the reviews.
 - After review 1 or 2 with a new finding, the session starts a new ticket list subagent with the new findings. That
   subagent changes the list or dismisses a finding with a reason. Then the next review runs.
-- Review 3 ends the reviews. Its new findings are the remaining findings, and the user gets them with the list.
+- Review 3 ends the reviews.
+
+The user gets the remaining findings with the list. A dismissed finding that the last review gives again is also a
+remaining finding, and the question gives it with the reason of the dismissal.
 
 The count never starts again, also not after a change that the user asks for. So no fourth review starts.
 
@@ -222,8 +227,9 @@ file.
 Each other answer keeps the wait:
 
 - The user asks for a change. A drop of a ticket is a change of the list. The session gives the words of the user with
-  the question id to a new ticket list subagent. If fewer than three reviews ran, the next review follows. Then the
-  session shows the changed list and asks again.
+  the question id to a new ticket list subagent. If fewer than three reviews ran, the next review follows. If no review
+  follows a change of the user, each remaining finding stays in the question, unless the session judges that the change
+  solves it. Then the session shows the changed list and asks again.
 - The user says no and names no change. No planner subagent starts. The session asks in its own question pane what must
   change.
 - The answer is partial. The session asks again.
