@@ -243,6 +243,19 @@ describe("question-pane prompt workflow", () => {
     expect(reviewSkill).toMatch(/Common mistakes.{0,1200}M32 ticket planner.{0,160}without a separate request/i);
   });
 
+  it("puts the spec planner rounds before the approval question in the shared review docs", () => {
+    const rounds = readFileSync(packagePath("docs/dev/shared/session-review-rounds.md"), "utf8").replace(/\s+/g, " ");
+    const skill = readFileSync(packagePath(".claude/skills/session-review/SKILL.md"), "utf8").replace(/\s+/g, " ");
+    expect.soft(rounds).toContain("A spec planner runs them before the approval question and the handoff.");
+    expect.soft(rounds).toContain("Keep the approval question and the handoff pending.");
+    expect.soft(rounds).not.toMatch(/after approval/i);
+    expect.soft(skill).toContain("or for spec planner rounds before the spec approval, with /session-review.");
+    expect.soft(skill).toContain("The spec planner runs its rounds before the approval question, without another request.");
+    expect.soft(skill).toContain("Send the approval question only after they end");
+    expect.soft(skill).toContain("The spec planner runs it before the approval question.");
+    expect.soft(skill).not.toMatch(/after approval/i);
+  });
+
   it("states that the choices of each question start at (a)", () => {
     const userRules = readFileSync(packagePath("docs/dev/shared/working-with-the-user.md"), "utf8");
     const replyForm = markdownSection(userRules, "The form of a reply");
