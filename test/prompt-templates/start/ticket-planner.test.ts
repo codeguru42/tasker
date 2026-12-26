@@ -96,6 +96,16 @@ describe("the ticket list in prompt-templates/start/ticket-planner.md", () => {
     expect(body).toContain(words);
   });
 
+  it("runs the command only for a spec that must change, not for each gap of the user", () => {
+    expect(body).toContain(
+      "If the user finds a gap, do the same steps for it. If the user decides that the spec must change, run this command in this session's pane.",
+    );
+  });
+
+  it("does not run the command right after the user finds a gap", () => {
+    expect(body).not.toContain("If the user finds a gap, or decides");
+  });
+
   it("stops the planning before the command of a follow up spec planner", () => {
     const stop = body.indexOf("stop your planning");
     expect(stop).toBeGreaterThanOrEqual(0);

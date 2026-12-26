@@ -56,8 +56,14 @@ describe("the rules of a gap in the approved spec", () => {
     "before the planner subagent of that record starts",
     "If no planner subagent of its work record started, the session records the state `ended` for that record.",
     "planner-subagent/planner-subagent.md#the-proposal-state-file",
+    "The session, the user or a result of a subagent of the session can name a gap.",
+    "If one message of the user names the gap and gives the decision, that message is the answer of step 3.",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);
+  });
+
+  it("does not name only the session and its subagent as the finder of a gap", () => {
+    expect(section).not.toContain("The session can find a gap itself");
   });
 
   it("does not leave an answer after the yes only to the next planner subagent", () => {
