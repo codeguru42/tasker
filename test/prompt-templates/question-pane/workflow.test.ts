@@ -466,9 +466,6 @@ describe("question-pane prompt workflow", () => {
     );
     expect.soft(questionFile).toContain("`tasker spec-planner start` and `tasker ticket-planner start` make the file");
     expect.soft(questionFile).toContain("the session never makes it");
-    expect
-      .soft(questionFile)
-      .toContain("For the ticket set planner, a missing state file is empty before its first question");
     expect.soft(questionFile).not.toContain("For each other planner owner, a missing state file");
     expect.soft(questionFile).toContain("A table with its header and no question row is an empty queue");
     expect
@@ -518,13 +515,13 @@ describe("question-pane prompt workflow", () => {
     expect.soft(rounds).toMatch(/pane item id of each accepted item follows \[the pane item rule\]/i);
     expect.soft(proposalRelay).toMatch(/planner pane owner writes it as a pane proposal file after the ack/i);
     expect.soft(proposalRelay).toContain("puts an accepted proposal into the spec in place of a file");
-    expect.soft(proposalRelay).toMatch(/accepted proposal from its own pane.{0,180}pane item rule/i);
+    expect.soft(proposalRelay).toMatch(/accepted proposal from its own pane, the M32 ticket planning session.{0,180}pane item rule/i);
     expect.soft(requestRelay).toMatch(/planner pane owner, it is a pane proposal file.{0,200}assigns it an item id/i);
     expect.soft(reportRow).toMatch(/planner.{0,180}(?:decision|already decided|no second prompt)/i);
     expect.soft(reportRow).toMatch(/owner-specific routing rule/i);
     expect.soft(proposalRow).toMatch(/planner pane owner writes the pane proposal file after the ack.{0,160}pane-proposals\.md/i);
     expect.soft(proposalRow).toContain("into the spec or into its outside folder");
-    expect.soft(precedence).toMatch(/spec planner puts each accepted item into the spec or into its outside folder.{0,120}ticket set planner assigns IDs/i);
+    expect.soft(precedence).toMatch(/spec planner puts each accepted item into the spec or into its outside folder.{0,120}M32 ticket planning session assigns IDs/i);
     expect.soft(rounds).toMatch(/accepted proposal or recurrence.{0,220}pane proposal file/i);
     expect.soft(rounds).toMatch(/final report routes each accepted proposal or recurrence once/i);
     expect.soft(reportRow).toMatch(/open finding.{0,120}open|open.{0,120}finding/i);
@@ -568,15 +565,12 @@ describe("question-pane prompt workflow", () => {
     expect.soft(decisions).toMatch(/next unused reference|fresh reference/i);
     expect.soft(artifacts).toMatch(/pane-d<n>.*tab-<n>|tab-<n>.*pane-d<n>/i);
     expect.soft(dataRoot).toMatch(/pane-proposals\/.{0,120}proposal/i);
-    expect.soft(terms).toContain("ticket-set-0123456789ab` uses `/tmp/tasker/set-0123456789ab/drafts/`");
     expect.soft(messageNumbers).toMatch(/After a reuse, the next question has a new question id\. So the count of the next question starts at `m1` again\./);
     expect.soft(messageNumbers).toMatch(/A returning question keeps its question ID and starts its new session at `m1`\./);
     expect.soft(terms).toContain('<a id="write-input-file"></a>');
-    expect.soft(terms).toContain("An input file for a ticket set planner is under `/tmp/tasker/<slug>/drafts/`");
     expect.soft(terms).toContain("An input file for a spec planner is in `writer/`");
     expect.soft(terms).toContain("An input file for a ticket planner is in `writer/`");
     expect.soft(pane).toContain("If the value is `none`, the question session takes the folder");
-    expect.soft(terms).toContain("ticket-set-0123456789ab` uses `/tmp/tasker/set-0123456789ab/drafts/`");
     expect.soft(linkRemoval).toContain('[the input-file definition](#write-input-file)');
     expect.soft(sendDecision).toContain('[the input-file definition](#write-input-file)');
     expect.soft(writeProcedure).toMatch(/exact path supplied with the approved command and file text/i);
