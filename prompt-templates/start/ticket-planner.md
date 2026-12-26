@@ -54,9 +54,9 @@ single quote as `'\''`. Read the pane ID from the shell at the call. Keep this s
 tasker spec-planner start <initial_name> --repo <repo_key> --new-tab --report-to "$HERDR_PANE_ID"
 ```
 
-When you recognize a later spec planner's report, restore newlines from ` LINE-BREAK `. Read both files at `final_path`
-again. Report a failed read with its command and error. A failed read of either file blocks ticket delegation from that
-read.
+When you recognize a follow up spec planner's report, restore newlines from ` LINE-BREAK `. Read both files at
+`final_path` again. Report a failed read with its command and error. A failed read of either file blocks ticket
+delegation from that read.
 
 The JSON fields give the start data:
 

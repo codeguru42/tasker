@@ -133,8 +133,8 @@ session can still run in the new pane. Look at that pane before you retry the co
 way, tasker prints the error and both IDs, then exits with code 1. After a start failure, the new tab and the stored
 start stay in place.
 
-The `--report-to <workspace:pane>` option gives the planner a pane for reports. For planner 2 or later, pass your own
-`$HERDR_PANE_ID` as `--report-to`.
+The `--report-to <workspace:pane>` option gives the planner a pane for reports. For a
+[follow up spec planner](../../../docs/dev/shared/GLOSSARY.md), pass your own `$HERDR_PANE_ID` as `--report-to`.
 
 The session name is `spec-planner-<milestone slug>`. The milestone slug is the initial name in lower case, with one `-`
 for each run of other characters. For example, `M32 — Initial Planner` gives `m32-initial-planner`. See

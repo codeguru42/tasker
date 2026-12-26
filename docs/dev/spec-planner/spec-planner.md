@@ -127,8 +127,9 @@ prompt. Quote the initial name as one shell argument. Write each inner single qu
 Approve. A failed Approve blocks handoff until Approve succeeds for the latest approved revision.
 
 Run no review round between Approve and the steps after it. After Approve succeeds, use the latest approved spec to
-write `final/handoff.md`. Start the ticket planning session only after that write succeeds. A later planner can use a
-copied handoff note in `spec/` as input. It writes its own note in `final/`.
+write `final/handoff.md`. Start the ticket planning session only after that write succeeds. A
+[follow up spec planner](../shared/GLOSSARY.md) can use a copied handoff note in `spec/` as input. It writes its own
+note in `final/`.
 
 For spec planner 1, read the repo-only output of `tasker show-config --repo <repo key>` before starting the ticket
 session. Read `remote`, `sessions.kind` and `sessions.models.planner`. Use the configured kind's flags from
@@ -158,18 +159,18 @@ acknowledgment that passes all three checks proves startup. While it is pending,
 pending. If the user says no acknowledgment will arrive, report the failure. Keep `final/` and leave the session open
 for a retry. After the acknowledgment, give the final report in your tab.
 
-For spec planner 2 or later, send the final report to `report_pane_id` with `send-pane-message.js`. Use `{paneId, text}`
-and `LINE-BREAK` between lines. If the target is null, explain that it is missing and give the report in your tab. Keep
-`final/` and leave the session open. A missing target or failed send leaves End pending. A later planner starts no
-ticket session.
+For a follow up spec planner, send the final report to `report_pane_id` with `send-pane-message.js`. Use
+`{paneId, text}` and `LINE-BREAK` between lines. If the target is null, explain that it is missing and give the report
+in your tab. Keep `final/` and leave the session open. A missing target or failed send leaves End pending. A follow up
+spec planner starts no ticket session.
 
 Before you run End, follow
 [The end of the work of the spec planner](../shared/pane-proposals.md#the-end-of-the-work-of-the-spec-planner).
 
-For spec planner 1, run End after the matching acknowledgment and final report. For a later planner, run End after a
-successful send. Run `tasker spec-planner end <initial name> --repo <repo key>` with the first prompt values and the
-same shell quoting. A handoff settles when the work ends. If End fails, report the error. Retry End from the successful
-handoff; do not start or send again.
+For spec planner 1, run End after the matching acknowledgment and final report. For a follow up spec planner, run End
+after a successful send. Run `tasker spec-planner end <initial name> --repo <repo key>` with the first prompt values and
+the same shell quoting. A handoff settles when the work ends. If End fails, report the error. Retry End from the
+successful handoff; do not start or send again.
 
 After End succeeds, compare a non-null first prompt `tab` with live `$HERDR_TAB_ID` exactly. Require live pane and tab
 IDs before closure. If the tab IDs differ, give both values and leave the tab open. If the user resumed, restarted or
@@ -179,10 +180,10 @@ If closure is eligible, run `close-own-tab.js` with `{ownName}` as the last tool
 tab and one-pane conditions. After a successful call, write no more text. If the script fails, report its command and
 output, and keep the session open.
 
-A failed write or Approve keeps `final/` and the session open. A failed configuration read, clone read, start, later
-report send or End also keeps them open. Report the command and error in the tab. If a required environment value is
-empty, report it before filling a template or closing. Keep the script permission and classifier gates. Use absolute
-data-root paths without changing the working folder to the data root.
+A failed write or Approve keeps `final/` and the session open. A failed configuration read, clone read, start or End
+also keeps them open. A failed report send of a follow up spec planner does the same. Report the command and error in
+the tab. If a required environment value is empty, report it before filling a template or closing. Keep the script
+permission and classifier gates. Use absolute data-root paths without changing the working folder to the data root.
 
 ## The end of the work
 
