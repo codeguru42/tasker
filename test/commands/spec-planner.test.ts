@@ -2316,6 +2316,21 @@ describe("the layout steps of the planner files", () => {
     );
   });
 
+  it.each([
+    ["a plain file", "a file\n"],
+    ["a link to a folder", "-> ../kept"],
+  ])("moves proposals as one entry when it is %s", async (_kind, value) => {
+    const { ticketPlanner, start, contents, withPrefix } = useTicketPlanner({ proposals: value });
+    writeFileWithParents(join(ticketPlanner, "..", "kept", "outside-spec", "a.md"), "kept\n");
+
+    expect(await start()).toMatchObject({ code: 0, err: "" });
+
+    expect(contents()).toEqual({
+      ...withPrefix({ "1/proposals": value }),
+      "codeguru42-tasker/m32-initial-planner/kept/outside-spec/a.md": "kept\n",
+    });
+  });
+
   it("keeps a folder whose name is no path slug", async () => {
     const files = {
       "codeguru42-tasker/My Notes/a.md": "note\n",
