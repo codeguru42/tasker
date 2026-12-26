@@ -358,9 +358,10 @@ write of the handoff file of the orchestrator waits for the next word of the use
 
 The end of the start steps is the point after [The start checks](../../orchestrator.md#the-start-checks). After a
 handoff, it is also after [The check of the handoff folder](handoff.md#the-check-of-the-handoff-folder). At the end of
-its start steps, the orchestrator lists `questions/` and `proposals/`. So an automatic start can find a question that a
-session before it left. A start with no handoff file is a start whose first prompt names no handoff file.
-[A stop with no handoff](../../orchestrator.md#a-stop-with-no-handoff) gives the steps for the files of such a start.
+its start steps, the orchestrator lists `questions/` and `proposals/` and reads its state file. So an automatic start
+can find a question that a session before it left. A start with no handoff file is a start whose first prompt names no
+handoff file. [A stop with no handoff](../../orchestrator.md#a-stop-with-no-handoff) gives the steps for the files of
+such a start.
 
 The orchestrator folder is an exception to [the own-worktree rule](#the-own-worktree-rule). The exception covers the
 orchestrator. In `drafts/` of its own orchestrator, it also covers the planner subagents, their issue subagents and a

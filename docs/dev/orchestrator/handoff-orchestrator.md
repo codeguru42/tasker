@@ -231,7 +231,7 @@ wait starts a planner subagent for each item, or runs again for it.
 
 Before the write of the handoff file, wait until no subagent is in the state running and no item of planning work waits.
 Two items do not count: an item that a stop of the queue holds, and the item of a planner subagent whose wait a word of
-the user ended. Each such file stays in `proposals/` at the write, as the planner wait and
+the user ended. Each such file keeps the state `waiting` at the write, as the planner wait and
 [The proposal file](../planner-subagent/planner-subagent.md#the-proposal-file) say. The planner wait keeps its rule.
 This section copies none of its steps. The exception of
 [The end of the wait for one subagent](#the-end-of-the-wait-for-one-subagent) holds.
@@ -534,9 +534,9 @@ full text of each question with no file. It gives no path of the three folders a
 orchestrator makes these paths itself from the data root, the repo key and its own slug. A path of a draft file in the
 text of a question stays as it is.
 
-After the write of its handoff file, the old orchestrator writes no new file in the three folders and gives no new
-question id. A question that reaches it after the write gets no question file. The old orchestrator shows the full text
-of that question as a report in its tab.
+After the write of its handoff file, the old orchestrator writes no new file in the three folders. It also changes no
+state of a proposal file and gives no new question id. A question that reaches it after the write gets no question file.
+The old orchestrator shows the full text of that question as a report in its tab.
 
 A close of a pane by the old orchestrator is not a close by the user with no decision. An example is the close of a pane
 at its pane handoff, as [The pane handoff](../question-pane/question-pane.md#the-pane-handoff) says. Such a question
@@ -713,9 +713,9 @@ the data root, as [The orchestrator folder](../shared/limits.md#the-orchestrator
 After all [the start checks](../../orchestrator.md#the-start-checks) pass, the new orchestrator does the check of
 [The check of the handoff folder](../shared/handoff.md#the-check-of-the-handoff-folder). Right after that check, at the
 end of its start steps, it lists `questions/` and `proposals/`, as
-[The orchestrator folder](../shared/limits.md#the-orchestrator-folder) says. At the end of its start steps, the new
-orchestrator runs no call on `drafts/`. A session whose start check failed does not list these folders. It reads no
-question file at its start.
+[The orchestrator folder](../shared/limits.md#the-orchestrator-folder) says. It also reads its state file. At the end of
+its start steps, the new orchestrator runs no call on `drafts/`. A session whose start check failed does not list these
+folders and does not read the state file. It reads no question file at its start.
 
 After these lists, it reads the tasks in flight with `tasker task status`, also
 [the parked tasks](pick-the-tickets.md#the-defer-rule). It reads the other sessions with `ListAgents`. Then, if all

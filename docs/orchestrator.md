@@ -221,10 +221,11 @@ no steps for it, except for the files of its orchestrator folder. The new orches
 [the start checks](#the-start-checks) and then its role work, as for a first start.
 
 The files of the stopped orchestrator stay in its [orchestrator folder](dev/shared/limits.md#the-orchestrator-folder).
-At the end of its start steps, the new orchestrator lists `questions/` and `proposals/`. If one of these folders holds a
-file, the new orchestrator tells the user in its tab. It starts no pane and no planner subagent from those files until
-the word of the user. The word of the user decides what the orchestrator does with the files.
-[Terms](dev/question-pane/question-pane.md#terms) gives the first free item id of such a start.
+At the end of its start steps, the new orchestrator lists `questions/` and `proposals/` and reads its
+[proposal state file](dev/planner-subagent/planner-subagent.md#the-proposal-state-file). If `questions/` holds a file or
+a proposal file has the state `waiting`, the new orchestrator tells the user in its tab. It starts no pane and no
+planner subagent from those files until the word of the user. The word of the user decides what the orchestrator does
+with the files. [Terms](dev/question-pane/question-pane.md#terms) gives the first free item id of such a start.
 
 The new orchestrator does not rebuild the tasks in flight, the jobs or the peer messages of the stopped orchestrator.
 The user deals with the result.
@@ -300,11 +301,11 @@ the orchestrator does no role work. It tells the user in its own tab, with the e
 In these steps, "stop" means: do no role work, and tell the user in your own tab. A pi orchestrator does not do steps 2
 and 3. For a pi orchestrator, the user alone keeps the slugs apart.
 
-After these steps, the orchestrator lists its folders `questions/` and `proposals/`, as
-[The orchestrator folder](dev/shared/limits.md#the-orchestrator-folder) says for the end of the start steps. After a
-handoff, this list comes after [The check of the handoff folder](dev/shared/handoff.md#the-check-of-the-handoff-folder),
-as The orchestrator folder says. [The start duties](#the-start-duties) gives the other steps before the pick of the
-first ticket.
+After these steps, the orchestrator lists its folders `questions/` and `proposals/` and reads its state file.
+[The orchestrator folder](dev/shared/limits.md#the-orchestrator-folder) gives these calls for the end of the start
+steps. After a handoff, these calls come after
+[The check of the handoff folder](dev/shared/handoff.md#the-check-of-the-handoff-folder), as The orchestrator folder
+says. [The start duties](#the-start-duties) gives the other steps before the pick of the first ticket.
 
 A new orchestrator after a handoff follows the same order: the complete start reads, then these steps, then the role
 work. A new orchestrator after a handoff is an orchestrator whose first prompt is the prompt of a handoff of an
@@ -403,7 +404,7 @@ ticket. This list is the pointer of each start duty in a start doc. So the orche
 start, also for a page that no other step of the start needs. Each duty reads its page as a read on need. A failed
 session of the start checks does no start duty. The start duties are:
 
-- The list of `questions/` and `proposals/` at the end of the start steps, as
+- The list of `questions/` and `proposals/` and the read of the state file at the end of the start steps, as
   [The orchestrator folder](dev/shared/limits.md#the-orchestrator-folder) says. [The start checks](#the-start-checks)
   gives its place.
 - The first free item id from `questions/` at a start with no handoff file, as
@@ -417,9 +418,9 @@ session of the start checks does no start duty. The start duties are:
   the place of the find and the read of its record.
 - The start of the planner subagents of the items that wait, as
   [The proposal file](dev/planner-subagent/planner-subagent.md#the-proposal-file) says. The orchestrator starts them at
-  the end of its start steps. The start depends on the list of `proposals/` of the first duty. At a start with no
-  handoff file, no file of `proposals/` is an item that waits until the word of the user, as
-  [A stop with no handoff](#a-stop-with-no-handoff) says. At such a start, this duty starts no planner subagent from
+  the end of its start steps. The start depends on the list of `proposals/` and on the read of the state file of the
+  first duty. At a start with no handoff file, no file of `proposals/` is an item that waits until the word of the user,
+  as [A stop with no handoff](#a-stop-with-no-handoff) says. At such a start, this duty starts no planner subagent from
   those files.
 
 This section gives no order between the start duties and the board watch job. After a handoff,

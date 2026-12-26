@@ -2262,6 +2262,10 @@ Today that is `drafts/` of [the orchestrator folder](../shared/limits.md#the-orc
 [The prompt](../planner-subagent/planner-subagent.md#the-prompt) says. The old folder `/tmp/tasker/<own name>/drafts/`
 also counts. It holds older drafts and the drafts of a time of the bar.
 
+In this section, the term "proposal file" names only a proposal file with the state `waiting` of
+[The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file). A file with the state
+`ended` is no match and gives no draft of the check.
+
 A draft of the check is a file of one of these kinds:
 
 - A file in the folder of the draft files whose name starts with the name of a planner subagent and `-`. A proposal file
@@ -2305,6 +2309,10 @@ match, with the path and a few words that end with "in full" or "in part". For a
 match.". It gives one line "Not checked:" with each part that the pane owner did not check and the reason.
 
 The pane owner judges whether a file covers the change. This judgment is open on purpose.
+
+For the kind `claude`, the pane owner first reads its state file. If that read fails or gives only a part of the file,
+the pane owner checks no proposal file. The answer then names the proposal files as a part that the pane owner did not
+check.
 
 For the kind `claude`, the pane owner checks each proposal file, each item of planning work that waits and each draft of
 the check. It takes the open questions from [The question file](#the-question-file). It lists the folder of the draft
