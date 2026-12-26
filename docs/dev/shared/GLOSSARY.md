@@ -70,12 +70,12 @@ A ticket set planner starts a fresh planner subagent for each pane item.
 
 **Milestone slug**: The path slug of the full name of a milestone, in lower case. For example, `M32 — Initial Planner`
 gives `m32-initial-planner`. The source of the name depends on the role. For the spec planner and the ticket planner, it
-is the initial name of the planned work. It is not the slug of a milestone, for example `m32`, which the entry
-[Slug](#slug) gives.
+is the initial name of the planned work. For the orchestrator folder of a milestone scope, it is the title of the
+milestone. The milestone slug is not the slug of a milestone, for example `m32`, which the entry [Slug](#slug) gives.
 
 **Orchestrator**: A top-level session that runs one scope. It picks tickets and starts task subagents.
 
-**Orchestrator folder**: The folder `<data root>/<repo slug>/orchestrators/<slug>/` of one orchestrator, with the
+**Orchestrator folder**: The folder `<data root>/<repo slug>/<folder name>/orchestrator/` of one orchestrator, with the
 folders `questions/`, `proposals/` and `handoffs/`, and the folder `drafts/`. The orchestrator writes in all of them. It
 also holds the state file `proposal-states.md`, and only the orchestrator writes that file. Its planner subagents and
 their issue-draft and issue-post subagents write only in `drafts/`.

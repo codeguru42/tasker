@@ -531,8 +531,9 @@ question stays in its question file through the handoff, as
 [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) says. The handoff file holds no list of the items
 of planning work that have a [proposal file](../planner-subagent/planner-subagent.md#the-proposal-file). It holds the
 full text of each question with no file. It gives no path of the three folders and no path of `drafts/`. The new
-orchestrator makes these paths itself from the data root, the repo key and its own slug. A path of a draft file in the
-text of a question stays as it is.
+orchestrator makes these paths itself from the data root, the repo key and its
+[folder name](../shared/limits.md#the-orchestrator-folder). For a milestone scope, the prompt gives the milestone title
+that this name needs. A path of a draft file in the text of a question stays as it is.
 
 After the write of its handoff file, the old orchestrator writes no new file in the three folders. It also changes no
 state of a proposal file and gives no new question id. A question that reaches it after the write gets no question file.

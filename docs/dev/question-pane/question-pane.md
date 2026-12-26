@@ -311,9 +311,10 @@ planner pane owner does not draft pane items itself.
 
 <a id="write-input-file"></a>
 
-An input file for an orchestrator is under its slug-based `drafts/` folder. An input file for a planner pane owner is
-under `/tmp/tasker/<slug>/drafts/`, with the slug from the own name of the pane owner that starts the write. For
-example, own name `ticket-set-0123456789ab` uses `/tmp/tasker/set-0123456789ab/drafts/`.
+An input file for an orchestrator is under `drafts/` of its
+[orchestrator folder](../shared/limits.md#the-orchestrator-folder). An input file for a planner pane owner is under
+`/tmp/tasker/<slug>/drafts/`, with the slug from the own name of the pane owner that starts the write. For example, own
+name `ticket-set-0123456789ab` uses `/tmp/tasker/set-0123456789ab/drafts/`.
 
 The start hash of a user-level file is the output of `sha256sum <path>`, or the words "no file" for a file that does not
 exist.

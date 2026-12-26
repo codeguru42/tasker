@@ -571,9 +571,9 @@ Both starters use `prompt-templates/planner/planner-subagent.md`. The prompt has
 - `starter_name`, `starter_role` and `scope` give the starter and the item's scope.
 - `draft_folder` gives the absolute draft folder. The orchestrator uses its data-root `drafts/` folder, or
   `/tmp/tasker/<orchestrator own name>/drafts/` while its fallback bar holds. For data root
-  `/home/u/.local/share/tasker`, repo key `codeguru42/tasker` and own name `orchestrator-m31`, the folder is
-  `/home/u/.local/share/tasker/codeguru42-tasker/orchestrators/m31/drafts/`. Each new draft file name of the planner
-  subagent starts with its own name and `-`, for example `plan-4-terms.md`. The ticket set planner gives its own
+  `/home/u/.local/share/tasker`, repo key `codeguru42/tasker` and milestone title `M31 — Orchestrator`, the folder is
+  `/home/u/.local/share/tasker/codeguru42-tasker/m31-orchestrator/orchestrator/drafts/`. Each new draft file name of the
+  planner subagent starts with its own name and `-`, for example `plan-4-terms.md`. The ticket set planner gives its own
   `/tmp/tasker/<own name>/drafts/` folder.
 - `subagent_name` gives the planner subagent's name.
 - `sender` and `date` give the source item details.

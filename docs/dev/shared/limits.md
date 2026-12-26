@@ -221,10 +221,10 @@ start, as [The planner start scripts](../../sessions.md#the-planner-start-script
 
 ### The orchestrator folder
 
-The orchestrator folder is the folder `<data root>/<repo slug>/orchestrators/<slug>/` of one orchestrator. It holds the
-open questions, the items of planning work with their states and the handoff files of that orchestrator. These files are
-the own state of the orchestrator, not files that tasker keeps. A file there stays through a compaction of the context
-and through a handoff.
+The orchestrator folder is the folder `<data root>/<repo slug>/<folder name>/orchestrator/` of one orchestrator. It
+holds the open questions, the items of planning work with their states and the handoff files of that orchestrator. These
+files are the own state of the orchestrator, not files that tasker keeps. A file there stays through a compaction of the
+context and through a handoff.
 
 The terms of this section:
 
@@ -233,15 +233,18 @@ The terms of this section:
   `codeguru42/tasker` gives `codeguru42-tasker`.
 - The slug is the slug of the own name of the orchestrator, as [the glossary](GLOSSARY.md) defines it. For example,
   `orchestrator-m31` has the slug `m31`.
+- The folder name depends on the scope. For a milestone scope, it is the [milestone slug](GLOSSARY.md) of the milestone
+  title. For example, the title `M31 — Orchestrator` gives the folder name `m31-orchestrator`. The first prompt gives
+  the title. For a set scope, it is the slug of the own name, for example `qol`.
 - The three folders are `questions/`, `proposals/` and `handoffs/` in the orchestrator folder.
 - The state file is `proposal-states.md` in the orchestrator folder, as
   [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) says. It is in none of the
   three folders.
 - A call on the three folders is a `mkdir -p`, an `ls`, a Read call or a write in the three folders. A delete of a
   question file in `questions/` is also such a call. A read and a write of the state file also count as such calls.
-- `drafts/` is the folder `<data root>/<repo slug>/orchestrators/<slug>/drafts/`. It is in the orchestrator folder, but
-  it is not one of the three folders. It holds the files of each new draft of the planner subagents of the orchestrator.
-  [The prompt](../planner-subagent/planner-subagent.md#the-prompt) gives its use.
+- `drafts/` is the folder `<data root>/<repo slug>/<folder name>/orchestrator/drafts/`. It is in the orchestrator
+  folder, but it is not one of the three folders. It holds the files of each new draft of the planner subagents of the
+  orchestrator. [The prompt](../planner-subagent/planner-subagent.md#the-prompt) gives its use.
 - The old folder is the folder `/tmp/tasker/<own name>/drafts/`, with the own name of the orchestrator. It holds the
   drafts that a planner subagent wrote there before `drafts/` existed. It also holds the drafts of a time of the bar.
 - The writers in `drafts/` and in the old folder are the orchestrator, the planner subagents, the issue-draft subagents
@@ -250,14 +253,15 @@ The terms of this section:
 - The own handoff folder is `handoffs/`. The shared handoff folder is the folder of
   [The handoff file](handoff.md#the-handoff-file).
 
-An example of an orchestrator folder is `$HOME/.local/share/tasker/codeguru42-tasker/orchestrators/m31/`, as a name of a
-folder, not as the path of a call. [The question file](../question-pane/question-pane.md#the-question-file) gives the
-files of `questions/`. [The proposal file](../planner-subagent/planner-subagent.md#the-proposal-file) gives the files of
-`proposals/`. [The handoff file](handoff.md#the-handoff-file) gives the files of `handoffs/`.
+An example of an orchestrator folder is `$HOME/.local/share/tasker/codeguru42-tasker/m31-orchestrator/orchestrator/`, as
+a name of a folder, not as the path of a call. [The question file](../question-pane/question-pane.md#the-question-file)
+gives the files of `questions/`. [The proposal file](../planner-subagent/planner-subagent.md#the-proposal-file) gives
+the files of `proposals/`. [The handoff file](handoff.md#the-handoff-file) gives the files of `handoffs/`.
 
-Only an orchestrator of that slug writes in its three folders and in its state file. In `drafts/`, the writers are the
-writers that the terms of this section give. tasker makes, reads and changes nothing there. Two orchestrators with
-different slugs have different folders, as [The slug](../../orchestrator.md#the-slug) says.
+Only an orchestrator with that folder name writes in its three folders and in its state file. In `drafts/`, the writers
+are the writers that the terms of this section give. [The layout migration](../code/data-root.md#layout-migration) can
+move the files of this folder. Apart from that, tasker makes, reads and changes nothing there. Two orchestrators with
+different folder names have different folders.
 
 During a handoff, the old and the new orchestrator of one slug both run. After the write of its handoff file, the old
 orchestrator writes no new file in the three folders. It also changes no state in the state file and gives no new

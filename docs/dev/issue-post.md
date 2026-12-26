@@ -300,16 +300,17 @@ An issue-post subagent makes only these writes:
   starts "If the walk finds a cycle" gives that removal.
 - The body file, in the folder of the draft file of the post. Its path is the absolute path of the draft file from the
   prompt, with `.body.md` in place of the `.md` at its end. For example, the draft file
-  `/home/u/.local/share/tasker/codeguru42-tasker/orchestrators/m31/drafts/plan-3-links.md` gets the body file
-  `/home/u/.local/share/tasker/codeguru42-tasker/orchestrators/m31/drafts/plan-3-links.body.md`. The draft file
-  `/tmp/tasker/docs/drafts/links.md` gets the body file `/tmp/tasker/docs/drafts/links.body.md`. The subagent writes no
-  other file. The pull of step 1 of [the doc-read rule](shared/doc-reads.md#the-doc-read-rule) is no write, as
+  `/home/u/.local/share/tasker/codeguru42-tasker/m31-orchestrator/orchestrator/drafts/plan-3-links.md` gets the body
+  file `/home/u/.local/share/tasker/codeguru42-tasker/m31-orchestrator/orchestrator/drafts/plan-3-links.body.md`. The
+  draft file `/tmp/tasker/docs/drafts/links.md` gets the body file `/tmp/tasker/docs/drafts/links.body.md`. The subagent
+  writes no other file. The pull of step 1 of [the doc-read rule](shared/doc-reads.md#the-doc-read-rule) is no write, as
   [The bans of a subagent](issue-subagents.md#the-bans-of-a-subagent) says.
 
 The reasons for this path:
 
-- The draft folder holds the repo slug and the slug of the orchestrator, or the own name for the old folder, the slug of
-  the planner or the ad hoc name. So a body file collides only where its draft file collides.
+- The draft folder of an orchestrator holds the repo slug and the folder name. The old folder holds the own name. Each
+  other draft folder holds the slug of the planner or the ad hoc name. So a body file collides only where its draft file
+  collides.
 - Two planner subagents of one orchestrator share a draft folder. The count read and the counts of the session keep
   their names apart, as [The name](planner-subagent/planner-subagent.md#the-name) says. After a compaction, two planner
   subagents of one session can have one name, and their files can clash, as the known limits of
