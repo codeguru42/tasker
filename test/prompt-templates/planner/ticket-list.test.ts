@@ -80,4 +80,16 @@ describe("prompt-templates/planner/ticket-list.md", () => {
   it("fills no gap of the spec with a guess", () => {
     expect(plannerTemplateBody("ticket-list")).toContain("Do not fill it with a guess.");
   });
+
+  it("gives all findings of the last review", () => {
+    expect(readPromptTemplate(path).placeholders.FINDINGS).toBe(
+      "All findings of the last review, one on each line, or none.",
+    );
+  });
+
+  it("changes the list or dismisses a finding again", () => {
+    expect(plannerTemplateBody("ticket-list")).toContain(
+      "This also holds for a finding that gives the reason of an earlier dismissal.",
+    );
+  });
 });

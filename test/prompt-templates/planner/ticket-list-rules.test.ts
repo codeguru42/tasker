@@ -28,12 +28,19 @@ describe("the rules of the ticket list", () => {
     "Review 3 ends the reviews. The user gets the remaining findings with the list.",
     "A dismissed finding that the last review gives again is also a remaining finding, and the question gives it with the reason of the dismissal.",
     "If no review follows a change of the user, each remaining finding stays in the question, unless the session judges that the change solves it.",
+    "After review 1 or 2 with a new finding, the session starts a new ticket list subagent with all findings of that review.",
+    "If an earlier subagent dismissed one of these findings, the session gives it with the reason of the dismissal. The new subagent changes the list, or it dismisses the finding again with a reason.",
+    "If fewer than three reviews ran, that subagent also gets each remaining finding, and the next review follows.",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);
   });
 
   it("does not limit the remaining findings to the new findings of review 3", () => {
     expect(section).not.toContain("Its new findings are the remaining findings");
+  });
+
+  it("does not give only the new findings to the ticket list subagent", () => {
+    expect(section).not.toContain("with the new findings");
   });
 
   it("gives the list, the reviews, the yes and the planner subagents in this order", () => {
