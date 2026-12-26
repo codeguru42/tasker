@@ -4,7 +4,7 @@ import type { Config } from "../config/schema.js";
 import { makeParentFolders } from "../parent-folders.js";
 import { roleDatabasePath } from "./layout.js";
 import { runLayoutMigration } from "./layout-migration.js";
-import { layoutSteps } from "./layout-steps.js";
+import { layoutSteps, type LayoutStepContext } from "./layout-steps.js";
 import { migrate } from "./migrate.js";
 import { plannerMigrations } from "./planner-migrations.js";
 import { renamePlannerDatabase } from "./role-database-file.js";
@@ -70,12 +70,12 @@ function requireRunningSpecPlannerId(guard: StatementSync, repoKey: string, slug
   return row.id;
 }
 
-function setUp(db: DatabaseSync, dataRoot: string) {
+async function setUp(db: DatabaseSync, context: LayoutStepContext) {
   explainBusy(() => {
     configureSqlite(db);
     migrate(db, plannerMigrations);
   });
-  runLayoutMigration(db, dataRoot, layoutSteps);
+  await runLayoutMigration(db, context, layoutSteps);
   // The spec planner of the newest start that the condition on its role gives, with one row for each approval.
   const newestStart = (condition: string) => `SELECT n.*, a.approved_at
     FROM (SELECT r.id AS role_id, r.repo_key, r.milestone_slug, r.initial_name, r.spec_planner_number, r.ended,
@@ -107,11 +107,11 @@ function setUp(db: DatabaseSync, dataRoot: string) {
   };
 }
 
-function openPlannerStoreFile(path: string, dataRoot: string): PlannerStore {
+async function openPlannerStoreFile(path: string, context: LayoutStepContext): Promise<PlannerStore> {
   const db = new DatabaseSync(path);
-  let statements: ReturnType<typeof setUp>;
+  let statements: Awaited<ReturnType<typeof setUp>>;
   try {
-    statements = setUp(db, dataRoot);
+    statements = await setUp(db, context);
   } catch (error) {
     db.close();
     throw error;
@@ -152,18 +152,21 @@ function openPlannerStoreFile(path: string, dataRoot: string): PlannerStore {
   };
 }
 
-export async function openPlannerStore(config: Config): Promise<PlannerStore> {
+export async function openPlannerStore(config: Config, env: NodeJS.ProcessEnv): Promise<PlannerStore> {
   const { dataRoot } = config;
   const path = roleDatabasePath(dataRoot);
   makeParentFolders(path);
   renamePlannerDatabase(dataRoot);
-  return openPlannerStoreFile(path, dataRoot);
+  return openPlannerStoreFile(path, { config, env });
 }
 
-export async function openExistingPlannerStore(config: Config): Promise<PlannerStore | undefined> {
+export async function openExistingPlannerStore(
+  config: Config,
+  env: NodeJS.ProcessEnv,
+): Promise<PlannerStore | undefined> {
   const { dataRoot } = config;
   renamePlannerDatabase(dataRoot);
   const path = roleDatabasePath(dataRoot);
   if (lstatSync(path, { throwIfNoEntry: false }) === undefined) return undefined;
-  return openPlannerStoreFile(path, dataRoot);
+  return openPlannerStoreFile(path, { config, env });
 }

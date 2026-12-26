@@ -1,6 +1,7 @@
 import { type Dirent, lstatSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { compareText } from "../compare-text.js";
+import type { Config } from "../config/schema.js";
 import { hasErrnoCode } from "../errno.js";
 import { isPathSlug } from "../issue-key/path-slug.js";
 import { isWholeNumberText } from "../whole-number-text.js";
@@ -20,8 +21,14 @@ export interface LayoutMove {
   linkTarget?: string;
 }
 
-// The moves of one change of the folder layout. The step only reads the data root, and it moves nothing itself.
-export type LayoutStep = (dataRoot: string) => LayoutMove[];
+// The data that a step can use besides the data root.
+export interface LayoutStepContext {
+  config: Config;
+  env: NodeJS.ProcessEnv;
+}
+
+// The moves of one change of the folder layout. The step only reads, and it moves nothing itself.
+export type LayoutStep = (dataRoot: string, context: LayoutStepContext) => LayoutMove[] | Promise<LayoutMove[]>;
 
 // The folders of the data root that hold no milestone folder.
 const NO_REPO_FOLDERS = ["clones", "artifacts", "prompts"];

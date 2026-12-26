@@ -125,7 +125,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
   const slug = orFail(io, () => milestoneSlug(initialName));
   const repoFolder = orFail(io, () => repoSlug(repoKey));
   const currentPane = paneIdOrFail(io, "HERDR_PANE_ID", process.env.HERDR_PANE_ID);
-  let store: PlannerStore | undefined = await orFailAsync(io, () => openPlannerStore(config));
+  let store: PlannerStore | undefined = await orFailAsync(io, () => openPlannerStore(config, process.env));
   let record;
   try {
     record = store.findSpecPlanner(repoKey, initialName);
@@ -221,7 +221,7 @@ async function approveSpec(io: Io, initialName: string, options: ApproveOptions)
   const config = loadConfigOrFail(io);
   const repoKey = await resolveSpecPlannerRepo(io, config, options.repo);
   const repoFolder = orFail(io, () => repoSlug(repoKey));
-  const store = await orFailAsync(io, () => openExistingPlannerStore(config));
+  const store = await orFailAsync(io, () => openExistingPlannerStore(config, process.env));
   if (store === undefined) {
     fail(io, `no spec planner exists for repo ${repoKey} and initial name ${JSON.stringify(initialName)}`);
   }
@@ -274,7 +274,7 @@ async function approveSpec(io: Io, initialName: string, options: ApproveOptions)
 async function endSpec(io: Io, initialName: string, options: EndOptions): Promise<void> {
   const config = loadConfigOrFail(io);
   const repoKey = await resolveSpecPlannerRepo(io, config, options.repo);
-  const store = await orFailAsync(io, () => openPlannerStore(config));
+  const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
   let record;
   try {
     record = orFail(io, () => {

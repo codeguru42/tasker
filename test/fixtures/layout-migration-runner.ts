@@ -4,6 +4,7 @@
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import type { Config } from "../../src/config/schema.js";
 import { runLayoutMigration } from "../../src/store/layout-migration.js";
 import type { LayoutStep } from "../../src/store/layout-steps.js";
 import { configureSqlite } from "../../src/store/sqlite.js";
@@ -21,7 +22,7 @@ try {
   const db = new DatabaseSync(dbPath);
   configureSqlite(db);
   console.log("ready");
-  runLayoutMigration(db, dataRoot, [step]);
+  await runLayoutMigration(db, { config: { dataRoot } as Config, env: {} }, [step]);
   db.close();
 } catch (error) {
   console.error(error);

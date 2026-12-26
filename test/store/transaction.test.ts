@@ -1,15 +1,10 @@
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import * as transactionModule from "../../src/store/transaction.js";
-import { immediateTransaction, rollbackQuietly } from "../../src/store/transaction.js";
+import { immediateTransaction, immediateTransactionAsync, rollbackQuietly } from "../../src/store/transaction.js";
 import { failureOf } from "../helpers/errors.js";
 import { tableNames, withRawDatabase } from "../helpers/store.js";
 import { useTempDir } from "../helpers/temp.js";
-
-const { immediateTransactionAsync } = transactionModule as unknown as {
-  immediateTransactionAsync: <T>(db: DatabaseSync, fn: () => Promise<T>) => Promise<T>;
-};
 
 describe("transaction", () => {
   let dir: string;

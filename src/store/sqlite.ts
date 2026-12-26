@@ -10,16 +10,29 @@ function isBusy(error: unknown): boolean {
   return typeof code === "number" && (code & 0xff) === SQLITE_BUSY;
 }
 
-// The value of fn. An error of a lock that another process holds gets a text that names this cause. Each other error
-// passes unchanged.
+// An error of a lock that another process holds gets a text that names this cause. Each other error stays unchanged.
+function explainedError(error: unknown): unknown {
+  if (!isBusy(error)) return error;
+  return new Error(`another process blocks the layout migration or the database: ${errorMessage(error)}`, {
+    cause: error,
+  });
+}
+
+// The value of fn. An error of fn passes through explainedError.
 export function explainBusy<T>(fn: () => T): T {
   try {
     return fn();
   } catch (error) {
-    if (!isBusy(error)) throw error;
-    throw new Error(`another process blocks the layout migration or the database: ${errorMessage(error)}`, {
-      cause: error,
-    });
+    throw explainedError(error);
+  }
+}
+
+// Like explainBusy, for an async fn.
+export async function explainBusyAsync<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    throw explainedError(error);
   }
 }
 

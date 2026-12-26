@@ -22,3 +22,16 @@ export function immediateTransaction<T>(db: DatabaseSync, fn: () => T): T {
     throw error;
   }
 }
+
+// Like immediateTransaction, for an async fn: the write lock stays held until the promise settles.
+export async function immediateTransactionAsync<T>(db: DatabaseSync, fn: () => Promise<T>): Promise<T> {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const result = await fn();
+    db.exec("COMMIT");
+    return result;
+  } catch (error) {
+    rollbackQuietly(db);
+    throw error;
+  }
+}

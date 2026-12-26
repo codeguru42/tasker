@@ -7,12 +7,12 @@ export function configWithDataRoot(dataRoot: string, trackers: Trackers = {}): C
   return { ...configWithTrackers(trackers), dataRoot };
 }
 
-// The open planner store of the data root, with a configuration that has no repo.
+// The open planner store of the data root, with a configuration that has no repo and an empty environment.
 export function openPlannerStoreAt(dataRoot: string): Promise<PlannerStore> {
-  return openPlannerStore(configWithDataRoot(dataRoot));
+  return openPlannerStore(configWithDataRoot(dataRoot), {});
 }
 
 // Like openPlannerStoreAt, but undefined when the data root has no role database.
 export function openExistingPlannerStoreAt(dataRoot: string): Promise<PlannerStore | undefined> {
-  return openExistingPlannerStore(configWithDataRoot(dataRoot));
+  return openExistingPlannerStore(configWithDataRoot(dataRoot), {});
 }

@@ -15,9 +15,8 @@ import {
 import { basename, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import type { Config } from "../../src/config/schema.js";
 import { runLayoutMigration } from "../../src/store/layout-migration.js";
-import type { LayoutMove, LayoutStep } from "../../src/store/layout-steps.js";
+import type { LayoutMove, LayoutStep, LayoutStepContext } from "../../src/store/layout-steps.js";
 import { isLayoutTempName, layoutTempPath, roleDatabasePath } from "../../src/store/layout.js";
 import { migrate } from "../../src/store/migrate.js";
 import { plannerMigrations } from "../../src/store/planner-migrations.js";
@@ -66,25 +65,6 @@ function useHook(name: HookName, hook: (...args: string[]) => void): () => void 
   return remove;
 }
 
-async function migrateLayout(db: DatabaseSync, dataRoot: string, steps: readonly LayoutStep[]): Promise<void> {
-  runLayoutMigration(db, dataRoot, steps);
-}
-
-interface StepContext {
-  config: Config;
-  env: NodeJS.ProcessEnv;
-}
-
-// Runs the steps with the context.
-async function migrateWithContext(db: DatabaseSync, context: StepContext, steps: readonly unknown[]): Promise<void> {
-  const run = runLayoutMigration as unknown as (
-    db: DatabaseSync,
-    context: StepContext,
-    steps: readonly unknown[],
-  ) => Promise<void>;
-  await run(db, context, steps);
-}
-
 // A temporary data root <t> with a prepared role database in it. No layout step has a row.
 function useDataRoot() {
   const t = useTempDir("tasker-layout-migration-");
@@ -96,7 +76,7 @@ function useDataRoot() {
   const at = (path: string) => join(t, path);
   // Each entry below <t> with its time, apart from the database.
   const tree = () => treeSnapshot(t).filter(({ path }) => !path.startsWith(basename(dbPath)));
-  const context: StepContext = { config: configWithDataRoot(t), env: { A: "1" } };
+  const context: LayoutStepContext = { config: configWithDataRoot(t), env: { A: "1" } };
   return {
     t,
     db,
@@ -118,8 +98,7 @@ function useDataRoot() {
       to: at(to),
       ...(linkTarget === undefined ? {} : { linkTarget }),
     }),
-    run: (...steps: LayoutStep[]) => migrateLayout(db, t, steps),
-    runWithContext: (...steps: unknown[]) => migrateWithContext(db, context, steps),
+    run: (...steps: LayoutStep[]) => runLayoutMigration(db, context, steps),
     rows: () => layoutStepRows(dbPath),
     rowNumbers: () => layoutStepRows(dbPath).map(({ number }) => number),
   };
@@ -150,12 +129,12 @@ const CASE_19_RESULT = {
 describe("each missing step", () => {
   // Case 19
   it("moves each file and writes the row of the step", async () => {
-    const { t, step, run, contents, rows } = useCase19();
+    const { t, context, step, run, contents, rows } = useCase19();
 
     await run(step);
 
     expect(step).toHaveBeenCalledTimes(1);
-    expect(step).toHaveBeenCalledWith(t);
+    expect(step).toHaveBeenCalledWith(t, context);
     expect(contents()).toEqual(CASE_19_RESULT);
     const [row, ...others] = rows();
     expect(others).toEqual([]);
@@ -369,18 +348,18 @@ describe("each missing step", () => {
 
 describe("the context and the promise of a step", () => {
   it("gives a step the data root and the context", async () => {
-    const { t, context, step, runWithContext } = useCase19();
+    const { t, context, step, run } = useCase19();
 
-    await runWithContext(step);
+    await run(step);
 
     expect(step).toHaveBeenCalledTimes(1);
     expect(step).toHaveBeenCalledWith(t, context);
   });
 
   it("moves the files of a step that gives a promise", async () => {
-    const { move, runWithContext, contents, rowNumbers } = useCase19();
+    const { move, run, contents, rowNumbers } = useCase19();
 
-    await runWithContext(async () => {
+    await run(async () => {
       await Promise.resolve();
       return [move("old/q", "new/questions")];
     });
@@ -390,20 +369,20 @@ describe("the context and the promise of a step", () => {
   });
 
   it("stops at a step whose promise rejects and calls it again in the next run", async () => {
-    const { move, tree, runWithContext, contents, rowNumbers } = useCase19();
+    const { move, tree, run, contents, rowNumbers } = useCase19();
     const before = tree();
     const step = vi
       .fn<() => Promise<LayoutMove[]>>()
       .mockRejectedValueOnce(new Error("no"))
       .mockResolvedValueOnce([move("old/q", "new/questions")]);
 
-    const error = await failureOf(runWithContext(step), Error);
+    const error = await failureOf(run(step), Error);
 
     expect(errorMessage(error)).toBe("step 1 failed: no");
     expect(tree()).toEqual(before);
     expect(rowNumbers()).toEqual([]);
 
-    await runWithContext(step);
+    await run(step);
 
     expect(step).toHaveBeenCalledTimes(2);
     expect(contents()).toEqual(CASE_19_RESULT);
@@ -1129,10 +1108,10 @@ describe("the guard", () => {
   });
 
   it("holds the write lock while a step waits", async () => {
-    const { move, runWithContext, canLock } = useGuardedRoot();
+    const { move, run, canLock } = useGuardedRoot();
     const seen: boolean[] = [];
 
-    await runWithContext(async () => {
+    await run(async () => {
       seen.push(canLock());
       await Promise.resolve();
       seen.push(canLock());
