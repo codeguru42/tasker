@@ -68,7 +68,7 @@ describe("the home page of the start and handoff rule", () => {
     const text = flat(section("A start after a handoff"));
     expect(text).toContain("lowest number first");
     expect(text).toContain("reports the post or the drop to the spec planner");
-    expect(text).toContain("deletes no file of the spec planner");
+    expect(text).toContain("records no state for a file of the spec planner");
   });
 
   it("orders the list before the handoff steps in a start after a handoff", () => {
