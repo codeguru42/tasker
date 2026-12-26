@@ -170,12 +170,12 @@ describe("question-pane prompt workflow", () => {
     assertOrder(specPlanner, [
       "When no open spec question remains, open the approval question pane",
       "Save the approved revision as `spec.md`",
-      "tasker plan-spec approve",
+      "tasker spec-planner approve",
       "/session-review",
       "If a round changes a requirement or final decision",
       "End the rounds after a round finds nothing new",
       "write `final/handoff.md`",
-      "Run `tasker plan-spec end",
+      "Run `tasker spec-planner end",
     ]);
     expect(specPlanner).toMatch(/latest approved spec.{0,160}handoff\.md/i);
     expect(specPlanner).toMatch(/failed write.{0,100}blocks? Approve/i);
@@ -267,7 +267,7 @@ describe("question-pane prompt workflow", () => {
     expect(start).toMatch(/empty.{0,100}stop the acknowledgment and the gap command/i);
     expect(start).toMatch(/failed read.{0,120}command and error/i);
     expect(start).toMatch(/recognize a later spec planner.{0,120}read both files.{0,100}again/i);
-    expect(start).toMatch(/plan-spec start.{0,120}--report-to/);
+    expect(start).toMatch(/spec-planner start.{0,120}--report-to/);
   });
 
   it("keeps planner question records after each stopping point", () => {

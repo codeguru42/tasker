@@ -49,7 +49,7 @@ describe("prompt-templates/start/ticket-planner.md", () => {
     expect(body).toContain("spec.md");
     expect(body).toContain("handoff.md");
     expect(body).toContain("ticket session's `$HERDR_PANE_ID`");
-    expect(body).toContain("tasker plan-spec start <initial_name> --repo <repo_key> --new-tab --report-to \"$HERDR_PANE_ID\"");
+    expect(body).toContain("tasker spec-planner start <initial_name> --repo <repo_key> --new-tab --report-to \"$HERDR_PANE_ID\"");
     expect(body).toContain("The user supplies the milestone title in the tab.");
     expect(body).not.toMatch(/milestone_(?:title|name)/i);
     expect(body).not.toMatch(/create (?:or select|a) milestone/i);

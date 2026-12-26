@@ -28,6 +28,7 @@ import { useConfigFile, validConfig } from "../helpers/config.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { withRawDatabase } from "../helpers/store.js";
 import { fillFamilyTemplate } from "../helpers/prompt-templates.js";
+import { commandsInHelp } from "../skill-coverage.js";
 
 const renameBoundary = vi.hoisted(() => ({ callback: null as null | ((source: string, destination: string) => void) }));
 
@@ -47,7 +48,7 @@ vi.mock("../../src/herdr/tabs.js", () => ({
   startHerdrSession: vi.fn(),
 }));
 
-const runSpecPlanner = (...args: string[]) => runCommand(commands, "plan-spec", ...args);
+const runSpecPlanner = (...args: string[]) => runCommand(commands, "spec-planner", ...args);
 
 async function runSpecPlannerWithSessionObserver(args: string[], observe: (session: boolean | undefined) => void) {
   const observedSpecPlanner: RegisterCommand = (program, io) => {
@@ -56,7 +57,7 @@ async function runSpecPlannerWithSessionObserver(args: string[], observe: (sessi
       observe(actionCommand.opts().session as boolean | undefined);
     });
   };
-  return runCommand(observedSpecPlanner, "plan-spec", ...args);
+  return runCommand(observedSpecPlanner, "spec-planner", ...args);
 }
 
 function expectNoFinalTempFiles(folder: string): void {
@@ -178,7 +179,7 @@ function plannerRows(dataRoot: string) {
   );
 }
 
-describe("plan-spec end", () => {
+describe("spec-planner end", () => {
   const initialName = "M32 — Initial Planner";
   const repoKey = "codeguru42/tasker";
   const endConfig = (remote = "remote", kind?: "claude" | "pi") =>
@@ -405,14 +406,14 @@ function expectOpenBeforeInsert(
   });
 }
 
-describe("plan-spec start", () => {
+describe("spec-planner start", () => {
   it("lists start in group help", async () => {
     useProcessEnv({ HERDR_PANE_ID: undefined });
 
     const result = await runSpecPlanner("--help");
 
     expect(result.code).toBe(0);
-    expect(result.out).toContain("Usage: tasker plan-spec");
+    expect(result.out).toContain("Usage: tasker spec-planner");
     expect(result.out).toContain("start");
   });
 
@@ -637,7 +638,7 @@ describe("plan-spec start", () => {
     const fixture = useTerminalFixture();
     const result = await runSpecPlanner("start", "--no-session", "--help");
     expect(result.code).toBe(0);
-    expect(result.out).toContain("Usage: tasker plan-spec start");
+    expect(result.out).toContain("Usage: tasker spec-planner start");
     expect(result.out).toContain("--no-session");
     expect(result.out).not.toContain("```json");
     expect(result.err).toBe("");
@@ -673,7 +674,7 @@ describe("plan-spec start", () => {
     const result = await runSpecPlanner("start", helpArg, "--no-session");
 
     expect(result.code).toBe(0);
-    expect(result.out).toContain("Usage: tasker plan-spec start");
+    expect(result.out).toContain("Usage: tasker spec-planner start");
     expect(result.out).not.toContain("```json");
   });
 
@@ -1303,7 +1304,7 @@ describe("plan-spec start", () => {
   });
 });
 
-describe("plan-spec approve", () => {
+describe("spec-planner approve", () => {
   it("lists approve and its required arguments in help", async () => {
     useProcessEnv({ HERDR_PANE_ID: undefined });
 
@@ -1651,5 +1652,34 @@ describe("plan-spec approve", () => {
     expect(retried.code).toBe(0);
     expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toHaveLength(2);
     expect(readlinkSync(layout.specPlanners.approvedSpecLink)).toBe("1/final");
+  });
+});
+
+describe("spec-planner group", () => {
+  it("lists its three commands in help", async () => {
+    const result = await runSpecPlanner("--help");
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(result.out).toContain("Usage: tasker spec-planner");
+    expect(commandsInHelp(result.out, ["spec-planner"])).toEqual(["start", "approve", "end"]);
+  });
+});
+
+describe("the removed group name plan-spec", () => {
+  it.each(["start", "approve", "end"])("rejects %s as an unknown command with no effect", async (name) => {
+    setHerdrStubs();
+    const fixture = useTerminalFixture();
+    const result = await runCommand(commands, "plan-spec", name, "M32 — Initial Planner");
+    expect(result.code).toBe(1);
+    expect(result.out).toBe("");
+    expect(result.err).toContain("unknown command 'plan-spec'");
+    expect(existsSync(fixture.dataRoot)).toBe(false);
+    expect(readArgLog(fixture.argLog)).toEqual([]);
+  });
+
+  it.each(["--help", "-h"])("prints the root help for %s", async (flag) => {
+    const result = await runCommand(commands, "plan-spec", flag);
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(result.out).toContain("Usage: tasker [options] [command]");
+    expect(result.out).not.toContain("Usage: tasker plan-spec");
   });
 });

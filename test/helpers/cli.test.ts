@@ -33,12 +33,12 @@ describe("runCommand", () => {
     expect(result.out).toContain("Usage: tasker task show-events");
   });
 
-  it("keeps the root command plan-spec at the root", async () => {
-    const result = await runCommand(undefined, "plan-spec", "--help");
+  it("keeps the root command spec-planner at the root", async () => {
+    const result = await runCommand(undefined, "spec-planner", "--help");
 
     expect(result.code).toBe(0);
-    expect(result.out).toContain("Usage: tasker plan-spec");
-    expect(result.out).not.toContain("Usage: tasker task plan-spec");
+    expect(result.out).toContain("Usage: tasker spec-planner");
+    expect(result.out).not.toContain("Usage: tasker task spec-planner");
   });
 
   it("does not route a command to the task group for an explicit empty fixture list", async () => {

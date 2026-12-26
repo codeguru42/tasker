@@ -15,7 +15,7 @@ const ROOT_COMMANDS = [
   "doctor",
   "install-skills",
   "model",
-  "plan-spec",
+  "spec-planner",
   "task",
 ];
 const TASK_COMMANDS = [
