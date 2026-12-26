@@ -11,6 +11,7 @@ import {
   splitRoleModelsRepo,
   threeRepoConfig,
   useConfigFile,
+  useDataRootConfig,
   useDefaultConfigHome,
   useThreeRepoDataRoot,
   validConfig,
@@ -141,6 +142,22 @@ describe("useConfigFile", () => {
     holder.written = written;
 
     expect(existsSync(written.dir)).toBe(true);
+  });
+});
+
+describe("useDataRootConfig", () => {
+  it("writes validConfig() with the temporary data root and points TASKER_CONFIG at it", () => {
+    const written = useDataRootConfig();
+
+    expect(process.env.TASKER_CONFIG).toBe(written.path);
+    expect(written.dataRoot).toBe(join(written.dir, "data"));
+    expect(JSON.parse(readFileSync(written.path, "utf8"))).toEqual({ ...validConfig(), dataRoot: written.dataRoot });
+  });
+
+  it("writes the given configuration in place of the default", () => {
+    const written = useDataRootConfig({ dataRoot: "/old", repos: {} });
+
+    expect(JSON.parse(readFileSync(written.path, "utf8"))).toEqual({ dataRoot: written.dataRoot, repos: {} });
   });
 });
 

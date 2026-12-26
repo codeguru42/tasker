@@ -114,9 +114,19 @@ export function useDefaultConfigHome(configPath: string): string {
   return HOME;
 }
 
-// Writes threeRepoConfig() with useConfigFile(). Call it inside a test.
+// Writes raw with a temporary data root with useConfigFile(). Call it inside a test.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function useDataRootConfig(raw: Record<string, any> = validConfig()): {
+  dir: string;
+  path: string;
+  dataRoot: string;
+} {
+  return useConfigFile((dataRoot) => JSON.stringify({ ...raw, dataRoot }));
+}
+
+// Writes threeRepoConfig() with useDataRootConfig(). Call it inside a test.
 export function useThreeRepoDataRoot(): { dir: string; path: string; dataRoot: string } {
-  return useConfigFile((dataRoot) => JSON.stringify({ ...threeRepoConfig(), dataRoot }));
+  return useDataRootConfig(threeRepoConfig());
 }
 
 // The issueTracker keys of each repo, by repo key.

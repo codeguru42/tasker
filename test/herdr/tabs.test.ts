@@ -117,6 +117,35 @@ describe("shared herdr tab operations", () => {
     expect(herdr.calls()[0]).toEqual(["agent", "start", "a", "--kind", "pi", "--pane", "p", "--", "--x", "one two"]);
   });
 
+  it.each([
+    {
+      name: "agent_name_not_found",
+      stdout: "",
+      stderr: JSON.stringify({ error: { code: "agent_name_not_found", message: "unknown agent" } }),
+      details: { code: "agent_name_not_found", message: "unknown agent" },
+    },
+    {
+      name: "timeout",
+      stdout: "",
+      stderr: JSON.stringify({ error: { code: "timeout", message: "the agent did not start" } }),
+      details: { code: "timeout", message: "the agent did not start" },
+    },
+    {
+      name: "the plain timeout text",
+      stdout: "timed out waiting for agent startup",
+      stderr: "",
+      details: { code: "timeout", message: "timed out waiting for agent startup" },
+    },
+  ])("rejects with the start error and reads no pane for $name", async ({ stdout, stderr, details }) => {
+    const startArgs = ["agent", "start", "a", "--kind", "pi", "--pane", "p", "--", "hello"];
+    const herdr = setup([command(startArgs, stdout, stderr, 1), command(["pane", "read", "p"], "screen")]);
+
+    await expect(
+      startHerdrSession({ agentName: "a", kind: "pi", paneId: "p", args: [], prompt: "hello" }),
+    ).rejects.toMatchObject({ details });
+    expect(herdr.calls()).toEqual([startArgs]);
+  });
+
   it("builds one start argument for a prompt with mixed line breaks and quotes", async () => {
     const prompt = 'first\r\nsecond\rthird\nfourth "quoted" \\\\ tail';
 

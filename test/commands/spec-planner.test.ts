@@ -25,7 +25,7 @@ import { makeGitOrigin, writeFakeGit } from "../helpers/git.js";
 import { treeSnapshot, useProcessEnv, useTempDir, writeFileWithParents } from "../helpers/temp.js";
 import { logLine, pathWithFirst, readArgLog, writeFakeCommand } from "../helpers/fake-commands.js";
 import { runCommand } from "../helpers/cli.js";
-import { useConfigFile, validConfig } from "../helpers/config.js";
+import { useDataRootConfig, validConfig } from "../helpers/config.js";
 import { herdrScriptsDir } from "../helpers/herdr.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import {
@@ -100,7 +100,7 @@ function planConfig(remote: string, addRepo?: (repos: Record<string, unknown>) =
   const config = validConfig();
   config.repos.tasker.remote = remote;
   addRepo?.(config.repos);
-  return useConfigFile((dataRoot) => JSON.stringify({ ...config, dataRoot }));
+  return useDataRootConfig(config);
 }
 
 async function inFolder<T>(folder: string, run: () => Promise<T>): Promise<T> {
@@ -147,7 +147,7 @@ function useNewTabFixture(
   if (specPlannerModel) {
     config.repos.tasker.sessions = { kind: "claude", models: { "spec-planner": specPlannerModel } };
   }
-  const fixture = useConfigFile((dataRoot) => JSON.stringify({ ...config, dataRoot }));
+  const fixture = useDataRootConfig(config);
   const bin = useTempDir("tasker-spec-planner-new-tab-bin-");
   const terminalMarker = join(bin, "terminal.called");
   writeFakeCommand(bin, "claude", `printf called > '${terminalMarker}'`);
@@ -182,7 +182,7 @@ function useTerminalFixture(
   sessions.models ??= {};
   if (options.specPlannerModel === null) delete sessions.models["spec-planner"];
   else sessions.models["spec-planner"] = options.specPlannerModel ?? { model: "opus", effort: "high" };
-  const fixture = useConfigFile((dataRoot) => JSON.stringify({ ...config, dataRoot }));
+  const fixture = useDataRootConfig(config);
   const bin = useTempDir("tasker-spec-planner-terminal-bin-");
   const argLog = join(bin, "claude.args");
   writeFakeCommand(bin, "claude", logLine(argLog));
@@ -1022,7 +1022,7 @@ describe("spec-planner start", () => {
   it("requires a valid current pane before it creates the data root", async () => {
     useProcessEnv({ HERDR_PANE_ID: undefined });
     const config = validConfig();
-    const fixture = useConfigFile((dataRoot) => JSON.stringify({ ...config, dataRoot }));
+    const fixture = useDataRootConfig(config);
 
     const result = await runSpecPlanner("start", "M32 — Initial Planner", "--repo", "tasker");
 
@@ -1034,7 +1034,7 @@ describe("spec-planner start", () => {
   it("keeps a start record when the terminal program cannot start, then reuses its number", async () => {
     useProcessEnv({ HERDR_PANE_ID: "w11:p20", HERDR_TAB_ID: "old-tab", PATH: "" });
     const config = validConfig();
-    const fixture = useConfigFile((dataRoot) => JSON.stringify({ ...config, dataRoot }));
+    const fixture = useDataRootConfig(config);
     const run = () => runSpecPlanner("start", "M32 — Initial Planner", "--repo", "tasker");
 
     const first = await run();
@@ -1197,7 +1197,7 @@ describe("spec-planner start", () => {
     try {
       const config = validConfig();
       config.repos = {};
-      useConfigFile((dataRoot) => JSON.stringify({ ...config, dataRoot }));
+      useDataRootConfig(config);
 
       const result = await inFolder(join(origin.dir, "work"), () => runSpecPlanner("start", "M32 — Initial Planner"));
 
