@@ -11,12 +11,13 @@ import {
 } from "node:fs";
 import * as fs from "node:fs";
 import { dirname, join, sep } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { commands } from "../../src/commands/index.js";
 import type { RegisterCommand } from "../../src/cli.js";
 import { specPlanner } from "../../src/commands/spec-planner.js";
 import { openHerdrTab, startHerdrSession } from "../../src/herdr/tabs.js";
 import { openPlannerStore } from "../../src/store/planner-store.js";
+import type { LayoutStep } from "../../src/store/layout-steps.js";
 import { milestonePlannerLayout, plannerDatabasePath } from "../../src/store/layout.js";
 import { milestoneSlug, repoSlug } from "../../src/issue-key/path-slug.js";
 import { runGit } from "../../src/vcs/git/run.js";
@@ -26,7 +27,7 @@ import { logLine, pathWithFirst, readArgLog, writeFakeCommand } from "../helpers
 import { runCommand } from "../helpers/cli.js";
 import { useConfigFile, validConfig } from "../helpers/config.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
-import { makeOldPlannerDatabase, tableNames, withRawDatabase } from "../helpers/store.js";
+import { layoutStepRows, makeOldPlannerDatabase, tableNames, withRawDatabase } from "../helpers/store.js";
 import { fillFamilyTemplate } from "../helpers/prompt-templates.js";
 import { commandsInHelp } from "../skill-coverage.js";
 
@@ -42,6 +43,19 @@ vi.mock("node:fs", async (importOriginal) => {
     renameSync(source: fs.PathLike, destination: fs.PathLike) {
       renameBoundary.callback?.(String(source), String(destination));
       actual.renameSync(source, destination);
+    },
+  };
+});
+
+// The layout steps of the test. Without a value, the commands run the real steps.
+const testSteps = vi.hoisted(() => ({ list: undefined as readonly LayoutStep[] | undefined }));
+
+vi.mock("../../src/store/layout-steps.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/store/layout-steps.js")>();
+  return {
+    ...actual,
+    get layoutSteps() {
+      return testSteps.list ?? actual.layoutSteps;
     },
   };
 });
@@ -171,6 +185,18 @@ function useTerminalFixture(
     PATH: pathWithFirst(bin, process.env),
   });
   return { ...fixture, repoKey, argLog };
+}
+
+function useSayHiFixture() {
+  const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+  useProcessEnv({ HERDR_PANE_ID: "w1:p1" });
+  const milestone = join(fixture.dataRoot, "codeguru42-tasker", "say-hi-now");
+  return {
+    ...fixture,
+    milestone,
+    planner: join(milestone, "spec-planners", "1"),
+    start: () => runSpecPlanner("start", "Say hi now", "--repo", fixture.repoKey, "--no-session"),
+  };
 }
 
 // Each subfolder that a start makes in the numbered folder.
@@ -576,18 +602,6 @@ describe("spec-planner start", () => {
     expect(openHerdrTab).not.toHaveBeenCalled();
     expect(startHerdrSession).not.toHaveBeenCalled();
   });
-
-  function useSayHiFixture() {
-    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
-    useProcessEnv({ HERDR_PANE_ID: "w1:p1" });
-    const milestone = join(fixture.dataRoot, "codeguru42-tasker", "say-hi-now");
-    return {
-      ...fixture,
-      milestone,
-      planner: join(milestone, "spec-planners", "1"),
-      start: () => runSpecPlanner("start", "Say hi now", "--repo", fixture.repoKey, "--no-session"),
-    };
-  }
 
   // Case 7, the folders
   it("makes each subfolder of the numbered folder under the milestone slug", async () => {
@@ -1898,6 +1912,141 @@ describe("spec-planner approve", () => {
     expect(retried.code).toBe(0);
     expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toHaveLength(2);
     expect(readlinkSync(layout.specPlanners.approvedSpecLink)).toBe("1/final");
+  });
+});
+
+describe("the layout migration of a command", () => {
+  function useSteps(...steps: LayoutStep[]): void {
+    testSteps.list = steps;
+    onTestFinished(() => {
+      testSteps.list = undefined;
+    });
+  }
+
+  // The data root of a running spec planner that started before the only layout step came. The step moves
+  // <data root>/old.md to <data root>/new.md.
+  async function useOneStep() {
+    const fixture = useSayHiFixture();
+    const { dataRoot, repoKey, start } = fixture;
+    const dbPath = plannerDatabasePath(dataRoot);
+    useSteps();
+    expect((await start()).code).toBe(0);
+    const from = join(dataRoot, "old.md");
+    const to = join(dataRoot, "new.md");
+    writeFileSync(from, "old\n");
+    const step = vi.fn<LayoutStep>(() => [{ from, to }]);
+    useSteps(step);
+    // The rows of both tables and each entry of the data root, apart from the files of the database.
+    const state = () => ({
+      records: plannerRows(dataRoot),
+      approvals: withRawDatabase(dbPath, (db) => db.prepare("SELECT * FROM spec_planner_approvals").all()),
+      tree: treeSnapshot(dataRoot).filter(({ path }) => !path.startsWith("planner.db")),
+    });
+    const run = (command: string) =>
+      command === "start" ? start() : runSpecPlanner(command, "Say hi now", "--repo", repoKey);
+    return { ...fixture, dbPath, from, to, step, state, run };
+  }
+
+  // Case 46
+  it.each(["start", "approve", "end"])("stops %s before its own work at a conflict", async (command) => {
+    const { dbPath, from, to, state, run } = await useOneStep();
+    writeFileSync(to, "other\n");
+    const before = state();
+
+    const result = await run(command);
+
+    expect(result).toEqual({
+      code: 1,
+      out: "",
+      err: `conflict: ${JSON.stringify(from)} to ${JSON.stringify(to)}: the target differs\n`,
+    });
+    expect(state()).toEqual(before);
+    expect(layoutStepRows(dbPath)).toEqual([]);
+  });
+
+  // Case 47
+  it("moves a file and prints only the start prompt, and the second command calls no step", async () => {
+    const { dataRoot, repoKey, planner, start } = useSayHiFixture();
+    const from = join(dataRoot, "old.md");
+    const to = join(dataRoot, "new.md");
+    writeFileWithParents(from, "old\n");
+    const step = vi.fn<LayoutStep>(() => [{ from, to }]);
+    useSteps(step);
+
+    const result = await start();
+
+    expect(result).toEqual({
+      code: 0,
+      out: fillFamilyTemplate("start", "spec-planner", {
+        REPO_KEY: repoKey,
+        INITIAL_NAME: "Say hi now",
+        MILESTONE_SLUG: "say-hi-now",
+        SPEC_PLANNER_NUMBER: 1,
+        SPEC_PLANNER_FOLDER: `${planner}${sep}`,
+        TAB: null,
+        REPORT_PANE_ID: null,
+      }),
+      err: "",
+    });
+    expect(existsSync(from)).toBe(false);
+    expect(readFileSync(to, "utf8")).toBe("old\n");
+    const rows = layoutStepRows(plannerDatabasePath(dataRoot));
+    expect(rows).toEqual([{ number: 1, ran_at: expect.any(String) as string }]);
+    expect(step).toHaveBeenCalledTimes(1);
+
+    expect(await start()).toEqual(result);
+    expect(step).toHaveBeenCalledTimes(1);
+    expect(layoutStepRows(plannerDatabasePath(dataRoot))).toEqual(rows);
+  });
+
+  // Case 48
+  it("makes no database for an approval", async () => {
+    const { dataRoot, repoKey } = useSayHiFixture();
+    const step = vi.fn<LayoutStep>(() => []);
+    useSteps(step);
+
+    const result = await runSpecPlanner("approve", "Say hi now", "--repo", repoKey);
+
+    expect(result).toEqual({
+      code: 1,
+      out: "",
+      err: `no spec planner exists for repo ${repoKey} and initial name "Say hi now"\n`,
+    });
+    expect(existsSync(plannerDatabasePath(dataRoot))).toBe(false);
+    expect(step).not.toHaveBeenCalled();
+  });
+
+  it("calls no step for a database of a newer schema version", async () => {
+    const { dbPath, step, state, run } = await useOneStep();
+    withRawDatabase(dbPath, (db) => db.exec("PRAGMA user_version = 3"));
+    const before = state();
+
+    const result = await run("start");
+
+    expect(result).toEqual({
+      code: 1,
+      out: "",
+      err: "database schema version 3 is newer than this tasker supports (2)\n",
+    });
+    expect(step).not.toHaveBeenCalled();
+    expect(state()).toEqual(before);
+  });
+
+  it.each(["start", "approve", "end"])("stops %s when the database refuses the row of the step", async (command) => {
+    const { dbPath, step, state, run } = await useOneStep();
+    withRawDatabase(dbPath, (db) =>
+      db.exec(
+        "CREATE TRIGGER refuse_layout_step BEFORE INSERT ON layout_steps BEGIN SELECT RAISE(ABORT, 'row refused'); END",
+      ),
+    );
+    const { records, approvals } = state();
+
+    const result = await run(command);
+
+    expect(result).toEqual({ code: 1, out: "", err: "row refused\n" });
+    expect(step).toHaveBeenCalledTimes(1);
+    expect(state()).toMatchObject({ records, approvals });
+    expect(layoutStepRows(dbPath)).toEqual([]);
   });
 });
 

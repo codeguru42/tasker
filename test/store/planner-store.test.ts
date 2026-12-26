@@ -2,10 +2,12 @@ import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { errorMessage } from "../../src/error-message.js";
 import { schemaVersion } from "../../src/store/migrate.js";
 import { createDataRoot } from "../../src/store/layout.js";
 import { openStore } from "../../src/store/store.js";
 import { openPlannerStore, type PlannerStore } from "../../src/store/planner-store.js";
+import { thrownBy } from "../helpers/errors.js";
 import { makeOldPlannerDatabase, tableNames, withRawDatabase, withSqlitePrepare } from "../helpers/store.js";
 import { startWriteLockHolder } from "../helpers/processes.js";
 import { useTempDir } from "../helpers/temp.js";
@@ -189,6 +191,34 @@ describe("planner store records", () => {
       withRawDatabase(path, (db) => ({ version: schemaVersion(db), mode: db.prepare("PRAGMA journal_mode").get() })),
     ).toEqual({ version: 2, mode: { journal_mode: "wal" } });
     store.close();
+  });
+
+  it.each([
+    ["a new database", () => {}],
+    ["a prepared database", (root: string) => openPlannerStore(root).close()],
+  ])(
+    "names the block when another process holds the lock of %s for too long",
+    async (_state, prepare) => {
+      const root = useTempDir("tasker-planner-");
+      prepare(root);
+      // The holder keeps the lock for longer than the busy timeout of 5000 ms.
+      await startWriteLockHolder(join(root, "planner.db"), 8000);
+
+      const error = thrownBy(() => openPlannerStore(root));
+
+      expect(errorMessage(error)).toBe(
+        "another process blocks the layout migration or the database: database is locked",
+      );
+      expect(error).toMatchObject({ cause: { errcode: 5 } });
+    },
+    20_000,
+  );
+
+  it("names no other process for a file that is no database", () => {
+    const root = useTempDir("tasker-planner-");
+    writeFileSync(join(root, "planner.db"), "not sqlite");
+
+    expect(errorMessage(thrownBy(() => openPlannerStore(root)))).toBe("file is not a database");
   });
 });
 
