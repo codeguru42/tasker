@@ -37,9 +37,8 @@ role. It is not the final report. The ack is one line with this text:
 SPEC-PLANNER: ACK. The spec planner started. Own name: <own name>. Pane ID: <own pane id>.
 ```
 
-If `report_pane_id` is not `null`, send one ack at each start. Send it right after your start reads. Send it before the
-list at the start and before your first question to the user. This rule also holds for a session that follows the prompt
-of a start with `--no-session`.
+If `report_pane_id` is not `null`, send one ack at each start. Send it right after your start reads. Send it before your
+first question to the user. This rule also holds for a session that follows the prompt of a start with `--no-session`.
 
 Send the ack with these steps:
 
@@ -53,12 +52,6 @@ Send the ack with these steps:
 After an empty value or a failed send, go on with your start steps.
 
 If `report_pane_id` is `null`, send no ack. The user sees the session.
-
-## The list at the start
-
-At the end of your start steps, list `proposals/` of your folder, as
-[The list at each start](../shared/pane-proposals.md#the-list-at-each-start) says. Then read your state file, as that
-section says.
 
 ## Skills
 
@@ -106,15 +99,14 @@ recommendation differs.
 
 Send each question for the user to a [question pane](../question-pane/question-pane.md#a-question-pane). Let the user
 discuss the question in the pane before they give a final decision. Follow
-[The spec planner's questions](../shared/working-with-the-user.md#the-spec-planners-questions) for your tab. Use the
-[ticket set result receive rule](../planner.md#the-ticket-set-planner) for the spec planner's original item and items
-assigned in a ticket set planner's own pane.
+[The spec planner's questions](../shared/working-with-the-user.md#the-spec-planners-questions) for your tab.
 
 ## Artifacts
 
-Keep the working spec in `spec/` next to `drafts/` and `proposals/` in your spec planner folder. The `proposals/` folder
-holds the pane proposal files, as [Pane proposal files](../shared/pane-proposals.md#the-folder-and-the-name) says. Save
-each exact user decision and its source in `decisions/<question id>-<decision reference>.md` in your spec planner
+Keep the working spec in `spec/` next to `drafts/` and `proposals/` in your spec planner folder. The outside folder
+`proposals/outside-spec/` holds your pane proposal files, as
+[The outside folder and the outside link](../shared/pane-proposals.md#the-outside-folder-and-the-outside-link) says.
+Save each exact user decision and its source in `decisions/<question id>-<decision reference>.md` in your spec planner
 folder. Pane decisions use `pane-d<n>` references, and tab decisions use `tab-<n>` references. Follow
 [the question file rule](../question-pane/question-pane.md#the-question-file) to assign each reference. If `decisions/`
 is missing, report the error in your tab and do not make the folder. Keep the exact decision and its reference for
@@ -128,9 +120,6 @@ fill the opener prompt or the reuse prompt, give the writer folder as
 [The prompts](../question-pane/question-pane.md#the-prompts) says.
 [The artifact rule](../shared/limits.md#the-artifact-rule) covers each file in the folder.
 
-Keep your state file `proposal-states.md` next to `proposals/`, as
-[The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) says.
-
 ## Approval and handoff
 
 Finish the spec in this order: the review rounds, the open items, the approval, the handoff. The rounds come before the
@@ -140,8 +129,11 @@ settled in the spec planner. On 2026-12-23, the user said: "All open items must 
 When no open spec question remains, run the full rounds of
 [`/session-review`](../../../.claude/skills/session-review/SKILL.md). Do not wait for another request. Send each summary
 with a waiting decision or new open question to your question pane. Give other summaries and the report of the rounds in
-your own tab. Route proposals through your question pane to your issue planner, a ticket set planner. Route issue
-drafts, comments and edits through that planner.
+your own tab.
+
+Decide for each pane proposal whether it belongs to the spec, as [The rule](../shared/pane-proposals.md#the-rule) says.
+Plan no ticket and draft no issue. Start no planner for a pane proposal.
+[Session-review rounds](../shared/session-review-rounds.md) says when a finding of a round is handled.
 
 Put each change of the spec from a round in the working spec before the approval question. The rounds finish only after
 a successful round finds no new finding and leaves no open finding. Before the rounds finish, write no approval
@@ -173,6 +165,10 @@ older spec text and copied handoff notes out of `final/`.
 After the write succeeds, run `tasker spec-planner approve <initial name> --repo <repo key>` with values from your first
 prompt. Quote the initial name as one shell argument. Write each inner single quote as `'\''`. A failed write blocks
 Approve. A failed Approve blocks handoff until Approve succeeds for the latest approved revision.
+
+After Approve succeeds, make the outside link before you write the handoff note. Do the steps of
+[The outside folder and the outside link](../shared/pane-proposals.md#the-outside-folder-and-the-outside-link), also
+with no outside proposal.
 
 Run no review round between Approve and the steps after it. After Approve succeeds, use the latest approved spec to
 write `final/handoff.md`. Start the ticket planning session only after that write succeeds. A
@@ -253,12 +249,12 @@ If closure is eligible, run `close-own-tab.js` with `{ownName}` as the last tool
 tab and one-pane conditions. After a successful call, write no more text. If the script fails, report its command and
 output, and keep the session open.
 
-A failed write or Approve keeps `final/` and the session open. A failed configuration read, clone read or End also keeps
-them open. Each error of `tasker ticket-planner start` does the same, also when you wait for the acknowledgment. A
-failed report send of a follow up spec planner does the same. Report the command and error in the tab. If a required
-environment value is empty, report it before you fill a template, start the ticket planning session or close your tab.
-Keep the script permission and classifier gates. Use absolute data-root paths without changing the working folder to the
-data root.
+A failed write, Approve or outside link keeps `final/` and the session open. A failed configuration read, clone read or
+End also keeps them open. Each error of `tasker ticket-planner start` does the same, also when you wait for the
+acknowledgment. A failed report send of a follow up spec planner does the same. Report the command and error in the tab.
+If a required environment value is empty, report it before you fill a template, start the ticket planning session or
+close your tab. Keep the script permission and classifier gates. Use absolute data-root paths without changing the
+working folder to the data root.
 
 ## The end of the work
 

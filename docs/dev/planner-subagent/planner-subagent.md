@@ -491,11 +491,10 @@ The proposal state file records the states of the proposal files of one owner. A
 | ------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------- |
 | The orchestrator                | `proposal-states.md` in its orchestrator folder               | `proposals/` in the same folder                           |
 | The M32 ticket planning session | `ticket-planner/1/proposal-states.md` in its milestone folder | `proposals/` and `pane-proposals/` in `ticket-planner/1/` |
-| The spec planner                | `proposal-states.md` in its folder `spec-planners/<n>/`       | `proposals/` in the same folder                           |
 | The ticket set planner          | `proposal-states.md` in its ad hoc folder                     | `pane-proposals/` in the same folder                      |
 
-Each owner writes only its own state file. For example, the ticket set planner records no state for a file of the spec
-planner. An orchestrator of a kind other than `claude` writes no proposal file, so it keeps no state file.
+Each owner writes only its own state file. The spec planner keeps no proposal state file. An orchestrator of a kind
+other than `claude` writes no proposal file, so it keeps no state file.
 
 The file is a Markdown table with the columns `Proposal file` and `State`. It has the form of `question-states.md` of
 [The question file](../question-pane/question-pane.md#the-question-file). The first column gives the path of the
@@ -518,8 +517,7 @@ names only an item whose planner subagent does not run.
 
 The owner records the state `ended` and keeps the file at each of these points:
 
-- The result of the planner subagent of the file. This also holds for a work record. For a file of the spec planner, the
-  point is the report of the post or the drop from the ticket set planner.
+- The result of the planner subagent of the file. This also holds for a work record.
 - The join of two items, for the file of the other item, after the write of the kept file.
 - The drop of a ticket by the user after the yes to the ticket list, for a work record with no started planner subagent.
   [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec) gives the rule.
@@ -555,8 +553,8 @@ never an empty table. For the orchestrator, the fallback of
 
 A failed or partial read right before the write of the state `ended` counts as a failed write of that state. After a
 failed write of the state `ended`, the owner tells the user the path of the proposal file. In its session, it does not
-count the file as an item that waits. This also holds for the end of the work of the spec planner and for the item of a
-handoff file. There, the owner treats the file as a file with the state `ended`.
+count the file as an item that waits. This also holds for the item of a handoff file. There, the owner treats the file
+as a file with the state `ended`.
 
 For the orchestrator, the fallback also applies, and a write that the bar stops counts as a failed write. A join at a
 time of the bar keeps its own rule of [A joined item](#a-joined-item). For a pane owner, the failure starts no hold of

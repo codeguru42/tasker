@@ -151,6 +151,10 @@ to drop it, or when a [planner subagent](../planner-subagent/planner-subagent.md
 that is not a planner sends each finding to the planner as a proposal. That finding stays open until the planner handles
 it. A finding that is not handled is open.
 
+In the rounds of a spec planner, a finding is also handled when its file is in the outside folder.
+[The outside folder and the outside link](pane-proposals.md#the-outside-folder-and-the-outside-link) gives this folder.
+For a spec planner, this rule wins over the rule that a finding stays open until the planner handles it.
+
 A question session first gives each proposal to the user, as
 [The rounds before the close](../question-pane/question-pane.md#the-rounds-before-the-close) says.
 
