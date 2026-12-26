@@ -84,4 +84,16 @@ describe("prompt-templates/planner/ticket-list-review.md", () => {
     expect(body).toContain("no finding from before");
     expect(body).not.toContain("{{FINDINGS}}");
   });
+
+  it("gives each decision with its question id or its date", () => {
+    expect(readPromptTemplate(path).placeholders.DECISIONS).toBe(
+      "The words of the user on the list or on a gap, word for word with the question id or the date, or none.",
+    );
+  });
+
+  it("accepts a date for a decision with no question id", () => {
+    expect(plannerTemplateBody("ticket-list-review")).toContain(
+      "Make sure that the list follows each decision below and gives its question id or its date.",
+    );
+  });
 });

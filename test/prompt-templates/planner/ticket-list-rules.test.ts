@@ -78,6 +78,7 @@ describe("the rules of a gap in the approved spec", () => {
     "planner-subagent/planner-subagent.md#the-proposal-state-file",
     "The session, the user or a result of a subagent of the session can name a gap.",
     "If one message of the user names the gap and gives the decision, that message is the answer of step 3.",
+    "that message is the answer of step 3. The date of the message then takes the place of the question id.",
     "If that planner subagent already started, it goes on, and it can still post the ticket.",
     "At its result, the session tells the user that the ticket was dropped, and it gives the link of each posted issue.",
     "If that planner subagent already started, the answer is its own item with its own work record in `proposals/`.",

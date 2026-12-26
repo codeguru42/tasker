@@ -92,4 +92,17 @@ describe("prompt-templates/planner/ticket-list.md", () => {
       "This also holds for a finding that gives the reason of an earlier dismissal.",
     );
   });
+
+  it("gives each decision with its question id or its date", () => {
+    expect(readPromptTemplate(path).placeholders.DECISIONS).toBe(
+      "The words of the user on the list or on a gap, word for word with the question id or the date, or none.",
+    );
+  });
+
+  it.each([
+    "Mark the point as a guess in the list and give the question id or the date of the decision.",
+    "The reason names the question id or the date of the decision.",
+  ])("accepts a date for a decision with no question id: %s", (words) => {
+    expect(plannerTemplateBody("ticket-list")).toContain(words);
+  });
 });
