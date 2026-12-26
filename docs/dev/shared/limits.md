@@ -158,6 +158,9 @@ proposals and approved findings in `ticket-planner/pane-proposals/`, as [pane-pr
 Only each worker's issue subagents make the issue drafts, comments and edits for this work. Existing tool gates still
 apply to each actor.
 
+A ticket list subagent writes the ticket list `ticket-planner/ticket-list.md`. The M32 ticket planning session and a
+ticket list review subagent only read it. [The ticket list](../planner.md#the-ticket-list) gives the rules.
+
 The M32 ticket planning session records the states of its work records and pane proposal files in
 `ticket-planner/proposal-states.md`. A ticket set planner records its states in `proposal-states.md` of its ad hoc
 folder. [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) gives the rules.

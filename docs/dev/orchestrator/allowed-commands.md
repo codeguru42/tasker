@@ -12,9 +12,12 @@ does not read this page.
 
 For each actor of [the table](permissions.md#the-table), this page lists the commands. The orchestrator looks up and
 passes the list when it starts an actor. A starter passes the list on to its helper. Examples are the planner subagent
-and a planner session, which start an issue subagent. The ticket set planner and M32 ticket planning session pass the
-planner subagent list to each helper. The main session of an ad hoc draft passes the issue-draft and issue-review lists.
-Planner pane owners are not actors in the table and receive no command list.
+and a planner session, which start an issue subagent.
+
+The ticket set planner passes the planner subagent list to each helper. The M32 ticket planning session passes that list
+only to its planner subagents. Its ticket list subagent and its ticket list review subagent are no actors of the table.
+They receive no command list. The main session of an ad hoc draft passes the issue-draft and issue-review lists. Planner
+pane owners are not actors in the table and receive no command list.
 
 The form of the send is open. A later ticket decides it. Until then, the lists are docs only, as
 [the place of the rules](permissions.md#the-place-of-the-rules) says. A rule page of an actor gives no copy of a list.
