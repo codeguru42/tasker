@@ -79,6 +79,12 @@ export class HerdrCommandError extends Error {
   }
 }
 
+// True when the error of a session start proves that no session runs. herdr refuses a taken agent name before it starts an
+// agent. Each other error can come after the start, so a session can run.
+export function provesNoSession(error: unknown): boolean {
+  return error instanceof HerdrCommandError && error.code === "agent_name_taken";
+}
+
 function errorFromText(text: string): HerdrErrorDetails | undefined {
   try {
     const value: unknown = JSON.parse(text);

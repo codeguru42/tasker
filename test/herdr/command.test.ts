@@ -14,8 +14,7 @@ function startError(code: string): HerdrCommandError {
   });
 }
 
-function provesIt(error: unknown): unknown {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+function provesIt(error: unknown): boolean {
   return provesNoSession(error);
 }
 
