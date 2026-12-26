@@ -1,4 +1,5 @@
-import { mkdirSync, readFileSync, readlinkSync, symlinkSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { chmodSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync } from "node:fs";
 import type { PathLike } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -15,7 +16,10 @@ import { layoutStepRows } from "../helpers/store.js";
 import { treeSnapshot, useTempDir, writeFileWithParents } from "../helpers/temp.js";
 
 // A hook runs before the real function. It throws to make the call fail.
-const hooks = vi.hoisted(() => ({ rename: null as null | ((from: string, to: string) => void) }));
+const hooks = vi.hoisted(() => ({
+  rename: null as null | ((from: string, to: string) => void),
+  readdir: null as null | ((path: string) => void),
+}));
 
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs")>();
@@ -25,15 +29,19 @@ vi.mock("node:fs", async (importOriginal) => {
       hooks.rename?.(String(from), String(to));
       actual.renameSync(from, to);
     },
+    readdirSync(...args: Parameters<typeof actual.readdirSync>) {
+      hooks.readdir?.(String(args[0]));
+      return actual.readdirSync(...args);
+    },
   };
 });
 
-// Sets the rename hook for this test. The returned function removes it earlier.
-function useRenameHook(hook: (from: string, to: string) => void): () => void {
+// Sets a hook for this test. The returned function removes it earlier.
+function useHook<K extends keyof typeof hooks>(name: K, hook: NonNullable<(typeof hooks)[K]>): () => void {
   const remove = () => {
-    hooks.rename = null;
+    hooks[name] = null;
   };
-  hooks.rename = hook;
+  hooks[name] = hook;
   onTestFinished(remove);
   return remove;
 }
@@ -192,7 +200,7 @@ describe("each missing step", () => {
     const { at, move, write, step, run, contents, rowNumbers } = useCase19();
     write("c/2.md", "2\n");
     const step2 = stepOf(move("c/2.md", "d/2.md"));
-    const removeHook = useRenameHook((_from, to) => {
+    const removeHook = useHook("rename", (_from, to) => {
       if (to.endsWith("sub/b.md")) throw new Error("rename refused");
     });
 
@@ -316,6 +324,343 @@ describe("each missing step", () => {
     expect(errorMessage(thrownBy(() => run(step, step2)))).toBe("row refused");
 
     expect(step2).not.toHaveBeenCalled();
+    expect(rowNumbers()).toEqual([]);
+  });
+});
+
+// The lines of the error of a run.
+function errorLines(run: () => void): string[] {
+  return errorMessage(thrownBy(run)).split("\n");
+}
+
+// The data root with functions for the lines of an error. A path in a call is relative to <t>.
+function useCheckedRoot() {
+  const root = useDataRoot();
+  const json = (path: string) => JSON.stringify(root.at(path));
+  return {
+    ...root,
+    json,
+    conflict: (from: string, to: string, reason: string) => `conflict: ${json(from)} to ${json(to)}: ${reason}`,
+    pair: ([from1, to1]: [string, string], [from2, to2]: [string, string], reason: string) =>
+      `invalid moves: ${json(from1)} to ${json(to1)} and ${json(from2)} to ${json(to2)}: ${reason}`,
+    // A run of one step with the moves gives exactly the lines, changes no file and writes no row.
+    expectRefused: (moves: LayoutMove[], lines: string[]) => {
+      const before = root.tree();
+      expect(errorLines(() => root.run(stepOf(...moves)))).toEqual(lines);
+      expect(root.tree()).toEqual(before);
+      expect(root.rowNumbers()).toEqual([]);
+    },
+  };
+}
+
+const DIFFERS = "the target differs";
+const FILE_ABOVE = "a path above the target is a file";
+const TWO_SOURCES = "two sources have this target";
+const NOT_REGULAR = "the source is not a regular file or a link";
+const SOURCES_OVERLAP = "the two sources overlap";
+const TARGET_OVERLAPS = "a target overlaps another source";
+
+function makeFifo(path: string): void {
+  expect(spawnSync("mkfifo", [path]).status).toBe(0);
+}
+
+describe("the check", () => {
+  // Case 22
+  it("moves no file when one target has other bytes", () => {
+    const { write, move, conflict, expectRefused, contents } = useCheckedRoot();
+    write("old/q/a.md", "A\n");
+    write("old/q/sub/b.md", "B\n");
+    write("new/questions/a.md", "other\n");
+
+    expectRefused([move("old/q", "new/questions")], [conflict("old/q/a.md", "new/questions/a.md", DIFFERS)]);
+
+    expect(contents()).toMatchObject({
+      "old/q/a.md": "A\n",
+      "old/q/sub/b.md": "B\n",
+      "new/questions/a.md": "other\n",
+    });
+    expect(contents()).not.toHaveProperty(["new/questions/sub/b.md"]);
+  });
+
+  it("finds a target with other bytes of the same size", () => {
+    const { write, move, conflict, expectRefused } = useCheckedRoot();
+    write("old/a.md", "A\n");
+    write("new/a.md", "B\n");
+    expectRefused([move("old/a.md", "new/a.md")], [conflict("old/a.md", "new/a.md", DIFFERS)]);
+  });
+
+  // Case 23
+  it("counts a file as moved when the target has the same bytes", () => {
+    const { write, step, run, contents, rowNumbers } = useCase19();
+    write("new/questions/a.md", "A\n");
+
+    run(step);
+
+    expect(contents()).toEqual(CASE_19_RESULT);
+    expect(rowNumbers()).toEqual([1]);
+  });
+
+  // Case 25
+  it("reports each source of one target", () => {
+    const { write, move, conflict, expectRefused } = useCheckedRoot();
+    write("x/a.md", "A\n");
+    write("z/a.md", "A\n");
+    expectRefused(
+      [move("x/a.md", "y/a.md"), move("z/a.md", "y/a.md")],
+      [conflict("x/a.md", "y/a.md", TWO_SOURCES), conflict("z/a.md", "y/a.md", TWO_SOURCES)],
+    );
+  });
+
+  // Case 26
+  it("reports a file above the target", () => {
+    const { write, move, conflict, expectRefused } = useCheckedRoot();
+    write("x/a.md", "A\n");
+    write("f", "F\n");
+    expectRefused([move("x/a.md", "f/a.md")], [conflict("x/a.md", "f/a.md", FILE_ABOVE)]);
+  });
+
+  it("reports a broken link above the target", () => {
+    const { at, write, move, conflict, expectRefused } = useCheckedRoot();
+    write("x/a.md", "A\n");
+    symlinkSync("nowhere", at("l"));
+    expectRefused([move("x/a.md", "l/a.md")], [conflict("x/a.md", "l/a.md", FILE_ABOVE)]);
+  });
+
+  // Review Focus 1
+  it("reports the target of another move above the target", () => {
+    const { write, move, conflict, expectRefused } = useCheckedRoot();
+    write("x/a", "A\n");
+    write("z/b.md", "B\n");
+    expectRefused([move("x/a", "y"), move("z/b.md", "y/b.md")], [conflict("z/b.md", "y/b.md", FILE_ABOVE)]);
+  });
+
+  // Case 27
+  it("reports each kind of bad path of a move", () => {
+    const { at, write, move, json, expectRefused } = useCheckedRoot();
+    write("p", "P\n");
+    expectRefused(
+      [{ from: "old/a.md", to: at("a.md") }, move("p", "p"), move("p", "p/q")],
+      [
+        `invalid move: "old/a.md" to ${json("a.md")}: a path is not absolute`,
+        `invalid move: ${json("p")} to ${json("p")}: the two paths are the same`,
+        `invalid move: ${json("p")} to ${json("p/q")}: one path is in the other`,
+      ],
+    );
+  });
+
+  it("compares the two paths of a move as text", () => {
+    const { t, at, write, json, expectRefused } = useCheckedRoot();
+    write("a", "A\n");
+    const to = `${t}/x/../a`;
+    expectRefused(
+      [{ from: at("a"), to }],
+      [`invalid move: ${json("a")} to ${JSON.stringify(to)}: one path is in the other`],
+    );
+  });
+
+  // Case 30
+  it("keeps the finished step and starts again at the step with a conflict", () => {
+    const { at, write, move, conflict, run, contents, rowNumbers } = useCheckedRoot();
+    write("a/1.md", "1\n");
+    write("c/2.md", "2\n");
+    write("d/2.md", "other\n");
+    const step1 = stepOf(move("a/1.md", "b/1.md"));
+    const step2 = stepOf(move("c/2.md", "d/2.md"));
+
+    expect(errorLines(() => run(step1, step2))).toEqual([conflict("c/2.md", "d/2.md", DIFFERS)]);
+
+    expect(contents()).toEqual({
+      a: "directory",
+      b: "directory",
+      "b/1.md": "1\n",
+      c: "directory",
+      "c/2.md": "2\n",
+      d: "directory",
+      "d/2.md": "other\n",
+    });
+    expect(rowNumbers()).toEqual([1]);
+
+    rmSync(at("d/2.md"));
+    run(step1, step2);
+
+    expect(step1).toHaveBeenCalledTimes(1);
+    expect(contents()).toEqual({
+      a: "directory",
+      b: "directory",
+      "b/1.md": "1\n",
+      c: "directory",
+      d: "directory",
+      "d/2.md": "2\n",
+    });
+    expect(rowNumbers()).toEqual([1, 2]);
+  });
+
+  // Case 33
+  it("reports each pair of moves that do not fit each other", () => {
+    const { write, move, pair, expectRefused } = useCheckedRoot();
+    write("a/x", "X\n");
+    write("p", "P\n");
+    write("q", "Q\n");
+    expectRefused(
+      [move("a", "b"), move("a/x", "c"), move("p", "q"), move("q", "r")],
+      [pair(["a", "b"], ["a/x", "c"], SOURCES_OVERLAP), pair(["p", "q"], ["q", "r"], TARGET_OVERLAPS)],
+    );
+  });
+
+  it("gives one line for each reason of a pair", () => {
+    const { write, move, pair, expectRefused } = useCheckedRoot();
+    write("a/x", "X\n");
+    expectRefused(
+      [move("a", "b"), move("a/x", "a/y")],
+      [pair(["a", "b"], ["a/x", "a/y"], SOURCES_OVERLAP), pair(["a", "b"], ["a/x", "a/y"], TARGET_OVERLAPS)],
+    );
+  });
+
+  // Case 37, the second test
+  it("finds a conflict of a file that an earlier step moved", () => {
+    const { write, move, conflict, run, contents, rowNumbers } = useCheckedRoot();
+    write("a/1.md", "1\n");
+    write("c/1.md", "other\n");
+
+    const lines = errorLines(() => run(stepOf(move("a/1.md", "b/1.md")), stepOf(move("b", "c"))));
+
+    expect(lines).toEqual([conflict("b/1.md", "c/1.md", DIFFERS)]);
+    expect(contents()).toEqual({
+      a: "directory",
+      b: "directory",
+      "b/1.md": "1\n",
+      c: "directory",
+      "c/1.md": "other\n",
+    });
+    expect(rowNumbers()).toEqual([1]);
+  });
+
+  // Case 40
+  it("moves no file when a source is a FIFO", () => {
+    const { at, write, move, conflict, expectRefused } = useCheckedRoot();
+    write("old/q/a.md", "A\n");
+    makeFifo(at("old/q/p"));
+    expectRefused([move("old/q", "new/questions")], [conflict("old/q/p", "new/questions/p", NOT_REGULAR)]);
+  });
+
+  it("gives one line for each reason of a file", () => {
+    const { at, write, move, conflict, expectRefused } = useCheckedRoot();
+    write("new/p", "P\n");
+    mkdirSync(at("old"));
+    makeFifo(at("old/p"));
+    expectRefused(
+      [move("old/p", "new/p")],
+      [conflict("old/p", "new/p", DIFFERS), conflict("old/p", "new/p", NOT_REGULAR)],
+    );
+  });
+
+  it.each([
+    ["a folder", (path: string) => mkdirSync(path, { recursive: true })],
+    ["a link to a file with the same bytes", (path: string) => symlinkSync("../old/a.md", path)],
+  ])("reports a target that is %s", (_kind, make) => {
+    const { at, write, move, conflict, expectRefused } = useCheckedRoot();
+    write("old/a.md", "A\n");
+    mkdirSync(at("new"));
+    make(at("new/a.md"));
+    expectRefused([move("old/a.md", "new/a.md")], [conflict("old/a.md", "new/a.md", DIFFERS)]);
+  });
+
+  it("reports a target link with another text", () => {
+    const { at, move, conflict, expectRefused } = useCheckedRoot();
+    mkdirSync(at("old"));
+    mkdirSync(at("new"));
+    symlinkSync("one", at("old/l"));
+    symlinkSync("two", at("new/l"));
+    expectRefused([move("old/l", "new/l")], [conflict("old/l", "new/l", DIFFERS)]);
+  });
+
+  it("counts a link as moved when the target has the new target text", () => {
+    const { at, move, run, contents, rowNumbers } = useCheckedRoot();
+    mkdirSync(at("old"));
+    mkdirSync(at("new"));
+    symlinkSync("/gone/outside-spec", at("old/l"));
+    symlinkSync("../other", at("new/l"));
+
+    run(stepOf(move("old/l", "new/l", "../other")));
+
+    expect(contents()).toEqual({ new: "directory", "new/l": "-> ../other", old: "directory" });
+    expect(rowNumbers()).toEqual([1]);
+  });
+
+  it("takes a source below a plain file as missing", () => {
+    const { write, move, run, contents, rowNumbers } = useCheckedRoot();
+    write("f", "F\n");
+
+    run(stepOf(move("f/a.md", "new/a.md")));
+
+    expect(contents()).toEqual({ f: "F\n" });
+    expect(rowNumbers()).toEqual([1]);
+  });
+
+  it("reports a folder that it cannot read", () => {
+    const { at, tree, write, move, json, run, rowNumbers } = useCheckedRoot();
+    write("old/q/a.md", "A\n");
+    const before = tree();
+    const removeHook = useHook("readdir", (path) => {
+      if (path === at("old/q")) throw new Error("read refused");
+    });
+
+    const lines = errorLines(() => run(stepOf(move("old/q", "new"))));
+
+    removeHook();
+    expect(lines).toEqual([`cannot read ${json("old/q")}: read refused`]);
+    expect(tree()).toEqual(before);
+    expect(rowNumbers()).toEqual([]);
+  });
+
+  it.skipIf(process.getuid?.() === 0)("reports a file that it cannot read", () => {
+    const { at, write, move, json, tree, run, rowNumbers } = useCheckedRoot();
+    write("old/a.md", "A\n");
+    write("new/a.md", "B\n");
+    chmodSync(at("old/a.md"), 0);
+    const before = tree();
+
+    const lines = errorLines(() => run(stepOf(move("old/a.md", "new/a.md"))));
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/^cannot read .*EACCES/);
+    expect(lines[0]).toContain(`cannot read ${json("old/a.md")}: `);
+    expect(tree()).toEqual(before);
+    expect(rowNumbers()).toEqual([]);
+  });
+
+  it("gives the problems in the order moves, pairs, reads, conflicts", () => {
+    const { at, tree, write, move, json, conflict, pair, run, rowNumbers } = useCheckedRoot();
+    write("c/2.md", "2\n");
+    write("d/2.md", "other\n");
+    write("locked/a.md", "A\n");
+    write("p", "P\n");
+    write("q", "Q\n");
+    const before = tree();
+    const removeHook = useHook("readdir", (path) => {
+      if (path === at("locked")) throw new Error("read refused");
+    });
+
+    const lines = errorLines(() =>
+      run(
+        stepOf(
+          move("c/2.md", "d/2.md"),
+          move("locked", "unlocked"),
+          move("p", "q"),
+          move("q", "r"),
+          move("same", "same"),
+        ),
+      ),
+    );
+
+    removeHook();
+    expect(lines).toEqual([
+      `invalid move: ${json("same")} to ${json("same")}: the two paths are the same`,
+      pair(["p", "q"], ["q", "r"], TARGET_OVERLAPS),
+      `cannot read ${json("locked")}: read refused`,
+      conflict("c/2.md", "d/2.md", DIFFERS),
+    ]);
+    expect(tree()).toEqual(before);
     expect(rowNumbers()).toEqual([]);
   });
 });
