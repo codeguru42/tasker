@@ -23,8 +23,17 @@ describe("the rules of the ticket list", () => {
     "names no change",
     "A drop of a ticket is a change of the list",
     "This page gives no rule for the ticket list and for the start of the planner subagents at these times.",
+    "A remaining finding is each finding of the last review, also a finding that an earlier review gave.",
+    "[The issue subagents](planner-subagent/planner-subagent.md#the-issue-subagents) defines the remaining findings.",
+    "Review 3 ends the reviews. The user gets the remaining findings with the list.",
+    "A dismissed finding that the last review gives again is also a remaining finding, and the question gives it with the reason of the dismissal.",
+    "If no review follows a change of the user, each remaining finding stays in the question, unless the session judges that the change solves it.",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);
+  });
+
+  it("does not limit the remaining findings to the new findings of review 3", () => {
+    expect(section).not.toContain("Its new findings are the remaining findings");
   });
 
   it("gives the list, the reviews, the yes and the planner subagents in this order", () => {
