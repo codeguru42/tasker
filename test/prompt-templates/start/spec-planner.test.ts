@@ -118,7 +118,19 @@ describe("prompt-templates/start/spec-planner.md", () => {
 
   it("describes the report pane field", () => {
     const lines = familyTemplateBody("start", "spec-planner").split("\n");
-    expect(lines).toContain("The `report_pane_id` field gives the herdr pane that you report to, or `null`.");
+    expect(lines).toContain("The `report_pane_id` field gives the herdr pane for your ack and your reports, or `null`.");
+  });
+
+  it("asks for one ack before the check of the required skill", () => {
+    const body = familyTemplateBody("start", "spec-planner");
+    const ack = [
+      "If `report_pane_id` is not `null`, send one ack to that pane right after your start reads.",
+      "Send it before your first question to the user.",
+      'The section "The ack of the start" of `docs/dev/spec-planner/spec-planner.md` gives the text of the ack.',
+      "If `report_pane_id` is `null`, send no ack.",
+    ].join("\n");
+    expect(body).toContain(`\n${ack}\n`);
+    expect(body.indexOf("\nIf a required skill is missing")).toBeGreaterThan(body.indexOf(ack));
   });
 
   it("describes the folder of the herdr scripts", () => {
@@ -128,6 +140,20 @@ describe("prompt-templates/start/spec-planner.md", () => {
     expect(lines).toContain(
       "Take the path of each herdr script from `scripts_dir`, for example `<scripts_dir>/send-pane-message.js`.",
     );
+  });
+});
+
+describe("the ack of the start of the spec planner", () => {
+  it.each([
+    "SPEC-PLANNER: ACK. The spec planner started. Own name: <own name>. Pane ID: <own pane id>.",
+    "It is not the final report.",
+    "This rule also holds for a session that follows the prompt of a start with `--no-session`.",
+    "<scripts_dir>/send-pane-message.js",
+    "$HERDR_PANE_ID",
+    "After an empty value or a failed send, go on with your start steps.",
+    "If `report_pane_id` is `null`, send no ack.",
+  ])("contains: %s", (text) => {
+    expect(specPlannerSection("The ack of the start")).toContain(text);
   });
 });
 

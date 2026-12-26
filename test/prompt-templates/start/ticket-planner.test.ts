@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
+import { words as wordsOf } from "../../helpers/doc-text.js";
 import { readPromptFields } from "../../helpers/prompt-blocks.js";
 import { familyTemplateBody, familyTemplatePath, fillFamilyTemplate } from "../../helpers/prompt-templates.js";
 
@@ -64,6 +65,15 @@ describe("prompt-templates/start/ticket-planner.md", () => {
     expect(body).toContain("The user supplies the milestone title in the tab.");
     expect(body).not.toMatch(/milestone_(?:title|name)/i);
     expect(body).not.toMatch(/create (?:or select|a) milestone/i);
+  });
+
+  it("says how to read the ack of a follow up spec planner", () => {
+    const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
+    const ack =
+      "The follow up spec planner sends one ack to this session. The ack starts with `SPEC-PLANNER: ACK.` and gives the own name and the pane ID of the spec planner. The ack proves the start, also after a start error of the command. It is not the final report, so do not read the files at `final_path` again for it.";
+    expect(body).toContain(ack);
+    expect(body.indexOf(ack)).toBeGreaterThan(body.indexOf("tasker spec-planner start"));
+    expect(body.indexOf(ack)).toBeLessThan(body.indexOf("restore newlines from"));
   });
 
   it("documents the shell quote form and preserves the initial name as one argument", () => {

@@ -467,6 +467,12 @@ describe("spec-planner start", () => {
     expect(result.out).toContain("start");
   });
 
+  it("says in the help that --report-to gets the ack and the reports", async () => {
+    const result = await runSpecPlanner("start", "--help");
+
+    expect(result.out).toMatch(/--report-to <pane-id>\s+Send the ack and the reports to this herdr pane/);
+  });
+
   it("lists the start options in child help", async () => {
     useProcessEnv({ HERDR_PANE_ID: undefined });
 
