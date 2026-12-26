@@ -122,7 +122,8 @@ For the first spec, the session does these steps in this order:
 
 While a [follow up spec planner](shared/GLOSSARY.md) that the session started runs, this order does not hold. After the
 user approves the spec of that spec planner, the order does not hold either. This page gives no rule for the ticket list
-at these times. It also gives no rule for a list that an earlier session left after a forced end.
+and for the start of the planner subagents at these times. It also gives no rule for a list that an earlier session left
+after a forced end.
 
 #### The file of the list
 
@@ -250,7 +251,8 @@ The session can find a gap itself, or a result of its subagent can name one. The
 The answer has one of these outcomes:
 
 - The user decides that the spec must change. Then the session starts a follow up spec planner for the milestone, with
-  the command of its [start prompt](../../prompt-templates/start/ticket-planner.md).
+  the command of its [start prompt](../../prompt-templates/start/ticket-planner.md). The stop of this section ends at
+  that start.
 - The user decides that the spec stays and gives the missing point. The next subagent gets the words of the user with
   the question id, as the text below says.
 - The user drops the ticket or the requirement. A new ticket list subagent changes the list. The table then gives each
