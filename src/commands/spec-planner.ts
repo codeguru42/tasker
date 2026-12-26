@@ -2,12 +2,17 @@ import { mkdirSync, readdirSync, readFileSync, renameSync, symlinkSync, unlinkSy
 import { sep, join } from "node:path";
 import { CommanderError } from "commander";
 import type { Io, RegisterCommand } from "../cli.js";
-import { upstreamOf } from "../assistant/models.js";
-import { HerdrCommandError } from "../herdr/command.js";
 import { openHerdrTab, startHerdrSession } from "../herdr/tabs.js";
-import { loadConfigOrFail, fail, oneLine, orFail, orFailAsync, repoKeyOrFail } from "./shared.js";
+import {
+  herdrAgentName,
+  makePlannerFolders,
+  paneIdOrFail,
+  resolvePlannerRepo,
+  sessionArgs,
+  tabStartErrorText,
+} from "./planner-start.js";
+import { loadConfigOrFail, fail, oneLine, orFail, orFailAsync } from "./shared.js";
 import { milestoneSlug, repoSlug } from "../issue-key/path-slug.js";
-import { createMissingFile } from "../create-missing-file.js";
 import { errorMessage } from "../error-message.js";
 import { packagePath } from "../package-path.js";
 import { fillTemplate } from "../prompts/template.js";
@@ -15,10 +20,6 @@ import { readPromptTemplate } from "../prompts/template-file.js";
 import { runTerminalChild } from "../process/run-child.js";
 import { approvedSpecLinkLayout, milestonePlannerLayout } from "../store/layout.js";
 import { openExistingPlannerStore, openPlannerStore, type PlannerStore } from "../store/planner-store.js";
-import { createVcsProvider } from "../vcs/provider.js";
-import type { Config } from "../config/schema.js";
-
-const EMPTY_QUESTION_STATES = "| Question ID | State |\n| --- | --- |\n";
 
 interface StartOptions {
   repo?: string;
@@ -31,29 +32,8 @@ interface EndOptions {
   repo?: string;
 }
 
-interface ReportPane {
-  workspaceId: string;
-  paneId: string;
-}
-
 interface ApproveOptions {
   repo?: string;
-}
-
-function paneIdOrFail(io: Io, option: string, raw: string | undefined): ReportPane {
-  const parts = raw?.split(":");
-  if (raw === undefined || /\s/.test(raw) || parts?.length !== 2 || !parts[0] || !parts[1]) {
-    fail(io, `${option} must be a workspace:pane ID: ${JSON.stringify(raw)}`);
-  }
-  return { workspaceId: parts[0], paneId: raw };
-}
-
-// The text of an error of the session start in a new tab.
-function startErrorText(error: unknown): string {
-  if (error instanceof HerdrCommandError && error.details !== undefined) {
-    return `Herdr start failed: ${error.details.code}\n${error.details.message}`;
-  }
-  return errorMessage(error);
 }
 
 // The ID of the herdr tab that this command runs in, or null when herdr gives none.
@@ -72,55 +52,10 @@ function approvedFilesOrFail(io: Io, path: string): { name: string; bytes: Buffe
   }
 }
 
-function specPlannerFolders(layout: ReturnType<typeof milestonePlannerLayout>): string[] {
-  return [
-    layout.specPlanner.spec,
-    layout.specPlanner.drafts,
-    layout.specPlanner.proposals,
-    layout.specPlanner.questions,
-    layout.specPlanner.writer,
-    layout.specPlanner.decisions,
-    layout.specPlanner.final,
-  ];
-}
-
-export async function resolveSpecPlannerRepo(io: Io, config: Config, explicitRepo?: string): Promise<string> {
-  if (explicitRepo !== undefined) {
-    repoKeyOrFail(io, config, explicitRepo);
-    return explicitRepo;
-  }
-
-  const repos = Object.entries(config.repos);
-  if (repos.length === 0) fail(io, "no configured repo matches the URL of origin; pass --repo <key>");
-  const remote = await orFailAsync(
-    io,
-    () => createVcsProvider(repos[0][1]).workspaceRemoteUrl({ path: process.cwd(), env: process.env }),
-    () => "cannot read the URL of origin; pass --repo <key>",
-  );
-  const matches = repos.filter(([, repo]) => repo.remote === remote);
-  if (matches.length === 0) fail(io, "no configured repo matches the URL of origin; pass --repo <key>");
-  if (matches.length > 1) {
-    fail(
-      io,
-      `more than one configured repo matches the URL of origin: ${matches
-        .map(([key]) => key)
-        .join(", ")}; pass --repo <key>`,
-    );
-  }
-  return matches[0][0];
-}
-
-function launchArgs(kind: "claude" | "pi", model: string, effort: string): string[] {
-  if (kind === "claude") return ["--model", model, "--effort", effort];
-  const upstream = upstreamOf(model);
-  if (upstream === undefined) throw new Error(`invalid pi model: ${model}`);
-  return ["--provider", upstream, "--model", model, "--thinking", effort];
-}
-
 async function startSpec(io: Io, initialName: string, options: StartOptions): Promise<void> {
   if (options.reportTo !== undefined) paneIdOrFail(io, "--report-to", options.reportTo);
   const config = loadConfigOrFail(io);
-  const repoKey = await resolveSpecPlannerRepo(io, config, options.repo);
+  const repoKey = await resolvePlannerRepo(io, config, options.repo);
 
   const slug = orFail(io, () => milestoneSlug(initialName));
   const repoFolder = orFail(io, () => repoSlug(repoKey));
@@ -136,8 +71,8 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     const approvedFiles = record?.ended === true ? approvedFilesOrFail(io, layout.specPlanners.approvedSpecLink) : [];
     const templatePath = packagePath("prompt-templates/start/spec-planner.md");
     const template = readPromptTemplate(templatePath);
-    for (const folder of specPlannerFolders(layout)) mkdirSync(folder, { recursive: true });
-    createMissingFile(layout.specPlanner.questionStates, EMPTY_QUESTION_STATES);
+    makePlannerFolders(layout.specPlanner);
+    for (const folder of [layout.specPlanner.spec, layout.specPlanner.final]) mkdirSync(folder, { recursive: true });
     for (const file of approvedFiles) writeFileSync(join(layout.specPlanner.spec, file.name), file.bytes);
 
     let tab: Awaited<ReturnType<typeof openHerdrTab>> | undefined;
@@ -159,9 +94,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     let launch: { kind: typeof repo.sessions.kind; args: string[] } | undefined;
     if (options.session !== false) {
       const kind = repo.sessions.kind;
-      const args = ["-n", fullName];
-      const model = repo.sessions.models["spec-planner"];
-      if (model !== undefined) args.push(...launchArgs(kind, model.model, model.effort));
+      const args = sessionArgs(fullName, kind, repo.sessions.models["spec-planner"]);
       if (tab === undefined) args.push(prompt);
       launch = { kind, args };
     }
@@ -182,19 +115,17 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       return;
     }
     if (tab !== undefined) {
-      const herdrName = fullName.slice(0, 32);
       await orFailAsync(
         io,
         () =>
           startHerdrSession({
-            agentName: herdrName,
+            agentName: herdrAgentName(fullName),
             kind: launch.kind,
             paneId: tab.paneId,
             args: launch.args,
             prompt,
           }),
-        (error) =>
-          `${startErrorText(error)}\ntab: ${tab.tabId}\npane: ${tab.paneId}\nThe session can still run in pane ${tab.paneId}.`,
+        (error) => tabStartErrorText(error, tab),
       );
       io.stdout(`tab: ${tab.tabId}\npane: ${tab.paneId}\n`);
       return;
@@ -219,7 +150,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
 
 async function approveSpec(io: Io, initialName: string, options: ApproveOptions): Promise<void> {
   const config = loadConfigOrFail(io);
-  const repoKey = await resolveSpecPlannerRepo(io, config, options.repo);
+  const repoKey = await resolvePlannerRepo(io, config, options.repo);
   const repoFolder = orFail(io, () => repoSlug(repoKey));
   const store = await orFailAsync(io, () => openExistingPlannerStore(config, process.env));
   if (store === undefined) {
@@ -273,7 +204,7 @@ async function approveSpec(io: Io, initialName: string, options: ApproveOptions)
 
 async function endSpec(io: Io, initialName: string, options: EndOptions): Promise<void> {
   const config = loadConfigOrFail(io);
-  const repoKey = await resolveSpecPlannerRepo(io, config, options.repo);
+  const repoKey = await resolvePlannerRepo(io, config, options.repo);
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
   let record;
   try {

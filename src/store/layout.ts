@@ -21,6 +21,12 @@ export interface RoleFolders {
   writer: string;
 }
 
+// The folder of a planner. It also has the state file of the questions and the folder of the decision artifacts.
+export interface PlannerFolders extends RoleFolders {
+  questionStates: string;
+  decisions: string;
+}
+
 // The folder of one run of the ticket planner.
 export type TicketPlannerRunLayout = RoleFolders;
 
@@ -35,10 +41,8 @@ export interface MilestonePlannerLayout {
     root: string;
     approvedSpecLink: string;
   };
-  specPlanner: RoleFolders & {
+  specPlanner: PlannerFolders & {
     spec: string;
-    questionStates: string;
-    decisions: string;
     final: string;
   };
 }
@@ -65,6 +69,15 @@ function roleFolders(root: string): RoleFolders {
     questions: join(root, "questions"),
     proposals: join(root, "proposals"),
     writer: join(root, "writer"),
+  };
+}
+
+function plannerFolders(root: string): PlannerFolders {
+  const folders = roleFolders(root);
+  return {
+    ...folders,
+    questionStates: questionStatesPath(folders.questions),
+    decisions: join(root, "decisions"),
   };
 }
 
@@ -129,7 +142,7 @@ export function milestonePlannerLayout(
   const milestoneSlug = milestoneSlugOf(initialName);
   const root = milestoneDir(dataRoot, repoSlug, milestoneSlug);
   const specPlannersRoot = specPlannersDir(root);
-  const folders = roleFolders(numberedSpecPlannerDir(specPlannersRoot, specPlannerNumber));
+  const folders = plannerFolders(numberedSpecPlannerDir(specPlannersRoot, specPlannerNumber));
 
   return {
     root,
@@ -140,8 +153,6 @@ export function milestonePlannerLayout(
     specPlanner: {
       ...folders,
       spec: join(folders.root, "spec"),
-      questionStates: questionStatesPath(folders.questions),
-      decisions: join(folders.root, "decisions"),
       final: numberedSpecPlannerFinalDir(specPlannersRoot, specPlannerNumber),
     },
   };
