@@ -15,7 +15,7 @@ describe("the rule doc", () => {
 
   it("names the folder keys, the mkdir step and the number rule", () => {
     const text = readDoc(ruleDocPath);
-    for (const value of ["spec_planner_folder", "final_path", "ad_hoc_folder", "mkdir -p", "<number>.md"]) {
+    for (const value of ["spec_planner_folder", "final_path", "mkdir -p", "<number>.md"]) {
       expect(text).toContain(value);
     }
   });
@@ -50,12 +50,12 @@ describe("the rule doc", () => {
 describe("the data root doc", () => {
   const dataRootDoc = "docs/dev/code/data-root.md";
 
-  it("names the ticket planning session file and the ad hoc file, and links the rule doc", () => {
-    const text = readDoc(dataRootDoc);
-    expect(text).toContain("ticket-planner/1/pane-proposals/<number>.md");
-    const adHocRow = text.split("\n").find((line) => line.includes("pane-proposals/<number>.md") && line.includes("ad hoc"));
-    expect(adHocRow).toBeDefined();
-    expect(adHocRow).toContain("../shared/pane-proposals.md");
+  it("names the ticket planning session file and links the rule doc", () => {
+    const row = readDoc(dataRootDoc)
+      .split("\n")
+      .find((line) => line.includes("ticket-planner/1/pane-proposals/<number>.md"));
+    expect(row).toBeDefined();
+    expect(row).toContain("../shared/pane-proposals.md");
   });
 
   // Case 12
@@ -76,14 +76,6 @@ describe("the data root doc", () => {
     const text = readDoc(dataRootDoc);
     expect(text).not.toContain("pane-requests/");
     expect(text).not.toContain("pane-proposals/<pane item id>");
-  });
-
-  it("holds no proposals folder in the temporary folder paragraph", () => {
-    const paragraph = readDoc(dataRootDoc)
-      .split(/\n\s*\n/)
-      .find((block) => block.includes("/tmp/tasker/<own name>/"));
-    expect(paragraph).toBeDefined();
-    expect(paragraph).not.toMatch(/(^|[^-\w])proposals\//);
   });
 });
 
@@ -130,9 +122,9 @@ describe("the limits doc", () => {
     expect(readDoc(limitsDoc)).toContain("writes work records in `ticket-planner/1/proposals/`");
   });
 
-  it("adds no gate for the ticket planning session or the ticket set planner in the rule doc", () => {
+  it("adds no gate for the ticket planning session in the rule doc", () => {
     const section = markdownSection(readDoc(ruleDocPath), "The gate of the data folder");
-    expect(section).toContain("adds no gate for the ticket planning session or the ticket set planner");
+    expect(section?.replace(/\s+/g, " ")).toContain("adds no gate for the ticket planning session. Its other files");
   });
 });
 

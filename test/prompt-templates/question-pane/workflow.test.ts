@@ -344,7 +344,7 @@ describe("question-pane prompt workflow", () => {
     const count = section("docs/dev/planner-subagent/planner-subagent.md", "The count of planner subagents");
     const starters = section(
       "docs/dev/shared/pane-proposals.md",
-      "The ticket set planner and the ticket planning session",
+      "The ticket planning session",
     );
     const ticketPlanner = section("docs/dev/planner.md", "The M32 ticket planner");
 
@@ -361,9 +361,6 @@ describe("question-pane prompt workflow", () => {
       .toContain("When the count of the running planner subagents falls below the limit, a waiting item can start.");
     expect.soft(count).not.toMatch(/applies only to the orchestrator/i);
 
-    expect
-      .soft(starters)
-      .toContain("The ticket set planner judges when several planner subagents run at the same time");
     expect.soft(starters).toContain("../planner-subagent/planner-subagent.md#the-count-of-planner-subagents");
     expect.soft(starters).not.toContain("does not give that count");
 

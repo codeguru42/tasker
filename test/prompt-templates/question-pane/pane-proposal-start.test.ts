@@ -60,11 +60,9 @@ describe("the home page of the start and handoff rule", () => {
     expect(text).toContain("end of its start steps");
   });
 
-  it("gives a start after a handoff the order, the report and the spec planner file rules", () => {
+  it("gives a start after a handoff the order", () => {
     const text = flat(section("A start after a handoff"));
     expect(text).toContain("lowest number first");
-    expect(text).toContain("reports the post or the drop to the spec planner");
-    expect(text).toContain("records no state for a file of the spec planner");
   });
 
   it("orders the list before the handoff steps in a start after a handoff", () => {
@@ -73,12 +71,10 @@ describe("the home page of the start and handoff rule", () => {
     expect(text).toContain("#the-list-at-each-start");
   });
 
-  it("gives the wait and the item before a handoff its states and the item fields", () => {
+  it("gives the wait before a handoff its states", () => {
     const text = flat(section("The wait and the item before a handoff"));
     expect(text).toContain("starts no new planner subagent");
     expect(text).toContain("only the word of the user ends the wait");
-    expect(text).toContain("report_pane_id");
-    expect(text).toContain("pane_item_id");
   });
 
   it("gives a restart with no handoff file the word of the user and the orchestrator link", () => {
@@ -135,10 +131,9 @@ describe("the handoff page and the indexes", () => {
     return joined;
   }
 
-  it("names the ticket set planner and the ticket planning session in the first sentence", () => {
+  it("names the ticket planning session in the first sentence", () => {
     const body = flat(readDoc(handoffDoc));
     const firstSentence = /The readers of this page.*?\.(?=\s|$)/.exec(body)?.[0] ?? "";
-    expect(firstSentence).toContain("ticket set planner");
     expect(firstSentence).toContain("ticket planning session");
   });
 
