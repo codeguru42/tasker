@@ -113,9 +113,9 @@ sections of its page. The orchestrator uses the list to find the page that a ste
   "The reports during the handoff", "The kinds of orchestrator", "The stopping-point case", "The handoff file of the
   orchestrator", "The task list", "The open peer requests", "The start of the new orchestrator", "The report of the
   questions with no automatic start" and "The steps for the open peer requests".
-- [docs/dev/shared/limits.md](dev/shared/limits.md): "Limits", the own-worktree rule, "The orchestrator folder", the
-  update rule, the local-commit rule, the shared-clone rule, the address rule, the answer-wait rule and the failure
-  rule.
+- [docs/dev/shared/limits.md](dev/shared/limits.md): "Limits", the own-worktree rule, "The artifact rule", "The
+  orchestrator folder", the update rule, the local-commit rule, the shared-clone rule, the address rule, the answer-wait
+  rule and the failure rule.
 - [docs/dev/planner-subagent/planner-subagent.md](dev/planner-subagent/planner-subagent.md): "The kind of the
   orchestrator", "The planning requests", "The start", "The proposal file", "The proposal state file", "The prompt",
   "The result", "A settled question", "No metadata", "The kept rules", "The changed rules", "The dropped rules", "The

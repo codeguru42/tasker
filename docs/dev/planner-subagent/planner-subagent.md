@@ -518,7 +518,8 @@ The owner records the state `ended` and keeps the file at each of these points:
 - The join of two items, for the file of the other item, after the write of the kept file.
 
 The state `ended` does not say that a post exists. A result with a question also ends its file. The answer of the user
-comes as its own item with its own file.
+comes as its own item with its own file. No session deletes the file, as
+[the artifact rule](../shared/limits.md#the-artifact-rule) says.
 
 A rule can use the existence of a proposal file, for example as a sign of open work. For such a rule, a file with the
 state `ended` counts as a file that is gone. The number of a new proposal file still comes from all files of the folder,

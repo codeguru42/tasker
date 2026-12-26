@@ -204,7 +204,8 @@ At the result of the planner subagent, the pane owner records the state `ended`,
 [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) says. The ticket set planner
 records no state for a file of the spec planner. Only the spec planner records that state, at the report of the ticket
 set planner. The orchestrator records the state of its proposal file at the result in the same way. The reason: on
-2026-12-11, the user said: "There is no special case."
+2026-12-11, the user said: "There is no special case." No session deletes the file, as
+[the artifact rule](limits.md#the-artifact-rule) says.
 
 If the write of the state fails,
 [The failures of the state file](../planner-subagent/planner-subagent.md#the-failures-of-the-state-file) applies.

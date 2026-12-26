@@ -136,4 +136,8 @@ the slug of a milestone. The slug is not the path slug or the title slug of the 
 [native subagent tools](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) of its session. _Avoid_:
 Agent
 
+**Tasker artifact**: A file in the data root, the value `dataRoot` of the configuration. A file of a scratch folder
+outside the data root is no tasker artifact. [The artifact rule](limits.md#the-artifact-rule) says that no session
+deletes a tasker artifact.
+
 **User**: The person who works with the sessions.

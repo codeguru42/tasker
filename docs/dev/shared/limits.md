@@ -5,7 +5,8 @@ description: Load this document when you need orchestration limits, fallback rul
 
 # Orchestration limits
 
-The readers of this page are the orchestrator and the task subagents.
+The readers of this page are the orchestrator and the task subagents. [The artifact rule](#the-artifact-rule) binds each
+session.
 
 ## Limits
 
@@ -201,6 +202,20 @@ The task branch is on the `branch:` line of `tasker task show <issue>`.
   stay. They also stay after a step of rebase-conflicts.md stops. The final report names each path that stays.
 - Worktree commands change no task. The task keeps its state.
 
+### The artifact rule
+
+No session deletes a [tasker artifact](GLOSSARY.md). The cost: the folders of the data root only grow.
+
+The rule names sessions. So a `tasker` command can still delete its own files, for example a worktree at
+`tasker task finish`. The rule does not cover the files in the worktree of a task. For example, an execute session of
+`tasker` can delete a source file there.
+
+The rule has one exception. The orchestrator deletes its own question files, as
+[The question file](../question-pane/question-pane.md#the-question-file) says.
+
+The owner of a scratch folder outside the data root removes that folder. An example is the `decisionDir` of a session
+start, as [The planner start scripts](../../sessions.md#the-planner-start-scripts) says.
+
 ### The orchestrator folder
 
 The orchestrator folder is the folder `<data root>/<repo slug>/orchestrators/<slug>/` of one orchestrator. It holds the
@@ -391,7 +406,7 @@ question session of a pane of that orchestrator. The exception has these limits:
   folder. It covers no call on the three folders, no other file of the data root and no worktree of tasker.
 - The kinds `pi` and `codex` make no `drafts/` and run no count read.
 - The end of the start steps runs no call on `drafts/`.
-- No session deletes a file of `drafts/`. The cost: the folder only grows.
+- `drafts/` only grows, because of [the artifact rule](#the-artifact-rule).
 - A read of another file of the data folder still needs the permission of the user, as the own-worktree rule says.
 - The exception also covers a Read call on the handoff file that the first prompt names, also before the read of the
   data root. The reason: [The start checks](../../orchestrator.md#the-start-checks) read the tab id of the old
