@@ -1,12 +1,23 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync } from "node:fs";
-import type { PathLike } from "node:fs";
-import { join } from "node:path";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { runLayoutMigration } from "../../src/store/layout-migration.js";
 import type { LayoutMove, LayoutStep } from "../../src/store/layout-steps.js";
-import { plannerDatabasePath } from "../../src/store/layout.js";
+import { isLayoutTempName, layoutTempPath, plannerDatabasePath } from "../../src/store/layout.js";
 import { migrate } from "../../src/store/migrate.js";
 import { plannerMigrations } from "../../src/store/planner-migrations.js";
 import { configureSqlite } from "../../src/store/sqlite.js";
@@ -15,33 +26,39 @@ import { thrownBy } from "../helpers/errors.js";
 import { layoutStepRows } from "../helpers/store.js";
 import { treeSnapshot, useTempDir, writeFileWithParents } from "../helpers/temp.js";
 
-// A hook runs before the real function. It throws to make the call fail.
-const hooks = vi.hoisted(() => ({
-  rename: null as null | ((from: string, to: string) => void),
-  readdir: null as null | ((path: string) => void),
-}));
+interface FsMock {
+  // A hook runs before the real function of the name and gets its arguments as texts. It throws to make the call fail.
+  hooks: Record<string, ((...args: string[]) => void) | undefined>;
+  // The names of the functions that ran, in their order.
+  calls: string[];
+  // The root of a simulated file system that ignores the difference between upper and lower case.
+  foldRoot: string | undefined;
+}
+
+const fsMock = vi.hoisted((): FsMock => ({ hooks: {}, calls: [], foldRoot: undefined }));
 
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs")>();
-  return {
-    ...actual,
-    renameSync(from: PathLike, to: PathLike) {
-      hooks.rename?.(String(from), String(to));
-      actual.renameSync(from, to);
+  const { caseFoldFs } = await import("../helpers/case-fold-fs.js");
+  const watched = Object.entries(caseFoldFs(() => fsMock.foldRoot)).map(([name, fn]) => [
+    name,
+    (...args: unknown[]) => {
+      fsMock.calls.push(name);
+      fsMock.hooks[name]?.(...args.map(String));
+      return (fn as (...values: unknown[]) => unknown)(...args);
     },
-    readdirSync(...args: Parameters<typeof actual.readdirSync>) {
-      hooks.readdir?.(String(args[0]));
-      return actual.readdirSync(...args);
-    },
-  };
+  ]);
+  return { ...actual, ...Object.fromEntries(watched) };
 });
 
+type HookName = "copyFileSync" | "mkdirSync" | "readdirSync" | "renameSync" | "unlinkSync";
+
 // Sets a hook for this test. The returned function removes it earlier.
-function useHook<K extends keyof typeof hooks>(name: K, hook: NonNullable<(typeof hooks)[K]>): () => void {
+function useHook(name: HookName, hook: (...args: string[]) => void): () => void {
   const remove = () => {
-    hooks[name] = null;
+    fsMock.hooks[name] = undefined;
   };
-  hooks[name] = hook;
+  fsMock.hooks[name] = hook;
   onTestFinished(remove);
   return remove;
 }
@@ -200,7 +217,7 @@ describe("each missing step", () => {
     const { at, move, write, step, run, contents, rowNumbers } = useCase19();
     write("c/2.md", "2\n");
     const step2 = stepOf(move("c/2.md", "d/2.md"));
-    const removeHook = useHook("rename", (_from, to) => {
+    const removeHook = useHook("renameSync", (_from, to) => {
       if (to.endsWith("sub/b.md")) throw new Error("rename refused");
     });
 
@@ -601,7 +618,7 @@ describe("the check", () => {
     const { at, tree, write, move, json, run, rowNumbers } = useCheckedRoot();
     write("old/q/a.md", "A\n");
     const before = tree();
-    const removeHook = useHook("readdir", (path) => {
+    const removeHook = useHook("readdirSync", (path) => {
       if (path === at("old/q")) throw new Error("read refused");
     });
 
@@ -637,7 +654,7 @@ describe("the check", () => {
     write("p", "P\n");
     write("q", "Q\n");
     const before = tree();
-    const removeHook = useHook("readdir", (path) => {
+    const removeHook = useHook("readdirSync", (path) => {
       if (path === at("locked")) throw new Error("read refused");
     });
 
@@ -662,5 +679,262 @@ describe("the check", () => {
     ]);
     expect(tree()).toEqual(before);
     expect(rowNumbers()).toEqual([]);
+  });
+});
+
+describe("whole files", () => {
+  beforeEach(() => {
+    fsMock.calls.length = 0;
+  });
+
+  // With a hard link, a stop can leave a source that no later run deletes.
+  afterEach(() => expect(fsMock.calls).not.toContain("linkSync"));
+
+  // The data root of case 19 with functions for the lines of an error. A rename from <t>/old to <t>/new fails as
+  // between two file systems. watch sees each other rename first.
+  function useTwoFileSystems(watch: (from: string, to: string) => void = () => {}) {
+    const root = useCheckedRoot();
+    useHook("renameSync", (from, to) => {
+      if (from.startsWith(root.at("old/")) && to.startsWith(root.at("new"))) {
+        throw Object.assign(new Error("EXDEV: cross-device link not permitted"), { code: "EXDEV" });
+      }
+      watch(from, to);
+    });
+    return {
+      ...root,
+      writeCase19: () => {
+        root.write("old/q/a.md", "A\n");
+        root.write("old/q/sub/b.md", "B\n");
+        return stepOf(root.move("old/q", "new/questions"));
+      },
+    };
+  }
+
+  function tempNames(tree: { path: string }[]): string[] {
+    return tree.map(({ path }) => path).filter((path) => isLayoutTempName(basename(path)));
+  }
+
+  // Case 32
+  it("copies the files between two file systems", () => {
+    const { writeCase19, run, contents, rowNumbers } = useTwoFileSystems();
+    run(writeCase19());
+    expect(contents()).toEqual(CASE_19_RESULT);
+    expect(rowNumbers()).toEqual([1]);
+  });
+
+  // Case 34
+  it("copies a file again after a stop left a part of it", () => {
+    const { at, writeCase19, run, contents, rowNumbers } = useTwoFileSystems();
+    const step = writeCase19();
+    mkdirSync(at("new/questions"), { recursive: true });
+    writeFileSync(layoutTempPath(at("new/questions/a.md")), "A");
+
+    run(step);
+
+    expect(contents()).toEqual(CASE_19_RESULT);
+    expect(rowNumbers()).toEqual([1]);
+  });
+
+  it.each([
+    ["is missing", undefined],
+    ["has the same bytes", "A\n"],
+  ])("deletes a left temporary file also when the target %s", (_state, text) => {
+    const { at, write, step, run, contents } = useCase19();
+    write("new/questions/z.md", "Z\n");
+    writeFileSync(layoutTempPath(at("new/questions/a.md")), "A");
+    if (text !== undefined) write("new/questions/a.md", text);
+
+    run(step);
+
+    expect(contents()).toEqual({ ...CASE_19_RESULT, "new/questions/z.md": "Z\n" });
+  });
+
+  it("deletes a left temporary link before it makes the new link", () => {
+    const { at, move, run, contents } = useDataRoot();
+    mkdirSync(at("old"));
+    mkdirSync(at("new"));
+    symlinkSync("/gone", at("old/l"));
+    symlinkSync("../other", layoutTempPath(at("new/l")));
+
+    run(stepOf(move("old/l", "new/l", "../other")));
+
+    expect(contents()).toEqual({ new: "directory", "new/l": "-> ../other", old: "directory" });
+  });
+
+  it("copies a link with its text between two file systems", () => {
+    const { at, move, run, contents } = useTwoFileSystems();
+    mkdirSync(at("old/q"), { recursive: true });
+    symlinkSync("../target.md", at("old/q/l"));
+
+    run(stepOf(move("old/q", "new/questions")));
+
+    expect(contents()).toEqual({
+      new: "directory",
+      "new/questions": "directory",
+      "new/questions/l": "-> ../target.md",
+      old: "directory",
+    });
+  });
+
+  // Review Focus 4
+  it("copies a read-only file with a name of 255 bytes and keeps its mode and time", () => {
+    const { at, write, move, run, contents } = useTwoFileSystems();
+    const name = "n".repeat(255);
+    write(`old/${name}`, "N\n");
+    const time = new Date("2026-01-02T03:04:05.000Z");
+    utimesSync(at(`old/${name}`), time, time);
+    chmodSync(at(`old/${name}`), 0o400);
+
+    run(stepOf(move(`old/${name}`, `new/${name}`)));
+
+    expect(contents()).toEqual({ new: "directory", [`new/${name}`]: "N\n", old: "directory" });
+    const stat = statSync(at(`new/${name}`));
+    expect(stat.mode & 0o777).toBe(0o400);
+    expect(stat.mtime).toEqual(time);
+  });
+
+  it("leaves the source whole and no temporary file after a failed copy", () => {
+    const { at, tree, writeCase19, json, run, contents, rowNumbers } = useTwoFileSystems();
+    const step = writeCase19();
+    useHook("copyFileSync", (_from, to) => {
+      writeFileSync(to, "A");
+      throw new Error("copy refused");
+    });
+
+    const lines = errorLines(() => run(step));
+
+    expect(lines).toEqual([`cannot move ${json("old/q/a.md")} to ${json("new/questions/a.md")}: copy refused`]);
+    expect(contents()).toMatchObject({ "old/q/a.md": "A\n", "old/q/sub/b.md": "B\n" });
+    expect(existsSync(at("new/questions/a.md"))).toBe(false);
+    expect(tempNames(tree())).toEqual([]);
+    expect(rowNumbers()).toEqual([]);
+  });
+
+  it("gives the error of the copy also when the temporary file stays", () => {
+    const { writeCase19, json, run } = useTwoFileSystems();
+    const step = writeCase19();
+    useHook("copyFileSync", (_from, to) => {
+      writeFileSync(to, "A");
+      throw new Error("copy refused");
+    });
+    useHook("unlinkSync", (path) => {
+      if (isLayoutTempName(basename(path)) && existsSync(path)) throw new Error("cleanup refused");
+    });
+
+    expect(errorLines(() => run(step))).toEqual([
+      `cannot move ${json("old/q/a.md")} to ${json("new/questions/a.md")}: copy refused`,
+    ]);
+  });
+
+  it("puts only a whole file at the target path", () => {
+    const seen: [string, boolean, string][] = [];
+    const { at, writeCase19, run } = useTwoFileSystems((from, to) => {
+      seen.push([to, existsSync(to), readFileSync(from, "utf8")]);
+    });
+
+    run(writeCase19());
+
+    expect(seen).toEqual([
+      [at("new/questions/a.md"), false, "A\n"],
+      [at("new/questions/sub/b.md"), false, "B\n"],
+    ]);
+  });
+
+  it("deletes a left temporary file under the old folder with the folder", () => {
+    const { at, step, run, contents, rowNumbers } = useCase19();
+    writeFileSync(layoutTempPath(at("old/q/c.md")), "C");
+
+    run(step);
+
+    expect(contents()).toEqual(CASE_19_RESULT);
+    expect(rowNumbers()).toEqual([1]);
+  });
+
+  // Review Focus 3
+  it("does not write over a target that appears after the check", () => {
+    const { at, write, move, json, run, contents, rowNumbers } = useCheckedRoot();
+    write("old/a.md", "A\n");
+    mkdirSync(at("new"));
+    useHook("mkdirSync", () => writeFileSync(at("new/a.md"), "other\n"));
+
+    const lines = errorLines(() => run(stepOf(move("old/a.md", "new/a.md"))));
+
+    expect(lines).toEqual([`cannot move ${json("old/a.md")} to ${json("new/a.md")}: the target exists`]);
+    expect(contents()).toEqual({ new: "directory", "new/a.md": "other\n", old: "directory", "old/a.md": "A\n" });
+    expect(rowNumbers()).toEqual([]);
+  });
+
+  it("keeps a file that appears in the old folder during the run", () => {
+    const { at, step, run, contents } = useCase19();
+    useHook("renameSync", () => writeFileSync(at("old/q/sub/late.md"), "late\n"));
+
+    run(step);
+
+    expect(contents()).toEqual({
+      ...CASE_19_RESULT,
+      "old/q": "directory",
+      "old/q/sub": "directory",
+      "old/q/sub/late.md": "late\n",
+    });
+  });
+
+  // Case 55
+  it("keeps a file that is its own target through a link", () => {
+    const { at, write, move, run, contents, rowNumbers } = useDataRoot();
+    write("old/q/a.md", "A\n");
+    symlinkSync("old", at("new"));
+
+    run(stepOf(move("old/q", "new/q")));
+
+    expect(contents()).toEqual({ new: "-> old", old: "directory", "old/q": "directory", "old/q/a.md": "A\n" });
+    expect(rowNumbers()).toEqual([1]);
+  });
+
+  // The data root of case 56, on a file system that ignores the difference between upper and lower case.
+  function useCaseFoldRoot() {
+    const root = useCheckedRoot();
+    root.write("Old/a.md", "A\n");
+    root.write("Old/sub/b.md", "B\n");
+    fsMock.foldRoot = root.t;
+    onTestFinished(() => {
+      fsMock.foldRoot = undefined;
+    });
+    return { ...root, step: stepOf(root.move("Old", "old")) };
+  }
+
+  // Case 56
+  it("gives a folder its lower case name in one rename", () => {
+    const { t, step, run, contents, rowNumbers } = useCaseFoldRoot();
+    fsMock.calls.length = 0;
+
+    run(step);
+
+    const calls = [...fsMock.calls];
+    expect(calls.filter((name) => name === "renameSync")).toHaveLength(1);
+    for (const name of ["copyFileSync", "rmdirSync", "rmSync", "unlinkSync"]) expect(calls).not.toContain(name);
+    const names = readdirSync(t);
+    expect(names).toContain("old");
+    expect(names).not.toContain("Old");
+    expect(contents()).toEqual({ old: "directory", "old/a.md": "A\n", "old/sub": "directory", "old/sub/b.md": "B\n" });
+    expect(rowNumbers()).toEqual([1]);
+  });
+
+  it("names both paths of the move when the rename of one folder fails", () => {
+    const { json, tree, step, run, rowNumbers } = useCaseFoldRoot();
+    const before = tree();
+    useHook("renameSync", () => {
+      throw new Error("rename refused");
+    });
+
+    expect(errorLines(() => run(step))).toEqual([`cannot move ${json("Old")} to ${json("old")}: rename refused`]);
+    expect(tree()).toEqual(before);
+    expect(rowNumbers()).toEqual([]);
+  });
+
+  it("does not rename one folder that holds a FIFO", () => {
+    const { at, move, conflict, expectRefused, t } = useCaseFoldRoot();
+    makeFifo(at("Old/p"));
+    expectRefused([move("Old", "old")], [conflict("Old/p", "old/p", NOT_REGULAR)]);
+    expect(readdirSync(t)).toContain("Old");
   });
 });
