@@ -202,7 +202,7 @@ describe("question-pane prompt workflow", () => {
       expect.soft(specPlanner).toContain("gives the rule for work after the rounds.");
     });
 
-    it("covers the first and later spec planner handoffs and their failure paths", () => {
+    it("covers the handoffs of spec planner 1 and of a follow up spec planner, and their failure paths", () => {
     expect(specPlanner).toMatch(/wrong slug|milestone_slug.{0,120}first prompt.{0,120}slug/i);
     expect(specPlanner).toMatch(/matching acknowledgment.{0,120}End|End.{0,120}matching acknowledgment/i);
     expect(specPlanner).toMatch(/missing acknowledgment|acknowledgment.{0,120}pending/i);
@@ -218,7 +218,11 @@ describe("question-pane prompt workflow", () => {
     expect(specPlanner).toMatch(/current attempt.{0,120}paneId|paneId.{0,120}current attempt/i);
     expect(specPlanner).toMatch(/report_pane_id.{0,120}null|target is null/i);
     expect(specPlanner).toMatch(/failed send.{0,120}End pending|send fails.{0,120}End pending/i);
-    expect(specPlanner).toMatch(/later planner.{0,120}ticket session|later spec planner.{0,120}no ticket session/i);
+    expect(specPlanner).toContain("A [follow up spec planner](../shared/GLOSSARY.md) can use a copied handoff note");
+    expect(specPlanner).toContain("For a follow up spec planner, send the final report to `report_pane_id`");
+    expect(specPlanner).toContain("A follow up spec planner starts no ticket session.");
+    expect(specPlanner).toContain("For a follow up spec planner, run End after a successful send.");
+    expect(specPlanner).toContain("A failed report send of a follow up spec planner does the same.");
     expect(specPlanner).toMatch(/tab IDs? differ.{0,120}leave the tab open|tab id.{0,120}does not match/i);
     expect(specPlanner).toMatch(/close-own-tab\.js.{0,120}last tool call/i);
     assertOrder(specPlanner, ["successful round", "no new finding", "no open finding", "write `final/handoff.md`"]);
@@ -330,7 +334,8 @@ describe("question-pane prompt workflow", () => {
     expect(start).toMatch(/After the start reads.{0,160}sender_pane_id.{0,100}HERDR_PANE_ID/i);
     expect(start).toMatch(/empty.{0,100}stop the acknowledgment and the gap command/i);
     expect(start).toMatch(/failed read.{0,120}command and error/i);
-    expect(start).toMatch(/recognize a later spec planner.{0,120}read both files.{0,100}again/i);
+    expect(start).toContain("Read `spec.md` and `handoff.md` at `final_path`");
+    expect(start).toMatch(/recognize a follow up spec planner's report.{0,120}read both files.{0,100}again/i);
     expect(start).toMatch(/spec-planner start.{0,120}--report-to/);
   });
 
@@ -1028,5 +1033,17 @@ describe("the milestone slug in the docs", () => {
 
   it.each(["spec-planners", "ticket-planner"])("has a row for the writer folder of %s in the data root doc", (role) => {
     expect(readDoc(dataRootDoc)).toContain(`| \`<dataRoot>/<repo slug>/<milestone slug>/${role}/<n>/writer/\` `);
+  });
+});
+
+describe("the follow up spec planner in the docs", () => {
+  it.each([
+    "docs/dev/spec-planner/spec-planner.md",
+    "prompt-templates/start/ticket-planner.md",
+    "skills/tasker/references/spec-planner.md",
+  ])("has one name in %s", (path) => {
+    const text = readDoc(path);
+    expect(text).not.toMatch(/later\s+(?:spec\s+)?planner|planner\s+2\s+or\s+later/i);
+    expect(text).toMatch(/follow\s+up\s+spec\s+planner/i);
   });
 });
