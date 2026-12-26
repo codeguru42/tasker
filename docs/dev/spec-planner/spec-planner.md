@@ -12,6 +12,13 @@ folder for workspace operations. If the current session takes its start prompt f
 name entry in the [glossary](../shared/GLOSSARY.md). Keep `spec-planner-<milestone_slug>` as its name for spec planner
 role work, even when the current session has another name.
 
+## The follow up spec planner
+
+The [glossary](../shared/GLOSSARY.md) defines the follow up spec planner. Only an open ticket planning session starts a
+follow up spec planner. A ticket planning session is open from its start to its end. A ticket planning session that did
+not start, or that ended, starts none. [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec) says when
+the session starts one.
+
 ## The list at the start
 
 At the end of your start steps, list `proposals/` of your folder, as
