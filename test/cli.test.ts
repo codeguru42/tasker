@@ -16,6 +16,7 @@ const ROOT_COMMANDS = [
   "install-skills",
   "model",
   "spec-planner",
+  "ticket-planner",
   "task",
 ];
 const TASK_COMMANDS = [

@@ -322,7 +322,7 @@ const subagentRoleShape = {
 
 const SessionModelsSchema = z.strictObject({
   planner: SessionRoleSchema.optional().describe(
-    "The model and effort for the planner subagent and for planner sessions.",
+    "The model and effort for the planner subagent, for planner sessions and for ticket planner sessions.",
   ),
   orchestrator: SessionRoleSchema.optional().describe("The model and effort for orchestrator sessions."),
   question: SessionRoleSchema.optional().describe("The model and effort for question sessions."),

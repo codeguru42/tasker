@@ -35,6 +35,7 @@ import { status } from "./status.js";
 import { unapprove } from "./unapprove.js";
 import { verify } from "./verify.js";
 import { specPlanner } from "./spec-planner.js";
+import { ticketPlanner } from "./ticket-planner.js";
 
 export const commands: RegisterCommand[] = [
   showConfig,
@@ -44,6 +45,7 @@ export const commands: RegisterCommand[] = [
   installSkills,
   model,
   specPlanner,
+  ticketPlanner,
 ];
 
 export const taskCommands: RegisterCommand[] = [

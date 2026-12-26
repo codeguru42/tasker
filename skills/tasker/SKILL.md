@@ -279,6 +279,11 @@ Start or resume a spec planner with `tasker spec-planner start`. Record the end 
 Records approval for a running spec planner. See
 [the reference](references/spec-planner.md#tasker-spec-planner-approve).
 
+### `tasker ticket-planner`
+
+Start the ticket planner of a milestone with `tasker ticket-planner start`. The milestone needs an approved spec. See
+[the reference](references/ticket-planner.md#tasker-ticket-planner).
+
 ### `tasker model`
 
 Prints or sets the model and the effort of each assistant role, each session role and each subagent role for a repo. It
