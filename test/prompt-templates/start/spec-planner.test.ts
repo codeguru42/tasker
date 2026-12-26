@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
 import { markdownSection, markdownSubsection, readDoc, words } from "../../helpers/doc-text.js";
@@ -8,7 +9,7 @@ const path = familyTemplatePath("start", "spec-planner");
 const placeholders = [
   "REPO_KEY",
   "INITIAL_NAME",
-  "PLANNER_SLUG",
+  "MILESTONE_SLUG",
   "SPEC_PLANNER_NUMBER",
   "SPEC_PLANNER_FOLDER",
   "TAB",
@@ -27,9 +28,9 @@ function values(initialName: string, tab: string | null, reportPaneId: string | 
   return {
     REPO_KEY: "codeguru42/tasker",
     INITIAL_NAME: initialName,
-    PLANNER_SLUG: "M32-Initial-Planner",
+    MILESTONE_SLUG: "m32-initial-planner",
     SPEC_PLANNER_NUMBER: 1,
-    SPEC_PLANNER_FOLDER: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/",
+    SPEC_PLANNER_FOLDER: "/data/codeguru42-tasker/m32-initial-planner/spec-planners/1/",
     TAB: tab,
     REPORT_PANE_ID: reportPaneId,
   };
@@ -39,9 +40,9 @@ function expected(initialName: string, tab: string | null, reportPaneId: string 
   return {
     repo_key: "codeguru42/tasker",
     initial_name: initialName,
-    planner_slug: "M32-Initial-Planner",
+    milestone_slug: "m32-initial-planner",
     spec_planner_number: 1,
-    spec_planner_folder: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/",
+    spec_planner_folder: "/data/codeguru42-tasker/m32-initial-planner/spec-planners/1/",
     tab,
     report_pane_id: reportPaneId,
   };
@@ -51,6 +52,16 @@ describe("prompt-templates/start/spec-planner.md", () => {
   it("has valid front matter and declares each placeholder", () => {
     expect(checkPromptTemplate(path)).toEqual([]);
     expect(Object.keys(readPromptTemplate(path).placeholders)).toEqual(placeholders);
+  });
+
+  // Case 10
+  it("names the milestone slug in the front matter and in the JSON field", () => {
+    const text = readFileSync(path, "utf8");
+    expect(text).toContain("\n  MILESTONE_SLUG: The milestone slug.\n");
+    expect(text).not.toContain("PLANNER_SLUG");
+    const filled = fillFamilyTemplate("start", "spec-planner", values("M32 — Initial Planner", null, null));
+    expect(readPromptFields(filled)).toMatchObject({ milestone_slug: "m32-initial-planner" });
+    expect(filled).not.toContain("planner_slug");
   });
 
   it("uses each placeholder as the whole value of one JSON field", () => {

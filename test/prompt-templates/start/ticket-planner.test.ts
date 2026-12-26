@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
@@ -5,19 +6,19 @@ import { readPromptFields } from "../../helpers/prompt-blocks.js";
 import { familyTemplateBody, familyTemplatePath, fillFamilyTemplate } from "../../helpers/prompt-templates.js";
 
 const path = familyTemplatePath("start", "ticket-planner");
-const placeholders = ["REPO_KEY", "INITIAL_NAME", "PLANNER_SLUG", "FINAL_PATH", "SPEC_PLANNER_PANE_ID"];
+const placeholders = ["REPO_KEY", "INITIAL_NAME", "MILESTONE_SLUG", "FINAL_PATH", "SPEC_PLANNER_PANE_ID"];
 const values = {
   REPO_KEY: "codeguru42/tasker",
   INITIAL_NAME: 'Say "hi" \\ it\'s',
-  PLANNER_SLUG: "Say-hi-its",
-  FINAL_PATH: "/data/codeguru42-tasker/Say-hi-its/spec-planners/final",
+  MILESTONE_SLUG: "say-hi-its",
+  FINAL_PATH: "/data/codeguru42-tasker/say-hi-its/spec-planners/final",
   SPEC_PLANNER_PANE_ID: "w11:pG",
 };
 const expected = {
   repo_key: "codeguru42/tasker",
   initial_name: 'Say "hi" \\ it\'s',
-  planner_slug: "Say-hi-its",
-  final_path: "/data/codeguru42-tasker/Say-hi-its/spec-planners/final",
+  milestone_slug: "say-hi-its",
+  final_path: "/data/codeguru42-tasker/say-hi-its/spec-planners/final",
   spec_planner_pane_id: "w11:pG",
 };
 
@@ -25,6 +26,16 @@ describe("prompt-templates/start/ticket-planner.md", () => {
   it("has valid front matter and declares each placeholder", () => {
     expect(checkPromptTemplate(path)).toEqual([]);
     expect(Object.keys(readPromptTemplate(path).placeholders)).toEqual(placeholders);
+  });
+
+  // Case 10
+  it("names the milestone slug in the front matter and in the JSON field", () => {
+    const text = readFileSync(path, "utf8");
+    expect(text).toContain("\n  MILESTONE_SLUG: The milestone slug.\n");
+    expect(text).not.toContain("PLANNER_SLUG");
+    const filled = fillFamilyTemplate("start", "ticket-planner", values);
+    expect(readPromptFields(filled)).toMatchObject({ milestone_slug: "say-hi-its" });
+    expect(filled).not.toContain("planner_slug");
   });
 
   it("fills the exact JSON object before and after the prompt lines join", () => {

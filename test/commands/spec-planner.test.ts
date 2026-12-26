@@ -455,7 +455,7 @@ describe("spec-planner start", () => {
       fillFamilyTemplate("start", "spec-planner", {
         REPO_KEY: fixture.repoKey,
         INITIAL_NAME: "M32 — Initial Planner",
-        PLANNER_SLUG: "m32-initial-planner",
+        MILESTONE_SLUG: "m32-initial-planner",
         SPEC_PLANNER_NUMBER: 1,
         SPEC_PLANNER_FOLDER: `${layout.specPlanner.root}${sep}`,
         TAB: null,
@@ -516,7 +516,7 @@ describe("spec-planner start", () => {
       fillFamilyTemplate("start", "spec-planner", {
         REPO_KEY: fixture.repoKey,
         INITIAL_NAME: "M32 — Initial Planner",
-        PLANNER_SLUG: "m32-initial-planner",
+        MILESTONE_SLUG: "m32-initial-planner",
         SPEC_PLANNER_NUMBER: 1,
         SPEC_PLANNER_FOLDER: `${layout.specPlanner.root}${sep}`,
         TAB: null,
@@ -608,6 +608,18 @@ describe("spec-planner start", () => {
     expect(fs.readdirSync(join(milestone, "spec-planners"))).toEqual(["1"]);
   });
 
+  // Case 7, the prompt field
+  it("gives the milestone slug in the start prompt", async () => {
+    const { start } = useSayHiFixture();
+
+    const result = await start();
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    const fields = readPromptFields(result.out);
+    expect(fields).toMatchObject({ milestone_slug: "say-hi-now" });
+    expect(fields).not.toHaveProperty("planner_slug");
+  });
+
   // Case 8
   it("makes a missing writer folder at a resume and keeps the files", async () => {
     const { planner, start } = useSayHiFixture();
@@ -629,7 +641,7 @@ describe("spec-planner start", () => {
     const name = 'Say "hi" \\ now';
     const result = await runSpecPlanner("start", name, "--repo", fixture.repoKey, "--no-session");
     expect(result).toMatchObject({ code: 0, err: "" });
-    expect(readPromptFields(result.out)).toMatchObject({ initial_name: name, planner_slug: "say-hi-now" });
+    expect(readPromptFields(result.out)).toMatchObject({ initial_name: name, milestone_slug: "say-hi-now" });
     expect(plannerRows(fixture.dataRoot)).toMatchObject([{ initial_name: name }]);
     expect(readArgLog(fixture.argLog)).toEqual([]);
     expect(openHerdrTab).not.toHaveBeenCalled();
@@ -760,7 +772,7 @@ describe("spec-planner start", () => {
     expect(readPromptFields(prompt)).toEqual({
       repo_key: "codeguru42/tasker",
       initial_name: initialName,
-      planner_slug: "m32-initial-planner",
+      milestone_slug: "m32-initial-planner",
       spec_planner_number: 1,
       spec_planner_folder: `${milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1).specPlanner.root}${sep}`,
       tab: null,
@@ -1186,7 +1198,7 @@ describe("spec-planner start", () => {
       expect(readPromptFields(input.prompt)).toEqual({
         repo_key: "tasker",
         initial_name: initialName,
-        planner_slug: "m33-spec-planner-resume",
+        milestone_slug: "m33-spec-planner-resume",
         spec_planner_number: 1,
         spec_planner_folder: `${fixture.layout.specPlanner.root}${sep}`,
         tab: "t9",
@@ -1219,7 +1231,7 @@ describe("spec-planner start", () => {
     const events: string[] = [];
     expectOpenBeforeInsert(fixture.dataRoot, initialName, events, process.cwd());
     vi.mocked(startHerdrSession).mockImplementation(async (input) => {
-      expect(readPromptFields(input.prompt)).toMatchObject({ initial_name: initialName, planner_slug: "say-hi-now" });
+      expect(readPromptFields(input.prompt)).toMatchObject({ initial_name: initialName, milestone_slug: "say-hi-now" });
       expect(input.args).toEqual(["-n", "spec-planner-say-hi-now"]);
       return { status: "started" };
     });
