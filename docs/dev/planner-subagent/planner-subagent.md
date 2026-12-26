@@ -219,7 +219,8 @@ These terms hold for this wait:
   waiting items when an item arrives or a path becomes free, as
   [The ticket set planner](../planner.md#the-ticket-set-planner) says. The M32 ticket planning session tries its waiting
   items when an item arrives, when a path becomes free and when its count falls below the limit. It also tries them at
-  the yes of the user to [the ticket list](../planner.md#the-ticket-list).
+  the yes of the user to [the ticket list](../planner.md#the-ticket-list) and at the end of the stop of
+  [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec).
 
 A planner subagent that its starter started earlier at the same start list is a running planner subagent too. The wait
 also holds when the draft file path of a new item is a match of the item of a running planner subagent. An example: a
