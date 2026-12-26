@@ -11,9 +11,9 @@ name the sessions of a slug.
 ## Language
 
 **Issue planner**: The planner that receives a pane item and handles it through the issue-planning rules. The
-orchestrator uses its planner subagent. The spec planner gives each pane proposal file to a ticket set planner. A ticket
-set planner handles requests from its own pane under the issue-planning rules through a planner subagent. The M32 ticket
-planning session gives milestone tickets and pane proposals to planner subagents.
+orchestrator uses its planner subagent. The M32 ticket planning session is the issue planner for the outside proposals
+of a spec planner. A ticket set planner handles requests from its own pane under the issue-planning rules through a
+planner subagent. The M32 ticket planning session gives milestone tickets and pane proposals to planner subagents.
 
 **Pane owner**: The session that starts and owns a question pane. It is an orchestrator, the spec planner, the ticket
 set planner or the M32 ticket planning session. [Question panes](../question-pane/question-pane.md#a-question-pane)
@@ -26,6 +26,9 @@ proposal or recurrence, or an open finding of the final report. See [Pane propos
 
 **Pane proposal file**: The file that a pane owner writes for one pane proposal under the data root. A planner takes the
 file. See [Pane proposal files](pane-proposals.md).
+
+**Outside proposal**: A pane proposal of a spec planner that does not belong to its current spec. The ticket planning
+session takes its file. See [The outside proposals](pane-proposals.md#the-outside-proposals).
 
 **Ticket set planner**: A planner session that handles pane items sent by the spec planner and requests from its own
 pane. It asks the user in its own pane and gives each pane proposal file to a planner subagent. The older docs also call

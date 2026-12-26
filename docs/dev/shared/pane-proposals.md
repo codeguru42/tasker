@@ -48,6 +48,14 @@ Each pane proposal goes to a planner through its file. The pane owner writes the
 drafts no new issue, no comment and no body edit for a pane proposal. It keeps no pane proposal as its own work. For a
 pane proposal, this rule wins over each doc rule that says otherwise.
 
+The spec planner first decides whether a pane proposal belongs to its current spec. This judgment is open on purpose. If
+the pane proposal belongs to the spec, the spec planner puts the change into the spec. Then the pane proposal gets no
+file. If it does not belong to the spec, it is an [outside proposal](#the-outside-proposals), and its file goes into the
+outside folder. For the spec planner, this rule wins over each rule that gives each pane proposal a file.
+
+A pane proposal can arrive after the approval of the spec. If it belongs to the spec, its change is a change of the
+approved spec. [Session-review rounds](session-review-rounds.md) gives the rule for work after the rounds.
+
 The reasons are these words of the user. On 2026-12-11, the user said:
 
 > each proposal from a question pane must be written as a file in the dataRoot.
@@ -83,6 +91,8 @@ When a message that gives a pane proposal arrives, the pane owner does these ste
 3. Write the file of each pane proposal of the message.
 4. Do each other step on the pane proposal. Examples are a relay, a send to a planner and the start of a planner.
 
+Between step 2 and step 3, the spec planner makes its decision of [The rule](#the-rule).
+
 This rule sets no order between the write and a step of the message that is not about a pane proposal. Examples are the
 send of the settled decision to the asking session and the close request.
 
@@ -112,7 +122,7 @@ The file stands alone, as a [question file](../question-pane/question-pane.md#th
 
 Each pane owner has one folder for its pane proposal files:
 
-- The spec planner: `proposals/` in its folder `spec-planners/<n>/`.
+- The spec planner: the outside folder `proposals/outside-spec/` in its folder `spec-planners/<n>/`.
 - The ticket planning session: `ticket-planner/1/pane-proposals/` in its
   [milestone folder](../code/data-root.md#folders).
 - The ticket set planner: `pane-proposals/` in its ad hoc folder.
@@ -141,47 +151,44 @@ number, `<number>` is 1. This is the number rule of
 For example, `1.md` and `2.md` have the state `ended`, and `3.md` has no row in the state file. Then the next file is
 `4.md`.
 
-Each pane owner keeps one state file next to its folder.
-[The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) gives its path and its rules.
+The spec planner keeps no state file for its pane proposal files. Each other pane owner keeps one state file next to its
+folder. [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) gives its path and
+its rules.
+
+## The outside proposals
+
+An outside proposal is a pane proposal of a spec planner that does not belong to its current spec. The spec planner
+writes the file. The ticket planning session reads the file and gives it to a planner subagent.
+
+### The outside folder and the outside link
+
+The outside folder is `proposals/outside-spec/` in the folder of the spec planner. It holds one file for each outside
+proposal. It holds no list file and no state file. Only the spec planner writes there.
+
+The outside link is `ticket-planner/outside-spec/<n>` in the milestone folder. Here, `<n>` is the number of the spec
+planner. The link leads to the outside folder of that spec planner. The ticket planning session reads the outside folder
+through the link.
+
+After the approval of the spec and before it writes its handoff note, the spec planner makes the outside link. It does
+these steps also with no outside proposal:
+
+1. Make the outside folder and the folder `ticket-planner/outside-spec/` of the milestone folder with `mkdir -p`.
+2. Run `readlink` on the outside link. If it prints the target of step 3, skip step 3.
+3. Run `ln -sn ../../spec-planners/<n>/proposals/outside-spec <milestone folder>/ticket-planner/outside-spec/<n>`.
+
+If step 1 or step 3 fails, the spec planner tells the user the command and the error. It writes no handoff note until
+the outside link exists.
 
 ## The queue and the planner
 
-A pane proposal file waits in the queue of its pane owner until its planner takes it. The planner of the spec planner is
-a ticket set planner. The planner of a ticket set planner or of a ticket planning session is a planner subagent. The
-pane owner starts its planners in the order of arrival. For the files of one folder, that order is the lowest number
+A pane proposal file waits in the queue of a pane owner until its planner takes it. The planner is a planner subagent.
+The pane owner starts its planners in the order of arrival. For the files of one folder, that order is the lowest number
 first. Several planners can run at the same time.
 
 ### The spec planner
 
-The spec planner gives each file to its own new ticket set planner. It starts the ticket set planner as
-[The ticket set planner](../planner.md#the-ticket-set-planner) says. It starts no second ticket set planner for a file
-while the first one runs. It can start a ticket set planner for another file that waits. Two ticket set planners that
-run at the same time have two own names, so each has its own folder.
-
-The wait for the report of a ticket set planner has these states:
-
-- Not started: no ticket set planner of the file runs. The file waits. The spec planner can start a ticket set planner
-  for it.
-- Running: the spec planner starts no second ticket set planner for the file. This state has no time limit.
-- Ended: the report of the post or the drop ends the wait.
-
-A ticket set planner can send no report and give no end notification. Then only a word of the user ends the wait for it,
-as [The wait before a handoff](../planner-subagent/planner-subagent.md#the-wait-before-a-handoff) says for a planner
-subagent. After that word, the file waits again. A known limit: the old ticket set planner can still run, so a new
-ticket set planner for the same file can run next to it. That section gives the same known limit for a planner subagent.
-
-The ticket set planner writes no second file. It drafts no issue for the file itself. It gives the file to one new
-planner subagent, in the same queue as the files of its own folder. That queue starts the files in the order of their
-arrival at the ticket set planner. At the report of the post or the drop, the spec planner records the state `ended` and
-keeps the file.
-
-A known limit: [The wait for a busy path](../planner-subagent/planner-subagent.md#the-wait-for-a-busy-path) works inside
-one starter. So the planner subagents of two ticket set planners can work on one posted match, an open issue, at the
-same time. The cost is two drafts for one issue. The start hash of a body edit stops the second write of the body, as
-[The reads before the write](issues.md#the-reads-before-the-write) says. The duplicate search right before a post can
-miss an issue that the other planner subagent posts at the same moment.
-[The count of planner subagents](../planner-subagent/planner-subagent.md#the-count-of-planner-subagents) gives this
-second limit.
+The spec planner starts no planner for a pane proposal. The ticket planning session takes the files of the outside
+folder, as [The outside proposals](#the-outside-proposals) says.
 
 ### The ticket set planner and the ticket planning session
 
@@ -218,11 +225,9 @@ after the word of the user at a restart.
 ### The end of a file
 
 At the result of the planner subagent, the pane owner records the state `ended`, as
-[The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) says. The ticket set planner
-records no state for a file of the spec planner. Only the spec planner records that state, at the report of the ticket
-set planner. The orchestrator records the state of its proposal file at the result in the same way. The reason: on
-2026-12-11, the user said: "There is no special case." No session deletes the file, as
-[the artifact rule](limits.md#the-artifact-rule) says.
+[The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) says. The orchestrator
+records the state of its proposal file at the result in the same way. The reason: on 2026-12-11, the user said: "There
+is no special case." No session deletes the file, as [the artifact rule](limits.md#the-artifact-rule) says.
 
 If the write of the state fails,
 [The failures of the state file](../planner-subagent/planner-subagent.md#the-failures-of-the-state-file) applies.
@@ -256,8 +261,8 @@ call starts a hold of the pane owner. The hold has these states:
 - Running: from the failed or denied call to the next word of the user. The pane owner tells the user the command, the
   path and the error. After a denial, step 1 of [The tool-block rule](tasker-commands.md#the-tool-block-rule) holds. The
   pane owner keeps the pane proposal, and each later pane proposal, in its session. It runs no write of a pane proposal
-  file. It does no other step on such a pane proposal. For example, the spec planner starts no ticket set planner for
-  it.
+  file. It does no other step on such a pane proposal. For example, the ticket planning session starts no planner
+  subagent for it.
 - Ended by the next word of the user: the pane owner writes the file of each pane proposal that its session holds with
   no file. Then it does the other steps on each such pane proposal, in the order of arrival. A new failed or denied call
   starts a new hold.
@@ -288,8 +293,7 @@ These terms have the meanings below in this section:
 At a first start, a file of an earlier session in the same folder is handled as at a restart. See
 [A restart with no handoff file](#a-restart-with-no-handoff-file).
 
-The spec planner has no start after a handoff, because no issue gives it a handoff file. It also has no restart, because
-each start makes a new spec planner with its own folder. So each start of a spec planner is a first start.
+This section does not hold for the spec planner. The ticket planning session takes its files.
 
 ## A start after a handoff
 
@@ -329,7 +333,7 @@ This section applies to a ticket set planner and to a ticket planning session. A
 So the session waits before it writes its handoff file. The wait covers only the planner subagents of pane proposal
 files. It does not cover other planner subagents, for example a planner subagent for a ticket of the milestone.
 
-The spec planner does no such wait. Each ticket set planner runs in its own herdr tab.
+The spec planner does no such wait, because it starts no planner.
 
 Each planner subagent of a pane proposal file has one of these four states:
 
@@ -368,25 +372,18 @@ An orchestrator follows the same rule. It tells the user in its tab, as
 
 ## The end of the work of the spec planner
 
-Before the spec planner runs `tasker spec-planner end` after the end handoff, it lists its folder `proposals/`, as
-[The folder and the name](#the-folder-and-the-name) says. It also reads its state file. Then it does one of these steps:
+Before the spec planner runs `tasker spec-planner end`, it runs `readlink` on its
+[outside link](#the-outside-folder-and-the-outside-link). Then one of these cases applies:
 
-- If no file has the state `waiting` and no ticket set planner of its files runs, the spec planner runs the command.
-- Otherwise, a file that waits goes first to a new ticket set planner. The spec planner waits for the report of that
-  ticket set planner.
-- A file that a ticket set planner is given means that the spec planner waits for the report of its ticket set planner.
+- The link leads to the outside folder. Then each file of the outside folder counts as not waiting. The spec planner
+  runs the command, also while the ticket planning session still works on these files.
+- The link is missing, or its write failed. Then the spec planner does not run the command. After a failed write, it
+  tells the user the command and the error.
+- A [hold](#the-hold-after-a-failed-write) keeps a pane proposal with no file. Then the spec planner does not run the
+  command.
 
-The wait has no time limit. During the wait, the spec planner records no end and closes nothing.
-
-A ticket set planner can end with no report. Only the user can tell the spec planner so. Then the file waits again, and
-this section holds for it again.
-
-If the list of its folder fails, the spec planner tells the user the command and the error. It runs no
-`tasker spec-planner end` until a list of its folder works or the user gives the word. The same rule holds for a failed
-or partial read of its state file.
-
-The reason: after the end, the next start makes spec planner `<n + 1>` with a new folder. So no session lists the old
-folder again. A waiting file is lost work.
+The reason: after the end, the next start makes spec planner `<n + 1>` with a new folder. So no spec planner reads the
+old folder again. With no outside link, a file of the old folder is lost work.
 
 ## The failures at a start or a handoff
 
@@ -423,6 +420,6 @@ kind must always be treated the same for now."
 
 ## The gate of the data folder
 
-[The own-worktree rule](limits.md#the-own-worktree-rule) gives the spec planner an exception for `proposals/` of its own
-folder and for its state file. This page adds no gate for the ticket planning session or the ticket set planner. Their
-other files under the data root keep their rules.
+[The own-worktree rule](limits.md#the-own-worktree-rule) gives the spec planner an exception for its outside folder and
+its outside link. This page adds no gate for the ticket planning session or the ticket set planner. Their other files
+under the data root keep their rules.

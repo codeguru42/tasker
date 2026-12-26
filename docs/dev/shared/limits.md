@@ -139,15 +139,11 @@ The orchestrator has a third exception for the files of its own orchestrator fol
 exception for its own `questions/` directory. This exception does not include the opener, reuse or write subagents, or
 the question session.
 
-The spec planner has a second exception for `proposals/` of its own folder and for its state file `proposal-states.md`.
-It makes that folder and its parent folders when they are missing. It lists, reads and writes the pane proposal files in
-it. It also reads and writes its state file.
+The spec planner has a second exception for its outside folder `proposals/outside-spec/` and for its outside link
+`ticket-planner/outside-spec/<n>`. It makes the folder, the link and their missing parent folders. It lists, reads and
+writes the files of the outside folder. It also reads the link.
 [The gate of the data folder](pane-proposals.md#the-gate-of-the-data-folder) gives the rule. The exception covers no
 other file of the data root and no worktree of tasker.
-
-The spec planner keeps the contents, path and item id of each pane proposal in its session for prompt fills, matching
-and retries. If that copy is missing, it reports the missing text and leaves the start pending. The receiving session
-uses the prompt text and treats the path as a source reference.
 
 The spec planner writes each decision artifact in its own `decisions/` folder. The spec planner writes its approved
 `spec.md` and handoff note in its own `final/` folder. The M32 ticket planner reads the approved files through
