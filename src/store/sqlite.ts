@@ -24,12 +24,12 @@ export function explainBusy<T>(fn: () => T): T {
 }
 
 // SQLite does not call the busy handler when this switch upgrades a read lock to a write lock.
-function switchToWal(db: DatabaseSync): void {
+export function switchJournalMode(db: DatabaseSync, mode: "WAL" | "DELETE"): void {
   const end = Date.now() + BUSY_TIMEOUT_MS;
   const pause = new Int32Array(new SharedArrayBuffer(4));
   for (;;) {
     try {
-      db.exec("PRAGMA journal_mode = WAL");
+      db.exec(`PRAGMA journal_mode = ${mode}`);
       return;
     } catch (error) {
       if (!isBusy(error) || Date.now() >= end) throw error;
@@ -40,6 +40,6 @@ function switchToWal(db: DatabaseSync): void {
 
 export function configureSqlite(db: DatabaseSync): void {
   db.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`);
-  switchToWal(db);
+  switchJournalMode(db, "WAL");
   db.exec("PRAGMA foreign_keys = ON");
 }

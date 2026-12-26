@@ -200,6 +200,11 @@ export function dataRootLayout(dataRoot: string): DataRootLayout {
 }
 
 export function roleDatabasePath(dataRoot: string): string {
+  return join(dataRoot, "roles.db");
+}
+
+// The path of the role database of an older tasker. Only renamePlannerDatabase() uses it.
+export function oldPlannerDatabasePath(dataRoot: string): string {
   return join(dataRoot, "planner.db");
 }
 

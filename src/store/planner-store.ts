@@ -6,6 +6,7 @@ import { runLayoutMigration } from "./layout-migration.js";
 import { layoutSteps } from "./layout-steps.js";
 import { migrate } from "./migrate.js";
 import { plannerMigrations } from "./planner-migrations.js";
+import { renamePlannerDatabase } from "./role-database-file.js";
 import { configureSqlite, explainBusy } from "./sqlite.js";
 import { immediateTransaction } from "./transaction.js";
 
@@ -146,10 +147,12 @@ function openPlannerStoreFile(path: string, dataRoot: string): PlannerStore {
 export function openPlannerStore(dataRoot: string): PlannerStore {
   const path = roleDatabasePath(dataRoot);
   makeParentFolders(path);
+  renamePlannerDatabase(dataRoot);
   return openPlannerStoreFile(path, dataRoot);
 }
 
 export function openExistingPlannerStore(dataRoot: string): PlannerStore | undefined {
+  renamePlannerDatabase(dataRoot);
   const path = roleDatabasePath(dataRoot);
   if (lstatSync(path, { throwIfNoEntry: false }) === undefined) return undefined;
   return openPlannerStoreFile(path, dataRoot);

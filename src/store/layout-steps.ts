@@ -99,6 +99,6 @@ function ticketPlannerMoves(dataRoot: string, repoSlug: string, milestoneSlug: s
   });
 }
 
-// The number of a step is its place in the list, from 1. The planner database records a step that ran by its number.
+// The number of a step is its place in the list, from 1. The role database records a step that ran by its number.
 // Append a new step at the end. Never change or move an old one.
 export const layoutSteps: readonly LayoutStep[] = [lowerCaseMilestoneFolders, ticketPlannerRunFolders];
