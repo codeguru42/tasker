@@ -24,6 +24,8 @@ export interface MilestonePlannerLayout {
     drafts: string;
     proposals: string;
     questions: string;
+    questionStates: string;
+    decisions: string;
     final: string;
   };
   ticketPlanner: {
@@ -105,6 +107,8 @@ export function milestonePlannerLayout(
       drafts: join(specPlannerRoot, "drafts"),
       proposals: join(specPlannerRoot, "proposals"),
       questions: join(specPlannerRoot, "questions"),
+      questionStates: join(specPlannerRoot, "questions", "question-states.md"),
+      decisions: join(specPlannerRoot, "decisions"),
       final: numberedSpecPlannerFinalDir(specPlannersRoot, specPlannerNumber),
     },
     ticketPlanner: {

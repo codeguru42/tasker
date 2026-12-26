@@ -6,6 +6,7 @@ import { upstreamOf } from "../assistant/models.js";
 import { openHerdrTab, startHerdrSession } from "../herdr/tabs.js";
 import { loadConfigOrFail, fail, oneLine, orFail, orFailAsync, repoKeyOrFail } from "./shared.js";
 import { pathSlug, repoSlug } from "../issue-key/path-slug.js";
+import { createMissingFile } from "../create-missing-file.js";
 import { errorMessage } from "../error-message.js";
 import { packagePath } from "../package-path.js";
 import { fillTemplate } from "../prompts/template.js";
@@ -15,6 +16,8 @@ import { approvedSpecLinkLayout, milestonePlannerLayout } from "../store/layout.
 import { openExistingPlannerStore, openPlannerStore } from "../store/planner-store.js";
 import { createVcsProvider } from "../vcs/provider.js";
 import type { Config } from "../config/schema.js";
+
+const EMPTY_QUESTION_STATES = "| Question ID | State |\n| --- | --- |\n";
 
 interface StartOptions {
   repo?: string;
@@ -60,6 +63,7 @@ function specPlannerFolders(layout: ReturnType<typeof milestonePlannerLayout>): 
     layout.specPlanner.drafts,
     layout.specPlanner.proposals,
     layout.specPlanner.questions,
+    layout.specPlanner.decisions,
     layout.specPlanner.final,
   ];
 }
@@ -117,6 +121,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     const templatePath = packagePath("prompt-templates/start/spec-planner.md");
     const template = readPromptTemplate(templatePath);
     for (const folder of specPlannerFolders(layout)) mkdirSync(folder, { recursive: true });
+    createMissingFile(layout.specPlanner.questionStates, EMPTY_QUESTION_STATES);
     for (const file of approvedFiles) writeFileSync(join(layout.specPlanner.spec, file.name), file.bytes);
 
     let tab: Awaited<ReturnType<typeof openHerdrTab>> | undefined;
