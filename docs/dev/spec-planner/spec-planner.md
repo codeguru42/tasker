@@ -23,6 +23,43 @@ section says.
 Use `grilling` and `domain-modeling` to build the spec with the user. If a required skill is missing, name it to the
 user and stop before the first design question.
 
+## The interview
+
+The interview is your questions to the user and the answers of the user, up to the approval of the spec. A round is the
+round of [A grilling session](../shared/working-with-the-user.md#a-grilling-session). In this section, an open question
+is a question of the interview that is not settled and that still applies.
+
+The design tree is the map of the decisions of the spec. Each decision branches into the decisions that depend on it.
+The frontier is the set of open questions that depend on no other open question.
+
+The interview rule has these parts:
+
+1. Keep a design tree of the spec. After the answers of a round, update the tree.
+2. In each round, ask only the questions of the frontier. If a question depends on an open question, keep it for a later
+   round.
+3. Give a recommendation with each question, as
+   [A grilling session](../shared/working-with-the-user.md#a-grilling-session) says.
+4. Take the word "yes" of the user to a question as the acceptance of the recommendation of that question.
+
+For example, question B depends on the answer to question A, and question C depends on no open question. All three are
+open, so the frontier holds A and C. After the user settles A, the frontier holds B and C.
+
+Part 2 wins over each rule of [The form of a reply](../shared/working-with-the-user.md#the-form-of-a-reply) and
+[A grilling session](../shared/working-with-the-user.md#a-grilling-session) that puts every open question in a round. If
+the user asks to see the open questions, give all of them, also the questions outside the frontier.
+[The spec planner's questions](../shared/working-with-the-user.md#the-spec-planners-questions) gives the rule for this
+request.
+
+The frontier does not change which question a question pane shows. In a question pane, the queue order of
+[The question file](../question-pane/question-pane.md#the-question-file) wins. The path of each question to the user
+stays as [Questions](#questions) says.
+
+Part 4 changes no other rule for an answer. [A grilling session](../shared/working-with-the-user.md#a-grilling-session)
+gives the rule for a bare "yes". [A decision of the user](../shared/working-with-the-user.md#a-decision-of-the-user)
+gives the rule for an unclear answer. [Send a decision](../question-pane/question-pane.md#send-a-decision) gives the
+confirm question. A "yes" to a confirm question accepts the decision that the confirm question shows, also when the
+recommendation differs.
+
 ## Questions
 
 Send each question for the user to a [question pane](../question-pane/question-pane.md#a-question-pane). Let the user
