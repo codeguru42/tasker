@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { outsideSpecLinkLayout } from "../../../src/store/layout.js";
 import { markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { familyTemplateBody } from "../../helpers/prompt-templates.js";
 import { useTempDir } from "../../helpers/temp.js";
 
 const ruleDoc = "docs/dev/shared/pane-proposals.md";
@@ -125,6 +126,36 @@ describe("the states of the outside proposals", () => {
     expect(subsection(ruleDoc, "The end of a file")).toContain(
       "No session changes or deletes an outside proposal file",
     );
+  });
+
+  it.each([
+    "right before the `/session-review` rounds at the end of its work",
+    "does [the work on that outside proposal](#the-work-on-an-outside-proposal) before the rounds",
+    "right before it writes its handoff file",
+    "after the session did these steps for the last time",
+  ])("gives the later times of the steps and their limit: %s", (words) => {
+    expect(subsection(ruleDoc, "The states of the outside proposals")).toContain(words);
+  });
+
+  it("are found again before the item of a handoff", () => {
+    const section = markdownSection(readDoc(ruleDoc), "The wait and the item before a handoff") ?? "";
+    const text = section.replace(/\s+/g, " ");
+    expect(text).toContain("](#the-states-of-the-outside-proposals)");
+    expect(text).toContain("starts no planner subagent for a new row");
+  });
+
+  it("are found again before the rounds of the ticket planning session", () => {
+    expect(readDoc("docs/dev/shared/session-review-rounds.md").replace(/\s+/g, " ")).toContain(
+      "Right before its rounds, an M32 ticket planning session does the steps of [The states of the outside proposals](pane-proposals.md#the-states-of-the-outside-proposals)",
+    );
+  });
+
+  it.each([
+    "right before the `/session-review` rounds at the end of your work",
+    "right before you write your handoff file",
+    "(docs/dev/shared/pane-proposals.md#the-states-of-the-outside-proposals) gives the rules",
+  ])("have the later times in the start template: %s", (words) => {
+    expect(familyTemplateBody("start", "ticket-planner").replace(/\s+/g, " ")).toContain(words);
   });
 });
 
