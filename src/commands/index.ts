@@ -34,7 +34,7 @@ import { start } from "./start.js";
 import { status } from "./status.js";
 import { unapprove } from "./unapprove.js";
 import { verify } from "./verify.js";
-import { planSpec } from "./plan-spec.js";
+import { specPlanner } from "./spec-planner.js";
 
 export const commands: RegisterCommand[] = [
   showConfig,
@@ -43,7 +43,7 @@ export const commands: RegisterCommand[] = [
   doctor,
   installSkills,
   model,
-  planSpec,
+  specPlanner,
 ];
 
 export const taskCommands: RegisterCommand[] = [

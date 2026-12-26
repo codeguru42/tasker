@@ -64,7 +64,7 @@ function specPlannerFolders(layout: ReturnType<typeof milestonePlannerLayout>): 
   ];
 }
 
-export async function resolvePlanSpecRepo(io: Io, config: Config, explicitRepo?: string): Promise<string> {
+export async function resolveSpecPlannerRepo(io: Io, config: Config, explicitRepo?: string): Promise<string> {
   if (explicitRepo !== undefined) {
     repoKeyOrFail(io, config, explicitRepo);
     return explicitRepo;
@@ -100,7 +100,7 @@ function launchArgs(kind: "claude" | "pi", model: string, effort: string): strin
 async function startSpec(io: Io, initialName: string, options: StartOptions): Promise<void> {
   if (options.reportTo !== undefined) paneIdOrFail(io, "--report-to", options.reportTo);
   const config = loadConfigOrFail(io);
-  const repoKey = await resolvePlanSpecRepo(io, config, options.repo);
+  const repoKey = await resolveSpecPlannerRepo(io, config, options.repo);
 
   const slug = orFail(io, () => pathSlug(initialName));
   const repoFolder = orFail(io, () => repoSlug(repoKey));
@@ -200,7 +200,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
 
 async function approveSpec(io: Io, initialName: string, options: ApproveOptions): Promise<void> {
   const config = loadConfigOrFail(io);
-  const repoKey = await resolvePlanSpecRepo(io, config, options.repo);
+  const repoKey = await resolveSpecPlannerRepo(io, config, options.repo);
   const repoFolder = orFail(io, () => repoSlug(repoKey));
   const store = orFail(io, () => openExistingPlannerStore(config.dataRoot));
   if (store === undefined) {
@@ -254,7 +254,7 @@ async function approveSpec(io: Io, initialName: string, options: ApproveOptions)
 
 async function endSpec(io: Io, initialName: string, options: EndOptions): Promise<void> {
   const config = loadConfigOrFail(io);
-  const repoKey = await resolvePlanSpecRepo(io, config, options.repo);
+  const repoKey = await resolveSpecPlannerRepo(io, config, options.repo);
   const store = orFail(io, () => openPlannerStore(config.dataRoot));
   let record;
   try {
@@ -272,7 +272,7 @@ async function endSpec(io: Io, initialName: string, options: EndOptions): Promis
   io.stdout(`Ended spec planner ${record.number} for ${oneLine(repoKey)} ${JSON.stringify(initialName)}.\n`);
 }
 
-export const planSpec: RegisterCommand = (program, io) => {
+export const specPlanner: RegisterCommand = (program, io) => {
   const group = program.command("plan-spec").description("Start, resume, or end a spec planner");
   group
     .command("start")
