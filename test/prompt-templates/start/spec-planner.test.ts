@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { packagePath } from "../../../src/package-path.js";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
+import { markdownSection, markdownSubsection, words } from "../../helpers/doc-text.js";
 import { readPromptFields } from "../../helpers/prompt-blocks.js";
 import { familyTemplateBody, familyTemplatePath, fillFamilyTemplate } from "../../helpers/prompt-templates.js";
 
@@ -13,6 +16,24 @@ const placeholders = [
   "TAB",
   "REPORT_PANE_ID",
 ];
+
+const INTERVIEW_EXCEPTION =
+  "For the spec planner, [the interview rule](../spec-planner/spec-planner.md#the-interview) wins over this bullet where this bullet puts every open question in a round.";
+
+function readDoc(path: string): string {
+  return readFileSync(packagePath(path), "utf8");
+}
+
+/** Give a `##` section of the spec planner rules with one space between its words. */
+function specPlannerSection(heading: string): string {
+  return words(markdownSection(readDoc("docs/dev/spec-planner/spec-planner.md"), heading) ?? "").join(" ");
+}
+
+/** Give the top-level bullet that starts with the words, with one space between its words. */
+function bullet(section: string, start: string): string {
+  const found = section.split(/\n(?=- )/).find((part) => part.startsWith(`- ${start}`));
+  return words(found ?? "").join(" ");
+}
 
 function values(initialName: string, tab: string | null, reportPaneId: string | null) {
   return {
@@ -96,5 +117,56 @@ describe("prompt-templates/start/spec-planner.md", () => {
   it("describes the report pane field", () => {
     const lines = familyTemplateBody("start", "spec-planner").split("\n");
     expect(lines).toContain("The `report_pane_id` field gives the herdr pane that you report to, or `null`.");
+  });
+});
+
+describe("the interview rule of the spec planner", () => {
+  it("defines the design tree and the frontier", () => {
+    const section = specPlannerSection("The interview");
+    expect(section).toContain("The design tree is the map of the decisions of the spec.");
+    expect(section).toContain("The frontier is the set of open questions that depend on no other open question.");
+  });
+
+  it("gives the parts of the rule", () => {
+    const section = specPlannerSection("The interview");
+    expect(section).toContain("Keep a design tree of the spec. After the answers of a round, update the tree.");
+    expect(section).toContain("In each round, ask only the questions of the frontier.");
+    expect(section).toContain("Give a recommendation with each question");
+    expect(section).toContain(
+      'Take the word "yes" of the user to a question as the acceptance of the recommendation of that question.',
+    );
+  });
+
+  it("gives all open questions on request", () => {
+    const section = specPlannerSection("The interview");
+    expect(section).toContain(
+      "If the user asks to see the open questions, give all of them, also the questions outside the frontier.",
+    );
+    expect(section).toContain("../shared/working-with-the-user.md#the-spec-planners-questions");
+  });
+
+  it("keeps the queue order and the rules for an answer", () => {
+    const section = specPlannerSection("The interview");
+    expect(section).toContain("The frontier does not change which question a question pane shows.");
+    expect(section).toContain('A "yes" to a confirm question accepts the decision that the confirm question shows');
+    expect(section).toContain("../question-pane/question-pane.md#the-question-file");
+    expect(section).toContain("../question-pane/question-pane.md#send-a-decision");
+    expect(section).toContain("../shared/working-with-the-user.md#a-grilling-session");
+    expect(section).toContain("../shared/working-with-the-user.md#a-decision-of-the-user");
+  });
+
+  it("wins over each rule that puts every open question in a round", () => {
+    const doc = readDoc("docs/dev/shared/working-with-the-user.md");
+    const reply = markdownSection(doc, "The form of a reply") ?? "";
+    const grilling = markdownSubsection(doc, "A grilling session");
+    const bullets = [
+      bullet(reply, "A reply gives all open questions in one numbered list."),
+      bullet(reply, "The list holds each question that is still open"),
+      bullet(grilling, "In each round, the session puts every open decision in one numbered list"),
+      bullet(grilling, "In every round, the session gives each open question in full."),
+    ];
+    for (const text of bullets) {
+      expect(text).toContain(INTERVIEW_EXCEPTION);
+    }
   });
 });
