@@ -28,9 +28,10 @@ Use this command when no session will continue any part of the spec planner's wo
 tasker spec-planner end <initial name> [--repo <key>]
 ```
 
-End marks the newest planner for that exact initial name as ended. It prints one line with the repo key, initial name,
-and planner number. It needs no herdr pane, starts no session, closes no tab, and changes no task state. A name miss can
-create an empty planner database.
+End finds the spec planner with this exact initial name. It then marks the spec planner with the newest start for the
+repo and the milestone slug as ended. It prints one line with the repo key, initial name, and planner number. It needs
+no herdr pane, starts no session, closes no tab, and changes no task state. A name miss can create an empty role
+database.
 
 Choose the repo as described in [Choose the repo](#choose-the-repo). See [the start behavior](#tasker-spec-planner) for
 what the next start does after End.
@@ -41,12 +42,22 @@ End exits with code 1 in these cases:
 - Without `--repo`, tasker cannot read the Git origin or find exactly one matching configured repo.
 - No planner exists for the exact repo and initial name.
 - The newest planner is already ended.
-- The planner database cannot be read.
+- The role database cannot be read.
+- [The change from `planner.db`](#the-change-from-plannerdb) fails.
 - [The layout migration](#the-layout-migration) fails.
+
+## The change from `planner.db`
+
+The role database is the file `roles.db` in the data root. It holds the spec planners and their starts. An older tasker
+named this file `planner.db`. If only `planner.db` exists, `start`, `approve` and `end` rename it to `roles.db` before
+their first read or write of the database. All its rows stay. If this passes, tasker prints nothing about it.
+
+If tasker cannot open or rename `planner.db`, the command prints the error on stderr and exits with code 1. The rows
+then stay in `planner.db`, and tasker makes no `roles.db`.
 
 ## The layout migration
 
-The three commands first run the missing layout steps when they open the planner database. A layout step moves old
+`start`, `approve` and `end` run the missing layout steps when they open the role database. A layout step moves old
 planner files to their new paths. If this passes, tasker prints nothing about it. If a step cannot finish, tasker prints
 the error on stderr and exits with code 1. The command then does no work of its own.
 
@@ -86,10 +97,17 @@ space-separated and equals forms. Help flags print help without starting a plann
 follow Commander’s normal errors.
 
 For `--no-session`, tasker still loads and validates the full configuration. This start does not use the configured
-session kind or spec planner model. Tasker validates the repo and pane ID, prepares the planner folder, and inserts a
-planner record. The record has null tab and pane IDs. Its parent pane ID is the value of `--report-to`, or null when you
-omit that option. Tasker closes the store before it prints the prompt. If it cannot insert the record, stdout stays
-empty.
+session kind or spec planner model. tasker makes sure that the repo key and the pane ID are valid. It prepares the
+planner folder and stores the start in the role database. tasker closes the database before it prints the prompt. If it
+cannot store the start, stdout stays empty.
+
+Each start stores a tab ID, a pane ID and the report pane. A start that opens a new tab stores the IDs of this tab. A
+start in the current terminal and a start with `--no-session` store `HERDR_TAB_ID` and `HERDR_PANE_ID` of the shell that
+runs the command. If `HERDR_TAB_ID` is missing or blank, the stored tab ID is null and the start goes on. The report
+pane is the value of `--report-to`, or null without this option.
+
+The field `tab` of the start prompt gives only the tab that the start made. For a start in the current terminal and a
+start with `--no-session`, this field is null.
 
 ## Start in the current terminal
 
@@ -112,8 +130,8 @@ success, it prints the tab and pane IDs. If tab creation fails, tasker prints th
 
 If herdr reports a known start error, tasker prints the error, screen text, and both IDs. The message says that the
 session can still run in the new pane. Look at that pane before you retry the command. If session start fails in another
-way, tasker prints the error and both IDs, then exits with code 1. The new tab and planner record stay in place after a
-start failure.
+way, tasker prints the error and both IDs, then exits with code 1. After a start failure, the new tab and the stored
+start stay in place.
 
 The `--report-to <workspace:pane>` option gives the planner a pane for reports. For planner 2 or later, pass your own
 `$HERDR_PANE_ID` as `--report-to`.
@@ -133,7 +151,8 @@ Each listed failure exits with code 1 before tasker starts a session.
   it cannot.
 - The initial name must contain an ASCII letter or digit.
 - `HERDR_PANE_ID` must be set and have the form `<workspace>:<pane>`.
-- The planner database must be readable.
+- tasker must be able to read the role database.
+- [The change from `planner.db`](#the-change-from-plannerdb) must pass.
 - [The layout migration](#the-layout-migration) must pass.
 - After a planner ends, tasker must be able to read its approved spec.
 - tasker must be able to make each missing folder of the planner and its question state file.
@@ -150,8 +169,9 @@ tasker spec-planner approve <initial name> [--repo <key>]
 [Choose the repo](#choose-the-repo) gives the repo rules for both commands. The approval command needs no issue key or
 herdr pane.
 
-tasker records the approval in the newest record for the repo and milestone slug. It then points `spec-planners/final`
-at that planner’s numbered `final/` folder. A later approval points the link again. See
+tasker stores the approval with the spec planner that has the newest start for the repo and the milestone slug. The
+approval belongs to the spec planner, so it stays after a second start. tasker then points `spec-planners/final` at the
+numbered `final/` folder of that spec planner. A later approval points the link again. See
 [the data-root layout](../../../docs/dev/code/data-root.md#folders).
 
 On success, tasker prints `approved spec: <link path>` on stdout and exits with code 0.
@@ -162,11 +182,12 @@ On failure, tasker prints the error on stderr and exits with code 1.
 
 - If the repo key is unknown, tasker prints `repo key not found: <key>`.
 - If tasker fails to read the Git origin or find a unique exact match, it tells you to pass `--repo <key>`.
-- If no record matches the exact initial name, tasker reports the repo key and the given name.
-- If the newest record for the milestone slug has a different initial name, tasker reports the repo key, milestone slug,
-  and both names. It records no approval and leaves the link as it was.
+- If no spec planner has the exact initial name, tasker reports the repo key and the given name.
+- If the newest start for the milestone slug has a different initial name, tasker reports the repo key, the milestone
+  slug and both names. It stores no approval and leaves the link as it was.
 - If the planner has ended, tasker reports the repo key, milestone slug, and end of the work.
-- If tasker fails to open, read, or write the planner database, it prints the database error.
+- If tasker fails to open, read, or write the role database, it prints the database error.
+- If [the change from `planner.db`](#the-change-from-plannerdb) fails, tasker prints its error. It stores no approval.
 - If [the layout migration](#the-layout-migration) fails, tasker prints its error. It records no approval.
 - If the link step fails, tasker prints `cannot update approved spec link at <link path>: <cause>`. The approval stays
-  in the record. A retry records a new approval and tries to update the link again.
+  in the role database. A retry records a new approval and tries to update the link again.
