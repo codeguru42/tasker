@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../src/package-path.js";
@@ -8,13 +8,16 @@ import {
   fillFamilyTemplate,
   familyTemplateBody,
   familyTemplatePath,
+  firstSpecPlannerPrompt,
   fragmentProblems,
   promptFileProblems,
   promptTemplateTestProblems,
   questionPaneTemplateProblems,
   sessionReadProblems,
 } from "./prompt-templates.js";
+import { herdrScriptsDir } from "./herdr.js";
 import { repoRoot } from "./processes.js";
+import { readPromptFields } from "./prompt-blocks.js";
 import { useTempDir, writeFileWithParents } from "./temp.js";
 
 const PATH_PROBLEM =
@@ -241,5 +244,32 @@ describe("fillFamilyTemplate", () => {
     expect(() => fillFamilyTemplate("subagents", "task-restart", {})).toThrow(
       "prompt subagents/task-restart needs a value",
     );
+  });
+});
+
+describe("firstSpecPlannerPrompt", () => {
+  const values = {
+    repoKey: "tasker",
+    initialName: "M32 — Initial Planner",
+    milestoneSlug: "m32-initial-planner",
+    folder: join(sep, "data", "spec-planners", "1"),
+  };
+
+  it("gives all fields, with null for a missing tab and a missing report pane", () => {
+    expect(readPromptFields(firstSpecPlannerPrompt(values))).toEqual({
+      repo_key: "tasker",
+      initial_name: "M32 — Initial Planner",
+      milestone_slug: "m32-initial-planner",
+      spec_planner_number: 1,
+      spec_planner_folder: `${values.folder}${sep}`,
+      tab: null,
+      report_pane_id: null,
+      scripts_dir: herdrScriptsDir,
+    });
+  });
+
+  it("gives the tab and the report pane", () => {
+    const prompt = firstSpecPlannerPrompt({ ...values, tab: "w1:t2", reportPaneId: "w11:p20" });
+    expect(readPromptFields(prompt)).toMatchObject({ tab: "w1:t2", report_pane_id: "w11:p20" });
   });
 });

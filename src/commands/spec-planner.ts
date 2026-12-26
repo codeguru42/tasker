@@ -144,6 +144,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       // This field gives only a tab that the start made, so the spec planner leaves its own tab open.
       TAB: tab?.tabId ?? null,
       REPORT_PANE_ID: options.reportTo ?? null,
+      SCRIPTS_DIR: packagePath("herdr-scripts"),
     });
 
     let launch: { kind: typeof repo.sessions.kind; args: string[] } | undefined;

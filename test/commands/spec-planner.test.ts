@@ -36,7 +36,7 @@ import {
   tableNames,
   withRawDatabase,
 } from "../helpers/store.js";
-import { fillFamilyTemplate } from "../helpers/prompt-templates.js";
+import { firstSpecPlannerPrompt } from "../helpers/prompt-templates.js";
 import { commandsInHelp } from "../skill-coverage.js";
 
 const EMPTY_STATE_TABLE = "| Question ID | State |\n| --- | --- |\n";
@@ -206,14 +206,11 @@ function useSayHiFixture() {
     planner,
     // The start prompt of the first spec planner.
     prompt: () =>
-      fillFamilyTemplate("start", "spec-planner", {
-        REPO_KEY: fixture.repoKey,
-        INITIAL_NAME: "Say hi now",
-        MILESTONE_SLUG: "say-hi-now",
-        SPEC_PLANNER_NUMBER: 1,
-        SPEC_PLANNER_FOLDER: `${planner}${sep}`,
-        TAB: null,
-        REPORT_PANE_ID: null,
+      firstSpecPlannerPrompt({
+        repoKey: fixture.repoKey,
+        initialName: "Say hi now",
+        milestoneSlug: "say-hi-now",
+        folder: planner,
       }),
     start: () => runSpecPlanner("start", "Say hi now", "--repo", fixture.repoKey, "--no-session"),
   };
@@ -495,14 +492,11 @@ describe("spec-planner start", () => {
     expect(result.err).toBe("");
     const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), "M32 — Initial Planner", 1);
     expect(result.out).toBe(
-      fillFamilyTemplate("start", "spec-planner", {
-        REPO_KEY: fixture.repoKey,
-        INITIAL_NAME: "M32 — Initial Planner",
-        MILESTONE_SLUG: "m32-initial-planner",
-        SPEC_PLANNER_NUMBER: 1,
-        SPEC_PLANNER_FOLDER: `${layout.specPlanner.root}${sep}`,
-        TAB: null,
-        REPORT_PANE_ID: null,
+      firstSpecPlannerPrompt({
+        repoKey: fixture.repoKey,
+        initialName: "M32 — Initial Planner",
+        milestoneSlug: "m32-initial-planner",
+        folder: layout.specPlanner.root,
       }),
     );
     expect(observed).toEqual([false]);
@@ -562,14 +556,11 @@ describe("spec-planner start", () => {
     const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), "M32 — Initial Planner", 1);
     expect(result).toMatchObject({ code: 0, err: "" });
     expect(result.out).toBe(
-      fillFamilyTemplate("start", "spec-planner", {
-        REPO_KEY: fixture.repoKey,
-        INITIAL_NAME: "M32 — Initial Planner",
-        MILESTONE_SLUG: "m32-initial-planner",
-        SPEC_PLANNER_NUMBER: 1,
-        SPEC_PLANNER_FOLDER: `${layout.specPlanner.root}${sep}`,
-        TAB: null,
-        REPORT_PANE_ID: null,
+      firstSpecPlannerPrompt({
+        repoKey: fixture.repoKey,
+        initialName: "M32 — Initial Planner",
+        milestoneSlug: "m32-initial-planner",
+        folder: layout.specPlanner.root,
       }),
     );
     expect(plannerRows(fixture.dataRoot)).toHaveLength(1);
@@ -848,6 +839,7 @@ describe("spec-planner start", () => {
       spec_planner_folder: `${milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1).specPlanner.root}${sep}`,
       tab: null,
       report_pane_id: null,
+      scripts_dir: herdrScriptsDir,
     });
     const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
     for (const folder of startFolders(layout)) {
@@ -1280,6 +1272,7 @@ describe("spec-planner start", () => {
         spec_planner_folder: `${fixture.layout.specPlanner.root}${sep}`,
         tab: "t9",
         report_pane_id: "w11:p20",
+        scripts_dir: herdrScriptsDir,
       });
       return { status: "started" };
     });

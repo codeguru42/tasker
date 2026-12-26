@@ -14,6 +14,7 @@ const placeholders = [
   "SPEC_PLANNER_FOLDER",
   "TAB",
   "REPORT_PANE_ID",
+  "SCRIPTS_DIR",
 ];
 
 const INTERVIEW_EXCEPTION =
@@ -33,6 +34,7 @@ function values(initialName: string, tab: string | null, reportPaneId: string | 
     SPEC_PLANNER_FOLDER: "/data/codeguru42-tasker/m32-initial-planner/spec-planners/1/",
     TAB: tab,
     REPORT_PANE_ID: reportPaneId,
+    SCRIPTS_DIR: "/opt/tasker/herdr-scripts",
   };
 }
 
@@ -45,6 +47,7 @@ function expected(initialName: string, tab: string | null, reportPaneId: string 
     spec_planner_folder: "/data/codeguru42-tasker/m32-initial-planner/spec-planners/1/",
     tab,
     report_pane_id: reportPaneId,
+    scripts_dir: "/opt/tasker/herdr-scripts",
   };
 }
 

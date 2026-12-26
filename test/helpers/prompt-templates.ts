@@ -1,5 +1,5 @@
 import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { packagePath } from "../../src/package-path.js";
 import { TASKER_FAMILY, taskerPrompt } from "../../src/prompts/tasker-template.js";
 import { fillTemplate } from "../../src/prompts/template.js";
@@ -9,6 +9,7 @@ import {
   promptTemplateParts,
   readPromptTemplate,
 } from "../../src/prompts/template-file.js";
+import { herdrScriptsDir } from "./herdr.js";
 
 /** Give the path of the template `prompt-templates/<family>/<name>.md`. */
 export function familyTemplatePath(family: string, name: string): string {
@@ -25,6 +26,29 @@ type TemplateValue = string | number | boolean | null;
 
 export function fillFamilyTemplate(family: string, name: string, values: Record<string, TemplateValue>): string {
   return fillTemplate(`${family}/${name}`, familyTemplateBody(family, name), values);
+}
+
+/** Give the filled start prompt of spec planner 1. */
+export function firstSpecPlannerPrompt(values: {
+  repoKey: string;
+  initialName: string;
+  milestoneSlug: string;
+  // The numbered folder, with no separator at its end.
+  folder: string;
+  // Without a tab or a report pane, the field is null.
+  tab?: string;
+  reportPaneId?: string;
+}): string {
+  return fillFamilyTemplate("start", "spec-planner", {
+    REPO_KEY: values.repoKey,
+    INITIAL_NAME: values.initialName,
+    MILESTONE_SLUG: values.milestoneSlug,
+    SPEC_PLANNER_NUMBER: 1,
+    SPEC_PLANNER_FOLDER: `${values.folder}${sep}`,
+    TAB: values.tab ?? null,
+    REPORT_PANE_ID: values.reportPaneId ?? null,
+    SCRIPTS_DIR: herdrScriptsDir,
+  });
 }
 
 // The problems of the template folder: a .md file with a wrong path form, and a template with no test file
