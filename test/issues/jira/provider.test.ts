@@ -119,6 +119,15 @@ describe("createJiraProvider", () => {
     expect(acli.calls()).toEqual([]);
   });
 
+  it("rejects milestoneTitles and makes no acli call", async () => {
+    const provider = providerFor(ACTIVE_SITE) as unknown as {
+      milestoneTitles: (project: string, env: NodeJS.ProcessEnv) => Promise<string[]>;
+    };
+    const error = await failureOf(provider.milestoneTitles("TEST", acli.env), Error);
+    expect(error.message).toBe("the jira tracker has no milestones");
+    expect(acli.calls()).toEqual([]);
+  });
+
   it.each(MEMBERS)("$name passes its site to the site guard", async ({ run }) => {
     await failureOf(run(providerFor("other.atlassian.net"), acli.env), JiraSiteError);
     expect(acli.calls()).toEqual(AUTH_STATUS_CALLS);

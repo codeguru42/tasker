@@ -65,6 +65,20 @@ export function githubIssueAnswer(issue: {
   };
 }
 
+// The answer of the call that reads the milestone titles of a project. It prints one JSON string for each title.
+export function githubMilestonesAnswer(read: { project: string; titles: readonly string[] }): FakeGhAnswer {
+  return {
+    args: [
+      "api",
+      `repos/${read.project}/milestones?state=all&per_page=100`,
+      "--paginate",
+      "--jq",
+      ".[].title | tojson",
+    ],
+    stdout: read.titles.map((title) => `${JSON.stringify(title)}\n`).join(""),
+  };
+}
+
 // The answer of one tracker write: gh issue edit or gh issue close for an issue. rest holds the flags after -R project.
 export function githubWriteAnswer(write: {
   project: string;

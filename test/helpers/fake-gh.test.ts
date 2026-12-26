@@ -14,12 +14,26 @@ import {
   githubBlockersAnswer,
   githubIssueAnswer,
   githubLabelsAfter,
+  githubMilestonesAnswer,
   githubWriteAnswer,
   runFakeGh,
   trackerWriteCalls,
   writeFakeGh,
 } from "./fake-gh.js";
 import { useTempDir } from "./temp.js";
+
+describe("githubMilestonesAnswer", () => {
+  it("gives the arguments of the read and one JSON string for each title", () => {
+    expect(githubMilestonesAnswer({ project: "octo/app", titles: ["M1 — Start", 'A "quoted" title'] })).toEqual({
+      args: ["api", "repos/octo/app/milestones?state=all&per_page=100", "--paginate", "--jq", ".[].title | tojson"],
+      stdout: '"M1 — Start"\n"A \\"quoted\\" title"\n',
+    });
+  });
+
+  it("gives an empty output for no title", () => {
+    expect(githubMilestonesAnswer({ project: "octo/app", titles: [] }).stdout).toBe("");
+  });
+});
 
 describe("fakeGh", () => {
   let dir: string;
