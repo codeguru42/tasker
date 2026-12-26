@@ -76,6 +76,12 @@ describe("the rules of a gap in the approved spec", () => {
     "If one message of the user names the gap and gives the decision, that message is the answer of step 3.",
     "If that planner subagent already started, it goes on, and it can still post the ticket.",
     "At its result, the session tells the user that the ticket was dropped, and it gives the link of each posted issue.",
+    "If that planner subagent already started, the answer is its own item with its own work record in `proposals/`.",
+    "The record names the ticket and gives the words of the user with the question id.",
+    "Its work record also names each earlier work record of the ticket as a match.",
+    "planner-subagent/planner-subagent.md#the-wait-for-a-busy-path",
+    "The drop of a ticket makes no new item.",
+    "If the ticket has more than one work record, these rules hold for each of them.",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);
   });
@@ -86,6 +92,10 @@ describe("the rules of a gap in the approved spec", () => {
 
   it("does not leave an answer after the yes only to the next planner subagent", () => {
     expect(section).not.toContain("After the yes, the next planner subagent of the ticket");
+  });
+
+  it("does not leave an answer to a planner subagent that no rule starts", () => {
+    expect(section).not.toContain("the next planner subagent of the ticket gets them");
   });
 });
 
