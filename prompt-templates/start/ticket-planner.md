@@ -40,6 +40,12 @@ do this list first. Then follow [A start after a handoff](docs/dev/shared/pane-p
 `tasker ticket-planner start` made `ticket-planner/1/` of the milestone folder for your files. If `decisions/` or
 `questions/question-states.md` is missing there, report the missing path in this tab. Do not make it.
 
+After both reads succeed, handle the outside proposals with the steps of
+[The states of the outside proposals](docs/dev/shared/pane-proposals.md#the-states-of-the-outside-proposals). If the
+number of your run folder is above 1, first copy the rows of the earlier runs. Do these steps before the ticket list
+steps below. [The work on an outside proposal](docs/dev/shared/pane-proposals.md#the-work-on-an-outside-proposal) says
+when you start a planner subagent for one.
+
 Never edit the spec. Do these steps in this order for the first spec of the milestone.
 [The ticket list](docs/dev/planner.md#the-ticket-list) gives the rules.
 
@@ -75,6 +81,8 @@ the final report, so do not read the files at `final_path` again for it.
 When you recognize a follow up spec planner's report, restore newlines from ` LINE-BREAK `. Read both files at
 `final_path` again. Report a failed read with its command and error. A failed read of either file blocks ticket
 delegation from that read.
+
+After you read both files again, do the steps for the outside proposals again.
 
 The JSON fields give the start data:
 
