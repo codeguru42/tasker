@@ -36,12 +36,12 @@ export interface PlannerStore {
 
 interface PlannerRow {
   repo_key: string;
-  slug: string;
+  milestone_slug: string;
   initial_name: string;
-  number: number;
+  spec_planner_number: number;
   tab_id: string | null;
   pane_id: string | null;
-  parent_pane_id: string | null;
+  report_pane_id: string | null;
   ended: number;
   approved_at: string | null;
 }
@@ -51,12 +51,12 @@ function rowsToRecord(rows: PlannerRow[]): SpecPlannerRecord | undefined {
   if (first === undefined) return undefined;
   return {
     repoKey: first.repo_key,
-    slug: first.slug,
+    slug: first.milestone_slug,
     initialName: first.initial_name,
-    number: first.number,
+    number: first.spec_planner_number,
     tabId: first.tab_id,
     paneId: first.pane_id,
-    parentPaneId: first.parent_pane_id,
+    parentPaneId: first.report_pane_id,
     approvals: rows.flatMap((row) => (row.approved_at === null ? [] : [row.approved_at])),
     ended: first.ended !== 0,
   };
@@ -75,25 +75,34 @@ function setUp(db: DatabaseSync, dataRoot: string) {
     migrate(db, plannerMigrations);
   });
   runLayoutMigration(db, dataRoot, layoutSteps);
-  const joinedColumns = `r.repo_key, r.slug, r.initial_name, r.number,
-    r.tab_id, r.pane_id, r.parent_pane_id, r.ended, a.approved_at`;
+  // The spec planner of the newest start that the condition on its role gives, with one row for each approval.
+  const newestStart = (condition: string) => `SELECT n.*, a.approved_at
+    FROM (SELECT r.id AS role_id, r.repo_key, r.milestone_slug, r.initial_name, r.spec_planner_number, r.ended,
+        s.tab_id, s.pane_id, s.report_pane_id
+      FROM roles r JOIN role_sessions s ON s.role_id = r.id
+      WHERE r.role_type = 'spec-planner' AND ${condition}
+      ORDER BY s.id DESC LIMIT 1) n
+    LEFT JOIN spec_planner_approvals a ON a.role_id = n.role_id
+    ORDER BY a.approved_at, a.id`;
   return {
-    insert: db.prepare(`INSERT INTO spec_planner_records
-      (repo_key, slug, initial_name, number, tab_id, pane_id, parent_pane_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?)`),
-    find: db.prepare(`SELECT ${joinedColumns}
-      FROM (SELECT * FROM spec_planner_records WHERE repo_key = ? AND initial_name = ? ORDER BY id DESC LIMIT 1) r
-      LEFT JOIN spec_planner_approvals a ON a.record_id = r.id
-      ORDER BY a.approved_at, a.id`),
-    newest: db.prepare(`SELECT ${joinedColumns}
-      FROM (SELECT * FROM spec_planner_records WHERE repo_key = ? AND slug = ? ORDER BY id DESC LIMIT 1) r
-      LEFT JOIN spec_planner_approvals a ON a.record_id = r.id
-      ORDER BY a.approved_at, a.id`),
-    guard: db.prepare(
-      "SELECT id, ended FROM spec_planner_records WHERE repo_key = ? AND slug = ? ORDER BY id DESC LIMIT 1",
-    ),
-    approve: db.prepare("INSERT INTO spec_planner_approvals (record_id, approved_at) VALUES (?, ?)"),
-    end: db.prepare("UPDATE spec_planner_records SET ended = 1 WHERE id = ?"),
+    // An end can run while a start opens its tab. The start then has the number of an ended spec planner, and ended = 0
+    // makes this spec planner open again.
+    insertRole: db.prepare(`INSERT INTO roles
+      (role_type, repo_key, milestone_slug, initial_name, spec_planner_number)
+      VALUES ('spec-planner', ?, ?, ?, ?)
+      ON CONFLICT (repo_key, initial_name, spec_planner_number) WHERE role_type = 'spec-planner'
+      DO UPDATE SET ended = 0
+      RETURNING id`),
+    insertSession: db.prepare(`INSERT INTO role_sessions
+      (role_id, tab_id, pane_id, report_pane_id, started_at)
+      VALUES (?, ?, ?, ?, ?)`),
+    find: db.prepare(newestStart("r.repo_key = ? AND r.initial_name = ?")),
+    newest: db.prepare(newestStart("r.repo_key = ? AND r.milestone_slug = ?")),
+    guard: db.prepare(`SELECT r.id, r.ended FROM roles r JOIN role_sessions s ON s.role_id = r.id
+      WHERE r.role_type = 'spec-planner' AND r.repo_key = ? AND r.milestone_slug = ?
+      ORDER BY s.id DESC LIMIT 1`),
+    approve: db.prepare("INSERT INTO spec_planner_approvals (role_id, approved_at) VALUES (?, ?)"),
+    end: db.prepare("UPDATE roles SET ended = 1 WHERE id = ?"),
   };
 }
 
@@ -112,15 +121,13 @@ function openPlannerStoreFile(path: string, dataRoot: string): PlannerStore {
       return rowsToRecord(statements.find.all(repoKey, initialName) as unknown as PlannerRow[]);
     },
     insertSpecPlanner(record) {
-      statements.insert.run(
-        record.repoKey,
-        record.slug,
-        record.initialName,
-        record.number,
-        record.tabId,
-        record.paneId,
-        record.parentPaneId,
-      );
+      immediateTransaction(db, () => {
+        const role = statements.insertRole.get(record.repoKey, record.slug, record.initialName, record.number) as {
+          id: number;
+        };
+        const startedAt = new Date().toISOString();
+        statements.insertSession.run(role.id, record.tabId, record.paneId, record.parentPaneId, startedAt);
+      });
     },
     newestSpecPlanner(repoKey, slug) {
       return rowsToRecord(statements.newest.all(repoKey, slug) as unknown as PlannerRow[]);
