@@ -19,8 +19,8 @@ planner.md says. For this reason, these rules are in the repo and not in the not
 
 - For an orchestrator, a rule that says "ask the user" means a question in its own
   [question pane](../question-pane/question-pane.md#a-question-pane). A rule that says "tell the user" means a report as
-  text in its own tab. A ticket set planner asks in its own pane and keeps reports in its own tab. A planner subagent
-  sends its questions and results to its starter.
+  text in its own tab. The M32 ticket planning session asks in its own pane and keeps reports in its own tab. A planner
+  subagent sends its questions and results to its starter.
 - The report of an orchestrator in its own tab is a progress report. A progress report gives the user a fact, needs no
   decision of the user and starts no step of another session. The first line starts with `Report:` and names the topic.
   Then the id follows, in the form `<own name>-<n>`, for example `orchestrator-m31-7`. The id takes the next number of

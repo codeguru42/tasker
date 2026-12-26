@@ -12,14 +12,12 @@ name the sessions of a slug.
 
 **Issue planner**: The planner that receives a pane item and handles it through the issue-planning rules. The
 orchestrator uses its planner subagent. The M32 ticket planning session is the issue planner for the outside proposals
-of a spec planner. A ticket set planner handles requests from its own pane under the issue-planning rules through a
-planner subagent. The M32 ticket planning session gives milestone tickets and pane proposals to planner subagents.
+of a spec planner. It gives milestone tickets and pane proposals to planner subagents.
 
-**Pane owner**: The session that starts and owns a question pane. It is an orchestrator, the spec planner, the ticket
-set planner or the M32 ticket planning session. [Question panes](../question-pane/question-pane.md#a-question-pane)
-gives the shared rules. [The pane owner role index](../../pane-owner.md) gives the shared rules of the pane owners that
-it names. No part of the own name of a session names the pane owner role. A pane owner with a role keeps the role of its
-own name.
+**Pane owner**: The session that starts and owns a question pane. It is an orchestrator, the spec planner or the M32
+ticket planning session. [Question panes](../question-pane/question-pane.md#a-question-pane) gives the shared rules.
+[The pane owner role index](../../pane-owner.md) gives the shared rules of the pane owners that it names. No part of the
+own name of a session names the pane owner role. A pane owner with a role keeps the role of its own name.
 
 **Pane proposal**: An item of a question pane that goes to a planner. It is a doc proposal, a request, an accepted
 proposal or recurrence, or an open finding of the final report. See [Pane proposal files](pane-proposals.md).
@@ -29,10 +27,6 @@ file. See [Pane proposal files](pane-proposals.md).
 
 **Outside proposal**: A pane proposal of a spec planner that does not belong to its current spec. The ticket planning
 session takes its file. See [The outside proposals](pane-proposals.md#the-outside-proposals).
-
-**Ticket set planner**: A planner session that handles pane items sent by the spec planner and requests from its own
-pane. It asks the user in its own pane and gives each pane proposal file to a planner subagent. The older docs also call
-it an ad hoc planner.
 
 **Ticket planning session**: The M32 planner session that plans one milestone from an approved spec.
 [`tasker ticket-planner start`](../../../skills/tasker/references/ticket-planner.md) starts the first session of a
@@ -48,20 +42,19 @@ session owns a question pane and delegates tickets, pane proposals and review fi
 [question session](../question-pane/question-pane.md#the-question-session).
 
 **Issue-draft subagent**: A subagent that writes one draft of an issue, or one draft of a comment of a planner subagent.
-It does not handle pane work when started by a ticket set planner. It follows
-[issue-subagents.md](../issue-subagents.md), [issue-draft.md](../issue-draft.md) and the shared rules in
+It follows [issue-subagents.md](../issue-subagents.md), [issue-draft.md](../issue-draft.md) and the shared rules in
 [issue-text.md](../issue-text.md). A [planner subagent](../planner-subagent/planner-subagent.md), a planner session of
 the kind `claude` and the main session of an ad hoc draft start it.
 
-**Issue-post subagent**: A subagent that posts one approved issue or comment on GitHub. A ticket set planner and M32
-ticket planning session do not start it for their work. Their planner subagents start it. For a recurrence comment, it
-also applies the priority rule under [A recurrence](issues.md#a-recurrence), as the user decided on 2026-11-30. It
-follows [issue-subagents.md](../issue-subagents.md) and [issue-post.md](../issue-post.md). A
+**Issue-post subagent**: A subagent that posts one approved issue or comment on GitHub. The M32 ticket planning session
+does not start it for its work. Its planner subagents start it. For a recurrence comment, it also applies the priority
+rule under [A recurrence](issues.md#a-recurrence), as the user decided on 2026-11-30. It follows
+[issue-subagents.md](../issue-subagents.md) and [issue-post.md](../issue-post.md). A
 [planner subagent](../planner-subagent/planner-subagent.md) or a planner session of the kind `claude` starts it. A
 session with no role uses its separate ad hoc post subagent for a recurrence comment.
 
 **Issue-review subagent**: A subagent that reviews one draft of an issue, or one draft of a comment of a planner
-subagent. It does not handle pane work when started by a ticket set planner or M32 ticket planning session. It follows
+subagent. The M32 ticket planning session does not start it for its work. It follows
 [issue-subagents.md](../issue-subagents.md), [issue-review.md](../issue-review.md) and the shared rules in
 [issue-text.md](../issue-text.md). A [planner subagent](../planner-subagent/planner-subagent.md), a planner session of
 the kind `claude` and the main session of an ad hoc draft start it.
@@ -71,7 +64,7 @@ recurrence, or one proposed issue (also a change of the title or the body of an 
 open finding or accepted proposal of a question pane, or the answers of
 [A draft that needs the user](../planner-subagent/planner-subagent.md#a-draft-that-needs-the-user). An orchestrator of
 the kind `claude` starts one [planner subagent](../planner-subagent/planner-subagent.md) for each item of planning work.
-A ticket set planner starts a fresh planner subagent for each pane item.
+The M32 ticket planning session starts a fresh planner subagent for each ticket and each pane item.
 
 **Milestone slug**: The path slug of the full name of a milestone, in lower case. For example, `M32 — Initial Planner`
 gives `m32-initial-planner`. The source of the name depends on the role. For the spec planner and the ticket planner, it
@@ -109,9 +102,8 @@ it with a value. [prompt-templates.md](../code/prompt-templates.md) gives the fo
 
 **Planner subagent**: A subagent that handles one item of planning work. It starts the issue-draft, issue-review and
 issue-post subagents as its work needs, and it returns one result. Only an orchestrator of the kind `claude` starts it
-with the Agent tool. A ticket set planner uses the configured planner-subagent start path for each pane item. The M32
-ticket planning session uses that path for each ticket and pane proposal.
-[planner-subagent/planner-subagent.md](../planner-subagent/planner-subagent.md) gives its rules.
+with the Agent tool. The M32 ticket planning session uses the configured planner-subagent start path for each ticket and
+each pane proposal. [planner-subagent/planner-subagent.md](../planner-subagent/planner-subagent.md) gives its rules.
 
 **Prompt template**: A file `prompt-templates/<family>/<name>.md` with front matter and a body. The body is the words of
 one prompt. [prompt-templates.md](../code/prompt-templates.md) gives the rules.
