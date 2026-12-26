@@ -11,12 +11,12 @@ For a step that needs a rule of this page, the orchestrator reads it as a read o
 [The question session](#the-question-session) says. The reason for this page: on 2026-11-13, the user said "pull out the
 rules for the question pane from the rules for the operator into its own doc".
 
-The orchestrator, spec planner, ticket set planner and M32 ticket planning session are pane owners. Each reads this page
-for its pane rules. The orchestrator uses its own question path. Each planner pane owner uses its question queue and
-state file. The M32 session stores questions in `<milestone folder>/ticket-planner/1/questions/` and state in
-`question-states.md`. It works in `ticket-planner/1/` in each of its runs, as [Folders](../code/data-root.md#folders)
-says. The run number of its question ids does not choose the folder. Each planner pane owner writes each pane proposal
-as a file, as [Pane proposal files](../shared/pane-proposals.md) says.
+The orchestrator, the spec planner and the M32 ticket planning session are pane owners. Each reads this page for its
+pane rules. The orchestrator uses its own question path. Each planner pane owner uses its question queue and state file.
+The M32 session stores questions in `<milestone folder>/ticket-planner/1/questions/` and state in `question-states.md`.
+It works in `ticket-planner/1/` in each of its runs, as [Folders](../code/data-root.md#folders) says. The run number of
+its question ids does not choose the folder. Each planner pane owner writes each pane proposal as a file, as
+[Pane proposal files](../shared/pane-proposals.md) says.
 
 ## A question pane
 
@@ -31,8 +31,8 @@ The rows of the opener subagent, the reuse subagent and the write subagent in
 gap follows [the rules for the lists](../orchestrator/allowed-commands.md#the-rules-for-the-lists).
 
 The pane owner (short form: owner) is the session that starts a question pane. An orchestrator of each kind, the spec
-planner, the ticket set planner and the M32 ticket planning session are pane owners. Each pane owner has at most one
-open pane. Each pane has one current question.
+planner and the M32 ticket planning session are pane owners. Each pane owner has at most one open pane. Each pane has
+one current question.
 
 An open question of the orchestrator is a question for the user that the orchestrator or one of its sessions asks. The
 sessions are, for example, a task subagent. The orchestrator asks it in its own question pane. A planner owner's open
@@ -46,8 +46,7 @@ the user.
 The question id is the name of one open question. For the orchestrator, the spec planner and the M32 ticket planning
 session, it has the form `<role code>-<run number>.<number>`, for example `sp-2.1`.
 [The glossary](../shared/GLOSSARY.md) gives the role codes. `<number>` is the number of the question in its run of the
-role. For each other pane owner, for example the ticket set planner, the form is `<own name>-<n>`, and the count starts
-at 1. For example, the first question of `ticket-set-0123456789ab` has the id `ticket-set-0123456789ab-1`.
+role.
 
 A run of a role is the work of the role under one run number. It includes its handoffs. It is not a
 [question run](#a-question-pane). Each of the three roles gets its run number in its own way:
@@ -204,7 +203,7 @@ prompt for the ack. The wait has no time limit. If no ack comes, the user can as
 one measured this wait.
 
 A report is a message that needs no answer from the user. Each report follows the sender, recipient and transport rules
-in [Terms](#terms). An orchestrator shows each report as text in its tab. A ticket set planner keeps its reports in its
+in [Terms](#terms). An orchestrator shows each report as text in its tab. A planner pane owner keeps its reports in its
 own tab. No pane starts for a report.
 
 A stop of a run is a case of [A question pane](#a-question-pane) that stops a run or makes it wait for the user. Two of
@@ -312,9 +311,7 @@ planner pane owner does not draft pane items itself.
 <a id="write-input-file"></a>
 
 An input file for an orchestrator is under `drafts/` of its
-[orchestrator folder](../shared/limits.md#the-orchestrator-folder). An input file for a ticket set planner is under
-`/tmp/tasker/<slug>/drafts/`, with the slug from the own name of the pane owner. For example, own name
-`ticket-set-0123456789ab` uses `/tmp/tasker/set-0123456789ab/drafts/`.
+[orchestrator folder](../shared/limits.md#the-orchestrator-folder).
 
 An input file for a spec planner is in `writer/` of its [role folder](../code/data-root.md#folders)
 `spec-planners/<n>/`. An input file for a ticket planner is in `writer/` of its role folder `<n>/` in the folder
@@ -623,9 +620,8 @@ session. A reuse keeps the model and the effort of the question session.
 
 A question file is the file that records one open question. Its name is `<question id>.md`. An orchestrator uses
 `questions/` in its [orchestrator folder](../shared/limits.md#the-orchestrator-folder), for example
-`questions/or-1.163.md`. The spec planner uses `<spec planner folder>/questions/`, and the ticket set planner uses
-`/tmp/tasker/<own name>/questions/`. For example, the first question of spec planner 2 has the file
-`<spec planner folder>/questions/sp-2.1.md`.
+`questions/or-1.163.md`. The spec planner uses `<spec planner folder>/questions/`. For example, the first question of
+spec planner 2 has the file `<spec planner folder>/questions/sp-2.1.md`.
 
 Each planner owner also keeps `question-states.md`, a Markdown table with the columns `Question ID` and `State`. The
 allowed states are `open`, `settled`, `ended` and `no longer applies`. Only a question with an `open` row is in the
@@ -642,10 +638,9 @@ neither file nor row on that attempt.
 
 A table with its header and no question row is an empty queue. For the spec planner and the M32 ticket planning session,
 a missing state file is always a failed read, also before the first question. `tasker spec-planner start` and
-`tasker ticket-planner start` make the file, and the session never makes it. For the ticket set planner, a missing state
-file is empty before its first question. After that, the ticket set planner treats a missing file as a failed read. For
-an orchestrator whose prompt gives the path of its folder, a missing question state file is an error at the end of its
-start steps. `tasker orchestrator start` makes this file. The error stops no other work, as
+`tasker ticket-planner start` make the file, and the session never makes it. For an orchestrator whose prompt gives the
+path of its folder, a missing question state file is an error at the end of its start steps. `tasker orchestrator start`
+makes this file. The error stops no other work, as
 [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) says.
 
 The owner chooses a number above the number at the end of each question id in its state rows, question files and orphan
@@ -1903,7 +1898,7 @@ The pane owner relays each [doc proposal](#send-a-decision) as the message gave 
 question open. An orchestrator sends it to its planner subagent. A planner pane owner writes it as a pane proposal file
 after the ack, as [Pane proposal files](../shared/pane-proposals.md) says. The spec planner accepts or drops it in its
 pane. [The rule](../shared/pane-proposals.md#the-rule) says when the spec planner puts an accepted proposal into the
-spec in place of a file. For an accepted proposal from its own pane, the ticket set planner assigns an ID under
+spec in place of a file. For an accepted proposal from its own pane, the M32 ticket planning session assigns an ID under
 [the pane item rule](#the-pane-owner-handles-a-decision). The pane does not wait for the relay or the start. A failed
 relay or start invokes the failure rule and preserves the source item.
 
@@ -1944,16 +1939,16 @@ for each item, in item order. For example, first items in `m1` from two openings
 `sp-2.1-p2-m1-1`. This rule covers each planner pane owner, each request, each accepted proposal and each accepted
 recurrence. Keep saved item IDs for retries and results. The `pane-d<n>` decision references remain separate.
 
-The spec planner keeps each assigned id in its session for the question. A ticket set planner keeps a locally assigned
-id in its proposal record.
+The spec planner keeps each assigned id in its session for the question. The M32 ticket planning session keeps an
+assigned id in its pane proposal file.
 
 The record includes the source pane and message, kind, target when present, exact user words, accepted guesses and
 labels, and the full request. It includes an issue key, exact text, start hash, approval or source reference only when
 the message supplies that field. It preserves the request and the user's words when any of those fields are absent. A
 title or body request can have no start hash and no exact replacement text. The issue-draft subagent reads the issue and
 makes the start hash under [its existing rule](../issue-draft.md#a-change-of-an-open-issue). After the write of an
-outside proposal succeeds, the spec planner tells the user its id and topic. The ticket set planner handles questions in
-its own pane and sends one item to a fresh planner subagent.
+outside proposal succeeds, the spec planner tells the user its id and topic. The M32 ticket planning session handles
+questions in its own pane and sends one item to a fresh planner subagent.
 
 A planner subagent gives its report of the post or the drop and each question in its result instead, as
 [The result](../planner-subagent/planner-subagent.md#the-result) says.
@@ -2836,9 +2831,10 @@ If two rows match, the rows of one bullet below follow its rule:
 - The row "The user tells the pane owner to close the pane, or that it is closed, before the final report" wins over the
   row "A report of a round arrives". The orchestrator keeps its round relay. Each owner routes accepted items under
   [the owner-specific routing rule](#the-rounds-before-the-close), using decisions that the question session already
-  collected. The spec planner puts each accepted item into the spec or into its outside folder. The ticket set planner
-  assigns IDs to accepted items from its own pane and sends them to fresh planner subagents. No pane owner asks again.
-  At final report close and reuse, accepted recurrences follow that same rule. A close or reuse adds no second send.
+  collected. The spec planner puts each accepted item into the spec or into its outside folder. The M32 ticket planning
+  session assigns IDs to accepted items from its own pane and sends them to fresh planner subagents. No pane owner asks
+  again. At final report close and reuse, accepted recurrences follow that same rule. A close or reuse adds no second
+  send.
 - The row "The report of a round holds a guess" wins over the row "A round finds something new and no finding needs a
   word of the user" until the user answers the confirm question.
 - The row "An open question arrives, and no bar of the fallback holds" and the row "A question of a task subagent
