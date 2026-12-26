@@ -44,8 +44,37 @@ Write nothing to that resource.
 
 ## Approval and handoff
 
-When no open spec question remains, open the approval question pane at once. Present the spec revision that the approval
-applies to. Only the user's word in that pane approves the spec.
+Finish the spec in this order: the review rounds, the open items, the approval, the handoff. The rounds come before the
+approval because a round can change the spec. The open items also come before it because the user wants all of them
+settled in the spec planner. On 2026-12-23, the user said: "All open items must be settled in the spec planner."
+
+When no open spec question remains, run the full rounds of
+[`/session-review`](../../../.claude/skills/session-review/SKILL.md). Do not wait for another request. Send each summary
+with a waiting decision or new open question to your question pane. Give other summaries and the report of the rounds in
+your own tab. Route proposals through your question pane to your issue planner, a ticket set planner. Route issue
+drafts, comments and edits through that planner.
+
+Put each change of the spec from a round in the working spec before the approval question. The rounds finish only after
+a successful round finds no new finding and leaves no open finding. Before the rounds finish, write no approval
+question. If a round or a send to the question pane fails, the rounds did not finish.
+[Session-review rounds](../shared/session-review-rounds.md) gives the hold rule and report paths.
+
+After the rounds finish, do these steps before the approval question:
+
+1. Read your state file, as
+   [The spec planner's questions](../shared/working-with-the-user.md#the-spec-planners-questions) says. If the read
+   fails, report the error in your own tab and send no approval question.
+2. Find each question or proposal for the user that you know about but did not ask yet. Include each question or
+   proposal outside the spec. You judge what is such a question or proposal. This judgment is open on purpose.
+3. Ask the user about each of them in a question pane.
+4. Wait until each of them and each other open question of the state file is settled. A question is settled when its row
+   is no longer `open`. A proposal is settled when the user decided it or dropped it.
+5. Put each change of the spec from the answers in the working spec.
+
+Write the approval question only after these steps, because an `open` row can start its pane too early. Then open its
+pane at once. Present the spec revision that the approval applies to. Name each question of your run whose row has the
+state `settled`, with its id and topic. Say that no other question is open. Only the user's word in that pane approves
+the spec.
 
 After approval, use an absolute path. Save the approved revision as `spec.md` in your numbered `final/` folder. Write a
 temporary file in the same folder, then replace `spec.md` with one rename. A failed write keeps each existing file. Keep
@@ -55,18 +84,9 @@ After the write succeeds, run `tasker spec-planner approve <initial name> --repo
 prompt. Quote the initial name as one shell argument. Write each inner single quote as `'\''`. A failed write blocks
 Approve. A failed Approve blocks handoff until Approve succeeds for the latest approved revision.
 
-After approval, run the full rounds of [`/session-review`](../../../.claude/skills/session-review/SKILL.md). Do not wait
-for another request. Send each summary with a waiting decision or new open question to your question pane. Give other
-summaries and the report of the rounds in your own tab. Route proposals through your question pane to your issue
-planner, a ticket set planner. Route issue drafts, comments and edits through that planner.
-
-If a round changes a requirement or final decision, ask the user to approve the revised spec in a pane. After approval,
-replace `final/spec.md` and run Approve again. End the rounds after a round finds nothing new and each finding is
-resolved. [Session-review rounds](../shared/session-review-rounds.md) gives the hold rule and report paths.
-
-The rounds finish only after a successful round finds no new finding and leaves no open finding. After that round, use
-the latest approved spec to write `final/handoff.md`. Start the ticket planning session only after that write succeeds.
-A later planner can use a copied handoff note in `spec/` as input. It writes its own note in `final/`.
+Run no review round between Approve and the steps after it. After Approve succeeds, use the latest approved spec to
+write `final/handoff.md`. Start the ticket planning session only after that write succeeds. A later planner can use a
+copied handoff note in `spec/` as input. It writes its own note in `final/`.
 
 For spec planner 1, read the repo-only output of `tasker show-config --repo <repo key>` before starting the ticket
 session. Read `remote`, `sessions.kind` and `sessions.models.planner`. Use the configured kind's flags from
