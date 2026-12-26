@@ -87,7 +87,7 @@ Run each git command in the clone of the driver or in its worktree.
    next step, as step 10 describes.
 
    For a conflict in the `layoutSteps` array of `src/store/layout-steps.ts`, keep all layout steps. Put the steps of the
-   base first in their order, then the steps of the task. The reason: the planner database records a landed step by its
+   base first in their order, then the steps of the task. The reason: the role database records a landed step by its
    number, so the step keeps its place. Increase each number of a step of the task in its tests and in
    `docs/dev/code/data-root.md` by the number of new base steps.
 

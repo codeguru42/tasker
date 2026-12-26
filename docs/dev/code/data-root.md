@@ -1,6 +1,6 @@
 ---
 name: data-root
-description: Load this document when you work on tasker data paths, folder setup, or the task and planner stores.
+description: Load this document when you work on tasker data paths, folder setup, the task store, or the store of the role database.
 ---
 
 # Data root and stores
@@ -36,7 +36,7 @@ milestone tree, or the approved-spec link.
 | `<dataRoot>/prompts/`                                                                                       | The prompt archive. It is outside `artifacts/` because one prompt version serves many tasks.                                                                                                                                                                                                                             |
 | `<dataRoot>/prompts/<version>.md`                                                                           | One file for each prompt version.                                                                                                                                                                                                                                                                                        |
 | `<dataRoot>/tasker.db`                                                                                      | The SQLite database of the task store.                                                                                                                                                                                                                                                                                   |
-| `<dataRoot>/planner.db`                                                                                     | The SQLite database of the spec-planner store. The store creates it, and its parent folders, on first open.                                                                                                                                                                                                              |
+| `<dataRoot>/roles.db`                                                                                       | The role database, a SQLite file. If it is missing, `tasker spec-planner start` and `tasker spec-planner end` make it and its parent folders.                                                                                                                                                                            |
 | `<dataRoot>/<repo slug>/<milestone slug>/`                                                                  | The milestone folder for one planned work item.                                                                                                                                                                                                                                                                          |
 | `<dataRoot>/<repo slug>/<milestone slug>/spec-planners/`                                                    | The folder for spec planners of the milestone.                                                                                                                                                                                                                                                                           |
 | `<dataRoot>/<repo slug>/<milestone slug>/spec-planners/final`                                               | `tasker spec-planner approve` makes the link to the latest approved spec in its planner's `final/` folder. It stays after the first approval. Its relative target path works after a data root move. Callers need no planner number. Path helpers give the path and make no folders or links.                            |
@@ -127,38 +127,80 @@ No `tasker` command makes a `proposal-states.md`.
 [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) says which session makes it.
 
 SQLite runs in WAL mode (write-ahead log). It also makes `tasker.db-wal` and `tasker.db-shm` next to the database file.
-The planner store also uses WAL and makes `planner.db-wal` and `planner.db-shm` next to its database file. Do not delete
-these files while a tasker process runs.
+The store of the role database also uses WAL and makes `roles.db-wal` and `roles.db-shm` next to its database file. Do
+not delete these files while a tasker process runs.
 
-The task store and spec-planner store use separate database files and separate schema versions. Opening the task store
-does not create `planner.db`. Opening the planner store does not change `tasker.db`.
+The task store and the store of the role database use separate database files and separate schema versions. The task
+store never makes `roles.db`. The store of the role database never changes `tasker.db`.
 
 The ticket set planner keeps its own temporary `questions/` and `drafts/` folders under `/tmp/tasker/<own name>/`. Its
 question files and state table follow [The question file](../question-pane/question-pane.md#the-question-file).
 
-## Spec-planner records
+## The role database
 
-The planner database has the `spec_planner_records`, `spec_planner_approvals` and `layout_steps` tables. The records
-table keeps one row for each spec-planner start. Each start gets a new row ID, including a resume. The row stores the
-repo key, milestone slug, initial name, planner number, and optional tab, pane, and parent-pane IDs. The column `slug`
-holds the milestone slug. A start from a new tab stores its tab and pane IDs. A start without a new tab stores NULL for
-both. A parent pane, such as `w11:pG`, is stored when supplied; otherwise it is NULL.
+The role database is `<dataRoot>/roles.db`. It has the tables `roles`, `role_sessions`, `spec_planner_approvals` and
+`layout_steps`. [Database schemas](database-schema.md) gives the rule for the names of its tables and columns. Each time
+in it is ISO 8601 text in UTC with milliseconds. Only tasker commands write to it.
 
-The highest record ID for a repo and milestone slug is the current record. No record means the planner has not started.
-A record with `ended = 0` is running. A record with `ended = 1` has ended. A new start after an ended record creates a
-new row and becomes current. The planner number does not set start order.
+The table `roles` has one row for each role. The column `role_type` holds the type of the role, for example
+`spec-planner`. The row of a spec planner also has its repo key, its milestone slug, its initial name and its planner
+number. The column `ended` holds the mark that the work of the role ended.
 
-The approvals table links approval times to a record ID. Times use ISO 8601 text in UTC with millisecond precision.
-Lookups return approvals in timestamp order, with approval ID breaking ties. Starting again does not move approvals from
-an earlier record.
+One spec planner is all starts with the same repo key, the same exact initial name and the same planner number. A second
+start of an open spec planner uses its row in `roles` and adds one row to `role_sessions`. A start after the end of its
+work makes a new row in `roles` with the next planner number.
 
-Tasker commands own writes to planner records. Approval adds a timestamp to the current running record. Ending marks the
-current running record as ended. Both operations reject a missing or ended current record. Question files and the spec
-planner's question state file own the question queue; the planner database does not store question state.
+The columns `ticket_planner_run` and `ticket_planner_end_kind` are for a ticket planner. The first column holds its run
+number, which counts the ticket planners of one milestone from 1. The second column says whether its end was normal or
+forced. The table stores this kind of end for later work. A normal end then blocks a new ticket planner of the
+milestone, and a forced end does not.
 
-The `layout_steps` table keeps one row for each layout step that ran, with its number and the time of the row.
-[Layout migration](#layout-migration) describes the steps. Schema version 2 adds the table and puts each stored
-milestone slug in lower case.
+No command writes a value to these columns. So they are NULL in each row of a spec planner, also after its end. One
+milestone can have several ticket planner rows, so the table does not refuse a second one.
+
+The table `role_sessions` has one row for each start of a role, with a link to the row of the role. The row has the tab
+ID, the pane ID, the report pane and the start time. The report pane is the value of `--report-to`, or NULL without this
+option. The row with the highest ID is the current session of the role. If the migration moved a start from an older
+schema version, its start time is NULL, because the old row had none.
+
+Each start of a spec planner stores a tab ID and a pane ID. A start that opens a new tab stores the IDs of this tab. A
+start in the current terminal and a start with `--no-session` store `HERDR_TAB_ID` and `HERDR_PANE_ID` of the shell that
+runs the command. This also holds for `--new-tab` together with `--no-session`. If `HERDR_TAB_ID` is missing or blank,
+the stored tab ID is NULL.
+
+The table `spec_planner_approvals` has one row for each approval, with a link to a row of `roles` and the time of the
+approval. The approvals and the end mark belong to the spec planner, not to one start. So the approvals stay with the
+spec planner after a second start. tasker reads the approvals in the order of their times. For equal times, the approval
+ID sets the order.
+
+For a repo key and a milestone slug, `approve` and `end` use the spec planner with the newest start. If no such spec
+planner exists or its work ended, they stop with an error.
+
+The question files and the question state file of the spec planner own the question queue. The role database stores no
+question state.
+
+The table `layout_steps` has one row for each layout step that ran, with its number and the time of the row.
+[Layout migration](#layout-migration) describes the steps.
+
+Schema version 2 adds the table `layout_steps` and puts each stored milestone slug in lower case. Schema version 3 moves
+the rows of `spec_planner_records` into `roles` and `role_sessions`, links each approval to `roles` and removes the old
+table. The end mark of a moved spec planner is the mark of its newest start.
+
+### The change from `planner.db`
+
+Each command that opens the role database first makes the change from `planner.db`. If `planner.db` exists and
+`roles.db` does not, tasker renames `planner.db` to `roles.db`. This change comes before the schema migrations and the
+layout steps. Each committed row stays, also a row that is only in `planner.db-wal`. After the change, `planner.db`,
+`planner.db-wal` and `planner.db-shm` do not exist. The change never replaces a `roles.db` that exists.
+
+If tasker cannot open or rename `planner.db`, the command prints the error on stderr and exits with code 1. The rows
+then stay in `planner.db`, and tasker makes no `roles.db`.
+
+This change is no layout step. The reason: the table of the layout steps is in this same file. So
+[the rule for an issue that moves a file](../issue-subagents.md#the-scope-of-a-ticket) does not cover it.
+
+Two commands must not make this change at the same time. After the change, two processes can use the role database at
+once.
 
 ## `tasks` table
 
@@ -550,12 +592,12 @@ Version N means that the first N migrations ran. SQLite keeps N in `PRAGMA user_
 Each store runs the migrations that are missing from its database in one transaction. If one fails, the transaction
 rolls back and that database's version does not change.
 
-If a database has a newer version than tasker knows, tasker refuses it and does not change the file. The task and
-planner databases keep independent versions.
+If a database has a newer version than tasker knows, tasker refuses it and does not change the file. The task database
+and the role database keep independent versions.
 
-To add a task schema version, append one migration to the task migration array. To add a planner schema version, append
-one migration to the planner migration array. Never edit a migration that exists, because databases that already ran it
-do not run it again.
+To add a task schema version, append one migration to the task migration array. To add a schema version of the role
+database, append one migration to the planner migration array. Never edit a migration that exists, because databases
+that already ran it do not run it again.
 
 For a conflict in the migration array in a rebase, see
 [step 7 of the procedure](../task-subagent/rebase-conflicts.md#procedure).
@@ -575,10 +617,10 @@ list in a rebase, see [step 7 of the procedure](../task-subagent/rebase-conflict
 
 ### The run
 
-Each command that opens the planner database first runs the missing steps, after the schema migrations. A step with a
-row does not run again. A run that passes prints nothing. After an error, the command prints the error on stderr, exits
-with code 1 and does no work of its own. The steps that finished before stay done, and the next command starts at the
-first missing step.
+Each command that opens the role database runs the missing steps after the schema migrations. A step with a row does not
+run again. A run that passes prints nothing. After an error, the command prints the error on stderr, exits with code 1
+and does no work of its own. The steps that finished before stay done, and the next command starts at the first missing
+step.
 
 A step is safe to run twice. The reason: SQLite cannot undo a move of files. So a stop can leave moved files and no row
 for the step. No one tested this reason.
@@ -657,9 +699,11 @@ database locked waits instead of failing at once. SQLite has one case that does 
 WAL upgrades a read lock to a write lock, and SQLite does not wait for that upgrade. As a result, each store tries the
 switch again until the busy timeout ends. WAL lets readers work while the writer writes.
 
-Task database writes, planner approvals and ends, layout steps, and migrations for either database use
-`BEGIN IMMEDIATE`. This takes the write lock before a read that guides a write, so another process cannot change the row
-between that read and its write. Two processes that open a new database at the same time do not both run the same
+[The change from `planner.db`](#the-change-from-plannerdb) has its own limit for more than one process.
+
+Task database writes, the starts, approvals and ends of spec planners, layout steps, and migrations for either database
+use `BEGIN IMMEDIATE`. This takes the write lock before a read that guides a write, so another process cannot change the
+row between that read and its write. Two processes that open a new database at the same time do not both run the same
 migration.
 
 Task writes use `BEGIN IMMEDIATE` and keep each task event in the same transaction as its row change: the `created`
@@ -668,14 +712,13 @@ event with the new task row, and the `transition` event with the state change. S
 this rule. [tasks.md](tasks.md) gives each event and its data in the section for its command. The state machine checks
 each edge in the same transaction as the write. An illegal edge writes no state change and no event.
 
-Planner approval and end writes also use `BEGIN IMMEDIATE`. Each write selects the newest record after it takes the
-write lock, then changes that record inside the same transaction. Approval reads the clock after it selects the newest
-record and checks that the record is running, immediately before it stores the approval time. A process can wait for the
-write lock long enough for another start to become current, so the approval time follows the record read. Planner writes
-do not create task events.
+An approval and an end of a spec planner first take the write lock. Then they read the spec planner with the newest
+start and change it in the same transaction. An approval reads the clock after this read, immediately before it stores
+the approval time. A process can wait for the write lock long enough for another start to become the newest. So the
+approval time follows the read. These writes make no task event.
 
-A planner start uses one `INSERT … RETURNING` statement and does no earlier database read in that operation. SQLite runs
-the statement in its own transaction and takes the write lock as part of the insert.
+A start of a spec planner stores its rows in `roles` and `role_sessions` in one `BEGIN IMMEDIATE` transaction. It reads
+the clock for the start time in this transaction.
 
 One `BEGIN IMMEDIATE` is the guard of a layout step. It holds the write lock from the read of `layout_steps` to the new
 row, so at most one process at a time runs layout steps. Another process waits for at most the busy timeout, and then

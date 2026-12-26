@@ -322,4 +322,6 @@ planner links two issues when one issue needs", which names the planner.
   edge case, a security gap, containers, UTF-8 and a collision of derived names.
 - An issue that gives an existing file a new path in the data root also adds the layout step that moves the file. This
   holds for an old path in the data root and for an old path outside it, for example under `/tmp/tasker/`. No separate
-  issue makes the move. [The layout migration](code/data-root.md#layout-migration) describes the steps.
+  issue makes the move. [The layout migration](code/data-root.md#layout-migration) describes the steps. The change from
+  `planner.db` to `roles.db` is an exception, as
+  [The change from `planner.db`](code/data-root.md#the-change-from-plannerdb) says.
