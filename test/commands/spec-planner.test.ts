@@ -191,10 +191,22 @@ function useSayHiFixture() {
   const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
   useProcessEnv({ HERDR_PANE_ID: "w1:p1" });
   const milestone = join(fixture.dataRoot, "codeguru42-tasker", "say-hi-now");
+  const planner = join(milestone, "spec-planners", "1");
   return {
     ...fixture,
     milestone,
-    planner: join(milestone, "spec-planners", "1"),
+    planner,
+    // The start prompt of the first spec planner.
+    prompt: () =>
+      fillFamilyTemplate("start", "spec-planner", {
+        REPO_KEY: fixture.repoKey,
+        INITIAL_NAME: "Say hi now",
+        MILESTONE_SLUG: "say-hi-now",
+        SPEC_PLANNER_NUMBER: 1,
+        SPEC_PLANNER_FOLDER: `${planner}${sep}`,
+        TAB: null,
+        REPORT_PANE_ID: null,
+      }),
     start: () => runSpecPlanner("start", "Say hi now", "--repo", fixture.repoKey, "--no-session"),
   };
 }
@@ -1966,7 +1978,7 @@ describe("the layout migration of a command", () => {
 
   // Case 47
   it("moves a file and prints only the start prompt, and the second command calls no step", async () => {
-    const { dataRoot, repoKey, planner, start } = useSayHiFixture();
+    const { dataRoot, start, prompt } = useSayHiFixture();
     const from = join(dataRoot, "old.md");
     const to = join(dataRoot, "new.md");
     writeFileWithParents(from, "old\n");
@@ -1977,15 +1989,7 @@ describe("the layout migration of a command", () => {
 
     expect(result).toEqual({
       code: 0,
-      out: fillFamilyTemplate("start", "spec-planner", {
-        REPO_KEY: repoKey,
-        INITIAL_NAME: "Say hi now",
-        MILESTONE_SLUG: "say-hi-now",
-        SPEC_PLANNER_NUMBER: 1,
-        SPEC_PLANNER_FOLDER: `${planner}${sep}`,
-        TAB: null,
-        REPORT_PANE_ID: null,
-      }),
+      out: prompt(),
       err: "",
     });
     expect(existsSync(from)).toBe(false);
@@ -2047,6 +2051,282 @@ describe("the layout migration of a command", () => {
     expect(step).toHaveBeenCalledTimes(1);
     expect(state()).toMatchObject({ records, approvals });
     expect(layoutStepRows(dbPath)).toEqual([]);
+  });
+});
+
+describe("the layout steps of the planner files", () => {
+  const OUTSIDE_SPEC = "spec-planners/1/proposals/outside-spec";
+  const NEW_LINK = "-> ../../spec-planners/1/proposals/outside-spec";
+
+  // The start fixture with files in its data root. A key of files is a path relative to the data root. A value is the
+  // text of a file, or "-> " with the target text of a link.
+  function useDataRoot(files: Record<string, string> = {}) {
+    const fixture = useSayHiFixture();
+    const { dataRoot } = fixture;
+    const dbPath = plannerDatabasePath(dataRoot);
+    for (const [name, value] of Object.entries(files)) {
+      const path = join(dataRoot, name);
+      mkdirSync(dirname(path), { recursive: true });
+      if (value.startsWith("-> ")) symlinkSync(value.slice(3), path);
+      else writeFileSync(path, value);
+    }
+    return {
+      ...fixture,
+      dbPath,
+      // The files and links of the data root in the form of the argument, without the database and the started planner.
+      contents: () =>
+        Object.fromEntries(
+          treeSnapshot(dataRoot)
+            .filter(({ path, type }) => type !== "directory" && !/^planner\.db|\/say-hi-now\//.test(path))
+            .map(({ path, type }) => {
+              const full = join(dataRoot, path);
+              return [path, type === "link" ? `-> ${readlinkSync(full)}` : readFileSync(full, "utf8")];
+            }),
+        ),
+      rowNumbers: () => layoutStepRows(dbPath).map(({ number }) => number),
+    };
+  }
+
+  // A fixture with the files below ticket-planner/ of a milestone folder with a lower case name.
+  function useTicketPlanner(files: Record<string, string>) {
+    const prefix = "codeguru42-tasker/m32-initial-planner/ticket-planner/";
+    const withPrefix = (names: Record<string, string>) =>
+      Object.fromEntries(Object.entries(names).map(([name, value]) => [prefix + name, value]));
+    const fixture = useDataRoot(withPrefix(files));
+    return { ...fixture, ticketPlanner: join(fixture.dataRoot, prefix), withPrefix };
+  }
+
+  // The absolute text of an old outside link. It names the milestone folder from before step 1.
+  const oldLink = (dataRoot: string) =>
+    join(dataRoot, "codeguru42-tasker", "M32-Initial-Planner", ...OUTSIDE_SPEC.split("/"));
+
+  // The result of cases 52 and 54.
+  function expectCase52({ dataRoot, contents, rowNumbers }: ReturnType<typeof useDataRoot>): void {
+    const milestone = "codeguru42-tasker/m32-initial-planner";
+    expect(contents()).toEqual({
+      [`${milestone}/${OUTSIDE_SPEC}/p.md`]: "outside spec\n",
+      [`${milestone}/ticket-planner/1/proposal-states.md`]: "states\n",
+      [`${milestone}/ticket-planner/1/drafts/a.md`]: "draft\n",
+      [`${milestone}/ticket-planner/1/proposals/1.md`]: "proposal\n",
+      [`${milestone}/ticket-planner/outside-spec/1`]: NEW_LINK,
+    });
+    const ticketPlanner = join(dataRoot, milestone, "ticket-planner");
+    expect(readFileSync(join(ticketPlanner, "outside-spec", "1", "p.md"), "utf8")).toBe("outside spec\n");
+    expect(existsSync(join(ticketPlanner, "1", "proposals", "outside-spec"))).toBe(false);
+    expect(rowNumbers()).toEqual([1, 2]);
+  }
+
+  // Case 18
+  it("runs both steps for a new data root and prints only the start prompt", async () => {
+    const { start, prompt, contents, rowNumbers } = useDataRoot();
+
+    expect(await start()).toEqual({ code: 0, out: prompt(), err: "" });
+
+    expect(rowNumbers()).toEqual([1, 2]);
+    expect(contents()).toEqual({});
+  });
+
+  // Case 50
+  it("approves a planner of an old milestone folder at its new path", async () => {
+    const old = "codeguru42-tasker/M32-Initial-Planner";
+    const milestone = "codeguru42-tasker/m32-initial-planner";
+    const { dataRoot, repoKey, dbPath, contents, rowNumbers } = useDataRoot({
+      [`${old}/spec-planners/1/final/spec.md`]: "spec\n",
+      [`${old}/spec-planners/final`]: "-> 1/final",
+      [`${old}/ticket-planner/pane-proposals/1.md`]: "pane proposal\n",
+      [`${old}/decisions/a.md`]: "decision\n",
+    });
+    const initialName = "M32 — Initial Planner";
+    makeOldPlannerDatabase(dataRoot, 1, [{ repoKey, slug: "M32-Initial-Planner", initialName }]);
+
+    const result = await runSpecPlanner("approve", initialName, "--repo", repoKey);
+
+    expect(result).toEqual({
+      code: 0,
+      out: `approved spec: ${join(dataRoot, milestone, "spec-planners", "final")}\n`,
+      err: "",
+    });
+    expect(contents()).toEqual({
+      [`${milestone}/spec-planners/1/final/spec.md`]: "spec\n",
+      [`${milestone}/spec-planners/final`]: "-> 1/final",
+      [`${milestone}/ticket-planner/1/pane-proposals/1.md`]: "pane proposal\n",
+      [`${milestone}/decisions/a.md`]: "decision\n",
+    });
+    expect(existsSync(join(dataRoot, old))).toBe(false);
+    expect(plannerRows(dataRoot)).toMatchObject([
+      { initial_name: initialName, slug: "m32-initial-planner", number: 1, ended: 0 },
+    ]);
+    expect(
+      withRawDatabase(dbPath, (db) => db.prepare("SELECT record_id FROM spec_planner_approvals").all()),
+    ).toMatchObject([{ record_id: 1 }]);
+    expect(rowNumbers()).toEqual([1, 2]);
+  });
+
+  // Case 51
+  it("moves only the milestone folder with an upper case name", async () => {
+    const others = {
+      "clones/CodeGuru42-Tasker/a.md": "clone\n",
+      "artifacts/CodeGuru42-Tasker-5/a.md": "artifact\n",
+      "prompts/a.md": "prompt\n",
+      "CodeGuru42-Tasker/orchestrators/m32/a.md": "orchestrator\n",
+      "CodeGuru42-Tasker/adhoc-857/a.md": "ad hoc\n",
+    };
+    const { start, contents, rowNumbers } = useDataRoot({ ...others, "CodeGuru42-Tasker/Spec-Work/a.md": "work\n" });
+
+    expect(await start()).toMatchObject({ code: 0, err: "" });
+
+    expect(contents()).toEqual({ ...others, "CodeGuru42-Tasker/spec-work/a.md": "work\n" });
+    expect(rowNumbers()).toEqual([1, 2]);
+  });
+
+  // Case 52
+  it("moves the ticket planner files into the folder of run 1 and gives the outside link its new target", async () => {
+    const old = "codeguru42-tasker/M32-Initial-Planner";
+    const fixture = useDataRoot({
+      [`${old}/${OUTSIDE_SPEC}/p.md`]: "outside spec\n",
+      [`${old}/ticket-planner/proposal-states.md`]: "states\n",
+      [`${old}/ticket-planner/drafts/a.md`]: "draft\n",
+      [`${old}/ticket-planner/proposals/1.md`]: "proposal\n",
+    });
+    const links = join(fixture.dataRoot, old, "ticket-planner", "proposals", "outside-spec");
+    mkdirSync(links);
+    symlinkSync(oldLink(fixture.dataRoot), join(links, "1"));
+
+    expect(await fixture.start()).toMatchObject({ code: 0, err: "" });
+
+    expectCase52(fixture);
+  });
+
+  // Case 53
+  it("keeps the files of the run folders and the new outside link", async () => {
+    const { ticketPlanner, start, contents, rowNumbers, withPrefix } = useTicketPlanner({
+      "1/drafts/a.md": "draft 1\n",
+      "2/drafts/b.md": "draft 2\n",
+      "outside-spec/1": NEW_LINK,
+    });
+    const before = treeSnapshot(ticketPlanner);
+
+    expect(await start()).toMatchObject({ code: 0, err: "" });
+
+    expect(treeSnapshot(ticketPlanner)).toEqual(before);
+    expect(contents()).toEqual(
+      withPrefix({ "1/drafts/a.md": "draft 1\n", "2/drafts/b.md": "draft 2\n", "outside-spec/1": NEW_LINK }),
+    );
+    expect(rowNumbers()).toEqual([1, 2]);
+  });
+
+  // Case 54
+  it("finishes step 2 after a stop in the middle of it", async () => {
+    const fixture = useTicketPlanner({
+      "proposal-states.md": "states\n",
+      "1/drafts/a.md": "draft\n",
+      "proposals/1.md": "proposal\n",
+      "outside-spec/1": NEW_LINK,
+    });
+    const { dataRoot, ticketPlanner, dbPath } = fixture;
+    writeFileWithParents(join(ticketPlanner, "..", OUTSIDE_SPEC, "p.md"), "outside spec\n");
+    mkdirSync(join(ticketPlanner, "proposals", "outside-spec"));
+    symlinkSync(oldLink(dataRoot), join(ticketPlanner, "proposals", "outside-spec", "1"));
+    makeOldPlannerDatabase(dataRoot, 2);
+    const row = { number: 1, ran_at: "2026-01-01T00:00:00.000Z" };
+    withRawDatabase(dbPath, (db) =>
+      db.prepare("INSERT INTO layout_steps (number, ran_at) VALUES (?, ?)").run(row.number, row.ran_at),
+    );
+
+    expect(await fixture.start()).toMatchObject({ code: 0, err: "" });
+
+    expectCase52(fixture);
+    expect(layoutStepRows(dbPath)[0]).toEqual(row);
+  });
+
+  it("joins the files of an upper case folder and its lower case folder", async () => {
+    const { start, contents } = useDataRoot({
+      "codeguru42-tasker/Spec-Work/decisions/a.md": "a\n",
+      "codeguru42-tasker/spec-work/decisions/b.md": "b\n",
+    });
+
+    expect(await start()).toMatchObject({ code: 0, err: "" });
+
+    expect(contents()).toEqual({
+      "codeguru42-tasker/spec-work/decisions/a.md": "a\n",
+      "codeguru42-tasker/spec-work/decisions/b.md": "b\n",
+    });
+  });
+
+  // Review Focus 2
+  it("moves no file when two upper case folders have a file of one name", async () => {
+    const files = { "codeguru42-tasker/SPEC-WORK/a.md": "one\n", "codeguru42-tasker/Spec-Work/a.md": "two\n" };
+    const { dataRoot, start, contents, rowNumbers } = useDataRoot(files);
+
+    const result = await start();
+
+    const target = JSON.stringify(join(dataRoot, "codeguru42-tasker", "spec-work", "a.md"));
+    const lines = Object.keys(files).map(
+      (name) => `conflict: ${JSON.stringify(join(dataRoot, name))} to ${target}: two sources have this target\n`,
+    );
+    expect(result).toEqual({ code: 1, out: "", err: lines.join("") });
+    expect(contents()).toEqual(files);
+    expect(rowNumbers()).toEqual([]);
+  });
+
+  // Review Focus 5. The second command also shows that a finished step 1 does not run again.
+  it("moves no file of step 2 when the folder of run 1 is a file, and finishes step 2 after its removal", async () => {
+    const { dataRoot, dbPath, ticketPlanner, start, contents, rowNumbers, withPrefix } = useTicketPlanner({
+      "1": "a file\n",
+      "drafts/a.md": "draft\n",
+    });
+    const run1 = join(ticketPlanner, "1");
+
+    const failed = await start();
+
+    expect(failed).toMatchObject({ code: 1, out: "" });
+    expect(failed.err.split("\n")).toContain(
+      `invalid move: ${JSON.stringify(run1)} to ${JSON.stringify(join(run1, "1"))}: one path is in the other`,
+    );
+    expect(contents()).toEqual(withPrefix({ "1": "a file\n", "drafts/a.md": "draft\n" }));
+    const [row] = layoutStepRows(dbPath);
+    expect(rowNumbers()).toEqual([1]);
+
+    fs.rmSync(run1);
+    const late = "codeguru42-tasker/Late-Work/a.md";
+    writeFileWithParents(join(dataRoot, late), "late\n");
+
+    expect(await start()).toMatchObject({ code: 0, err: "" });
+
+    expect(contents()).toEqual({ ...withPrefix({ "1/drafts/a.md": "draft\n" }), [late]: "late\n" });
+    expect(rowNumbers()).toEqual([1, 2]);
+    expect(layoutStepRows(dbPath)[0]).toEqual(row);
+  });
+
+  it("moves each other entry of the old outside-spec folder into the proposals of run 1", async () => {
+    const { start, contents, withPrefix } = useTicketPlanner({
+      "proposals/outside-spec/1.md": "a file\n",
+      "proposals/outside-spec/2": "a file with a number\n",
+      "proposals/outside-spec/other": "-> ../1.md",
+    });
+
+    expect(await start()).toMatchObject({ code: 0, err: "" });
+
+    expect(contents()).toEqual(
+      withPrefix({
+        "1/proposals/outside-spec/1.md": "a file\n",
+        "1/proposals/outside-spec/2": "a file with a number\n",
+        "1/proposals/outside-spec/other": "-> ../1.md",
+      }),
+    );
+  });
+
+  it("keeps a folder whose name is no path slug", async () => {
+    const files = {
+      "codeguru42-tasker/My Notes/a.md": "note\n",
+      "codeguru42-tasker/My Notes/ticket-planner/drafts/a.md": "draft\n",
+    };
+    const { start, contents, rowNumbers } = useDataRoot(files);
+
+    expect(await start()).toMatchObject({ code: 0, err: "" });
+
+    expect(contents()).toEqual(files);
+    expect(rowNumbers()).toEqual([1, 2]);
   });
 });
 
