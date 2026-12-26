@@ -503,8 +503,8 @@ The file is a Markdown table with the columns `Proposal file` and `State`. It ha
 proposal file from the folder of the state file. An example:
 
 ```markdown
-| Proposal file | State |
-| --- | --- |
+| Proposal file  | State |
+| -------------- | ----- |
 | proposals/4.md | ended |
 ```
 
@@ -523,7 +523,10 @@ an outside proposal, that section wins over the rules of this section.
 
 The owner records the state `ended` and keeps the file at each of these points:
 
-- The result of the planner subagent of the file. This also holds for a work record.
+- The result of the planner subagent of the file. This also holds for a work record. The work record of an outside
+  proposal is an exception.
+  [The work on an outside proposal](../shared/pane-proposals.md#the-work-on-an-outside-proposal) says when it ends, and
+  that rule wins.
 - The join of two items, for the file of the other item, after the write of the kept file.
 - The drop of a ticket by the user after the yes to the ticket list, for a work record with no started planner subagent.
   [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec) gives the rule.

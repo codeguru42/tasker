@@ -96,8 +96,10 @@ prompt and the reuse prompt, the session gives the writer folder as
 covers each file in the folder.
 
 At the result of the planner subagent of a pane proposal file or a work record, the session records the state `ended`.
-The user can also drop a ticket before a planner subagent of its work record starts. Then the session records the state
-`ended` at the drop, as [A gap in the approved spec](#a-gap-in-the-approved-spec) says.
+The work record of an outside proposal is an exception.
+[The work on an outside proposal](shared/pane-proposals.md#the-work-on-an-outside-proposal) says when it ends, and that
+rule wins. The user can also drop a ticket before a planner subagent of its work record starts. Then the session records
+the state `ended` at the drop, as [A gap in the approved spec](#a-gap-in-the-approved-spec) says.
 [The proposal state file](planner-subagent/planner-subagent.md#the-proposal-state-file) gives the rule.
 
 The session also takes the outside proposals of each spec planner, as

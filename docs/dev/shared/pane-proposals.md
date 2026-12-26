@@ -237,7 +237,8 @@ Before the first start of a planner subagent for an outside proposal, the sessio
 `ticket-planner/1/proposals/`. The first line of the work record names the outside proposal with its id. The work record
 also holds each draft path and each issue key of a match. It is no second item of planning work, so no planner subagent
 starts for the work record itself. When the outside proposal gets a state other than `waiting`, the session records
-`ended` for the work record.
+`ended` for the work record. For this work record, this rule wins over the rule that a work record ends at the result of
+its planner subagent.
 
 The session starts one planner subagent for each outside proposal with the state `waiting`. While that planner subagent
 runs, the session starts no second planner subagent for the outside proposal or its draft. It also starts none while a
