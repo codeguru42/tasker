@@ -82,3 +82,48 @@ describe("the spec planner and its outside proposals", () => {
     expect(rule).toContain("proposals/outside-spec/");
   });
 });
+
+describe("the states of the outside proposals", () => {
+  const subsection = (path: string, heading: string) =>
+    markdownSubsection(readDoc(path), heading).replace(/\s+/g, " ");
+
+  it.each([
+    "../outside-spec/2/4.md",
+    "is a new file",
+    "each outside link that exists",
+    "`waiting`",
+    "`posted`",
+    "`dropped`",
+    "`duplicate`",
+    "`in spec`",
+    "keep `waiting` for that file",
+    "the row of the newest run wins",
+    "writes no row",
+    "missing or empty",
+    "need no word of the user",
+    "drops the question as moot",
+  ])("gives the rule: %s", (words) => {
+    expect(subsection(ruleDoc, "The states of the outside proposals")).toContain(words);
+  });
+
+  it.each(["`posted`", "`dropped`", "`duplicate`", "`in spec`", "#the-states-of-the-outside-proposals"])(
+    "stand in the rules of the proposal state file: %s",
+    (words) => {
+      expect(
+        subsection("docs/dev/planner-subagent/planner-subagent.md", "The proposal state file"),
+      ).toContain(words);
+    },
+  );
+
+  it("let a later run read the state file of each earlier run", () => {
+    expect(subsection("docs/dev/shared/limits.md", "The own-worktree rule")).toContain(
+      "the state file of each earlier run",
+    );
+  });
+
+  it("change and delete no outside proposal file", () => {
+    expect(subsection(ruleDoc, "The end of a file")).toContain(
+      "No session changes or deletes an outside proposal file",
+    );
+  });
+});
