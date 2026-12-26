@@ -392,18 +392,22 @@ tool schema of the Claude Code `Agent` tool.
 [The model of an opener subagent or a reuse subagent](dev/question-pane/question-pane.md#the-model-of-an-opener-subagent-or-a-reuse-subagent)
 gives the steps of the start.
 
-| Key                   | Type                 | Default    | Notes                                                                                                                                                            |
-| --------------------- | -------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `kind`                | `"claude"` or `"pi"` | `"claude"` | The agent kind of each session role and each subagent role.                                                                                                      |
-| `models`              | object               | `{}`       | Has the optional keys `planner`, `orchestrator`, `question`, `spec-planner`, `issue-draft`, `issue-review`, `issue-post`, `write`, `opener`, `reuse` and `task`. |
-| `maxPlannerSubagents` | whole number above 0 | `3`        | The highest count of planner subagents of one orchestrator that run at the same time. It does not limit planner sessions.                                        |
-| `maxTaskSubagents`    | whole number above 0 | `3`        | The highest count of task subagents of one orchestrator that run at the same time.                                                                               |
+| Key                   | Type                 | Default    | Notes                                                                                                                                                                             |
+| --------------------- | -------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`                | `"claude"` or `"pi"` | `"claude"` | The agent kind of each session role and each subagent role.                                                                                                                       |
+| `models`              | object               | `{}`       | Has the optional keys `planner`, `orchestrator`, `question`, `spec-planner`, `issue-draft`, `issue-review`, `issue-post`, `write`, `opener`, `reuse` and `task`.                  |
+| `maxPlannerSubagents` | whole number above 0 | `3`        | The highest count of planner subagents of one orchestrator, or of one ticket planner, that run at the same time. It does not limit the ticket set planner or the initial planner. |
+| `maxTaskSubagents`    | whole number above 0 | `3`        | The highest count of task subagents of one orchestrator that run at the same time.                                                                                                |
 
 The keys `maxPlannerSubagents` and `maxTaskSubagents` are not session roles, so `tasker model` does not set them. The
 names say what they limit: the planner subagents and the task subagents that run at the same time. The default 3 is the
 count that the orchestrator used before these keys existed. A value of 0, a negative number, a fraction or a string
 fails with an error at the path of the key. A tasker that does not know these keys rejects them with `unrecognized key`.
 Remove them before you use such a tasker.
+
+The ticket planner is the M32 ticket planning session.
+[The count of planner subagents](dev/planner-subagent/planner-subagent.md#the-count-of-planner-subagents) gives the
+rules of the count.
 
 Each entry of `models` is an object with the required keys `model` (non-empty string) and `effort` (`"low"`, `"medium"`,
 `"high"`, `"xhigh"` or `"max"`).
