@@ -1,13 +1,9 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
-import { markdownSection, markdownSubsection } from "../../helpers/doc-text.js";
+import { markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 
 const ruleDocPath = "docs/dev/shared/pane-proposals.md";
-
-function readDoc(path: string): string {
-  return readFileSync(packagePath(path), "utf8");
-}
 
 describe("the rule doc", () => {
   it("exists and has the front matter of a load doc", () => {

@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { packagePath } from "../../../src/package-path.js";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
-import { markdownSection, markdownSubsection, words } from "../../helpers/doc-text.js";
+import { markdownSection, markdownSubsection, readDoc, words } from "../../helpers/doc-text.js";
 import { readPromptFields } from "../../helpers/prompt-blocks.js";
 import { familyTemplateBody, familyTemplatePath, fillFamilyTemplate } from "../../helpers/prompt-templates.js";
 
@@ -19,10 +17,6 @@ const placeholders = [
 
 const INTERVIEW_EXCEPTION =
   "For the spec planner, [the interview rule](../spec-planner/spec-planner.md#the-interview) wins over each rule of this section that puts every open question in a round.";
-
-function readDoc(path: string): string {
-  return readFileSync(packagePath(path), "utf8");
-}
 
 /** Give a `##` section of the spec planner rules with one space between its words. */
 function specPlannerSection(heading: string): string {

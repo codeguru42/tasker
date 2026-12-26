@@ -1,14 +1,10 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
-import { markdownSection, markdownSubsection } from "../../helpers/doc-text.js";
+import { markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 
 const ruleDocPath = "docs/dev/shared/pane-proposals.md";
-
-function readDoc(path: string): string {
-  return readFileSync(packagePath(path), "utf8");
-}
 
 /** Give the text with each run of white space turned into one space, so that wrapped lines match. */
 function flat(text: string | undefined): string {

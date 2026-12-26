@@ -1,4 +1,11 @@
 /** Helpers for the text of a doc, used by the tests of the planner prompt templates. */
+import { readFileSync } from "node:fs";
+import { packagePath } from "../../src/package-path.js";
+
+/** Give the text of the file of the package at the path. The path starts at the package root. */
+export function readDoc(path: string): string {
+  return readFileSync(packagePath(path), "utf8");
+}
 
 /**
  * Give the lines after the line `## <heading>`, up to the next line that starts with `#`
