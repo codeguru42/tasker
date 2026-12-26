@@ -5,6 +5,7 @@ import { milestoneSlug } from "../../src/issue-key/path-slug.js";
 import {
   approvedSpecLinkLayout,
   approvedSpecLinkPath,
+  approvedSpecPath,
   assistantSchemaPath,
   createDataRoot,
   dataRootLayout,
@@ -54,6 +55,11 @@ function makeMilestonePlannerLayout(
   return milestonePlannerLayout(dataRoot, repoSlug, initialName, specPlannerNumber);
 }
 
+function makeApprovedSpecPath(dataRoot: string, repoSlug: string, milestoneSlug: string): unknown {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  return approvedSpecPath(dataRoot, repoSlug, milestoneSlug);
+}
+
 function makeRunLayout(dataRoot: string, repoSlug: string, milestoneSlug: string, run: number): unknown {
   return ticketPlannerRunLayout(dataRoot, repoSlug, milestoneSlug, run);
 }
@@ -100,6 +106,7 @@ type Helper = (dataRoot: string, repoSlug: string, milestone: string) => unknown
 const currentSlugHelpers: [string, Helper][] = [
   ["milestoneDir", milestoneDir],
   ["approvedSpecLinkPath", approvedSpecLinkPath],
+  ["approvedSpecPath", makeApprovedSpecPath],
   ["approvedSpecLinkLayout", (dataRoot, repo, milestone) => approvedSpecLinkLayout(dataRoot, repo, milestone, 1)],
   ["ticketPlannerRunLayout", (dataRoot, repo, milestone) => makeRunLayout(dataRoot, repo, milestone, 1)],
   ["outsideSpecLinkLayout", (dataRoot, repo, milestone) => makeOutsideLink(dataRoot, repo, milestone, 1)],
@@ -127,6 +134,10 @@ describe("the milestone paths", () => {
   // Case 5
   it("gives the link path of the approved spec", () => {
     expect(approvedSpecLinkPath("/data", REPO_SLUG, MILESTONE_SLUG)).toBe(`${M}/spec-planners/final`);
+  });
+
+  it("gives the path of the approved spec behind its link", () => {
+    expect(makeApprovedSpecPath("/data", REPO_SLUG, MILESTONE_SLUG)).toBe(`${M}/spec-planners/final/spec.md`);
   });
 
   // Case 2
@@ -168,8 +179,10 @@ describe("the milestone paths", () => {
       root,
       drafts: `${root}/drafts`,
       questions: `${root}/questions`,
+      questionStates: `${root}/questions/question-states.md`,
       proposals: `${root}/proposals`,
       writer: `${root}/writer`,
+      decisions: `${root}/decisions`,
     });
   });
 
