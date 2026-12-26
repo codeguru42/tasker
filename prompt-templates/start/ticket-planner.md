@@ -15,8 +15,8 @@ docs/dev/planner-subagent/planner-subagent.md.
 
 Use the repo-only configuration output for `remote` and `sessions`. Read `spec.md` and `handoff.md` at `final_path`
 after you send the acknowledgment below. Keep the link path for each read. A later approval can change its target.
-After both reads succeed, wait for the milestone title. The user supplies the milestone title in the tab. Then give
-milestone tickets to planner subagents.
+After both reads succeed, wait for the milestone title. The user supplies the milestone title in the tab. Then do
+the steps of the ticket list below.
 
 After the start reads, get `sender_pane_id` from the ticket session's `$HERDR_PANE_ID`. If it is empty, report that value
 and stop the acknowledgment and the gap command. Fill the acknowledgment template with `planner_slug` and
@@ -29,8 +29,26 @@ of the milestone folder. The list does not wait for the milestone title. Take th
 parts. Then follow [The list at each start](docs/dev/shared/pane-proposals.md#the-list-at-each-start). After a handoff,
 do this list first. Then follow [A start after a handoff](docs/dev/shared/pane-proposals.md#a-start-after-a-handoff).
 
-If the user finds a gap, run this command in this session's pane. Quote `initial_name` as one shell argument. Write each
-inner single quote as `'\''`. Read the pane ID from the shell at the call. Keep this session open.
+Never edit the spec. After you have the milestone title, do these steps in this order for the first spec of the
+milestone. [The ticket list](docs/dev/planner.md#the-ticket-list) gives the rules.
+
+1. Start a ticket list subagent with the prompt `prompt-templates/planner/ticket-list.md`. It makes the ticket list.
+2. For each review, start a ticket list review subagent with the prompt
+   `prompt-templates/planner/ticket-list-review.md`. Run at most three reviews of the list.
+3. Show the list to the user in your own question pane and ask for a yes.
+4. Wait for the yes. Before it, start no planner subagent, also not for a waiting pane proposal file.
+5. After the yes, give the milestone tickets to planner subagents. The yes changes no rule for a post.
+
+While a follow up spec planner that you started runs, this order does not hold. After the user approves its spec, the
+order does not hold either.
+
+If the approved spec lacks a point that a ticket needs, stop your planning. Fill no gap with a guess. Tell the user the
+gap in your own question pane and wait, as
+[A gap in the approved spec](docs/dev/planner.md#a-gap-in-the-approved-spec) says.
+
+If the user finds a gap, or decides that the spec must change, run this command in this session's pane. It starts a
+follow up spec planner. Quote `initial_name` as one shell argument. Write each inner single quote as `'\''`. Read the
+pane ID from the shell at the call. Keep this session open.
 
 ```sh
 tasker spec-planner start <initial_name> --repo <repo_key> --new-tab --report-to "$HERDR_PANE_ID"
