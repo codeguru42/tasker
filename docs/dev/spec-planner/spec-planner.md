@@ -20,8 +20,8 @@ section says.
 
 ## Skills
 
-Use `grilling` and `domain-modeling` to build the spec with the user. If a required skill is missing, name it to the
-user and stop before the first design question.
+Use the skill `domain-modeling` to build the spec with the user. It is the only required skill. If it is missing, name
+it to the user and stop before the first design question.
 
 ## The interview
 

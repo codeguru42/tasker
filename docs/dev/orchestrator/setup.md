@@ -101,13 +101,11 @@ The exception is the ask rules of the steps below. They live in the user file an
    the repo.
 6. Install the Claude Code plugin `superpowers`: `claude plugin install superpowers@claude-plugins-official`.
 7. In `$HOME/.claude/CLAUDE.md`, add the line `activate simple-english in all sessions`.
-8. Install the skills `grilling` and `domain-modeling` from the GitHub repository `mattpocock/skills`. The source of
-   `grilling` is `skills/productivity/grilling/`. The source of `domain-modeling` is
-   `skills/engineering/domain-modeling/`. The first command below installs both skills.
+8. Install the skill `domain-modeling` from the GitHub repository `mattpocock/skills`. The source of the skill is
+   `skills/engineering/domain-modeling/`. The `npx` command below installs the skill.
    - Make an empty folder, run `git init` in it, and run
-     `npx skills@latest add mattpocock/skills --skill grilling --skill domain-modeling --agent claude-code --yes` there.
-   - Copy the folders `.claude/skills/grilling/` and `.claude/skills/domain-modeling/` of that folder to
-     `$HOME/.claude/skills/`.
+     `npx skills@latest add mattpocock/skills --skill domain-modeling --agent claude-code --yes` there.
+   - Copy the folder `.claude/skills/domain-modeling/` of that folder to `$HOME/.claude/skills/`.
 
 ## Codex
 
