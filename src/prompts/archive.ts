@@ -1,8 +1,7 @@
 import { createHash } from "node:crypto";
-import { linkSync, mkdirSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { hasErrnoCode } from "../errno.js";
-import { placeTempFile } from "../replace-file.js";
+import { createMissingFile } from "../create-missing-file.js";
 import { dataRootLayout } from "../store/layout.js";
 
 // docs/dev/code/assistants.md gives the reasons for the version and the archive.
@@ -16,12 +15,6 @@ export function archivePrompt(dataRoot: string, name: string, template: string):
   const dir = dataRootLayout(dataRoot).prompts;
   const path = join(dir, `${version}.md`);
   mkdirSync(dir, { recursive: true });
-  placeTempFile(path, template, undefined, (tmp) => {
-    try {
-      linkSync(tmp, path);
-    } catch (error) {
-      if (!hasErrnoCode(error, ["EEXIST"])) throw error;
-    }
-  });
+  createMissingFile(path, template);
   return { version, path };
 }
