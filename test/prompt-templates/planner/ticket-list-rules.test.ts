@@ -22,6 +22,7 @@ describe("the rules of the ticket list", () => {
     "no fact about the three issue keys",
     "names no change",
     "A drop of a ticket is a change of the list",
+    "This page gives no rule for the ticket list and for the start of the planner subagents at these times.",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);
   });
@@ -50,6 +51,7 @@ describe("the rules of a gap in the approved spec", () => {
     "The stop goes on",
     "question id",
     "out of the milestone",
+    "The stop of this section ends at that start.",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);
   });
@@ -66,6 +68,16 @@ describe("the links to the ticket list", () => {
 
   it("defines the follow up spec planner exactly once in the glossary", () => {
     expect(readDoc("docs/dev/shared/GLOSSARY.md").split("**Follow up spec planner**")).toHaveLength(2);
+  });
+
+  it("holds each item until the yes and links the times without this order", () => {
+    const section = markdownSubsection(
+      readDoc("docs/dev/planner-subagent/planner-subagent.md"),
+      "The count of planner subagents",
+    );
+    expect(section.replace(/\s+/g, " ")).toContain(
+      "no item starts before the yes of the user to [the ticket list](../planner.md#the-ticket-list). That section also gives the times at which this order does not hold.",
+    );
   });
 
   it("names the ticket list in the planner index", () => {
