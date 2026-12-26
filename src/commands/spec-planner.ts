@@ -44,7 +44,13 @@ function paneIdOrFail(io: Io, option: string, raw: string | undefined): ReportPa
   if (raw === undefined || /\s/.test(raw) || parts?.length !== 2 || !parts[0] || !parts[1]) {
     fail(io, `${option} must be a workspace:pane ID: ${JSON.stringify(raw)}`);
   }
-  return { workspaceId: parts[0], paneId: parts[1] };
+  return { workspaceId: parts[0], paneId: raw };
+}
+
+// The ID of the herdr tab that this command runs in, or null when herdr gives none.
+function ownTabId(): string | null {
+  const tabId = process.env.HERDR_TAB_ID;
+  return tabId?.trim() ? tabId : null;
 }
 
 function approvedFilesOrFail(io: Io, path: string): { name: string; bytes: Buffer }[] {
@@ -135,6 +141,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       MILESTONE_SLUG: slug,
       SPEC_PLANNER_NUMBER: number,
       SPEC_PLANNER_FOLDER: `${layout.specPlanner.root}${sep}`,
+      // This field gives only a tab that the start made, so the spec planner leaves its own tab open.
       TAB: tab?.tabId ?? null,
       REPORT_PANE_ID: options.reportTo ?? null,
     });
@@ -148,13 +155,14 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       if (tab === undefined) args.push(prompt);
       launch = { kind, args };
     }
+    const { tabId, paneId } = tab ?? { tabId: ownTabId(), paneId: currentPane.paneId };
     store.insertSpecPlanner({
       repoKey,
       slug,
       initialName,
       number,
-      tabId: tab?.tabId ?? null,
-      paneId: tab?.paneId ?? null,
+      tabId,
+      paneId,
       parentPaneId: options.reportTo ?? null,
     });
     store.close();
