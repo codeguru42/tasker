@@ -199,6 +199,7 @@ describe("question-pane prompt workflow", () => {
       expect.soft(specPlanner).toContain(
         "Name each question of your run whose row has the state `settled`, with its id and topic. Say that no other question is open.",
       );
+      expect.soft(specPlanner).toContain("gives the rule for work after the rounds.");
     });
 
     it("covers the first and later spec planner handoffs and their failure paths", () => {
@@ -251,7 +252,7 @@ describe("question-pane prompt workflow", () => {
     expect.soft(rounds).not.toMatch(/after approval/i);
     expect.soft(skill).toContain("or for spec planner rounds before the spec approval, with /session-review.");
     expect.soft(skill).toContain("The spec planner runs its rounds before the approval question, without another request.");
-    expect.soft(skill).toContain("Send the approval question only after they end");
+    expect.soft(skill).toContain("Send the approval question only after the rounds finish");
     expect.soft(skill).toContain("The spec planner runs it before the approval question.");
     expect.soft(skill).not.toMatch(/after approval/i);
   });
