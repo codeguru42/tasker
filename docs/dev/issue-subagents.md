@@ -274,7 +274,8 @@ planner links two issues when one issue needs", which names the planner.
 - Before the planner starts the issue-draft subagents of a milestone, it makes a table of the needs and the likely files
   of each issue. It gives the links of the table to the issue-post subagent, which posts the issues, as
   [The prompt of an issue subagent](planner-subagent/planner-subagent.md#the-prompt-of-an-issue-subagent) says. The
-  bullet of a real need, the bullet of the form and the bullet of a rename use the likely files of the table.
+  bullet of a real need, the bullet of the form and the bullet of a rename use the likely files of the table. For the
+  M32 ticket planning session, [the ticket list](planner.md#the-ticket-list) holds this table.
 - A ticket with its own folder runs in parallel and gets a blocked-by link only for a real need.
 - The planner gives each parallel line of work its own dev doc. With no shared doc, the orchestrator can run the lines
   at the same time, and no shared-file wait of [Pick the tickets](orchestrator/pick-the-tickets.md#pick-the-tickets)

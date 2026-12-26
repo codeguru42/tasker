@@ -37,11 +37,14 @@ The M32 ticket planning session is a planner with role `planner`. It plans one m
 its handoff note. The user supplies the milestone title in the ticket tab. The session reads `AGENTS.md` and
 `docs/planner.md` as a planner, then reads the spec and handoff from its `final_path`.
 
-Before it starts ticket workers, it makes a needs and likely-files table from
-[The blocked-by links](issue-subagents.md#the-blocked-by-links). Each worker gets one ticket and its blocker issue
-numbers. All blockers for each ticket are posted before its worker starts. If an approved drop leaves a blocker
-unposted, dependent tickets are waiting for a user decision. The queue cannot supply a missing blocker number or change
-the approved plan. It chooses each worker name as [The name](planner-subagent/planner-subagent.md#the-name) says.
+Before its first planner subagent, the session follows [The ticket list](#the-ticket-list). The blockers and the file
+map of the list are the needs and likely-files table of [The blocked-by links](issue-subagents.md#the-blocked-by-links).
+The session makes no second table.
+
+Each worker gets one ticket and its blocker issue numbers. All blockers for each ticket are posted before its worker
+starts. If an approved drop leaves a blocker unposted, dependent tickets are waiting for a user decision. The queue
+cannot supply a missing blocker number or change the approved plan. The session chooses each worker name as
+[The name](planner-subagent/planner-subagent.md#the-name) says.
 [The count of planner subagents](planner-subagent/planner-subagent.md#the-count-of-planner-subagents) gives the highest
 count of workers that run at the same time.
 
@@ -89,12 +92,178 @@ not wait for the title. After a handoff, the list comes first. Then it follows
 [A start after a handoff](shared/pane-proposals.md#a-start-after-a-handoff).
 
 Issue-subagent denials return through the actor that received them: an issue subagent tells its planner subagent, then
-the ticket planning session; a planner subagent reports its denial to the ticket planning session. The session offers
-the existing denied-command choices in its pane and relays the user's word through the same chain. Only the actor that
-received the denial runs the authorized form once. The session reads and passes the existing planner subagent command
-list.
+the ticket planning session; a planner subagent reports its denial to the ticket planning session. A subagent of the
+ticket list reports its denial to the ticket planning session. The session offers the existing denied-command choices in
+its pane and relays the user's word through the same chain. Only the actor that received the denial runs the authorized
+form once. The session reads the existing planner subagent command list and passes it only to its planner subagents.
 
 A blocked-by link is the GitHub link that says that one issue waits for another issue.
+
+### The ticket list
+
+This section gives the work of the M32 ticket planning session between its start and its first planner subagent. These
+terms hold in this section:
+
+- The ticket list is the list of the planned tickets of one milestone.
+- The first spec is the approved spec that the first ticket planning session of a milestone starts with.
+- A later spec is a spec that the user approves after that session started.
+- A guess is a requirement in the ticket list that the approved spec does not state.
+
+For the first spec, the session does these steps in this order:
+
+1. If the start prompt asks for an acknowledgment, send it. Then list the folder of the pane proposal files, as
+   [The list at each start](shared/pane-proposals.md#the-list-at-each-start) says.
+2. Read the spec and the handoff note.
+3. If the start prompt waits for the milestone title, wait for the title.
+4. Start a ticket list subagent. It makes the ticket list.
+5. Run the reviews of [The reviews of the list](#the-reviews-of-the-list).
+6. Show the list to the user in the own question pane, as [The yes to the list](#the-yes-to-the-list) says.
+7. Start the planner subagents only after the yes of the user to the list.
+
+While a [follow up spec planner](shared/GLOSSARY.md) that the session started runs, this order does not hold. After the
+user approves the spec of that spec planner, the order does not hold either. This page gives no rule for the ticket list
+at these times. It also gives no rule for a list that an earlier session left after a forced end.
+
+#### The file of the list
+
+The ticket list is the file `ticket-list.md` in the folder of the ticket planner, `<milestone folder>/ticket-planner/`.
+Its sources are the approved spec with its handoff note, `origin/main` and the open issues of the repo. Before the first
+start, the session makes the folder with `mkdir -p`. Only a ticket list subagent writes the file.
+
+The file is Markdown with these sections:
+
+- `## Tickets`: one heading `### T<number>: <title>` for each ticket. Below it stand the requirements, the blockers with
+  their reasons and the open issues that overlap the ticket.
+- `## Requirements of the spec`: a table with the columns `Requirement`, `Ticket` and `Reason`. Each requirement of the
+  spec has one row. The row names exactly one ticket, or it says `out of the milestone` and gives the reason.
+- `## File map`: a table with the columns `Ticket`, `Likely files` and `Can run in parallel with`.
+
+These rules hold for the list:
+
+- One ticket is one change that a task can finish and land alone.
+- Each guess starts with `Guess:`. If the user gave the point, the guess also gives the question id.
+- Each ticket names each open issue that overlaps it, or it says `none`.
+- The file map finds the blockers and the tickets that can run in parallel.
+  [The blocked-by links](issue-subagents.md#the-blocked-by-links) decides each blocker. As it says, no ticket blocks
+  another ticket only because both change one file.
+- The file map stays internal. No work record, no prompt of a planner subagent and no ticket holds a part of it.
+
+#### The subagents of the list
+
+The session starts two kinds of subagents for the list, one subagent at a time:
+
+| Kind                            | Prompt                                                                          | Name                         |
+| ------------------------------- | ------------------------------------------------------------------------------- | ---------------------------- |
+| The ticket list subagent        | [`ticket-list.md`](../../prompt-templates/planner/ticket-list.md)               | `ticket-list-<count>`        |
+| The ticket list review subagent | [`ticket-list-review.md`](../../prompt-templates/planner/ticket-list-review.md) | `ticket-list-review-<count>` |
+
+`<count>` counts the starts of the kind in the session, from 1. The steps of
+[The start](planner-subagent/planner-subagent.md#the-start) hold for each start, with these differences:
+
+- The session reads only the entry of the key of the kind. [The configuration](../config.md#sessions) gives the key of
+  each kind.
+- The prompt gives no fact about the three issue keys.
+- The session passes the `effort` of that entry and the `model` of
+  [The model of the start](planner-subagent/planner-subagent.md#the-model-of-the-start).
+- The name and the prompt are those of the table above.
+
+All other parts of these steps stay. Examples are the type `general-purpose` and the failure rule after a failed read of
+the configuration.
+
+These subagents are no planner subagents and no issue subagents. They hold no place in
+[The count of planner subagents](planner-subagent/planner-subagent.md#the-count-of-planner-subagents). They get no
+command list. If a result gives a denial, the session follows the denial steps of
+[The M32 ticket planner](#the-m32-ticket-planner).
+
+[The wait for a report](#the-wait-for-a-report) gives the wait. If a subagent of the list ends with no report, the
+session starts one new subagent of the same kind for the same step.
+
+These cases are a failed start:
+
+- The start call fails.
+- The second subagent for one step also ends with no report.
+- The result gives a failed read or a failed write.
+- The `mkdir -p` of the folder fails.
+
+After a failed start, the session asks the user in its own question pane and gives the error. It starts no other
+subagent before the answer.
+
+#### The reviews of the list
+
+The list gets at most three reviews. A review counts only with a report. A review with a failed or denied read is no
+review, and it does not count. A new finding is a finding that no earlier review of the list gave.
+
+- A review with no new finding ends the reviews.
+- After review 1 or 2 with a new finding, the session starts a new ticket list subagent with the new findings. That
+  subagent changes the list or dismisses a finding with a reason. Then the next review runs.
+- Review 3 ends the reviews. Its new findings are the remaining findings, and the user gets them with the list.
+
+The count never starts again, also not after a change that the user asks for. So no fourth review starts.
+
+#### The yes to the list
+
+The session asks for the yes with a question in its own question pane. The question gives the list without the file map
+and the path of the file. It also gives each remaining finding, and each dismissed finding with its reason.
+
+The wait for the yes has these states:
+
+- Not started: the user did not see the list. The session starts no planner subagent.
+- Running: the question is open. The session starts no planner subagent.
+- Ended: the user said yes. The session writes the work record of each ticket in `proposals/` of its folder. Then it
+  starts the planner subagents under their own start rules.
+
+The wait covers each planner subagent, whatever its item is.
+
+Each other answer keeps the wait:
+
+- The user asks for a change. A drop of a ticket is a change of the list. The session gives the words of the user with
+  the question id to a new ticket list subagent. If fewer than three reviews ran, the next review follows. Then the
+  session shows the changed list and asks again.
+- The user says no and names no change. No planner subagent starts. The session asks in its own question pane what must
+  change.
+- The answer is partial. The session asks again.
+
+After a handoff, the yes is a decision of the user in the handoff file, as
+[The items of a handoff file](shared/handoff.md#the-items-of-a-handoff-file) says. If the file gives no yes, the wait
+goes on.
+
+The yes starts the work. It changes no rule for a post. Each reviewed issue draft still posts with no more approval, as
+[The post of a draft](#the-post-of-a-draft) says. [The escape hatch](#the-escape-hatch) and the approval of a comment
+stay.
+
+### A gap in the approved spec
+
+The M32 ticket planning session never edits the spec.
+
+A gap is a point that a ticket needs and that the approved spec lacks. If a task cannot finish the ticket without the
+point, the point is a gap. The judgment is open on purpose. No session and no subagent fills a gap with its own guess.
+
+The session can find a gap itself, or a result of its subagent can name one. Then the session does these steps:
+
+1. Stop the planning. Start no new subagent of the ticket list and no new planner subagent. A subagent that runs goes
+   on.
+2. Tell the user the gap in the own question pane. Give the ticket, the missing point and a recommendation.
+3. Wait for the answer.
+
+The answer has one of these outcomes:
+
+- The user decides that the spec must change. Then the session starts a follow up spec planner for the milestone, with
+  the command of its [start prompt](../../prompt-templates/start/ticket-planner.md).
+- The user decides that the spec stays and gives the missing point. The next subagent gets the words of the user with
+  the question id, as the text below says.
+- The user drops the ticket or the requirement. A new ticket list subagent changes the list. The table then gives each
+  dropped requirement as `out of the milestone`, and the reason names the question id.
+- The answer is partial. The stop goes on, and the session asks again.
+
+If the spec stays, the stop ends at the answer that decides the point. The yes to the list decides which subagent gets
+the missing point:
+
+- Before the yes, a new ticket list subagent gets the words of the user. It changes the list before the next review and
+  before the user sees the list. The spec does not state the point, so the list marks it as a guess and gives the
+  question id.
+- After the yes, the next planner subagent of the ticket gets the words of the user.
+
+After the yes, a change of the list from such an answer needs no new review and no new yes.
 
 ## The start of the initial planner
 
@@ -555,7 +724,8 @@ After the starter starts an agent, it does these steps:
    notification arrives with no report, follow
    [The wait for an issue subagent](planner-subagent/planner-subagent.md#the-wait-for-an-issue-subagent) for an issue
    subagent. For a planner subagent, follow
-   [The life of a planner subagent](planner-subagent/planner-subagent.md#the-life-of-a-planner-subagent).
+   [The life of a planner subagent](planner-subagent/planner-subagent.md#the-life-of-a-planner-subagent). For a subagent
+   of the ticket list, follow [The subagents of the list](#the-subagents-of-the-list).
 
 The starter starts no background `sleep` for the wait, and it reads no clock. The wait has no time limit. The harness
 starts the starter again with the report and with each harness notification.

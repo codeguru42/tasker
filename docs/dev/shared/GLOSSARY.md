@@ -36,6 +36,8 @@ pane and delegates tickets, pane proposals and review findings to planner subage
 
 **Decision artifact**: A saved record of a decision of the user on a planner question.
 
+**Follow up spec planner**: Each spec planner of a milestone after spec planner 1.
+
 **Grilling session**: A spec planner or a session that the user asks to grill a plan. It follows
 [A grilling session](working-with-the-user.md#a-grilling-session). It is not the orchestrator's
 [question session](../question-pane/question-pane.md#the-question-session).
