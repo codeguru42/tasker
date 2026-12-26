@@ -146,6 +146,16 @@ describe("the links to the ticket list", () => {
     );
   });
 
+  it("tries the waiting items at the yes and at the end of the stop for a gap", () => {
+    const section = markdownSubsection(
+      readDoc("docs/dev/planner-subagent/planner-subagent.md"),
+      "The wait for a busy path",
+    );
+    expect(section.replace(/\s+/g, " ")).toContain(
+      "It also tries them at the yes of the user to [the ticket list](../planner.md#the-ticket-list) and at the end of the stop of [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec).",
+    );
+  });
+
   it("names the ticket list in the planner index", () => {
     const entry = readDoc("docs/planner.md")
       .split("\n- ")
