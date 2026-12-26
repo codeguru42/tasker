@@ -14,6 +14,7 @@ import {
   promptTemplateTestProblems,
   questionPaneTemplateProblems,
   sessionReadProblems,
+  ticketPlannerPrompt,
 } from "./prompt-templates.js";
 import { herdrScriptsDir } from "./herdr.js";
 import { repoRoot } from "./processes.js";
@@ -271,5 +272,32 @@ describe("firstSpecPlannerPrompt", () => {
   it("gives the tab and the report pane", () => {
     const prompt = firstSpecPlannerPrompt({ ...values, tab: "w1:t2", reportPaneId: "w11:p20" });
     expect(readPromptFields(prompt)).toMatchObject({ tab: "w1:t2", report_pane_id: "w11:p20" });
+  });
+});
+
+describe("ticketPlannerPrompt", () => {
+  const values = {
+    repoKey: "tasker",
+    initialName: "M32 — Initial Planner",
+    milestoneSlug: "m32-initial-planner",
+    milestoneTitle: "m32: initial planner",
+    finalPath: join(sep, "data", "spec-planners", "final"),
+  };
+
+  it("gives all fields, with null for a missing report pane", () => {
+    expect(readPromptFields(ticketPlannerPrompt(values))).toEqual({
+      repo_key: "tasker",
+      initial_name: "M32 — Initial Planner",
+      milestone_slug: "m32-initial-planner",
+      milestone_title: "m32: initial planner",
+      final_path: values.finalPath,
+      report_pane_id: null,
+      scripts_dir: herdrScriptsDir,
+    });
+  });
+
+  it("gives the report pane", () => {
+    const prompt = ticketPlannerPrompt({ ...values, reportPaneId: "w11:p20" });
+    expect(readPromptFields(prompt)).toMatchObject({ report_pane_id: "w11:p20" });
   });
 });

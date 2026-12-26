@@ -240,7 +240,8 @@ describe("show-config-schema", () => {
       expect(byPath.get(`repos.<key>.sessions.models.${role}`)?.description).toMatch(pattern);
     }
     expect(byPath.get("repos.<key>.sessions.models.planner")?.description).toMatch(/planner subagent/i);
-    expect(byPath.get("repos.<key>.sessions.models.planner")?.description).toMatch(/planner session/i);
+    expect(byPath.get("repos.<key>.sessions.models.planner")?.description).toMatch(/for planner sessions/i);
+    expect(byPath.get("repos.<key>.sessions.models.planner")?.description).toMatch(/ticket planner sessions/i);
     expect(byPath.get("repos.<key>.sessions")?.description).toMatch(
       /draft, review, post, write, opener, reuse and task subagents/i,
     );

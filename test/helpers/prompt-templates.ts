@@ -51,6 +51,28 @@ export function firstSpecPlannerPrompt(values: {
   });
 }
 
+/** Give the filled start prompt of a ticket planner. */
+export function ticketPlannerPrompt(values: {
+  repoKey: string;
+  initialName: string;
+  milestoneSlug: string;
+  milestoneTitle: string;
+  // The path of the link to the approved spec.
+  finalPath: string;
+  // Without a report pane, the field is null.
+  reportPaneId?: string;
+}): string {
+  return fillFamilyTemplate("start", "ticket-planner", {
+    REPO_KEY: values.repoKey,
+    INITIAL_NAME: values.initialName,
+    MILESTONE_SLUG: values.milestoneSlug,
+    MILESTONE_TITLE: values.milestoneTitle,
+    FINAL_PATH: values.finalPath,
+    REPORT_PANE_ID: values.reportPaneId ?? null,
+    SCRIPTS_DIR: herdrScriptsDir,
+  });
+}
+
 // The problems of the template folder: a .md file with a wrong path form, and a template with no test file
 // <testDir>/<family>/<name>.test.ts. The problems come sorted by the path of the template. A missing folder has none.
 export function promptTemplateTestProblems(templateDir: string, testDir: string): string[] {

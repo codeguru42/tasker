@@ -1,3 +1,5 @@
+import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Config } from "../../src/config/schema.js";
 import { openExistingPlannerStore, openPlannerStore, type PlannerStore } from "../../src/store/planner-store.js";
 import { configWithTrackers, type Trackers } from "./config.js";
@@ -18,4 +20,15 @@ export function openExistingPlannerStoreAt(dataRoot: string): Promise<PlannerSto
   return openExistingPlannerStore(configWithDataRoot(dataRoot), {
     TASKER_OLD_TEMP_DIR: process.env.TASKER_OLD_TEMP_DIR,
   });
+}
+
+// Writes the spec of spec planner 1 of the milestone and the relative link to its folder, as an approval does. It gives
+// the path of the link.
+export function writeApprovedSpec(dataRoot: string, repoSlug: string, milestoneSlug: string): string {
+  const specPlanners = join(dataRoot, repoSlug, milestoneSlug, "spec-planners");
+  const link = join(specPlanners, "final");
+  mkdirSync(join(specPlanners, "1", "final"), { recursive: true });
+  writeFileSync(join(specPlanners, "1", "final", "spec.md"), "# Spec\n");
+  symlinkSync(join("1", "final"), link, "dir");
+  return link;
 }

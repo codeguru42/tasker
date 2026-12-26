@@ -1,8 +1,13 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { roleDatabasePath } from "../../src/store/layout.js";
-import { configWithDataRoot, openExistingPlannerStoreAt, openPlannerStoreAt } from "./planner-store.js";
+import {
+  configWithDataRoot,
+  openExistingPlannerStoreAt,
+  openPlannerStoreAt,
+  writeApprovedSpec,
+} from "./planner-store.js";
 import { writeQuestion } from "./question-files.js";
 import { useProcessEnv, useTempDir, writeFileWithParents } from "./temp.js";
 
@@ -55,5 +60,19 @@ describe("openExistingPlannerStoreAt", () => {
     expect(await openExistingPlannerStoreAt(root)).toBeUndefined();
 
     expect(readdirSync(root)).toEqual([]);
+  });
+});
+
+describe("writeApprovedSpec", () => {
+  it("writes the spec and a relative link to its folder", () => {
+    const root = useTempDir("tasker-planner-helper-");
+    const specPlanners = join(root, "octo-app", "m1-start", "spec-planners");
+
+    const link = writeApprovedSpec(root, "octo-app", "m1-start");
+
+    expect(link).toBe(join(specPlanners, "final"));
+    expect(readlinkSync(link)).toBe(join("1", "final"));
+    expect(readFileSync(join(specPlanners, "1", "final", "spec.md"), "utf8")).toBe("# Spec\n");
+    expect(readFileSync(join(link, "spec.md"), "utf8")).toBe("# Spec\n");
   });
 });
