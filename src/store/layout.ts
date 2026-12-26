@@ -24,6 +24,11 @@ export interface RoleFolders {
 // The folder of one run of the ticket planner.
 export type TicketPlannerRunLayout = RoleFolders;
 
+// The orchestrator folder of a milestone or of a set scope.
+export interface OrchestratorLayout extends RoleFolders {
+  handoffs: string;
+}
+
 export interface MilestonePlannerLayout {
   root: string;
   specPlanners: {
@@ -153,6 +158,19 @@ export function outsideSpecLinkLayout(
     linkPath: join(folder, String(number)),
     relativeTarget: relative(folder, join(proposals, "outside-spec")),
   };
+}
+
+// The folders of an orchestrator. The folder name is the milestone slug for a milestone scope, and the slug of the own
+// name for a set scope.
+export function orchestratorLayout(dataRoot: string, repoSlug: string, folderName: string): OrchestratorLayout {
+  const folders = roleFolders(join(milestoneDir(dataRoot, repoSlug, folderName), "orchestrator"));
+  return { ...folders, handoffs: join(folders.root, "handoffs") };
+}
+
+// The parent of the old orchestrator folders. Only a layout step uses it.
+export function oldOrchestratorsDir(dataRoot: string, repoSlug: string): string {
+  checkRepoSlug(repoSlug);
+  return join(dataRoot, repoSlug, "orchestrators");
 }
 
 // The old paths of the ticket planner, from before it had run folders. Only a layout step uses them.

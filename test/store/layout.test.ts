@@ -2,7 +2,6 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { basename, dirname, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { milestoneSlug } from "../../src/issue-key/path-slug.js";
-import * as layoutModule from "../../src/store/layout.js";
 import {
   approvedSpecLinkLayout,
   approvedSpecLinkPath,
@@ -16,7 +15,9 @@ import {
   milestoneDir,
   milestonePlannerLayout,
   type MilestonePlannerLayout,
+  oldOrchestratorsDir,
   oldTicketPlannerLayout,
+  orchestratorLayout,
   outsideSpecLinkLayout,
   planRevisionPath,
   planTranscriptPath,
@@ -61,17 +62,12 @@ function makeOldTicketPlanner(dataRoot: string, repoSlug: string, milestoneSlug:
   return oldTicketPlannerLayout(dataRoot, repoSlug, milestoneSlug);
 }
 
-const newHelpers = layoutModule as unknown as {
-  orchestratorLayout: (dataRoot: string, repoSlug: string, folderName: string) => unknown;
-  oldOrchestratorsDir: (dataRoot: string, repoSlug: string) => string;
-};
-
 function makeOrchestratorLayout(dataRoot: string, repoSlug: string, folderName: string): unknown {
-  return newHelpers.orchestratorLayout(dataRoot, repoSlug, folderName);
+  return orchestratorLayout(dataRoot, repoSlug, folderName);
 }
 
 function makeOldOrchestratorsDir(dataRoot: string, repoSlug: string): string {
-  return newHelpers.oldOrchestratorsDir(dataRoot, repoSlug);
+  return oldOrchestratorsDir(dataRoot, repoSlug);
 }
 
 function makeRepoFolder(dataRoot: string, repoFolder: string): string {
