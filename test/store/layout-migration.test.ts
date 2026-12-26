@@ -23,7 +23,8 @@ import { plannerMigrations } from "../../src/store/planner-migrations.js";
 import { configureSqlite } from "../../src/store/sqlite.js";
 import { errorMessage } from "../../src/error-message.js";
 import { thrownBy } from "../helpers/errors.js";
-import { layoutStepRows } from "../helpers/store.js";
+import { startFixture, startWriteLockHolder, waitUntil } from "../helpers/processes.js";
+import { layoutStepRows, withRawDatabase } from "../helpers/store.js";
 import { treeSnapshot, useTempDir, writeFileWithParents } from "../helpers/temp.js";
 
 interface FsMock {
@@ -81,6 +82,7 @@ function useDataRoot() {
   return {
     t,
     db,
+    dbPath,
     at,
     tree,
     write: (path: string, text: string) => writeFileWithParents(at(path), text),
@@ -936,5 +938,129 @@ describe("whole files", () => {
     makeFifo(at("Old/p"));
     expectRefused([move("Old", "old")], [conflict("Old/p", "old/p", NOT_REGULAR)]);
     expect(readdirSync(t)).toContain("Old");
+  });
+});
+
+describe("the guard", () => {
+  const PROCESS_TEST_MS = 20_000;
+
+  // The data root of case 19 with functions for a second process or a second connection.
+  function useGuardedRoot() {
+    const root = useCase19();
+    // The call log is not in the data root, so it is no part of the contents.
+    const callLogPath = join(useTempDir("tasker-layout-calls-"), "calls.log");
+    return {
+      ...root,
+      callLog: () => (existsSync(callLogPath) ? readFileSync(callLogPath, "utf8") : ""),
+      startRunner: (holdMs: number) =>
+        startFixture("layout-migration-runner.ts", [root.dbPath, root.t, callLogPath, String(holdMs)]),
+      // True when another connection can take the write lock at once.
+      canLock: () =>
+        withRawDatabase(root.dbPath, (db) => {
+          db.exec("PRAGMA busy_timeout = 0");
+          try {
+            db.exec("BEGIN IMMEDIATE");
+          } catch (error) {
+            if ((error as { errcode?: unknown }).errcode === 5) return false;
+            throw error;
+          }
+          db.exec("ROLLBACK");
+          return true;
+        }),
+    };
+  }
+
+  // Case 42
+  it(
+    "calls a step in only one of two processes",
+    async () => {
+      const { startRunner, callLog, contents, rowNumbers } = useGuardedRoot();
+      const runners = [startRunner(1000), startRunner(1000)];
+
+      const ends = await Promise.all(runners.map(({ exited }) => exited));
+
+      expect(runners.map(({ stderr }) => stderr())).toEqual(["", ""]);
+      expect(ends).toEqual([
+        { code: 0, signal: null },
+        { code: 0, signal: null },
+      ]);
+      expect(contents()).toEqual(CASE_19_RESULT);
+      expect(rowNumbers()).toEqual([1]);
+      expect(callLog()).toBe("called\n");
+    },
+    PROCESS_TEST_MS,
+  );
+
+  // Case 43
+  it(
+    "names the block when another process holds the lock for too long",
+    async () => {
+      const { db, dbPath, step, run, tree, contents, rowNumbers, canLock } = useGuardedRoot();
+      const before = tree();
+      db.exec("PRAGMA busy_timeout = 50");
+      await startWriteLockHolder(dbPath, 2000);
+
+      const error = thrownBy(() => run(step));
+
+      expect(errorMessage(error)).toMatch(/^another process blocks the layout migration or the database: ./);
+      expect(error).toMatchObject({ cause: { errcode: 5 } });
+      expect(step).not.toHaveBeenCalled();
+      expect(tree()).toEqual(before);
+      expect(rowNumbers()).toEqual([]);
+
+      await waitUntil(canLock, 10_000, "the holder still has the lock");
+      run(step);
+      expect(contents()).toEqual(CASE_19_RESULT);
+      expect(rowNumbers()).toEqual([1]);
+    },
+    PROCESS_TEST_MS,
+  );
+
+  // Case 44
+  it(
+    "runs the step again after its process died",
+    async () => {
+      const { startRunner, callLog, step, run, contents, rowNumbers } = useGuardedRoot();
+      const runner = startRunner(60_000);
+      await waitUntil(() => callLog() === "called\n", 10_000, "the runner did not call the step");
+      process.kill(runner.pid, "SIGKILL");
+      expect(await runner.exited).toEqual({ code: null, signal: "SIGKILL" });
+      expect(rowNumbers()).toEqual([]);
+
+      run(step);
+
+      expect(step).toHaveBeenCalledTimes(1);
+      expect(contents()).toEqual(CASE_19_RESULT);
+      expect(rowNumbers()).toEqual([1]);
+    },
+    PROCESS_TEST_MS,
+  );
+
+  it(
+    "waits for another process that releases the lock in time",
+    async () => {
+      const { dbPath, step, run, contents, rowNumbers, canLock } = useGuardedRoot();
+      await startWriteLockHolder(dbPath, 1000);
+      expect(canLock()).toBe(false);
+
+      run(step);
+
+      expect(contents()).toEqual(CASE_19_RESULT);
+      expect(rowNumbers()).toEqual([1]);
+    },
+    PROCESS_TEST_MS,
+  );
+
+  it("holds the write lock during the call of a step", () => {
+    const { move, run, canLock } = useGuardedRoot();
+    const seen: boolean[] = [];
+
+    run(() => {
+      seen.push(canLock());
+      return [move("old/q", "new/questions")];
+    });
+
+    expect(seen).toEqual([false]);
+    expect(canLock()).toBe(true);
   });
 });
