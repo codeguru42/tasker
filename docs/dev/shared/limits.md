@@ -158,8 +158,8 @@ A ticket list subagent writes the ticket list `ticket-planner/1/ticket-list.md`.
 ticket list review subagent only read it. [The ticket list](../planner.md#the-ticket-list) gives the rules.
 
 The M32 ticket planning session records the states of its work records and pane proposal files in
-`ticket-planner/1/proposal-states.md`. A ticket set planner records its states in `proposal-states.md` of its ad hoc
-folder. [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) gives the rules.
+`ticket-planner/1/proposal-states.md`.
+[The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) gives the rules.
 
 The M32 ticket planning session lists and reads the files behind each
 [outside link](pane-proposals.md#the-outside-folder-and-the-outside-link). It writes none of these files. It records

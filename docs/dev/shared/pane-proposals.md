@@ -12,10 +12,9 @@ This page gives the rule for each [pane proposal](#the-pane-proposals) of a
 
 ## The pane owners
 
-The [spec planner](GLOSSARY.md), the [ticket set planner](GLOSSARY.md) that the spec planner starts and the
-[ticket planning session](GLOSSARY.md) follow this page. [The role index of the pane owner](../../pane-owner.md) links
-this page. This page names no closed list of pane owners. A later issue that adds a pane owner role gives the folder and
-the planner of that role.
+The [spec planner](GLOSSARY.md) and the [ticket planning session](GLOSSARY.md) follow this page.
+[The role index of the pane owner](../../pane-owner.md) links this page. This page names no closed list of pane owners.
+A later issue that adds a pane owner role gives the folder and the planner of that role.
 
 The rule binds each pane owner that this page names. The reason: on 2026-12-11, the user said of the pane owners: "this
 applies to all pane owners".
@@ -78,9 +77,6 @@ On 2026-12-14, the user said these words about "one at a time", each word for wo
 Then the user said "yes" to this reading: each planner subagent takes one file, several can run at the same time, and
 two never work on one draft file at the same time.
 
-A ticket set planner is a session in a herdr tab, so it is a top-level session. It drafts no issue for a pane proposal
-file itself. It gives the file to a [planner subagent](GLOSSARY.md).
-
 ## The write
 
 When a message that gives a pane proposal arrives, the pane owner does these steps in this order:
@@ -125,10 +121,6 @@ Each pane owner has one folder for its pane proposal files:
 - The spec planner: the outside folder `proposals/outside-spec/` in its folder `spec-planners/<n>/`.
 - The ticket planning session: `ticket-planner/1/pane-proposals/` in its
   [milestone folder](../code/data-root.md#folders).
-- The ticket set planner: `pane-proposals/` in its ad hoc folder.
-
-The ad hoc folder is `<data root>/<repo slug>/<milestone slug>/<ad hoc name>/`. The ad hoc name of a ticket set planner
-is its [own name](GLOSSARY.md). Two ticket set planners have two own names, so they have two folders.
 
 The pane owner finds the path of its folder from its start data. It reads no file of the data folder to find the path.
 
@@ -137,9 +129,6 @@ The pane owner finds the path of its folder from its start data. It reads no fil
 - The ticket planning session takes the text of the field `final_path` of its
   [start prompt](../../../prompt-templates/start/ticket-planner.md). It removes the last two parts of that text. The
   result is the milestone folder. It does not resolve the link `final`.
-- The ticket set planner takes the field `ad_hoc_folder` of its
-  [start prompt](../../../prompt-templates/start/ticket-set-planner.md). The spec planner makes that value. It adds the
-  own name of the ticket set planner to the milestone folder.
 
 Before its first write, a pane owner makes its folder with `mkdir -p` when the folder is missing.
 
@@ -287,19 +276,17 @@ first. Several planners can run at the same time.
 The spec planner starts no planner for a pane proposal. The ticket planning session takes the files of the outside
 folder, as [The outside proposals](#the-outside-proposals) says.
 
-### The ticket set planner and the ticket planning session
+### The ticket planning session
 
-Each of them starts one new planner subagent for each file. For a ticket planning session,
+The ticket planning session starts one new planner subagent for each file.
 [The wait for the ticket list](#the-wait-for-the-ticket-list) comes first. Each planner subagent takes only one file.
 The planner subagent drafts the new issue, the comment or the body edit, with the review loop and the post rules of a
 planner. The starter rules of [the planner subagent page](../planner-subagent/planner-subagent.md#the-start) hold for
-both sessions.
+each start.
 
-For a ticket planning session, the key `maxPlannerSubagents` gives the highest count of planner subagents that run at
-the same time. [The count of planner subagents](../planner-subagent/planner-subagent.md#the-count-of-planner-subagents)
-gives the rules. The count covers its planner subagents for tickets and for pane proposals together. That section does
-not apply to a ticket set planner. The ticket set planner judges when several planner subagents run at the same time,
-and how many.
+The key `maxPlannerSubagents` gives the highest count of planner subagents that run at the same time.
+[The count of planner subagents](../planner-subagent/planner-subagent.md#the-count-of-planner-subagents) gives the
+rules. The count covers the planner subagents for tickets and for pane proposals together.
 
 [The wait for a busy path](../planner-subagent/planner-subagent.md#the-wait-for-a-busy-path) still holds. So two planner
 subagents of one pane owner never work on one draft or one match at the same time. In that section, a running planner
@@ -339,15 +326,15 @@ The pane owner tells the user the command and the error.
 
 ## No drop with no word of the user
 
-No planner of a pane proposal file drops the pane proposal with no word of the user. These planners are the ticket set
-planner and each planner subagent of a pane owner. The rule also holds for a drop of full cover of a match, as step 3 of
+No planner subagent of a pane proposal file drops the pane proposal with no word of the user. The rule also holds for a
+drop of full cover of a match, as step 3 of
 [The work for each cover](../planner-subagent/planner-subagent.md#the-work-for-each-cover) gives it. It also holds for a
 true duplicate, a draft whose change already landed in a closed issue.
 
-If a planner judges that a pane proposal needs no post, it posts nothing and asks the user. A planner subagent gives the
-question in its result. The ticket set planner and the ticket planning session ask in their own question pane. At that
-result, the pane owner records the state `ended`, as at each result. The answer of the user comes as its own item of
-planning work, as step 4 of [The result](../planner-subagent/planner-subagent.md#the-result) says.
+If the planner subagent judges that a pane proposal needs no post, it posts nothing. It gives the question in its
+result. The ticket planning session asks the user in its own question pane. At that result, the pane owner records the
+state `ended`, as at each result. The answer of the user comes as its own item of planning work, as step 4 of
+[The result](../planner-subagent/planner-subagent.md#the-result) says.
 
 For a pane proposal file, this rule wins over each rule that lets a planner drop a draft, a lesson or a proposed issue
 with no approval of the user. The reason: on 2026-12-12, the user said: "No drop at all with no word from you, also not
@@ -386,8 +373,7 @@ These terms have the meanings below in this section:
 
 - A restart is a new session of the same pane owner. The old session ended with no handoff file, for example after a
   crash. A resume that keeps the session context, for example after a `/rename`, is not a restart.
-- A start after a handoff is the start of a new ticket set planner or a new ticket planning session. That session works
-  from a handoff file.
+- A start after a handoff is the start of a new ticket planning session that works from a handoff file.
 - The word of the user is the answer of the user to a question that the session asks in its own question pane. It is not
   an answer in the chat of the session.
 - A notice is a text in the own tab of the session that asks nothing.
@@ -402,28 +388,19 @@ This section does not hold for the spec planner. The ticket planning session tak
 The new session lists its folder first, as [The list at each start](#the-list-at-each-start) says. Then it does the
 steps of this section.
 
-Only a ticket set planner and a ticket planning session have this start. The new session reads the item of the pane
-proposal files in its handoff file. See
-[The wait and the item before a handoff](#the-wait-and-the-item-before-a-handoff).
+Only a ticket planning session has this start. The new session reads the item of the pane proposal files in its handoff
+file. See [The wait and the item before a handoff](#the-wait-and-the-item-before-a-handoff).
 
-For each file that the item names as waiting, the session starts a planner of
-[The queue and the planner](#the-queue-and-the-planner). A ticket set planner starts one new planner subagent for each
-file, in the order of the item. That order is the order of arrival. A ticket planning session does the same, lowest
-number first. Each planner subagent takes one file. Several planner subagents can run at the same time. For a ticket
-planning session,
+For each file that the item names as waiting, the session starts a planner subagent, as
+[The queue and the planner](#the-queue-and-the-planner) says. It starts them lowest number first. Each planner subagent
+takes one file. Several planner subagents can run at the same time.
 [The count of planner subagents](../planner-subagent/planner-subagent.md#the-count-of-planner-subagents) limits them.
 
-For a ticket planning session, [The wait for the ticket list](#the-wait-for-the-ticket-list) holds before these starts.
+[The wait for the ticket list](#the-wait-for-the-ticket-list) holds before these starts.
 
 If a file of its own folder that the item names is missing or has the state `ended`, that file is done. The new session
 does nothing for it. The new session handles a file with the state `waiting` that the item does not name as at a
 restart. See [A restart with no handoff file](#a-restart-with-no-handoff-file).
-
-The item of a ticket set planner can name a file of the spec planner. For example, the item can name
-`spec-planners/1/proposals/4.md`. The new ticket set planner starts one planner subagent for that file, at the path of
-the item. After the result, the ticket set planner reports the post or the drop to the spec planner. It records no state
-for a file of the spec planner. If the read of that file fails, the ticket set planner starts no planner for that file
-until the word of the user.
 
 If the new session cannot read the item, or the item says that the list failed, it does as at a restart. It does this
 for each file of its folder with the state `waiting`. See
@@ -431,9 +408,9 @@ for each file of its folder with the state `waiting`. See
 
 ## The wait and the item before a handoff
 
-This section applies to a ticket set planner and to a ticket planning session. A planner subagent ends with its session.
-So the session waits before it writes its handoff file. The wait covers only the planner subagents of pane proposal
-files. It does not cover other planner subagents, for example a planner subagent for a ticket of the milestone.
+This section applies to a ticket planning session. A planner subagent ends with its session. So the session waits before
+it writes its handoff file. The wait covers only the planner subagents of pane proposal files. It does not cover other
+planner subagents, for example a planner subagent for a ticket of the milestone.
 
 The spec planner does no such wait, because it starts no planner.
 
@@ -449,8 +426,7 @@ An orchestrator uses the same wait. See
 [The wait before a handoff](../planner-subagent/planner-subagent.md#the-wait-before-a-handoff).
 
 The handoff file holds one item for the pane proposal files. The item names the path of each file of the folder with the
-state `waiting`, in the order of arrival. For a ticket set planner, each file of the spec planner with no report yet
-also gets the values `report_pane_id` and `pane_item_id`. The report to the spec planner needs these values.
+state `waiting`, in the order of arrival.
 
 The wait also covers the planner subagent of each outside proposal. The item also names each outside proposal with the
 state `waiting`, its work record and its open questions. After the handoff,
@@ -503,7 +479,6 @@ No failure loses a file, so each file stays where it is. These failures are in s
 - A failed list of the folder.
 - A failed or partial read of the state file.
 - A failed read of the handoff file.
-- A failed read of a file of the spec planner.
 - A failed start of a planner.
 
 For each of these failures, the session follows [the failure rule](limits.md#the-failure-rule). It tells the user the
@@ -516,21 +491,19 @@ After a failed list at a handoff, the old session still writes its handoff file.
 The same two rules hold for a failed or partial read of the state file. At a start, the session then waits for a read of
 that file that works. At a handoff, the item says that the read failed.
 
-After a failed read of a file of the spec planner, see [A start after a handoff](#a-start-after-a-handoff).
-
 For a failed start of a planner subagent by the ticket planning session, see
 [The M32 ticket planner](../planner.md#the-m32-ticket-planner). That section gives the steps.
 
 ## The kinds
 
 This rule names no kind of a session and treats no kind differently. The start and handoff steps of this page follow the
-same rule, and they name no kind. A pane owner starts a planner subagent and a ticket set planner through its configured
-kind. This page adds no rule for one kind and excludes no kind. The reasons: on 2026-12-09, the user said: "Do not
-prevent or exclude other kinds, but do not impelement them specifically, either." On 2026-12-11, the user said: "every
-kind must always be treated the same for now."
+same rule, and they name no kind. A pane owner starts a planner subagent through its configured kind. This page adds no
+rule for one kind and excludes no kind. The reasons: on 2026-12-09, the user said: "Do not prevent or exclude other
+kinds, but do not impelement them specifically, either." On 2026-12-11, the user said: "every kind must always be
+treated the same for now."
 
 ## The gate of the data folder
 
 [The own-worktree rule](limits.md#the-own-worktree-rule) gives the spec planner an exception for its outside folder and
-its outside link. This page adds no gate for the ticket planning session or the ticket set planner. Their other files
-under the data root keep their rules.
+its outside link. This page adds no gate for the ticket planning session. Its other files under the data root keep their
+rules.

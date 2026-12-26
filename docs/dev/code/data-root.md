@@ -66,8 +66,6 @@ the milestone tree, or the approved-spec link.
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/pane-proposals/`                                  | The ticket planning session writes the pane proposal files. See [pane-proposals.md](../shared/pane-proposals.md#the-folder-and-the-name).                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/pane-proposals/<number>.md`                       | One pane proposal file. The ticket planning session writes each file. See [pane-proposals.md](../shared/pane-proposals.md).                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/proposal-states.md`                               | The states of the work records, the pane proposal files and the outside proposals of the ticket planning session. See [planner-subagent.md](../planner-subagent/planner-subagent.md#the-proposal-state-file).                                                                                                                                                                                                                                                                                                                                     |
-| `<dataRoot>/<repo slug>/<milestone slug>/<ad hoc name>/pane-proposals/<number>.md`                          | One pane proposal file of a ticket set planner. The ticket set planner writes each file. See [pane-proposals.md](../shared/pane-proposals.md#the-folder-and-the-name). [The layout migration](#layout-migration) can move the files of an ad hoc folder. Apart from that, tasker makes, reads and changes nothing there.                                                                                                                                                                                                                          |
-| `<dataRoot>/<repo slug>/<milestone slug>/<ad hoc name>/proposal-states.md`                                  | The states of the pane proposal files of a ticket set planner. See [planner-subagent.md](../planner-subagent/planner-subagent.md#the-proposal-state-file).                                                                                                                                                                                                                                                                                                                                                                                        |
 | `<dataRoot>/<repo slug>/<folder name>/orchestrator/`                                                        | The orchestrator folder of one orchestrator. `tasker orchestrator start` makes its missing folders and its question state file. The orchestrator makes a missing `questions/`, `proposals/`, `handoffs/` or `drafts/` and writes the files. Its planner subagents, their issue-draft and issue-post subagents write only in `drafts/`. [The layout migration](#layout-migration) can move the files of this folder. Apart from that, tasker makes, reads and changes nothing there. See [limits.md](../shared/limits.md#the-orchestrator-folder). |
 | `<dataRoot>/<repo slug>/<folder name>/orchestrator/questions/`                                              | One question file for each open question of the orchestrator. See [question-pane/question-pane.md](../question-pane/question-pane.md#the-question-file).                                                                                                                                                                                                                                                                                                                                                                                          |
 | `<dataRoot>/<repo slug>/<folder name>/orchestrator/questions/question-states.md`                            | The question state file of the orchestrator. `tasker orchestrator start` makes it. See [The question file](../question-pane/question-pane.md#the-question-file).                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -101,11 +99,10 @@ deletes a file in `prompts/`.
 the four common folders of a role folder and `spec/`, `decisions/` and `final/`. Each start makes the folder of a new
 number. The command also makes `questions/question-states.md` with the table header and no question row. If the state
 file or decision artifacts exist, a start keeps them. `tasker spec-planner start` does not create `ticket-planner/` or
-`spec-planners/final`. The pane owners make `ticket-planner/1/pane-proposals/` and each ad hoc folder when they are
-missing, as [pane-proposals.md](../shared/pane-proposals.md#the-folder-and-the-name) says. `tasker spec-planner approve`
-makes `spec-planners/final`. See the
-[start procedure](../../../skills/tasker/references/spec-planner.md#tasker-spec-planner) and the
-[approval command](../../../skills/tasker/references/spec-planner.md#tasker-spec-planner-approve).
+`spec-planners/final`. The ticket planning session makes `ticket-planner/1/pane-proposals/` when it is missing, as
+[pane-proposals.md](../shared/pane-proposals.md#the-folder-and-the-name) says. `tasker spec-planner approve` makes
+`spec-planners/final`. See the [start procedure](../../../skills/tasker/references/spec-planner.md#tasker-spec-planner)
+and the [approval command](../../../skills/tasker/references/spec-planner.md#tasker-spec-planner-approve).
 
 `tasker ticket-planner start` makes the run folder `ticket-planner/1/`. In that folder, it makes the four common folders
 of a role folder and `decisions/`. It also makes `questions/question-states.md` with the table header and no question
@@ -154,9 +151,6 @@ not delete these files while a tasker process runs.
 
 The task store and the store of the role database use separate database files and separate schema versions. The task
 store never makes `roles.db`. The store of the role database never changes `tasker.db`.
-
-The ticket set planner keeps its own temporary `questions/` and `drafts/` folders under `/tmp/tasker/<own name>/`. Its
-question files and state table follow [The question file](../question-pane/question-pane.md#the-question-file).
 
 ## The role database
 
@@ -745,7 +739,8 @@ a stop can leave a source that no later run deletes. No one tested the rules of 
 
 Step 1 gives each milestone folder its lower case name. It never moves a folder in `clones/`, `artifacts/` or
 `prompts/`, and it never renames `orchestrators/`. It changes no text of a file, so an absolute path of an old milestone
-folder in a file stops working.
+folder in a file stops working. A milestone folder can hold an old ad hoc folder, for example
+`ticket-set-0123456789ab/`. Step 1 also moves the files of that folder.
 
 Step 2 moves the files of `ticket-planner/` into `ticket-planner/1/` and each outside link to its new path. The target
 of an outside link is relative, because an absolute target breaks when the milestone folder gets a new name. An empty
