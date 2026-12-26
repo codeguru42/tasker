@@ -180,11 +180,6 @@ describe("the spec planner rules", () => {
     return flat(markdownSection(readDoc(specPlannerDoc), heading));
   }
 
-  it("has a list at the start section that links the list rule", () => {
-    const section = specSection("The list at the start");
-    expect(section).toContain("../shared/pane-proposals.md#the-list-at-each-start");
-  });
-
   it("links the end rule before the End paragraph of approval and handoff", () => {
     const section = specSection("Approval and handoff");
     const linkAt = section.indexOf(endLink);

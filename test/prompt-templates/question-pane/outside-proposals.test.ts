@@ -56,6 +56,27 @@ describe("the spec planner and its outside proposals", () => {
     },
   );
 
+  it("makes the outside link after the approval and before the handoff note", () => {
+    const text = (
+      markdownSection(readDoc("docs/dev/spec-planner/spec-planner.md"), "Approval and handoff") ?? ""
+    ).replace(/\s+/g, " ");
+    const link = text.indexOf("make the outside link");
+    expect(link).toBeGreaterThan(text.indexOf("tasker spec-planner approve"));
+    expect(link).toBeLessThan(text.lastIndexOf("write `final/handoff.md`"));
+  });
+
+  it("counts a finding with a file in the outside folder as handled", () => {
+    expect(readDoc("docs/dev/shared/session-review-rounds.md").replace(/\s+/g, " ")).toContain(
+      "its file is in the outside folder",
+    );
+  });
+
+  it("keeps no proposal state file", () => {
+    expect(readDoc("docs/dev/planner-subagent/planner-subagent.md").replace(/\s+/g, " ")).toContain(
+      "The spec planner keeps no proposal state file.",
+    );
+  });
+
   it("has an exception for the outside folder in the own-worktree rule", () => {
     const rule = markdownSubsection(readDoc("docs/dev/shared/limits.md"), "The own-worktree rule");
     expect(rule).toContain("proposals/outside-spec/");

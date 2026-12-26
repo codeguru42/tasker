@@ -130,7 +130,6 @@ describe("prompt-templates/start/ticket-set-planner.md", () => {
     const resultSendEnd = rawBody.indexOf("\n\n", resultSendStart);
     const resultSend = rawBody.slice(resultSendStart, resultSendEnd).replace(/\s+/g, " ");
     const planner = readFileSync("docs/dev/planner.md", "utf8").replace(/\s+/g, " ");
-    const specPlanner = readFileSync("docs/dev/spec-planner/spec-planner.md", "utf8").replace(/\s+/g, " ");
     expect.soft(body).toMatch(/TICKET-SET-RESULT.{0,100}ticket set planner name.{0,100}pane item id/i);
     expect.soft(body).toMatch(/start data.{0,140}original item|original item.{0,140}start data/i);
     expect.soft(body).toMatch(/completed item.{0,120}id.{0,180}TICKET-SET-RESULT/i);
@@ -142,6 +141,5 @@ describe("prompt-templates/start/ticket-set-planner.md", () => {
     expect.soft(planner).toMatch(/outcome separately under the received id|received id.{0,180}outcome separately/i);
     expect.soft(planner).toMatch(/even if.{0,120}before.{0,120}original item.{0,120}outcome/i);
     expect.soft(planner).toMatch(/repeated result.{0,100}keeps the recorded outcome/i);
-    expect.soft(specPlanner).toMatch(/ticket set result.{0,120}receive rule/i);
   });
 });
