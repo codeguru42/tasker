@@ -6,7 +6,7 @@ import { migrate, schemaVersion } from "../../src/store/migrate.js";
 import { createDataRoot, roleDatabasePath } from "../../src/store/layout.js";
 import { plannerMigrations } from "../../src/store/planner-migrations.js";
 import { openStore } from "../../src/store/store.js";
-import type { PlannerStore } from "../../src/store/planner-store.js";
+import type { PlannerStore, TicketPlanner } from "../../src/store/planner-store.js";
 import { failureOf, thrownBy } from "../helpers/errors.js";
 import { openPlannerStoreAt } from "../helpers/planner-store.js";
 import {
@@ -693,15 +693,12 @@ describe("the ticket planners of the store", () => {
   };
 
   const insert = (store: PlannerStore, fields: Partial<typeof TICKET_PLANNER> = {}): number =>
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-    Number(store.insertTicketPlanner({ ...TICKET_PLANNER, ...fields }));
+    store.insertTicketPlanner({ ...TICKET_PLANNER, ...fields });
 
-  const find = (store: PlannerStore, repoKey = "R", milestoneSlug = "s"): unknown =>
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  const find = (store: PlannerStore, repoKey = "R", milestoneSlug = "s"): TicketPlanner | undefined =>
     store.findTicketPlanner(repoKey, milestoneSlug);
 
   const remove = (store: PlannerStore, roleId: number): void => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
     store.removeTicketPlanner(roleId);
   };
 

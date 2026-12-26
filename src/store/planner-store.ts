@@ -26,12 +26,38 @@ export interface SpecPlannerRecord extends NewSpecPlannerRecord {
   ended: boolean;
 }
 
+// A ticket planner of a milestone. tabId, paneId and reportPaneId are from its current session, which is the newest one.
+export interface TicketPlanner {
+  repoKey: string;
+  milestoneSlug: string;
+  initialName: string;
+  runNumber: number;
+  ended: boolean;
+  tabId: string | null;
+  paneId: string | null;
+  reportPaneId: string | null;
+}
+
 export interface PlannerStore {
   findSpecPlanner(repoKey: string, initialName: string): SpecPlannerRecord | undefined;
   insertSpecPlanner(record: NewSpecPlannerRecord): void;
   newestSpecPlanner(repoKey: string, slug: string): SpecPlannerRecord | undefined;
   approveSpec(repoKey: string, slug: string): void;
   endSpecPlanner(repoKey: string, slug: string): void;
+  // An open ticket planner comes before an ended one, and then the newest one comes first.
+  findTicketPlanner(repoKey: string, milestoneSlug: string): TicketPlanner | undefined;
+  // Stores the ticket planner and its first session. It gives the ID of the role row.
+  insertTicketPlanner(input: {
+    repoKey: string;
+    milestoneSlug: string;
+    initialName: string;
+    runNumber: number;
+    tabId: string;
+    paneId: string;
+    reportPaneId: string | null;
+  }): number;
+  // Removes the role row and its session rows.
+  removeTicketPlanner(roleId: number): void;
   close(): void;
 }
 
@@ -45,6 +71,17 @@ interface PlannerRow {
   report_pane_id: string | null;
   ended: number;
   approved_at: string | null;
+}
+
+interface TicketPlannerRow {
+  repo_key: string;
+  milestone_slug: string;
+  initial_name: string;
+  ticket_planner_run: number;
+  ended: number;
+  tab_id: string | null;
+  pane_id: string | null;
+  report_pane_id: string | null;
 }
 
 function rowsToRecord(rows: PlannerRow[]): SpecPlannerRecord | undefined {
@@ -104,6 +141,18 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
       ORDER BY s.id DESC LIMIT 1`),
     approve: db.prepare("INSERT INTO spec_planner_approvals (role_id, approved_at) VALUES (?, ?)"),
     end: db.prepare("UPDATE roles SET ended = 1 WHERE id = ?"),
+    insertTicketPlanner: db.prepare(`INSERT INTO roles
+      (role_type, repo_key, milestone_slug, initial_name, ticket_planner_run)
+      VALUES ('ticket-planner', ?, ?, ?, ?)
+      RETURNING id`),
+    findTicketPlanner: db.prepare(`SELECT r.repo_key, r.milestone_slug, r.initial_name, r.ticket_planner_run, r.ended,
+        s.tab_id, s.pane_id, s.report_pane_id
+      FROM roles r
+      LEFT JOIN role_sessions s ON s.id = (SELECT max(id) FROM role_sessions WHERE role_id = r.id)
+      WHERE r.role_type = 'ticket-planner' AND r.repo_key = ? AND r.milestone_slug = ?
+      ORDER BY r.ended ASC, r.id DESC LIMIT 1`),
+    removeSessions: db.prepare("DELETE FROM role_sessions WHERE role_id = ?"),
+    removeRole: db.prepare("DELETE FROM roles WHERE id = ?"),
   };
 }
 
@@ -144,6 +193,39 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
       immediateTransaction(db, () => {
         const id = requireRunningSpecPlannerId(statements.guard, repoKey, slug);
         statements.end.run(id);
+      });
+    },
+    findTicketPlanner(repoKey, milestoneSlug) {
+      const row = statements.findTicketPlanner.get(repoKey, milestoneSlug) as TicketPlannerRow | undefined;
+      if (row === undefined) return undefined;
+      return {
+        repoKey: row.repo_key,
+        milestoneSlug: row.milestone_slug,
+        initialName: row.initial_name,
+        runNumber: row.ticket_planner_run,
+        ended: row.ended !== 0,
+        tabId: row.tab_id,
+        paneId: row.pane_id,
+        reportPaneId: row.report_pane_id,
+      };
+    },
+    insertTicketPlanner(input) {
+      return immediateTransaction(db, () => {
+        const role = statements.insertTicketPlanner.get(
+          input.repoKey,
+          input.milestoneSlug,
+          input.initialName,
+          input.runNumber,
+        ) as { id: number };
+        const startedAt = new Date().toISOString();
+        statements.insertSession.run(role.id, input.tabId, input.paneId, input.reportPaneId, startedAt);
+        return role.id;
+      });
+    },
+    removeTicketPlanner(roleId) {
+      immediateTransaction(db, () => {
+        statements.removeSessions.run(roleId);
+        statements.removeRole.run(roleId);
       });
     },
     close() {
