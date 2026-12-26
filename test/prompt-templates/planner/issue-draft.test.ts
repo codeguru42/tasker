@@ -94,6 +94,16 @@ describe("prompt-templates/planner/issue-draft.md", () => {
     expect(filled).toContain("If the decisions of the user are none, the prompt gives no decision of the user on this draft.");
   });
 
+  it("permits none for the milestone", () => {
+    expect(readPromptTemplate(path).placeholders.MILESTONE).toBe("The milestone of the draft, or none.");
+  });
+
+  it("says what to do when the milestone is none", () => {
+    const filled = fillPlannerTemplate("issue-draft", { ...sample, MILESTONE: "none" });
+    expect(filled).toContain("Milestone: none");
+    expect(filled).toContain("If the milestone is none, the issue gets no milestone.");
+  });
+
   it("says what to do when the start hash is none", () => {
     const filled = fillPlannerTemplate("issue-draft", { ...sample, START_HASH: "none" });
     expect(filled).toContain("Start hash: none");

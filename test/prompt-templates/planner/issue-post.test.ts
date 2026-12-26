@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
-import { docPaths } from "../../helpers/doc-text.js";
+import { docPaths, markdownSection, readDoc } from "../../helpers/doc-text.js";
 import {
   fillPlannerTemplate,
   ISSUE_RESULT_ASK,
@@ -85,6 +85,21 @@ describe("prompt-templates/planner/issue-post.md", () => {
   it("gives the rule documents sentence after the start steps", () => {
     const filled = fillPlannerTemplate("issue-post", { ...sample, RULE_DOCS: "none" });
     expect(standsAfterStartBlock(filled, RULE_DOCS_NONE)).toBe(true);
+  });
+
+  it("permits none for the milestone", () => {
+    expect(readPromptTemplate(path).placeholders.MILESTONE).toBe("The milestone of the draft, or none.");
+  });
+
+  it("says what to do when the milestone of a new issue is none", () => {
+    const filled = fillPlannerTemplate("issue-post", { ...sample, POST_KIND: "a new issue", MILESTONE: "none" });
+    expect(filled).toContain("Milestone: none");
+    expect(filled).toContain("If the milestone is none, the create call names no milestone.");
+  });
+
+  it("runs no milestone list read with the milestone none", () => {
+    const section = markdownSection(readDoc("docs/dev/issue-subagents.md"), "The milestone of an issue");
+    expect(section?.replace(/\s+/g, " ")).toContain("No `gh issue list --milestone` read runs with `none`.");
   });
 
   it("says what to do when the labels are none", () => {
