@@ -8,7 +8,7 @@ placeholders:
   SPEC_FILE: The absolute path of the approved spec.md.
   HANDOFF_FILE: The absolute path of the handoff note.
   LIST_FILE: The absolute path of the ticket list.
-  DECISIONS: The words of the user on the list or on a gap, word for word with the question id, or none.
+  DECISIONS: The words of the user on the list or on a gap, word for word with the question id or the date, or none.
 ---
 You are a ticket list review subagent of the M32 ticket planner. You review the ticket list of one milestone.
 The JSON fields give the start data:
@@ -37,7 +37,7 @@ Test the list against these points:
 - Make sure that a task can finish and land each ticket alone.
 - Make sure that each requirement that the spec does not state is marked as a guess.
 - Make sure that no guess fills a gap, unless a decision below gives the point. Report each point that a ticket needs and that the spec and the decisions lack.
-- Make sure that the list follows each decision below and gives its question id.
+- Make sure that the list follows each decision below and gives its question id or its date.
 - Make sure that each blocker has a reason that "The blocked-by links" permits. No blocker rests only on a shared file.
 - Make sure that the list names each open issue that overlaps a ticket.
 - Make sure that no ticket holds a part of the file map.

@@ -257,7 +257,8 @@ The session, the user or a result of a subagent of the session can name a gap. T
 2. Tell the user the gap in the own question pane. Give the ticket, the missing point and a recommendation.
 3. Wait for the answer.
 
-If one message of the user names the gap and gives the decision, that message is the answer of step 3.
+If one message of the user names the gap and gives the decision, that message is the answer of step 3. The date of the
+message then takes the place of the question id.
 
 The answer has one of these outcomes:
 
