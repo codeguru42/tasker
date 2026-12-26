@@ -114,6 +114,8 @@ describe("milestonePlannerLayout", () => {
         drafts: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/drafts",
         proposals: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/proposals",
         questions: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/questions",
+        decisions: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/decisions",
+        questionStates: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/questions/question-states.md",
         final: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/final",
       },
       ticketPlanner: {

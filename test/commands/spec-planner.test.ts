@@ -21,7 +21,7 @@ import { milestonePlannerLayout, plannerDatabasePath } from "../../src/store/lay
 import { pathSlug, repoSlug } from "../../src/issue-key/path-slug.js";
 import { runGit } from "../../src/vcs/git/run.js";
 import { makeGitOrigin, writeFakeGit } from "../helpers/git.js";
-import { treeSnapshot, useProcessEnv, useTempDir } from "../helpers/temp.js";
+import { treeSnapshot, useProcessEnv, useTempDir, writeFileWithParents } from "../helpers/temp.js";
 import { logLine, pathWithFirst, readArgLog, writeFakeCommand } from "../helpers/fake-commands.js";
 import { runCommand } from "../helpers/cli.js";
 import { useConfigFile, validConfig } from "../helpers/config.js";
@@ -29,6 +29,9 @@ import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { withRawDatabase } from "../helpers/store.js";
 import { fillFamilyTemplate } from "../helpers/prompt-templates.js";
 import { commandsInHelp } from "../skill-coverage.js";
+
+const EMPTY_STATE_TABLE = "| Question ID | State |\n| --- | --- |\n";
+const STATE_TABLE_WITH_ROW = `${EMPTY_STATE_TABLE}| sp-1.1 | open |\n`;
 
 const renameBoundary = vi.hoisted(() => ({ callback: null as null | ((source: string, destination: string) => void) }));
 
@@ -1301,6 +1304,181 @@ describe("spec-planner start", () => {
     expect(openHerdrTab).toHaveBeenCalledTimes(1);
     expect(startHerdrSession).toHaveBeenCalledTimes(1);
     expect(existsSync(fixture.terminalMarker)).toBe(false);
+  });
+
+  function startItems(dataRoot: string, initialName: string, number = 1) {
+    const layout = milestonePlannerLayout(dataRoot, repoSlug("tasker"), initialName, number);
+    return {
+      layout,
+      decisions: join(layout.specPlanner.root, "decisions"),
+      questionStates: join(layout.specPlanner.root, "questions", "question-states.md"),
+    };
+  }
+
+  function expectEmptyItems(items: ReturnType<typeof startItems>): void {
+    expect(readFileSync(items.questionStates, "utf8")).toBe(EMPTY_STATE_TABLE);
+    expect(fs.readdirSync(items.decisions)).toEqual([]);
+  }
+
+  function stubNewTab(): void {
+    setHerdrStubs();
+    vi.mocked(openHerdrTab).mockResolvedValue({ tabId: "t9", paneId: "p20" });
+    vi.mocked(startHerdrSession).mockResolvedValue({ status: "started" });
+  }
+
+  it.each([
+    ["the current terminal", []],
+    ["--new-tab", ["--new-tab"]],
+    ["--no-session", ["--no-session"]],
+  ])("makes the decisions folder and the empty state file for %s", async (_form, options) => {
+    stubNewTab();
+    const fixture = useTerminalFixture();
+    const name = "M32 — Initial Planner";
+    const items = startItems(fixture.dataRoot, name);
+
+    const result = await runSpecPlanner("start", name, "--repo", "tasker", ...options);
+
+    expect(result.code).toBe(0);
+    expectEmptyItems(items);
+    expect(existsSync(join(items.layout.root, "decisions"))).toBe(false);
+  });
+
+  it("makes the decisions folder and the state file before it opens a tab", async () => {
+    stubNewTab();
+    const name = "M32 — Initial Planner";
+    const fixture = useNewTabFixture(name);
+    const items = startItems(fixture.dataRoot, name);
+    const seen: unknown[] = [];
+    vi.mocked(openHerdrTab).mockImplementation(async () => {
+      seen.push({
+        decisions: existsSync(items.decisions),
+        questionStates: existsSync(items.questionStates),
+        record: specPlannerRecord(fixture.dataRoot, name),
+      });
+      return { tabId: "t9", paneId: "p20" };
+    });
+
+    const result = await runSpecPlanner("start", name, "--repo", "tasker", "--new-tab");
+
+    expect(result.code).toBe(0);
+    expect(seen).toEqual([{ decisions: true, questionStates: true, record: undefined }]);
+  });
+
+  it("keeps both files at a second start", async () => {
+    const fixture = useTerminalFixture();
+    const name = "M32 — Initial Planner";
+    seedSpecPlanner(fixture.dataRoot, "tasker", name);
+    const items = startItems(fixture.dataRoot, name);
+    const artifact = join(items.decisions, "sp-1.1-pane-d1.md");
+    writeFileWithParents(items.questionStates, STATE_TABLE_WITH_ROW);
+    writeFileWithParents(artifact, "The decision\n");
+
+    const result = await runSpecPlanner("start", name, "--repo", "tasker", "--no-session");
+
+    expect(result.code).toBe(0);
+    expect(readPromptFields(result.out)).toMatchObject({ spec_planner_number: 1 });
+    expect(readFileSync(items.questionStates, "utf8")).toBe(STATE_TABLE_WITH_ROW);
+    expect(readFileSync(artifact, "utf8")).toBe("The decision\n");
+  });
+
+  it("makes the missing items at a second start in the same folder", async () => {
+    const fixture = useTerminalFixture();
+    const name = "M32 — Initial Planner";
+    seedSpecPlanner(fixture.dataRoot, "tasker", name);
+    const items = startItems(fixture.dataRoot, name);
+    mkdirSync(items.layout.specPlanner.spec, { recursive: true });
+
+    const result = await runSpecPlanner("start", name, "--repo", "tasker", "--no-session");
+
+    expect(result.code).toBe(0);
+    expectEmptyItems(items);
+    expect(existsSync(startItems(fixture.dataRoot, name, 2).layout.specPlanner.root)).toBe(false);
+  });
+
+  it("makes a missing decisions folder and keeps the state file", async () => {
+    const fixture = useTerminalFixture();
+    const name = "M32 — Initial Planner";
+    seedSpecPlanner(fixture.dataRoot, "tasker", name);
+    const items = startItems(fixture.dataRoot, name);
+    writeFileWithParents(items.questionStates, STATE_TABLE_WITH_ROW);
+
+    const result = await runSpecPlanner("start", name, "--repo", "tasker", "--no-session");
+
+    expect(result.code).toBe(0);
+    expect(readFileSync(items.questionStates, "utf8")).toBe(STATE_TABLE_WITH_ROW);
+    expect(fs.readdirSync(items.decisions)).toEqual([]);
+  });
+
+  it("makes a missing state file and keeps the decision artifacts", async () => {
+    const fixture = useTerminalFixture();
+    const name = "M32 — Initial Planner";
+    seedSpecPlanner(fixture.dataRoot, "tasker", name);
+    const items = startItems(fixture.dataRoot, name);
+    const artifact = join(items.decisions, "sp-1.1-pane-d1.md");
+    writeFileWithParents(artifact, "The decision\n");
+
+    const result = await runSpecPlanner("start", name, "--repo", "tasker", "--no-session");
+
+    expect(result.code).toBe(0);
+    expect(readFileSync(artifact, "utf8")).toBe("The decision\n");
+    expect(readFileSync(items.questionStates, "utf8")).toBe(EMPTY_STATE_TABLE);
+  });
+
+  it("gives the next planner empty items and keeps the earlier files", async () => {
+    const fixture = useTerminalFixture();
+    const name = "M32 — Initial Planner";
+    seedSpecPlanner(fixture.dataRoot, "tasker", name, { ended: true });
+    const first = startItems(fixture.dataRoot, name);
+    const next = startItems(fixture.dataRoot, name, 2);
+    const shared = join(first.layout.root, "decisions");
+    const sharedArtifact = join(shared, "q-1-tab-1.md");
+    writeFileWithParents(join(first.layout.specPlanner.final, "spec.md"), "approved spec\n");
+    symlinkSync(join("1", "final"), first.layout.specPlanners.approvedSpecLink, "dir");
+    writeFileWithParents(first.questionStates, STATE_TABLE_WITH_ROW);
+    writeFileWithParents(join(first.decisions, "sp-1.1-pane-d1.md"), "The decision\n");
+    writeFileWithParents(sharedArtifact, "The shared decision\n");
+    const before = [treeSnapshot(first.layout.specPlanner.root), treeSnapshot(shared)];
+
+    const result = await runSpecPlanner("start", name, "--repo", "tasker", "--no-session");
+
+    expect(result.code).toBe(0);
+    expectEmptyItems(next);
+    expect([treeSnapshot(first.layout.specPlanner.root), treeSnapshot(shared)]).toEqual(before);
+    expect(readFileSync(sharedArtifact, "utf8")).toBe("The shared decision\n");
+  });
+
+  it.skipIf(process.getuid?.() === 0)("fails when it cannot make the state file", async () => {
+    stubNewTab();
+    const name = "M32 — Initial Planner";
+    const fixture = useNewTabFixture(name);
+    const { questions } = fixture.layout.specPlanner;
+    mkdirSync(questions, { recursive: true });
+    fs.chmodSync(questions, 0o500);
+    try {
+      const result = await runSpecPlanner("start", name, "--repo", "tasker", "--new-tab");
+
+      expect(result.code).toBe(1);
+      expect(result.err).toContain("EACCES");
+      expect(result.err).toContain("question-states.md");
+      expect(openHerdrTab).not.toHaveBeenCalled();
+      expect(specPlannerRecord(fixture.dataRoot, name)).toBeUndefined();
+    } finally {
+      fs.chmodSync(questions, 0o700);
+    }
+  });
+
+  it("fails when it cannot make the decisions folder", async () => {
+    stubNewTab();
+    const name = "M32 — Initial Planner";
+    const fixture = useNewTabFixture(name);
+    writeFileWithParents(startItems(fixture.dataRoot, name).decisions, "a regular file");
+
+    const result = await runSpecPlanner("start", name, "--repo", "tasker", "--new-tab");
+
+    expect(result.code).toBe(1);
+    expect(result.err).toContain("EEXIST");
+    expect(openHerdrTab).not.toHaveBeenCalled();
+    expect(specPlannerRecord(fixture.dataRoot, name)).toBeUndefined();
   });
 });
 
