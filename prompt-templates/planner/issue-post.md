@@ -7,7 +7,7 @@ placeholders:
   SUBAGENT_NAME: The own name of the issue-post subagent.
   REPO_KEY: The key of the repo that gets the post.
   POST_KIND: The kind of the post, one of four values: a new issue, a change of an open issue, the end of the post of an issue that exists, or a comment.
-  MILESTONE: The milestone of the draft.
+  MILESTONE: The milestone of the draft, or none.
   LABELS: The labels of the draft, one on each line, or none.
   ISSUE_KEY: The key of an existing issue, or none.
   START_HASH: The start hash for a change of an open issue, or none.
@@ -42,6 +42,7 @@ Blocked-by links follow, with one link on each line. Each link names the blocked
 {{LINKS}}
 An absent fact has the value none. A list that is none holds no item, and a list with items holds no line none.
 If the rule documents are none, this sentence wins over the start steps. Read no document, do no other work, and end with a result that says that the prompt named no rule document.
+If the milestone is none, the create call names no milestone.
 If the labels are none, the draft gives no label.
 If the blocked-by links are none, the draft gives no blocked-by link.
 If the start hash is none, the prompt gives no start hash.

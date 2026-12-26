@@ -6,7 +6,7 @@ placeholders:
   DRAFT_FILE: The path of the draft file that the subagent writes.
   SUBAGENT_NAME: The own name of the issue-draft subagent.
   SOURCE: The source of the draft, word for word, with its sender, its date and the source of each fact.
-  MILESTONE: The milestone of the draft.
+  MILESTONE: The milestone of the draft, or none.
   DECISIONS: The decisions of the user on this draft, one on each line, or none.
   ISSUE_KEY: The key of the open issue that the draft changes, or of the issue that gets a comment, or none.
   START_HASH: The start hash of the draft, or none.
@@ -40,6 +40,7 @@ If the kind of the draft is a comment, the draft file holds only the words of th
 The issue key is the key of the open issue that the draft changes, or of the issue that gets a comment.
 Every value above is one value, and an absent fact has the value none. Where a list is none, no item stands in it.
 If the rule documents are none, this sentence wins over the start steps. Read no document, do no other work, and end with a result that says that the prompt named no rule document.
+If the milestone is none, the issue gets no milestone.
 If the decisions of the user are none, the prompt gives no decision of the user on this draft.
 If the draft changes an open issue and the start hash is none, read that issue first. Then write the draft from that read and the change. If that read fails, end, and say so in your report.
 If the findings are none, the prompt gives no finding of a review.

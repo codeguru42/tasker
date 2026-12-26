@@ -270,7 +270,8 @@ draft in the record file.
   - The state read `gh issue view <number> --json state -q .state`
   - The read of a closed issue of a match, `gh issue view <number> -R <repo> --json title,body,state`
   - `gh issue list --milestone "<milestone>" --state open --limit 1000 --json number` and
-    `gh api repos/<owner>/<repo>/issues/<number>/dependencies/blocked_by`, for the blocked-by links of both milestones
+    `gh api repos/<owner>/<repo>/issues/<number>/dependencies/blocked_by`, for the blocked-by links of both milestones,
+    except a list read with the milestone `none`
   - The reads of [The project board](../shared/issues.md#the-project-board):
     `gh project item-list 3 --owner codeguru42 --limit 1000 --format json` with its `--jq` filter, and
     `gh issue view <number> --json projectItems`
@@ -377,7 +378,8 @@ Sources: [The writes of an issue-post subagent](../issue-post.md#the-writes-of-a
   - The walk with `--paginate` and the links read `gh api repos/<owner>/<repo>/issues/<number>/dependencies/blocked_by`
   - The label read of a blocker, `gh issue view <blocker> -R <repo> --json labels -q '.labels[].name'`
   - The read of the links of both milestones after the post,
-    `gh issue list --milestone "<milestone>" --state open --limit 1000 --json number` and the links read
+    `gh issue list --milestone "<milestone>" --state open --limit 1000 --json number` and the links read, except a list
+    read with the milestone `none`
   - The column read of the defer rule, `gh issue view <number> --json projectItems -q '.projectItems[].status.name'`
   - For a recurrence priority step only for a confirmed comment on an issue in `codeguru42/tasker`,
     `gh api --paginate --slurp 'repos/codeguru42/tasker/issues/<number>/comments?per_page=100'`,
@@ -385,8 +387,9 @@ Sources: [The writes of an issue-post subagent](../issue-post.md#the-writes-of-a
     [A recurrence](../shared/issues.md#marked-comment-count-and-priority)
 - K6: `gh issue create` and `gh issue edit` of the title and the body, and
   `gh issue comment <number> -R <repo> --body-file <absolute path of the body file>`, which asks the user.
-- K7: the `gh issue edit` calls that add or remove a blocked-by link, with the milestone and the labels of the draft in
-  `gh issue create`. For a confirmed recurrence comment on an issue in `codeguru42/tasker` only,
+- K7: the `gh issue edit` calls that add or remove a blocked-by link, with the labels of the draft, and with its
+  milestone if it has one, in `gh issue create`. For a confirmed recurrence comment on an issue in `codeguru42/tasker`
+  only,
   `gh project item-edit 3 --owner codeguru42 --url https://github.com/codeguru42/tasker/issues/<number> --field Priority --value <option>`
   under [A recurrence](../shared/issues.md#marked-comment-count-and-priority). This is an automatic raise or the
   priority the user approved for this issue and post round, as that section says.

@@ -62,6 +62,8 @@ GitHub.
   Auto mode can deny a compound `gh issue create` call. A compound call needs an allow rule for each part, and a
   redirect gets its own check.
 
+  If the milestone of the draft is `none`, the session leaves `--milestone '<milestone>'` out of the call.
+
 - If an issue already covers the change, the session that posts the issue offers the user an extension of that issue
   (its body or its links) instead of a new issue. That session tells the user what each draft has that the other one
   does not have. For a match of a planner, [The post of a draft](../planner.md#the-post-of-a-draft) of planner.md gives

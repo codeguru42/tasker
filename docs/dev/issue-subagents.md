@@ -312,6 +312,9 @@ planner links two issues when one issue needs", which names the planner.
   change it.
 - GitHub holds the state of each issue and each piece of pending work. If the planner defers a fix, it writes the fix as
   an issue in its later milestone at once.
+- An issue can have the milestone `none` only if a rule permits it. The create call of such an issue names no milestone.
+  The issue has no earlier and no later milestone. No `gh issue list --milestone` read runs with `none`. The read for
+  the milestone of a linked issue still runs.
 
 ## The scope of a ticket
 

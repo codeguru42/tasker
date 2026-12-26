@@ -47,7 +47,8 @@ For an issue post, an issue-post subagent does these steps in this order:
 2. For a new issue, write the body file. Then run the count of [The count of the body](#the-count-of-the-body). Then run
    `gh issue create` alone in a plain call. The bullet of Before a post that starts "The session makes the body file"
    gives the body file and the create. The milestone of the call is the milestone of the draft, under
-   [The milestone of an issue](issue-subagents.md#the-milestone-of-an-issue).
+   [The milestone of an issue](issue-subagents.md#the-milestone-of-an-issue). If the milestone of the draft is `none`,
+   the issue-post subagent leaves `--milestone` out of the call.
 3. For a change of an open issue, write the body file of the same bullet. For a change of the body, run the count of The
    count of the body. Then do the reads and the write of
    [The reads before the write](shared/issues.md#the-reads-before-the-write), with the start hash of the prompt.
@@ -288,7 +289,8 @@ An issue-post subagent gives its facts in its result, as
 
 An issue-post subagent makes only these writes:
 
-- The `gh issue create` call, with the milestone and each label of the draft.
+- The `gh issue create` call, with each label of the draft. If the milestone of the draft is not `none`, the call also
+  gives the milestone.
 - The `gh issue edit` call of the title and the body, also the second post after a failed compare.
 - The `gh issue comment` call of a comment post, one call for each approved comment. The body file of a comment post
   follows the path rule of the body file below.
