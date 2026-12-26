@@ -33,12 +33,8 @@ beforeEach(async () => {
 describe("milestoneTitles of the GitHub provider", () => {
   const useGh = (answer: FakeGhAnswer): FakeGh => fakeGh(useTempDir("tasker-github-milestones-"), {}, [token, answer]);
 
-  const readTitles = (gh: FakeGh): Promise<string[]> => {
-    const provider = providerModule.createGithubProvider({ account: "octo" }) as unknown as {
-      milestoneTitles: (project: string, env: NodeJS.ProcessEnv) => Promise<string[]>;
-    };
-    return provider.milestoneTitles(PROJECT, gh.env);
-  };
+  const readTitles = (gh: FakeGh): Promise<string[]> =>
+    providerModule.createGithubProvider({ account: "octo" }).milestoneTitles(PROJECT, gh.env);
 
   it("gives the titles in the order of the output", async () => {
     const titles = ["M31 — Orchestrator", 'A "quoted" title'];

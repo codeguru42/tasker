@@ -120,10 +120,7 @@ describe("createJiraProvider", () => {
   });
 
   it("rejects milestoneTitles and makes no acli call", async () => {
-    const provider = providerFor(ACTIVE_SITE) as unknown as {
-      milestoneTitles: (project: string, env: NodeJS.ProcessEnv) => Promise<string[]>;
-    };
-    const error = await failureOf(provider.milestoneTitles("TEST", acli.env), Error);
+    const error = await failureOf(providerFor(ACTIVE_SITE).milestoneTitles("TEST", acli.env), Error);
     expect(error.message).toBe("the jira tracker has no milestones");
     expect(acli.calls()).toEqual([]);
   });

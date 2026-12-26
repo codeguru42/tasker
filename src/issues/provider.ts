@@ -54,6 +54,8 @@ export interface IssueProvider {
   baseBranchHint: (issue: Issue) => string | undefined;
   // Every blocker with its state. A provider with no blocking links gives [].
   blockingIssues(ref: IssueRef, env: NodeJS.ProcessEnv): Promise<Blocker[]>;
+  // The title of each milestone of the project, open and closed. A tracker with no milestones rejects.
+  milestoneTitles(project: string, env: NodeJS.ProcessEnv): Promise<string[]>;
   // Adds an assignee. The caller passes issueTracker.assignee.
   assign(ref: IssueRef, assignee: string, env: NodeJS.ProcessEnv): Promise<void>;
   // Moves the issue card to an option on a GitHub Projects board. Jira rejects this write.

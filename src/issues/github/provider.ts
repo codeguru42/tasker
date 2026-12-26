@@ -5,6 +5,7 @@ import { authStatus } from "./auth.js";
 import { readGithubBlockers } from "./blockers.js";
 import { githubDoctorChecks } from "./doctor.js";
 import { readGithubIssue } from "./issue.js";
+import { readGithubMilestoneTitles } from "./milestones.js";
 import {
   assignGithubIssue,
   clearGithubInProgress,
@@ -24,6 +25,7 @@ export function createGithubProvider({ account }: { account: string }): IssuePro
     authStatus: (env, options) => authStatus(account, env, options),
     baseBranchHint,
     blockingIssues: (ref, env) => readGithubBlockers(ref, account, env),
+    milestoneTitles: (project, env) => readGithubMilestoneTitles(project, account, env),
     assign: (ref, assignee, env) => assignGithubIssue(ref, assignee, account, env),
     moveCard: (ref, board, option, configKey, env) => moveGithubCard(ref, board, option, configKey, account, env),
     transitionStatus: (ref, target, env) => markGithubInProgress(ref, target, account, env),

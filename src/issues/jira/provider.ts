@@ -61,6 +61,7 @@ export function createJiraProvider({
     authStatus,
     baseBranchHint: jiraBaseBranchHint,
     blockingIssues: (ref, env) => readJiraBlockers(ref, site, env),
+    milestoneTitles: () => Promise.reject(new Error("the jira tracker has no milestones")),
     assign: (ref, assignee, env) => assignJiraIssue(ref, assignee, site, env),
     moveCard: () => Promise.reject(new Error("the jira tracker has no board move")),
     transitionStatus: (ref, target, env) => markJiraInProgress(ref, target, site, env),
