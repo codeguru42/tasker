@@ -349,7 +349,6 @@ describe("question-pane prompt workflow", () => {
     const ticketPlanner = section("docs/dev/planner.md", "The M32 ticket planner");
 
     expect.soft(count).toContain("A counted starter is an orchestrator or the M32 ticket planning session.");
-    expect.soft(count).toContain("The limit does not apply to a ticket set planner.");
     expect.soft(count).toContain("whatever its item is");
     expect
       .soft(count)
@@ -637,7 +636,7 @@ describe("question-pane prompt workflow", () => {
     expect.soft(docReads).toMatch(/orchestrator.{0,100}planner subagent.{0,200}linked doc|planner subagent.{0,200}orchestrator.{0,200}linked doc/i);
     expect.soft(docReads).toContain("git -C <local clone> fetch origin");
     expect.soft(docReads).toContain("git -C <local clone> show origin/main:<path>");
-    expect.soft(plannerSubagent).toMatch(/ticket set planner.{0,160}ends with no report/i);
+    expect.soft(plannerSubagent).toMatch(/M32 ticket planning session.{0,160}ends with no report/i);
     expect.soft(plannerSubagent).toMatch(/late result.{0,180}replacement|replacement.{0,180}late result/i);
     expect.soft(plannerSubagent).toMatch(/wait notification.{0,120}does not end|does not end.{0,120}wait notification/i);
     expect.soft(plannerSubagent).toMatch(/fresh replacement.{0,160}same item|replacement.{0,160}same item/i);
@@ -811,7 +810,6 @@ describe("question-pane prompt workflow", () => {
     const recovery = (markdownSection(plannerSubagent, "The life of a planner subagent") ?? "").replace(/\s+/g, " ");
 
     expect(recovery).toMatch(/M32.{0,180}replacement.{0,180}(?:cannot start|ends? without a report).{0,180}question pane|replacement.{0,180}(?:cannot start|ends? without a report).{0,180}M32.{0,180}question pane/i);
-    expect(recovery).toMatch(/ticket set planner.{0,120}tab/i);
     expect(recovery).toMatch(/next authorized attempt.{0,120}pending|pending.{0,120}next authorized attempt/i);
   });
 

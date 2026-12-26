@@ -69,7 +69,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     ]);
   });
 
-  it.each(["orchestrator", "ticket-set-planner"])("encodes structured values for a %s starter", (starterRole) => {
+  it.each(["orchestrator", "ticket-planner"])("encodes structured values for a %s starter", (starterRole) => {
     const fields = {
       STARTER_NAME: 'starter \'single\' "quoted" \\path',
       STARTER_ROLE: starterRole,
@@ -108,7 +108,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     });
   });
 
-  it("encodes M32 ticket scope and drop rules for the third starter", () => {
+  it("encodes M32 ticket scope and drop rules for the ticket-planner starter", () => {
     const fields = {
       ...sample,
       STARTER_NAME: "ticket-planner-say-hi-its",
@@ -330,8 +330,9 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect.soft(proposalText).toContain("A failed read of one proposal");
     expect.soft(proposalText).toContain("blocks that item at that decision");
     expect.soft(proposal).toMatch(/busy path/);
-    expect.soft(start).toMatch(/the orchestrator and the ticket set planner start planner subagents under their own rules/i);
-    expect.soft(start).toMatch(/both the orchestrator and the ticket set planner[\s\S]{0,180}tasker show-config --repo/i);
+    const startText = start.replace(/\s+/g, " ");
+    expect.soft(startText).toMatch(/the orchestrator and the M32 ticket planning session start planner subagents under their own rules/i);
+    expect.soft(startText).toMatch(/both starters do these steps.{0,180}tasker show-config --repo/i);
     expect.soft(start).toMatch(/sessions\.models\.planner[\s\S]{0,120}sessions\.models\.issue-draft[\s\S]{0,120}sessions\.models\.issue-review[\s\S]{0,120}sessions\.models\.issue-post/i);
     expect.soft(promptRules).toMatch(/model_issue_draft.{0,100}model_issue_review.{0,100}model_issue_post/);
   });
@@ -358,7 +359,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     const life = markdownSection(doc, "The life of a planner subagent") ?? "";
     const orchestratorRecovery = life.slice(
       life.indexOf("For an orchestrator,"),
-      life.indexOf("For a ticket set planner,"),
+      life.indexOf("For the M32 ticket planning session,"),
     );
     const orchestratorRecoveryText = orchestratorRecovery.replace(/\s+/g, " ");
     const issueWait = markdownSubsection(doc, "The wait for an issue subagent");
@@ -373,7 +374,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect.soft(orchestratorRecoveryText).toMatch(
       /confirms.{0,120}worker ended without a report.{0,120}reports that first failure to the user in its tab.{0,100}before.{0,80}replacement.{0,180}even if the replacement succeeds/i,
     );
-    expect.soft(issueWaitText).toMatch(/starter_role.{0,80}ticket-set-planner.{0,180}late report.{0,120}no result or after a result/i);
+    expect.soft(issueWaitText).toMatch(/starter_role.{0,80}ticket-planner.{0,180}late report.{0,120}no result or after a result/i);
     expect.soft(issueWaitText).toContain("Relay only the facts in the report by using the existing result path.");
     expect.soft(issueWaitText).toContain("Keep the worker's draft, findings and other draft records as they are.");
     expect.soft(issueWaitText).toContain("Start no issue subagent or post.");
@@ -381,12 +382,12 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect.soft(promptRules).toMatch(/issue key cannot be determined[\s\S]{0,120}not known/i);
     expect.soft(template).toMatch(/each posted match.{0,120}issue key/i);
     expect.soft(template).toMatch(/issue key cannot be determined[\s\S]{0,120}not known/i);
-    expect.soft(templateText).toMatch(/starter_role.{0,100}ticket-set-planner.{0,200}late issue-subagent report wakes you after your result or after you ended with no result/i);
+    expect.soft(templateText).toMatch(/starter_role.{0,100}ticket-planner.{0,200}late issue-subagent report wakes you after your result or after you ended with no result/i);
     expect.soft(templateText).toMatch(/leave the draft, findings and other draft records alone/i);
     expect.soft(templateText).toMatch(/start no issue subagent or post/i);
     expect.soft(promptRules).toMatch(/uses the supplied entries to set the model and\s+effort when it starts issue subagents/i);
 
-    for (const starterRole of ["orchestrator", "ticket-set-planner"] as const) {
+    for (const starterRole of ["orchestrator", "ticket-planner"] as const) {
       const fields = {
         ...sample,
         STARTER_ROLE: starterRole,
@@ -408,17 +409,17 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     }
   });
 
-  it("scopes late issue reports by starter role and covers ended ticket set workers", () => {
+  it("scopes late issue reports by starter role and covers ended workers of the ticket planning session", () => {
     const doc = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
     const issueWait = markdownSubsection(doc, "The wait for an issue subagent").replace(/\s+/g, " ");
     const template = plannerTemplateBody("planner-subagent");
 
-    expect.soft(issueWait).toMatch(/starter_role.{0,80}ticket-set-planner.{0,180}late report.{0,180}(?:ended with no result|no result).{0,120}after a result/i);
+    expect.soft(issueWait).toMatch(/starter_role.{0,80}ticket-planner.{0,180}late report.{0,180}(?:ended with no result|no result).{0,120}after a result/i);
     expect.soft(issueWait).toMatch(/starter_role.{0,80}orchestrator.{0,180}late-report steps for each issue-subagent kind.{0,160}new review finding/i);
-    expect.soft(template).toMatch(/starter_role.{0,100}ticket-set-planner.{0,200}late issue-subagent report.{0,180}only the report's facts through your existing result path/i);
+    expect.soft(template).toMatch(/starter_role.{0,100}ticket-planner.{0,200}late issue-subagent report.{0,180}only the report's facts through your existing result path/i);
     expect.soft(template).toMatch(/starter_role.{0,100}orchestrator.{0,200}late issue-subagent report.{0,180}normal late-report rules/i);
 
-    for (const starterRole of ["orchestrator", "ticket-set-planner"] as const) {
+    for (const starterRole of ["orchestrator", "ticket-planner"] as const) {
       const filled = fillFamilyTemplate("planner", "planner-subagent", { ...sample, STARTER_ROLE: starterRole });
       expect.soft(readPromptFields(filled).starter_role).toBe(starterRole);
       expect.soft(filled).toContain(`If \`starter_role\` is \`${starterRole}\``);
@@ -488,24 +489,28 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect(filled).not.toContain("Use this handoff only for an issue in codeguru42/tasker");
   });
 
+  it("names the orchestrator and the ticket planner as the starter roles", () => {
+    expect(readPromptTemplate(path).placeholders.STARTER_ROLE).toBe("orchestrator or ticket-planner.");
+  });
+
   it("describes the draft folder as drafts/ or the old folder while the bar holds", () => {
     expect(readPromptTemplate(path).placeholders.DRAFT_FOLDER).toBe(
-      "The absolute data-root drafts folder of the orchestrator, or /tmp/tasker/<own name>/drafts/ where own name is the orchestrator's own name while its fallback bar holds. A ticket set planner gives its own temporary draft folder.",
+      "The absolute data-root drafts folder of the orchestrator, or /tmp/tasker/<own name>/drafts/ where own name is the orchestrator's own name while its fallback bar holds. A ticket planner gives the drafts folder of its run.",
     );
   });
 
-  it("renders the ticket set planner fallback folder and waiting match details", () => {
+  it("renders the draft folder of the ticket planner and waiting match details", () => {
     const fields = fillFamilyTemplate("planner", "planner-subagent", {
       ...sample,
-      STARTER_NAME: "ticket-set-abc123",
-      STARTER_ROLE: "ticket-set-planner",
-      DRAFT_FOLDER: "/tmp/tasker/ticket-set-abc123/drafts/",
+      STARTER_NAME: "m32-tickets",
+      STARTER_ROLE: "ticket-planner",
+      DRAFT_FOLDER: "/data/codeguru42-tasker/m32-initial-planner/ticket-planner/1/drafts/",
       MATCH_STATES:
         "plan-3-rules.md: open question design-4 (a design question); answer for this draft waits: yes",
     });
     const rendered = readPromptFields(fields);
     expect(readPromptTemplate(path).placeholders.DRAFT_FOLDER).toContain("/tmp/tasker/<own name>/drafts/");
-    expect(rendered.draft_folder).toBe("/tmp/tasker/ticket-set-abc123/drafts/");
+    expect(rendered.draft_folder).toBe("/data/codeguru42-tasker/m32-initial-planner/ticket-planner/1/drafts/");
     expect(rendered.match_states).toContain("design-4");
     expect(plannerTemplateBody("planner-subagent")).toMatch(/waiting match.{0,100}question kinds and IDs/i);
     expect(plannerTemplateBody("planner-subagent")).toMatch(/draft waits for an answer/i);
