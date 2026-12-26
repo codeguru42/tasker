@@ -26,6 +26,7 @@ import { treeSnapshot, useProcessEnv, useTempDir, writeFileWithParents } from ".
 import { logLine, pathWithFirst, readArgLog, writeFakeCommand } from "../helpers/fake-commands.js";
 import { runCommand } from "../helpers/cli.js";
 import { useConfigFile, validConfig } from "../helpers/config.js";
+import { herdrScriptsDir } from "../helpers/herdr.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import {
   layoutStepRows,
@@ -1463,6 +1464,25 @@ describe("spec-planner start", () => {
     expect(result.code).toBe(0);
     expectEmptyItems(items);
     expect(existsSync(join(items.layout.root, "decisions"))).toBe(false);
+  });
+
+  it.each([
+    ["the current terminal", []],
+    ["--new-tab", ["--new-tab"]],
+    ["--no-session", ["--no-session"]],
+  ])("gives the folder of the herdr scripts for %s", async (form, options) => {
+    stubNewTab();
+    const fixture = useTerminalFixture();
+
+    const result = await runSpecPlanner("start", "M32 — Initial Planner", "--repo", "tasker", ...options);
+
+    expect(result.code).toBe(0);
+    let prompt = result.out;
+    if (form === "the current terminal") prompt = readSingleClaudeCall(fixture.argLog).at(-1)!;
+    if (form === "--new-tab") prompt = vi.mocked(startHerdrSession).mock.calls[0][0].prompt;
+    const scriptsDir = readPromptFields(prompt).scripts_dir;
+    expect(scriptsDir).toBe(herdrScriptsDir);
+    expect(existsSync(join(String(scriptsDir), "send-pane-message.js"))).toBe(true);
   });
 
   it("makes the decisions folder and the state file before it opens a tab", async () => {

@@ -1,9 +1,14 @@
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { answerChecks, type FakeAnswer, logLine, readArgLog, writeFakeCommand } from "./fake-commands.js";
 import { shellQuote } from "../../src/shell-quote.js";
+import { repoRoot } from "./processes.js";
 import { useTempDir } from "./temp.js";
 
 export type HerdrAnswer = FakeAnswer;
+
+// The folder of the herdr scripts. This is the expected value of tests, so it does not call packagePath of src/.
+export const herdrScriptsDir = join(fileURLToPath(repoRoot), "herdr-scripts");
 
 // A fake herdr that consumes answers in order, including repeated commands.
 export function fakeHerdr(dir: string, answers: readonly HerdrAnswer[]) {

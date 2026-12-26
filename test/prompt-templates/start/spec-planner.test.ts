@@ -117,6 +117,15 @@ describe("prompt-templates/start/spec-planner.md", () => {
     const lines = familyTemplateBody("start", "spec-planner").split("\n");
     expect(lines).toContain("The `report_pane_id` field gives the herdr pane that you report to, or `null`.");
   });
+
+  it("describes the folder of the herdr scripts", () => {
+    expect(readPromptTemplate(path).placeholders).toHaveProperty("SCRIPTS_DIR");
+    const lines = familyTemplateBody("start", "spec-planner").split("\n");
+    expect(lines).toContain("The `scripts_dir` field gives the folder of the herdr scripts.");
+    expect(lines).toContain(
+      "Take the path of each herdr script from `scripts_dir`, for example `<scripts_dir>/send-pane-message.js`.",
+    );
+  });
 });
 
 describe("the interview rule of the spec planner", () => {

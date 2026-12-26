@@ -1,8 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { rmSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
+import { basename, isAbsolute, join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readArgLog } from "./fake-commands.js";
-import { fakeHerdrInTemp } from "./herdr.js";
+import { fakeHerdrInTemp, herdrScriptsDir } from "./herdr.js";
 
 function expectUnansweredCall(herdr: ReturnType<typeof fakeHerdrInTemp>, args: string[], exitCode: number): void {
   try {
@@ -15,6 +16,15 @@ function expectUnansweredCall(herdr: ReturnType<typeof fakeHerdrInTemp>, args: s
     rmSync(`${herdr.logPath}.unanswered`, { force: true });
   }
 }
+
+describe("herdrScriptsDir", () => {
+  it("is the absolute path of the folder of the herdr scripts", () => {
+    expect(isAbsolute(herdrScriptsDir)).toBe(true);
+    expect(basename(herdrScriptsDir)).toBe("herdr-scripts");
+    expect(herdrScriptsDir.endsWith(sep)).toBe(false);
+    expect(existsSync(join(herdrScriptsDir, "send-pane-message.js"))).toBe(true);
+  });
+});
 
 describe("the queued herdr stand-in", () => {
   it("returns answers in order when commands repeat", () => {
