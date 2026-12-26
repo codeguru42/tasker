@@ -122,12 +122,10 @@ describe("createJiraProvider", () => {
   it.each<{ name: string; run: (provider: IssueProvider, env: NodeJS.ProcessEnv) => Promise<unknown> }>([
     {
       name: "milestones",
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-call
       run: async (provider, env) => await provider.milestones("TEST", env),
     },
     {
       name: "createMilestone",
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-call
       run: async (provider, env) => await provider.createMilestone("TEST", "M1 — Start", env),
     },
   ])("rejects $name and makes no acli call", async ({ run }) => {

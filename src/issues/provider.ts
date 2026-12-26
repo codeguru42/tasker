@@ -6,6 +6,7 @@ import { accountOf } from "./github/doctor.js";
 import { createGithubProvider } from "./github/provider.js";
 import { createJiraProvider } from "./jira/provider.js";
 import type { Blocker, Issue } from "./issue.js";
+import type { Milestone } from "./milestone.js";
 
 // The id of an issue tracker: the value of issueTracker.provider.
 export type IssueTrackerId = RepoConfig["issueTracker"]["provider"];
@@ -54,8 +55,10 @@ export interface IssueProvider {
   baseBranchHint: (issue: Issue) => string | undefined;
   // Every blocker with its state. A provider with no blocking links gives [].
   blockingIssues(ref: IssueRef, env: NodeJS.ProcessEnv): Promise<Blocker[]>;
-  // The title of each milestone of the project, open and closed. A tracker with no milestones rejects.
-  milestoneTitles(project: string, env: NodeJS.ProcessEnv): Promise<string[]>;
+  // Each milestone of the project, open and closed. A tracker with no milestones rejects.
+  milestones(project: string, env: NodeJS.ProcessEnv): Promise<Milestone[]>;
+  // Makes an open milestone with the title and gives it back. A tracker with no milestones rejects.
+  createMilestone(project: string, title: string, env: NodeJS.ProcessEnv): Promise<Milestone>;
   // Adds an assignee. The caller passes issueTracker.assignee.
   assign(ref: IssueRef, assignee: string, env: NodeJS.ProcessEnv): Promise<void>;
   // Moves the issue card to an option on a GitHub Projects board. Jira rejects this write.

@@ -128,12 +128,14 @@ async function orchestratorFolders(dataRoot: string, { config, env }: LayoutStep
     const oldFolder = oldOrchestratorsDir(dataRoot, slug);
     const names = folderNames(oldFolder).filter((name) => isPathSlug(name));
     if (names.length === 0) continue;
-    const titles = await provider.milestoneTitles(projectOf(repoKey, repo.issueTracker), env);
+    const milestones = await provider.milestones(projectOf(repoKey, repo.issueTracker), env);
     for (const name of names) {
-      const title = titles.find((text) => text.trim().split(/\s+/)[0].toLowerCase() === name.toLowerCase());
+      const milestone = milestones.find(
+        ({ title }) => title.trim().split(/\s+/)[0].toLowerCase() === name.toLowerCase(),
+      );
       moves.push({
         from: join(oldFolder, name),
-        to: orchestratorLayout(dataRoot, slug, milestoneSlug(title ?? name)).root,
+        to: orchestratorLayout(dataRoot, slug, milestoneSlug(milestone?.title ?? name)).root,
       });
     }
   }

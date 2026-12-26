@@ -36,7 +36,6 @@ const useGh = (answer: FakeGhAnswer): FakeGh => fakeGh(useTempDir("tasker-github
 
 describe("milestones of the GitHub provider", () => {
   const readMilestones = async (gh: FakeGh): Promise<unknown> =>
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
     await providerModule.createGithubProvider({ account: "octo" }).milestones(PROJECT, gh.env);
 
   it("gives the title and the state of each milestone in the order of the output", async () => {
@@ -89,7 +88,6 @@ describe("createMilestone of the GitHub provider", () => {
   const CREATE_ARGS = ["api", "--method", "POST", "repos/octo/app/milestones", "-f", `title=${TITLE}`];
 
   const createMilestone = async (gh: FakeGh): Promise<unknown> =>
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
     await providerModule.createGithubProvider({ account: "octo" }).createMilestone(PROJECT, TITLE, gh.env);
 
   it("makes the milestone with only its title", async () => {
