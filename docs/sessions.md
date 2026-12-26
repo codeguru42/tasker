@@ -47,7 +47,7 @@ full name, cut to 32 characters, as the herdr agent name. Herdr allows up to 32 
 or hyphens, and the first character must be a letter. For example, the full name `spec-planner-M33-Spec-Planner-Resume`
 uses `spec-planner-m33-spec-planner-re` as its herdr agent name. A launched session gets its role and slug from the full
 own name, as the glossary says. To start a spec planner, use
-[`tasker plan-spec start`](../skills/tasker/references/plan-spec.md#tasker-plan-spec).
+[`tasker spec-planner start`](../skills/tasker/references/spec-planner.md#tasker-spec-planner).
 
 The M32 ticket planning session uses `planner-m32-<planner_slug>` as its own name and has the role `planner`. In a new
 tab, it uses the lowercase own name, cut to 32 characters, as its herdr agent name. That name must match
@@ -73,7 +73,7 @@ This section gives the step with which the user opens a session.
 
 This section gives the steps with which a session starts another session in a new herdr tab. The starting session is the
 session that runs these steps. For spec planner starts, use
-[`tasker plan-spec start`](../skills/tasker/references/plan-spec.md#tasker-plan-spec).
+[`tasker spec-planner start`](../skills/tasker/references/spec-planner.md#tasker-spec-planner).
 
 2. The starting session runs `herdr tab create` in its shell. The folder of `--cwd` is the local clone.
 
