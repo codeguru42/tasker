@@ -11,6 +11,7 @@ import { handleDeadRun } from "../tasks/dead-run.js";
 import { findOverlaps, overlapWarning } from "../tasks/overlap.js";
 import { taskById } from "../tasks/task-state.js";
 import { openStore, type Task, type TaskEvent, type TaskStore } from "../store/store.js";
+import { isWholeNumberText } from "../whole-number-text.js";
 
 // Another command can hold the clone for a long first fetch.
 export const REPO_LOCK_WAIT_MS = 300_000;
@@ -28,11 +29,6 @@ export function printJson(io: Io, value: unknown): void {
 export function fail(io: Io, message: string): never {
   io.stderr(`${message}\n`);
   throw new CommanderError(1, "tasker.fail", message);
-}
-
-// True when the text is a whole number of 1 or more, with no sign and no leading zero.
-export function isWholeNumberText(text: string): boolean {
-  return /^[1-9][0-9]*$/.test(text);
 }
 
 // Stops the command with exit code 1 when an option has a value that is not a whole number of 1 or more, with no sign

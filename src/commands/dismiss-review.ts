@@ -1,9 +1,9 @@
 import type { Io, RegisterCommand } from "../cli.js";
 import { dismissReviewTask } from "../tasks/dismiss-review.js";
+import { isWholeNumberText } from "../whole-number-text.js";
 import {
   fail,
   ISSUE_ARGUMENT_DESCRIPTION,
-  isWholeNumberText,
   loadConfigOrFail,
   orFailAsync,
   REPO_OPTION_DESCRIPTION,
