@@ -3,10 +3,14 @@ import { join, relative } from "node:path";
 import { compareText } from "../compare-text.js";
 import type { Config } from "../config/schema.js";
 import { hasErrnoCode } from "../errno.js";
-import { isPathSlug } from "../issue-key/path-slug.js";
+import { isPathSlug, milestoneSlug, repoSlug } from "../issue-key/path-slug.js";
+import { projectOf } from "../issue-key/resolve.js";
+import { issueProviderFor } from "../issues/provider.js";
 import { isWholeNumberText } from "../whole-number-text.js";
 import {
+  oldOrchestratorsDir,
   oldTicketPlannerLayout,
+  orchestratorLayout,
   outsideSpecLinkLayout,
   repoFolderEntryPath,
   repoFolderPath,
@@ -106,6 +110,33 @@ function ticketPlannerMoves(dataRoot: string, repoSlug: string, milestoneSlug: s
   });
 }
 
+// Step 3 moves each old orchestrator folder of a GitHub repo to its folder name: the slug of the milestone whose title
+// starts with the old name, else the old name in lower case. A folder with a name that is no path slug stays.
+async function orchestratorFolders(dataRoot: string, { config, env }: LayoutStepContext): Promise<LayoutMove[]> {
+  const moves: LayoutMove[] = [];
+  for (const [repoKey, repo] of Object.entries(config.repos)) {
+    const provider = issueProviderFor(config, repoKey);
+    if (provider.id !== "github") continue;
+    const slug = repoSlug(repoKey);
+    const oldFolder = oldOrchestratorsDir(dataRoot, slug);
+    const names = folderNames(oldFolder).filter((name) => isPathSlug(name));
+    if (names.length === 0) continue;
+    const titles = await provider.milestoneTitles(projectOf(repoKey, repo.issueTracker), env);
+    for (const name of names) {
+      const title = titles.find((text) => text.trim().split(/\s+/)[0].toLowerCase() === name.toLowerCase());
+      moves.push({
+        from: join(oldFolder, name),
+        to: orchestratorLayout(dataRoot, slug, milestoneSlug(title ?? name)).root,
+      });
+    }
+  }
+  return moves;
+}
+
 // The number of a step is its place in the list, from 1. The role database records a step that ran by its number.
 // Append a new step at the end. Never change or move an old one.
-export const layoutSteps: readonly LayoutStep[] = [lowerCaseMilestoneFolders, ticketPlannerRunFolders];
+export const layoutSteps: readonly LayoutStep[] = [
+  lowerCaseMilestoneFolders,
+  ticketPlannerRunFolders,
+  orchestratorFolders,
+];
