@@ -213,6 +213,11 @@ tasker spec-planner end <initial name> --repo <key>
 The next start resumes the same planner when no end record exists. After an end record, the next start creates the next
 planner number.
 
+These rules assume that the user never intentionally resumes a spec planner with a tasker command. This assumption does
+not change what the command does. After a crash, the user can resume the agent session with the agent itself. tasker
+does nothing for such a resume, so the stored tab ID and pane ID can then be wrong.
+[The role database](../code/data-root.md#the-role-database) describes these IDs.
+
 ## Milestones
 
 Do not look up, create, or change a milestone.
