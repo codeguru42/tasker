@@ -39,7 +39,6 @@ function useRenameHook(hook: (from: string, to: string) => void): () => void {
 }
 
 function migrateLayout(db: DatabaseSync, dataRoot: string, steps: readonly LayoutStep[]): void {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
   runLayoutMigration(db, dataRoot, steps);
 }
 
