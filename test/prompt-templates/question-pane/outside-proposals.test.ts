@@ -127,3 +127,38 @@ describe("the states of the outside proposals", () => {
     );
   });
 });
+
+describe("the work on an outside proposal", () => {
+  const subsection = (path: string, heading: string) =>
+    markdownSubsection(readDoc(path), heading).replace(/\s+/g, " ");
+
+  it.each([
+    "writes nothing through the outside link",
+    "first line of the work record names the outside proposal",
+    "starts no second planner subagent",
+    "while a question about it is open",
+    "only with that draft",
+    "records `posted`",
+    "only after the user agrees to the drop",
+    "outside proposal of spec planner <n>",
+  ])("gives the rule: %s", (words) => {
+    expect(subsection(ruleDoc, "The work on an outside proposal")).toContain(words);
+  });
+
+  it("skips its work record at a restart with no handoff file", () => {
+    const section = markdownSection(readDoc(ruleDoc), "A restart with no handoff file") ?? "";
+    expect(section.replace(/\s+/g, " ")).toContain("The session skips such a work record");
+  });
+
+  it("keeps the draft paths out of the outside proposal file", () => {
+    expect(
+      subsection("docs/dev/planner-subagent/planner-subagent.md", "The wait for a busy path"),
+    ).toContain("never writes them into the outside proposal file");
+  });
+
+  it("belongs to the M32 ticket planner and has its own scope", () => {
+    const section = subsection("docs/dev/planner.md", "The M32 ticket planner");
+    expect(section).toContain("shared/pane-proposals.md#the-outside-proposals");
+    expect(section).toContain("does not hold for an outside proposal");
+  });
+});
