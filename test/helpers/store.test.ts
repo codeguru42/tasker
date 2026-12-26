@@ -10,7 +10,8 @@ import {
   transitionFromEvents,
   transitionTask,
 } from "../../src/state/machine.js";
-import { taskLogsDir, verifyCommandLogPath } from "../../src/store/layout.js";
+import { schemaVersion } from "../../src/store/migrate.js";
+import { plannerDatabasePath, taskLogsDir, verifyCommandLogPath } from "../../src/store/layout.js";
 import type { TaskStore } from "../../src/store/store.js";
 import { thrownBy } from "./errors.js";
 import { claudeRateLimitEvent } from "./fake-claude.js";
@@ -35,7 +36,9 @@ import {
   placeTask,
   lastErrorOf,
   latestTaskOf,
+  layoutStepRows,
   lockNames,
+  makeOldPlannerDatabase,
   newReview,
   newVerifyRun,
   quotaEventsOf,
@@ -63,6 +66,7 @@ import {
   seedTaskWithReviews,
   seedTasks,
   seedVerifyRun,
+  tableNames,
   tableRowCount,
   withDataRootStore,
   withRawDatabase,
@@ -1601,5 +1605,74 @@ describe("failPublicationRecord", () => {
       const failing = failPublicationRecord(store);
       expect(() => failing.recordPublication(1, "a".repeat(40), () => undefined)).toThrow("disk full");
     });
+  });
+});
+
+describe("makeOldPlannerDatabase", () => {
+  it("makes a database of the version with the records in their order", () => {
+    const dataRoot = join(useTempDir("tasker-old-planner-"), "data");
+    const path = makeOldPlannerDatabase(dataRoot, 1, [
+      { repoKey: "a/b", slug: "Spec-Work", initialName: "Spec Work" },
+      {
+        repoKey: "a/b",
+        slug: "m32",
+        initialName: "M32",
+        number: 2,
+        tabId: "t1",
+        paneId: "p1",
+        parentPaneId: "w1:p2",
+        ended: true,
+      },
+    ]);
+
+    expect(path).toBe(plannerDatabasePath(dataRoot));
+    withRawDatabase(path, (db) => {
+      expect(schemaVersion(db)).toBe(1);
+      expect(tableNames(db)).not.toContain("layout_steps");
+      expect(db.prepare("SELECT * FROM spec_planner_records ORDER BY id").all()).toEqual([
+        {
+          id: 1,
+          repo_key: "a/b",
+          slug: "Spec-Work",
+          initial_name: "Spec Work",
+          number: 1,
+          tab_id: null,
+          pane_id: null,
+          parent_pane_id: null,
+          ended: 0,
+        },
+        {
+          id: 2,
+          repo_key: "a/b",
+          slug: "m32",
+          initial_name: "M32",
+          number: 2,
+          tab_id: "t1",
+          pane_id: "p1",
+          parent_pane_id: "w1:p2",
+          ended: 1,
+        },
+      ]);
+    });
+  });
+
+  it("makes a database with no record", () => {
+    const path = makeOldPlannerDatabase(useTempDir("tasker-old-planner-"), 1);
+    expect(withRawDatabase(path, (db) => tableRowCount(db, "spec_planner_records"))).toBe(0);
+  });
+});
+
+describe("layoutStepRows", () => {
+  it("gives the rows in the order of their number", () => {
+    const path = join(useTempDir("tasker-layout-rows-"), "planner.db");
+    withRawDatabase(path, (db) =>
+      db.exec(
+        "CREATE TABLE layout_steps (number INTEGER PRIMARY KEY, ran_at TEXT NOT NULL); INSERT INTO layout_steps VALUES (2, 'b'), (1, 'a');",
+      ),
+    );
+    expect(layoutStepRows(path)).toEqual([
+      { number: 1, ran_at: "a" },
+      { number: 2, ran_at: "b" },
+    ]);
   });
 });

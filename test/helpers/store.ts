@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { rmSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import {
   DatabaseSync,
   type PrepareOptions,
@@ -19,7 +19,7 @@ import {
   transitionWithVerifyRun,
 } from "../../src/state/machine.js";
 import type { TaskState, TransitionDetail } from "../../src/state/machine.js";
-import { createDataRoot, taskLogsDir, verifyCommandLogPath } from "../../src/store/layout.js";
+import { createDataRoot, plannerDatabasePath, taskLogsDir, verifyCommandLogPath } from "../../src/store/layout.js";
 import {
   type NewReview,
   type NewVerifyRun,
@@ -38,6 +38,8 @@ import { reviewFinding } from "./review.js";
 import { useTempDir, writeFileWithParents } from "./temp.js";
 import { migrations } from "../../src/store/migrations.js";
 import { migrate } from "../../src/store/migrate.js";
+import { plannerMigrations } from "../../src/store/planner-migrations.js";
+import type { NewSpecPlannerRecord } from "../../src/store/planner-store.js";
 
 // Runs fn with resource, then closes resource. When fn gives a promise, resource closes after the
 // promise settles. When fn throws, resource closes and the error goes on.
@@ -111,6 +113,51 @@ export function withReviewFindingReadCount(
 // Runs fn with a raw connection to the SQLite file at path, then closes it, as withStoreFile does.
 export function withRawDatabase<T>(path: string, fn: (db: DatabaseSync) => T): T {
   return closeAfter(new DatabaseSync(path), fn);
+}
+
+export type OldPlannerRecord = Pick<NewSpecPlannerRecord, "repoKey" | "slug" | "initialName"> &
+  Partial<NewSpecPlannerRecord> & { ended?: boolean };
+
+// Makes the planner database of dataRoot as a tasker of the schema version made it, with the records in their order.
+// It gives the path of the database.
+export function makeOldPlannerDatabase(
+  dataRoot: string,
+  version: number,
+  records: readonly OldPlannerRecord[] = [],
+): string {
+  const path = plannerDatabasePath(dataRoot);
+  mkdirSync(dataRoot, { recursive: true });
+  withRawDatabase(path, (db) => {
+    migrate(db, plannerMigrations.slice(0, version));
+    const insert = db.prepare(`INSERT INTO spec_planner_records
+      (repo_key, slug, initial_name, number, tab_id, pane_id, parent_pane_id, ended) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+    for (const record of records) {
+      insert.run(
+        record.repoKey,
+        record.slug,
+        record.initialName,
+        record.number ?? 1,
+        record.tabId ?? null,
+        record.paneId ?? null,
+        record.parentPaneId ?? null,
+        record.ended ? 1 : 0,
+      );
+    }
+  });
+  return path;
+}
+
+// The rows of the layout steps that ran, in the order of their number. It does not open the planner store, so it runs
+// no migration.
+export function layoutStepRows(dbPath: string): { number: number; ran_at: string }[] {
+  return withRawDatabase(
+    dbPath,
+    (db) =>
+      db.prepare("SELECT number, ran_at FROM layout_steps ORDER BY number").all() as {
+        number: number;
+        ran_at: string;
+      }[],
+  );
 }
 
 // Replaces the current database with a version 26 copy of its task data. It can add one old review session so that

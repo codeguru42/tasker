@@ -6,7 +6,7 @@ import { schemaVersion } from "../../src/store/migrate.js";
 import { createDataRoot } from "../../src/store/layout.js";
 import { openStore } from "../../src/store/store.js";
 import { openPlannerStore, type PlannerStore } from "../../src/store/planner-store.js";
-import { tableNames, withRawDatabase, withSqlitePrepare } from "../helpers/store.js";
+import { makeOldPlannerDatabase, tableNames, withRawDatabase, withSqlitePrepare } from "../helpers/store.js";
 import { startWriteLockHolder } from "../helpers/processes.js";
 import { useTempDir } from "../helpers/temp.js";
 
@@ -33,7 +33,7 @@ describe("planner store records", () => {
       version: schemaVersion(db),
       mode: db.prepare("PRAGMA journal_mode").get(),
     }));
-    expect(initialState.version).toBe(1);
+    expect(initialState.version).toBe(2);
     expect(initialState.mode).toEqual({ journal_mode: "wal" });
     const record = store.insertSpecPlanner({
       repoKey: "R",
@@ -164,19 +164,19 @@ describe("planner store records", () => {
     seeded.close();
     const newerData = withRawDatabase(newer, (db) => {
       const data = readPlannerSnapshot(db);
-      db.exec("PRAGMA user_version = 2");
+      db.exec("PRAGMA user_version = 3");
       return data;
     });
     let unexpectedlyOpened: PlannerStore | undefined;
     try {
       expect(() => (unexpectedlyOpened = openPlannerStore(newerRoot))).toThrow(
-        "database schema version 2 is newer than this tasker supports",
+        "database schema version 3 is newer than this tasker supports",
       );
     } finally {
       unexpectedlyOpened?.close();
     }
     withRawDatabase(newer, (db) => {
-      expect(schemaVersion(db)).toBe(2);
+      expect(schemaVersion(db)).toBe(3);
       expect(readPlannerSnapshot(db)).toEqual(newerData);
     });
   });
@@ -187,8 +187,45 @@ describe("planner store records", () => {
     const store = openPlannerStore(join(path, ".."));
     expect(
       withRawDatabase(path, (db) => ({ version: schemaVersion(db), mode: db.prepare("PRAGMA journal_mode").get() })),
-    ).toEqual({ version: 1, mode: { journal_mode: "wal" } });
+    ).toEqual({ version: 2, mode: { journal_mode: "wal" } });
     store.close();
+  });
+});
+
+describe("schema version 2 of the planner database", () => {
+  it("adds the table of the layout steps to a version 1 database", () => {
+    const root = useTempDir("tasker-planner-version-1-");
+    const path = makeOldPlannerDatabase(root, 1);
+
+    openPlannerStore(root).close();
+
+    withRawDatabase(path, (db) => {
+      expect(schemaVersion(db)).toBe(2);
+      expect(db.prepare("PRAGMA table_info(layout_steps)").all()).toMatchObject([
+        { name: "number", type: "INTEGER", pk: 1 },
+        { name: "ran_at", type: "TEXT", notnull: 1, pk: 0 },
+      ]);
+    });
+  });
+
+  it("puts each stored slug in lower case and keeps each other value", () => {
+    const root = useTempDir("tasker-planner-version-1-");
+    const path = makeOldPlannerDatabase(root, 1, [
+      { repoKey: "CodeGuru42/Tasker", slug: "Spec-Work", initialName: "Spec Work", tabId: "T1", paneId: "P1" },
+      { repoKey: "R", slug: "m32", initialName: "M32", number: 2, parentPaneId: "W1:P2", ended: true },
+    ]);
+    const before = withRawDatabase(path, (db) => {
+      db.exec("INSERT INTO spec_planner_approvals (record_id, approved_at) VALUES (1, '2026-01-01T00:00:00.000Z')");
+      return readPlannerSnapshot(db);
+    });
+
+    openPlannerStore(root).close();
+
+    expect(withRawDatabase(path, readPlannerSnapshot)).toEqual({
+      records: [{ ...before.records[0], slug: "spec-work" }, before.records[1]],
+      approvals: before.approvals,
+    });
+    expect(before.approvals).toHaveLength(1);
   });
 });
 

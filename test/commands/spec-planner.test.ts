@@ -26,7 +26,7 @@ import { logLine, pathWithFirst, readArgLog, writeFakeCommand } from "../helpers
 import { runCommand } from "../helpers/cli.js";
 import { useConfigFile, validConfig } from "../helpers/config.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
-import { withRawDatabase } from "../helpers/store.js";
+import { makeOldPlannerDatabase, tableNames, withRawDatabase } from "../helpers/store.js";
 import { fillFamilyTemplate } from "../helpers/prompt-templates.js";
 import { commandsInHelp } from "../skill-coverage.js";
 
@@ -582,6 +582,7 @@ describe("spec-planner start", () => {
     useProcessEnv({ HERDR_PANE_ID: "w1:p1" });
     const milestone = join(fixture.dataRoot, "codeguru42-tasker", "say-hi-now");
     return {
+      ...fixture,
       milestone,
       planner: join(milestone, "spec-planners", "1"),
       start: () => runSpecPlanner("start", "Say hi now", "--repo", fixture.repoKey, "--no-session"),
@@ -633,6 +634,24 @@ describe("spec-planner start", () => {
     expect(readPromptFields(result.out)).toMatchObject({ spec_planner_number: 1 });
     expect(lstatSync(join(planner, "writer")).isDirectory()).toBe(true);
     expect(readFileSync(join(planner, "spec", "spec.md"), "utf8")).toBe("working spec\n");
+  });
+
+  // Case 49
+  it("adds the layout step table to a version 1 database and puts the old slug in lower case", async () => {
+    const { dataRoot, repoKey, start } = useSayHiFixture();
+    const dbPath = makeOldPlannerDatabase(dataRoot, 1, [
+      { repoKey, slug: "Spec-Work", initialName: "Spec Work", number: 3, tabId: "T1", paneId: "P1" },
+    ]);
+    const [old] = plannerRows(dataRoot);
+
+    const result = await start();
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(withRawDatabase(dbPath, tableNames)).toContain("layout_steps");
+    const rows = plannerRows(dataRoot);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toEqual({ ...old, slug: "spec-work" });
+    expect(rows[1]).toMatchObject({ initial_name: "Say hi now", slug: "say-hi-now", number: 1 });
   });
 
   it("keeps quotes and a backslash in the prompt name", async () => {
