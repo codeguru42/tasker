@@ -140,7 +140,9 @@ wait in a handoff, and it covers only pane proposal files. The known limits of
 In the M32 ticket planning session, an item over the limit waits. It keeps its pane proposal file or its work record.
 When the count of the running planner subagents falls below the limit, a waiting item can start. Each other start rule
 still holds, as [The wait for a busy path](#the-wait-for-a-busy-path) and
-[The M32 ticket planner](../planner.md#the-m32-ticket-planner) say. The limit sets no order for these waiting items.
+[The M32 ticket planner](../planner.md#the-m32-ticket-planner) say. The limit sets no order for these waiting items. For
+the first spec of a milestone, no item starts before the yes of the user to
+[the ticket list](../planner.md#the-ticket-list).
 
 Before each start of a planner subagent, the counted starter follows
 [The wait for a busy path](#the-wait-for-a-busy-path).
@@ -215,7 +217,8 @@ These terms hold for this wait:
   runs at the arrival of an item, after a result and at the end of the start steps. The ticket set planner tries its
   waiting items when an item arrives or a path becomes free, as
   [The ticket set planner](../planner.md#the-ticket-set-planner) says. The M32 ticket planning session tries its waiting
-  items when an item arrives, when a path becomes free and when its count falls below the limit.
+  items when an item arrives, when a path becomes free and when its count falls below the limit. It also tries them at
+  the yes of the user to [the ticket list](../planner.md#the-ticket-list).
 
 A planner subagent that its starter started earlier at the same start list is a running planner subagent too. The wait
 also holds when the draft file path of a new item is a match of the item of a running planner subagent. An example: a

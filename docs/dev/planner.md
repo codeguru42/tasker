@@ -213,6 +213,8 @@ The wait for the yes has these states:
   starts the planner subagents under their own start rules.
 
 The wait covers each planner subagent, whatever its item is.
+[The wait for the ticket list](shared/pane-proposals.md#the-wait-for-the-ticket-list) gives the rule for a pane proposal
+file.
 
 Each other answer keeps the wait:
 

@@ -184,9 +184,11 @@ second limit.
 
 ### The ticket set planner and the ticket planning session
 
-Each of them starts one new planner subagent for each file. Each planner subagent takes only one file. The planner
-subagent drafts the new issue, the comment or the body edit, with the review loop and the post rules of a planner. The
-starter rules of [the planner subagent page](../planner-subagent/planner-subagent.md#the-start) hold for both sessions.
+Each of them starts one new planner subagent for each file. For a ticket planning session,
+[The wait for the ticket list](#the-wait-for-the-ticket-list) comes first. Each planner subagent takes only one file.
+The planner subagent drafts the new issue, the comment or the body edit, with the review loop and the post rules of a
+planner. The starter rules of [the planner subagent page](../planner-subagent/planner-subagent.md#the-start) hold for
+both sessions.
 
 For a ticket planning session, the key `maxPlannerSubagents` gives the highest count of planner subagents that run at
 the same time. [The count of planner subagents](../planner-subagent/planner-subagent.md#the-count-of-planner-subagents)
@@ -197,6 +199,20 @@ and how many.
 [The wait for a busy path](../planner-subagent/planner-subagent.md#the-wait-for-a-busy-path) still holds. So two planner
 subagents of one pane owner never work on one draft or one match at the same time. In that section, a running planner
 subagent is each planner subagent that the pane owner started and that still runs.
+
+### The wait for the ticket list
+
+For the first spec of a milestone, a ticket planning session waits for the yes of the user to the ticket list. Before
+that yes, it starts no planner subagent of a pane proposal file. [The ticket list](../planner.md#the-ticket-list) gives
+the terms, the yes and the times at which this order does not hold. The wait has these states:
+
+- Not started or running: the user gave no yes. The session still writes and lists its files. Each file keeps the state
+  `waiting`.
+- Ended: the user gave the yes. The session starts the planner subagents of the waiting files, lowest number first,
+  under the other rules of this page.
+
+The wait also holds at a start after a handoff. If the handoff file gives the yes, the wait ended. The wait also holds
+after the word of the user at a restart.
 
 ### The end of a file
 
@@ -292,6 +308,8 @@ number first. Each planner subagent takes one file. Several planner subagents ca
 planning session,
 [The count of planner subagents](../planner-subagent/planner-subagent.md#the-count-of-planner-subagents) limits them.
 
+For a ticket planning session, [The wait for the ticket list](#the-wait-for-the-ticket-list) holds before these starts.
+
 If a file of its own folder that the item names is missing or has the state `ended`, that file is done. The new session
 does nothing for it. The new session handles a file with the state `waiting` that the item does not name as at a
 restart. See [A restart with no handoff file](#a-restart-with-no-handoff-file).
@@ -344,7 +362,8 @@ question pane. It follows the question rules of its own role. A spec planner fol
 [The spec planner's questions](working-with-the-user.md#the-spec-planners-questions).
 
 The session starts no planner from those files until the word of the user. The word of the user decides what the session
-does with each file.
+does with each file. For a ticket planning session, a start of a planner subagent also follows
+[The wait for the ticket list](#the-wait-for-the-ticket-list).
 
 An orchestrator follows the same rule. It tells the user in its tab, as
 [A stop with no handoff](../../orchestrator.md#a-stop-with-no-handoff) says.
