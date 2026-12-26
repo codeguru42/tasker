@@ -89,7 +89,6 @@ describe("prompt-templates/start/spec-planner.md", () => {
     expect(body).toContain("docs/spec-planner.md");
     expect(body).not.toContain("grilling");
     expect(body.split("\n")).toContain("Use the skill `domain-modeling` to build the spec.");
-    expect(body).toContain("domain-modeling");
     expect(body).toContain("grill the user to determine the spec until you both come to a mutual understanding of the requirements.");
   });
 
