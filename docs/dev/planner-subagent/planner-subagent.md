@@ -126,11 +126,16 @@ planner subagents share one limit.
 
 A new planner subagent after an end with no report, as [The life of a planner subagent](#the-life-of-a-planner-subagent)
 says, counts. A late report that starts an ended planner subagent again is not a start of the counted starter, so that
-planner subagent does not count. A planner subagent whose wait a word of the user ended holds no place in the count, as
-[The wait before a handoff](#the-wait-before-a-handoff) says. For the M32 ticket planning session,
-[The wait and the item before a handoff](../shared/pane-proposals.md#the-wait-and-the-item-before-a-handoff) gives that
-wait. The known limits of [The wait before a handoff](#the-wait-before-a-handoff) give the result. Such a planner
-subagent makes no path busy, as [The wait for a busy path](#the-wait-for-a-busy-path) says.
+planner subagent does not count.
+
+A planner subagent whose wait a word of the user ended holds no place in the count, as
+[The wait before a handoff](#the-wait-before-a-handoff) says. For the M32 ticket planning session, this rule holds for
+each planner subagent, whatever its item is. If such a planner subagent sends no report and gets no end notification, a
+word of the user ends the wait for it.
+[The wait and the item before a handoff](../shared/pane-proposals.md#the-wait-and-the-item-before-a-handoff) gives the
+wait in a handoff, and it covers only pane proposal files. The known limits of
+[The wait before a handoff](#the-wait-before-a-handoff) give the result. Such a planner subagent makes no path busy, as
+[The wait for a busy path](#the-wait-for-a-busy-path) says.
 
 In the M32 ticket planning session, an item over the limit waits. It keeps its pane proposal file or its work record.
 When the count of the running planner subagents falls below the limit, a waiting item can start. Each other start rule
