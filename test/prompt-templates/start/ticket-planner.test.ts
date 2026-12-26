@@ -64,3 +64,41 @@ describe("prompt-templates/start/ticket-planner.md", () => {
     expect(result.stdout.trimEnd()).toBe(values.INITIAL_NAME);
   });
 });
+
+describe("the ticket list in prompt-templates/start/ticket-planner.md", () => {
+  const body = familyTemplateBody("start", "ticket-planner").replace(/\s+/g, " ");
+
+  it("gives the list, the reviews, the yes and the planner subagents in this order", () => {
+    const places = [
+      "list `ticket-planner/pane-proposals/`",
+      "Start a ticket list subagent",
+      "Run at most three reviews",
+      "Show the list to the user",
+      "Wait for the yes",
+      "After the yes, give the milestone tickets to planner subagents",
+    ].map((words) => body.indexOf(words));
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+  });
+
+  it("gives no ticket to a planner subagent right after the milestone title", () => {
+    expect(body).not.toContain("Then give milestone tickets to planner subagents.");
+  });
+
+  it.each([
+    "also not for a waiting pane proposal file",
+    "Never edit the spec.",
+    "Tell the user the gap in your own question pane and wait",
+    "follow up spec planner",
+    "docs/dev/planner.md#the-ticket-list",
+    "docs/dev/planner.md#a-gap-in-the-approved-spec",
+  ])("contains: %s", (words) => {
+    expect(body).toContain(words);
+  });
+
+  it("stops the planning before the command of a follow up spec planner", () => {
+    const stop = body.indexOf("stop your planning");
+    expect(stop).toBeGreaterThanOrEqual(0);
+    expect(body.indexOf("tasker spec-planner start")).toBeGreaterThan(stop);
+  });
+});
