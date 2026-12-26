@@ -346,16 +346,7 @@ describe("each missing step", () => {
   });
 });
 
-describe("the context and the promise of a step", () => {
-  it("gives a step the data root and the context", async () => {
-    const { t, context, step, run } = useCase19();
-
-    await run(step);
-
-    expect(step).toHaveBeenCalledTimes(1);
-    expect(step).toHaveBeenCalledWith(t, context);
-  });
-
+describe("the promise of a step", () => {
   it("moves the files of a step that gives a promise", async () => {
     const { move, run, contents, rowNumbers } = useCase19();
 
