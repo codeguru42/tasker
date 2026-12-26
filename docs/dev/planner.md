@@ -243,12 +243,14 @@ The M32 ticket planning session never edits the spec.
 A gap is a point that a ticket needs and that the approved spec lacks. If a task cannot finish the ticket without the
 point, the point is a gap. The judgment is open on purpose. No session and no subagent fills a gap with its own guess.
 
-The session can find a gap itself, or a result of its subagent can name one. Then the session does these steps:
+The session, the user or a result of a subagent of the session can name a gap. Then the session does these steps:
 
 1. Stop the planning. Start no new subagent of the ticket list and no new planner subagent. A subagent that runs goes
    on.
 2. Tell the user the gap in the own question pane. Give the ticket, the missing point and a recommendation.
 3. Wait for the answer.
+
+If one message of the user names the gap and gives the decision, that message is the answer of step 3.
 
 The answer has one of these outcomes:
 

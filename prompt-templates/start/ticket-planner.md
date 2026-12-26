@@ -46,9 +46,9 @@ If the approved spec lacks a point that a ticket needs, stop your planning. Fill
 gap in your own question pane and wait, as
 [A gap in the approved spec](docs/dev/planner.md#a-gap-in-the-approved-spec) says.
 
-If the user finds a gap, or decides that the spec must change, run this command in this session's pane. It starts a
-follow up spec planner. Quote `initial_name` as one shell argument. Write each inner single quote as `'\''`. Read the
-pane ID from the shell at the call. Keep this session open.
+If the user finds a gap, do the same steps for it. If the user decides that the spec must change, run this command in
+this session's pane. It starts a follow up spec planner. Quote `initial_name` as one shell argument. Write each inner
+single quote as `'\''`. Read the pane ID from the shell at the call. Keep this session open.
 
 ```sh
 tasker spec-planner start <initial_name> --repo <repo_key> --new-tab --report-to "$HERDR_PANE_ID"
