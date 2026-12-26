@@ -23,8 +23,8 @@ This page gives the form of a message, the terms of the questions to the user an
 - A message about a draft gives a summary of the draft and the path of the draft file, not the draft. A planner pane
   owner uses `/tmp/tasker/<own name>/drafts/<file>.md`. A planner session with no pane role uses
   `/tmp/tasker/<slug>/drafts/<file>.md`. An M32 ticket planner worker uses
-  `<milestone folder>/ticket-planner/drafts/<file>.md`. A draft of a planner subagent of an orchestrator has its path in
-  `drafts/` of [the orchestrator folder](limits.md#the-orchestrator-folder) or in the old folder
+  `<milestone folder>/ticket-planner/1/drafts/<file>.md`. A draft of a planner subagent of an orchestrator has its path
+  in `drafts/` of [the orchestrator folder](limits.md#the-orchestrator-folder) or in the old folder
   `/tmp/tasker/<own name>/drafts/`.
 - A progress report starts with the mark `Report:`, as
   [the rule of a progress report](working-with-the-user.md#reports-and-questions-of-a-session) says.

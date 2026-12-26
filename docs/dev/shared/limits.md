@@ -151,18 +151,18 @@ uses the prompt text and treats the path as a source reference.
 
 The spec planner writes each decision artifact in its own `decisions/` folder. The spec planner writes its approved
 `spec.md` and handoff note in its own `final/` folder. The M32 ticket planner reads the approved files through
-`final_path`. It writes question files and `question-states.md` under its `ticket-planner/questions/` folder. The M32
-ticket planning session writes work records in `ticket-planner/proposals/` before it starts planner subagents. Planner
-subagents write drafts and reports in `ticket-planner/drafts/`. The M32 ticket planning session writes accepted pane
-proposals and approved findings in `ticket-planner/pane-proposals/`, as [pane-proposals.md](pane-proposals.md) says.
+`final_path`. It writes question files and `question-states.md` under its `ticket-planner/1/questions/` folder. The M32
+ticket planning session writes work records in `ticket-planner/1/proposals/` before it starts planner subagents. Planner
+subagents write drafts and reports in `ticket-planner/1/drafts/`. The M32 ticket planning session writes accepted pane
+proposals and approved findings in `ticket-planner/1/pane-proposals/`, as [pane-proposals.md](pane-proposals.md) says.
 Only each worker's issue subagents make the issue drafts, comments and edits for this work. Existing tool gates still
 apply to each actor.
 
-A ticket list subagent writes the ticket list `ticket-planner/ticket-list.md`. The M32 ticket planning session and a
+A ticket list subagent writes the ticket list `ticket-planner/1/ticket-list.md`. The M32 ticket planning session and a
 ticket list review subagent only read it. [The ticket list](../planner.md#the-ticket-list) gives the rules.
 
 The M32 ticket planning session records the states of its work records and pane proposal files in
-`ticket-planner/proposal-states.md`. A ticket set planner records its states in `proposal-states.md` of its ad hoc
+`ticket-planner/1/proposal-states.md`. A ticket set planner records its states in `proposal-states.md` of its ad hoc
 folder. [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) gives the rules.
 
 To read or run the code of a task, the task subagent uses its task worktree. The task worktree is the one worktree of a

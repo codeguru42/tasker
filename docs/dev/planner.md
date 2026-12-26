@@ -50,7 +50,7 @@ count of workers that run at the same time.
 
 The session sends each milestone ticket to a fresh planner subagent with `starter_role: ticket-planner`. It passes the
 ticket identity, source, scope, doc paths, model inputs, match states and absolute draft folder. Workers write drafts in
-`<milestone folder>/ticket-planner/drafts/`. They handle issue drafts, comments and edits, and start issue-draft,
+`<milestone folder>/ticket-planner/1/drafts/`. They handle issue drafts, comments and edits, and start issue-draft,
 issue-review and issue-post subagents as needed. The ticket session starts none of those issue subagents and makes no
 issue post itself.
 
@@ -128,9 +128,10 @@ after a forced end.
 
 #### The file of the list
 
-The ticket list is the file `ticket-list.md` in the folder of the ticket planner, `<milestone folder>/ticket-planner/`.
-Its sources are the approved spec with its handoff note, `origin/main` and the open issues of the repo. Before the first
-start, the session makes the folder with `mkdir -p`. Only a ticket list subagent writes the file.
+The ticket list is the file `ticket-list.md` in the folder of the ticket planner,
+`<milestone folder>/ticket-planner/1/`. Its sources are the approved spec with its handoff note, `origin/main` and the
+open issues of the repo. Before the first start, the session makes the folder with `mkdir -p`. Only a ticket list
+subagent writes the file.
 
 The file is Markdown with these sections:
 

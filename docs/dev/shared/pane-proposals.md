@@ -113,7 +113,8 @@ The file stands alone, as a [question file](../question-pane/question-pane.md#th
 Each pane owner has one folder for its pane proposal files:
 
 - The spec planner: `proposals/` in its folder `spec-planners/<n>/`.
-- The ticket planning session: `ticket-planner/pane-proposals/` in its [milestone folder](../code/data-root.md#folders).
+- The ticket planning session: `ticket-planner/1/pane-proposals/` in its
+  [milestone folder](../code/data-root.md#folders).
 - The ticket set planner: `pane-proposals/` in its ad hoc folder.
 
 The ad hoc folder is `<data root>/<repo slug>/<milestone folder name>/<ad hoc name>/`. The ad hoc name of a ticket set

@@ -13,9 +13,10 @@ rules for the question pane from the rules for the operator into its own doc".
 
 The orchestrator, spec planner, ticket set planner and M32 ticket planning session are pane owners. Each reads this page
 for its pane rules. The orchestrator uses its own question path. Each planner pane owner uses its question queue and
-state file. The M32 session stores questions in `<milestone folder>/ticket-planner/questions/` and state in
-`question-states.md`. Each planner pane owner writes each pane proposal as a file, as
-[Pane proposal files](../shared/pane-proposals.md) says.
+state file. The M32 session stores questions in `<milestone folder>/ticket-planner/1/questions/` and state in
+`question-states.md`. It works in `ticket-planner/1/` in each of its runs, as [Folders](../code/data-root.md#folders)
+says. The run number of its question ids does not choose the folder. Each planner pane owner writes each pane proposal
+as a file, as [Pane proposal files](../shared/pane-proposals.md) says.
 
 ## A question pane
 
