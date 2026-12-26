@@ -15,6 +15,7 @@ import {
 import { basename, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import type { Config } from "../../src/config/schema.js";
 import { runLayoutMigration } from "../../src/store/layout-migration.js";
 import type { LayoutMove, LayoutStep } from "../../src/store/layout-steps.js";
 import { isLayoutTempName, layoutTempPath, roleDatabasePath } from "../../src/store/layout.js";
@@ -23,6 +24,7 @@ import { plannerMigrations } from "../../src/store/planner-migrations.js";
 import { configureSqlite } from "../../src/store/sqlite.js";
 import { errorMessage } from "../../src/error-message.js";
 import { failureOf } from "../helpers/errors.js";
+import { configWithDataRoot } from "../helpers/planner-store.js";
 import { startFixture, startWriteLockHolder, waitUntil } from "../helpers/processes.js";
 import { layoutStepRows, withRawDatabase } from "../helpers/store.js";
 import { treeSnapshot, useTempDir, writeFileWithParents } from "../helpers/temp.js";
@@ -68,6 +70,21 @@ async function migrateLayout(db: DatabaseSync, dataRoot: string, steps: readonly
   runLayoutMigration(db, dataRoot, steps);
 }
 
+interface StepContext {
+  config: Config;
+  env: NodeJS.ProcessEnv;
+}
+
+// Runs the steps with the context.
+async function migrateWithContext(db: DatabaseSync, context: StepContext, steps: readonly unknown[]): Promise<void> {
+  const run = runLayoutMigration as unknown as (
+    db: DatabaseSync,
+    context: StepContext,
+    steps: readonly unknown[],
+  ) => Promise<void>;
+  await run(db, context, steps);
+}
+
 // A temporary data root <t> with a prepared role database in it. No layout step has a row.
 function useDataRoot() {
   const t = useTempDir("tasker-layout-migration-");
@@ -79,9 +96,11 @@ function useDataRoot() {
   const at = (path: string) => join(t, path);
   // Each entry below <t> with its time, apart from the database.
   const tree = () => treeSnapshot(t).filter(({ path }) => !path.startsWith(basename(dbPath)));
+  const context: StepContext = { config: configWithDataRoot(t), env: { A: "1" } };
   return {
     t,
     db,
+    context,
     dbPath,
     at,
     tree,
@@ -100,6 +119,7 @@ function useDataRoot() {
       ...(linkTarget === undefined ? {} : { linkTarget }),
     }),
     run: (...steps: LayoutStep[]) => migrateLayout(db, t, steps),
+    runWithContext: (...steps: unknown[]) => migrateWithContext(db, context, steps),
     rows: () => layoutStepRows(dbPath),
     rowNumbers: () => layoutStepRows(dbPath).map(({ number }) => number),
   };
@@ -344,6 +364,50 @@ describe("each missing step", () => {
 
     expect(step2).not.toHaveBeenCalled();
     expect(rowNumbers()).toEqual([]);
+  });
+});
+
+describe("the context and the promise of a step", () => {
+  it("gives a step the data root and the context", async () => {
+    const { t, context, step, runWithContext } = useCase19();
+
+    await runWithContext(step);
+
+    expect(step).toHaveBeenCalledTimes(1);
+    expect(step).toHaveBeenCalledWith(t, context);
+  });
+
+  it("moves the files of a step that gives a promise", async () => {
+    const { move, runWithContext, contents, rowNumbers } = useCase19();
+
+    await runWithContext(async () => {
+      await Promise.resolve();
+      return [move("old/q", "new/questions")];
+    });
+
+    expect(contents()).toEqual(CASE_19_RESULT);
+    expect(rowNumbers()).toEqual([1]);
+  });
+
+  it("stops at a step whose promise rejects and calls it again in the next run", async () => {
+    const { move, tree, runWithContext, contents, rowNumbers } = useCase19();
+    const before = tree();
+    const step = vi
+      .fn<() => Promise<LayoutMove[]>>()
+      .mockRejectedValueOnce(new Error("no"))
+      .mockResolvedValueOnce([move("old/q", "new/questions")]);
+
+    const error = await failureOf(runWithContext(step), Error);
+
+    expect(errorMessage(error)).toBe("step 1 failed: no");
+    expect(tree()).toEqual(before);
+    expect(rowNumbers()).toEqual([]);
+
+    await runWithContext(step);
+
+    expect(step).toHaveBeenCalledTimes(2);
+    expect(contents()).toEqual(CASE_19_RESULT);
+    expect(rowNumbers()).toEqual([1]);
   });
 });
 
@@ -1061,6 +1125,21 @@ describe("the guard", () => {
     });
 
     expect(seen).toEqual([false]);
+    expect(canLock()).toBe(true);
+  });
+
+  it("holds the write lock while a step waits", async () => {
+    const { move, runWithContext, canLock } = useGuardedRoot();
+    const seen: boolean[] = [];
+
+    await runWithContext(async () => {
+      seen.push(canLock());
+      await Promise.resolve();
+      seen.push(canLock());
+      return [move("old/q", "new/questions")];
+    });
+
+    expect(seen).toEqual([false, false]);
     expect(canLock()).toBe(true);
   });
 });

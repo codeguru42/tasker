@@ -2245,6 +2245,20 @@ describe("the layout migration of a command", () => {
     expect(layoutStepRows(roleDatabasePath(dataRoot))).toEqual(rows);
   });
 
+  it("gives a step the configuration and the environment of the command", async () => {
+    const { dataRoot, start } = useSayHiFixture();
+    const step = vi.fn<LayoutStep>(() => []);
+    useSteps(step);
+
+    expect((await start()).code).toBe(0);
+
+    expect(step).toHaveBeenCalledTimes(1);
+    expect(step).toHaveBeenCalledWith(dataRoot, {
+      config: expect.objectContaining({ dataRoot }) as unknown,
+      env: process.env,
+    });
+  });
+
   // Case 48
   it("makes no database for an approval", async () => {
     const { dataRoot, repoKey } = useSayHiFixture();
