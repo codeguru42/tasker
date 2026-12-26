@@ -111,7 +111,7 @@ A question session runs this skill in the rounds of [The rounds before the close
 | Mistake | What to do instead |
 | --- | --- |
 | The session skips the staleness check of the existing notes. | Do each check of step 2. |
-| The spec planner waits for another request before its review rounds. | When no open spec question remains, start the review rounds. Send the approval question only after they end, as [the spec planner handoff rules](../../../docs/dev/spec-planner/spec-planner.md#approval-and-handoff) say. |
+| The spec planner waits for another request before its review rounds. | When no open spec question remains, start the review rounds. Send the approval question only after the rounds finish, as [the spec planner handoff rules](../../../docs/dev/spec-planner/spec-planner.md#approval-and-handoff) say. |
 | The session skips the doc check of the existing notes. | Do the doc check of step 2, and step 5 for each kept note. |
 | The session edits a tracked doc. | Make a proposal, as step 6 says. |
 | The session writes a candidate to memory. | Write no memory. Give the candidate to step 6 or to the summary of step 8, as step 3 says. |

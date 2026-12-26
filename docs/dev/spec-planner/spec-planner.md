@@ -70,6 +70,7 @@ After the rounds finish, do these steps before the approval question:
 4. Wait until each of them and each other open question of the state file is settled. A question is settled when its row
    is no longer `open`. A proposal is settled when the user decided it or dropped it.
 5. Put each change of the spec from the answers in the working spec.
+   [Session-review rounds](../shared/session-review-rounds.md) gives the rule for work after the rounds.
 
 Write the approval question only after these steps, because an `open` row can start its pane too early. Then open its
 pane at once. Present the spec revision that the approval applies to. Name each question of your run whose row has the
