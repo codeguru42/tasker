@@ -281,7 +281,9 @@ the missing point:
   subagent of the ticket gets them.
 
 The user can drop a ticket after the yes. If no planner subagent of its work record started, the session records the
-state `ended` for that record. Then no planner subagent starts for it.
+state `ended` for that record. Then no planner subagent starts for it. If that planner subagent already started, it goes
+on, and it can still post the ticket. At its result, the session tells the user that the ticket was dropped, and it
+gives the link of each posted issue.
 [The proposal state file](planner-subagent/planner-subagent.md#the-proposal-state-file) gives the rule for the state.
 
 After the yes, a change of the list from such an answer needs no new review and no new yes.
