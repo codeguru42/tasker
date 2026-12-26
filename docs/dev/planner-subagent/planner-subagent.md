@@ -196,15 +196,15 @@ These terms hold for this wait:
 - The paths of an item are each path that the words of the item give as a match, and the proposal file of the item. For
   an item of an answer of the user or of a settled answer, its draft file path is a path of the item too. The paths of a
   joined item are the paths of each of its items. A draft path or issue key supplied as a match state counts as one of
-  the item's paths. For example, this includes the draft path from the result when its proposal file has since
-  disappeared. Before the start, the starter writes each draft path or issue key of a match state into the proposal file
-  of the item that has that match. If the write fails or gets a denial, that item does not start at that decision, as
-  the paragraph that starts "A read of these paths can fail" says for a read. Before it compares the busy paths, the
-  starter resolves each path of a match. A path of a proposal file that has a result gives the draft path or the issue
-  key of that result. The compare then uses both paths. While the bar of the fallback holds, the session keeps the path.
-  Each proposal number that the kept file of a join lists stays a path of the joined item while its planner subagent
-  runs. A match that names that proposal file means the joined item, so the item waits for the result of the joined
-  planner subagent. After that result, the proposal number is no path.
+  the item's paths. For example, this includes the draft path from the result when its proposal file has the state
+  `ended` of [The proposal state file](#the-proposal-state-file). Before the start, the starter writes each draft path
+  or issue key of a match state into the proposal file of the item that has that match. If the write fails or gets a
+  denial, that item does not start at that decision, as the paragraph that starts "A read of these paths can fail" says
+  for a read. Before it compares the busy paths, the starter resolves each path of a match. A path of a proposal file
+  that has a result gives the draft path or the issue key of that result. The compare then uses both paths. While the
+  bar of the fallback holds, the session keeps the path. Each proposal number that the kept file of a join lists stays a
+  path of the joined item while its planner subagent runs. A match that names that proposal file means the joined item,
+  so the item waits for the result of the joined planner subagent. After that result, the proposal number is no path.
 - A record file, a report file or a body file of a draft stands for its draft file, as in
   [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner).
 - If a path is a path of its own item, a running planner subagent makes the path busy. It also makes busy each path in
@@ -233,8 +233,9 @@ An orchestrator item that waits for a busy path is still an [item of planning wo
 
 The orchestrator takes item paths and busy paths from its proposal files. The ticket set planner takes them from its
 proposal files and session. The proposal files hold the item text word for word, so the paths stay through a compaction.
-While the bar of the fallback of [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) holds, the
-orchestrator takes both from its session.
+A proposal file with the state `ended` makes no path busy. While the bar of the fallback of
+[The orchestrator folder](../shared/limits.md#the-orchestrator-folder) holds, the orchestrator takes both from its
+session.
 
 A read of these paths can fail or get a denial of
 [the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule). Then
@@ -327,14 +328,15 @@ Only a `claude` orchestrator queues items of planning work and writes orchestrat
 orchestrator of another kind sends each item at once through its existing path and writes no proposal file.
 
 A Claude orchestrator writes a proposal file for each item at arrival, including an item whose planner subagent starts
-at once. The file stays until the result, so a compaction during the run loses no item. A failed read of one proposal
-blocks that item at that decision. Other items whose paths can be read and compared can start.
+at once. The file has the state `waiting` of [The proposal state file](#the-proposal-state-file) until the result, so a
+compaction during the run loses no item. The file stays after the result. A failed read of one proposal blocks that item
+at that decision. Other items whose paths can be read and compared can start.
 
 Before the write, the orchestrator lists `proposals/` with `ls`. `<number>` is 1 more than the highest number that
 `proposals/` holds or that the orchestrator gave in its session. If neither holds a number, `<number>` is 1. So the
 orchestrator never uses a proposal number again in one session, and the order of the numbers is the order of arrival.
-For example, `proposals/` holds no file, and the orchestrator gave the number 4 earlier in its session. Then the next
-item gets `proposals/5.md`.
+For example, `4.md` has the state `ended`, and `5.md` has no row in the proposal state file. Then the next item gets
+`proposals/6.md`.
 
 The proposal file holds each fact of [The prompt](#the-prompt) that comes from the item. These facts are the words of
 the planning request that belong to the item, word for word, its sender, its date and the source of each fact. An item
@@ -343,20 +345,21 @@ the answers, each with its source. The source is the words of the user word for 
 [A settled question](#a-settled-question). The file stands alone, as a
 [question file](../question-pane/question-pane.md#the-question-file) does.
 
-When fewer than `maxPlannerSubagents` planner subagents run, the orchestrator lists `proposals/`. It starts the planner
-subagent of the next item of planning work that waits, in the order of arrival, lowest number first. It does this at the
-arrival of an item, after a result and at the end of its start steps. It starts planner subagents until
-`maxPlannerSubagents` run or no item waits. Before each start, the orchestrator follows
-[The wait for a busy path](#the-wait-for-a-busy-path). An item with a busy path keeps its proposal file and waits.
+When fewer than `maxPlannerSubagents` planner subagents run, the orchestrator lists `proposals/` and reads its
+[proposal state file](#the-proposal-state-file). It starts the planner subagent of the next item of planning work that
+waits, in the order of arrival, lowest number first. It does this at the arrival of an item, after a result and at the
+end of its start steps. It starts planner subagents until `maxPlannerSubagents` run or no item waits. Before each start,
+the orchestrator follows [The wait for a busy path](#the-wait-for-a-busy-path). An item with a busy path keeps its
+proposal file and waits.
 
-An item that waits is a proposal file whose planner subagent does not run. While the bar of the fallback holds, an item
-that waits is an item that waits in the session. These files are not items that wait:
+An item that waits is a proposal file with the state `waiting` whose planner subagent does not run. While the bar of the
+fallback holds, an item that waits is an item that waits in the session. These files are not items that wait:
 
-- A file that stays after a failed delete at a result.
+- A file whose write of the state `ended` failed.
 - A file whose write of the name failed, until the next word of the user.
 - For step 2 of [The wait before a handoff](#the-wait-before-a-handoff), a file that a stop of the queue holds.
 - For [The wait before a handoff](#the-wait-before-a-handoff), the file of a planner subagent whose wait a word of the
-  user ended. A result of that planner subagent after the write of the handoff file deletes no proposal file.
+  user ended. A result of that planner subagent after the write of the handoff file changes no state.
 - At a start with no handoff file, each file that `proposals/` holds at the end of the start steps, until the word of
   the user. [A stop with no handoff](../../orchestrator.md#a-stop-with-no-handoff) gives the steps.
 - A file of a draft that still has an open question, until the answer to the last open question of the draft, or until
@@ -371,11 +374,11 @@ file. The name is `plan-<count>` of [The name](#the-name). The file holds the ti
 so the tie stays through a compaction. If the write of the name fails, the orchestrator starts no planner subagent from
 that file until the next word of the user.
 
-At a result, the orchestrator deletes only the proposal file that names the sender of the result. A result whose sender
-no file names deletes nothing, for example a second result of the same planner subagent. A result through `SendMessage`
-after a refused `SubagentHandback` call is also a result. If the delete fails, the file stays, and the orchestrator
-tells the user the path of the file. It does not count that file as a waiting item of planning work in its session, and
-the fallback also applies.
+At a result, the orchestrator records the state `ended` for one proposal file and keeps the file. That file has the
+state `waiting` and names the sender of the result as its own planner subagent. A result whose sender no such file names
+changes no state, for example a second result of the same planner subagent. A result through `SendMessage` after a
+refused `SubagentHandback` call is also a result. If the write of the state `ended` fails,
+[The failures of the state file](#the-failures-of-the-state-file) applies.
 
 These two cases stop the queue:
 
@@ -387,13 +390,13 @@ After such a case, the orchestrator starts no new planner subagent until the nex
 subagent that runs goes on, and the orchestrator handles each of its results. The reason: the next list gives the same
 file again. The user decides.
 
-A file can still stay in `proposals/` at the write of the handoff file, for example a kept file of a failed start. Such
-a file stays in the folder, and the new orchestrator finds it at the end of its start steps.
+A file can still have the state `waiting` at the write of the handoff file, for example the file of a failed start. The
+new orchestrator finds such a file at the end of its start steps.
 
 These known limits hold:
 
 - After a compaction or a handoff, an item of planning work that a stop of the queue held can get a planner subagent
-  again. This also holds for an item of planning work whose proposal file stayed after a failed delete.
+  again. This also holds for an item of planning work whose write of the state `ended` failed.
 - A planner subagent that runs again for a kept proposal file can post a duplicate issue on GitHub. Right before each
   post, the search of [Before a post](../shared/issues.md#before-a-post) looks for the same change in all the issues of
   the repo, open and closed. This search lowers the risk.
@@ -441,22 +444,28 @@ for it.
   - If the tie fails, the late matches wait for a decision of the user. The orchestrator asks in its question pane.
 - The join itself. The joined item keeps the file with the lower number, so the order of arrival of the earlier item
   holds. The orchestrator appends the words of the other item to that file, word for word, with its sender, its date and
-  the source of each fact. Before it deletes the other file, the orchestrator copies into the kept file the number, the
-  pane id, the question id and the message number of the other file, and each of these facts that the other file already
-  holds from earlier joins. A later planning request of late matches for the other proposal still ties to the joined
-  item, as The tie says. The prompt gives the state "joined into this item" for that match, as [The prompt](#the-prompt)
-  says. One item then has one proposal file, as before.
+  the source of each fact. It then copies four facts of the other file into the kept file: the number, the pane id, the
+  question id and the message number. It also copies each of these facts that the other file already holds from earlier
+  joins. After these writes, it records the state `ended` for the other file.
+
+  A later planning request of late matches for the other proposal still ties to the joined item, as The tie says. The
+  prompt gives the state "joined into this item" for that match, as [The prompt](#the-prompt) says. One item then has
+  one proposal file with the state `waiting`.
+
 - The count. A joined item starts one planner subagent and takes one place in
   [The count of planner subagents](#the-count-of-planner-subagents).
-- The calls. Each read, write and delete of a join is a call on the three folders.
+- The calls. Each read and write of a join is a call on the three folders, also the write of a state.
   [The orchestrator folder](../shared/limits.md#the-orchestrator-folder),
   [the failure rule](../shared/limits.md#the-failure-rule) and
-  [the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule) apply, with the fallback. If the write fails
-  or gets a denial, no join happens, and both files stay. The two items then wait for a decision of the user and do not
-  start. If the delete fails after a good write, the file of the other item stays, and the orchestrator tells the user
-  the path. That file is not an item that waits. While the bar holds, the orchestrator joins the two items in its
-  session and writes no file. After the bar ends, the orchestrator writes the kept file before it starts either item. It
-  deletes the other file only after it finds that file in `proposals/`, as The join itself says.
+  [the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule) apply, with the fallback. If the write of the
+  kept file fails or gets a denial, no join happens, and both files keep the state `waiting`. The two items then wait
+  for a decision of the user and do not start. If only the write of the state `ended` fails,
+  [The failures of the state file](#the-failures-of-the-state-file) applies.
+
+  While the bar holds, the orchestrator joins the two items in its session and writes no file. After the bar ends, the
+  orchestrator writes the kept file before it starts either item. If `proposals/` holds the other file, the orchestrator
+  then records the state `ended` for it, as The join itself says.
+
 - The planner subagent reads no proposal file. The prompt gives the words of each joined item.
 
 These rules need no change in [limits.md](../shared/limits.md),
@@ -468,6 +477,84 @@ The cost of the part-cover join is a new write of the orchestrator into the prop
 in the order of the work of the matched item. The cost of the late-match join is new reads and writes of the
 orchestrator, and the tie of a proposal of a report to its proposal file. A wrong tie joins the wrong items. The user
 sees the join in the result.
+
+### The proposal state file
+
+The proposal state file records the states of the proposal files of one owner. An owner is a session of this table:
+
+| Owner                           | State file                                                  | Folders of its proposal files                           |
+| ------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------- |
+| The orchestrator                | `proposal-states.md` in its orchestrator folder             | `proposals/` in the same folder                         |
+| The M32 ticket planning session | `ticket-planner/proposal-states.md` in its milestone folder | `proposals/` and `pane-proposals/` in `ticket-planner/` |
+| The spec planner                | `proposal-states.md` in its folder `spec-planners/<n>/`     | `proposals/` in the same folder                         |
+| The ticket set planner          | `proposal-states.md` in its ad hoc folder                   | `pane-proposals/` in the same folder                    |
+
+Each owner writes only its own state file. For example, the ticket set planner records no state for a file of the spec
+planner. An orchestrator of a kind other than `claude` writes no proposal file, so it keeps no state file.
+
+The file is a Markdown table with the columns `Proposal file` and `State`. It has the form of `question-states.md` of
+[The question file](../question-pane/question-pane.md#the-question-file). The first column gives the path of the
+proposal file from the folder of the state file. An example:
+
+```markdown
+| Proposal file  | State |
+| -------------- | ----- |
+| proposals/4.md | ended |
+```
+
+A proposal file has one of these states:
+
+- `waiting`: the item of the file waits or runs. A file with no row has this state, so a new file needs no row. For a
+  work record from before the state file existed, a missing row gives no state.
+- `ended`: the work of the owner on the file ended.
+
+The state `waiting` is wider than the term "an item that waits" of [The proposal file](#the-proposal-file). That term
+names only an item whose planner subagent does not run.
+
+The owner records the state `ended` and keeps the file at each of these points:
+
+- The result of the planner subagent of the file. This also holds for a work record. For a file of the spec planner, the
+  point is the report of the post or the drop from the ticket set planner.
+- The join of two items, for the file of the other item, after the write of the kept file.
+
+The state `ended` does not say that a post exists. A result with a question also ends its file. The answer of the user
+comes as its own item with its own file.
+
+A rule can use the existence of a proposal file, for example as a sign of open work. For such a rule, a file with the
+state `ended` counts as a file that is gone. The number of a new proposal file still comes from all files of the folder,
+also the files with the state `ended`.
+
+#### The read and the write of a state
+
+Before the write of a row, the owner reads the entire state file. The write keeps each other row. If the read fails or
+gives only a part of the file, the owner writes nothing.
+
+A planner owner follows the read and write steps of `question-states.md` in
+[The question file](../question-pane/question-pane.md#the-question-file), except the rule for a missing file. The
+orchestrator uses the forms of a read and a write of
+[The orchestrator folder](../shared/limits.md#the-orchestrator-folder).
+
+Before the first row, a missing state file is an empty table and no failure. The owner makes the file at its first row.
+After that, a missing state file is a failed read. The owner judges which case applies, and this judgment is open on
+purpose.
+
+#### The failures of the state file
+
+A failed or partial read of the state file follows the rule for a failed list of the folder of the proposal files. It is
+never an empty table. For the orchestrator, the fallback of
+[The orchestrator folder](../shared/limits.md#the-orchestrator-folder) applies. For a pane owner,
+[The failures at a start or a handoff](../shared/pane-proposals.md#the-failures-at-a-start-or-a-handoff) applies.
+
+A failed or partial read right before the write of the state `ended` counts as a failed write of that state. After a
+failed write of the state `ended`, the owner tells the user the path of the proposal file. In its session, it does not
+count the file as an item that waits. This also holds for the end of the work of the spec planner and for the item of a
+handoff file. There, the owner treats the file as a file with the state `ended`.
+
+For the orchestrator, the fallback also applies, and a write that the bar stops counts as a failed write. A join at a
+time of the bar keeps its own rule of [A joined item](#a-joined-item). For a pane owner, the failure starts no hold of
+[The hold after a failed write](../shared/pane-proposals.md#the-hold-after-a-failed-write).
+
+The known limit: after a compaction or a handoff, the item can get a planner subagent again.
 
 ## The prompt
 
@@ -1527,8 +1614,10 @@ and [The wait for a busy path](#the-wait-for-a-busy-path). After it confirms tha
 orchestrator reports that first failure to the user in its tab. It does this before it starts the first replacement
 planner subagent for the same planning item, after the normal path comparison. It reports the first failure even if the
 replacement succeeds. If the replacement also ends with no report, the orchestrator tells the user and keeps the
-proposal file. A late report from an issue subagent can restart an ended planner subagent. The orchestrator handles its
-second result normally; it deletes no proposal file.
+proposal file.
+
+A late report from an issue subagent can restart an ended planner subagent. The orchestrator handles its second result
+normally. That second result changes no state of a proposal file.
 
 When an initial or replacement worker has a failed start in M32, follow its question and wait. See
 [The M32 ticket planner](../planner.md#the-m32-ticket-planner). Keep the item pending and start no replacement while
@@ -1551,7 +1640,8 @@ counts, as [The count of planner subagents](#the-count-of-planner-subagents) say
 recovery rule. The proposal file stays as [The proposal file](#the-proposal-file) says.
 
 A late report of an issue subagent can start an ended planner subagent again. The orchestrator handles the second result
-of the planner subagent as a result. The second result deletes no proposal file, because no file names its sender.
+of the planner subagent as a result. The second result changes no state, because no file with the state `waiting` names
+its sender.
 
 ### The wait before a handoff
 
@@ -1581,19 +1671,19 @@ steps of
 [The end of the wait for one subagent](../orchestrator/handoff-orchestrator.md#the-end-of-the-wait-for-one-subagent)
 hold. For a planner subagent, these rules also hold:
 
-- Its proposal file stays. The planner wait starts no planner subagent from that file. The new orchestrator finds the
-  file at its start and can start a planner subagent for the same item of planning work.
+- Its proposal file keeps the state `waiting`. The planner wait starts no planner subagent from that file. The new
+  orchestrator finds the file at its start and can start a planner subagent for the same item of planning work.
 - Its state for the wait is ended, as
   [The terms of the wait](../orchestrator/handoff-orchestrator.md#the-terms-of-the-wait) say. It holds no place in the
   count of [The count of planner subagents](#the-count-of-planner-subagents). The reason: its report can never come, so
   a place that it holds can stop the planner wait for good.
-- A result of it after the write of the handoff file deletes no proposal file. It reaches only the tab of the old
-  orchestrator. The reason: the new orchestrator can already run a planner subagent from that file.
+- A result of it after the write of the handoff file changes no state of a proposal file. It reaches only the tab of the
+  old orchestrator. The reason: the new orchestrator can already run a planner subagent from that file.
 
 This end has two known limits. The old and the new planner subagent can post the same issue. They can also overwrite one
 draft file and its record file, in the same session or in a later session with the same own name.
 
-A file that a stop of the queue holds stays in `proposals/`. Step 2 starts no planner subagent from it. The new
+A file that a stop of the queue holds keeps the state `waiting`. Step 2 starts no planner subagent from it. The new
 orchestrator finds it at the end of its start steps.
 
 ## The chain of subagents
