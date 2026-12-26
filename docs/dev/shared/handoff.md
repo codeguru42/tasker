@@ -179,6 +179,11 @@ item id is planner-docs-6." The new session counts its item ids from that id. Wh
 session, the new session takes the message of that id from the handoff file. The reason: "Count your item ids on from
 planner-docs-5" can read as "start at planner-docs-5".
 
+For an orchestrator, the number of the first free item id counts for both forms. For example, the first free item id is
+`orchestrator-m31-162`. Then the next item is the progress report `orchestrator-m31-162` or the question `or-1.162`. For
+the M32 ticket planning session, the first free item id is a question id, for example `tp-1.5`. That id also carries the
+run number.
+
 When an answer names an id of the old session, a new orchestrator first takes a question of that id from its question
 file. [The start of the new orchestrator](../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator)
 gives the steps.
@@ -199,8 +204,8 @@ later date and time in its name is newer.
 
 A pane handoff file is not a file of a role. Its name is `pane-handoff-<question id>-<date>-<time>.md`, and it starts
 with `pane-handoff-`, so it never matches the name form of a role. It never counts as the newest file of a role. An
-example: the folder holds `2026-11-22-1500-orchestrator.md` and `pane-handoff-orchestrator-m31-7-2026-11-22-1506.md`.
-The newest file of the role is still `2026-11-22-1500-orchestrator.md`.
+example: the folder holds `2026-11-22-1500-orchestrator.md` and `pane-handoff-or-1.7-2026-11-22-1506.md`. The newest
+file of the role is still `2026-11-22-1500-orchestrator.md`.
 
 The file of the first message is the handoff file whose path the first message names.
 

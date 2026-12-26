@@ -42,8 +42,35 @@ orchestrator. An example is a finding of
 [the end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) that needs a decision of
 the user.
 
-The question id is the name of one open question. The orchestrator gives each question the next free item id of its own
-counter, in the form `orchestrator-<slug>-<n>`. Each progress report of
+The question id is the name of one open question. For the orchestrator, the spec planner and the M32 ticket planning
+session, it has the form `<role code>-<run number>.<number>`, for example `sp-2.1`.
+[The glossary](../shared/GLOSSARY.md) gives the role codes. `<number>` is the number of the question in its run of the
+role. For each other pane owner, for example the ticket set planner, the form is `<own name>-<n>`, and the count starts
+at 1. For example, the first question of `ticket-set-0123456789ab` has the id `ticket-set-0123456789ab-1`.
+
+A run of a role is the work of the role under one run number. It includes its handoffs. It is not a
+[question run](#a-question-pane). Each of the three roles gets its run number in its own way:
+
+- The spec planner: The run number is the spec planner number, which is the `<n>` of its folder `spec-planners/<n>/`.
+- The M32 ticket planning session: The first session of a milestone has the run number 1. After a forced end, the new
+  session of that milestone gets the next run number. A forced end is an end with no handoff file.
+- The orchestrator: The run number is 1.
+
+The count starts at 1 in each run of a role. A handoff continues the run, so the run number and the count go on. For
+example, the last question of a ticket planning session before a handoff is `tp-1.4`. The next question after the
+handoff is `tp-1.5`.
+
+At a start with no handoff file, the M32 ticket planning session reads the question ids in the shared `questions/`
+folder of the milestone. It reads them in the state table and in the names of the question files. Its run number is 1
+more than the highest run number in those ids. If there is no id, the run number is 1. An id of the old form
+`<own name>-<n>` in that folder counts as an id of run 1. A known limit: if the ended session asked no question, the run
+number repeats, but no question id repeats.
+
+A question that already has an id keeps it, and each existing file keeps its name. The count goes on after an id of the
+old form. For example, the last id of an orchestrator is the question `orchestrator-m31-161`. The next item is the
+progress report `orchestrator-m31-162`. The question after it is `or-1.163`.
+
+The orchestrator gives each question the next free number of its own counter. Each progress report of
 [Reports and questions of a session](../shared/working-with-the-user.md#reports-and-questions-of-a-session) also takes
 the next number of that counter. The first free item id of the handoff file carries that counter through a handoff, as
 [The last item id](../shared/handoff.md#the-last-item-id) says.
@@ -73,7 +100,7 @@ An automatic start is the start of a question pane with no word of the user, as 
 The pane handoff is a message of the question session that carries its talk with the user to the old orchestrator. It
 belongs to [the stopping-point case](../orchestrator/handoff-orchestrator.md#the-stopping-point-case) of a handoff. The
 marker of the pane handoff is the word `PANE-HANDOFF.` right after the header. An example is
-`QUESTION-PANE w1:p2 orchestrator-m31-7 m4: PANE-HANDOFF.`
+`QUESTION-PANE w1:p2 or-1.7 m4: PANE-HANDOFF.`
 
 The check request and the check answer of [The check of the pane owner](#the-check-of-the-pane-owner) carry the markers
 `CHECK-REQUEST.` and `CHECK-ANSWER m<n>.`, right after the header.
@@ -84,10 +111,10 @@ header of a message of the pane owner. It has this form:
 
 The pane handoff file is the file in which the old orchestrator keeps the pane handoff. Its name is
 `pane-handoff-<question id>-<date>-<time>.md`, and it lies in the folder of the handoff file, which is `handoffs/` of
-the orchestrator folder. An example is `pane-handoff-orchestrator-m31-7-2026-11-22-1506.md`. The date and the time come
-from `date +%Y-%m-%d-%H%M` at the write. A second handoff of the same question writes a new file. The write of this file
-is a step of the handoff of the old orchestrator. It is not a write action of this page, and the question session sends
-only the content.
+the orchestrator folder. An example is `pane-handoff-or-1.7-2026-11-22-1506.md`. The date and the time come from
+`date +%Y-%m-%d-%H%M` at the write. A second handoff of the same question writes a new file. The write of this file is a
+step of the handoff of the old orchestrator. It is not a write action of this page, and the question session sends only
+the content.
 
 The herdr path is the way that a pane owner and its question session send messages to each other. It works for each kind
 of session. The sender writes the message as one line. It writes the word `LINE-BREAK` with one space on each side in
@@ -129,8 +156,7 @@ A message number is the number of one message of the question session in its que
 number from 1 up, with no leading zero and no space between them, for example `m3`. In the header, the message number is
 the word after the question id, after one space. The colon follows the message number with no space, and a space follows
 the colon. The question session writes the message number as literal text in the `MSG` line, outside the quoted
-here-document, as it writes the question id. A part such as `m31` of the question id `orchestrator-m31-157` is no
-message number.
+here-document, as it writes the question id.
 
 The question session numbers its messages for the current question from `m1` up, in the order of the first send of each
 message. Each new message gets the next number. Each kind of message of the question session gets a message number:
@@ -425,9 +451,11 @@ order has three keys, and a key breaks the tie of the key before it:
 
 The list order covers each [question file](#the-question-file) and each question with no file. For keys 1 and 2, the
 issue of a question is the issue on the issue line of its question file. The orchestrator reads only that line for the
-order. If that read fails, the question counts as a question with no issue and no priority. For key 3, the orchestrator
-orders the questions by the number at the end of the question id. It compares these numbers as numbers, not as text, so
-`orchestrator-m31-99` comes before `orchestrator-m31-100`.
+order. If that read fails, the question counts as a question with no issue and no priority.
+
+For key 3, the orchestrator orders the questions by the number at the end of the question id. In `or-1.99`, that number
+is 99. The orchestrator compares these numbers as numbers, not as text, so `or-1.99` comes before `or-1.100`. This order
+also covers an id of the old form, so `orchestrator-m31-161` comes before `or-1.163`.
 
 The orchestrator gives the question ids in the arrival order of key 3. This holds for both parts of key 3. The earlier
 question comes first. In one message, the lower question number of the asking session comes first. For the questions of
@@ -533,7 +561,9 @@ No one measured that a pi orchestrator can start an opener subagent, a reuse sub
 speaks. For a write subagent, the action does not run.
 
 The pane name starts with `question-` and is unique. See the
-[`agent_name_taken` fact](../../sessions.md#the-facts-of-a-herdr-start).
+[`agent_name_taken` fact](../../sessions.md#the-facts-of-a-herdr-start). The pane name is the own name of the question
+session. It never holds a question id of the form `<role code>-<run number>.<number>`. If the name ends with the number
+of the question, it holds only the plain number, for example `1` and not `sp-2.1`.
 
 If the report of the opener subagent says that no pane opened, the orchestrator tells the user the command and the error
 in its tab. The orchestrator stops the run.
@@ -581,12 +611,12 @@ session. A reuse keeps the model and the effort of the question session.
 
 ### The question file
 
-A question file is the file that records one open question. An orchestrator uses `questions/<question id>.md` in its
-[orchestrator folder](../shared/limits.md#the-orchestrator-folder), for example `questions/orchestrator-m31-161.md`. The
-spec planner uses `<spec planner folder>/questions/`; the ticket set planner uses `/tmp/tasker/<own name>/questions/`. A
-planner file is named `<own name>-<n>.md`. For spec planner work, take `planner_slug` from the start prompt and use
-`spec-planner-<planner_slug>` as the own name. For example, planner slug `M32-Initial-Planner` gives question ID
-`spec-planner-M32-Initial-Planner-1` and file `<spec planner folder>/questions/spec-planner-M32-Initial-Planner-1.md`.
+A question file is the file that records one open question. Its name is `<question id>.md`. An orchestrator uses
+`questions/` in its [orchestrator folder](../shared/limits.md#the-orchestrator-folder), for example
+`questions/or-1.163.md`. The spec planner uses `<spec planner folder>/questions/`, and the ticket set planner uses
+`/tmp/tasker/<own name>/questions/`. For example, the first question of spec planner 2 has the file
+`<spec planner folder>/questions/sp-2.1.md`.
+
 Each planner owner also keeps `question-states.md`, a Markdown table with the columns `Question ID` and `State`. The
 allowed states are `open`, `settled`, `ended` and `no longer applies`. Only a question with an `open` row is in the
 queue. A question file with no row and a row with no question file do not form a queue entry. A planner selects the
@@ -601,12 +631,16 @@ size and digest agree. An incomplete read or malformed table fails. The owner re
 neither file nor row on that attempt. A missing state file is empty before the first question. After that, the spec
 planner judges whether a missing file is a failed read; the ticket set planner treats it as one.
 
-The owner starts the counter at 1. It chooses a number above every suffix in its state rows, question files and orphan
-files, and above every number already issued in the session. The suffix gives queue order. It writes the question file
-first, then adds the `open` row. It writes the table to a sibling temporary file and renames it only after the write
-succeeds. It preserves all other rows in their original order. The planner owner keeps its question files at every
-stopping point. After both writes succeed, the spec planner reports only the id and topic in its tab. It reads the full
-queue on request; if its reads cannot support a complete list, it reports the error in its tab.
+The owner chooses a number above the number at the end of each question id in its state rows, question files and orphan
+files. The number is also above every number already issued in the session. The M32 ticket planning session counts only
+the ids of its own run of the role. The number gives queue order. In the queue of that session, a question of a lower
+run number comes first.
+
+The owner writes the question file first, then adds the `open` row. It writes the table to a sibling temporary file and
+renames it only after the write succeeds. It preserves all other rows in their original order. The planner owner keeps
+its question files at every stopping point. After both writes succeed, the spec planner reports only the id and topic in
+its tab. It reads the full queue on request; if its reads cannot support a complete list, it reports the error in its
+tab.
 
 Each of these kinds of open question gets a question file:
 
@@ -794,11 +828,12 @@ If the planner state write fails, the owner reports the error, keeps the accepte
 question from automatic reopening in the session until the row reflects the outcome. It repairs the row without
 repeating approved actions. Apply this rule before advancing the affected question. The spec planner saves each exact
 decision and its source at `<milestone folder>/decisions/<question id>-<decision reference>.md`. A pane decision uses a
-`pane-d<n>` reference. For each question, assign references in message order, starting at 1 and continuing across pane
-opens. A tab decision uses the existing `tab-<n>` reference. Record the message number or exact unnumbered text, source
-pane, original header and decision position as source details. A resend, known repeat in a final report, or repair keeps
-the same reference. A new decision gets the next unused reference and leaves any existing artifact intact. A failed
-write keeps the exact decision and reference for repair without repeating the action. See
+`pane-d<n>` reference. For example, the first pane decision of `sp-2.1` goes in `sp-2.1-pane-d1.md`. For each question,
+assign references in message order, starting at 1 and continuing across pane opens. A tab decision uses the existing
+`tab-<n>` reference. Record the message number or exact unnumbered text, source pane, original header and decision
+position as source details. A resend, known repeat in a final report, or repair keeps the same reference. A new decision
+gets the next unused reference and leaves any existing artifact intact. A failed write keeps the exact decision and
+reference for repair without repeating the action. See
 [the spec planner artifact rule](../spec-planner/spec-planner.md#artifacts).
 
 A **No decision** message, a message that does not settle the question and a close of the pane with no decision delete
@@ -1867,10 +1902,9 @@ stay the same.
 
 A numbered resend within an opening matches by message number. For unnumbered messages, the exact unnumbered message
 text in the same opening keeps the same item IDs. A different unnumbered message gets the next unused `m0` item index
-for each item, in item order. For example, first items in `m1` from two openings of `spec-planner-M32-Initial-Planner-1`
-use `spec-planner-M32-Initial-Planner-1-p1-m1-1` and `spec-planner-M32-Initial-Planner-1-p2-m1-1`. This rule covers both
-planner pane owners, requests, accepted proposals and accepted recurrences. Keep saved item IDs for retries and results.
-The `pane-d<n>` decision references remain separate.
+for each item, in item order. For example, first items in `m1` from two openings of `sp-2.1` use `sp-2.1-p1-m1-1` and
+`sp-2.1-p2-m1-1`. This rule covers both planner pane owners, requests, accepted proposals and accepted recurrences. Keep
+saved item IDs for retries and results. The `pane-d<n>` decision references remain separate.
 
 The spec planner keeps each assigned id in its session for the question. A ticket set planner keeps a locally assigned
 id in its proposal record.
@@ -2249,9 +2283,9 @@ none of these files. The check does not replace the search.
 
 The form of the check request is the header with the next message number of [Terms](#terms). The marker `CHECK-REQUEST.`
 stands right after the header, as the marker `PANE-HANDOFF.` stands. An example is
-`QUESTION-PANE w1:p2 orchestrator-m31-7 m5: CHECK-REQUEST.` A check request is not a report of a round, not the final
-report and not a decision message. The question session can send it after the close request. A message with the header
-and no marker keeps its meaning.
+`QUESTION-PANE w1:p2 or-1.7 m5: CHECK-REQUEST.` A check request is not a report of a round, not the final report and not
+a decision message. The question session can send it after the close request. A message with the header and no marker
+keeps its meaning.
 
 The pane owner accepts a check request only with the header of its open pane id and its current question id. It accepts
 it only after its close request and before it accepts the final report. For each accepted check request, it sends the
@@ -2261,9 +2295,9 @@ state of each question.
 
 After the ack, the pane owner does the check. Then it sends the check answer with the herdr path and its own header. The
 marker `CHECK-ANSWER m<n>.` stands right after the header, and `m<n>` is the message number of the check request. An
-example is `PANE-OWNER orchestrator-m31 orchestrator-m31-7: CHECK-ANSWER m5.` For each proposal, the answer gives one
-line per match, with the path and a few words that end with "in full" or "in part". For a proposal with no match, it
-gives "No match.". It gives one line "Not checked:" with each part that the pane owner did not check and the reason.
+example is `PANE-OWNER orchestrator-m31 or-1.7: CHECK-ANSWER m5.` For each proposal, the answer gives one line per
+match, with the path and a few words that end with "in full" or "in part". For a proposal with no match, it gives "No
+match.". It gives one line "Not checked:" with each part that the pane owner did not check and the reason.
 
 The pane owner judges whether a file covers the change. This judgment is open on purpose.
 

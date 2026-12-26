@@ -10,8 +10,9 @@ This page gives the form of a message, the terms of the questions to the user an
 ## The form of a message
 
 - The first line is one sentence that names the sender and the topic.
-- Then the id follows, in the form `<own name>-<n>`. A progress report and a question of a question pane each have an
-  id. An orchestrator uses its counter. A planner pane owner uses its own question counter and files, as
+- Then the id follows. A progress report has an id in the form `<own name>-<n>`. A question of a question pane has the
+  question id that [Terms](../question-pane/question-pane.md#terms) gives. An orchestrator uses its one counter for both
+  kinds of id. A planner pane owner uses its own question counter and files, as
   [The question file](../question-pane/question-pane.md#the-question-file) says. After an orchestrator handoff, its
   count goes on from the first free id of the handoff file, as [The last item id](handoff.md#the-last-item-id) says.
 - Then the text follows the rules of [A decision of the user](working-with-the-user.md#a-decision-of-the-user) and

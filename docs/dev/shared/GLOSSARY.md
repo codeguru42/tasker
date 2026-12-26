@@ -108,6 +108,9 @@ one prompt. [prompt-templates.md](../code/prompt-templates.md) gives the rules.
 [question pane](../question-pane/question-pane.md#a-question-pane). It has no role and no slug, although its name starts
 with `question-`.
 
+**Role code**: The short form of a role in a name or a number. It is `sp` for the spec planner, `tp` for the ticket
+planning session or `or` for the orchestrator. The [question id](../question-pane/question-pane.md#terms) holds it.
+
 **Scope**: The issues that one orchestrator is responsible for, one milestone or a set of issues that the user names.
 [The start of an orchestrator](../../orchestrator.md#the-start-of-an-orchestrator) gives the kinds of a scope. _Avoid_:
 Group, batch
