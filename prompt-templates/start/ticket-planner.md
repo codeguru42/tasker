@@ -84,6 +84,11 @@ delegation from that read.
 
 After you read both files again, do the steps for the outside proposals again.
 
+Do these steps also right before the `/session-review` rounds at the end of your work. Do them again right before
+you write your handoff file.
+[The states of the outside proposals](docs/dev/shared/pane-proposals.md#the-states-of-the-outside-proposals) gives the
+rules.
+
 The JSON fields give the start data:
 
 ```json

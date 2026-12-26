@@ -14,6 +14,10 @@ of a milestone. The orchestrator runs its rounds first. This page covers an orch
 M32 ticket planner and a [question session](../question-pane/question-pane.md#a-question-pane). A task subagent runs no
 round, as [Limits](limits.md#limits) says.
 
+Right before its rounds, an M32 ticket planning session does the steps of
+[The states of the outside proposals](pane-proposals.md#the-states-of-the-outside-proposals). If a new row then has the
+state `waiting`, that section says what the session does before the rounds.
+
 For a question session, [The rounds before the close](../question-pane/question-pane.md#the-rounds-before-the-close)
 gives the target of the report and the steps of a failure. It also gives the first target of each proposal, what an open
 finding is, and the hold rule of a question session. That subsection also defines the report of each round and the final

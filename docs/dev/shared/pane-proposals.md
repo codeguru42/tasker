@@ -194,6 +194,10 @@ state `waiting`. No planner subagent starts for a new file.
 The session does the steps below after its first read of the spec. It does them again after each final report of a spec
 planner, when it read the new spec. If the read of the spec fails, the steps wait for a read that works.
 
+The session also does these steps right before the `/session-review` rounds at the end of its work. If a new row has the
+state `waiting`, the session does [the work on that outside proposal](#the-work-on-an-outside-proposal) before the
+rounds. The session also does these steps right before it writes its handoff file.
+
 1. List the folder behind each outside link that exists.
 2. Add a row with the state `waiting` for each new file.
 3. Compare the waiting files of all spec planners. If several files hold the same proposal, keep `waiting` for one file.
@@ -210,6 +214,9 @@ An outside proposal can get the state `in spec` while a question about it is ope
 as moot and tells the user in its tab. It leaves the draft with no post.
 
 A missing folder `ticket-planner/outside-spec/` means that no outside link exists. It is no failure.
+
+A known limit: a spec planner can write a file after the session did these steps for the last time. The file then gets
+its row at the next start of the session or at the next final report of a spec planner.
 
 A later run can have its own folder `ticket-planner/<run>/`, with a number above 1. Before it looks for new files, it
 copies the rows of the outside proposals from the earlier runs. It starts with the state file of the run directly before
@@ -431,6 +438,10 @@ state `waiting`, in the order of arrival.
 The wait also covers the planner subagent of each outside proposal. The item also names each outside proposal with the
 state `waiting`, its work record and its open questions. After the handoff,
 [The work on an outside proposal](#the-work-on-an-outside-proposal) decides whether a planner subagent starts for it.
+
+Right before the session writes its handoff file, it does the steps of
+[The states of the outside proposals](#the-states-of-the-outside-proposals). It starts no planner subagent for a new
+row. The item names such an outside proposal with no work record.
 
 If the list of the folder or the read of the state file failed, the item says so. It gives the command and the error.
 
