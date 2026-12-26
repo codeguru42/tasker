@@ -272,3 +272,35 @@ describe("the planner docs and the start templates", () => {
     }
   });
 });
+
+describe("the wait for the ticket list", () => {
+  const waitLink = "#the-wait-for-the-ticket-list";
+  const ticketListLink = "planner.md#the-ticket-list";
+  const plannerSubagentDoc = "docs/dev/planner-subagent/planner-subagent.md";
+
+  it.each([
+    "first spec",
+    "Before that yes, it starts no planner subagent",
+    "start after a handoff",
+    "the wait ended",
+    "../planner.md#the-ticket-list",
+  ])("gives the wait in its own subsection: %s", (words) => {
+    expect(flat(markdownSubsection(readDoc(ruleDocPath), "The wait for the ticket list"))).toContain(words);
+  });
+
+  it.each(["A start after a handoff", "A restart with no handoff file"])("links the wait from: %s", (heading) => {
+    expect(flat(markdownSection(readDoc(ruleDocPath), heading))).toContain(waitLink);
+  });
+
+  it.each(["The count of planner subagents", "The wait for a busy path"])(
+    "links the ticket list from the planner subagent rules: %s",
+    (heading) => {
+      expect(flat(markdownSubsection(readDoc(plannerSubagentDoc), heading))).toContain(ticketListLink);
+    },
+  );
+
+  it("links the wait from the rules of the ticket list", () => {
+    const section = flat(markdownSubsection(readDoc("docs/dev/planner.md"), "The ticket list"));
+    expect(section).toContain(`shared/pane-proposals.md${waitLink}`);
+  });
+});
