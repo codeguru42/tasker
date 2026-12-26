@@ -1930,6 +1930,102 @@ describe("spec-planner approve", () => {
   });
 });
 
+describe("the change from planner.db", () => {
+  const initialName = "Spec Work";
+  const commandNames = ["start", "approve", "end"];
+
+  function useChangeFixture() {
+    const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    const { dataRoot, repoKey } = fixture;
+    return {
+      ...fixture,
+      layout: milestonePlannerLayout(dataRoot, repoSlug(repoKey), initialName, 1),
+      oldPath: join(dataRoot, "planner.db"),
+      newPath: join(dataRoot, "roles.db"),
+      run: (command: string, ...args: string[]) =>
+        runSpecPlanner(command, initialName, "--repo", repoKey, ...(command === "start" ? args : [])),
+    };
+  }
+
+  // The fixture with a version 1 planner.db. It has one open spec planner, which has its folder final/.
+  function useOldPlanner() {
+    const fixture = useChangeFixture();
+    makeOldPlannerDatabase(fixture.dataRoot, 1, [{ repoKey: fixture.repoKey, slug: "spec-work", initialName }]);
+    mkdirSync(fixture.layout.specPlanner.final, { recursive: true });
+    return fixture;
+  }
+
+  it("approves a planner of an old planner.db", async () => {
+    const { dataRoot, repoKey, layout, oldPath, newPath, run } = useOldPlanner();
+
+    const result = await run("approve");
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(existsSync(newPath)).toBe(true);
+    expect(existsSync(oldPath)).toBe(false);
+    expect(specPlannerRecord(dataRoot, initialName, repoKey)?.approvals).toHaveLength(1);
+    expect(readlinkSync(layout.specPlanners.approvedSpecLink)).toBe("1/final");
+  });
+
+  it.each(commandNames)("keeps a planner.db that %s cannot read", async (command) => {
+    const { dataRoot, argLog, oldPath, newPath, run } = useChangeFixture();
+    setHerdrStubs();
+    mkdirSync(dataRoot, { recursive: true });
+    writeFileSync(oldPath, "not sqlite");
+
+    const result = await run(command);
+
+    expect(result).toEqual({ code: 1, out: "", err: "file is not a database\n" });
+    expect(readFileSync(oldPath, "utf8")).toBe("not sqlite");
+    expect(existsSync(newPath)).toBe(false);
+    expect(readArgLog(argLog)).toEqual([]);
+    expect(openHerdrTab).not.toHaveBeenCalled();
+    expect(startHerdrSession).not.toHaveBeenCalled();
+  });
+
+  it("makes only roles.db for a start with no database", async () => {
+    const { oldPath, newPath, run } = useChangeFixture();
+
+    expect(await run("start", "--no-session")).toMatchObject({ code: 0, err: "" });
+
+    expect(existsSync(newPath)).toBe(true);
+    expect(existsSync(oldPath)).toBe(false);
+  });
+
+  it("makes no data root for an approval with no database", async () => {
+    const { dataRoot, run } = useChangeFixture();
+
+    expect((await run("approve")).code).toBe(1);
+
+    expect(existsSync(dataRoot)).toBe(false);
+  });
+
+  it.each(commandNames)(
+    "keeps the rows when %s cannot rename planner.db, and the next run renames it",
+    async (command) => {
+      const { oldPath, newPath, run } = useOldPlanner();
+      const before = oldPlannerTables(oldPath);
+      onTestFinished(() => {
+        renameBoundary.callback = null;
+      });
+      renameBoundary.callback = (source) => {
+        if (source.endsWith("planner.db")) throw new Error("rename refused");
+      };
+
+      const result = await run(command, "--no-session");
+
+      expect(result).toMatchObject({ code: 1, out: "" });
+      expect(result.err).toContain("rename refused");
+      expect(oldPlannerTables(oldPath)).toEqual(before);
+      expect(existsSync(newPath)).toBe(false);
+
+      renameBoundary.callback = null;
+      expect(await run(command, "--no-session")).toMatchObject({ code: 0, err: "" });
+      expect(existsSync(newPath)).toBe(true);
+    },
+  );
+});
+
 describe("the layout migration of a command", () => {
   function useSteps(...steps: LayoutStep[]): void {
     testSteps.list = steps;

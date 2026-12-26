@@ -11,7 +11,7 @@ import {
   transitionTask,
 } from "../../src/state/machine.js";
 import { schemaVersion } from "../../src/store/migrate.js";
-import { roleDatabasePath, taskLogsDir, verifyCommandLogPath } from "../../src/store/layout.js";
+import { taskLogsDir, verifyCommandLogPath } from "../../src/store/layout.js";
 import type { TaskStore } from "../../src/store/store.js";
 import { thrownBy } from "./errors.js";
 import { claudeRateLimitEvent } from "./fake-claude.js";
@@ -1626,7 +1626,7 @@ describe("makeOldPlannerDatabase", () => {
       },
     ]);
 
-    expect(path).toBe(roleDatabasePath(dataRoot));
+    expect(path).toBe(join(dataRoot, "planner.db"));
     withRawDatabase(path, (db) => {
       expect(schemaVersion(db)).toBe(1);
       expect(tableNames(db)).not.toContain("layout_steps");

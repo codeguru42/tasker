@@ -21,6 +21,7 @@ import {
   repoFolderEntryPath,
   repoFolderPath,
   reviewTranscriptPath,
+  roleDatabasePath,
   taskArtifactsDir,
   taskLogsDir,
   taskPlansDir,
@@ -262,6 +263,12 @@ describe("dataRootLayout", () => {
       prompts: "/d/prompts",
       database: "/d/tasker.db",
     });
+  });
+});
+
+describe("roleDatabasePath", () => {
+  it("puts the role database directly under the data root", () => {
+    expect(roleDatabasePath("/d")).toBe("/d/roles.db");
   });
 });
 

@@ -19,7 +19,7 @@ import {
   transitionWithVerifyRun,
 } from "../../src/state/machine.js";
 import type { TaskState, TransitionDetail } from "../../src/state/machine.js";
-import { createDataRoot, roleDatabasePath, taskLogsDir, verifyCommandLogPath } from "../../src/store/layout.js";
+import { createDataRoot, taskLogsDir, verifyCommandLogPath } from "../../src/store/layout.js";
 import {
   type NewReview,
   type NewVerifyRun,
@@ -125,7 +125,7 @@ export function makeOldPlannerDatabase(
   version: number,
   records: readonly OldPlannerRecord[] = [],
 ): string {
-  const path = roleDatabasePath(dataRoot);
+  const path = join(dataRoot, "planner.db");
   mkdirSync(dataRoot, { recursive: true });
   withRawDatabase(path, (db) => {
     migrate(db, plannerMigrations.slice(0, version));
