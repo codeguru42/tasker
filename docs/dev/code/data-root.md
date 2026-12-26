@@ -625,8 +625,9 @@ A copy between file systems uses a temporary file in the folder of its target. A
 temporary link there in the same way. The name starts with `.tasker-layout-`. A stop can leave one. Before a new copy to
 the same target, the run deletes it. A temporary file is no conflict.
 
-The run makes each missing folder above a target. After a move with a file, it removes the empty old folders. If an old
-folder holds only empty folders, they all stay.
+The run makes each missing folder above a target. After a move with a file, it removes the empty folders at and under
+the old path of that move. It removes no folder above the old path. If an old path holds only empty folders, they all
+stay.
 
 ### One file with two paths
 
@@ -645,7 +646,9 @@ Step 1 gives each milestone folder its lower case name. It never moves a folder 
 folder in a file stops working.
 
 Step 2 moves the files of `ticket-planner/` into `ticket-planner/1/` and each outside link to its new path. The target
-of an outside link is relative, because an absolute target breaks when the milestone folder gets a new name.
+of an outside link is relative, because an absolute target breaks when the milestone folder gets a new name. An empty
+folder can stay at its old path. For example, a `ticket-planner/proposals/` that held an outside link can stay with its
+empty folder `outside-spec/`, because step 2 moves each entry of `proposals/` on its own. The user can delete it.
 
 ## Writes from more than one process
 
