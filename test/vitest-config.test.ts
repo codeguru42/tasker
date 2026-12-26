@@ -28,6 +28,13 @@ describe("Vitest temp folder", () => {
   });
 });
 
+describe("Vitest old temporary folder", () => {
+  it("names a folder that does not exist", () => {
+    expect(process.env.TASKER_OLD_TEMP_DIR).toBe("/nonexistent/tasker");
+    expect(existsSync("/nonexistent/tasker")).toBe(false);
+  });
+});
+
 describe("Vitest worker limit", () => {
   it.each([
     ["unset", undefined, "25%"],

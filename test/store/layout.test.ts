@@ -34,6 +34,7 @@ import {
   verifyCommandLogPath,
   verifyRunDir,
 } from "../../src/store/layout.js";
+import * as layoutModule from "../../src/store/layout.js";
 import { useTempDir } from "../helpers/temp.js";
 
 const REPO_SLUG = "codeguru42-tasker";
@@ -289,6 +290,18 @@ describe("the paths of the layout steps", () => {
   it("finds a temporary name", () => {
     expect(isTempName(basename(makeTempPath("/data/new/a.md")))).toBe(true);
     expect(isTempName("a.md")).toBe(false);
+  });
+});
+
+describe("oldTempRoot", () => {
+  it.each<[string, NodeJS.ProcessEnv, string]>([
+    ["unset", {}, "/tmp/tasker"],
+    ["blank", { TASKER_OLD_TEMP_DIR: " " }, "/tmp/tasker"],
+    ["set", { TASKER_OLD_TEMP_DIR: "/t/x" }, "/t/x"],
+  ])("gives the old temporary folder for a variable that is %s", (_name, env, expected) => {
+    const { oldTempRoot } = layoutModule as { oldTempRoot?: (env: NodeJS.ProcessEnv) => string };
+
+    expect(oldTempRoot?.(env)).toBe(expected);
   });
 });
 
