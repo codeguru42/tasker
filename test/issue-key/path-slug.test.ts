@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { pathSlug } from "../../src/issue-key/path-slug.js";
+import { isPathSlug, milestoneSlug, pathSlug } from "../../src/issue-key/path-slug.js";
+
+function slugOfMilestone(fullName: string): string {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  return milestoneSlug(fullName);
+}
+
+function acceptsAsSlug(value: string): boolean {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  return isPathSlug(value);
+}
 
 describe("pathSlug", () => {
   it.each([
@@ -29,5 +39,35 @@ describe("pathSlug", () => {
 
   it.each(["", "///", "._-", "ä😀"])("throws for %j", (value) => {
     expect(() => pathSlug(value)).toThrow(`cannot make a path slug from ${JSON.stringify(value)}`);
+  });
+
+  it("keeps the case of the full name of a milestone", () => {
+    expect(pathSlug("M32 — Initial Planner")).toBe("M32-Initial-Planner");
+  });
+});
+
+describe("milestoneSlug", () => {
+  it.each([
+    ["M32 — Initial Planner", "m32-initial-planner"], // Case 1, the slug
+    ["Say hi now", "say-hi-now"],
+  ])("gives the slug of %j in lower case", (fullName, expected) => {
+    expect(slugOfMilestone(fullName)).toBe(expected);
+  });
+
+  it("throws the error of pathSlug for a name with no letter and no digit", () => {
+    expect(() => slugOfMilestone("— —")).toThrow(`cannot make a path slug from ${JSON.stringify("— —")}`);
+  });
+});
+
+describe("isPathSlug", () => {
+  it.each(["m32-initial-planner", "M32-Initial-Planner", "codeguru42-tasker", "adhoc-857"])(
+    "is true for %j",
+    (value) => {
+      expect(acceptsAsSlug(value)).toBe(true);
+    },
+  );
+
+  it.each(["", "..", "a/b", "-m32", "m32--initial", "M32 — Initial Planner"])("is false for %j", (value) => {
+    expect(acceptsAsSlug(value)).toBe(false);
   });
 });
