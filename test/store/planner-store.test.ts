@@ -1,6 +1,6 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { errorMessage } from "../../src/error-message.js";
 import { migrate, schemaVersion } from "../../src/store/migrate.js";
 import { createDataRoot, roleDatabasePath } from "../../src/store/layout.js";
@@ -678,5 +678,176 @@ describe("planner store writes", () => {
       },
     );
     store.close();
+  });
+});
+
+describe("the ticket planners of the store", () => {
+  const TICKET_PLANNER = {
+    repoKey: "R",
+    milestoneSlug: "s",
+    initialName: "Spec Work",
+    runNumber: 1,
+    tabId: "w1:t1",
+    paneId: "w1:p1",
+    reportPaneId: "w1:p9" as string | null,
+  };
+
+  const insert = (store: PlannerStore, fields: Partial<typeof TICKET_PLANNER> = {}): number =>
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    Number(store.insertTicketPlanner({ ...TICKET_PLANNER, ...fields }));
+
+  const find = (store: PlannerStore, repoKey = "R", milestoneSlug = "s"): unknown =>
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    store.findTicketPlanner(repoKey, milestoneSlug);
+
+  const remove = (store: PlannerStore, roleId: number): void => {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    store.removeTicketPlanner(roleId);
+  };
+
+  async function useStore() {
+    const root = useTempDir("tasker-ticket-planner-");
+    const store = await openPlannerStoreAt(root);
+    onTestFinished(() => store.close());
+    const path = roleDatabasePath(root);
+    return {
+      store,
+      path,
+      // No command ends a ticket planner, so the test writes the value.
+      end: (roleId: number) =>
+        withRawDatabase(path, (db) => db.prepare("UPDATE roles SET ended = 1 WHERE id = ?").run(roleId)),
+    };
+  }
+
+  it.each(["w1:p9", null])("stores one role and one session with the report pane %j", async (reportPaneId) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:01.123Z"));
+    const { store, path } = await useStore();
+
+    const roleId = insert(store, { reportPaneId });
+
+    expect(roleDatabaseTables(path)).toEqual({
+      roles: [
+        {
+          id: roleId,
+          role_type: "ticket-planner",
+          repo_key: "R",
+          milestone_slug: "s",
+          initial_name: "Spec Work",
+          spec_planner_number: null,
+          ticket_planner_run: 1,
+          ticket_planner_end_kind: null,
+          ended: 0,
+        },
+      ],
+      roleSessions: [
+        {
+          id: 1,
+          role_id: roleId,
+          tab_id: "w1:t1",
+          pane_id: "w1:p1",
+          report_pane_id: reportPaneId,
+          started_at: "2026-01-01T00:00:01.123Z",
+        },
+      ],
+      approvals: [],
+    });
+  });
+
+  it("stores no role when the database refuses the session", async () => {
+    const { store, path } = await useStore();
+    withRawDatabase(path, (db) =>
+      db.exec(
+        "CREATE TRIGGER refuse_session BEFORE INSERT ON role_sessions BEGIN SELECT RAISE(ABORT, 'session refused'); END",
+      ),
+    );
+
+    expect(errorMessage(thrownBy(() => insert(store)))).toBe("session refused");
+
+    expect(roleDatabaseTables(path).roles).toEqual([]);
+  });
+
+  it("gives each field of a stored ticket planner", async () => {
+    const { store } = await useStore();
+    insert(store);
+
+    expect(find(store)).toEqual({ ...TICKET_PLANNER, ended: false });
+  });
+
+  // Acceptance case 16. Each list gives the ended value of the rows, from the oldest to the newest.
+  it.each<[string, boolean[], string, boolean]>([
+    ["the open row after an ended row", [true, false], "w1:t2", false],
+    ["the open row before a newer ended row", [false, true], "w1:t1", false],
+    ["the newer of two ended rows", [true, true], "w1:t2", true],
+  ])("finds %s", async (_name, endedValues, tabId, ended) => {
+    const { store, end } = await useStore();
+    for (const [index, value] of endedValues.entries()) {
+      const roleId = insert(store, { tabId: `w1:t${index + 1}` });
+      if (value) end(roleId);
+    }
+
+    expect(find(store)).toMatchObject({ tabId, ended });
+  });
+
+  it("finds no ticket planner of another repo, of another milestone or of a spec planner", async () => {
+    const { store } = await useStore();
+    expect(find(store)).toBeUndefined();
+    insert(store, { repoKey: "other" });
+    insert(store, { milestoneSlug: "t" });
+    store.insertSpecPlanner({
+      repoKey: "R",
+      slug: "s",
+      initialName: "Spec Work",
+      number: 1,
+      tabId: "w1:t5",
+      paneId: "w1:p5",
+      parentPaneId: null,
+    });
+
+    expect(find(store)).toBeUndefined();
+  });
+
+  it("gives the IDs of the newest session", async () => {
+    const { store, path } = await useStore();
+    const roleId = insert(store);
+    withRawDatabase(path, (db) =>
+      db
+        .prepare("INSERT INTO role_sessions (role_id, tab_id, pane_id, report_pane_id) VALUES (?, ?, ?, ?)")
+        .run(roleId, "w1:t2", "w1:p2", null),
+    );
+
+    expect(find(store)).toMatchObject({ tabId: "w1:t2", paneId: "w1:p2", reportPaneId: null });
+  });
+
+  it("gives null for each ID of a ticket planner with no session", async () => {
+    const { store, path } = await useStore();
+    insert(store);
+    withRawDatabase(path, (db) => db.exec("DELETE FROM role_sessions"));
+
+    expect(find(store)).toEqual({ ...TICKET_PLANNER, tabId: null, paneId: null, reportPaneId: null, ended: false });
+  });
+
+  it("removes only the rows of the role ID", async () => {
+    const { store, path } = await useStore();
+    insert(store);
+    const before = roleDatabaseTables(path);
+    const roleId = insert(store, { tabId: "w1:t2" });
+
+    remove(store, roleId);
+
+    expect(roleDatabaseTables(path)).toEqual(before);
+  });
+
+  it("removes no row when the database refuses the removal of the role", async () => {
+    const { store, path } = await useStore();
+    const roleId = insert(store);
+    const before = roleDatabaseTables(path);
+    withRawDatabase(path, (db) =>
+      db.exec("CREATE TRIGGER refuse_removal BEFORE DELETE ON roles BEGIN SELECT RAISE(ABORT, 'removal refused'); END"),
+    );
+
+    expect(errorMessage(thrownBy(() => remove(store, roleId)))).toBe("removal refused");
+
+    expect(roleDatabaseTables(path)).toEqual(before);
   });
 });
