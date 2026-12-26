@@ -520,6 +520,8 @@ The owner records the state `ended` and keeps the file at each of these points:
 - The result of the planner subagent of the file. This also holds for a work record. For a file of the spec planner, the
   point is the report of the post or the drop from the ticket set planner.
 - The join of two items, for the file of the other item, after the write of the kept file.
+- The drop of a ticket by the user after the yes to the ticket list, for a work record with no started planner subagent.
+  [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec) gives the rule.
 
 The state `ended` does not say that a post exists. A result with a question also ends its file. The answer of the user
 comes as its own item with its own file. No session deletes the file, as

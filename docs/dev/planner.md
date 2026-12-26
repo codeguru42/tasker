@@ -84,6 +84,8 @@ a failed start, ask the user in its pane. Wait before starting any more workers.
 source and pending item.
 
 At the result of the planner subagent of a pane proposal file or a work record, the session records the state `ended`.
+The user can also drop a ticket before a planner subagent of its work record starts. Then the session records the state
+`ended` at the drop, as [A gap in the approved spec](#a-gap-in-the-approved-spec) says.
 [The proposal state file](planner-subagent/planner-subagent.md#the-proposal-state-file) gives the rule.
 
 Right after it sends the acknowledgment, the session lists its pane proposal folder. It does this before it waits for
@@ -265,7 +267,14 @@ the missing point:
 - Before the yes, a new ticket list subagent gets the words of the user. It changes the list before the next review and
   before the user sees the list. The spec does not state the point, so the list marks it as a guess and gives the
   question id.
-- After the yes, the next planner subagent of the ticket gets the words of the user.
+- After the yes, an answer can change a ticket. The drop of a requirement is such a change. The session writes the words
+  of the user with the question id into the work record of that ticket. It does this before the planner subagent of that
+  record starts, so that planner subagent gets the words. If that planner subagent already started, the next planner
+  subagent of the ticket gets them.
+
+The user can drop a ticket after the yes. If no planner subagent of its work record started, the session records the
+state `ended` for that record. Then no planner subagent starts for it.
+[The proposal state file](planner-subagent/planner-subagent.md#the-proposal-state-file) gives the rule for the state.
 
 After the yes, a change of the list from such an answer needs no new review and no new yes.
 
