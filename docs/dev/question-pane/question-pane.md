@@ -1902,9 +1902,10 @@ new run. An automatic move to another pane in the same run does not clear it.
 The pane owner relays each [doc proposal](#send-a-decision) as the message gave it, even when the message leaves the
 question open. An orchestrator sends it to its planner subagent. A planner pane owner writes it as a pane proposal file
 after the ack, as [Pane proposal files](../shared/pane-proposals.md) says. The spec planner accepts or drops it in its
-pane. The ticket set planner receiving that item keeps its original ID. For an accepted proposal from its own pane, the
-ticket set planner assigns an ID under [the pane item rule](#the-pane-owner-handles-a-decision). The pane does not wait
-for the relay or the start. A failed relay or start invokes the failure rule and preserves the source item.
+pane. [The rule](../shared/pane-proposals.md#the-rule) says when the spec planner puts an accepted proposal into the
+spec in place of a file. For an accepted proposal from its own pane, the ticket set planner assigns an ID under
+[the pane item rule](#the-pane-owner-handles-a-decision). The pane does not wait for the relay or the start. A failed
+relay or start invokes the failure rule and preserves the source item.
 
 If an orchestrator pane message answers its planner's question and includes a doc proposal, combine the proposal relay
 with the answer. Give the resumed work the exact user words, the related doc change, and accepted guesses with their
@@ -1933,15 +1934,15 @@ the item id `<question id>-p<pane opening number>-m<message number>-<item index>
 The first session for each question uses `p1`. Every later session for that question takes the next unused number,
 whether it starts in a new pane or reuses an existing pane. The owner keeps that number in its existing session record
 across pane opens and runs. A retry or accepted recovery of the same opening keeps its number. If the owner cannot
-recover the number for an earlier opening, it follows the missing-session-copy rule and leaves the affected item
+recover the number for an earlier opening, it reports the missing number in its tab and leaves the affected item
 pending. Each new question session still starts its message numbers at `m1`, and the wire headers and acknowledgments
 stay the same.
 
 A numbered resend within an opening matches by message number. For unnumbered messages, the exact unnumbered message
 text in the same opening keeps the same item IDs. A different unnumbered message gets the next unused `m0` item index
 for each item, in item order. For example, first items in `m1` from two openings of `sp-2.1` use `sp-2.1-p1-m1-1` and
-`sp-2.1-p2-m1-1`. This rule covers both planner pane owners, requests, accepted proposals and accepted recurrences. Keep
-saved item IDs for retries and results. The `pane-d<n>` decision references remain separate.
+`sp-2.1-p2-m1-1`. This rule covers each planner pane owner, each request, each accepted proposal and each accepted
+recurrence. Keep saved item IDs for retries and results. The `pane-d<n>` decision references remain separate.
 
 The spec planner keeps each assigned id in its session for the question. A ticket set planner keeps a locally assigned
 id in its proposal record.
@@ -1950,14 +1951,9 @@ The record includes the source pane and message, kind, target when present, exac
 labels, and the full request. It includes an issue key, exact text, start hash, approval or source reference only when
 the message supplies that field. It preserves the request and the user's words when any of those fields are absent. A
 title or body request can have no start hash and no exact replacement text. The issue-draft subagent reads the issue and
-makes the start hash under [its existing rule](../issue-draft.md#a-change-of-an-open-issue). The spec planner keeps the
-item contents, path and id in its session. It uses that session copy to fill the start prompt and match a later copy of
-a message, and does not read request or proposal files back, including on a retry. The spec planner tells the user the
-id and topic after both item writes succeed. A failed start or report keeps the source item. The ticket set planner
-handles questions in its own pane and sends one item to a fresh planner subagent. The result goes to the spec planner by
-`send-pane-message.js`, with `paneId` and `text`, after the ticket set planner saves the result. The completed item id
-and result matching follow [the ticket set result rule](../planner.md#the-ticket-set-planner). A failed result send
-reports the command and error and allows a later send of the saved result without drafting again.
+makes the start hash under [its existing rule](../issue-draft.md#a-change-of-an-open-issue). After the write of an
+outside proposal succeeds, the spec planner tells the user its id and topic. The ticket set planner handles questions in
+its own pane and sends one item to a fresh planner subagent.
 
 A planner subagent gives its report of the post or the drop and each question in its result instead, as
 [The result](../planner-subagent/planner-subagent.md#the-result) says.
@@ -2723,7 +2719,7 @@ The user holds no state of its own in this table. The column "Who tells whom" gi
 | A send of the question session fails                                                                                                                     | Running                                 | The question stays open                                                                                                                                                                                                                                                                                                                                                                                                                           |                      | The question session tells the user                              |
 | A send of the herdr path of the pane owner fails                                                                                                         | Any                                     | The failure rule applies                                                                                                                                                                                                                                                                                                                                                                                                                          |                      | The pane owner tells the user                                    |
 | A "No decision" message                                                                                                                                  | Waits for the close request             | Sends the ack. Sends the close request. The question stays open. A planner skips this row for the rest of the run, including reuse or a new pane                                                                                                                                                                                                                                                                                                  |                      | The question session tells the pane owner                        |
-| A message gives a doc proposal                                                                                                                           | Waits at its prompt                     | A planner pane owner writes the pane proposal file after the ack, as [Pane proposal files](../shared/pane-proposals.md) says. An orchestrator relays it to its planner. The spec planner accepts or drops it in its pane.                                                                                                                                                                                                                         |                      | The pane owner tells the issue planner                           |
+| A message gives a doc proposal                                                                                                                           | Waits at its prompt                     | A planner pane owner writes the pane proposal file after the ack, as [Pane proposal files](../shared/pane-proposals.md) says. An orchestrator relays it to its planner. The spec planner accepts or drops it in its pane. It puts an accepted proposal into the spec or into its outside folder.                                                                                                                                                  |                      | The pane owner tells the issue planner                           |
 | The relay or start of a doc proposal fails                                                                                                               | Waits at its prompt                     | Reports the failure and keeps the source item                                                                                                                                                                                                                                                                                                                                                                                                     |                      | The pane owner tells the user                                    |
 | A decision message gives a request                                                                                                                       | Waits at its prompt, or running         | A planner pane owner writes the request file after the ack, as [Pane proposal files](../shared/pane-proposals.md) says. An orchestrator sends the request once through its issue planner. Starts no write subagent                                                                                                                                                                                                                                |                      | The question session tells the pane owner                        |
 | The send or start of a request fails                                                                                                                     | Waits at its prompt, or running         | Reports the failure and keeps the source item                                                                                                                                                                                                                                                                                                                                                                                                     |                      | The pane owner tells the user                                    |
@@ -2840,9 +2836,9 @@ If two rows match, the rows of one bullet below follow its rule:
 - The row "The user tells the pane owner to close the pane, or that it is closed, before the final report" wins over the
   row "A report of a round arrives". The orchestrator keeps its round relay. Each owner routes accepted items under
   [the owner-specific routing rule](#the-rounds-before-the-close), using decisions that the question session already
-  collected. The spec planner saves and starts ticket set planners for accepted items. The ticket set planner assigns
-  IDs to accepted items from its own pane and sends them to fresh planner subagents. No pane owner asks again. At final
-  report close and reuse, accepted recurrences follow that same rule. A close or reuse adds no second send.
+  collected. The spec planner puts each accepted item into the spec or into its outside folder. The ticket set planner
+  assigns IDs to accepted items from its own pane and sends them to fresh planner subagents. No pane owner asks again.
+  At final report close and reuse, accepted recurrences follow that same rule. A close or reuse adds no second send.
 - The row "The report of a round holds a guess" wins over the row "A round finds something new and no finding needs a
   word of the user" until the user answers the confirm question.
 - The row "An open question arrives, and no bar of the fallback holds" and the row "A question of a task subagent
