@@ -513,8 +513,8 @@ describe("spec-planner start", () => {
         repo_key: fixture.repoKey,
         initial_name: "M32 — Initial Planner",
         spec_planner_number: 1,
-        tab_id: null,
-        pane_id: null,
+        tab_id: "old-tab",
+        pane_id: "w11:p20",
       },
     ]);
   });
@@ -548,7 +548,7 @@ describe("spec-planner start", () => {
     const row = plannerRows(fixture.dataRoot)[0];
     expect(result).toMatchObject({ code: 0, err: "" });
     expect(readPromptFields(result.out)).toMatchObject({ report_pane_id: "w11:pG", tab: null });
-    expect(row).toMatchObject({ report_pane_id: "w11:pG", tab_id: null, pane_id: null });
+    expect(row).toMatchObject({ report_pane_id: "w11:pG", tab_id: "old-tab", pane_id: "w11:p20" });
     expect(readArgLog(fixture.argLog)).toEqual([]);
     expect(openHerdrTab).not.toHaveBeenCalled();
     expect(startHerdrSession).not.toHaveBeenCalled();
@@ -858,8 +858,8 @@ describe("spec-planner start", () => {
         initial_name: initialName,
         milestone_slug: "m32-initial-planner",
         spec_planner_number: 1,
-        tab_id: null,
-        pane_id: null,
+        tab_id: "old-tab",
+        pane_id: "w11:p20",
         report_pane_id: null,
       },
     ]);
@@ -1039,7 +1039,7 @@ describe("spec-planner start", () => {
   });
 
   it("keeps a start record when the terminal program cannot start, then reuses its number", async () => {
-    useProcessEnv({ HERDR_PANE_ID: "w11:p20", PATH: "" });
+    useProcessEnv({ HERDR_PANE_ID: "w11:p20", HERDR_TAB_ID: "old-tab", PATH: "" });
     const config = validConfig();
     const fixture = useConfigFile((dataRoot) => JSON.stringify({ ...config, dataRoot }));
     const run = () => runSpecPlanner("start", "M32 — Initial Planner", "--repo", "tasker");
@@ -1050,9 +1050,9 @@ describe("spec-planner start", () => {
     const secondRecord = specPlannerRecord(fixture.dataRoot, "M32 — Initial Planner");
 
     expect(first.code).toBe(1);
-    expect(firstRecord).toMatchObject({ number: 1, tabId: null, paneId: null });
+    expect(firstRecord).toMatchObject({ number: 1, tabId: "old-tab", paneId: "w11:p20" });
     expect(second.code).toBe(1);
-    expect(secondRecord).toMatchObject({ number: 1, tabId: null, paneId: null });
+    expect(secondRecord).toMatchObject({ number: 1, tabId: "old-tab", paneId: "w11:p20" });
   });
 
   it("finds the configured repo from the exact origin URL", async () => {
@@ -1945,6 +1945,91 @@ describe("spec-planner approve", () => {
     expect(retried.code).toBe(0);
     expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toHaveLength(2);
     expect(readlinkSync(layout.specPlanners.approvedSpecLink)).toBe("1/final");
+  });
+});
+
+describe("the tab and the pane of a start", () => {
+  const START_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+
+  // A shell in the tab w1:t1 and the pane w1:p1. A new tab gets the IDs w1:t2 and w1:p2.
+  function useShell() {
+    setHerdrStubs();
+    vi.mocked(openHerdrTab).mockResolvedValue({ tabId: "w1:t2", paneId: "w1:p2" });
+    vi.mocked(startHerdrSession).mockResolvedValue({ status: "started" });
+    const { dataRoot, repoKey, argLog } = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    useProcessEnv({ HERDR_TAB_ID: "w1:t1", HERDR_PANE_ID: "w1:p1" });
+    return {
+      argLog,
+      tables: () => roleDatabaseTables(roleDatabasePath(dataRoot)),
+      start: (...options: string[]) => runSpecPlanner("start", "Spec Work", "--repo", repoKey, ...options),
+    };
+  }
+
+  it("stores the IDs of the shell for --no-session", async () => {
+    const { tables, start } = useShell();
+
+    const result = await start("--no-session", "--report-to", "w1:p9");
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(readPromptFields(result.out)).toMatchObject({ tab: null });
+    const { roles, roleSessions } = tables();
+    expect(roles).toMatchObject([{ role_type: "spec-planner" }]);
+    expect(roleSessions).toMatchObject([
+      {
+        tab_id: "w1:t1",
+        pane_id: "w1:p1",
+        report_pane_id: "w1:p9",
+        started_at: expect.stringMatching(START_TIME) as string,
+      },
+    ]);
+  });
+
+  it("stores the IDs of the shell for a start in the current terminal", async () => {
+    const { argLog, tables, start } = useShell();
+
+    expect(await start()).toMatchObject({ code: 0, err: "" });
+
+    expect(readPromptFields(readSingleClaudeCall(argLog).at(-1)!)).toMatchObject({ tab: null });
+    expect(tables().roleSessions).toMatchObject([
+      {
+        tab_id: "w1:t1",
+        pane_id: "w1:p1",
+        report_pane_id: null,
+        started_at: expect.stringMatching(START_TIME) as string,
+      },
+    ]);
+  });
+
+  it("stores the IDs of the new tab for --new-tab", async () => {
+    const { tables, start } = useShell();
+
+    expect(await start("--new-tab")).toMatchObject({ code: 0, err: "" });
+
+    expect(tables().roleSessions).toMatchObject([{ tab_id: "w1:t2", pane_id: "w1:p2" }]);
+    const [input] = vi.mocked(startHerdrSession).mock.calls[0];
+    expect(readPromptFields(input.prompt)).toMatchObject({ tab: "w1:t2" });
+  });
+
+  it("stores the IDs of the shell for --new-tab with --no-session", async () => {
+    const { tables, start } = useShell();
+
+    expect(await start("--new-tab", "--no-session")).toMatchObject({ code: 0, err: "" });
+
+    expect(tables().roleSessions).toMatchObject([{ tab_id: "w1:t1", pane_id: "w1:p1" }]);
+    expect(openHerdrTab).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["empty", ""],
+    ["only spaces", "  "],
+  ])("stores no tab ID when HERDR_TAB_ID is %s", async (_state, tabId) => {
+    const { tables, start } = useShell();
+    useProcessEnv({ HERDR_TAB_ID: tabId });
+
+    expect(await start("--no-session")).toMatchObject({ code: 0, err: "" });
+
+    expect(tables().roleSessions).toMatchObject([{ tab_id: null, pane_id: "w1:p1" }]);
   });
 });
 
