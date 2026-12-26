@@ -109,6 +109,9 @@ pane is the value of `--report-to`, or null without this option.
 The field `tab` of the start prompt gives only the tab that the start made. For a start in the current terminal and a
 start with `--no-session`, this field is null.
 
+The field `scripts_dir` of the start prompt gives the absolute path of the folder `herdr-scripts/` of the tasker package
+that runs the command. Each form of the start gives this field.
+
 ## Start in the current terminal
 
 For example, run this command in a herdr pane:
@@ -128,13 +131,32 @@ SIGTERM, it sends SIGTERM to the child and waits for it to end.
 `--new-tab` opens a tab in the workspace of your current herdr pane. tasker starts the session in the new pane. On
 success, it prints the tab and pane IDs. If tab creation fails, tasker prints the error and exits with code 1.
 
-If herdr reports a known start error, tasker prints the error, screen text, and both IDs. The message says that the
-session can still run in the new pane. Look at that pane before you retry the command. If session start fails in another
-way, tasker prints the error and both IDs, then exits with code 1. After a start failure, the new tab and the stored
-start stay in place.
+A start error is an error of `herdr agent start` in the new tab. After each start error, tasker prints these parts on
+stderr:
 
-The `--report-to <workspace:pane>` option gives the planner a pane for reports. For a
-[follow up spec planner](../../../docs/dev/shared/GLOSSARY.md), pass your own `$HERDR_PANE_ID` as `--report-to`.
+- The start error, with its code if it has one
+- The tab ID and the pane ID
+- The sentence `The session can still run in pane <pane id>.`
+
+tasker prints no screen text and exits with code 1. The new tab and the stored start stay in place.
+
+Before a retry, the agent that ran the start runs `herdr agent get <pane id>` with the pane ID of the error. The result
+decides the next step:
+
+- If the command exits with 0, a session runs in the pane. The agent does not run the start again.
+- If the command exits with 1 and the error code `agent_not_found`, this result does not stop a retry. The other rules
+  of this page for a new start still apply.
+- After each other result, the agent does not retry. It reports the error.
+
+This command can miss a session that still starts.
+
+The option `--report-to <workspace:pane>` names the pane that gets the ack and the reports. The ack is one message that
+says that the spec planner started. A [follow up spec planner](../../../docs/dev/shared/GLOSSARY.md) also sends its
+final report to this pane. Spec planner 1 gives its final report in its own tab.
+
+An agent that starts a spec planner in a new tab passes its own `$HERDR_PANE_ID` with this option. A user who runs the
+command from a shell leaves the option out. Then the session sends no ack. With `--no-session`, the current session
+follows the prompt and sends the ack.
 
 The session name is `spec-planner-<milestone slug>`. The milestone slug is the initial name in lower case, with one `-`
 for each run of other characters. For example, `M32 — Initial Planner` gives `m32-initial-planner`. See
