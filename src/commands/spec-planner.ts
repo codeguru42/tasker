@@ -132,7 +132,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     const prompt = fillTemplate("start/spec-planner", template.body, {
       REPO_KEY: repoKey,
       INITIAL_NAME: initialName,
-      PLANNER_SLUG: slug,
+      MILESTONE_SLUG: slug,
       SPEC_PLANNER_NUMBER: number,
       SPEC_PLANNER_FOLDER: `${layout.specPlanner.root}${sep}`,
       TAB: tab?.tabId ?? null,

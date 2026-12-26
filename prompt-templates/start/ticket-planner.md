@@ -4,7 +4,7 @@ description: Load this template when a spec planner starts the M32 ticket planni
 placeholders:
   REPO_KEY: The repo key.
   INITIAL_NAME: The initial spec planner name.
-  PLANNER_SLUG: The milestone planner slug.
+  MILESTONE_SLUG: The milestone slug.
   FINAL_PATH: The absolute path of spec-planners/final.
   SPEC_PLANNER_PANE_ID: The spec planner's pane id.
 ---
@@ -19,7 +19,7 @@ After both reads succeed, wait for the milestone title. The user supplies the mi
 the steps of the ticket list below.
 
 After the start reads, get `sender_pane_id` from the ticket session's `$HERDR_PANE_ID`. If it is empty, report that value
-and stop the acknowledgment and the gap command. Fill the acknowledgment template with `planner_slug` and
+and stop the acknowledgment and the gap command. Fill the acknowledgment template with `milestone_slug` and
 `sender_pane_id`. Send it to `spec_planner_pane_id` with `send-pane-message.js`. Use ` LINE-BREAK ` for each newline
 and the destination ID directly. If the send fails, report the command and error in this tab.
 
@@ -64,7 +64,7 @@ The JSON fields give the start data:
 {
   "repo_key": {{REPO_KEY}},
   "initial_name": {{INITIAL_NAME}},
-  "planner_slug": {{PLANNER_SLUG}},
+  "milestone_slug": {{MILESTONE_SLUG}},
   "final_path": {{FINAL_PATH}},
   "spec_planner_pane_id": {{SPEC_PLANNER_PANE_ID}}
 }
