@@ -2,12 +2,10 @@ import { describe, expect, it } from "vitest";
 import { isPathSlug, milestoneSlug, pathSlug } from "../../src/issue-key/path-slug.js";
 
 function slugOfMilestone(fullName: string): string {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
   return milestoneSlug(fullName);
 }
 
 function acceptsAsSlug(value: string): boolean {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
   return isPathSlug(value);
 }
 

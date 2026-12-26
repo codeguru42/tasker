@@ -1,14 +1,31 @@
 // The usual limit for a file name, in bytes.
 const MAX_SLUG_BYTES = 255;
 
-// A file and ref name for value. Each A-Z, a-z and 0-9 stays, with its case.
-// Each run of other characters becomes one "-", and the slug has no "-" at its ends.
+// The value with one "-" for each run of characters other than A-Z, a-z and 0-9, and with no "-" at its ends.
+// The result can be empty.
+function replaceOtherCharacters(value: string): string {
+  return value.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+// A file and ref name for value. Each A-Z, a-z and 0-9 stays, with its case, because other code than milestoneSlug()
+// uses this function too. Each run of other characters becomes one "-", and the slug has no "-" at its ends.
 export function pathSlug(value: string): string {
-  const slug = value.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const slug = replaceOtherCharacters(value);
   if (slug === "") {
     throw new Error(`cannot make a path slug from ${JSON.stringify(value)}`);
   }
   return slug;
+}
+
+// True when pathSlug() gives the value back with no change. It never throws, and the empty value is no path slug.
+export function isPathSlug(value: string): boolean {
+  return value !== "" && replaceOtherCharacters(value) === value;
+}
+
+// The milestone slug: the path slug of the full name of a milestone, in lower case.
+// This is the only place that puts a milestone slug in lower case.
+export function milestoneSlug(fullName: string): string {
+  return pathSlug(fullName).toLowerCase();
 }
 
 // A folder name for a repo key: the path slug of the key, at most MAX_SLUG_BYTES long.
