@@ -63,8 +63,8 @@ The orchestrator joins a planning request of late matches with the item of its p
 
 ## The start
 
-The orchestrator and the ticket set planner start planner subagents under their own rules. A task subagent, a question
-session and a planner subagent start none.
+The orchestrator and the ticket set planner start planner subagents under their own rules. The M32 ticket planning
+session does the same. A task subagent, a question session and a planner subagent start none.
 
 At the arrival of a planning request, the starter splits it into its items of planning work. It judges which parts form
 one item of planning work. The split never divides one [pane proposal](../shared/pane-proposals.md) into two items. The
@@ -74,11 +74,12 @@ The reason: a message to an ended subagent starts it again, as
 [the answer-wait rule](../shared/limits.md#the-answer-wait-rule) says. A new start gives each item of planning work a
 new context.
 
-For an orchestrator, [The count of planner subagents](#the-count-of-planner-subagents) gives the running limit. A ticket
-set planner can start independent pane items in parallel.
+For an orchestrator and for the M32 ticket planning session,
+[The count of planner subagents](#the-count-of-planner-subagents) gives the running limit. A ticket set planner can
+start independent pane items in parallel.
 
 The starter uses the configured kind's existing subagent start path. Both the orchestrator and the ticket set planner do
-these steps for each planner subagent start:
+these steps for each planner subagent start. The M32 ticket planning session does the same steps:
 
 1. Run `tasker show-config --repo <key>` and read the entries `sessions.models.planner`, `sessions.models.issue-draft`,
    `sessions.models.issue-review` and `sessions.models.issue-post`. See [`sessions`](../../config.md#sessions).
@@ -101,32 +102,43 @@ set planner start fails, it reports the failure in its tab and keeps the pane it
 
 ### The count of planner subagents
 
-At most `maxPlannerSubagents` planner subagents that an orchestrator starts run at the same time. The count is the key
-`sessions.maxPlannerSubagents` of the repo, a whole number above 0 with the default 3. This limit applies only to the
-orchestrator. A ticket set planner can run independent pane items in parallel.
+A counted starter is an orchestrator or the M32 ticket planning session. At most `maxPlannerSubagents` planner subagents
+of one counted starter run at the same time. The count is the key `sessions.maxPlannerSubagents` of the repo, a whole
+number above 0 with the default 3.
 
-This count rule applies only to the orchestrator. For M32 worker numbering, follow [The name](#the-name).
+The limit does not apply to a ticket set planner. A ticket set planner can run independent pane items in parallel. For
+M32 worker numbering, follow [The name](#the-name).
 
-Before each decision whether a waiting item of planning work starts, the orchestrator reads the count. It runs
+Before each decision whether a waiting item of planning work starts, the counted starter reads the count. It runs
 `tasker show-config --repo <key>` and takes `.sessions.maxPlannerSubagents` from the output. One run can also serve step
 1 of [The start](#the-start). A read fails when the exit code is not 0 or when the output is not JSON. It also fails
 when the output gives a value of `.sessions.maxPlannerSubagents` that is not a whole number above 0. After a failed
 read, [the failure rule](../shared/limits.md#the-failure-rule) applies. Then the count for that decision is 3. A tasker
 that is older than the key prints no such value. A missing value is no failed read, and the count is 3.
 
-A lower count stops no planner subagent that runs. The orchestrator starts no new one until the count of the running
+A lower count stops no planner subagent that runs. The counted starter starts no new one until the count of the running
 ones is under the new count. The default 3 is the count that the orchestrator used before the key existed. No doc gives
 a tested limit of Claude Code for this count.
 
-The count covers each planner subagent that the orchestrator started and that runs. A new planner subagent after an end
-with no report, as [The life of a planner subagent](#the-life-of-a-planner-subagent) says, counts. A late report that
-starts an ended planner subagent again is not a start of the orchestrator, so that planner subagent does not count. A
-planner subagent whose wait a word of the user ended holds no place in the count, as
-[The wait before a handoff](#the-wait-before-a-handoff) says. The known limits of
-[The wait before a handoff](#the-wait-before-a-handoff) give the result. Such a planner subagent makes no path busy, as
-[The wait for a busy path](#the-wait-for-a-busy-path) says.
+The count covers each planner subagent that the counted starter started and that runs, whatever its item is. For the M32
+ticket planning session, the item can be a ticket, a pane proposal, a review finding or an answer of the user. All these
+planner subagents share one limit.
 
-Before each start of a planner subagent, the orchestrator follows [The wait for a busy path](#the-wait-for-a-busy-path).
+A new planner subagent after an end with no report, as [The life of a planner subagent](#the-life-of-a-planner-subagent)
+says, counts. A late report that starts an ended planner subagent again is not a start of the counted starter, so that
+planner subagent does not count. A planner subagent whose wait a word of the user ended holds no place in the count, as
+[The wait before a handoff](#the-wait-before-a-handoff) says. For the M32 ticket planning session,
+[The wait and the item before a handoff](../shared/pane-proposals.md#the-wait-and-the-item-before-a-handoff) gives that
+wait. The known limits of [The wait before a handoff](#the-wait-before-a-handoff) give the result. Such a planner
+subagent makes no path busy, as [The wait for a busy path](#the-wait-for-a-busy-path) says.
+
+In the M32 ticket planning session, an item over the limit waits. It keeps its pane proposal file or its work record.
+When the count of the running planner subagents falls below the limit, a waiting item can start. Each other start rule
+still holds, as [The wait for a busy path](#the-wait-for-a-busy-path) and
+[The M32 ticket planner](../planner.md#the-m32-ticket-planner) say. The limit sets no order for these waiting items.
+
+Before each start of a planner subagent, the counted starter follows
+[The wait for a busy path](#the-wait-for-a-busy-path).
 
 In one session of the orchestrator, two planner subagents never give two drafts one file name in the folder of
 [The prompt](#the-prompt), with one exception. The known limit about a compaction in this section is that exception.
@@ -135,10 +147,10 @@ of a planner subagent starts with its own name and `-`, for example `plan-4-term
 holds. The planner subagent chooses each draft file path in a prompt, so this needs no read and no new command.
 
 The cost: up to `maxPlannerSubagents` planner subagents and as many subagents of the three kinds run in the session of
-the orchestrator, with its task subagents. Each planner subagent that a late report starts again adds one to each count.
-No doc gives a tested limit for these counts. More pulls of the local clone can start at the same moment.
-[Step 1: pull the local clone](../shared/doc-reads.md#step-1-pull-the-local-clone) gives the failures of such pulls and
-their recovery.
+the counted starter. Only the session of an orchestrator also has task subagents. Each planner subagent that a late
+report starts again adds one to each count. No doc gives a tested limit for these counts. More pulls of the local clone
+can start at the same moment. [Step 1: pull the local clone](../shared/doc-reads.md#step-1-pull-the-local-clone) gives
+the failures of such pulls and their recovery.
 
 The orchestrator runs the count read of [the orchestrator folder](../shared/limits.md#the-orchestrator-folder) before
 each start of a planner subagent. [The name](#the-name) gives the count that follows from it.
@@ -173,8 +185,9 @@ owner started and that still runs.
 
 These terms hold for this wait:
 
-- A running planner subagent has started and has not yet given a result or ended. For an orchestrator, its count also
-  includes each running planner subagent, as [The count of planner subagents](#the-count-of-planner-subagents) says.
+- A running planner subagent has started and has not yet given a result or ended. For an orchestrator and for the M32
+  ticket planning session, the count also includes each running planner subagent, as
+  [The count of planner subagents](#the-count-of-planner-subagents) says.
 - The paths of an item are each path that the words of the item give as a match, and the proposal file of the item. For
   an item of an answer of the user or of a settled answer, its draft file path is a path of the item too. The paths of a
   joined item are the paths of each of its items. A draft path or issue key supplied as a match state counts as one of
@@ -196,13 +209,14 @@ These terms hold for this wait:
 - An orchestrator start list is the step of [The proposal file](#the-proposal-file) that starts its waiting items. It
   runs at the arrival of an item, after a result and at the end of the start steps. The ticket set planner tries its
   waiting items when an item arrives or a path becomes free, as
-  [The ticket set planner](../planner.md#the-ticket-set-planner) says.
+  [The ticket set planner](../planner.md#the-ticket-set-planner) says. The M32 ticket planning session tries its waiting
+  items when an item arrives, when a path becomes free and when its count falls below the limit.
 
 A planner subagent that its starter started earlier at the same start list is a running planner subagent too. The wait
 also holds when the draft file path of a new item is a match of the item of a running planner subagent. An example: a
 running planner subagent has an item that names `plan-3-rules.md` as a match. Later, an item of an answer comes with the
-draft file path `plan-3-rules.md`, and that item waits too. An item with no busy path starts under the orchestrator's
-count limit or the ticket set planner's parallel item rule.
+draft file path `plan-3-rules.md`, and that item waits too. An item with no busy path starts under the count limit of
+its orchestrator or M32 ticket planning session, or under the parallel item rule of the ticket set planner.
 
 If two paths name the same file, they are the same path. A path can be a full path or a file name only. A file name only
 of a draft names its file in the folder of the draft files. `proposals/<number>.md` names its file in the starter's
@@ -1357,9 +1371,9 @@ One planner subagent runs at most one subagent of the three kinds at a time. The
 result of the subagent that runs. These are the reasons:
 
 - No doc gives a tested limit of Claude Code on the count of subagents in one session.
-- With at most `maxPlannerSubagents` planner subagents, as many subagents of the three kinds run in the session of the
-  orchestrator. Each planner subagent that a late report starts again can add one more. So the count stays known and
-  small.
+- With at most `maxPlannerSubagents` planner subagents, as many subagents of the three kinds run in the session of an
+  orchestrator or of the M32 ticket planning session. Each planner subagent that a late report starts again can add one
+  more. So the count stays known and small.
 - Each subagent of the three kinds pulls the local clone at its start, as The read rule says. So fewer pulls start at
   the same moment, and fewer reads are slow.
 
@@ -1527,8 +1541,9 @@ before replacement start can complete the item and cancel the start. Once the re
 ignores any later result from the original worker, as a late result with no waiting item. The replacement record stays
 in place, and the starter starts no second worker. If the replacement cannot start or also ends without a report, use
 the route for the starter. The ticket set planner reports in its tab. The M32 ticket planning session reports in its own
-question pane. Keep the item pending for the next authorized attempt. The orchestrator keeps its own recovery rule and
-count steps. The proposal file stays as [The proposal file](#the-proposal-file) says.
+question pane. Keep the item pending for the next authorized attempt. A replacement of the M32 ticket planning session
+counts, as [The count of planner subagents](#the-count-of-planner-subagents) says. The orchestrator keeps its own
+recovery rule. The proposal file stays as [The proposal file](#the-proposal-file) says.
 
 A late report of an issue subagent can start an ended planner subagent again. The orchestrator handles the second result
 of the planner subagent as a result. The second result deletes no proposal file, because no file names its sender.

@@ -180,10 +180,13 @@ second limit.
 
 Each of them starts one new planner subagent for each file. Each planner subagent takes only one file. The planner
 subagent drafts the new issue, the comment or the body edit, with the review loop and the post rules of a planner. The
-starter rules of [the planner subagent page](../planner-subagent/planner-subagent.md#the-start) hold for the pane owner,
-apart from [The count of planner subagents](../planner-subagent/planner-subagent.md#the-count-of-planner-subagents). The
-pane owner judges when several planner subagents run at the same time, and how many. The key `maxPlannerSubagents` does
-not give that count.
+starter rules of [the planner subagent page](../planner-subagent/planner-subagent.md#the-start) hold for both sessions.
+
+For a ticket planning session, the key `maxPlannerSubagents` gives the highest count of planner subagents that run at
+the same time. [The count of planner subagents](../planner-subagent/planner-subagent.md#the-count-of-planner-subagents)
+gives the rules. The count covers its planner subagents for tickets and for pane proposals together. That section does
+not apply to a ticket set planner. The ticket set planner judges when several planner subagents run at the same time,
+and how many.
 
 [The wait for a busy path](../planner-subagent/planner-subagent.md#the-wait-for-a-busy-path) still holds. So two planner
 subagents of one pane owner never work on one draft or one match at the same time. In that section, a running planner
@@ -274,7 +277,9 @@ proposal files in its handoff file. See
 For each file that the item names as waiting, the session starts a planner of
 [The queue and the planner](#the-queue-and-the-planner). A ticket set planner starts one new planner subagent for each
 file, in the order of the item. That order is the order of arrival. A ticket planning session does the same, lowest
-number first. Each planner subagent takes one file. Several planner subagents can run at the same time.
+number first. Each planner subagent takes one file. Several planner subagents can run at the same time. For a ticket
+planning session,
+[The count of planner subagents](../planner-subagent/planner-subagent.md#the-count-of-planner-subagents) limits them.
 
 A file of its own folder that the item names but that is missing is done. The new session does nothing for it. A file in
 its folder that the item does not name is handled as at a restart. See

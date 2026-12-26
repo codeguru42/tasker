@@ -42,6 +42,8 @@ Before it starts ticket workers, it makes a needs and likely-files table from
 numbers. All blockers for each ticket are posted before its worker starts. If an approved drop leaves a blocker
 unposted, dependent tickets are waiting for a user decision. The queue cannot supply a missing blocker number or change
 the approved plan. It chooses each worker name as [The name](planner-subagent/planner-subagent.md#the-name) says.
+[The count of planner subagents](planner-subagent/planner-subagent.md#the-count-of-planner-subagents) gives the highest
+count of workers that run at the same time.
 
 The session sends each milestone ticket to a fresh planner subagent with `starter_role: ticket-planner`. It passes the
 ticket identity, source, scope, doc paths, model inputs, match states and absolute draft folder. Workers write drafts in
