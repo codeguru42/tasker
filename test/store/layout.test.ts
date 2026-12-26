@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
+import { milestoneSlug } from "../../src/issue-key/path-slug.js";
+import * as layoutModule from "../../src/store/layout.js";
 import {
   approvedSpecLinkLayout,
   approvedSpecLinkPath,
@@ -59,6 +61,19 @@ function makeOldTicketPlanner(dataRoot: string, repoSlug: string, milestoneSlug:
   return oldTicketPlannerLayout(dataRoot, repoSlug, milestoneSlug);
 }
 
+const newHelpers = layoutModule as unknown as {
+  orchestratorLayout: (dataRoot: string, repoSlug: string, folderName: string) => unknown;
+  oldOrchestratorsDir: (dataRoot: string, repoSlug: string) => string;
+};
+
+function makeOrchestratorLayout(dataRoot: string, repoSlug: string, folderName: string): unknown {
+  return newHelpers.orchestratorLayout(dataRoot, repoSlug, folderName);
+}
+
+function makeOldOrchestratorsDir(dataRoot: string, repoSlug: string): string {
+  return newHelpers.oldOrchestratorsDir(dataRoot, repoSlug);
+}
+
 function makeRepoFolder(dataRoot: string, repoFolder: string): string {
   return repoFolderPath(dataRoot, repoFolder);
 }
@@ -88,6 +103,7 @@ const currentSlugHelpers: [string, Helper][] = [
   ["approvedSpecLinkLayout", (dataRoot, repo, milestone) => approvedSpecLinkLayout(dataRoot, repo, milestone, 1)],
   ["ticketPlannerRunLayout", (dataRoot, repo, milestone) => makeRunLayout(dataRoot, repo, milestone, 1)],
   ["outsideSpecLinkLayout", (dataRoot, repo, milestone) => makeOutsideLink(dataRoot, repo, milestone, 1)],
+  ["orchestratorLayout", makeOrchestratorLayout],
 ];
 const slugHelpers: [string, Helper][] = [...currentSlugHelpers, ["oldTicketPlannerLayout", makeOldTicketPlanner]];
 // The helper that takes the full name of the milestone.
@@ -166,6 +182,24 @@ describe("the milestone paths", () => {
     });
   });
 
+  it("gives the paths of the orchestrator of a milestone", () => {
+    const root = "/data/codeguru42-tasker/m31-orchestrator/orchestrator";
+    expect(makeOrchestratorLayout("/data", REPO_SLUG, milestoneSlug("M31 — Orchestrator"))).toEqual({
+      root,
+      drafts: `${root}/drafts`,
+      questions: `${root}/questions`,
+      proposals: `${root}/proposals`,
+      writer: `${root}/writer`,
+      handoffs: `${root}/handoffs`,
+    });
+  });
+
+  it("gives the orchestrator folder of a set scope", () => {
+    expect(makeOrchestratorLayout("/data", REPO_SLUG, "qol")).toMatchObject({
+      root: "/data/codeguru42-tasker/qol/orchestrator",
+    });
+  });
+
   // Case 6
   it.each([...currentSlugHelpers, nameHelper])("%s gives no pane proposal path and no final slash", (name, helper) => {
     const paths = stringsOf(helper("/data", REPO_SLUG, name === nameHelper[0] ? INITIAL_NAME : MILESTONE_SLUG));
@@ -225,6 +259,14 @@ describe("the paths of the layout steps", () => {
       proposals: `${M}/ticket-planner/proposals`,
       outsideSpec: `${M}/ticket-planner/proposals/outside-spec`,
     });
+  });
+
+  it("gives the parent of the old orchestrator folders", () => {
+    expect(makeOldOrchestratorsDir("/data", REPO_SLUG)).toBe("/data/codeguru42-tasker/orchestrators");
+  });
+
+  it("refuses the repo slug .. for the parent of the old orchestrator folders", () => {
+    expect(() => makeOldOrchestratorsDir("/data", "..")).toThrow('not a repo slug: ".."');
   });
 
   it("gives a repo folder and an entry of it with no change of a name", () => {
