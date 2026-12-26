@@ -119,8 +119,19 @@ describe("createJiraProvider", () => {
     expect(acli.calls()).toEqual([]);
   });
 
-  it("rejects milestoneTitles and makes no acli call", async () => {
-    const error = await failureOf(providerFor(ACTIVE_SITE).milestoneTitles("TEST", acli.env), Error);
+  it.each<{ name: string; run: (provider: IssueProvider, env: NodeJS.ProcessEnv) => Promise<unknown> }>([
+    {
+      name: "milestones",
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+      run: async (provider, env) => await provider.milestones("TEST", env),
+    },
+    {
+      name: "createMilestone",
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+      run: async (provider, env) => await provider.createMilestone("TEST", "M1 — Start", env),
+    },
+  ])("rejects $name and makes no acli call", async ({ run }) => {
+    const error = await failureOf(run(providerFor(ACTIVE_SITE), acli.env), Error);
     expect(error.message).toBe("the jira tracker has no milestones");
     expect(acli.calls()).toEqual([]);
   });

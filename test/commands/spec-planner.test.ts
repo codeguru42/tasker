@@ -23,7 +23,13 @@ import { runGit } from "../../src/vcs/git/run.js";
 import { makeGitOrigin, writeFakeGit } from "../helpers/git.js";
 import { ageFile, treeSnapshot, useProcessEnv, useTempDir, writeFileWithParents } from "../helpers/temp.js";
 import { logLine, pathWithFirst, readArgLog, writeFakeCommand } from "../helpers/fake-commands.js";
-import { fakeGh, type FakeGhAnswer, ghTokenAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
+import {
+  fakeGh,
+  type FakeGhAnswer,
+  type FakeMilestone,
+  ghTokenAnswer,
+  githubMilestonesAnswer,
+} from "../helpers/fake-gh.js";
 import { runCommand } from "../helpers/cli.js";
 import { useDataRootConfig, validConfig } from "../helpers/config.js";
 import { herdrScriptsDir } from "../helpers/herdr.js";
@@ -2624,21 +2630,25 @@ describe("the layout steps of the planner files", () => {
   describe("the orchestrator folders", () => {
     const R = "codeguru42-tasker";
     const MAIN = "codeguru42/tasker";
-    const MAIN_TITLES = ["M31 — Orchestrator", "M7 — Build and verify"];
+    // The closed milestone makes sure that the step also uses closed milestones.
+    const MAIN_MILESTONES: FakeMilestone[] = [
+      { title: "M31 — Orchestrator", state: "open" },
+      { title: "M7 — Build and verify", state: "closed" },
+    ];
     const SIDE_REPO = { "octo/side": { provider: "github", account: "octo", project: "octo/app" } };
     const mainToken = ghTokenAnswer("codeguru42", "gho_main");
     const sideToken = ghTokenAnswer("octo", "gho_octo");
-    const mainAnswers = (titles: readonly string[] = MAIN_TITLES) => [
+    const mainAnswers = (milestones: readonly FakeMilestone[] = MAIN_MILESTONES) => [
       mainToken,
-      githubMilestonesAnswer({ project: MAIN, titles }),
+      githubMilestonesAnswer({ project: MAIN, milestones }),
     ];
     // The answer of a failed read of the milestones.
     const failedRead = (project: string) => ({
-      args: githubMilestonesAnswer({ project, titles: [] }).args,
+      args: githubMilestonesAnswer({ project, milestones: [] }).args,
       stderr: "HTTP 500\n",
       exitCode: 1,
     });
-    const milestoneArgs = (project: string) => githubMilestonesAnswer({ project, titles: [] }).args;
+    const milestoneArgs = (project: string) => githubMilestonesAnswer({ project, milestones: [] }).args;
 
     // Case 3
     it("moves each orchestrator folder into the folder of its milestone, and a second start calls no gh", async () => {
@@ -2757,7 +2767,10 @@ describe("the layout steps of the planner files", () => {
         { "octo-side/orchestrators/m1/questions/b.md": "b\n" },
         {
           otherRepos: SIDE_REPO,
-          answers: [sideToken, githubMilestonesAnswer({ project: "octo/app", titles: ["M1 — Start"] })],
+          answers: [
+            sideToken,
+            githubMilestonesAnswer({ project: "octo/app", milestones: [{ title: "M1 — Start", state: "open" }] }),
+          ],
         },
       );
 
@@ -2770,10 +2783,10 @@ describe("the layout steps of the planner files", () => {
 
     // Case 9
     it("finds a milestone after 100 other titles", async () => {
-      const others = Array.from({ length: 100 }, (_, i) => `Other ${i + 1}`);
+      const others = Array.from({ length: 100 }, (_, i) => ({ title: `Other ${i + 1}`, state: "open" as const }));
       const { start, contents, rowNumbers } = useDataRoot(
         { [`${R}/orchestrators/m31/questions/a.md`]: "a\n" },
-        { answers: mainAnswers([...others, "M31 — Orchestrator"]) },
+        { answers: mainAnswers([...others, ...MAIN_MILESTONES]) },
       );
 
       expect(await start()).toMatchObject({ code: 0, err: "" });

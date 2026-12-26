@@ -65,17 +65,32 @@ export function githubIssueAnswer(issue: {
   };
 }
 
-// The answer of the call that reads the milestone titles of a project. It prints one JSON string for each title.
-export function githubMilestonesAnswer(read: { project: string; titles: readonly string[] }): FakeGhAnswer {
+// One milestone of a canned answer.
+export interface FakeMilestone {
+  title: string;
+  state: "open" | "closed";
+}
+
+// The answer of the call that reads the milestones of a project. It prints one JSON object with the state and the title
+// for each milestone. gh gives the keys in alphabetical order.
+export function githubMilestonesAnswer(read: { project: string; milestones: readonly FakeMilestone[] }): FakeGhAnswer {
   return {
     args: [
       "api",
       `repos/${read.project}/milestones?state=all&per_page=100`,
       "--paginate",
       "--jq",
-      ".[].title | tojson",
+      ".[] | {title, state} | tojson",
     ],
-    stdout: read.titles.map((title) => `${JSON.stringify(title)}\n`).join(""),
+    stdout: read.milestones.map(({ state, title }) => `${JSON.stringify({ state, title })}\n`).join(""),
+  };
+}
+
+// The answer of the call that makes an open milestone with the title.
+export function githubMilestoneCreateAnswer(create: { project: string; title: string }): FakeGhAnswer {
+  return {
+    args: ["api", "--method", "POST", `repos/${create.project}/milestones`, "-f", `title=${create.title}`],
+    stdout: JSON.stringify({ title: create.title, state: "open" }),
   };
 }
 

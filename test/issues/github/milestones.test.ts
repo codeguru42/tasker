@@ -4,7 +4,9 @@ import {
   type FakeGh,
   fakeGh,
   type FakeGhAnswer,
+  type FakeMilestone,
   ghTokenAnswer,
+  githubMilestoneCreateAnswer,
   githubMilestonesAnswer,
 } from "../../helpers/fake-gh.js";
 import { useTempDir } from "../../helpers/temp.js";
@@ -16,7 +18,7 @@ const MILESTONES_ARGS = [
   "repos/octo/app/milestones?state=all&per_page=100",
   "--paginate",
   "--jq",
-  ".[].title | tojson",
+  ".[] | {title, state} | tojson",
 ];
 
 // The modules load again before each test, so that each test starts with an empty token cache.
@@ -30,42 +32,94 @@ beforeEach(async () => {
   runModule = await import("../../../src/issues/github/run.js");
 });
 
-describe("milestoneTitles of the GitHub provider", () => {
-  const useGh = (answer: FakeGhAnswer): FakeGh => fakeGh(useTempDir("tasker-github-milestones-"), {}, [token, answer]);
+const useGh = (answer: FakeGhAnswer): FakeGh => fakeGh(useTempDir("tasker-github-milestones-"), {}, [token, answer]);
 
-  const readTitles = (gh: FakeGh): Promise<string[]> =>
-    providerModule.createGithubProvider({ account: "octo" }).milestoneTitles(PROJECT, gh.env);
+describe("milestones of the GitHub provider", () => {
+  const readMilestones = async (gh: FakeGh): Promise<unknown> =>
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    await providerModule.createGithubProvider({ account: "octo" }).milestones(PROJECT, gh.env);
 
-  it("gives the titles in the order of the output", async () => {
-    const titles = ["M31 — Orchestrator", 'A "quoted" title'];
+  it("gives the title and the state of each milestone in the order of the output", async () => {
+    const milestones: FakeMilestone[] = [
+      { title: "M31 — Orchestrator", state: "closed" },
+      { title: 'A "quoted" title', state: "open" },
+      { title: "A title with\na line break", state: "open" },
+    ];
 
-    expect(await readTitles(useGh(githubMilestonesAnswer({ project: PROJECT, titles })))).toEqual(titles);
+    expect(await readMilestones(useGh(githubMilestonesAnswer({ project: PROJECT, milestones })))).toEqual(milestones);
   });
 
-  it("gives more titles than one page holds and asks for all pages of open and closed milestones", async () => {
-    const titles = Array.from({ length: 101 }, (_, i) => `M${i + 1} — Title`);
-    const gh = useGh(githubMilestonesAnswer({ project: PROJECT, titles }));
+  it("gives more milestones than one page holds and asks for all pages of open and closed milestones", async () => {
+    const milestones = Array.from({ length: 101 }, (_, i) => ({ title: `M${i + 1} — Title`, state: "open" as const }));
+    const gh = useGh(githubMilestonesAnswer({ project: PROJECT, milestones }));
 
-    expect(await readTitles(gh)).toEqual(titles);
+    expect(await readMilestones(gh)).toEqual(milestones);
 
     expect(gh.calls().map(({ args }) => args)).toEqual([token.args, MILESTONES_ARGS]);
   });
 
-  it("gives no title for an empty output", async () => {
-    expect(await readTitles(useGh(githubMilestonesAnswer({ project: PROJECT, titles: [] })))).toEqual([]);
+  it("gives no milestone for an empty output", async () => {
+    expect(await readMilestones(useGh(githubMilestonesAnswer({ project: PROJECT, milestones: [] })))).toEqual([]);
   });
 
-  it.each(["not json", "7"])("rejects for the output line %s", async (line) => {
-    const error = await failureOf(readTitles(useGh({ args: MILESTONES_ARGS, stdout: `"M1"\n${line}\n` })), Error);
+  it.each(["not json", "7", '"M1"', '{"title":"M1"}', '{"title":"M1","state":"other"}'])(
+    "rejects for the output line %s",
+    async (line) => {
+      const gh = useGh({ args: MILESTONES_ARGS, stdout: `{"state":"open","title":"M0"}\n${line}\n` });
 
-    expect(error.message).toBe("gh api gave bad output for the milestones of octo/app: a line is no JSON string");
-  });
+      const error = await failureOf(readMilestones(gh), Error);
+
+      expect(error.message).toBe(
+        "gh api gave bad output for the milestones of octo/app: a line is no JSON object with a title and a state",
+      );
+    },
+  );
 
   it("passes an error of gh on", async () => {
     const gh = useGh({ args: MILESTONES_ARGS, stderr: "HTTP 500\n", exitCode: 1 });
 
-    const error = await failureOf(readTitles(gh), runModule.GhError);
+    const error = await failureOf(readMilestones(gh), runModule.GhError);
 
     expect(error.message).toContain("HTTP 500");
+  });
+});
+
+describe("createMilestone of the GitHub provider", () => {
+  const TITLE = 'M32 — "Initial" Planner';
+  const CREATE_ARGS = ["api", "--method", "POST", "repos/octo/app/milestones", "-f", `title=${TITLE}`];
+
+  const createMilestone = async (gh: FakeGh): Promise<unknown> =>
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    await providerModule.createGithubProvider({ account: "octo" }).createMilestone(PROJECT, TITLE, gh.env);
+
+  it("makes the milestone with only its title", async () => {
+    const gh = useGh(githubMilestoneCreateAnswer({ project: PROJECT, title: TITLE }));
+
+    expect(await createMilestone(gh)).toEqual({ title: TITLE, state: "open" });
+
+    expect(gh.calls().map(({ args }) => args)).toEqual([token.args, CREATE_ARGS]);
+  });
+
+  it("gives the title and the state of the answer and no other field", async () => {
+    const stdout = JSON.stringify({ number: 7, title: "The returned title", state: "open", description: null });
+
+    expect(await createMilestone(useGh({ args: CREATE_ARGS, stdout }))).toEqual({
+      title: "The returned title",
+      state: "open",
+    });
+  });
+
+  it.each(["", "not json", "[]", '{"title":"M32"}'])("rejects for the answer %j", async (stdout) => {
+    const error = await failureOf(createMilestone(useGh({ args: CREATE_ARGS, stdout })), Error);
+
+    expect(error.message).toBe("gh api gave bad output for the new milestone of octo/app: the fields do not match");
+  });
+
+  it("passes an error of gh on", async () => {
+    const gh = useGh({ args: CREATE_ARGS, stderr: "gh: Validation Failed (HTTP 422)\n", exitCode: 1 });
+
+    const error = await failureOf(createMilestone(gh), runModule.GhError);
+
+    expect(error.message).toContain("HTTP 422");
   });
 });

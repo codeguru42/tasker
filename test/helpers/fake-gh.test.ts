@@ -14,6 +14,7 @@ import {
   githubBlockersAnswer,
   githubIssueAnswer,
   githubLabelsAfter,
+  githubMilestoneCreateAnswer,
   githubMilestonesAnswer,
   githubWriteAnswer,
   runFakeGh,
@@ -23,15 +24,38 @@ import {
 import { useTempDir } from "./temp.js";
 
 describe("githubMilestonesAnswer", () => {
-  it("gives the arguments of the read and one JSON string for each title", () => {
-    expect(githubMilestonesAnswer({ project: "octo/app", titles: ["M1 — Start", 'A "quoted" title'] })).toEqual({
-      args: ["api", "repos/octo/app/milestones?state=all&per_page=100", "--paginate", "--jq", ".[].title | tojson"],
-      stdout: '"M1 — Start"\n"A \\"quoted\\" title"\n',
+  it("gives the arguments of the read and one JSON object for each milestone", () => {
+    expect(
+      githubMilestonesAnswer({
+        project: "octo/app",
+        milestones: [
+          { title: "M1 — Start", state: "closed" },
+          { title: 'A "quoted"\ntitle', state: "open" },
+        ],
+      }),
+    ).toEqual({
+      args: [
+        "api",
+        "repos/octo/app/milestones?state=all&per_page=100",
+        "--paginate",
+        "--jq",
+        ".[] | {title, state} | tojson",
+      ],
+      stdout: '{"state":"closed","title":"M1 — Start"}\n{"state":"open","title":"A \\"quoted\\"\\ntitle"}\n',
     });
   });
 
-  it("gives an empty output for no title", () => {
-    expect(githubMilestonesAnswer({ project: "octo/app", titles: [] }).stdout).toBe("");
+  it("gives an empty output for no milestone", () => {
+    expect(githubMilestonesAnswer({ project: "octo/app", milestones: [] }).stdout).toBe("");
+  });
+});
+
+describe("githubMilestoneCreateAnswer", () => {
+  it("gives the arguments of the make and an open milestone with the title", () => {
+    const { args, stdout } = githubMilestoneCreateAnswer({ project: "octo/app", title: "M1 — Start" });
+
+    expect(args).toEqual(["api", "--method", "POST", "repos/octo/app/milestones", "-f", "title=M1 — Start"]);
+    expect(JSON.parse(stdout ?? "")).toEqual({ title: "M1 — Start", state: "open" });
   });
 });
 
