@@ -202,10 +202,9 @@ describe("the planner docs", () => {
   const dropLink = "shared/pane-proposals.md#no-drop-with-no-word-of-the-user";
   const flat = (text: string | undefined) => (text ?? "").replace(/\s+/g, " ");
 
-  it("links the rule doc and the ad hoc folder value from the planner doc", () => {
+  it("links the rule doc from the planner doc", () => {
     const text = readDoc(plannerDoc);
     expect(text).toContain("shared/pane-proposals.md");
-    expect(text).toContain("ad_hoc_folder");
     expect(text).not.toContain("pane-requests/");
     expect(text).not.toContain("/tmp/tasker/<own name>/proposals");
   });

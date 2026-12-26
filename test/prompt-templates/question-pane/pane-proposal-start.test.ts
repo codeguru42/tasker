@@ -196,25 +196,14 @@ describe("the spec planner rules", () => {
 
 describe("the planner docs and the start templates", () => {
   const plannerDoc = "docs/dev/planner.md";
-  const ticketSetTemplate = "prompt-templates/start/ticket-set-planner.md";
   const ticketPlannerTemplate = "prompt-templates/start/ticket-planner.md";
   const listLink = "shared/pane-proposals.md#the-list-at-each-start";
   const handoffLink = "shared/pane-proposals.md#a-start-after-a-handoff";
-
-  it("links the list rule and the handoff rule from the ticket set planner section", () => {
-    const section = flat(markdownSubsection(readDoc(plannerDoc), "The ticket set planner"));
-    expect(section).toContain(listLink);
-    expect(section).toContain(handoffLink);
-  });
 
   it("links the list rule and the handoff rule from the M32 ticket planner section", () => {
     const section = flat(markdownSubsection(readDoc(plannerDoc), "The M32 ticket planner"));
     expect(section).toContain(listLink);
     expect(section).toContain(handoffLink);
-  });
-
-  it("links the list rule from the ticket set planner start template", () => {
-    expect(readDoc(ticketSetTemplate)).toContain("docs/dev/shared/pane-proposals.md#the-list-at-each-start");
   });
 
   it("links the list rule from the ticket planner start template and names the final path field there", () => {

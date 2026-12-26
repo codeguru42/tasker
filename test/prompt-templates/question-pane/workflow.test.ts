@@ -396,13 +396,11 @@ describe("question-pane prompt workflow", () => {
     const specPlanner = readFileSync(packagePath("docs/dev/spec-planner/spec-planner.md"), "utf8").replace(/\s+/g, " ");
     const dataRoot = readFileSync(packagePath("docs/dev/code/data-root.md"), "utf8").replace(/\s+/g, " ");
     const pane = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8").replace(/\s+/g, " ");
-    const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8").replace(/\s+/g, " ");
     const ownWorktree = limits.slice(limits.indexOf("### The own-worktree rule"));
     const artifacts = specPlanner.slice(specPlanner.indexOf("## Artifacts"), specPlanner.indexOf("## Milestones"));
     const decisions = pane.slice(pane.indexOf("If the planner state write fails"), pane.indexOf("A **No decision** message", pane.indexOf("If the planner state write fails")));
     const itemRule = pane.slice(pane.indexOf("The pane owner drafts no issue"), pane.indexOf("A planner subagent gives its report", pane.indexOf("The pane owner drafts no issue")));
     const relayRule = pane.slice(pane.indexOf("The pane owner relays each"), pane.indexOf("The pane owner sends each", pane.indexOf("The pane owner relays each")));
-    const ticketPlanner = planner.slice(planner.indexOf("### The ticket set planner"));
 
     expect.soft(ownWorktree).toContain("questions/` directory");
     expect.soft(ownWorktree).toMatch(/opener.{0,100}reuse.{0,100}write.{0,100}question session|opener.{0,100}question session.{0,100}reuse.{0,100}write/i);
@@ -445,8 +443,6 @@ describe("question-pane prompt workflow", () => {
     expect.soft(itemRule).toMatch(/issue key.{0,120}when (?:the )?message supplies|when (?:the )?message supplies.{0,120}issue key/i);
     expect.soft(itemRule).toMatch(/start hash.{0,120}when (?:the )?message supplies|when (?:the )?message supplies.{0,120}start hash/i);
     expect.soft(relayRule).toMatch(/Pane proposal files.{0,80}pane-proposals\.md/i);
-    expect.soft(planner).toMatch(/keeps the item contents, path and id in its session.{0,160}start prompt/i);
-    expect.soft(ticketPlanner).toMatch(/REPORT_PANE_ID.{0,120}(?:own|parent).{0,80}pane id|pane id.{0,120}REPORT_PANE_ID/i);
 
     expect.soft(itemRule).toMatch(/next unused.{0,100}index.{0,100}item order/i);
     expect.soft(itemRule).toMatch(/no start hash|start hash.{0,120}absent/i);
@@ -475,21 +471,16 @@ describe("question-pane prompt workflow", () => {
     expect.soft(working).not.toContain("whether a missing state file");
   });
 
-  it("routes ticket set draft answers through one fresh planner subagent", () => {
+  it("routes draft answers of the M32 ticket planning session through one fresh planner subagent", () => {
     const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8");
-    const ticketSetStart = planner.indexOf("### The ticket set planner");
-    const nextSection = planner.indexOf("### ", ticketSetStart + "### The ticket set planner".length);
-    const ticketSet = planner.slice(ticketSetStart, nextSection < 0 ? undefined : nextSection).replace(/\s+/g, " ");
+    const ticketPlanner = markdownSubsection(planner, "The M32 ticket planner").replace(/\s+/g, " ");
 
-    expect.soft(ticketSet).toMatch(/another planner procedure.{0,180}issue-draft.{0,160}fresh planner subagent/i);
-    expect.soft(ticketSet).toMatch(/draft and match paths.{0,160}busy.{0,160}wait/i);
-    expect.soft(ticketSet).toMatch(/same draft file.{0,180}(?:answer|change).{0,180}(?:source|approval)/i);
-    expect.soft(ticketSet).toMatch(/approved command and its undo step|exact command and undo step/i);
-    expect.soft(ticketSet).toMatch(/user ran the measure.{0,100}result|supplied the result/i);
-    expect.soft(ticketSet).toMatch(/reviewed draft with no change.{0,120}all required decisions are settled.{0,180}fresh planner subagent.{0,120}issue-post/i);
-    expect.soft(ticketSet).toMatch(/same draft.{0,120}item ID.{0,120}exact answer.{0,120}source.{0,120}approval/i);
-    expect.soft(ticketSet).toMatch(/approval as written.{0,100}no new draft or review/i);
-    expect.soft(ticketSet).toMatch(/busy path.{0,160}issue-post|issue-post.{0,160}busy path/i);
+    expect.soft(ticketPlanner).toMatch(/issue-draft subagent after an answer or a late report.{0,260}each such start to a fresh planner subagent/i);
+    expect.soft(ticketPlanner).toContain("the answer or the report file, its source and each approval");
+    expect.soft(ticketPlanner).toContain("the exact command and the undo step");
+    expect.soft(ticketPlanner).toMatch(/user ran the measure.{0,100}result/i);
+    expect.soft(ticketPlanner).toMatch(/approves a reviewed draft as written.{0,200}fresh planner subagent/i);
+    expect.soft(ticketPlanner).toContain("Approval as written needs no new draft or review.");
     expect.soft(planner).toMatch(/A comment on an issue.{0,120}still needs the approval of the user/i);
   });
 
@@ -606,25 +597,10 @@ describe("question-pane prompt workflow", () => {
     expect.soft(skill).toContain("/tmp/tasker/");
   });
 
-  it("keeps one ticket set planner name count", () => {
-    const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8");
-    const ticketSetStart = planner.indexOf("### The ticket set planner");
-    const nextSection = planner.indexOf("### ", ticketSetStart + "### The ticket set planner".length);
-    const ticketSet = planner.slice(ticketSetStart, nextSection < 0 ? undefined : nextSection).replace(/\s+/g, " ");
-    const plannerSubagent = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
-    const nameStart = plannerSubagent.indexOf("### The name");
-    const nameEnd = plannerSubagent.indexOf("### ", nameStart + 4);
-    const name = plannerSubagent.slice(nameStart, nameEnd < 0 ? undefined : nameEnd).replace(/\s+/g, " ");
-
-    expect.soft(ticketSet).toMatch(/\[The name\].{0,120}planner-subagent\.md#the-name/i);
-    expect.soft(name.match(/For a ticket set planner, count above existing draft names/g) ?? []).toHaveLength(0);
-  });
-
   it("restores planner worker reads, review gate, recovery, and path checks", () => {
     const docReads = readFileSync(packagePath("docs/dev/shared/doc-reads.md"), "utf8").replace(/\s+/g, " ");
     const plannerSubagent = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8").replace(/\s+/g, " ");
     const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8").replace(/\s+/g, " ");
-    const ticketSet = planner.slice(planner.indexOf("### The ticket set planner"), planner.indexOf("## The order of the work"));
     const post = planner.slice(planner.indexOf("### The post of a draft"), planner.indexOf("### ", planner.indexOf("### The post of a draft") + 5));
 
     expect.soft(docReads).toMatch(/orchestrator.{0,100}planner subagent.{0,200}linked doc|planner subagent.{0,200}orchestrator.{0,200}linked doc/i);
@@ -634,8 +610,6 @@ describe("question-pane prompt workflow", () => {
     expect.soft(plannerSubagent).toMatch(/late result.{0,180}replacement|replacement.{0,180}late result/i);
     expect.soft(plannerSubagent).toMatch(/wait notification.{0,120}does not end|does not end.{0,120}wait notification/i);
     expect.soft(plannerSubagent).toMatch(/fresh replacement.{0,160}same item|replacement.{0,160}same item/i);
-    expect.soft(ticketSet).toMatch(/Before each subagent start.{0,260}resolve and compare draft and match paths/i);
-    expect.soft(ticketSet.match(/Before each subagent start/g) ?? []).toHaveLength(1);
     expect.soft(post).toMatch(/only after reviews approve the draft.{0,180}planner start the issue-post subagent/i);
   });
 
@@ -721,14 +695,12 @@ describe("question-pane prompt workflow", () => {
     });
 
     it("delegates all M32 late-report draft starts", () => {
-      const ticketSetPlanner = markdownSubsection(plannerText, "The ticket set planner").replace(/\s+/g, " ");
       const wait = markdownSubsection(plannerText, "The wait for a report").replace(/\s+/g, " ");
       const unposted = wait.slice(wait.indexOf("If the planner did not post the draft"), wait.indexOf("If the planner posted the draft and the issue is open"));
       const postedOpen = wait.slice(wait.indexOf("If the planner posted the draft and the issue is open"), wait.indexOf("If the planner posted the draft and the issue is closed"));
       const postedClosed = wait.slice(wait.indexOf("If the planner posted the draft and the issue is closed"));
 
-      expect(ticketSetPlanner).toMatch(/M32 ticket planning session.{0,180}fresh planner subagent|fresh planner subagent.{0,180}M32 ticket planning session/i);
-      expect(ticketSetPlanner).toMatch(/The wait for a report/);
+      expect(role).toMatch(/The wait for a report.{0,160}each such start to a fresh planner subagent/i);
       expect(unposted).toMatch(/did not post the draft.{0,180}issue-draft subagent.{0,180}draft file.{0,80}report file/i);
       expect(postedOpen).toMatch(/posted the draft and the issue is open.{0,180}issue-draft subagent.{0,100}report file/i);
       expect(postedClosed).toMatch(/posted the draft and the issue is closed.{0,180}issue-draft subagent.{0,100}report file.{0,160}follow-up issue/i);
