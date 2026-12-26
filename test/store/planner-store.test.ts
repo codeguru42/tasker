@@ -6,8 +6,9 @@ import { migrate, schemaVersion } from "../../src/store/migrate.js";
 import { createDataRoot, roleDatabasePath } from "../../src/store/layout.js";
 import { plannerMigrations } from "../../src/store/planner-migrations.js";
 import { openStore } from "../../src/store/store.js";
-import { openPlannerStore, type PlannerStore } from "../../src/store/planner-store.js";
-import { thrownBy } from "../helpers/errors.js";
+import type { PlannerStore } from "../../src/store/planner-store.js";
+import { failureOf, thrownBy } from "../helpers/errors.js";
+import { openPlannerStoreAt } from "../helpers/planner-store.js";
 import {
   layoutStepRows,
   makeOldPlannerDatabase,
@@ -15,7 +16,7 @@ import {
   roleDatabaseTables,
   tableNames,
   withRawDatabase,
-  withSqlitePrepare,
+  withSqlitePrepareAsync,
 } from "../helpers/store.js";
 import { startWriteLockHolder } from "../helpers/processes.js";
 import { useTempDir } from "../helpers/temp.js";
@@ -26,14 +27,14 @@ const endSpecPlanner = (store: PlannerStore, repoKey: string, slug: string) => s
 afterEach(() => vi.useRealTimers());
 
 describe("planner store records", () => {
-  it("keeps the role database separate and persists its records", () => {
+  it("keeps the role database separate and persists its records", async () => {
     const root = join(useTempDir("tasker-planner-"), "data");
     const taskPath = createDataRoot(root).database;
     const taskStore = openStore(taskPath);
     const taskState = withRawDatabase(taskPath, (db) => ({ tables: tableNames(db), version: schemaVersion(db) }));
     expect(existsSync(roleDatabasePath(root))).toBe(false);
 
-    const store = openPlannerStore(root);
+    const store = await openPlannerStoreAt(root);
     const plannerPath = roleDatabasePath(root);
     const initialState = withRawDatabase(plannerPath, (db) => ({
       version: schemaVersion(db),
@@ -54,7 +55,7 @@ describe("planner store records", () => {
     store.close();
     taskStore.close();
 
-    const reopened = openPlannerStore(root);
+    const reopened = await openPlannerStoreAt(root);
     expect(reopened.findSpecPlanner("R", "Spec Work")).toEqual({ ...input, approvals: [], ended: false });
     reopened.close();
     expect(withRawDatabase(taskPath, (db) => ({ tables: tableNames(db), version: schemaVersion(db) }))).toEqual(
@@ -62,16 +63,16 @@ describe("planner store records", () => {
     );
   });
 
-  it("creates missing parent folders on first open", () => {
+  it("creates missing parent folders on first open", async () => {
     const root = join(useTempDir("tasker-planner-"), "missing", "root");
-    const store = openPlannerStore(root);
+    const store = await openPlannerStoreAt(root);
     expect(existsSync(roleDatabasePath(root))).toBe(true);
     store.close();
   });
 
-  it("returns the newest start by repo and slug and keeps each start field", () => {
+  it("returns the newest start by repo and slug and keeps each start field", async () => {
     const root = useTempDir("tasker-planner-");
-    const store = openPlannerStore(root);
+    const store = await openPlannerStoreAt(root);
     const firstInput = {
       repoKey: "R",
       slug: "s",
@@ -130,8 +131,8 @@ describe("planner store records", () => {
     store.close();
   });
 
-  it("finds the newest exact initial name with binary equality", () => {
-    const store = openPlannerStore(useTempDir("tasker-planner-"));
+  it("finds the newest exact initial name with binary equality", async () => {
+    const store = await openPlannerStoreAt(useTempDir("tasker-planner-"));
     const input = {
       repoKey: "R",
       slug: "s",
@@ -150,14 +151,14 @@ describe("planner store records", () => {
     store.close();
   });
 
-  it("refuses invalid and newer role databases without changing newer data", () => {
+  it("refuses invalid and newer role databases without changing newer data", async () => {
     const invalidRoot = useTempDir("tasker-planner-invalid-");
     writeFileSync(roleDatabasePath(invalidRoot), "not sqlite");
-    expect(() => openPlannerStore(invalidRoot)).toThrow();
+    await expect(openPlannerStoreAt(invalidRoot)).rejects.toThrow();
 
     const newerRoot = useTempDir("tasker-planner-newer-");
     const newer = roleDatabasePath(newerRoot);
-    const seeded = openPlannerStore(newerRoot);
+    const seeded = await openPlannerStoreAt(newerRoot);
     seeded.insertSpecPlanner({
       repoKey: "R",
       slug: "s",
@@ -173,7 +174,7 @@ describe("planner store records", () => {
     withRawDatabase(newer, (db) => db.exec("PRAGMA user_version = 4"));
     let unexpectedlyOpened: PlannerStore | undefined;
     try {
-      expect(() => (unexpectedlyOpened = openPlannerStore(newerRoot))).toThrow(
+      await expect(openPlannerStoreAt(newerRoot).then((store) => (unexpectedlyOpened = store))).rejects.toThrow(
         "database schema version 4 is newer than this tasker supports",
       );
     } finally {
@@ -187,7 +188,7 @@ describe("planner store records", () => {
     const root = useTempDir("tasker-planner-");
     const path = roleDatabasePath(root);
     await startWriteLockHolder(path, 500);
-    const store = openPlannerStore(root);
+    const store = await openPlannerStoreAt(root);
     expect(
       withRawDatabase(path, (db) => ({ version: schemaVersion(db), mode: db.prepare("PRAGMA journal_mode").get() })),
     ).toEqual({ version: 3, mode: { journal_mode: "wal" } });
@@ -195,17 +196,17 @@ describe("planner store records", () => {
   });
 
   it.each([
-    ["a new database", () => {}],
-    ["a prepared database", (root: string) => openPlannerStore(root).close()],
+    ["a new database", async () => {}],
+    ["a prepared database", async (root: string) => (await openPlannerStoreAt(root)).close()],
   ])(
     "names the block when another process holds the lock of %s for too long",
     async (_state, prepare) => {
       const root = useTempDir("tasker-planner-");
-      prepare(root);
+      await prepare(root);
       // The holder keeps the lock for longer than the busy timeout of 5000 ms.
       await startWriteLockHolder(roleDatabasePath(root), 8000);
 
-      const error = thrownBy(() => openPlannerStore(root));
+      const error = await failureOf(openPlannerStoreAt(root), Error);
 
       expect(errorMessage(error)).toBe(
         "another process blocks the layout migration or the database: database is locked",
@@ -215,11 +216,11 @@ describe("planner store records", () => {
     20_000,
   );
 
-  it("names no other process for a file that is no database", () => {
+  it("names no other process for a file that is no database", async () => {
     const root = useTempDir("tasker-planner-");
     writeFileSync(roleDatabasePath(root), "not sqlite");
 
-    expect(errorMessage(thrownBy(() => openPlannerStore(root)))).toBe("file is not a database");
+    expect(errorMessage(await failureOf(openPlannerStoreAt(root), Error))).toBe("file is not a database");
   });
 });
 
@@ -281,10 +282,10 @@ describe("schema version 3 of the role database", () => {
     return { root, oldPath, path: roleDatabasePath(root) };
   }
 
-  it("moves each spec planner into roles and each start into role_sessions", () => {
+  it("moves each spec planner into roles and each start into role_sessions", async () => {
     const { root, oldPath, path } = useVersion1();
 
-    openPlannerStore(root).close();
+    (await openPlannerStoreAt(root)).close();
 
     expect(existsSync(path)).toBe(true);
     expect(existsSync(oldPath)).toBe(false);
@@ -318,20 +319,20 @@ describe("schema version 3 of the role database", () => {
     });
   });
 
-  it("changes no row at a second open", () => {
+  it("changes no row at a second open", async () => {
     const { root, oldPath, path } = useVersion1();
-    openPlannerStore(root).close();
+    (await openPlannerStoreAt(root)).close();
     const before = roleDatabaseTables(path);
 
-    openPlannerStore(root).close();
+    (await openPlannerStoreAt(root)).close();
 
     expect(roleDatabaseTables(path)).toEqual(before);
     expect(existsSync(oldPath)).toBe(false);
   });
 
-  it("uses no name with the word record", () => {
+  it("uses no name with the word record", async () => {
     const root = useTempDir("tasker-planner-names-");
-    openPlannerStore(root).close();
+    (await openPlannerStoreAt(root)).close();
     const tables = ["role_sessions", "roles", "spec_planner_approvals"];
 
     withRawDatabase(roleDatabasePath(root), (db) => {
@@ -346,12 +347,12 @@ describe("schema version 3 of the role database", () => {
     });
   });
 
-  it("keeps the rows of the layout steps of a version 2 database", () => {
+  it("keeps the rows of the layout steps of a version 2 database", async () => {
     const root = useTempDir("tasker-planner-version-2-");
     const oldPath = makeOldPlannerDatabase(root, 2, [{ repoKey: "R", slug: "s", initialName: "Spec Work" }]);
     withRawDatabase(oldPath, (db) => db.exec("INSERT INTO layout_steps VALUES (1, '2026-01-01T00:00:00.000Z')"));
 
-    openPlannerStore(root).close();
+    (await openPlannerStoreAt(root)).close();
 
     const path = roleDatabasePath(root);
     expect(layoutStepRows(path)[0]).toEqual({ number: 1, ran_at: "2026-01-01T00:00:00.000Z" });
@@ -374,8 +375,8 @@ describe("planner store writes", () => {
       parentPaneId: null,
     });
 
-  const afterNewestRecordRead = <T>(run: () => T, afterRead: () => void): T =>
-    withSqlitePrepare(run, (sql, statement) => {
+  const afterNewestRecordRead = <T>(run: () => Promise<T>, afterRead: () => void): Promise<T> =>
+    withSqlitePrepareAsync(run, (sql, statement) => {
       if (!/SELECT\s+r\.id,\s*r\.ended\s+FROM\s+roles/i.test(sql)) return;
       const originalGet = statement.get.bind(statement);
       Object.defineProperty(statement, "get", {
@@ -387,11 +388,11 @@ describe("planner store writes", () => {
       });
     });
 
-  it("keeps approval history in timestamp order on the newest spec planner", () => {
+  it("keeps approval history in timestamp order on the newest spec planner", async () => {
     vi.useFakeTimers();
     const root = useTempDir("tasker-planner-approvals-");
     const path = roleDatabasePath(root);
-    const store = openPlannerStore(root);
+    const store = await openPlannerStoreAt(root);
     start(store);
     vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
     approveSpec(store, "R", "s");
@@ -426,11 +427,11 @@ describe("planner store writes", () => {
     store.close();
   });
 
-  it("stores a new start as one role and one session with its start time", () => {
+  it("stores a new start as one role and one session with its start time", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-01-01T00:00:01.123Z"));
     const root = useTempDir("tasker-planner-start-");
-    const store = openPlannerStore(root);
+    const store = await openPlannerStoreAt(root);
 
     start(store);
     store.close();
@@ -463,10 +464,10 @@ describe("planner store writes", () => {
     });
   });
 
-  it("adds a session to the role for a second start and keeps its approval", () => {
+  it("adds a session to the role for a second start and keeps its approval", async () => {
     const root = useTempDir("tasker-planner-second-start-");
     const path = roleDatabasePath(root);
-    const store = openPlannerStore(root);
+    const store = await openPlannerStoreAt(root);
     start(store);
     approveSpec(store, "R", "s");
     const before = roleDatabaseTables(path);
@@ -481,9 +482,9 @@ describe("planner store writes", () => {
     store.close();
   });
 
-  it("opens an ended spec planner again for a start with its number", () => {
+  it("opens an ended spec planner again for a start with its number", async () => {
     const root = useTempDir("tasker-planner-open-again-");
-    const store = openPlannerStore(root);
+    const store = await openPlannerStoreAt(root);
     start(store);
     endSpecPlanner(store, "R", "s");
 
@@ -496,10 +497,10 @@ describe("planner store writes", () => {
     expect(roleSessions).toHaveLength(2);
   });
 
-  it("stores no role when the database refuses the session", () => {
+  it("stores no role when the database refuses the session", async () => {
     const root = useTempDir("tasker-planner-refused-session-");
     const path = roleDatabasePath(root);
-    const store = openPlannerStore(root);
+    const store = await openPlannerStoreAt(root);
     withRawDatabase(path, (db) =>
       db.exec(
         "CREATE TRIGGER refuse_session BEFORE INSERT ON role_sessions BEGIN SELECT RAISE(ABORT, 'session refused'); END",
@@ -512,10 +513,10 @@ describe("planner store writes", () => {
     store.close();
   });
 
-  it("ignores ticket planners of the same milestone", () => {
+  it("ignores ticket planners of the same milestone", async () => {
     const root = useTempDir("tasker-planner-ticket-planner-");
     const path = roleDatabasePath(root);
-    const store = openPlannerStore(root);
+    const store = await openPlannerStoreAt(root);
     start(store);
     withRawDatabase(path, (db) =>
       db.exec(`INSERT INTO roles (role_type, repo_key, milestone_slug, ticket_planner_run)
@@ -537,15 +538,15 @@ describe("planner store writes", () => {
     expect(approvals).toMatchObject([{ role_id: 1 }]);
   });
 
-  it("records approval time after reading the newest start under the write lock", () => {
+  it("records approval time after reading the newest start under the write lock", async () => {
     vi.useFakeTimers();
     const root = useTempDir("tasker-planner-approval-time-");
     let store!: PlannerStore;
     vi.setSystemTime(new Date("2026-01-01T00:00:01.123Z"));
 
-    afterNewestRecordRead(
-      () => {
-        store = openPlannerStore(root);
+    await afterNewestRecordRead(
+      async () => {
+        store = await openPlannerStoreAt(root);
         start(store);
         approveSpec(store, "R", "s");
       },
@@ -558,9 +559,9 @@ describe("planner store writes", () => {
     store.close();
   });
 
-  it("ends the newest spec planner and keeps the state of the others", () => {
+  it("ends the newest spec planner and keeps the state of the others", async () => {
     const root = useTempDir("tasker-planner-end-");
-    const store = openPlannerStore(root);
+    const store = await openPlannerStoreAt(root);
     start(store, "s", "Spec Work", 1);
     start(store, "s", "Spec Work", 1);
     const newest = store.newestSpecPlanner("R", "s");
@@ -586,9 +587,9 @@ describe("planner store writes", () => {
     store.close();
   });
 
-  it("refuses writes for missing and ended records without changing rows", () => {
+  it("refuses writes for missing and ended records without changing rows", async () => {
     const root = useTempDir("tasker-planner-refusal-");
-    const store = openPlannerStore(root);
+    const store = await openPlannerStoreAt(root);
     const path = roleDatabasePath(root);
     const snapshot = () => roleDatabaseTables(path);
     const refused = (write: typeof approveSpec | typeof endSpecPlanner, repo: string, slug: string) => {
@@ -612,10 +613,10 @@ describe("planner store writes", () => {
     store.close();
   });
 
-  it("propagates record and approval lookup failures without changing stored data", () => {
+  it("propagates record and approval lookup failures without changing stored data", async () => {
     const root = useTempDir("tasker-planner-read-failure-");
     const path = roleDatabasePath(root);
-    const store = openPlannerStore(root);
+    const store = await openPlannerStoreAt(root);
     start(store);
     const before = roleDatabaseTables(path);
     withRawDatabase(path, (db) => db.exec("ALTER TABLE roles RENAME TO renamed_roles"));
@@ -635,15 +636,15 @@ describe("planner store writes", () => {
     store.close();
   });
 
-  it("takes a write lock before reading the newest row for approval and end", () => {
+  it("takes a write lock before reading the newest row for approval and end", async () => {
     const root = useTempDir("tasker-planner-write-lock-");
     const path = roleDatabasePath(root);
     let store!: PlannerStore;
     let approvalCount = 0;
     let currentWrite: { guardReads: number; lockError: unknown } = { guardReads: 0, lockError: undefined };
-    afterNewestRecordRead(
-      () => {
-        store = openPlannerStore(root);
+    await afterNewestRecordRead(
+      async () => {
+        store = await openPlannerStoreAt(root);
         start(store);
         for (const [write, expectedChange] of [
           [approveSpec, "approval"],

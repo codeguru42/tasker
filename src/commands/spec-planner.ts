@@ -14,7 +14,7 @@ import { fillTemplate } from "../prompts/template.js";
 import { readPromptTemplate } from "../prompts/template-file.js";
 import { runTerminalChild } from "../process/run-child.js";
 import { approvedSpecLinkLayout, milestonePlannerLayout } from "../store/layout.js";
-import { openExistingPlannerStore, openPlannerStore } from "../store/planner-store.js";
+import { openExistingPlannerStore, openPlannerStore, type PlannerStore } from "../store/planner-store.js";
 import { createVcsProvider } from "../vcs/provider.js";
 import type { Config } from "../config/schema.js";
 
@@ -125,7 +125,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
   const slug = orFail(io, () => milestoneSlug(initialName));
   const repoFolder = orFail(io, () => repoSlug(repoKey));
   const currentPane = paneIdOrFail(io, "HERDR_PANE_ID", process.env.HERDR_PANE_ID);
-  let store: ReturnType<typeof openPlannerStore> | undefined = orFail(io, () => openPlannerStore(config.dataRoot));
+  let store: PlannerStore | undefined = await orFailAsync(io, () => openPlannerStore(config));
   let record;
   try {
     record = store.findSpecPlanner(repoKey, initialName);
@@ -221,7 +221,7 @@ async function approveSpec(io: Io, initialName: string, options: ApproveOptions)
   const config = loadConfigOrFail(io);
   const repoKey = await resolveSpecPlannerRepo(io, config, options.repo);
   const repoFolder = orFail(io, () => repoSlug(repoKey));
-  const store = orFail(io, () => openExistingPlannerStore(config.dataRoot));
+  const store = await orFailAsync(io, () => openExistingPlannerStore(config));
   if (store === undefined) {
     fail(io, `no spec planner exists for repo ${repoKey} and initial name ${JSON.stringify(initialName)}`);
   }
@@ -274,7 +274,7 @@ async function approveSpec(io: Io, initialName: string, options: ApproveOptions)
 async function endSpec(io: Io, initialName: string, options: EndOptions): Promise<void> {
   const config = loadConfigOrFail(io);
   const repoKey = await resolveSpecPlannerRepo(io, config, options.repo);
-  const store = orFail(io, () => openPlannerStore(config.dataRoot));
+  const store = await orFailAsync(io, () => openPlannerStore(config));
   let record;
   try {
     record = orFail(io, () => {

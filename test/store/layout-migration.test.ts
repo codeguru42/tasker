@@ -22,7 +22,7 @@ import { migrate } from "../../src/store/migrate.js";
 import { plannerMigrations } from "../../src/store/planner-migrations.js";
 import { configureSqlite } from "../../src/store/sqlite.js";
 import { errorMessage } from "../../src/error-message.js";
-import { thrownBy } from "../helpers/errors.js";
+import { failureOf } from "../helpers/errors.js";
 import { startFixture, startWriteLockHolder, waitUntil } from "../helpers/processes.js";
 import { layoutStepRows, withRawDatabase } from "../helpers/store.js";
 import { treeSnapshot, useTempDir, writeFileWithParents } from "../helpers/temp.js";
@@ -64,7 +64,7 @@ function useHook(name: HookName, hook: (...args: string[]) => void): () => void 
   return remove;
 }
 
-function migrateLayout(db: DatabaseSync, dataRoot: string, steps: readonly LayoutStep[]): void {
+async function migrateLayout(db: DatabaseSync, dataRoot: string, steps: readonly LayoutStep[]): Promise<void> {
   runLayoutMigration(db, dataRoot, steps);
 }
 
@@ -129,10 +129,10 @@ const CASE_19_RESULT = {
 
 describe("each missing step", () => {
   // Case 19
-  it("moves each file and writes the row of the step", () => {
+  it("moves each file and writes the row of the step", async () => {
     const { t, step, run, contents, rows } = useCase19();
 
-    run(step);
+    await run(step);
 
     expect(step).toHaveBeenCalledTimes(1);
     expect(step).toHaveBeenCalledWith(t);
@@ -144,36 +144,36 @@ describe("each missing step", () => {
   });
 
   // Case 20
-  it("moves the files into an empty target folder", () => {
+  it("moves the files into an empty target folder", async () => {
     const { at, step, run, contents, rowNumbers } = useCase19();
     mkdirSync(at("new/questions"), { recursive: true });
 
-    run(step);
+    await run(step);
 
     expect(contents()).toEqual(CASE_19_RESULT);
     expect(rowNumbers()).toEqual([1]);
   });
 
   // Case 21
-  it("does not call a step that has a row", () => {
+  it("does not call a step that has a row", async () => {
     const { step, run, tree, rows } = useCase19();
-    run(step);
+    await run(step);
     const before = { tree: tree(), rows: rows() };
 
-    run(step);
+    await run(step);
 
     expect(step).toHaveBeenCalledTimes(1);
     expect({ tree: tree(), rows: rows() }).toEqual(before);
   });
 
   // Case 28
-  it("moves a link with its text and does not touch the file that it names", () => {
+  it("moves a link with its text and does not touch the file that it names", async () => {
     const { at, move, write, run, contents } = useDataRoot();
     write("old/target.md", "T\n");
     mkdirSync(at("old/q"));
     symlinkSync("../target.md", at("old/q/l"));
 
-    run(stepOf(move("old/q", "new/questions")));
+    await run(stepOf(move("old/q", "new/questions")));
 
     expect(contents()).toEqual({
       new: "directory",
@@ -184,38 +184,38 @@ describe("each missing step", () => {
     });
   });
 
-  it("moves a broken link", () => {
+  it("moves a broken link", async () => {
     const { at, move, run, contents } = useDataRoot();
     mkdirSync(at("old/q"), { recursive: true });
     symlinkSync("nowhere", at("old/q/l"));
 
-    run(stepOf(move("old/q", "new")));
+    await run(stepOf(move("old/q", "new")));
 
     expect(contents()).toEqual({ new: "directory", "new/l": "-> nowhere", old: "directory" });
   });
 
-  it("gives a moved link the target text of the move", () => {
+  it("gives a moved link the target text of the move", async () => {
     const { at, move, run, contents } = useDataRoot();
     mkdirSync(at("old"));
     symlinkSync("/gone/outside-spec", at("old/l"));
 
-    run(stepOf(move("old/l", "new/l", "../other")));
+    await run(stepOf(move("old/l", "new/l", "../other")));
 
     expect(contents()).toEqual({ new: "directory", "new/l": "-> ../other", old: "directory" });
   });
 
   // Case 29
-  it("passes with a row when the source is missing", () => {
+  it("passes with a row when the source is missing", async () => {
     const { move, run, contents, rowNumbers } = useDataRoot();
 
-    run(stepOf(move("none", "new")));
+    await run(stepOf(move("none", "new")));
 
     expect(contents()).toEqual({});
     expect(rowNumbers()).toEqual([1]);
   });
 
   // Case 31
-  it("stops at a failed move and moves the other files in a second run", () => {
+  it("stops at a failed move and moves the other files in a second run", async () => {
     const { at, move, write, step, run, contents, rowNumbers } = useCase19();
     write("c/2.md", "2\n");
     const step2 = stepOf(move("c/2.md", "d/2.md"));
@@ -223,7 +223,7 @@ describe("each missing step", () => {
       if (to.endsWith("sub/b.md")) throw new Error("rename refused");
     });
 
-    const error = thrownBy(() => run(step, step2));
+    const error = await failureOf(run(step, step2), Error);
 
     expect(errorMessage(error)).toBe(
       `cannot move ${JSON.stringify(at("old/q/sub/b.md"))} to ${JSON.stringify(at("new/questions/sub/b.md"))}: rename refused`,
@@ -239,14 +239,14 @@ describe("each missing step", () => {
     expect(rowNumbers()).toEqual([]);
 
     removeHook();
-    run(step, step2);
+    await run(step, step2);
 
     expect(contents()).toEqual({ ...CASE_19_RESULT, c: "directory", d: "directory", "d/2.md": "2\n" });
     expect(rowNumbers()).toEqual([1, 2]);
   });
 
   // Case 35
-  it("runs no later step after the call of a step throws", () => {
+  it("runs no later step after the call of a step throws", async () => {
     const { move, write, run, contents, rowNumbers } = useDataRoot();
     write("a/1.md", "1\n");
     write("c/3.md", "3\n");
@@ -255,7 +255,7 @@ describe("each missing step", () => {
       throw new Error("cannot list");
     };
 
-    const error = thrownBy(() => run(stepOf(move("a/1.md", "b/1.md")), failing, step3));
+    const error = await failureOf(run(stepOf(move("a/1.md", "b/1.md")), failing, step3), Error);
 
     expect(errorMessage(error)).toBe("step 2 failed: cannot list");
     expect(contents()).toEqual({
@@ -270,36 +270,36 @@ describe("each missing step", () => {
   });
 
   // Case 37, the first test
-  it("moves the files that an earlier step moved", () => {
+  it("moves the files that an earlier step moved", async () => {
     const { move, write, run, contents, rowNumbers } = useDataRoot();
     write("a/1.md", "1\n");
 
-    run(stepOf(move("a/1.md", "b/1.md")), stepOf(move("b", "c")));
+    await run(stepOf(move("a/1.md", "b/1.md")), stepOf(move("b", "c")));
 
     expect(contents()).toEqual({ a: "directory", c: "directory", "c/1.md": "1\n" });
     expect(rowNumbers()).toEqual([1, 2]);
   });
 
   // Case 38
-  it("leaves a source that holds only an empty folder", () => {
+  it("leaves a source that holds only an empty folder", async () => {
     const { at, move, run, contents, rowNumbers } = useDataRoot();
     mkdirSync(at("old/q/sub"), { recursive: true });
 
-    run(stepOf(move("old/q", "new/questions")));
+    await run(stepOf(move("old/q", "new/questions")));
 
     expect(contents()).toEqual({ old: "directory", "old/q": "directory", "old/q/sub": "directory" });
     expect(rowNumbers()).toEqual([1]);
   });
 
   // Case 41
-  it("calls a finished step again when its row is missing and changes no file", () => {
+  it("calls a finished step again when its row is missing and changes no file", async () => {
     const { db, step, run, tree, rowNumbers } = useCase19();
-    run(step);
+    await run(step);
     const before = tree();
     db.exec("DELETE FROM layout_steps");
     expect(step).toHaveBeenCalledTimes(1);
 
-    run(step);
+    await run(step);
 
     expect(step).toHaveBeenCalledTimes(2);
     expect(tree()).toEqual(before);
@@ -307,12 +307,12 @@ describe("each missing step", () => {
   });
 
   // Case 45
-  it("writes the row of a step with no move", () => {
+  it("writes the row of a step with no move", async () => {
     const { write, run, tree, rowNumbers } = useDataRoot();
     write("old/a.md", "A\n");
     const before = tree();
 
-    run(stepOf());
+    await run(stepOf());
 
     expect(tree()).toEqual(before);
     expect(rowNumbers()).toEqual([1]);
@@ -321,13 +321,13 @@ describe("each missing step", () => {
   it.each([
     [1, 2],
     [2, 1],
-  ])("with only the row of step %i, runs only step %i", (present, missing) => {
+  ])("with only the row of step %i, runs only step %i", async (present, missing) => {
     const { db, run, rows } = useDataRoot();
     const time = "2026-01-01T00:00:00.000Z";
     db.prepare("INSERT INTO layout_steps VALUES (?, ?)").run(present, time);
     const steps = [stepOf(), stepOf()];
 
-    run(...steps);
+    await run(...steps);
 
     expect(steps[present - 1]).not.toHaveBeenCalled();
     expect(steps[missing - 1]).toHaveBeenCalledTimes(1);
@@ -335,12 +335,12 @@ describe("each missing step", () => {
     expect(rows()[present - 1].ran_at).toBe(time);
   });
 
-  it("gives the database error and runs no later step when the row is refused", () => {
+  it("gives the database error and runs no later step when the row is refused", async () => {
     const { db, step, run, rowNumbers } = useCase19();
     const step2 = stepOf();
     db.exec("CREATE TRIGGER refuse_step BEFORE INSERT ON layout_steps BEGIN SELECT RAISE(ABORT, 'row refused'); END");
 
-    expect(errorMessage(thrownBy(() => run(step, step2)))).toBe("row refused");
+    expect(errorMessage(await failureOf(run(step, step2), Error))).toBe("row refused");
 
     expect(step2).not.toHaveBeenCalled();
     expect(rowNumbers()).toEqual([]);
@@ -348,8 +348,8 @@ describe("each missing step", () => {
 });
 
 // The lines of the error of a run.
-function errorLines(run: () => void): string[] {
-  return errorMessage(thrownBy(run)).split("\n");
+async function errorLines(run: Promise<void>): Promise<string[]> {
+  return errorMessage(await failureOf(run, Error)).split("\n");
 }
 
 // The data root with functions for the lines of an error. A path in a call is relative to <t>.
@@ -363,9 +363,9 @@ function useCheckedRoot() {
     pair: ([from1, to1]: [string, string], [from2, to2]: [string, string], reason: string) =>
       `invalid moves: ${json(from1)} to ${json(to1)} and ${json(from2)} to ${json(to2)}: ${reason}`,
     // A run of one step with the moves gives exactly the lines, changes no file and writes no row.
-    expectRefused: (moves: LayoutMove[], lines: string[]) => {
+    expectRefused: async (moves: LayoutMove[], lines: string[]) => {
       const before = root.tree();
-      expect(errorLines(() => root.run(stepOf(...moves)))).toEqual(lines);
+      expect(await errorLines(root.run(stepOf(...moves)))).toEqual(lines);
       expect(root.tree()).toEqual(before);
       expect(root.rowNumbers()).toEqual([]);
     },
@@ -385,13 +385,13 @@ function makeFifo(path: string): void {
 
 describe("the check", () => {
   // Case 22
-  it("moves no file when one target has other bytes", () => {
+  it("moves no file when one target has other bytes", async () => {
     const { write, move, conflict, expectRefused, contents } = useCheckedRoot();
     write("old/q/a.md", "A\n");
     write("old/q/sub/b.md", "B\n");
     write("new/questions/a.md", "other\n");
 
-    expectRefused([move("old/q", "new/questions")], [conflict("old/q/a.md", "new/questions/a.md", DIFFERS)]);
+    await expectRefused([move("old/q", "new/questions")], [conflict("old/q/a.md", "new/questions/a.md", DIFFERS)]);
 
     expect(contents()).toMatchObject({
       "old/q/a.md": "A\n",
@@ -401,63 +401,63 @@ describe("the check", () => {
     expect(contents()).not.toHaveProperty(["new/questions/sub/b.md"]);
   });
 
-  it("finds a target with other bytes of the same size", () => {
+  it("finds a target with other bytes of the same size", async () => {
     const { write, move, conflict, expectRefused } = useCheckedRoot();
     write("old/a.md", "A\n");
     write("new/a.md", "B\n");
-    expectRefused([move("old/a.md", "new/a.md")], [conflict("old/a.md", "new/a.md", DIFFERS)]);
+    await expectRefused([move("old/a.md", "new/a.md")], [conflict("old/a.md", "new/a.md", DIFFERS)]);
   });
 
   // Case 23
-  it("counts a file as moved when the target has the same bytes", () => {
+  it("counts a file as moved when the target has the same bytes", async () => {
     const { write, step, run, contents, rowNumbers } = useCase19();
     write("new/questions/a.md", "A\n");
 
-    run(step);
+    await run(step);
 
     expect(contents()).toEqual(CASE_19_RESULT);
     expect(rowNumbers()).toEqual([1]);
   });
 
   // Case 25
-  it("reports each source of one target", () => {
+  it("reports each source of one target", async () => {
     const { write, move, conflict, expectRefused } = useCheckedRoot();
     write("x/a.md", "A\n");
     write("z/a.md", "A\n");
-    expectRefused(
+    await expectRefused(
       [move("x/a.md", "y/a.md"), move("z/a.md", "y/a.md")],
       [conflict("x/a.md", "y/a.md", TWO_SOURCES), conflict("z/a.md", "y/a.md", TWO_SOURCES)],
     );
   });
 
   // Case 26
-  it("reports a file above the target", () => {
+  it("reports a file above the target", async () => {
     const { write, move, conflict, expectRefused } = useCheckedRoot();
     write("x/a.md", "A\n");
     write("f", "F\n");
-    expectRefused([move("x/a.md", "f/a.md")], [conflict("x/a.md", "f/a.md", FILE_ABOVE)]);
+    await expectRefused([move("x/a.md", "f/a.md")], [conflict("x/a.md", "f/a.md", FILE_ABOVE)]);
   });
 
-  it("reports a broken link above the target", () => {
+  it("reports a broken link above the target", async () => {
     const { at, write, move, conflict, expectRefused } = useCheckedRoot();
     write("x/a.md", "A\n");
     symlinkSync("nowhere", at("l"));
-    expectRefused([move("x/a.md", "l/a.md")], [conflict("x/a.md", "l/a.md", FILE_ABOVE)]);
+    await expectRefused([move("x/a.md", "l/a.md")], [conflict("x/a.md", "l/a.md", FILE_ABOVE)]);
   });
 
   // Review Focus 1
-  it("reports the target of another move above the target", () => {
+  it("reports the target of another move above the target", async () => {
     const { write, move, conflict, expectRefused } = useCheckedRoot();
     write("x/a", "A\n");
     write("z/b.md", "B\n");
-    expectRefused([move("x/a", "y"), move("z/b.md", "y/b.md")], [conflict("z/b.md", "y/b.md", FILE_ABOVE)]);
+    await expectRefused([move("x/a", "y"), move("z/b.md", "y/b.md")], [conflict("z/b.md", "y/b.md", FILE_ABOVE)]);
   });
 
   // Case 27
-  it("reports each kind of bad path of a move", () => {
+  it("reports each kind of bad path of a move", async () => {
     const { at, write, move, json, expectRefused } = useCheckedRoot();
     write("p", "P\n");
-    expectRefused(
+    await expectRefused(
       [{ from: "old/a.md", to: at("a.md") }, move("p", "p"), move("p", "p/q")],
       [
         `invalid move: "old/a.md" to ${json("a.md")}: a path is not absolute`,
@@ -467,18 +467,18 @@ describe("the check", () => {
     );
   });
 
-  it("compares the two paths of a move as text", () => {
+  it("compares the two paths of a move as text", async () => {
     const { t, at, write, json, expectRefused } = useCheckedRoot();
     write("a", "A\n");
     const to = `${t}/x/../a`;
-    expectRefused(
+    await expectRefused(
       [{ from: at("a"), to }],
       [`invalid move: ${json("a")} to ${JSON.stringify(to)}: one path is in the other`],
     );
   });
 
   // Case 30
-  it("keeps the finished step and starts again at the step with a conflict", () => {
+  it("keeps the finished step and starts again at the step with a conflict", async () => {
     const { at, write, move, conflict, run, contents, rowNumbers } = useCheckedRoot();
     write("a/1.md", "1\n");
     write("c/2.md", "2\n");
@@ -486,7 +486,7 @@ describe("the check", () => {
     const step1 = stepOf(move("a/1.md", "b/1.md"));
     const step2 = stepOf(move("c/2.md", "d/2.md"));
 
-    expect(errorLines(() => run(step1, step2))).toEqual([conflict("c/2.md", "d/2.md", DIFFERS)]);
+    expect(await errorLines(run(step1, step2))).toEqual([conflict("c/2.md", "d/2.md", DIFFERS)]);
 
     expect(contents()).toEqual({
       a: "directory",
@@ -500,7 +500,7 @@ describe("the check", () => {
     expect(rowNumbers()).toEqual([1]);
 
     rmSync(at("d/2.md"));
-    run(step1, step2);
+    await run(step1, step2);
 
     expect(step1).toHaveBeenCalledTimes(1);
     expect(contents()).toEqual({
@@ -515,33 +515,33 @@ describe("the check", () => {
   });
 
   // Case 33
-  it("reports each pair of moves that do not fit each other", () => {
+  it("reports each pair of moves that do not fit each other", async () => {
     const { write, move, pair, expectRefused } = useCheckedRoot();
     write("a/x", "X\n");
     write("p", "P\n");
     write("q", "Q\n");
-    expectRefused(
+    await expectRefused(
       [move("a", "b"), move("a/x", "c"), move("p", "q"), move("q", "r")],
       [pair(["a", "b"], ["a/x", "c"], SOURCES_OVERLAP), pair(["p", "q"], ["q", "r"], TARGET_OVERLAPS)],
     );
   });
 
-  it("gives one line for each reason of a pair", () => {
+  it("gives one line for each reason of a pair", async () => {
     const { write, move, pair, expectRefused } = useCheckedRoot();
     write("a/x", "X\n");
-    expectRefused(
+    await expectRefused(
       [move("a", "b"), move("a/x", "a/y")],
       [pair(["a", "b"], ["a/x", "a/y"], SOURCES_OVERLAP), pair(["a", "b"], ["a/x", "a/y"], TARGET_OVERLAPS)],
     );
   });
 
   // Case 37, the second test
-  it("finds a conflict of a file that an earlier step moved", () => {
+  it("finds a conflict of a file that an earlier step moved", async () => {
     const { write, move, conflict, run, contents, rowNumbers } = useCheckedRoot();
     write("a/1.md", "1\n");
     write("c/1.md", "other\n");
 
-    const lines = errorLines(() => run(stepOf(move("a/1.md", "b/1.md")), stepOf(move("b", "c"))));
+    const lines = await errorLines(run(stepOf(move("a/1.md", "b/1.md")), stepOf(move("b", "c"))));
 
     expect(lines).toEqual([conflict("b/1.md", "c/1.md", DIFFERS)]);
     expect(contents()).toEqual({
@@ -555,19 +555,19 @@ describe("the check", () => {
   });
 
   // Case 40
-  it("moves no file when a source is a FIFO", () => {
+  it("moves no file when a source is a FIFO", async () => {
     const { at, write, move, conflict, expectRefused } = useCheckedRoot();
     write("old/q/a.md", "A\n");
     makeFifo(at("old/q/p"));
-    expectRefused([move("old/q", "new/questions")], [conflict("old/q/p", "new/questions/p", NOT_REGULAR)]);
+    await expectRefused([move("old/q", "new/questions")], [conflict("old/q/p", "new/questions/p", NOT_REGULAR)]);
   });
 
-  it("gives one line for each reason of a file", () => {
+  it("gives one line for each reason of a file", async () => {
     const { at, write, move, conflict, expectRefused } = useCheckedRoot();
     write("new/p", "P\n");
     mkdirSync(at("old"));
     makeFifo(at("old/p"));
-    expectRefused(
+    await expectRefused(
       [move("old/p", "new/p")],
       [conflict("old/p", "new/p", DIFFERS), conflict("old/p", "new/p", NOT_REGULAR)],
     );
@@ -576,47 +576,47 @@ describe("the check", () => {
   it.each([
     ["a folder", (path: string) => mkdirSync(path, { recursive: true })],
     ["a link to a file with the same bytes", (path: string) => symlinkSync("../old/a.md", path)],
-  ])("reports a target that is %s", (_kind, make) => {
+  ])("reports a target that is %s", async (_kind, make) => {
     const { at, write, move, conflict, expectRefused } = useCheckedRoot();
     write("old/a.md", "A\n");
     mkdirSync(at("new"));
     make(at("new/a.md"));
-    expectRefused([move("old/a.md", "new/a.md")], [conflict("old/a.md", "new/a.md", DIFFERS)]);
+    await expectRefused([move("old/a.md", "new/a.md")], [conflict("old/a.md", "new/a.md", DIFFERS)]);
   });
 
-  it("reports a target link with another text", () => {
+  it("reports a target link with another text", async () => {
     const { at, move, conflict, expectRefused } = useCheckedRoot();
     mkdirSync(at("old"));
     mkdirSync(at("new"));
     symlinkSync("one", at("old/l"));
     symlinkSync("two", at("new/l"));
-    expectRefused([move("old/l", "new/l")], [conflict("old/l", "new/l", DIFFERS)]);
+    await expectRefused([move("old/l", "new/l")], [conflict("old/l", "new/l", DIFFERS)]);
   });
 
-  it("counts a link as moved when the target has the new target text", () => {
+  it("counts a link as moved when the target has the new target text", async () => {
     const { at, move, run, contents, rowNumbers } = useCheckedRoot();
     mkdirSync(at("old"));
     mkdirSync(at("new"));
     symlinkSync("/gone/outside-spec", at("old/l"));
     symlinkSync("../other", at("new/l"));
 
-    run(stepOf(move("old/l", "new/l", "../other")));
+    await run(stepOf(move("old/l", "new/l", "../other")));
 
     expect(contents()).toEqual({ new: "directory", "new/l": "-> ../other", old: "directory" });
     expect(rowNumbers()).toEqual([1]);
   });
 
-  it("takes a source below a plain file as missing", () => {
+  it("takes a source below a plain file as missing", async () => {
     const { write, move, run, contents, rowNumbers } = useCheckedRoot();
     write("f", "F\n");
 
-    run(stepOf(move("f/a.md", "new/a.md")));
+    await run(stepOf(move("f/a.md", "new/a.md")));
 
     expect(contents()).toEqual({ f: "F\n" });
     expect(rowNumbers()).toEqual([1]);
   });
 
-  it("reports a folder that it cannot read", () => {
+  it("reports a folder that it cannot read", async () => {
     const { at, tree, write, move, json, run, rowNumbers } = useCheckedRoot();
     write("old/q/a.md", "A\n");
     const before = tree();
@@ -624,7 +624,7 @@ describe("the check", () => {
       if (path === at("old/q")) throw new Error("read refused");
     });
 
-    const lines = errorLines(() => run(stepOf(move("old/q", "new"))));
+    const lines = await errorLines(run(stepOf(move("old/q", "new"))));
 
     removeHook();
     expect(lines).toEqual([`cannot read ${json("old/q")}: read refused`]);
@@ -632,14 +632,14 @@ describe("the check", () => {
     expect(rowNumbers()).toEqual([]);
   });
 
-  it.skipIf(process.getuid?.() === 0)("reports a file that it cannot read", () => {
+  it.skipIf(process.getuid?.() === 0)("reports a file that it cannot read", async () => {
     const { at, write, move, json, tree, run, rowNumbers } = useCheckedRoot();
     write("old/a.md", "A\n");
     write("new/a.md", "B\n");
     chmodSync(at("old/a.md"), 0);
     const before = tree();
 
-    const lines = errorLines(() => run(stepOf(move("old/a.md", "new/a.md"))));
+    const lines = await errorLines(run(stepOf(move("old/a.md", "new/a.md"))));
 
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatch(/^cannot read .*EACCES/);
@@ -648,7 +648,7 @@ describe("the check", () => {
     expect(rowNumbers()).toEqual([]);
   });
 
-  it("gives the problems in the order moves, pairs, reads, conflicts", () => {
+  it("gives the problems in the order moves, pairs, reads, conflicts", async () => {
     const { at, tree, write, move, json, conflict, pair, run, rowNumbers } = useCheckedRoot();
     write("c/2.md", "2\n");
     write("d/2.md", "other\n");
@@ -660,7 +660,7 @@ describe("the check", () => {
       if (path === at("locked")) throw new Error("read refused");
     });
 
-    const lines = errorLines(() =>
+    const lines = await errorLines(
       run(
         stepOf(
           move("c/2.md", "d/2.md"),
@@ -717,21 +717,21 @@ describe("whole files", () => {
   }
 
   // Case 32
-  it("copies the files between two file systems", () => {
+  it("copies the files between two file systems", async () => {
     const { writeCase19, run, contents, rowNumbers } = useTwoFileSystems();
-    run(writeCase19());
+    await run(writeCase19());
     expect(contents()).toEqual(CASE_19_RESULT);
     expect(rowNumbers()).toEqual([1]);
   });
 
   // Case 34
-  it("copies a file again after a stop left a part of it", () => {
+  it("copies a file again after a stop left a part of it", async () => {
     const { at, writeCase19, run, contents, rowNumbers } = useTwoFileSystems();
     const step = writeCase19();
     mkdirSync(at("new/questions"), { recursive: true });
     writeFileSync(layoutTempPath(at("new/questions/a.md")), "A");
 
-    run(step);
+    await run(step);
 
     expect(contents()).toEqual(CASE_19_RESULT);
     expect(rowNumbers()).toEqual([1]);
@@ -740,35 +740,35 @@ describe("whole files", () => {
   it.each([
     ["is missing", undefined],
     ["has the same bytes", "A\n"],
-  ])("deletes a left temporary file also when the target %s", (_state, text) => {
+  ])("deletes a left temporary file also when the target %s", async (_state, text) => {
     const { at, write, step, run, contents } = useCase19();
     write("new/questions/z.md", "Z\n");
     writeFileSync(layoutTempPath(at("new/questions/a.md")), "A");
     if (text !== undefined) write("new/questions/a.md", text);
 
-    run(step);
+    await run(step);
 
     expect(contents()).toEqual({ ...CASE_19_RESULT, "new/questions/z.md": "Z\n" });
   });
 
-  it("deletes a left temporary link before it makes the new link", () => {
+  it("deletes a left temporary link before it makes the new link", async () => {
     const { at, move, run, contents } = useDataRoot();
     mkdirSync(at("old"));
     mkdirSync(at("new"));
     symlinkSync("/gone", at("old/l"));
     symlinkSync("../other", layoutTempPath(at("new/l")));
 
-    run(stepOf(move("old/l", "new/l", "../other")));
+    await run(stepOf(move("old/l", "new/l", "../other")));
 
     expect(contents()).toEqual({ new: "directory", "new/l": "-> ../other", old: "directory" });
   });
 
-  it("copies a link with its text between two file systems", () => {
+  it("copies a link with its text between two file systems", async () => {
     const { at, move, run, contents } = useTwoFileSystems();
     mkdirSync(at("old/q"), { recursive: true });
     symlinkSync("../target.md", at("old/q/l"));
 
-    run(stepOf(move("old/q", "new/questions")));
+    await run(stepOf(move("old/q", "new/questions")));
 
     expect(contents()).toEqual({
       new: "directory",
@@ -779,7 +779,7 @@ describe("whole files", () => {
   });
 
   // Review Focus 4
-  it("copies a read-only file with a name of 255 bytes and keeps its mode and time", () => {
+  it("copies a read-only file with a name of 255 bytes and keeps its mode and time", async () => {
     const { at, write, move, run, contents } = useTwoFileSystems();
     const name = "n".repeat(255);
     write(`old/${name}`, "N\n");
@@ -787,7 +787,7 @@ describe("whole files", () => {
     utimesSync(at(`old/${name}`), time, time);
     chmodSync(at(`old/${name}`), 0o400);
 
-    run(stepOf(move(`old/${name}`, `new/${name}`)));
+    await run(stepOf(move(`old/${name}`, `new/${name}`)));
 
     expect(contents()).toEqual({ new: "directory", [`new/${name}`]: "N\n", old: "directory" });
     const stat = statSync(at(`new/${name}`));
@@ -795,7 +795,7 @@ describe("whole files", () => {
     expect(stat.mtime).toEqual(time);
   });
 
-  it("leaves the source whole and no temporary file after a failed copy", () => {
+  it("leaves the source whole and no temporary file after a failed copy", async () => {
     const { at, tree, writeCase19, json, run, contents, rowNumbers } = useTwoFileSystems();
     const step = writeCase19();
     useHook("copyFileSync", (_from, to) => {
@@ -803,7 +803,7 @@ describe("whole files", () => {
       throw new Error("copy refused");
     });
 
-    const lines = errorLines(() => run(step));
+    const lines = await errorLines(run(step));
 
     expect(lines).toEqual([`cannot move ${json("old/q/a.md")} to ${json("new/questions/a.md")}: copy refused`]);
     expect(contents()).toMatchObject({ "old/q/a.md": "A\n", "old/q/sub/b.md": "B\n" });
@@ -812,7 +812,7 @@ describe("whole files", () => {
     expect(rowNumbers()).toEqual([]);
   });
 
-  it("gives the error of the copy also when the temporary file stays", () => {
+  it("gives the error of the copy also when the temporary file stays", async () => {
     const { writeCase19, json, run } = useTwoFileSystems();
     const step = writeCase19();
     useHook("copyFileSync", (_from, to) => {
@@ -823,18 +823,18 @@ describe("whole files", () => {
       if (isLayoutTempName(basename(path)) && existsSync(path)) throw new Error("cleanup refused");
     });
 
-    expect(errorLines(() => run(step))).toEqual([
+    expect(await errorLines(run(step))).toEqual([
       `cannot move ${json("old/q/a.md")} to ${json("new/questions/a.md")}: copy refused`,
     ]);
   });
 
-  it("puts only a whole file at the target path", () => {
+  it("puts only a whole file at the target path", async () => {
     const seen: [string, boolean, string][] = [];
     const { at, writeCase19, run } = useTwoFileSystems((from, to) => {
       seen.push([to, existsSync(to), readFileSync(from, "utf8")]);
     });
 
-    run(writeCase19());
+    await run(writeCase19());
 
     expect(seen).toEqual([
       [at("new/questions/a.md"), false, "A\n"],
@@ -842,35 +842,35 @@ describe("whole files", () => {
     ]);
   });
 
-  it("deletes a left temporary file under the old folder with the folder", () => {
+  it("deletes a left temporary file under the old folder with the folder", async () => {
     const { at, step, run, contents, rowNumbers } = useCase19();
     writeFileSync(layoutTempPath(at("old/q/c.md")), "C");
 
-    run(step);
+    await run(step);
 
     expect(contents()).toEqual(CASE_19_RESULT);
     expect(rowNumbers()).toEqual([1]);
   });
 
   // Review Focus 3
-  it("does not write over a target that appears after the check", () => {
+  it("does not write over a target that appears after the check", async () => {
     const { at, write, move, json, run, contents, rowNumbers } = useCheckedRoot();
     write("old/a.md", "A\n");
     mkdirSync(at("new"));
     useHook("mkdirSync", () => writeFileSync(at("new/a.md"), "other\n"));
 
-    const lines = errorLines(() => run(stepOf(move("old/a.md", "new/a.md"))));
+    const lines = await errorLines(run(stepOf(move("old/a.md", "new/a.md"))));
 
     expect(lines).toEqual([`cannot move ${json("old/a.md")} to ${json("new/a.md")}: the target exists`]);
     expect(contents()).toEqual({ new: "directory", "new/a.md": "other\n", old: "directory", "old/a.md": "A\n" });
     expect(rowNumbers()).toEqual([]);
   });
 
-  it("keeps a file that appears in the old folder during the run", () => {
+  it("keeps a file that appears in the old folder during the run", async () => {
     const { at, step, run, contents } = useCase19();
     useHook("renameSync", () => writeFileSync(at("old/q/sub/late.md"), "late\n"));
 
-    run(step);
+    await run(step);
 
     expect(contents()).toEqual({
       ...CASE_19_RESULT,
@@ -881,12 +881,12 @@ describe("whole files", () => {
   });
 
   // Case 55
-  it("keeps a file that is its own target through a link", () => {
+  it("keeps a file that is its own target through a link", async () => {
     const { at, write, move, run, contents, rowNumbers } = useDataRoot();
     write("old/q/a.md", "A\n");
     symlinkSync("old", at("new"));
 
-    run(stepOf(move("old/q", "new/q")));
+    await run(stepOf(move("old/q", "new/q")));
 
     expect(contents()).toEqual({ new: "-> old", old: "directory", "old/q": "directory", "old/q/a.md": "A\n" });
     expect(rowNumbers()).toEqual([1]);
@@ -905,11 +905,11 @@ describe("whole files", () => {
   }
 
   // Case 56
-  it("gives a folder its lower case name in one rename", () => {
+  it("gives a folder its lower case name in one rename", async () => {
     const { t, step, run, contents, rowNumbers } = useCaseFoldRoot();
     fsMock.calls.length = 0;
 
-    run(step);
+    await run(step);
 
     const calls = [...fsMock.calls];
     expect(calls.filter((name) => name === "renameSync")).toHaveLength(1);
@@ -921,22 +921,22 @@ describe("whole files", () => {
     expect(rowNumbers()).toEqual([1]);
   });
 
-  it("names both paths of the move when the rename of one folder fails", () => {
+  it("names both paths of the move when the rename of one folder fails", async () => {
     const { json, tree, step, run, rowNumbers } = useCaseFoldRoot();
     const before = tree();
     useHook("renameSync", () => {
       throw new Error("rename refused");
     });
 
-    expect(errorLines(() => run(step))).toEqual([`cannot move ${json("Old")} to ${json("old")}: rename refused`]);
+    expect(await errorLines(run(step))).toEqual([`cannot move ${json("Old")} to ${json("old")}: rename refused`]);
     expect(tree()).toEqual(before);
     expect(rowNumbers()).toEqual([]);
   });
 
-  it("does not rename one folder that holds a FIFO", () => {
+  it("does not rename one folder that holds a FIFO", async () => {
     const { at, move, conflict, expectRefused, t } = useCaseFoldRoot();
     makeFifo(at("Old/p"));
-    expectRefused([move("Old", "old")], [conflict("Old/p", "old/p", NOT_REGULAR)]);
+    await expectRefused([move("Old", "old")], [conflict("Old/p", "old/p", NOT_REGULAR)]);
     expect(readdirSync(t)).toContain("Old");
   });
 });
@@ -1000,7 +1000,7 @@ describe("the guard", () => {
       db.exec("PRAGMA busy_timeout = 50");
       await startWriteLockHolder(dbPath, 2000);
 
-      const error = thrownBy(() => run(step));
+      const error = await failureOf(run(step), Error);
 
       expect(errorMessage(error)).toMatch(/^another process blocks the layout migration or the database: ./);
       expect(error).toMatchObject({ cause: { errcode: 5 } });
@@ -1009,7 +1009,7 @@ describe("the guard", () => {
       expect(rowNumbers()).toEqual([]);
 
       await waitUntil(canLock, 10_000, "the holder still has the lock");
-      run(step);
+      await run(step);
       expect(contents()).toEqual(CASE_19_RESULT);
       expect(rowNumbers()).toEqual([1]);
     },
@@ -1027,7 +1027,7 @@ describe("the guard", () => {
       expect(await runner.exited).toEqual({ code: null, signal: "SIGKILL" });
       expect(rowNumbers()).toEqual([]);
 
-      run(step);
+      await run(step);
 
       expect(step).toHaveBeenCalledTimes(1);
       expect(contents()).toEqual(CASE_19_RESULT);
@@ -1043,7 +1043,7 @@ describe("the guard", () => {
       await startWriteLockHolder(dbPath, 1000);
       expect(canLock()).toBe(false);
 
-      run(step);
+      await run(step);
 
       expect(contents()).toEqual(CASE_19_RESULT);
       expect(rowNumbers()).toEqual([1]);
@@ -1051,11 +1051,11 @@ describe("the guard", () => {
     PROCESS_TEST_MS,
   );
 
-  it("holds the write lock during the call of a step", () => {
+  it("holds the write lock during the call of a step", async () => {
     const { move, run, canLock } = useGuardedRoot();
     const seen: boolean[] = [];
 
-    run(() => {
+    await run(() => {
       seen.push(canLock());
       return [move("old/q", "new/questions")];
     });

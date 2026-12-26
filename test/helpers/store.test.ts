@@ -13,7 +13,7 @@ import {
 import { schemaVersion } from "../../src/store/migrate.js";
 import { taskLogsDir, verifyCommandLogPath } from "../../src/store/layout.js";
 import type { TaskStore } from "../../src/store/store.js";
-import { thrownBy } from "./errors.js";
+import { failureOf, thrownBy } from "./errors.js";
 import { claudeRateLimitEvent } from "./fake-claude.js";
 import { seedPlanSession, seedReviewSession } from "./plan.js";
 import { findingEntries, reviewFinding } from "./review.js";
@@ -74,10 +74,46 @@ import {
   withRawDatabase,
   withReviewFindingReadCount,
   withSqlitePrepare,
+  withSqlitePrepareAsync,
   withStoreFile,
   writeBootstrapLog,
   writeRunMarker,
 } from "./store.js";
+
+describe("withSqlitePrepareAsync", () => {
+  const preparedSql = (seen: string[]) => (sql: string) => void seen.push(sql);
+  const currentPrepare = () => Object.getOwnPropertyDescriptor(DatabaseSync.prototype, "prepare")?.value as unknown;
+
+  it("sees a statement that fn prepares after an await and then restores prepare", async () => {
+    const before = currentPrepare();
+    const seen: string[] = [];
+
+    const result = await withSqlitePrepareAsync(async () => {
+      await Promise.resolve();
+      return withRawDatabase(":memory:", (db) => db.prepare("SELECT 1 AS one").get());
+    }, preparedSql(seen));
+
+    expect(result).toEqual({ one: 1 });
+    expect(seen).toEqual(["SELECT 1 AS one"]);
+    expect(currentPrepare()).toBe(before);
+  });
+
+  it("restores prepare after a rejection", async () => {
+    const before = currentPrepare();
+    const failure = new Error("no");
+
+    const error = await failureOf(
+      withSqlitePrepareAsync(async () => {
+        await Promise.resolve();
+        throw failure;
+      }, preparedSql([])),
+      Error,
+    );
+
+    expect(error).toBe(failure);
+    expect(currentPrepare()).toBe(before);
+  });
+});
 
 describe("rejectEvent", () => {
   it.each(["pr_opened", "merged"] as const)("adds and removes the %s rejection trigger", (type) => {

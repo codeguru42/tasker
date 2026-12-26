@@ -1,5 +1,6 @@
 import { DatabaseSync, type StatementSync } from "node:sqlite";
 import { lstatSync } from "node:fs";
+import type { Config } from "../config/schema.js";
 import { makeParentFolders } from "../parent-folders.js";
 import { roleDatabasePath } from "./layout.js";
 import { runLayoutMigration } from "./layout-migration.js";
@@ -151,14 +152,16 @@ function openPlannerStoreFile(path: string, dataRoot: string): PlannerStore {
   };
 }
 
-export function openPlannerStore(dataRoot: string): PlannerStore {
+export async function openPlannerStore(config: Config): Promise<PlannerStore> {
+  const { dataRoot } = config;
   const path = roleDatabasePath(dataRoot);
   makeParentFolders(path);
   renamePlannerDatabase(dataRoot);
   return openPlannerStoreFile(path, dataRoot);
 }
 
-export function openExistingPlannerStore(dataRoot: string): PlannerStore | undefined {
+export async function openExistingPlannerStore(config: Config): Promise<PlannerStore | undefined> {
+  const { dataRoot } = config;
   renamePlannerDatabase(dataRoot);
   const path = roleDatabasePath(dataRoot);
   if (lstatSync(path, { throwIfNoEntry: false }) === undefined) return undefined;

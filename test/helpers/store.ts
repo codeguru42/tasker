@@ -61,22 +61,42 @@ export function withStoreFile<T>(path: string, fn: (store: TaskStore) => T, opti
   return closeAfter(openStore(path, options), fn);
 }
 
-// Runs fn while each prepared statement passes through onPrepare, then restores prepare.
-export function withSqlitePrepare<T>(fn: () => T, onPrepare: (sql: string, statement: StatementSync) => void): T {
+type OnPrepare = (sql: string, statement: StatementSync) => void;
+
+// Makes each prepared statement pass through onPrepare. It gives the function that restores prepare.
+function replacePrepare(onPrepare: OnPrepare): () => void {
   const originalPrepare = Object.getOwnPropertyDescriptor(DatabaseSync.prototype, "prepare")?.value as (
     this: DatabaseSync,
     sql: string,
     options?: PrepareOptions,
   ) => StatementSync;
+  DatabaseSync.prototype.prepare = function (this: DatabaseSync, sql: string, options?: PrepareOptions) {
+    const statement = originalPrepare.call(this, sql, options);
+    onPrepare(sql, statement);
+    return statement;
+  };
+  return () => {
+    DatabaseSync.prototype.prepare = originalPrepare;
+  };
+}
+
+// Runs fn while each prepared statement passes through onPrepare, then restores prepare.
+export function withSqlitePrepare<T>(fn: () => T, onPrepare: OnPrepare): T {
+  const restore = replacePrepare(onPrepare);
   try {
-    DatabaseSync.prototype.prepare = function (this: DatabaseSync, sql: string, options?: PrepareOptions) {
-      const statement = originalPrepare.call(this, sql, options);
-      onPrepare(sql, statement);
-      return statement;
-    };
     return fn();
   } finally {
-    DatabaseSync.prototype.prepare = originalPrepare;
+    restore();
+  }
+}
+
+// Like withSqlitePrepare, for an async fn: it restores prepare after the promise settles.
+export async function withSqlitePrepareAsync<T>(fn: () => Promise<T>, onPrepare: OnPrepare): Promise<T> {
+  const restore = replacePrepare(onPrepare);
+  try {
+    return await fn();
+  } finally {
+    restore();
   }
 }
 
