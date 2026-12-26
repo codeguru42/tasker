@@ -54,6 +54,10 @@ single quote as `'\''`. Read the pane ID from the shell at the call. Keep this s
 tasker spec-planner start <initial_name> --repo <repo_key> --new-tab --report-to "$HERDR_PANE_ID"
 ```
 
+The follow up spec planner sends one ack to this session. The ack starts with `SPEC-PLANNER: ACK.` and gives the own
+name and the pane ID of the spec planner. The ack proves the start, also after a start error of the command. It is not
+the final report, so do not read the files at `final_path` again for it.
+
 When you recognize a follow up spec planner's report, restore newlines from ` LINE-BREAK `. Read both files at
 `final_path` again. Report a failed read with its command and error. A failed read of either file blocks ticket
 delegation from that read.

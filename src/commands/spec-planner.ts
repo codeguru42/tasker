@@ -298,7 +298,7 @@ export const specPlanner: RegisterCommand = (program, io) => {
     .description("Start or resume a spec planner for an initial name")
     .argument("<initial name>", "The initial name of the planned work")
     .option("--repo <key>", "Use the repo with this key")
-    .option("--report-to <pane-id>", "Report to this herdr pane")
+    .option("--report-to <pane-id>", "Send the ack and the reports to this herdr pane")
     .option("--new-tab", "Start the spec planner in a new herdr tab")
     .option("--no-session", "Print the start prompt without starting a session")
     .action(async (initialName: string, options: StartOptions) => startSpec(io, initialName, options));

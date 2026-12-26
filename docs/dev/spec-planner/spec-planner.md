@@ -19,6 +19,32 @@ follow up spec planner. A ticket planning session is open from its start to its 
 not start, or that ended, starts none. [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec) says when
 the session starts one.
 
+## The ack of the start
+
+The ack of the start is one message to the pane in `report_pane_id` of the start prompt. It says that you started your
+role. It is not the final report. The ack is one line with this text:
+
+```text
+SPEC-PLANNER: ACK. The spec planner started. Own name: <own name>. Pane ID: <own pane id>.
+```
+
+If `report_pane_id` is not `null`, send one ack at each start. Send it right after your start reads. Send it before the
+list at the start and before your first question to the user. This rule also holds for a session that follows the prompt
+of a start with `--no-session`.
+
+Send the ack with these steps:
+
+1. Read your own pane ID from `$HERDR_PANE_ID` in your shell.
+2. If the value is empty, send no ack. Report the empty value in your tab.
+3. Put your own name `spec-planner-<milestone_slug>` and your own pane ID in the text.
+4. Run `<scripts_dir>/send-pane-message.js` with one JSON argument. Give `report_pane_id` as `paneId` and the text of
+   the ack as `text`.
+5. If the send fails, report the command and the error in your tab.
+
+After an empty value or a failed send, go on with your start steps.
+
+If `report_pane_id` is `null`, send no ack. The user sees the session.
+
 ## The list at the start
 
 At the end of your start steps, list `proposals/` of your folder, as
