@@ -19,4 +19,9 @@ CREATE TABLE spec_planner_approvals (
   approved_at TEXT NOT NULL
 );
 CREATE INDEX spec_planner_approvals_record_time_id ON spec_planner_approvals (record_id, approved_at, id);`,
+  `CREATE TABLE layout_steps (
+  number INTEGER PRIMARY KEY,
+  ran_at TEXT NOT NULL
+);
+UPDATE spec_planner_records SET slug = lower(slug);`,
 ];
