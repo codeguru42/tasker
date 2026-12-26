@@ -80,6 +80,9 @@ For accepted pane proposals and approved review findings, it writes one pane pro
 a failed start, ask the user in its pane. Wait before starting any more workers. Include the error and keep the approved
 source and pending item.
 
+At the result of the planner subagent of a pane proposal file or a work record, the session records the state `ended`.
+[The proposal state file](planner-subagent/planner-subagent.md#the-proposal-state-file) gives the rule.
+
 Right after it sends the acknowledgment, the session lists its pane proposal folder. It does this before it waits for
 the milestone title, as [The list at each start](shared/pane-proposals.md#the-list-at-each-start) says. The list does
 not wait for the title. After a handoff, the list comes first. Then it follows
@@ -235,8 +238,11 @@ its own tab. After a post or drop, it saves the completed outcome and sends this
 `LINE-BREAK` for body newlines: `TICKET-SET-RESULT <ticket set planner name> <completed item pane item id>: <outcome>`.
 The ID names the item whose outcome is complete. It sends the message with `send-pane-message.js`, using the validated
 `report_pane_id` as `paneId`. If the send fails, it reports the command and error. On the next authorized attempt, it
-sends the saved result without starting the draft again. The request or proposal remains in the spec planner folder if
-the send fails.
+sends the saved result without starting the draft again.
+
+The request or proposal remains in the spec planner folder, also after a good send. When the report arrives, the spec
+planner records the state `ended` for the proposal, as [The end of a file](shared/pane-proposals.md#the-end-of-a-file)
+says.
 
 The spec planner can receive this result in its own tab at any time, including after the original pane closes or a new
 pane starts. For an item from the spec planner, it matches the recorded ID and ticket set planner name. For new work

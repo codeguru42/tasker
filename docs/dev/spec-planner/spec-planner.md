@@ -15,7 +15,8 @@ role work, even when the current session has another name.
 ## The list at the start
 
 At the end of your start steps, list `proposals/` of your folder, as
-[The list at each start](../shared/pane-proposals.md#the-list-at-each-start) says.
+[The list at each start](../shared/pane-proposals.md#the-list-at-each-start) says. Then read your state file, as that
+section says.
 
 ## Skills
 
@@ -41,6 +42,9 @@ is missing, report the error in your tab and do not make the folder. Keep the ex
 repair. In the spec, cite each decision by its question id, for example `sp-2.1`. Keep all other artifacts you make in
 your spec planner folder under `dataRoot`. If the user gives you a resource outside `dataRoot`, read it only as input.
 Write nothing to that resource.
+
+Keep your state file `proposal-states.md` next to `proposals/`, as
+[The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) says.
 
 ## Approval and handoff
 
