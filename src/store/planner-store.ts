@@ -2,9 +2,11 @@ import { DatabaseSync, type StatementSync } from "node:sqlite";
 import { lstatSync } from "node:fs";
 import { makeParentFolders } from "../parent-folders.js";
 import { plannerDatabasePath } from "./layout.js";
+import { runLayoutMigration } from "./layout-migration.js";
+import { layoutSteps } from "./layout-steps.js";
 import { migrate } from "./migrate.js";
 import { plannerMigrations } from "./planner-migrations.js";
-import { configureSqlite } from "./sqlite.js";
+import { configureSqlite, explainBusy } from "./sqlite.js";
 import { immediateTransaction } from "./transaction.js";
 
 export interface NewSpecPlannerRecord {
@@ -75,9 +77,12 @@ function requireRunningSpecPlannerId(guard: StatementSync, repoKey: string, slug
   return row.id;
 }
 
-function setUp(db: DatabaseSync) {
-  configureSqlite(db);
-  migrate(db, plannerMigrations);
+function setUp(db: DatabaseSync, dataRoot: string) {
+  explainBusy(() => {
+    configureSqlite(db);
+    migrate(db, plannerMigrations);
+  });
+  runLayoutMigration(db, dataRoot, layoutSteps);
   const joinedColumns = `r.id, r.repo_key, r.slug, r.initial_name, r.number,
     r.tab_id, r.pane_id, r.parent_pane_id, r.ended, a.approved_at`;
   return {
@@ -100,11 +105,11 @@ function setUp(db: DatabaseSync) {
   };
 }
 
-function openPlannerStoreFile(path: string): PlannerStore {
+function openPlannerStoreFile(path: string, dataRoot: string): PlannerStore {
   const db = new DatabaseSync(path);
   let statements: ReturnType<typeof setUp>;
   try {
-    statements = setUp(db);
+    statements = setUp(db, dataRoot);
   } catch (error) {
     db.close();
     throw error;
@@ -151,11 +156,11 @@ function openPlannerStoreFile(path: string): PlannerStore {
 export function openPlannerStore(dataRoot: string): PlannerStore {
   const path = plannerDatabasePath(dataRoot);
   makeParentFolders(path);
-  return openPlannerStoreFile(path);
+  return openPlannerStoreFile(path, dataRoot);
 }
 
 export function openExistingPlannerStore(dataRoot: string): PlannerStore | undefined {
   const path = plannerDatabasePath(dataRoot);
   if (lstatSync(path, { throwIfNoEntry: false }) === undefined) return undefined;
-  return openPlannerStoreFile(path);
+  return openPlannerStoreFile(path, dataRoot);
 }
