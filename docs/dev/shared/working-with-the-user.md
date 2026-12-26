@@ -372,14 +372,16 @@ These rules hold for each reply to the user:
   with letters and the proposed steps as a nested list with roman numerals. It changes each other list inside a question
   into sentences. For a list inside a question, these sentences win over the second and third sentence of this bullet.
 
+For the spec planner, [the interview rule](../spec-planner/spec-planner.md#the-interview) wins over each rule of this
+section that puts every open question in a round.
+
 These rules hold for each list of the decisions that the user must make, and for each reply that gives open questions:
 
 - A reply gives all open questions in one numbered list. No question and no offer stands in prose outside this list,
   also not in the last lines of a long reply. A spec planner reply follows
   [The spec planner's questions](#the-spec-planners-questions). Those rules take priority over each rule that calls for
   showing an open question without a request. They also require the grilling rules below for the numbered list, full
-  details and recommendation. For the spec planner, [the interview rule](../spec-planner/spec-planner.md#the-interview)
-  wins over this bullet where this bullet puts every open question in a round.
+  details and recommendation.
 - Question 1 of the list gives the full details. These are what happened, what the problem is, what each choice does and
   a recommendation, as the first bullet of [A decision of the user](#a-decision-of-the-user) says. Question 1 also gives
   the command and the result of each fact, as the bullet that starts "Before a decision of the user" says. For question
@@ -417,8 +419,6 @@ These rules hold for each list of the decisions that the user must make, and for
   [A decision of the user](#a-decision-of-the-user).
 
 - The list holds each question that is still open, also each question of an earlier reply that the user did not answer.
-  For the spec planner, [the interview rule](../spec-planner/spec-planner.md#the-interview) wins over this bullet where
-  this bullet puts every open question in a round.
 - Each question has its own number, also when two questions are about the same issue.
 - A grilling session follows [A grilling session](#a-grilling-session). Its numbering rule takes priority over the reset
   to 1 in each reply. A short answer with a number still refers to the last list.
@@ -482,16 +482,16 @@ For this rule, the user said: "Always us numbered lists, not verbal ordinals."
 A grilling session is a spec planner or a session that the user asks to grill a plan. One round is one session reply and
 the user's next answer.
 
+For the spec planner, [the interview rule](../spec-planner/spec-planner.md#the-interview) wins over each rule of this
+section that puts every open question in a round.
+
 - In each round, the session puts every open decision in one numbered list and gives a recommendation. This includes a
   decision that the session finds while it prepares the reply. No open decision appears as a prose side note or as an
-  open item outside the list. An offer that counts as an open question under this guide follows the same rule. For the
-  spec planner, [the interview rule](../spec-planner/spec-planner.md#the-interview) wins over this bullet where this
-  bullet puts every open question in a round.
+  open item outside the list. An offer that counts as an open question under this guide follows the same rule.
 - In every round, the session gives each open question in full. It says what happened, what the problem is, what each
   choice does, and what it recommends. For each fact that its recommendation rests on, it gives the command and result,
   or says next to that fact that it did not measure it. It keeps the order of question parts and the form of choices and
-  proposed steps. For the spec planner, [the interview rule](../spec-planner/spec-planner.md#the-interview) wins over
-  this bullet where this bullet puts every open question in a round.
+  proposed steps.
 - A question keeps its number across rounds. If a question changes, the session gives it a fresh number and names its
   old number in the new question. It removes the replaced question from the open list. It reserves each number for the
   question that first received it.
