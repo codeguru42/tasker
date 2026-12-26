@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { packagePath } from "../../../src/package-path.js";
+import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
+import { fillPlannerTemplate, plannerTemplateBody } from "../../helpers/planner-prompts.js";
+import { readPromptFields } from "../../helpers/prompt-blocks.js";
+
+const path = packagePath("prompt-templates/planner/ticket-list-review.md");
+
+const fields = {
+  SUBAGENT_NAME: "ticket-list-review-1",
+  REPO_KEY: "codeguru42/tasker",
+  MILESTONE: 'M32: The "ticket" planner',
+  SPEC_FILE: "/tmp/m32/spec.md",
+  HANDOFF_FILE: "/tmp/m32/handoff.md",
+  LIST_FILE: "/tmp/m32/ticket-planner/ticket-list.md",
+};
+
+const sample = {
+  ...fields,
+  DECISIONS: "Q3: Drop the ticket for the export.",
+};
+
+describe("prompt-templates/planner/ticket-list-review.md", () => {
+  it("is a valid prompt template", () => {
+    expect(checkPromptTemplate(path)).toEqual([]);
+  });
+
+  it("has exactly the placeholders of the review in their order", () => {
+    expect(Object.keys(readPromptTemplate(path).placeholders)).toEqual([
+      "SUBAGENT_NAME",
+      "REPO_KEY",
+      "MILESTONE",
+      "SPEC_FILE",
+      "HANDOFF_FILE",
+      "LIST_FILE",
+      "DECISIONS",
+    ]);
+  });
+
+  it("leaves no {{ after a fill and gives the six JSON fields", () => {
+    const filled = fillPlannerTemplate("ticket-list-review", sample);
+    expect(filled).not.toContain("{{");
+    expect(readPromptFields(filled)).toEqual({
+      subagent_name: fields.SUBAGENT_NAME,
+      repo_key: fields.REPO_KEY,
+      milestone: fields.MILESTONE,
+      spec_file: fields.SPEC_FILE,
+      handoff_file: fields.HANDOFF_FILE,
+      list_file: fields.LIST_FILE,
+    });
+  });
+
+  it.each(["docs/dev/planner.md", "docs/dev/issue-subagents.md"])("names the rule document %s", (doc) => {
+    expect(plannerTemplateBody("ticket-list-review")).toContain(doc);
+  });
+
+  it.each([
+    "gh issue list -R <repo_key> --state open --limit 1000 --json number,title,milestone",
+    'gh issue list -R <repo_key> --state open --search "<words> in:title,body" --limit 1000 --json number,title',
+    "gh issue view <number> -R <repo_key> --json title,body",
+    "You judge which issues can overlap a ticket.",
+  ])("gives this part of the issue read: %s", (words) => {
+    expect(plannerTemplateBody("ticket-list-review")).toContain(words);
+  });
+
+  it("does not read the body of each open issue in one list", () => {
+    expect(plannerTemplateBody("ticket-list-review")).not.toContain("title,body,milestone");
+  });
+
+  it.each(["Never edit the spec.", "Start no subagent.", "SubagentHandback"])("gives the limit or the tool: %s", (words) => {
+    expect(plannerTemplateBody("ticket-list-review")).toContain(words);
+  });
+
+  it("says that no review ran after a failed read", () => {
+    expect(plannerTemplateBody("ticket-list-review")).toContain("no review ran");
+  });
+
+  it("writes no file", () => {
+    expect(plannerTemplateBody("ticket-list-review")).toContain("Write no file.");
+  });
+
+  it("gives no finding of an earlier review", () => {
+    const body = plannerTemplateBody("ticket-list-review");
+    expect(body).toContain("no finding from before");
+    expect(body).not.toContain("{{FINDINGS}}");
+  });
+});
