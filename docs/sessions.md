@@ -125,13 +125,17 @@ session that runs these steps. For spec planner starts, use
 
 ### The planner start scripts
 
-The planner resolves `command -v tasker` with `realpath`. If the result is `<package>/dist/main.js`, it uses
-`<package>/herdr-scripts/`. Run `start-tab.js` once as a background shell tool call with one JSON argument and a private
-`decisionDir`. The script reads `HERDR_WORKSPACE_ID`, creates the tab and starts the session. If start returns a known
-error, `start-tab.js` writes `observation-1.json` in `decisionDir`. The planner reads that file, writes JSON `true` or
-`false` to a temporary file in `decisionDir`, then renames the temporary file to `decision-1.json`. A positive decision
-accepts the start; a negative decision reports the original error. Other start errors fail. The script reports the tab
-id, pane id and start-return time on success.
+A spec planner takes the folder of the herdr scripts from the field `scripts_dir` of its start prompt. Each other
+planner resolves `command -v tasker` with `realpath`. If the result is `<package>/dist/main.js`, it uses
+`<package>/herdr-scripts/`.
+
+Run `start-tab.js` once as a background shell tool call with one JSON argument and a private `decisionDir`. The script
+reads `HERDR_WORKSPACE_ID`, creates the tab and starts the session.
+
+If start returns a known error, `start-tab.js` writes `observation-1.json` in `decisionDir`. The planner reads that
+file, writes JSON `true` or `false` to a temporary file in `decisionDir`, then renames the temporary file to
+`decision-1.json`. A positive decision accepts the start; a negative decision reports the original error. Other start
+errors fail. The script reports the tab id, pane id and start-return time on success.
 
 Run `wait-session-name.js` only after a successful `pi` start or an accepted `pi` recovery in the planner start flow
 described here. Pass the pane id, expected session name and a deadline within 300 seconds of the start return. The The

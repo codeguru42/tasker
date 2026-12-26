@@ -19,6 +19,15 @@ follow up spec planner. A ticket planning session is open from its start to its 
 not start, or that ended, starts none. [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec) says when
 the session starts one.
 
+## The herdr scripts
+
+The herdr scripts are the files in the folder `herdr-scripts/` of the tasker package. The field `scripts_dir` of the
+start prompt gives the absolute path of this folder.
+
+Take the path of each herdr script from `scripts_dir`, for example `<scripts_dir>/start-tab.js`. Do not look up the
+folder with `command -v tasker`. If you fill the opener prompt or the reuse prompt, use the same value for its field
+`scripts_dir`.
+
 ## The ack of the start
 
 The ack of the start is one message to the pane in `report_pane_id` of the start prompt. It says that you started your

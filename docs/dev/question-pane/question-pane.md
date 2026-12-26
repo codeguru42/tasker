@@ -143,10 +143,13 @@ for body newlines. In an orchestrator pane, the question session sends by the di
 uses that path. A message with no effective Enter stays in the pane and stops the work, and a header with the literal
 text `$HERDR_PANE_ID` names no pane.
 
-The planner resolves `command -v tasker` with `realpath`. If the result is `<package>/dist/main.js`, it uses
-`<package>/herdr-scripts/`. The planner sends one JSON argument to `send-pane-message.js` for a message to its owner.
-The script sends the text, waits one second, then sends Enter. It sends the complete header and body as one line, with
-`LINE-BREAK` in place of each body newline. The planner uses the script for `/clear` and for a reuse prompt as well.
+A spec planner takes the folder of the herdr scripts from the field `scripts_dir` of its start prompt. Each other
+planner resolves `command -v tasker` with `realpath`. If the result is `<package>/dist/main.js`, it uses
+`<package>/herdr-scripts/`.
+
+The planner sends one JSON argument to `send-pane-message.js` for a message to its owner. The script sends the text,
+waits one second, then sends Enter. It sends the complete header and body as one line, with `LINE-BREAK` in place of
+each body newline. The planner uses the script for `/clear` and for a reuse prompt as well.
 
 A message of the question session starts with the header `QUESTION-PANE <own pane id> <question id> m<n>:`. The own pane
 id is `$HERDR_PANE_ID` in the shell of the question session. The header is the first words of a message, up to and with

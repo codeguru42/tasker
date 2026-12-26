@@ -433,11 +433,14 @@ Source: the opener prompt in
 - Named other commands: `timeout 20 bash -c 'sleep 10'`.
 - Each other kind: no list.
 
-The planner calls `<scripts_dir>/open-question-pane.js` for its own opener workflow. It resolves `command -v tasker`
-with `realpath`. If the result is `<package>/dist/main.js`, the script folder is `<package>/herdr-scripts/`. Run the
-script once as a background shell tool call through the normal permission flow, with one JSON argument and a fresh
-private decision directory. Read each numbered observation and write the matching decision file atomically. The script's
-herdr commands count as K8 and K9 commands above; the screen decision exchange is part of the caller's script call.
+The planner calls `<scripts_dir>/open-question-pane.js` for its own opener workflow. A spec planner takes
+`<scripts_dir>` from the field `scripts_dir` of its start prompt. Each other planner resolves `command -v tasker` with
+`realpath`. If the result is `<package>/dist/main.js`, the script folder is `<package>/herdr-scripts/`.
+
+Run the script once as a background shell tool call through the normal permission flow, with one JSON argument and a
+fresh private decision directory. Read each numbered observation and write the matching decision file atomically. The
+script's herdr commands count as K8 and K9 commands above; the screen decision exchange is part of the caller's script
+call.
 
 ## The reuse subagent
 
@@ -452,10 +455,11 @@ Source: the reuse prompt in
 - Named other commands: `timeout 20 bash -c 'sleep 10'` and `timeout 20 bash -c 'sleep 1'`.
 - Each other kind: no list.
 
-The planner calls `<scripts_dir>/reuse-question-pane.js` for its own reuse workflow. It uses the same path lookup and
-runs the script once as a background shell tool call through the normal permission flow, with one JSON argument and a
-fresh private decision directory. It reads each numbered observation and writes the matching decision file atomically.
-The function commands count as the corresponding K8 and K9 commands above.
+The planner calls `<scripts_dir>/reuse-question-pane.js` for its own reuse workflow. It finds the script folder in the
+same way as for the opener workflow. It runs the script once as a background shell tool call through the normal
+permission flow. The call has one JSON argument and a fresh private decision directory. The planner reads each numbered
+observation and writes the matching decision file atomically. The function commands count as the corresponding K8 and K9
+commands above.
 
 ## A question session
 
