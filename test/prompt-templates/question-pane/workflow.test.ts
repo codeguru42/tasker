@@ -672,8 +672,8 @@ describe("question-pane prompt workflow", () => {
     );
     expect.soft(issuePost).toMatch(/For a recurrence,.{0,180}initial planner and each planner with a role/i);
     expect.soft(itemOfWork).toMatch(/orchestrator of the kind `claude` starts.{0,160}each item of planning work/i);
-    expect.soft(itemOfWork).toMatch(/ticket set planner.{0,100}each pane item/i);
-    expect.soft(sessions).toMatch(/ticket set planner.{0,200}configured-kind paths/i);
+    expect.soft(itemOfWork).toMatch(/M32 ticket planning session.{0,100}each ticket and each pane item/i);
+    expect.soft(sessions).toMatch(/M32 ticket planning session.{0,200}configured-kind paths/i);
     expect.soft(sessions).toMatch(/only an orchestrator of the kind `claude`.{0,180}planner subagent.{0,100}Agent tool/i);
     expect.soft(sessions).toMatch(/planner session of the kind `claude`.{0,160}issue-draft/);
     expect.soft(denied).toMatch(/question pane/);
