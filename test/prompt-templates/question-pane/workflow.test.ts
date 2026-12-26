@@ -275,6 +275,11 @@ describe("question-pane prompt workflow", () => {
     expect.soft(count).toContain("whatever its item is");
     expect
       .soft(count)
+      .toContain(
+        "For the M32 ticket planning session, this rule holds for each planner subagent, whatever its item is.",
+      );
+    expect
+      .soft(count)
       .toContain("When the count of the running planner subagents falls below the limit, a waiting item can start.");
     expect.soft(count).not.toMatch(/applies only to the orchestrator/i);
 
