@@ -143,6 +143,16 @@ describe("show-config-schema", () => {
     expect(byPath.get("repos.<key>.sessions")?.description).toMatch(/planner subagents.*task subagents/i);
   });
 
+  it("names the orchestrator and the ticket planner in the description of maxPlannerSubagents", async () => {
+    const path = "repos.<key>.sessions.maxPlannerSubagents";
+    const result = await showConfigSchemaRun(path);
+    expect(result.code).toBe(0);
+    const entries = entriesOf(result.out);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ path, default: 3 });
+    expect(entries[0]?.description).toMatch(/one orchestrator.*one ticket planner/i);
+  });
+
   it("prints tracker provider metadata and field defaults", async () => {
     const entries = entriesOf((await showConfigSchemaRun()).out);
     const byPath = new Map(entries.map((entry) => [entry.path, entry]));
