@@ -108,7 +108,6 @@ terms hold in this section:
 
 - The ticket list is the list of the planned tickets of one milestone.
 - The first spec is the approved spec that the first ticket planning session of a milestone starts with.
-- A later spec is a spec that the user approves after that session started.
 - A guess is a requirement in the ticket list that the approved spec does not state.
 
 For the first spec, the session does these steps in this order:
