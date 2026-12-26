@@ -23,6 +23,7 @@ import { runGit } from "../../src/vcs/git/run.js";
 import { makeGitOrigin, writeFakeGit } from "../helpers/git.js";
 import { treeSnapshot, useProcessEnv, useTempDir, writeFileWithParents } from "../helpers/temp.js";
 import { logLine, pathWithFirst, readArgLog, writeFakeCommand } from "../helpers/fake-commands.js";
+import { fakeGh, type FakeGhAnswer, ghTokenAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
 import { runCommand } from "../helpers/cli.js";
 import { useDataRootConfig, validConfig } from "../helpers/config.js";
 import { herdrScriptsDir } from "../helpers/herdr.js";
@@ -168,6 +169,8 @@ function useTerminalFixture(
   options: {
     repoKey?: string;
     specPlannerModel?: { model: string; effort: string } | null;
+    // The issueTracker of each other repo. Such a repo copies the base repo and has its own remote.
+    otherRepos?: Record<string, Record<string, unknown>>;
   } = {},
 ) {
   const repoKey = options.repoKey ?? "tasker";
@@ -182,6 +185,9 @@ function useTerminalFixture(
   sessions.models ??= {};
   if (options.specPlannerModel === null) delete sessions.models["spec-planner"];
   else sessions.models["spec-planner"] = options.specPlannerModel ?? { model: "opus", effort: "high" };
+  for (const [key, issueTracker] of Object.entries(options.otherRepos ?? {})) {
+    config.repos[key] = { ...config.repos[repoKey], remote: `git@example.com:${key}.git`, issueTracker };
+  }
   const fixture = useDataRootConfig(config);
   const bin = useTempDir("tasker-spec-planner-terminal-bin-");
   const argLog = join(bin, "claude.args");
@@ -195,8 +201,8 @@ function useTerminalFixture(
   return { ...fixture, repoKey, argLog };
 }
 
-function useSayHiFixture() {
-  const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+function useSayHiFixture(options: Pick<NonNullable<Parameters<typeof useTerminalFixture>[0]>, "otherRepos"> = {}) {
+  const fixture = useTerminalFixture({ ...options, repoKey: "codeguru42/tasker" });
   useProcessEnv({ HERDR_PANE_ID: "w1:p1" });
   const milestone = join(fixture.dataRoot, "codeguru42-tasker", "say-hi-now");
   const planner = join(milestone, "spec-planners", "1");
@@ -2315,9 +2321,16 @@ describe("the layout steps of the planner files", () => {
   const NEW_LINK = "-> ../../spec-planners/1/proposals/outside-spec";
 
   // The start fixture with files in its data root. A key of files is a path relative to the data root. A value is the
-  // text of a file, or "-> " with the target text of a link.
-  function useDataRoot(files: Record<string, string> = {}) {
-    const fixture = useSayHiFixture();
+  // text of a file, or "-> " with the target text of a link. gh is a fake with the answers. Without an answer, each call
+  // of gh fails the test.
+  function useDataRoot(
+    files: Record<string, string> = {},
+    options: { otherRepos?: Record<string, Record<string, unknown>>; answers?: readonly FakeGhAnswer[] } = {},
+  ) {
+    const fixture = useSayHiFixture({ otherRepos: options.otherRepos });
+    const ghDir = useTempDir("tasker-spec-planner-gh-");
+    const gh = fakeGh(ghDir, {}, options.answers ?? []);
+    useProcessEnv({ TASKER_GH_BIN: gh.env.TASKER_GH_BIN });
     const { dataRoot } = fixture;
     const dbPath = roleDatabasePath(dataRoot);
     for (const [name, value] of Object.entries(files)) {
@@ -2328,6 +2341,8 @@ describe("the layout steps of the planner files", () => {
     }
     return {
       ...fixture,
+      gh,
+      ghDir,
       dbPath,
       // The files and links of the data root in the form of the argument, without the database and the started planner.
       contents: () =>
@@ -2376,16 +2391,16 @@ describe("the layout steps of the planner files", () => {
     const oldProposals = join(ticketPlanner, "proposals");
     expect(fs.readdirSync(oldProposals)).toEqual(["outside-spec"]);
     expect(fs.readdirSync(join(oldProposals, "outside-spec"))).toEqual([]);
-    expect(rowNumbers()).toEqual([1, 2]);
+    expect(rowNumbers()).toEqual([1, 2, 3]);
   }
 
   // Case 18
-  it("runs both steps for a new data root and prints only the start prompt", async () => {
+  it("runs each step for a new data root and prints only the start prompt", async () => {
     const { start, prompt, contents, rowNumbers } = useDataRoot();
 
     expect(await start()).toEqual({ code: 0, out: prompt(), err: "" });
 
-    expect(rowNumbers()).toEqual([1, 2]);
+    expect(rowNumbers()).toEqual([1, 2, 3]);
     expect(contents()).toEqual({});
   });
 
@@ -2420,7 +2435,7 @@ describe("the layout steps of the planner files", () => {
       { initial_name: initialName, milestone_slug: "m32-initial-planner", spec_planner_number: 1, ended: 0 },
     ]);
     expect(roleDatabaseTables(dbPath).approvals).toMatchObject([{ role_id: 1 }]);
-    expect(rowNumbers()).toEqual([1, 2]);
+    expect(rowNumbers()).toEqual([1, 2, 3]);
   });
 
   // Case 51
@@ -2437,7 +2452,7 @@ describe("the layout steps of the planner files", () => {
     expect(await start()).toMatchObject({ code: 0, err: "" });
 
     expect(contents()).toEqual({ ...others, "CodeGuru42-Tasker/spec-work/a.md": "work\n" });
-    expect(rowNumbers()).toEqual([1, 2]);
+    expect(rowNumbers()).toEqual([1, 2, 3]);
   });
 
   // Case 52
@@ -2473,7 +2488,7 @@ describe("the layout steps of the planner files", () => {
     expect(contents()).toEqual(
       withPrefix({ "1/drafts/a.md": "draft 1\n", "2/drafts/b.md": "draft 2\n", "outside-spec/1": NEW_LINK }),
     );
-    expect(rowNumbers()).toEqual([1, 2]);
+    expect(rowNumbers()).toEqual([1, 2, 3]);
   });
 
   // Case 54
@@ -2555,7 +2570,7 @@ describe("the layout steps of the planner files", () => {
     expect(await start()).toMatchObject({ code: 0, err: "" });
 
     expect(contents()).toEqual({ ...withPrefix({ "1/drafts/a.md": "draft\n" }), [late]: "late\n" });
-    expect(rowNumbers()).toEqual([1, 2]);
+    expect(rowNumbers()).toEqual([1, 2, 3]);
     expect(layoutStepRows(dbPath)[0]).toEqual(row);
   });
 
@@ -2602,7 +2617,243 @@ describe("the layout steps of the planner files", () => {
     expect(await start()).toMatchObject({ code: 0, err: "" });
 
     expect(contents()).toEqual(files);
-    expect(rowNumbers()).toEqual([1, 2]);
+    expect(rowNumbers()).toEqual([1, 2, 3]);
+  });
+
+  describe("the orchestrator folders", () => {
+    const R = "codeguru42-tasker";
+    const MAIN = "codeguru42/tasker";
+    const MAIN_TITLES = ["M31 — Orchestrator", "M7 — Build and verify"];
+    const SIDE_REPO = { "octo/side": { provider: "github", account: "octo", project: "octo/app" } };
+    const mainToken = ghTokenAnswer("codeguru42", "gho_main");
+    const sideToken = ghTokenAnswer("octo", "gho_octo");
+    const mainAnswers = (titles: readonly string[] = MAIN_TITLES) => [
+      mainToken,
+      githubMilestonesAnswer({ project: MAIN, titles }),
+    ];
+    // The answer of a failed read of the milestones.
+    const failedRead = (project: string) => ({
+      args: githubMilestonesAnswer({ project, titles: [] }).args,
+      stderr: "HTTP 500\n",
+      exitCode: 1,
+    });
+    const milestoneArgs = (project: string) => githubMilestonesAnswer({ project, titles: [] }).args;
+
+    // Case 3
+    it("moves each orchestrator folder into the folder of its milestone, and a second start calls no gh", async () => {
+      const m31 = {
+        "questions/a.md": "question a\n",
+        "proposals/1.md": "proposal 1\n",
+        "handoffs/h.md": "handoff\n",
+        "drafts/p.md": "draft p\n",
+        "state.md": "state\n",
+      };
+      const below = (folder: string) =>
+        Object.fromEntries(Object.entries(m31).map(([name, text]) => [`${R}/${folder}/${name}`, text]));
+      const { dataRoot, gh, start, prompt, contents, rowNumbers } = useDataRoot(
+        {
+          ...below("orchestrators/m31"),
+          [`${R}/orchestrators/m7/questions/q.md`]: "question of m7\n",
+          [`${R}/orchestrators/qol/questions/q.md`]: "question of qol\n",
+          [`${R}/orchestrators/planner-states.md`]: "planner states\n",
+        },
+        { answers: mainAnswers() },
+      );
+      const bytes = Buffer.from([0x00, 0xff]);
+      writeFileSync(join(dataRoot, R, "orchestrators", "m31", "drafts", "b.bin"), bytes);
+
+      expect(await start()).toEqual({ code: 0, out: prompt(), err: "" });
+
+      const newBinary = `${R}/m31-orchestrator/orchestrator/drafts/b.bin`;
+      expect(contents()).toEqual({
+        ...below("m31-orchestrator/orchestrator"),
+        [newBinary]: bytes.toString("utf8"),
+        [`${R}/m7-build-and-verify/orchestrator/questions/q.md`]: "question of m7\n",
+        [`${R}/qol/orchestrator/questions/q.md`]: "question of qol\n",
+        [`${R}/orchestrators/planner-states.md`]: "planner states\n",
+      });
+      expect(readFileSync(join(dataRoot, newBinary))).toEqual(bytes);
+      expect(fs.readdirSync(join(dataRoot, R, "orchestrators"))).toEqual(["planner-states.md"]);
+      expect(rowNumbers()).toEqual([1, 2, 3]);
+      const before = gh.calls();
+      const reads = before.filter(({ args }) => args[0] === "api").map(({ args }) => args);
+      expect(reads).toEqual([milestoneArgs(MAIN)]);
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(gh.calls()).toEqual(before);
+    });
+
+    // Case 4
+    it("gives a folder with no matching milestone its own name", async () => {
+      const { start, contents, rowNumbers } = useDataRoot(
+        { [`${R}/orchestrators/m3/questions/q.md`]: "q\n" },
+        { answers: mainAnswers() },
+      );
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(contents()).toEqual({ [`${R}/m3/orchestrator/questions/q.md`]: "q\n" });
+      expect(rowNumbers()).toEqual([1, 2, 3]);
+    });
+
+    // Case 5
+    it("moves nothing when the read of the milestones fails, and moves the folder at the next command", async () => {
+      const files = { [`${R}/orchestrators/m31/questions/a.md`]: "a\n" };
+      const { ghDir, start, contents, rowNumbers } = useDataRoot(files, { answers: [mainToken, failedRead(MAIN)] });
+
+      const failed = await start();
+
+      expect(failed).toMatchObject({ code: 1, out: "" });
+      expect(failed.err).toMatch(/^step 3 failed: /);
+      expect(contents()).toEqual(files);
+      expect(rowNumbers()).toEqual([1, 2]);
+
+      fakeGh(ghDir, {}, mainAnswers());
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(contents()).toEqual({ [`${R}/m31-orchestrator/orchestrator/questions/a.md`]: "a\n" });
+      expect(rowNumbers()).toEqual([1, 2, 3]);
+    });
+
+    // Case 6
+    it.each<[string, Record<string, string>]>([
+      ["no orchestrators folder", {}],
+      ["only a file in the orchestrators folder", { [`${R}/orchestrators/planner-states.md`]: "planner states\n" }],
+    ])("calls no gh for a repo with %s", async (_state, files) => {
+      const { gh, start, contents, rowNumbers } = useDataRoot(files);
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(contents()).toEqual(files);
+      expect(gh.calls()).toEqual([]);
+      expect(rowNumbers()).toEqual([1, 2, 3]);
+    });
+
+    // Case 7
+    it("joins the orchestrator folder and an upper case folder of one milestone", async () => {
+      const { start, contents, rowNumbers } = useDataRoot(
+        {
+          [`${R}/M31-Orchestrator/ticket-planner/questions/t.md`]: "t\n",
+          [`${R}/orchestrators/m31/questions/a.md`]: "a\n",
+        },
+        { answers: mainAnswers() },
+      );
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(contents()).toEqual({
+        [`${R}/m31-orchestrator/ticket-planner/1/questions/t.md`]: "t\n",
+        [`${R}/m31-orchestrator/orchestrator/questions/a.md`]: "a\n",
+      });
+      expect(rowNumbers()).toEqual([1, 2, 3]);
+    });
+
+    // Case 8
+    it("reads the milestones of the project of another repo with its account", async () => {
+      const { gh, start, contents, rowNumbers } = useDataRoot(
+        { "octo-side/orchestrators/m1/questions/b.md": "b\n" },
+        {
+          otherRepos: SIDE_REPO,
+          answers: [sideToken, githubMilestonesAnswer({ project: "octo/app", titles: ["M1 — Start"] })],
+        },
+      );
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(gh.calls()).toContainEqual({ args: milestoneArgs("octo/app"), ghToken: "gho_octo", env: {} });
+      expect(contents()).toEqual({ "octo-side/m1-start/orchestrator/questions/b.md": "b\n" });
+      expect(rowNumbers()).toEqual([1, 2, 3]);
+    });
+
+    // Case 9
+    it("finds a milestone after 100 other titles", async () => {
+      const others = Array.from({ length: 100 }, (_, i) => `Other ${i + 1}`);
+      const { start, contents, rowNumbers } = useDataRoot(
+        { [`${R}/orchestrators/m31/questions/a.md`]: "a\n" },
+        { answers: mainAnswers([...others, "M31 — Orchestrator"]) },
+      );
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(contents()).toEqual({ [`${R}/m31-orchestrator/orchestrator/questions/a.md`]: "a\n" });
+      expect(rowNumbers()).toEqual([1, 2, 3]);
+    });
+
+    it("moves no folder of any repo when the read of the second repo fails", async () => {
+      const files = {
+        [`${R}/orchestrators/m31/questions/a.md`]: "a\n",
+        "octo-side/orchestrators/m1/questions/b.md": "b\n",
+      };
+      const { gh, start, contents, rowNumbers } = useDataRoot(files, {
+        otherRepos: SIDE_REPO,
+        answers: [...mainAnswers(), sideToken, failedRead("octo/app")],
+      });
+
+      const failed = await start();
+
+      expect(failed).toMatchObject({ code: 1, out: "" });
+      expect(failed.err).toMatch(/^step 3 failed: /);
+      const reads = gh
+        .calls()
+        .filter(({ args }) => args[0] === "api")
+        .map(({ args }) => args);
+      expect(reads).toEqual([milestoneArgs(MAIN), milestoneArgs("octo/app")]);
+      expect(contents()).toEqual(files);
+      expect(rowNumbers()).toEqual([1, 2]);
+    });
+
+    it("moves no file when a target has other content", async () => {
+      const source = `${R}/orchestrators/m31/state.md`;
+      const target = `${R}/m31-orchestrator/orchestrator/state.md`;
+      const files = { [source]: "old\n", [target]: "new\n", [`${R}/orchestrators/m31/questions/a.md`]: "a\n" };
+      const { dataRoot, start, contents, rowNumbers } = useDataRoot(files, { answers: mainAnswers() });
+
+      const paths = [source, target].map((path) => JSON.stringify(join(dataRoot, path)));
+      expect(await start()).toEqual({
+        code: 1,
+        out: "",
+        err: `conflict: ${paths[0]} to ${paths[1]}: the target differs\n`,
+      });
+
+      expect(contents()).toEqual(files);
+      expect(rowNumbers()).toEqual([1, 2]);
+    });
+
+    it("gives a folder with an upper case name and no matching milestone its lower case name", async () => {
+      const { start, contents, rowNumbers } = useDataRoot(
+        { [`${R}/orchestrators/QOL/a.md`]: "a\n" },
+        { answers: mainAnswers() },
+      );
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(contents()).toEqual({ [`${R}/qol/orchestrator/a.md`]: "a\n" });
+      expect(rowNumbers()).toEqual([1, 2, 3]);
+    });
+
+    it.each<[string, Record<string, string>, Record<string, Record<string, unknown>>]>([
+      [
+        "folders whose names are no path slugs",
+        { [`${R}/orchestrators/My Notes/a.md`]: "note\n", [`${R}/orchestrators/a--b/a.md`]: "a\n" },
+        {},
+      ],
+      [
+        "a folder of a Jira repo",
+        { "work/orchestrators/x/a.md": "a\n" },
+        { work: { provider: "jira", project: "TEST" } },
+      ],
+      ["a link to a folder", { [`${R}/notes/a.md`]: "a\n", [`${R}/orchestrators/l`]: "-> ../notes" }, {}],
+    ])("keeps %s and calls no gh", async (_kind, files, otherRepos) => {
+      const { gh, start, contents, rowNumbers } = useDataRoot(files, { otherRepos });
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(contents()).toEqual(files);
+      expect(gh.calls()).toEqual([]);
+      expect(rowNumbers()).toEqual([1, 2, 3]);
+    });
   });
 });
 
