@@ -22,10 +22,21 @@ export function isPathSlug(value: string): boolean {
   return value !== "" && replaceOtherCharacters(value) === value;
 }
 
-// The milestone slug: the path slug of the full name of a milestone, in lower case.
 // This is the only place that puts a milestone slug in lower case.
+function inMilestoneCase(slug: string): string {
+  return slug.toLowerCase();
+}
+
+// The milestone slug: the path slug of the full name of a milestone, in lower case.
 export function milestoneSlug(fullName: string): string {
-  return pathSlug(fullName).toLowerCase();
+  return inMilestoneCase(pathSlug(fullName));
+}
+
+// True when the title of a milestone gives the milestone slug. It never throws, because a tracker can hold a title with
+// no letter and no digit. Such a title matches no slug.
+export function hasMilestoneSlug(title: string, slug: string): boolean {
+  const titleSlug = replaceOtherCharacters(title);
+  return titleSlug !== "" && inMilestoneCase(titleSlug) === slug;
 }
 
 // A folder name for a repo key: the path slug of the key, at most MAX_SLUG_BYTES long.

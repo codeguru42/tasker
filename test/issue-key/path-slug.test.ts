@@ -9,8 +9,7 @@ function acceptsAsSlug(value: string): boolean {
   return isPathSlug(value);
 }
 
-function matchesSlug(title: string, slug: string): unknown {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+function matchesSlug(title: string, slug: string): boolean {
   return hasMilestoneSlug(title, slug);
 }
 
