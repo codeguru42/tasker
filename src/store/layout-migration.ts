@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { errorMessage } from "../error-message.js";
+import { checkMoves } from "./layout-check.js";
 import { runMoves } from "./layout-moves.js";
 import type { LayoutMove, LayoutStep } from "./layout-steps.js";
 import { immediateTransaction } from "./transaction.js";
@@ -19,7 +20,9 @@ function runNextStep(db: DatabaseSync, dataRoot: string, steps: readonly LayoutS
   const index = steps.findIndex((_step, i) => !done.has(i + 1));
   if (index === -1) return false;
   const number = index + 1;
-  runMoves(callStep(steps[index], number, dataRoot));
+  const { problems, moves } = checkMoves(callStep(steps[index], number, dataRoot));
+  if (problems.length > 0) throw new Error(problems.join("\n"));
+  runMoves(moves);
   db.prepare("INSERT INTO layout_steps (number, ran_at) VALUES (?, ?)").run(number, new Date().toISOString());
   return true;
 }
