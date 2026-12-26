@@ -312,7 +312,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     const doc = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
     const promptRules = markdownSection(doc, "The prompt") ?? "";
     const promptText = promptRules.replace(/\s+/g, " ");
-    expect(promptText).toContain("/home/u/.local/share/tasker/codeguru42-tasker/orchestrators/m31/drafts/");
+    expect(promptText).toContain("/home/u/.local/share/tasker/codeguru42-tasker/m31-orchestrator/orchestrator/drafts/");
     expect(promptText).toMatch(/reason for the folder[\s\S]*?orchestrator's data-root folder/i);
     expect(promptText).toMatch(/file of the orchestrator folder stays through a reboot[\s\S]*?a reboot clears `\/tmp`[\s\S]*?draft that waits for the user is then not lost/i);
     expect(promptText).toMatch(/no planner session writes in `drafts\/`/i);

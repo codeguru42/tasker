@@ -62,7 +62,7 @@ describe("the data root doc", () => {
   it("keeps the orchestrator path and gives the pane proposals of the ticket planner in the folder of run 1", () => {
     const text = readDoc(dataRootDoc);
     const rows = text.split("\n").filter((line) => line.startsWith("|"));
-    const orchestratorPath = "| `<dataRoot>/<repo slug>/orchestrators/<orchestrator slug>/` ";
+    const orchestratorPath = "| `<dataRoot>/<repo slug>/<folder name>/orchestrator/` ";
     expect(rows.filter((row) => row.startsWith(orchestratorPath))).toHaveLength(1);
     const paneProposalRows = rows.filter((row) => /ticket-planner\/[^`|]*pane-proposals\//.test(row));
     expect(paneProposalRows).toHaveLength(2);

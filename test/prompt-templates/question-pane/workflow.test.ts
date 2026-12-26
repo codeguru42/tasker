@@ -1028,11 +1028,23 @@ describe("the milestone slug in the docs", () => {
       .split("\n")
       .filter((line) => line.startsWith("| `<dataRoot>/<repo slug>/"));
     expect(rows).not.toEqual([]);
-    for (const row of rows) expect(row).toMatch(/^\| `<dataRoot>\/<repo slug>\/(<milestone slug>|orchestrators)\//);
+    for (const row of rows) expect(row).toMatch(/^\| `<dataRoot>\/<repo slug>\/(<milestone slug>|<folder name>\/orchestrator)\//);
   });
 
   it.each(["spec-planners", "ticket-planner"])("has a row for the writer folder of %s in the data root doc", (role) => {
     expect(readDoc(dataRootDoc)).toContain(`| \`<dataRoot>/<repo slug>/<milestone slug>/${role}/<n>/writer/\` `);
+  });
+
+  it("has a row for the writer folder of the orchestrator in the data root doc", () => {
+    expect(readDoc(dataRootDoc)).toContain("| `<dataRoot>/<repo slug>/<folder name>/orchestrator/writer/` ");
+  });
+
+  it("defines the folder name of the orchestrator folder", () => {
+    const section = markdownSubsection(readDoc("docs/dev/shared/limits.md"), "The orchestrator folder");
+    expect(section).toContain("`<data root>/<repo slug>/<folder name>/orchestrator/`");
+    expect(section.replace(/\s+/g, " ")).toContain(
+      "the title `M31 — Orchestrator` gives the folder name `m31-orchestrator`",
+    );
   });
 });
 
