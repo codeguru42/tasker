@@ -279,14 +279,24 @@ the missing point:
   question id.
 - After the yes, an answer can change a ticket. The drop of a requirement is such a change. The session writes the words
   of the user with the question id into the work record of that ticket. It does this before the planner subagent of that
-  record starts, so that planner subagent gets the words. If that planner subagent already started, the next planner
-  subagent of the ticket gets them.
+  record starts, so that planner subagent gets the words. If that planner subagent already started, the answer is its
+  own item with its own work record in `proposals/`. The record names the ticket and gives the words of the user with
+  the question id.
+
+The item of such an answer starts under the same start rules as each other item. Its work record also names each earlier
+work record of the ticket as a match. Then
+[The wait for a busy path](planner-subagent/planner-subagent.md#the-wait-for-a-busy-path) holds for it, and
+[The count of planner subagents](planner-subagent/planner-subagent.md#the-count-of-planner-subagents) gives the limit.
+[The proposal state file](planner-subagent/planner-subagent.md#the-proposal-state-file) gives the rule for the file of
+an answer.
 
 The user can drop a ticket after the yes. If no planner subagent of its work record started, the session records the
 state `ended` for that record. Then no planner subagent starts for it. If that planner subagent already started, it goes
 on, and it can still post the ticket. At its result, the session tells the user that the ticket was dropped, and it
 gives the link of each posted issue.
 [The proposal state file](planner-subagent/planner-subagent.md#the-proposal-state-file) gives the rule for the state.
+
+The drop of a ticket makes no new item. If the ticket has more than one work record, these rules hold for each of them.
 
 After the yes, a change of the list from such an answer needs no new review and no new yes.
 
