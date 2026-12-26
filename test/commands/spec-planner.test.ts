@@ -2113,6 +2113,10 @@ describe("the layout steps of the planner files", () => {
     const ticketPlanner = join(dataRoot, milestone, "ticket-planner");
     expect(readFileSync(join(ticketPlanner, "outside-spec", "1", "p.md"), "utf8")).toBe("outside spec\n");
     expect(existsSync(join(ticketPlanner, "1", "proposals", "outside-spec"))).toBe(false);
+    // A move removes only the folders at and under its own old path, so the old proposals/ folder stays.
+    const oldProposals = join(ticketPlanner, "proposals");
+    expect(fs.readdirSync(oldProposals)).toEqual(["outside-spec"]);
+    expect(fs.readdirSync(join(oldProposals, "outside-spec"))).toEqual([]);
     expect(rowNumbers()).toEqual([1, 2]);
   }
 
