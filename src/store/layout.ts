@@ -1,7 +1,7 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
-import { join, relative } from "node:path";
-import { pathSlug } from "../issue-key/path-slug.js";
+import { basename, dirname, join, relative } from "node:path";
+import { isPathSlug, milestoneSlug as milestoneSlugOf, pathSlug } from "../issue-key/path-slug.js";
 import type { Task } from "./store.js";
 
 export interface DataRootLayout {
@@ -12,31 +12,55 @@ export interface DataRootLayout {
   database: string;
 }
 
+// The folder of a role and the four subfolders that each role has.
+export interface RoleFolders {
+  root: string;
+  drafts: string;
+  questions: string;
+  proposals: string;
+  writer: string;
+}
+
+// The folder of one run of the ticket planner.
+export type TicketPlannerRunLayout = RoleFolders;
+
 export interface MilestonePlannerLayout {
   root: string;
   specPlanners: {
     root: string;
     approvedSpecLink: string;
   };
-  specPlanner: {
-    root: string;
+  specPlanner: RoleFolders & {
     spec: string;
-    drafts: string;
-    proposals: string;
-    questions: string;
     questionStates: string;
     decisions: string;
     final: string;
   };
-  ticketPlanner: {
-    root: string;
-    questions: string;
-    paneProposals: string;
-  };
 }
 
-export function milestoneDir(dataRoot: string, repoSlug: string, plannerSlug: string): string {
-  return join(dataRoot, repoSlug, plannerSlug);
+function checkRepoSlug(repoSlug: string): void {
+  if (!isPathSlug(repoSlug)) throw new Error(`not a repo slug: ${JSON.stringify(repoSlug)}`);
+}
+
+// The milestone folder. Each other helper of a milestone path calls it, so its checks hold for all of them. A repo slug
+// is a value that pathSlug() gives back with no change. A milestone slug is such a value in lower case. For each other
+// value, the helper gives an error and no path. No helper of a milestone path makes a folder or a link.
+export function milestoneDir(dataRoot: string, repoSlug: string, milestoneSlug: string): string {
+  checkRepoSlug(repoSlug);
+  if (!isPathSlug(milestoneSlug) || milestoneSlug !== milestoneSlug.toLowerCase()) {
+    throw new Error(`not a milestone slug: ${JSON.stringify(milestoneSlug)}`);
+  }
+  return join(dataRoot, repoSlug, milestoneSlug);
+}
+
+function roleFolders(root: string): RoleFolders {
+  return {
+    root,
+    drafts: join(root, "drafts"),
+    questions: join(root, "questions"),
+    proposals: join(root, "proposals"),
+    writer: join(root, "writer"),
+  };
 }
 
 function specPlannersDir(milestoneRoot: string): string {
@@ -47,8 +71,8 @@ function ticketPlannerDir(milestoneRoot: string): string {
   return join(milestoneRoot, "ticket-planner");
 }
 
-export function approvedSpecLinkPath(dataRoot: string, repoSlug: string, plannerSlug: string): string {
-  return join(specPlannersDir(milestoneDir(dataRoot, repoSlug, plannerSlug)), "final");
+export function approvedSpecLinkPath(dataRoot: string, repoSlug: string, milestoneSlug: string): string {
+  return join(specPlannersDir(milestoneDir(dataRoot, repoSlug, milestoneSlug)), "final");
 }
 
 function numberedSpecPlannerDir(specPlannersRoot: string, number: number): string {
@@ -62,61 +86,107 @@ function numberedSpecPlannerFinalDir(specPlannersRoot: string, number: number): 
 export function approvedSpecLinkLayout(
   dataRoot: string,
   repoSlug: string,
-  plannerSlug: string,
+  milestoneSlug: string,
   number: number,
 ): { linkPath: string; tempPath: string; relativeTarget: string } {
-  const milestoneRoot = milestoneDir(dataRoot, repoSlug, plannerSlug);
-  const specPlannersRoot = specPlannersDir(milestoneRoot);
+  const specPlannersRoot = specPlannersDir(milestoneDir(dataRoot, repoSlug, milestoneSlug));
   return {
-    linkPath: approvedSpecLinkPath(dataRoot, repoSlug, plannerSlug),
+    linkPath: approvedSpecLinkPath(dataRoot, repoSlug, milestoneSlug),
     tempPath: join(specPlannersRoot, `.final.${process.pid}.${randomUUID()}.tmp`),
     relativeTarget: relative(specPlannersRoot, numberedSpecPlannerFinalDir(specPlannersRoot, number)),
   };
 }
 
-export function ticketPlannerQuestionsDir(dataRoot: string, repoSlug: string, plannerSlug: string): string {
-  return join(ticketPlannerDir(milestoneDir(dataRoot, repoSlug, plannerSlug)), "questions");
-}
-
-// The folder of the pane proposal files of the ticket planning session. It makes no folder.
-export function ticketPlannerPaneProposalsDir(dataRoot: string, repoSlug: string, plannerSlug: string): string {
-  return join(ticketPlannerDir(milestoneDir(dataRoot, repoSlug, plannerSlug)), "pane-proposals");
-}
-
+// The paths of a milestone and of its spec planner with the number. initialName is the full name of the milestone.
 export function milestonePlannerLayout(
   dataRoot: string,
   repoSlug: string,
   initialName: string,
   specPlannerNumber: number,
 ): MilestonePlannerLayout {
-  const plannerSlug = pathSlug(initialName);
-  const root = milestoneDir(dataRoot, repoSlug, plannerSlug);
+  // This check comes first, so that the error names the repo slug when both values are bad.
+  checkRepoSlug(repoSlug);
+  const milestoneSlug = milestoneSlugOf(initialName);
+  const root = milestoneDir(dataRoot, repoSlug, milestoneSlug);
   const specPlannersRoot = specPlannersDir(root);
-  const specPlannerRoot = numberedSpecPlannerDir(specPlannersRoot, specPlannerNumber);
-  const ticketPlannerRoot = ticketPlannerDir(root);
+  const folders = roleFolders(numberedSpecPlannerDir(specPlannersRoot, specPlannerNumber));
 
   return {
     root,
     specPlanners: {
       root: specPlannersRoot,
-      approvedSpecLink: approvedSpecLinkPath(dataRoot, repoSlug, plannerSlug),
+      approvedSpecLink: approvedSpecLinkPath(dataRoot, repoSlug, milestoneSlug),
     },
     specPlanner: {
-      root: specPlannerRoot,
-      spec: join(specPlannerRoot, "spec"),
-      drafts: join(specPlannerRoot, "drafts"),
-      proposals: join(specPlannerRoot, "proposals"),
-      questions: join(specPlannerRoot, "questions"),
-      questionStates: join(specPlannerRoot, "questions", "question-states.md"),
-      decisions: join(specPlannerRoot, "decisions"),
+      ...folders,
+      spec: join(folders.root, "spec"),
+      questionStates: join(folders.questions, "question-states.md"),
+      decisions: join(folders.root, "decisions"),
       final: numberedSpecPlannerFinalDir(specPlannersRoot, specPlannerNumber),
     },
-    ticketPlanner: {
-      root: ticketPlannerRoot,
-      questions: ticketPlannerQuestionsDir(dataRoot, repoSlug, plannerSlug),
-      paneProposals: ticketPlannerPaneProposalsDir(dataRoot, repoSlug, plannerSlug),
-    },
   };
+}
+
+// The folders of one run of the ticket planner. The first run is 1.
+export function ticketPlannerRunLayout(
+  dataRoot: string,
+  repoSlug: string,
+  milestoneSlug: string,
+  run: number,
+): TicketPlannerRunLayout {
+  return roleFolders(join(ticketPlannerDir(milestoneDir(dataRoot, repoSlug, milestoneSlug)), String(run)));
+}
+
+// The outside link of the spec planner with the number. The link is next to the run folders of the ticket planner.
+// Its target is relative, because an absolute target breaks when the milestone folder gets a new name.
+export function outsideSpecLinkLayout(
+  dataRoot: string,
+  repoSlug: string,
+  milestoneSlug: string,
+  number: number,
+): { folder: string; linkPath: string; relativeTarget: string } {
+  const milestoneRoot = milestoneDir(dataRoot, repoSlug, milestoneSlug);
+  const folder = join(ticketPlannerDir(milestoneRoot), "outside-spec");
+  const { proposals } = roleFolders(numberedSpecPlannerDir(specPlannersDir(milestoneRoot), number));
+  return {
+    folder,
+    linkPath: join(folder, String(number)),
+    relativeTarget: relative(folder, join(proposals, "outside-spec")),
+  };
+}
+
+// The old paths of the ticket planner, from before it had run folders. Only a layout step uses them.
+export function oldTicketPlannerLayout(
+  dataRoot: string,
+  repoSlug: string,
+  milestoneSlug: string,
+): { root: string; proposals: string; outsideSpec: string } {
+  const root = ticketPlannerDir(milestoneDir(dataRoot, repoSlug, milestoneSlug));
+  const proposals = join(root, "proposals");
+  return { root, proposals, outsideSpec: join(proposals, "outside-spec") };
+}
+
+// A folder of the data root that can be a repo folder. A layout step gives a name from a folder list, so the helper
+// makes no check.
+export function repoFolderPath(dataRoot: string, repoFolder: string): string {
+  return join(dataRoot, repoFolder);
+}
+
+// An entry of a repo folder. A layout step gives names from folder lists, so the helper makes no check.
+export function repoFolderEntryPath(dataRoot: string, repoFolder: string, name: string): string {
+  return join(repoFolderPath(dataRoot, repoFolder), name);
+}
+
+// The temporary file of the layout migration for target, in the folder of target. The name is the same for each call,
+// so that a later run finds the file that a stop left. The hash keeps the name short also for a long target name.
+export function layoutTempPath(target: string): string {
+  const hash = createHash("sha256").update(basename(target)).digest("hex");
+  return join(dirname(target), `.tasker-layout-${hash}.tmp`);
+}
+
+// True when name is the file name of a path that layoutTempPath() gives.
+export function isLayoutTempName(name: string): boolean {
+  return /^\.tasker-layout-[0-9a-f]{64}\.tmp$/.test(name);
 }
 
 export function dataRootLayout(dataRoot: string): DataRootLayout {

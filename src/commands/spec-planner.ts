@@ -5,7 +5,7 @@ import type { Io, RegisterCommand } from "../cli.js";
 import { upstreamOf } from "../assistant/models.js";
 import { openHerdrTab, startHerdrSession } from "../herdr/tabs.js";
 import { loadConfigOrFail, fail, oneLine, orFail, orFailAsync, repoKeyOrFail } from "./shared.js";
-import { pathSlug, repoSlug } from "../issue-key/path-slug.js";
+import { milestoneSlug, repoSlug } from "../issue-key/path-slug.js";
 import { createMissingFile } from "../create-missing-file.js";
 import { errorMessage } from "../error-message.js";
 import { packagePath } from "../package-path.js";
@@ -63,6 +63,7 @@ function specPlannerFolders(layout: ReturnType<typeof milestonePlannerLayout>): 
     layout.specPlanner.drafts,
     layout.specPlanner.proposals,
     layout.specPlanner.questions,
+    layout.specPlanner.writer,
     layout.specPlanner.decisions,
     layout.specPlanner.final,
   ];
@@ -106,7 +107,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
   const config = loadConfigOrFail(io);
   const repoKey = await resolveSpecPlannerRepo(io, config, options.repo);
 
-  const slug = orFail(io, () => pathSlug(initialName));
+  const slug = orFail(io, () => milestoneSlug(initialName));
   const repoFolder = orFail(io, () => repoSlug(repoKey));
   const currentPane = paneIdOrFail(io, "HERDR_PANE_ID", process.env.HERDR_PANE_ID);
   let store: ReturnType<typeof openPlannerStore> | undefined = orFail(io, () => openPlannerStore(config.dataRoot));
@@ -163,7 +164,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       return;
     }
     if (tab !== undefined) {
-      const herdrName = fullName.toLowerCase().slice(0, 32);
+      const herdrName = fullName.slice(0, 32);
       const result = await orFailAsync(
         io,
         () =>
@@ -227,7 +228,7 @@ async function approveSpec(io: Io, initialName: string, options: ApproveOptions)
     if (current.initialName !== initialName) {
       fail(
         io,
-        `repo ${repoKey} planner slug ${exact.slug} has current initial name ${JSON.stringify(current.initialName)}, requested ${JSON.stringify(initialName)}`,
+        `repo ${repoKey} milestone slug ${exact.slug} has current initial name ${JSON.stringify(current.initialName)}, requested ${JSON.stringify(initialName)}`,
       );
     }
     number = current.number;

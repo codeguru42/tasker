@@ -47,37 +47,30 @@ function makeMilestonePlannerLayout(
 }
 
 function makeRunLayout(dataRoot: string, repoSlug: string, milestoneSlug: string, run: number): unknown {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
   return ticketPlannerRunLayout(dataRoot, repoSlug, milestoneSlug, run);
 }
 
 function makeOutsideLink(dataRoot: string, repoSlug: string, milestoneSlug: string, number: number): unknown {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
   return outsideSpecLinkLayout(dataRoot, repoSlug, milestoneSlug, number);
 }
 
 function makeOldTicketPlanner(dataRoot: string, repoSlug: string, milestoneSlug: string): unknown {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
   return oldTicketPlannerLayout(dataRoot, repoSlug, milestoneSlug);
 }
 
 function makeRepoFolder(dataRoot: string, repoFolder: string): string {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
   return repoFolderPath(dataRoot, repoFolder);
 }
 
 function makeRepoFolderEntry(dataRoot: string, repoFolder: string, name: string): string {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
   return repoFolderEntryPath(dataRoot, repoFolder, name);
 }
 
 function makeTempPath(target: string): string {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
   return layoutTempPath(target);
 }
 
 function isTempName(name: string): boolean {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
   return isLayoutTempName(name);
 }
 
