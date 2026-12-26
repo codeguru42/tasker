@@ -96,10 +96,11 @@ describe("prompt-templates/start/spec-planner.md", () => {
     );
   });
 
-  it("names the role docs and required skills", () => {
+  it("names the role docs and the one required skill", () => {
     const body = familyTemplateBody("start", "spec-planner");
     expect(body).toContain("docs/spec-planner.md");
-    expect(body).toContain("grilling");
+    expect(body).not.toContain("grilling");
+    expect(body.split("\n")).toContain("Use the skill `domain-modeling` to build the spec.");
     expect(body).toContain("domain-modeling");
     expect(body).toContain("grill the user to determine the spec until you both come to a mutual understanding of the requirements.");
   });
@@ -168,5 +169,24 @@ describe("the interview rule of the spec planner", () => {
     for (const text of bullets) {
       expect(text).toContain(INTERVIEW_EXCEPTION);
     }
+  });
+});
+
+describe("the required skill of the spec planner", () => {
+  it("requires only domain-modeling in the rules", () => {
+    const section = specPlannerSection("Skills");
+    expect(section).toContain(
+      "Use the skill `domain-modeling` to build the spec with the user. It is the only required skill.",
+    );
+    expect(section).toContain("If it is missing, name it to the user and stop before the first design question.");
+    expect(section).not.toContain("grilling");
+  });
+
+  it("installs only domain-modeling on a new machine", () => {
+    const setup = readDoc("docs/dev/orchestrator/setup.md");
+    expect(setup).toContain(
+      "npx skills@latest add mattpocock/skills --skill domain-modeling --agent claude-code --yes",
+    );
+    expect(setup).not.toContain("grilling");
   });
 });
