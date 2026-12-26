@@ -40,34 +40,43 @@ export async function openHerdrTab(input: { workspaceId: string; cwd: string; la
   return { tabId, paneId };
 }
 
-export type HerdrStartResult =
-  { status: "started" } | { status: "known-error"; code: string; error: string; screen: string };
-
-export async function startHerdrSession(input: {
+export interface HerdrStartInput {
   agentName: string;
   kind: string;
   paneId: string;
   args: readonly string[];
   prompt: string;
-}): Promise<HerdrStartResult> {
+}
+
+// Starts a session in the pane. After a start error, it throws a HerdrCommandError and runs no other herdr command.
+export async function startHerdrSession(input: HerdrStartInput): Promise<void> {
   const args = buildHerdrAgentStartArgs(input);
   const result = await runHerdrCommand(args, "start session", { allowFailure: true, textArgument: true });
-  if (result.code === 0) return { status: "started" };
+  if (result.code === 0) return;
 
-  const details = herdrErrorDetails(result);
+  // herdr can print a timeout as plain text, with no JSON error.
   const captured = [result.stderr.trim(), result.stdout.trim()].filter(Boolean).join("\n");
-  const code = details?.code ?? (captured === "timed out waiting for agent startup" ? "timeout" : undefined);
-  if (code !== "agent_name_not_found" && code !== "timeout") {
-    throw makeHerdrError(args, "start session", result, true);
+  const details =
+    herdrErrorDetails(result) ??
+    (captured === "timed out waiting for agent startup" ? { code: "timeout", message: captured } : undefined);
+  throw makeHerdrError(args, "start session", result, true, details);
+}
+
+export type HerdrStartResult =
+  { status: "started" } | { status: "known-error"; code: string; error: string; screen: string };
+
+// Starts a session and reads the screen of the pane after a known start error. Only start-tab.js uses it. A start
+// command must not use it, because a start command reads no pane.
+export async function startHerdrSessionWithScreen(input: HerdrStartInput): Promise<HerdrStartResult> {
+  try {
+    await startHerdrSession(input);
+    return { status: "started" };
+  } catch (error) {
+    const details = error instanceof HerdrCommandError ? error.details : undefined;
+    if (details?.code !== "agent_name_not_found" && details?.code !== "timeout") throw error;
+    const screen = await runHerdrCommand(["pane", "read", input.paneId], "read screen after start error");
+    return { status: "known-error", code: details.code, error: details.message, screen: screen.stdout };
   }
-  const recoveryArgs = ["pane", "read", input.paneId];
-  const screen = await runHerdrCommand(recoveryArgs, "read screen after start error");
-  return {
-    status: "known-error",
-    code,
-    error: details?.message ?? captured,
-    screen: screen.stdout,
-  };
 }
 
 function preconditionError(stage: string, command: string, message: string): HerdrCommandError {

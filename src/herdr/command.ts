@@ -146,8 +146,8 @@ export function makeHerdrError(
   stage: string,
   result: ChildResult,
   textArgument: boolean | number = false,
+  details: HerdrErrorDetails | undefined = herdrErrorDetails(result),
 ): HerdrCommandError {
-  const details = herdrErrorDetails(result);
   const output = [result.stderr.trim(), result.stdout.trim()].filter(Boolean).join("\n");
   const code = details?.code ?? "unknown";
   return new HerdrCommandError({

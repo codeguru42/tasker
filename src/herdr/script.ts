@@ -11,7 +11,7 @@ import {
   showHerdrQuestionNotification,
   type JudgeFirstReply,
 } from "./question-panes.js";
-import { closeOwnHerdrTab, openHerdrTab, startHerdrSession, waitForHerdrSessionName } from "./tabs.js";
+import { closeOwnHerdrTab, openHerdrTab, startHerdrSessionWithScreen, waitForHerdrSessionName } from "./tabs.js";
 
 const text = z.string();
 const nonempty = z.string().min(1);
@@ -171,7 +171,7 @@ async function runStartTab(input: z.infer<typeof startInput>, workspaceId: strin
       args: input.args,
       prompt: input.prompt,
     });
-    const start = await startHerdrSession({
+    const start = await startHerdrSessionWithScreen({
       agentName: input.agentName,
       kind: input.kind,
       paneId: tab.paneId,

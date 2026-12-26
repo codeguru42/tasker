@@ -1274,7 +1274,6 @@ describe("spec-planner start", () => {
         report_pane_id: "w11:p20",
         scripts_dir: herdrScriptsDir,
       });
-      return { status: "started" };
     });
 
     const result = await runSpecPlanner(
@@ -1303,7 +1302,6 @@ describe("spec-planner start", () => {
     vi.mocked(startHerdrSession).mockImplementation(async (input) => {
       expect(readPromptFields(input.prompt)).toMatchObject({ initial_name: initialName, milestone_slug: "say-hi-now" });
       expect(input.args).toEqual(["-n", "spec-planner-say-hi-now"]);
-      return { status: "started" };
     });
 
     const result = await runSpecPlanner("start", initialName, "--repo", "tasker", "--new-tab");
@@ -1321,7 +1319,6 @@ describe("spec-planner start", () => {
     vi.mocked(startHerdrSession).mockImplementation(async (input) => {
       expect(input.args).toEqual(["-n", "spec-planner-m32-initial-planner", "--model", "opus", "--effort", "high"]);
       expect(readPromptFields(input.prompt)).toMatchObject({ initial_name: initialName });
-      return { status: "started" };
     });
 
     const result = await runSpecPlanner("start", initialName, "--repo", "tasker", "--new-tab");
@@ -1357,40 +1354,6 @@ describe("spec-planner start", () => {
     expect(result.err).toContain("tab rejected");
     expect(specPlannerRecord(fixture.dataRoot, initialName)).toBeUndefined();
     expect(startHerdrSession).not.toHaveBeenCalled();
-    expect(existsSync(fixture.terminalMarker)).toBe(false);
-  });
-
-  it.each([
-    ["agent_name_not_found", "unknown agent", "agent could not start"],
-    ["timeout", "startup timed out", "startup timed out"],
-  ])("reports the pane after Herdr returns %s", async (code, error, screen) => {
-    setHerdrStubs();
-    const initialName = "M33 — Spec Planner Resume";
-    const fixture = useNewTabFixture(initialName);
-    const events: string[] = [];
-    expectOpenBeforeInsert(fixture.dataRoot, initialName, events, process.cwd());
-    vi.mocked(startHerdrSession).mockResolvedValue({ status: "known-error", code, error, screen });
-
-    const result = await runSpecPlanner(
-      "start",
-      initialName,
-      "--repo",
-      "tasker",
-      "--new-tab",
-      "--report-to",
-      "w11:p20",
-    );
-
-    expect(result.code).toBe(1);
-    expect(result.err).toContain(code);
-    expect(result.err).toContain(error);
-    expect(result.err).toContain(screen);
-    expect(result.err).toContain("tab: t9");
-    expect(result.err).toContain("pane: p20");
-    expect(result.err).toMatch(/session can still run.*p20/i);
-    expect(specPlannerRecord(fixture.dataRoot, initialName)).toMatchObject({ tabId: "t9", paneId: "p20" });
-    expect(openHerdrTab).toHaveBeenCalledTimes(1);
-    expect(startHerdrSession).toHaveBeenCalledTimes(1);
     expect(existsSync(fixture.terminalMarker)).toBe(false);
   });
 
@@ -1439,7 +1402,7 @@ describe("spec-planner start", () => {
   function stubNewTab(): void {
     setHerdrStubs();
     vi.mocked(openHerdrTab).mockResolvedValue({ tabId: "t9", paneId: "p20" });
-    vi.mocked(startHerdrSession).mockResolvedValue({ status: "started" });
+    vi.mocked(startHerdrSession).mockResolvedValue(undefined);
   }
 
   it.each([
@@ -1968,7 +1931,7 @@ describe("the tab and the pane of a start", () => {
   function useShell() {
     setHerdrStubs();
     vi.mocked(openHerdrTab).mockResolvedValue({ tabId: "w1:t2", paneId: "w1:p2" });
-    vi.mocked(startHerdrSession).mockResolvedValue({ status: "started" });
+    vi.mocked(startHerdrSession).mockResolvedValue(undefined);
     const { dataRoot, repoKey, argLog } = useTerminalFixture({ repoKey: "codeguru42/tasker" });
     useProcessEnv({ HERDR_TAB_ID: "w1:t1", HERDR_PANE_ID: "w1:p1" });
     return {

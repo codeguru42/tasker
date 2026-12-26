@@ -3,6 +3,7 @@ import { sep, join } from "node:path";
 import { CommanderError } from "commander";
 import type { Io, RegisterCommand } from "../cli.js";
 import { upstreamOf } from "../assistant/models.js";
+import { HerdrCommandError } from "../herdr/command.js";
 import { openHerdrTab, startHerdrSession } from "../herdr/tabs.js";
 import { loadConfigOrFail, fail, oneLine, orFail, orFailAsync, repoKeyOrFail } from "./shared.js";
 import { milestoneSlug, repoSlug } from "../issue-key/path-slug.js";
@@ -45,6 +46,14 @@ function paneIdOrFail(io: Io, option: string, raw: string | undefined): ReportPa
     fail(io, `${option} must be a workspace:pane ID: ${JSON.stringify(raw)}`);
   }
   return { workspaceId: parts[0], paneId: raw };
+}
+
+// The text of an error of the session start in a new tab.
+function startErrorText(error: unknown): string {
+  if (error instanceof HerdrCommandError && error.details !== undefined) {
+    return `Herdr start failed: ${error.details.code}\n${error.details.message}`;
+  }
+  return errorMessage(error);
 }
 
 // The ID of the herdr tab that this command runs in, or null when herdr gives none.
@@ -174,7 +183,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     }
     if (tab !== undefined) {
       const herdrName = fullName.slice(0, 32);
-      const result = await orFailAsync(
+      await orFailAsync(
         io,
         () =>
           startHerdrSession({
@@ -184,16 +193,11 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
             args: launch.args,
             prompt,
           }),
-        (error) => `${errorMessage(error)}\ntab: ${tab.tabId}\npane: ${tab.paneId}`,
+        (error) =>
+          `${startErrorText(error)}\ntab: ${tab.tabId}\npane: ${tab.paneId}\nThe session can still run in pane ${tab.paneId}.`,
       );
-      if (result.status === "started") {
-        io.stdout(`tab: ${tab.tabId}\npane: ${tab.paneId}\n`);
-        return;
-      }
-      io.stderr(
-        `Herdr start failed: ${result.code}\n${result.error}\n${result.screen}\ntab: ${tab.tabId}\npane: ${tab.paneId}\nThe session can still run in pane ${tab.paneId}.\n`,
-      );
-      throw new CommanderError(1, "tasker.herdr", `Herdr start failed: ${result.code}`);
+      io.stdout(`tab: ${tab.tabId}\npane: ${tab.paneId}\n`);
+      return;
     }
     const result = await runTerminalChild(launch.kind, launch.args, {
       cwd: process.cwd(),

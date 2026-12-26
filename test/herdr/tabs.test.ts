@@ -2,7 +2,13 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { buildHerdrAgentStartArgs } from "../../src/herdr/command.js";
-import { closeOwnHerdrTab, openHerdrTab, startHerdrSession, waitForHerdrSessionName } from "../../src/herdr/tabs.js";
+import {
+  closeOwnHerdrTab,
+  openHerdrTab,
+  startHerdrSession,
+  startHerdrSessionWithScreen,
+  waitForHerdrSessionName,
+} from "../../src/herdr/tabs.js";
 import { fakeHerdr, type HerdrAnswer } from "../helpers/herdr.js";
 import { useProcessEnv } from "../helpers/temp.js";
 
@@ -103,7 +109,7 @@ describe("shared herdr tab operations", () => {
     ]);
 
     await expect(
-      startHerdrSession({ agentName: "a", kind: "pi", paneId: "p", args: ["--x"], prompt: "one\ntwo" }),
+      startHerdrSessionWithScreen({ agentName: "a", kind: "pi", paneId: "p", args: ["--x"], prompt: "one\ntwo" }),
     ).resolves.toEqual({
       status: "known-error",
       code: "agent_name_not_found",
@@ -199,7 +205,7 @@ describe("shared herdr tab operations", () => {
       command(["pane", "read", "p"], "screen"),
     ]);
     await expect(
-      startHerdrSession({ agentName: "a", kind: "pi", paneId: "p", args: [], prompt: "hello" }),
+      startHerdrSessionWithScreen({ agentName: "a", kind: "pi", paneId: "p", args: [], prompt: "hello" }),
     ).resolves.toMatchObject({ status: "known-error", code: "timeout", screen: "screen" });
     expect(herdr.calls()).toHaveLength(2);
   });
@@ -215,7 +221,7 @@ describe("shared herdr tab operations", () => {
       command(["pane", "read", "p"], "screen"),
     ]);
     await expect(
-      startHerdrSession({ agentName: "a", kind: "pi", paneId: "p", args: [], prompt: "hello" }),
+      startHerdrSessionWithScreen({ agentName: "a", kind: "pi", paneId: "p", args: [], prompt: "hello" }),
     ).resolves.toMatchObject({ status: "known-error", code: "timeout", screen: "screen" });
     expect(herdr.calls()).toHaveLength(2);
   });
