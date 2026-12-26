@@ -52,8 +52,16 @@ describe("the rules of a gap in the approved spec", () => {
     "question id",
     "out of the milestone",
     "The stop of this section ends at that start.",
+    "writes the words of the user with the question id into the work record of that ticket",
+    "before the planner subagent of that record starts",
+    "If no planner subagent of its work record started, the session records the state `ended` for that record.",
+    "planner-subagent/planner-subagent.md#the-proposal-state-file",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);
+  });
+
+  it("does not leave an answer after the yes only to the next planner subagent", () => {
+    expect(section).not.toContain("After the yes, the next planner subagent of the ticket");
   });
 });
 
@@ -64,6 +72,26 @@ describe("the links to the ticket list", () => {
     expect(section).toContain("makes no second table");
     expect(section).toContain("A subagent of the ticket list reports its denial to the ticket planning session.");
     expect(section).not.toContain("it makes a needs and likely-files table");
+  });
+
+  it.each(["Then the session records the state `ended` at the drop", "(#a-gap-in-the-approved-spec)"])(
+    "gives the end of a work record at a drop in the M32 ticket planner section: %s",
+    (words) => {
+      const section = markdownSubsection(planner, "The M32 ticket planner").replace(/\s+/g, " ");
+      expect(section).toContain(words);
+    },
+  );
+
+  it.each([
+    "The drop of a ticket by the user after the yes to the ticket list",
+    "a work record with no started planner subagent",
+    "../planner.md#a-gap-in-the-approved-spec",
+  ])("gives the end of a work record at a drop in the proposal state file section: %s", (words) => {
+    const section = markdownSubsection(
+      readDoc("docs/dev/planner-subagent/planner-subagent.md"),
+      "The proposal state file",
+    );
+    expect(section.replace(/\s+/g, " ")).toContain(words);
   });
 
   it("defines the follow up spec planner exactly once in the glossary", () => {
