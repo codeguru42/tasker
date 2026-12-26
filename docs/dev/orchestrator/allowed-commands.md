@@ -249,6 +249,7 @@ Sources: [Sessions](../../config.md#sessions), [the doc-read rule](../shared/doc
 [The result](../planner-subagent/planner-subagent.md#the-result),
 [The record file](../planner-subagent/planner-subagent.md#the-record-file),
 [No metadata](../planner-subagent/planner-subagent.md#no-metadata),
+[The milestone of an outside proposal](../planner-subagent/planner-subagent.md#the-milestone-of-an-outside-proposal),
 [The reads before the write](../shared/issues.md#the-reads-before-the-write),
 [The project board](../shared/issues.md#the-project-board),
 [The blocked-by links](../shared/issues.md#the-blocked-by-links),
@@ -272,6 +273,8 @@ draft in the record file.
   - `gh issue list --milestone "<milestone>" --state open --limit 1000 --json number` and
     `gh api repos/<owner>/<repo>/issues/<number>/dependencies/blocked_by`, for the blocked-by links of both milestones,
     except a list read with the milestone `none`
+  - `gh api --paginate 'repos/codeguru42/tasker/milestones?state=open&per_page=100'`, for the milestone of an outside
+    proposal
   - The reads of [The project board](../shared/issues.md#the-project-board):
     `gh project item-list 3 --owner codeguru42 --limit 1000 --format json` with its `--jq` filter, and
     `gh issue view <number> --json projectItems`

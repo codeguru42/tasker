@@ -1021,8 +1021,8 @@ the user's decision on 2026-11-30.
 
 The issue-post subagent makes each write of a post, as
 [The writes of an issue-post subagent](../issue-post.md#the-writes-of-an-issue-post-subagent) says. Its create call of a
-new issue gives the milestone and each label of the new issue, as [Before a post](../shared/issues.md#before-a-post)
-gives them. This create call is the one exception to the rule before this one.
+new issue gives each label and, if the issue has one, the milestone. [Before a post](../shared/issues.md#before-a-post)
+gives the call. This create call is the one exception to the rule before this one.
 
 The planner subagent gives each issue-post subagent each blocked-by link of the report of the issue-draft subagent, with
 its reason. It also gives each link to an issue that it posted before for another draft, with its reason. The issue-post
@@ -1032,6 +1032,28 @@ subagent adds each such link and removes a link of a race, as
 A kept rule can ask for a change of metadata. Examples are the recommendation of
 [A recurrence](../shared/issues.md#a-recurrence) and a move of an issue into "Future". The planner subagent then makes
 no change. Its result gives the proposed change and its reason.
+
+## The milestone of an outside proposal
+
+If `scope` starts with `outside proposal`, the starter gives no milestone title. Then the planner subagent picks the
+milestone of each new issue of the item. This rule wins over each other rule that names a milestone for such an issue.
+An example is the rule for the milestone "Docs" in
+[The milestone of an issue](../issue-subagents.md#the-milestone-of-an-issue).
+
+Before the first issue-draft subagent of a new issue starts, the planner subagent reads the open milestones with their
+descriptions:
+
+```sh
+gh api --paginate 'repos/codeguru42/tasker/milestones?state=open&per_page=100'
+```
+
+The planner subagent judges whether one of these milestones fits the issue. This judgment is open on purpose. If a
+milestone fits, the planner subagent gives its title to each issue subagent of the draft. If no milestone fits, the
+planner subagent gives them the milestone `none`.
+
+If the read fails, the planner subagent posts no new issue. Its result gives the command and the error, and the item
+waits for a decision of the user. A comment or a change of an open issue needs no milestone. So a failed read does not
+stop such a post.
 
 ## The kept rules
 
