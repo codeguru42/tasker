@@ -43,6 +43,10 @@ describe("the rules of the ticket list", () => {
     expect(section).not.toContain("with the new findings");
   });
 
+  it("defines no term for a later spec", () => {
+    expect(section).not.toContain("later spec");
+  });
+
   it("gives the list, the reviews, the yes and the planner subagents in this order", () => {
     const places = [
       "Start a ticket list subagent",
