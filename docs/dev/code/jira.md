@@ -373,6 +373,7 @@ lookup of the field id of each repo, also a failure.
 | `authStatus`       | `authStatus()` of `src/issues/jira/auth.ts`                                                                                         |
 | `baseBranchHint`   | `jiraBaseBranchHint()` of `src/issues/jira/hint.ts`                                                                                 |
 | `blockingIssues`   | `readJiraBlockers()` of `src/issues/jira/blockers.ts`                                                                               |
+| `milestoneTitles`  | A function that rejects with the `Error` `the jira tracker has no milestones`                                                       |
 | `assign`           | `assignJiraIssue()` of `src/issues/jira/write.ts`                                                                                   |
 | `transitionStatus` | `markJiraInProgress()` of `src/issues/jira/write.ts`                                                                                |
 | `inProgressMarker` | `jiraInProgressMarker()` of `src/issues/jira/write.ts`                                                                              |

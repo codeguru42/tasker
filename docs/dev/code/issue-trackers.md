@@ -16,7 +16,9 @@ enforces both rules. The Jira tracker has its own folder, as [The Jira folder](j
 
 ## The issue provider
 
-Each member of the provider maps to one function of its tracker, GitHub or Jira, and adds no behavior.
+If the tracker has the feature of a member, the member maps to one function of its tracker, GitHub or Jira. It adds no
+behavior. If the tracker does not have the feature, the member always rejects. An example is `milestoneTitles` of the
+Jira provider.
 
 - The caller reads `updateOnStart` and `updateOnFinish` to decide if it calls a write at all. The provider does not read
   them.
@@ -134,6 +136,14 @@ The read gives every issue that blocks one GitHub issue.
 - GitHub answers `issue: null` for a pull request number.
 - The GraphQL answer says which part is null. So a missing repo is an issue read error here, but a gh error in the issue
   read.
+
+## Read the milestones
+
+The read gives the title of each milestone of a project, open and closed.
+[Step 3 of the layout migration](data-root.md#the-steps) uses it.
+
+The call asks for all pages with `--paginate`. Its `--jq` filter prints one JSON string for each title, on all pages. So
+each line of the output is one title. A line that is no JSON string gives a bad-output error.
 
 ## Writes
 
