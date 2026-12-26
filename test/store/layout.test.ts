@@ -2,146 +2,261 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { basename, dirname, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  approvedSpecLinkLayout,
   approvedSpecLinkPath,
   assistantSchemaPath,
   createDataRoot,
   dataRootLayout,
   doctorProbePath,
   executeTranscriptPath,
+  isLayoutTempName,
+  layoutTempPath,
   milestoneDir,
   milestonePlannerLayout,
   type MilestonePlannerLayout,
+  oldTicketPlannerLayout,
+  outsideSpecLinkLayout,
   planRevisionPath,
   planTranscriptPath,
+  repoFolderEntryPath,
+  repoFolderPath,
   reviewTranscriptPath,
   taskArtifactsDir,
   taskLogsDir,
   taskPlansDir,
-  ticketPlannerPaneProposalsDir,
-  ticketPlannerQuestionsDir,
   taskSessionsDir,
   taskTranscriptsDir,
+  ticketPlannerRunLayout,
   verifyCommandLogPath,
   verifyRunDir,
 } from "../../src/store/layout.js";
-import { pathSlug } from "../../src/issue-key/path-slug.js";
-import { repoSlug } from "../../src/issue-key/path-slug.js";
 import { useTempDir } from "../helpers/temp.js";
 
-function makeTicketPlannerQuestionsDir(dataRoot: string, slug: string, plannerSlug: string): string {
-  return ticketPlannerQuestionsDir(dataRoot, slug, plannerSlug);
-}
-
-function makeTicketPlannerPaneProposalsDir(dataRoot: string, slug: string, plannerSlug: string): string {
-  return ticketPlannerPaneProposalsDir(dataRoot, slug, plannerSlug);
-}
-
-function makeMilestoneDir(dataRoot: string, slug: string, plannerSlug: string): string {
-  return milestoneDir(dataRoot, slug, plannerSlug);
-}
-
-function makeApprovedSpecLinkPath(dataRoot: string, slug: string, plannerSlug: string): string {
-  return approvedSpecLinkPath(dataRoot, slug, plannerSlug);
-}
+const REPO_SLUG = "codeguru42-tasker";
+const INITIAL_NAME = "M32 — Initial Planner";
+const MILESTONE_SLUG = "m32-initial-planner";
+const M = "/data/codeguru42-tasker/m32-initial-planner";
 
 function makeMilestonePlannerLayout(
   dataRoot: string,
-  slug: string,
+  repoSlug: string,
   initialName: string,
   specPlannerNumber: number,
 ): MilestonePlannerLayout {
-  return milestonePlannerLayout(dataRoot, slug, initialName, specPlannerNumber);
+  return milestonePlannerLayout(dataRoot, repoSlug, initialName, specPlannerNumber);
+}
+
+function makeRunLayout(dataRoot: string, repoSlug: string, milestoneSlug: string, run: number): unknown {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  return ticketPlannerRunLayout(dataRoot, repoSlug, milestoneSlug, run);
+}
+
+function makeOutsideLink(dataRoot: string, repoSlug: string, milestoneSlug: string, number: number): unknown {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  return outsideSpecLinkLayout(dataRoot, repoSlug, milestoneSlug, number);
+}
+
+function makeOldTicketPlanner(dataRoot: string, repoSlug: string, milestoneSlug: string): unknown {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  return oldTicketPlannerLayout(dataRoot, repoSlug, milestoneSlug);
+}
+
+function makeRepoFolder(dataRoot: string, repoFolder: string): string {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  return repoFolderPath(dataRoot, repoFolder);
+}
+
+function makeRepoFolderEntry(dataRoot: string, repoFolder: string, name: string): string {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  return repoFolderEntryPath(dataRoot, repoFolder, name);
+}
+
+function makeTempPath(target: string): string {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  return layoutTempPath(target);
+}
+
+function isTempName(name: string): boolean {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  return isLayoutTempName(name);
 }
 
 function makeAssistantSchemaPath(sessionDir: string, sessionId: string): string {
   return assistantSchemaPath(sessionDir, sessionId);
 }
 
-describe("milestoneDir", () => {
-  it("puts the planner folder under the repo slug", () => {
-    const repoKey = "codeguru42/tasker";
-    const initialName = "M32 — Initial Planner";
-    const slug = repoSlug(repoKey);
-    const plannerSlug = pathSlug(initialName);
+type Helper = (dataRoot: string, repoSlug: string, milestone: string) => unknown;
 
-    expect(slug).toBe("codeguru42-tasker");
-    expect(plannerSlug).toBe("M32-Initial-Planner");
-    expect(makeMilestoneDir("/data", slug, plannerSlug)).toBe("/data/codeguru42-tasker/M32-Initial-Planner");
-  });
-});
+// The helpers of the current layout that take the milestone slug.
+const currentSlugHelpers: [string, Helper][] = [
+  ["milestoneDir", milestoneDir],
+  ["approvedSpecLinkPath", approvedSpecLinkPath],
+  ["approvedSpecLinkLayout", (dataRoot, repo, milestone) => approvedSpecLinkLayout(dataRoot, repo, milestone, 1)],
+  ["ticketPlannerRunLayout", (dataRoot, repo, milestone) => makeRunLayout(dataRoot, repo, milestone, 1)],
+  ["outsideSpecLinkLayout", (dataRoot, repo, milestone) => makeOutsideLink(dataRoot, repo, milestone, 1)],
+];
+const slugHelpers: [string, Helper][] = [...currentSlugHelpers, ["oldTicketPlannerLayout", makeOldTicketPlanner]];
+// The helper that takes the full name of the milestone.
+const nameHelper: [string, Helper] = [
+  "milestonePlannerLayout",
+  (dataRoot, repo, fullName) => makeMilestonePlannerLayout(dataRoot, repo, fullName, 1),
+];
 
-describe("approvedSpecLinkPath", () => {
-  it("gives the approved spec link path from the milestone slugs", () => {
-    expect(makeApprovedSpecLinkPath("/data", repoSlug("codeguru42/tasker"), pathSlug("M32 — Initial Planner"))).toBe(
-      "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/final",
-    );
-  });
-});
+// Each string in value, also in a nested object.
+function stringsOf(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  return Object.values(value as Record<string, unknown>).flatMap(stringsOf);
+}
 
-describe("ticketPlannerQuestionsDir", () => {
-  it("gives the ticket planner questions folder from the milestone slugs", () => {
-    expect(
-      makeTicketPlannerQuestionsDir("/data", repoSlug("codeguru42/tasker"), pathSlug("M32 — Initial Planner")),
-    ).toBe("/data/codeguru42-tasker/M32-Initial-Planner/ticket-planner/questions");
-  });
-});
-
-describe("ticketPlannerPaneProposalsDir", () => {
-  it("gives the ticket planner pane proposals folder from the milestone slugs", () => {
-    expect(
-      makeTicketPlannerPaneProposalsDir("/data", repoSlug("codeguru42/tasker"), pathSlug("M32 — Initial Planner")),
-    ).toBe("/data/codeguru42-tasker/M32-Initial-Planner/ticket-planner/pane-proposals");
+describe("the milestone paths", () => {
+  // Case 1
+  it("puts the milestone folder under the repo slug", () => {
+    expect(milestoneDir("/data", REPO_SLUG, MILESTONE_SLUG)).toBe(M);
   });
 
-  it("makes no folder", () => {
-    const root = useTempDir("tasker-milestone-");
-    makeTicketPlannerPaneProposalsDir(root, repoSlug("codeguru42/tasker"), pathSlug("M32 — Initial Planner"));
-    expect(readdirSync(root)).toEqual([]);
+  // Case 5
+  it("gives the link path of the approved spec", () => {
+    expect(approvedSpecLinkPath("/data", REPO_SLUG, MILESTONE_SLUG)).toBe(`${M}/spec-planners/final`);
   });
-});
 
-describe("milestonePlannerLayout", () => {
-  it("builds all planner paths from the initial name", () => {
-    expect(makeMilestonePlannerLayout("/data", "codeguru42-tasker", "M32 — Initial Planner", 1)).toEqual({
-      root: "/data/codeguru42-tasker/M32-Initial-Planner",
-      specPlanners: {
-        root: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners",
-        approvedSpecLink: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/final",
-      },
+  // Case 2
+  it("gives the paths of a spec planner from the full name of the milestone", () => {
+    const root = `${M}/spec-planners/1`;
+    expect(makeMilestonePlannerLayout("/data", REPO_SLUG, INITIAL_NAME, 1)).toEqual({
+      root: M,
+      specPlanners: { root: `${M}/spec-planners`, approvedSpecLink: `${M}/spec-planners/final` },
       specPlanner: {
-        root: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1",
-        spec: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/spec",
-        drafts: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/drafts",
-        proposals: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/proposals",
-        questions: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/questions",
-        decisions: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/decisions",
-        questionStates: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/questions/question-states.md",
-        final: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/1/final",
-      },
-      ticketPlanner: {
-        root: "/data/codeguru42-tasker/M32-Initial-Planner/ticket-planner",
-        questions: "/data/codeguru42-tasker/M32-Initial-Planner/ticket-planner/questions",
-        paneProposals: "/data/codeguru42-tasker/M32-Initial-Planner/ticket-planner/pane-proposals",
+        root,
+        drafts: `${root}/drafts`,
+        questions: `${root}/questions`,
+        proposals: `${root}/proposals`,
+        writer: `${root}/writer`,
+        spec: `${root}/spec`,
+        questionStates: `${root}/questions/question-states.md`,
+        decisions: `${root}/decisions`,
+        final: `${root}/final`,
       },
     });
   });
 
   it("uses the supplied spec planner number", () => {
-    expect(makeMilestonePlannerLayout("/data", "codeguru42-tasker", "M32 — Initial Planner", 2)).toMatchObject({
-      specPlanner: { root: "/data/codeguru42-tasker/M32-Initial-Planner/spec-planners/2" },
+    expect(makeMilestonePlannerLayout("/data", REPO_SLUG, INITIAL_NAME, 2)).toMatchObject({
+      specPlanner: { root: `${M}/spec-planners/2` },
     });
   });
 
   it("shows the original name when it cannot make a slug", () => {
-    expect(() => makeMilestonePlannerLayout("/data", "codeguru42-tasker", "— —", 1)).toThrow(
+    expect(() => makeMilestonePlannerLayout("/data", REPO_SLUG, "— —", 1)).toThrow(
       'cannot make a path slug from "— —"',
     );
   });
 
-  it("makes no folder or link", () => {
+  // Case 3, the runs
+  it.each([1, 2])("gives the paths of run %i of the ticket planner", (run) => {
+    const root = `${M}/ticket-planner/${run}`;
+    expect(makeRunLayout("/data", REPO_SLUG, MILESTONE_SLUG, run)).toEqual({
+      root,
+      drafts: `${root}/drafts`,
+      questions: `${root}/questions`,
+      proposals: `${root}/proposals`,
+      writer: `${root}/writer`,
+    });
+  });
+
+  // Case 3, the outside link
+  it("gives the outside link of a spec planner next to the run folders", () => {
+    expect(makeOutsideLink("/data", REPO_SLUG, MILESTONE_SLUG, 3)).toEqual({
+      folder: `${M}/ticket-planner/outside-spec`,
+      linkPath: `${M}/ticket-planner/outside-spec/3`,
+      relativeTarget: "../../spec-planners/3/proposals/outside-spec",
+    });
+  });
+
+  // Case 6
+  it.each([...currentSlugHelpers, nameHelper])("%s gives no pane proposal path and no final slash", (name, helper) => {
+    const paths = stringsOf(helper("/data", REPO_SLUG, name === nameHelper[0] ? INITIAL_NAME : MILESTONE_SLUG));
+    expect(paths).not.toEqual([]);
+    for (const path of paths) expect(path).not.toMatch(/pane-proposals$|\/$/);
+  });
+
+  // Case 16, each helper
+  it.each([...slugHelpers, nameHelper])("%s refuses the milestone ..", (_name, helper) => {
+    expect(() => helper("/data", REPO_SLUG, "..")).toThrow('".."');
+  });
+
+  // Case 16, the helpers that take a slug
+  describe.each(slugHelpers)("%s", (_name, helper) => {
+    it.each(["..", "", "a/b", "-m32", "m32--initial", "M32-Initial-Planner", INITIAL_NAME])(
+      "refuses the milestone slug %j",
+      (value) => {
+        expect(() => helper("/data", REPO_SLUG, value)).toThrow(`not a milestone slug: ${JSON.stringify(value)}`);
+      },
+    );
+  });
+
+  // Case 17
+  it.each(slugHelpers)("%s refuses the repo slug ..", (_name, helper) => {
+    expect(() => helper("/data", "..", MILESTONE_SLUG)).toThrow('not a repo slug: ".."');
+  });
+
+  // Case 17, the helper that takes the full name
+  it("milestonePlannerLayout refuses the repo slug ..", () => {
+    expect(() => makeMilestonePlannerLayout("/data", "..", INITIAL_NAME, 1)).toThrow('not a repo slug: ".."');
+  });
+
+  it("accepts a repo slug with an upper case letter", () => {
+    expect(milestoneDir("/data", "CodeGuru42-Tasker", MILESTONE_SLUG)).toBe(
+      "/data/CodeGuru42-Tasker/m32-initial-planner",
+    );
+  });
+
+  it.each([...slugHelpers, nameHelper])("%s names the repo value when both values are bad", (_name, helper) => {
+    expect(() => helper("/data", "a/b", "..")).toThrow('not a repo slug: "a/b"');
+  });
+
+  it("makes no folder and no link", () => {
     const root = useTempDir("tasker-milestone-");
-    makeMilestonePlannerLayout(root, "codeguru42-tasker", "M32 — Initial Planner", 1);
+    for (const [, helper] of slugHelpers) helper(root, REPO_SLUG, MILESTONE_SLUG);
+    nameHelper[1](root, REPO_SLUG, INITIAL_NAME);
+    makeRepoFolderEntry(root, REPO_SLUG, "Spec-Work");
+    makeTempPath(join(root, "new", "a.md"));
     expect(readdirSync(root)).toEqual([]);
+  });
+});
+
+describe("the paths of the layout steps", () => {
+  it("gives the old paths of the ticket planner", () => {
+    expect(makeOldTicketPlanner("/data", REPO_SLUG, MILESTONE_SLUG)).toEqual({
+      root: `${M}/ticket-planner`,
+      proposals: `${M}/ticket-planner/proposals`,
+      outsideSpec: `${M}/ticket-planner/proposals/outside-spec`,
+    });
+  });
+
+  it("gives a repo folder and an entry of it with no change of a name", () => {
+    expect(makeRepoFolder("/data", "CodeGuru42-Tasker")).toBe("/data/CodeGuru42-Tasker");
+    expect(makeRepoFolderEntry("/data", "CodeGuru42-Tasker", "My Notes")).toBe("/data/CodeGuru42-Tasker/My Notes");
+  });
+
+  it("puts the temporary file in the folder of its target", () => {
+    const path = makeTempPath("/data/new/a.md");
+    expect(dirname(path)).toBe("/data/new");
+    expect(basename(path)).toMatch(/^\.tasker-layout-[0-9a-f]{64}\.tmp$/);
+  });
+
+  it("gives one temporary name for each target name", () => {
+    expect(makeTempPath("/data/new/a.md")).toBe(makeTempPath("/data/new/a.md"));
+    expect(makeTempPath("/data/new/a.md")).not.toBe(makeTempPath("/data/new/b.md"));
+  });
+
+  it("fits the limit of a file name for a target name of 255 bytes", () => {
+    const name = basename(makeTempPath(`/data/${"a".repeat(255)}`));
+    expect(Buffer.byteLength(name)).toBeLessThanOrEqual(255);
+  });
+
+  it("finds a temporary name", () => {
+    expect(isTempName(basename(makeTempPath("/data/new/a.md")))).toBe(true);
+    expect(isTempName("a.md")).toBe(false);
   });
 });
 
