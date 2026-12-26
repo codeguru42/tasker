@@ -37,7 +37,8 @@ description: Load this document when you place, index, split, or move a reposito
   `doctor.md` covers doctor checks, `forge.md`, `github.md` and `jira.md` cover tracker services, `issue-trackers.md`
   covers tracker code, `issue-keys.md` covers issue keys, `tasks.md` covers task commands, `phases.md` covers phases,
   `assistants.md` covers assistant providers, `prompt-templates.md` covers prompt templates, `release.md` covers
-  releases, and `workspaces.md` covers workspaces. No role owns these docs, and developers read them for the code.
+  releases, and `workspaces.md` covers workspaces. `database-schema.md` covers the rules for database schemas. No role
+  owns these docs, and developers read them for the code.
 
 This design creates no folder or index for the operator or the planner session, because both roles are deprecated.
 

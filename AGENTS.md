@@ -44,6 +44,7 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/shared/doc-rea
 
 - [docs/dev/code/code-conventions.md](docs/dev/code/code-conventions.md): the conventions of the code.
 - [docs/dev/code/data-root.md](docs/dev/code/data-root.md): the data root, task database, and planner database.
+- [docs/dev/code/database-schema.md](docs/dev/code/database-schema.md): the rules for database schemas.
 - [docs/dev/code/version-control.md](docs/dev/code/version-control.md): the git code.
 - [docs/dev/code/doctor.md](docs/dev/code/doctor.md): the code that all doctor checks share.
 - [docs/dev/code/workspaces.md](docs/dev/code/workspaces.md): the base branch and the workspace of a task.
