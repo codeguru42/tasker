@@ -49,7 +49,7 @@ After approval, use an absolute path. Save the approved revision as `spec.md` in
 temporary file in the same folder, then replace `spec.md` with one rename. A failed write keeps each existing file. Keep
 older spec text and copied handoff notes out of `final/`.
 
-After the write succeeds, run `tasker plan-spec approve <initial name> --repo <repo key>` with values from your first
+After the write succeeds, run `tasker spec-planner approve <initial name> --repo <repo key>` with values from your first
 prompt. Quote the initial name as one shell argument. Write each inner single quote as `'\''`. A failed write blocks
 Approve. A failed Approve blocks handoff until Approve succeeds for the latest approved revision.
 
@@ -103,8 +103,8 @@ Before you run End, follow
 [The end of the work of the spec planner](../shared/pane-proposals.md#the-end-of-the-work-of-the-spec-planner).
 
 For spec planner 1, run End after the matching acknowledgment and final report. For a later planner, run End after a
-successful send. Run `tasker plan-spec end <initial name> --repo <repo key>` with the first prompt values and the same
-shell quoting. A handoff settles when the work ends. If End fails, report the error. Retry End from the successful
+successful send. Run `tasker spec-planner end <initial name> --repo <repo key>` with the first prompt values and the
+same shell quoting. A handoff settles when the work ends. If End fails, report the error. Retry End from the successful
 handoff; do not start or send again.
 
 After End succeeds, compare a non-null first prompt `tab` with live `$HERDR_TAB_ID` exactly. Require live pane and tab
@@ -135,7 +135,7 @@ If no session will continue this work after the handoff, record its end. Read `i
 first prompt. Run this command:
 
 ```sh
-tasker plan-spec end <initial name> --repo <key>
+tasker spec-planner end <initial name> --repo <key>
 ```
 
 The next start resumes the same planner when no end record exists. After an end record, the next start creates the next

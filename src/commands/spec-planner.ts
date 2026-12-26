@@ -273,7 +273,7 @@ async function endSpec(io: Io, initialName: string, options: EndOptions): Promis
 }
 
 export const specPlanner: RegisterCommand = (program, io) => {
-  const group = program.command("plan-spec").description("Start, resume, or end a spec planner");
+  const group = program.command("spec-planner").description("Start, resume, or end a spec planner");
   group
     .command("start")
     .description("Start or resume a spec planner for an initial name")

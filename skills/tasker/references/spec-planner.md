@@ -1,16 +1,16 @@
 ---
-name: plan-spec
+name: spec-planner
 description: Load this reference when you start, resume, end, or approve a spec planner with tasker.
 ---
 
-## `tasker plan-spec`
+## `tasker spec-planner`
 
-Use `tasker plan-spec start` to start or resume a spec planner. This command needs no issue key and changes no task
+Use `tasker spec-planner start` to start or resume a spec planner. This command needs no issue key and changes no task
 state. You can also print its start prompt for the current session with `--no-session`. See the
 [planner request](../SKILL.md#run-a-command) in the tasker skill.
 
 ```text
-tasker plan-spec start <initial name> [--repo <key>] [--new-tab] [--no-session] [--report-to <workspace:pane>]
+tasker spec-planner start <initial name> [--repo <key>] [--new-tab] [--no-session] [--report-to <workspace:pane>]
 ```
 
 Use the exact initial name again to resume a running planner. The planner keeps its number. After you end its work, the
@@ -21,14 +21,14 @@ next start uses the next number and copies its approved spec files into the new 
 Use this command when no session will continue any part of the spec planner's work:
 
 ```text
-tasker plan-spec end <initial name> [--repo <key>]
+tasker spec-planner end <initial name> [--repo <key>]
 ```
 
 End marks the newest planner for that exact initial name as ended. It prints one line with the repo key, initial name,
 and planner number. It needs no herdr pane, starts no session, closes no tab, and changes no task state. A name miss can
 create an empty planner database.
 
-Choose the repo as described in [Choose the repo](#choose-the-repo). See [the start behavior](#tasker-plan-spec) for
+Choose the repo as described in [Choose the repo](#choose-the-repo). See [the start behavior](#tasker-spec-planner) for
 what the next start does after End.
 
 End exits with code 1 in these cases:
@@ -68,7 +68,7 @@ empty.
 For example, run this command in a herdr pane:
 
 ```sh
-tasker plan-spec start "M32 — Initial Planner" --repo codeguru42/tasker
+tasker spec-planner start "M32 — Initial Planner" --repo codeguru42/tasker
 ```
 
 tasker starts the configured session kind. It uses `sessions.models.spec-planner` when present. tasker waits for the
@@ -91,8 +91,8 @@ The `--report-to <workspace:pane>` option gives the planner a pane for reports. 
 `$HERDR_PANE_ID` as `--report-to`.
 
 The session name is `spec-planner-<planner slug>`. See
-[the session naming rule](../../../docs/sessions.md#the-read-of-the-own-name). Run `tasker plan-spec start --help` for
-the full option list.
+[the session naming rule](../../../docs/sessions.md#the-read-of-the-own-name). Run `tasker spec-planner start --help`
+for the full option list.
 
 ## Errors
 
@@ -107,13 +107,13 @@ Each listed failure exits with code 1 before tasker starts a session.
 - The planner database must be readable.
 - After a planner ends, tasker must be able to read its approved spec.
 
-## `tasker plan-spec approve`
+## `tasker spec-planner approve`
 
 Use this command to record approval of a running spec planner’s spec. Give the exact initial name that you used to start
 the planner.
 
 ```text
-tasker plan-spec approve <initial name> [--repo <key>]
+tasker spec-planner approve <initial name> [--repo <key>]
 ```
 
 [Choose the repo](#choose-the-repo) gives the repo rules for both commands. The approval command needs no issue key or

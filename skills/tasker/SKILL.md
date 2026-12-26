@@ -57,8 +57,8 @@ Build the command from the words after `planner`:
 2. Split the remaining text into whitespace-delimited words. Keep their order. This includes `--`, unknown flags,
    repeated flags and flags with missing values. Supported options include `--repo <key>`, `--repo=<key>`,
    `--report-to <pane id>` and `--report-to=<pane id>`.
-3. Run one shell command. Start it with `tasker plan-spec start --no-session`. Add the initial name as one argument when
-   it is present. Then add each remaining word as one argument.
+3. Run one shell command. Start it with `tasker spec-planner start --no-session`. Add the initial name as one argument
+   when it is present. Then add each remaining word as one argument.
 4. Quote every argument as literal shell text. Do not use shell substitution, variables or extra tasker flags. For a
    literal apostrophe, use adjacent quoted parts, for example `'Say '"'"'hi'"'"''.
 
@@ -269,14 +269,15 @@ needs no task. The command also prints the version of tasker. See [the reference
 Copies the skills of the installed tasker into each folder of `skillsDirs`, and needs no task. See
 [the reference](references/setup.md#tasker-install-skills).
 
-### `tasker plan-spec`
+### `tasker spec-planner`
 
-Start or resume a spec planner with `tasker plan-spec start`. Record the end of its work with `tasker plan-spec end`.
-See [the reference](references/plan-spec.md#tasker-plan-spec).
+Start or resume a spec planner with `tasker spec-planner start`. Record the end of its work with
+`tasker spec-planner end`. See [the reference](references/spec-planner.md#tasker-spec-planner).
 
-### `tasker plan-spec approve`
+### `tasker spec-planner approve`
 
-Records approval for a running spec planner. See [the reference](references/plan-spec.md#tasker-plan-spec-approve).
+Records approval for a running spec planner. See
+[the reference](references/spec-planner.md#tasker-spec-planner-approve).
 
 ### `tasker model`
 

@@ -33,7 +33,7 @@ If the user finds a gap, run this command in this session's pane. Quote `initial
 inner single quote as `'\''`. Read the pane ID from the shell at the call. Keep this session open.
 
 ```sh
-tasker plan-spec start <initial_name> --repo <repo_key> --new-tab --report-to "$HERDR_PANE_ID"
+tasker spec-planner start <initial_name> --repo <repo_key> --new-tab --report-to "$HERDR_PANE_ID"
 ```
 
 When you recognize a later spec planner's report, restore newlines from ` LINE-BREAK `. Read both files at `final_path`

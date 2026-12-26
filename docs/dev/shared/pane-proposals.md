@@ -248,8 +248,8 @@ the milestone title, and the list does not wait for the title.
 These terms have the meanings below in this section:
 
 - A restart is a new session of the same pane owner. The old session ended with no handoff file, for example after a
-  crash. A resume of a spec planner by `tasker plan-spec start` is a restart. A resume that keeps the session context,
-  for example after a `/rename`, is not a restart.
+  crash. A resume of a spec planner by `tasker spec-planner start` is a restart. A resume that keeps the session
+  context, for example after a `/rename`, is not a restart.
 - A start after a handoff is the start of a new ticket set planner or a new ticket planning session. That session works
   from a handoff file.
 - The word of the user is the answer of the user to a question that the session asks in its own question pane. It is not
@@ -333,7 +333,7 @@ An orchestrator follows the same rule. It tells the user in its tab, as
 
 ## The end of the work of the spec planner
 
-Before the spec planner runs `tasker plan-spec end` after the end handoff, it lists its folder `proposals/`, as
+Before the spec planner runs `tasker spec-planner end` after the end handoff, it lists its folder `proposals/`, as
 [The folder and the name](#the-folder-and-the-name) says. Then it does one of these steps:
 
 - If no file waits and no ticket set planner of its files runs, the spec planner runs the command.
@@ -347,7 +347,7 @@ A ticket set planner can end with no report. Only the user can tell the spec pla
 this section holds for it again.
 
 If the list of its folder fails, the spec planner tells the user the command and the error. It runs no
-`tasker plan-spec end` until a list of its folder works or the user gives the word.
+`tasker spec-planner end` until a list of its folder works or the user gives the word.
 
 The reason: after the end, the next start makes spec planner `<n + 1>` with a new folder. So no session lists the old
 folder again. A waiting file is lost work.
