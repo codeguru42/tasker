@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPathSlug, milestoneSlug, pathSlug } from "../../src/issue-key/path-slug.js";
+import { hasMilestoneSlug, isPathSlug, milestoneSlug, pathSlug } from "../../src/issue-key/path-slug.js";
 
 function slugOfMilestone(fullName: string): string {
   return milestoneSlug(fullName);
@@ -7,6 +7,11 @@ function slugOfMilestone(fullName: string): string {
 
 function acceptsAsSlug(value: string): boolean {
   return isPathSlug(value);
+}
+
+function matchesSlug(title: string, slug: string): unknown {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  return hasMilestoneSlug(title, slug);
 }
 
 describe("pathSlug", () => {
@@ -54,6 +59,26 @@ describe("milestoneSlug", () => {
 
   it("throws the error of pathSlug for a name with no letter and no digit", () => {
     expect(() => slugOfMilestone("— —")).toThrow(`cannot make a path slug from ${JSON.stringify("— —")}`);
+  });
+});
+
+describe("hasMilestoneSlug", () => {
+  it.each(["M32 — Initial Planner", "m32: initial planner"])("is true for the title %j", (title) => {
+    expect(matchesSlug(title, "m32-initial-planner")).toBe(true);
+  });
+
+  it("is false for a title with more text than the slug", () => {
+    expect(matchesSlug("M32 — Initial Planner 2", "m32-initial-planner")).toBe(false);
+  });
+
+  // The empty slug is no milestone slug, so a title with no letter and no digit does not match it.
+  it.each([
+    ["", "m32-initial-planner"],
+    ["—", "m32-initial-planner"],
+    ["", ""],
+    ["—", ""],
+  ])("is false for the title %j and the slug %j", (title, slug) => {
+    expect(matchesSlug(title, slug)).toBe(false);
   });
 });
 
