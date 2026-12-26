@@ -17,7 +17,7 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { runLayoutMigration } from "../../src/store/layout-migration.js";
 import type { LayoutMove, LayoutStep } from "../../src/store/layout-steps.js";
-import { isLayoutTempName, layoutTempPath, plannerDatabasePath } from "../../src/store/layout.js";
+import { isLayoutTempName, layoutTempPath, roleDatabasePath } from "../../src/store/layout.js";
 import { migrate } from "../../src/store/migrate.js";
 import { plannerMigrations } from "../../src/store/planner-migrations.js";
 import { configureSqlite } from "../../src/store/sqlite.js";
@@ -68,17 +68,17 @@ function migrateLayout(db: DatabaseSync, dataRoot: string, steps: readonly Layou
   runLayoutMigration(db, dataRoot, steps);
 }
 
-// A temporary data root <t> with a prepared planner database in it. No layout step has a row.
+// A temporary data root <t> with a prepared role database in it. No layout step has a row.
 function useDataRoot() {
   const t = useTempDir("tasker-layout-migration-");
-  const dbPath = plannerDatabasePath(t);
+  const dbPath = roleDatabasePath(t);
   const db = new DatabaseSync(dbPath);
   onTestFinished(() => db.close());
   configureSqlite(db);
   migrate(db, plannerMigrations);
   const at = (path: string) => join(t, path);
   // Each entry below <t> with its time, apart from the database.
-  const tree = () => treeSnapshot(t).filter(({ path }) => !path.startsWith("planner.db"));
+  const tree = () => treeSnapshot(t).filter(({ path }) => !path.startsWith(basename(dbPath)));
   return {
     t,
     db,

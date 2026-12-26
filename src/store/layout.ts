@@ -199,7 +199,7 @@ export function dataRootLayout(dataRoot: string): DataRootLayout {
   };
 }
 
-export function plannerDatabasePath(dataRoot: string): string {
+export function roleDatabasePath(dataRoot: string): string {
   return join(dataRoot, "planner.db");
 }
 

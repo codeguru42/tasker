@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import * as fs from "node:fs";
-import { dirname, join, sep } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { commands } from "../../src/commands/index.js";
 import type { RegisterCommand } from "../../src/cli.js";
@@ -18,7 +18,7 @@ import { specPlanner } from "../../src/commands/spec-planner.js";
 import { openHerdrTab, startHerdrSession } from "../../src/herdr/tabs.js";
 import { openPlannerStore } from "../../src/store/planner-store.js";
 import type { LayoutStep } from "../../src/store/layout-steps.js";
-import { milestonePlannerLayout, plannerDatabasePath } from "../../src/store/layout.js";
+import { milestonePlannerLayout, roleDatabasePath } from "../../src/store/layout.js";
 import { milestoneSlug, repoSlug } from "../../src/issue-key/path-slug.js";
 import { runGit } from "../../src/vcs/git/run.js";
 import { makeGitOrigin, writeFakeGit } from "../helpers/git.js";
@@ -27,7 +27,13 @@ import { logLine, pathWithFirst, readArgLog, writeFakeCommand } from "../helpers
 import { runCommand } from "../helpers/cli.js";
 import { useConfigFile, validConfig } from "../helpers/config.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
-import { layoutStepRows, makeOldPlannerDatabase, tableNames, withRawDatabase } from "../helpers/store.js";
+import {
+  layoutStepRows,
+  makeOldPlannerDatabase,
+  oldPlannerTables,
+  tableNames,
+  withRawDatabase,
+} from "../helpers/store.js";
 import { fillFamilyTemplate } from "../helpers/prompt-templates.js";
 import { commandsInHelp } from "../skill-coverage.js";
 
@@ -219,12 +225,9 @@ function startFolders(layout: ReturnType<typeof milestonePlannerLayout>): string
 }
 
 function plannerRows(dataRoot: string) {
-  const dbPath = plannerDatabasePath(dataRoot);
-  if (!existsSync(dbPath)) throw new Error(`planner database does not exist: ${dbPath}`);
-  return withRawDatabase(
-    dbPath,
-    (db) => db.prepare("SELECT * FROM spec_planner_records ORDER BY id").all() as Record<string, unknown>[],
-  );
+  const dbPath = roleDatabasePath(dataRoot);
+  if (!existsSync(dbPath)) throw new Error(`role database does not exist: ${dbPath}`);
+  return oldPlannerTables(dbPath).starts;
 }
 
 describe("spec-planner end", () => {
@@ -319,7 +322,7 @@ describe("spec-planner end", () => {
     await withGitOriginFolder(origin, async (originPath) => {
       const fixture = endConfig(`file://${originPath}`);
       seedSpecPlanner(fixture.dataRoot, repoKey, initialName);
-      const dbPath = plannerDatabasePath(fixture.dataRoot);
+      const dbPath = roleDatabasePath(fixture.dataRoot);
       const before = readFileSync(dbPath);
 
       const result = await runSpecPlanner("end", initialName);
@@ -356,7 +359,7 @@ describe("spec-planner end", () => {
   ])("requires an exact name ($mode)", async ({ mode, name }) => {
     const fixture = endConfig();
     if (mode !== "absent") seedSpecPlanner(fixture.dataRoot, repoKey, "Spec Work");
-    const before = existsSync(fixture.dataRoot) ? readFileSync(plannerDatabasePath(fixture.dataRoot)) : undefined;
+    const before = existsSync(fixture.dataRoot) ? readFileSync(roleDatabasePath(fixture.dataRoot)) : undefined;
     const result = await runSpecPlanner("end", name, "--repo", repoKey);
     expect(result).toEqual({
       code: 1,
@@ -366,7 +369,7 @@ describe("spec-planner end", () => {
     if (mode === "absent") {
       expect(plannerRows(fixture.dataRoot)).toEqual([]);
     } else {
-      expect(readFileSync(plannerDatabasePath(fixture.dataRoot))).toEqual(before);
+      expect(readFileSync(roleDatabasePath(fixture.dataRoot))).toEqual(before);
     }
   });
 
@@ -384,7 +387,7 @@ describe("spec-planner end", () => {
   it("rejects an unknown repo before opening a corrupt database", async () => {
     const fixture = endConfig();
     mkdirSync(fixture.dataRoot, { recursive: true });
-    const db = plannerDatabasePath(fixture.dataRoot);
+    const db = roleDatabasePath(fixture.dataRoot);
     writeFileSync(db, "not sqlite");
     const before = readFileSync(db);
     const result = await runSpecPlanner("end", initialName, "--repo", "nope");
@@ -392,16 +395,16 @@ describe("spec-planner end", () => {
     expect(readFileSync(db)).toEqual(before);
   });
 
-  it("reports an unreadable planner database", async () => {
+  it("reports an unreadable role database", async () => {
     const fixture = endConfig();
     mkdirSync(fixture.dataRoot, { recursive: true });
-    writeFileSync(plannerDatabasePath(fixture.dataRoot), "not sqlite");
+    writeFileSync(roleDatabasePath(fixture.dataRoot), "not sqlite");
     const before = treeSnapshot(fixture.dataRoot);
     const result = await runSpecPlanner("end", initialName, "--repo", repoKey);
     expect(result.code).toBe(1);
     expect(result.out).toBe("");
     expect(result.err).toContain("file is not a database");
-    expect(readFileSync(plannerDatabasePath(fixture.dataRoot))).toEqual(Buffer.from("not sqlite"));
+    expect(readFileSync(roleDatabasePath(fixture.dataRoot))).toEqual(Buffer.from("not sqlite"));
     expect(treeSnapshot(fixture.dataRoot).map(({ path, type, size }) => ({ path, type, size }))).toEqual(
       before.map(({ path, type, size }) => ({ path, type, size })),
     );
@@ -665,15 +668,15 @@ describe("spec-planner start", () => {
   // Case 49
   it("adds the layout step table to a version 1 database and puts the old slug in lower case", async () => {
     const { dataRoot, repoKey, start } = useSayHiFixture();
-    const dbPath = makeOldPlannerDatabase(dataRoot, 1, [
+    const oldPath = makeOldPlannerDatabase(dataRoot, 1, [
       { repoKey, slug: "Spec-Work", initialName: "Spec Work", number: 3, tabId: "T1", paneId: "P1" },
     ]);
-    const [old] = plannerRows(dataRoot);
+    const [old] = oldPlannerTables(oldPath).starts;
 
     const result = await start();
 
     expect(result).toMatchObject({ code: 0, err: "" });
-    expect(withRawDatabase(dbPath, tableNames)).toContain("layout_steps");
+    expect(withRawDatabase(roleDatabasePath(dataRoot), tableNames)).toContain("layout_steps");
     const rows = plannerRows(dataRoot);
     expect(rows).toHaveLength(2);
     expect(rows[0]).toEqual({ ...old, slug: "spec-work" });
@@ -973,10 +976,10 @@ describe("spec-planner start", () => {
     ]);
   });
 
-  it("does not launch when the planner database is unreadable", async () => {
+  it("does not launch when the role database is unreadable", async () => {
     const fixture = useTerminalFixture();
     mkdirSync(fixture.dataRoot, { recursive: true });
-    writeFileSync(plannerDatabasePath(fixture.dataRoot), "not sqlite");
+    writeFileSync(roleDatabasePath(fixture.dataRoot), "not sqlite");
 
     const result = await runSpecPlanner("start", "M33 — Bad Database", "--repo", fixture.repoKey);
 
@@ -1638,7 +1641,7 @@ describe("spec-planner approve", () => {
     expect(result.err).toContain(`no spec planner exists for repo ${fixture.repoKey} and initial name "!!!"`);
     expect(plannerRows(fixture.dataRoot)).toEqual([]);
     expect(
-      withRawDatabase(plannerDatabasePath(fixture.dataRoot), (db) =>
+      withRawDatabase(roleDatabasePath(fixture.dataRoot), (db) =>
         db.prepare("SELECT * FROM spec_planner_approvals").all(),
       ),
     ).toEqual([]);
@@ -1674,7 +1677,7 @@ describe("spec-planner approve", () => {
     expect(realpathSync(first.specPlanners.approvedSpecLink)).toBe(second.specPlanner.final);
     expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toHaveLength(1);
     expect(
-      withRawDatabase(plannerDatabasePath(fixture.dataRoot), (db) =>
+      withRawDatabase(roleDatabasePath(fixture.dataRoot), (db) =>
         db
           .prepare(
             "SELECT r.number, COUNT(a.id) AS approvals FROM spec_planner_records r LEFT JOIN spec_planner_approvals a ON a.record_id = r.id WHERE r.repo_key = ? AND r.slug = ? GROUP BY r.id ORDER BY r.id",
@@ -1729,7 +1732,7 @@ describe("spec-planner approve", () => {
     expect(realpathSync(layout.specPlanners.approvedSpecLink)).toBe(layout.specPlanner.final);
   });
 
-  it("does not create a data root when no planner database exists", async () => {
+  it("does not create a data root when no role database exists", async () => {
     const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
 
     const result = await runSpecPlanner("approve", "M32 — Initial Planner", "--repo", fixture.repoKey);
@@ -1739,13 +1742,13 @@ describe("spec-planner approve", () => {
     expect(existsSync(fixture.dataRoot)).toBe(false);
   });
 
-  it("reports an unreadable planner database without changing it", async () => {
+  it("reports an unreadable role database without changing it", async () => {
     const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
     const initialName = "M32 — Initial Planner";
     const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
     mkdirSync(layout.specPlanner.final, { recursive: true });
     symlinkSync("1/final", layout.specPlanners.approvedSpecLink, "dir");
-    writeFileSync(plannerDatabasePath(fixture.dataRoot), "not sqlite");
+    writeFileSync(roleDatabasePath(fixture.dataRoot), "not sqlite");
 
     const result = await runSpecPlanner("approve", initialName, "--repo", fixture.repoKey);
 
@@ -1766,7 +1769,7 @@ describe("spec-planner approve", () => {
     mkdirSync(first.specPlanner.final, { recursive: true });
     mkdirSync(second.specPlanner.final, { recursive: true });
     symlinkSync("1/final", first.specPlanners.approvedSpecLink, "dir");
-    withRawDatabase(plannerDatabasePath(fixture.dataRoot), (db) =>
+    withRawDatabase(roleDatabasePath(fixture.dataRoot), (db) =>
       db.exec(
         "CREATE TRIGGER refuse_spec_approval BEFORE INSERT ON spec_planner_approvals BEGIN SELECT RAISE(ABORT, 'approval refused'); END",
       ),
@@ -1781,7 +1784,7 @@ describe("spec-planner approve", () => {
     expect(realpathSync(first.specPlanners.approvedSpecLink)).toBe(first.specPlanner.final);
   });
 
-  it("reports an unknown repo key before opening the planner database", async () => {
+  it("reports an unknown repo key before opening the role database", async () => {
     const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
 
     const result = await runSpecPlanner("approve", "M32 — Initial Planner", "--repo", "missing");
@@ -1940,7 +1943,7 @@ describe("the layout migration of a command", () => {
   async function useOneStep() {
     const fixture = useSayHiFixture();
     const { dataRoot, repoKey, start } = fixture;
-    const dbPath = plannerDatabasePath(dataRoot);
+    const dbPath = roleDatabasePath(dataRoot);
     useSteps();
     expect((await start()).code).toBe(0);
     const from = join(dataRoot, "old.md");
@@ -1950,9 +1953,8 @@ describe("the layout migration of a command", () => {
     useSteps(step);
     // The rows of both tables and each entry of the data root, apart from the files of the database.
     const state = () => ({
-      records: plannerRows(dataRoot),
-      approvals: withRawDatabase(dbPath, (db) => db.prepare("SELECT * FROM spec_planner_approvals").all()),
-      tree: treeSnapshot(dataRoot).filter(({ path }) => !path.startsWith("planner.db")),
+      ...oldPlannerTables(dbPath),
+      tree: treeSnapshot(dataRoot).filter(({ path }) => !path.startsWith(basename(dbPath))),
     });
     const run = (command: string) =>
       command === "start" ? start() : runSpecPlanner(command, "Say hi now", "--repo", repoKey);
@@ -1994,13 +1996,13 @@ describe("the layout migration of a command", () => {
     });
     expect(existsSync(from)).toBe(false);
     expect(readFileSync(to, "utf8")).toBe("old\n");
-    const rows = layoutStepRows(plannerDatabasePath(dataRoot));
+    const rows = layoutStepRows(roleDatabasePath(dataRoot));
     expect(rows).toEqual([{ number: 1, ran_at: expect.any(String) as string }]);
     expect(step).toHaveBeenCalledTimes(1);
 
     expect(await start()).toEqual(result);
     expect(step).toHaveBeenCalledTimes(1);
-    expect(layoutStepRows(plannerDatabasePath(dataRoot))).toEqual(rows);
+    expect(layoutStepRows(roleDatabasePath(dataRoot))).toEqual(rows);
   });
 
   // Case 48
@@ -2016,7 +2018,7 @@ describe("the layout migration of a command", () => {
       out: "",
       err: `no spec planner exists for repo ${repoKey} and initial name "Say hi now"\n`,
     });
-    expect(existsSync(plannerDatabasePath(dataRoot))).toBe(false);
+    expect(existsSync(roleDatabasePath(dataRoot))).toBe(false);
     expect(step).not.toHaveBeenCalled();
   });
 
@@ -2043,13 +2045,13 @@ describe("the layout migration of a command", () => {
         "CREATE TRIGGER refuse_layout_step BEFORE INSERT ON layout_steps BEGIN SELECT RAISE(ABORT, 'row refused'); END",
       ),
     );
-    const { records, approvals } = state();
+    const { starts, approvals } = state();
 
     const result = await run(command);
 
     expect(result).toEqual({ code: 1, out: "", err: "row refused\n" });
     expect(step).toHaveBeenCalledTimes(1);
-    expect(state()).toMatchObject({ records, approvals });
+    expect(state()).toMatchObject({ starts, approvals });
     expect(layoutStepRows(dbPath)).toEqual([]);
   });
 });
@@ -2063,7 +2065,7 @@ describe("the layout steps of the planner files", () => {
   function useDataRoot(files: Record<string, string> = {}) {
     const fixture = useSayHiFixture();
     const { dataRoot } = fixture;
-    const dbPath = plannerDatabasePath(dataRoot);
+    const dbPath = roleDatabasePath(dataRoot);
     for (const [name, value] of Object.entries(files)) {
       const path = join(dataRoot, name);
       mkdirSync(dirname(path), { recursive: true });
@@ -2077,7 +2079,10 @@ describe("the layout steps of the planner files", () => {
       contents: () =>
         Object.fromEntries(
           treeSnapshot(dataRoot)
-            .filter(({ path, type }) => type !== "directory" && !/^planner\.db|\/say-hi-now\//.test(path))
+            .filter(
+              ({ path, type }) =>
+                type !== "directory" && !path.startsWith(basename(dbPath)) && !path.includes("/say-hi-now/"),
+            )
             .map(({ path, type }) => {
               const full = join(dataRoot, path);
               return [path, type === "link" ? `-> ${readlinkSync(full)}` : readFileSync(full, "utf8")];
@@ -2231,9 +2236,9 @@ describe("the layout steps of the planner files", () => {
     writeFileWithParents(join(ticketPlanner, "..", OUTSIDE_SPEC, "p.md"), "outside spec\n");
     mkdirSync(join(ticketPlanner, "proposals", "outside-spec"));
     symlinkSync(oldLink(dataRoot), join(ticketPlanner, "proposals", "outside-spec", "1"));
-    makeOldPlannerDatabase(dataRoot, 2);
+    const oldPath = makeOldPlannerDatabase(dataRoot, 2);
     const row = { number: 1, ran_at: "2026-01-01T00:00:00.000Z" };
-    withRawDatabase(dbPath, (db) =>
+    withRawDatabase(oldPath, (db) =>
       db.prepare("INSERT INTO layout_steps (number, ran_at) VALUES (?, ?)").run(row.number, row.ran_at),
     );
 

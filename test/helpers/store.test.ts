@@ -11,7 +11,7 @@ import {
   transitionTask,
 } from "../../src/state/machine.js";
 import { schemaVersion } from "../../src/store/migrate.js";
-import { plannerDatabasePath, taskLogsDir, verifyCommandLogPath } from "../../src/store/layout.js";
+import { roleDatabasePath, taskLogsDir, verifyCommandLogPath } from "../../src/store/layout.js";
 import type { TaskStore } from "../../src/store/store.js";
 import { thrownBy } from "./errors.js";
 import { claudeRateLimitEvent } from "./fake-claude.js";
@@ -41,6 +41,7 @@ import {
   makeOldPlannerDatabase,
   newReview,
   newVerifyRun,
+  oldPlannerTables,
   quotaEventsOf,
   readRunMarker,
   NO_SESSION_VALUES,
@@ -1625,7 +1626,7 @@ describe("makeOldPlannerDatabase", () => {
       },
     ]);
 
-    expect(path).toBe(plannerDatabasePath(dataRoot));
+    expect(path).toBe(roleDatabasePath(dataRoot));
     withRawDatabase(path, (db) => {
       expect(schemaVersion(db)).toBe(1);
       expect(tableNames(db)).not.toContain("layout_steps");
@@ -1659,6 +1660,27 @@ describe("makeOldPlannerDatabase", () => {
   it("makes a database with no record", () => {
     const path = makeOldPlannerDatabase(useTempDir("tasker-old-planner-"), 1);
     expect(withRawDatabase(path, (db) => tableRowCount(db, "spec_planner_records"))).toBe(0);
+  });
+});
+
+describe("oldPlannerTables", () => {
+  it("gives the starts and the approvals in the order of their id and runs no migration", () => {
+    const path = makeOldPlannerDatabase(useTempDir("tasker-old-planner-"), 1, [
+      { repoKey: "a/b", slug: "Spec-Work", initialName: "Spec Work" },
+      { repoKey: "a/b", slug: "m32", initialName: "M32", number: 2 },
+    ]);
+    withRawDatabase(path, (db) =>
+      db.exec("INSERT INTO spec_planner_approvals (record_id, approved_at) VALUES (2, '2026-01-01T00:00:00.000Z')"),
+    );
+
+    const { starts, approvals } = oldPlannerTables(path);
+
+    expect(starts).toMatchObject([
+      { id: 1, slug: "Spec-Work", initial_name: "Spec Work", number: 1 },
+      { id: 2, slug: "m32", initial_name: "M32", number: 2 },
+    ]);
+    expect(approvals).toEqual([{ id: 1, record_id: 2, approved_at: "2026-01-01T00:00:00.000Z" }]);
+    expect(withRawDatabase(path, schemaVersion)).toBe(1);
   });
 });
 

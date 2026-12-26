@@ -19,7 +19,7 @@ import {
   transitionWithVerifyRun,
 } from "../../src/state/machine.js";
 import type { TaskState, TransitionDetail } from "../../src/state/machine.js";
-import { createDataRoot, plannerDatabasePath, taskLogsDir, verifyCommandLogPath } from "../../src/store/layout.js";
+import { createDataRoot, roleDatabasePath, taskLogsDir, verifyCommandLogPath } from "../../src/store/layout.js";
 import {
   type NewReview,
   type NewVerifyRun,
@@ -125,7 +125,7 @@ export function makeOldPlannerDatabase(
   version: number,
   records: readonly OldPlannerRecord[] = [],
 ): string {
-  const path = plannerDatabasePath(dataRoot);
+  const path = roleDatabasePath(dataRoot);
   mkdirSync(dataRoot, { recursive: true });
   withRawDatabase(path, (db) => {
     migrate(db, plannerMigrations.slice(0, version));
@@ -145,6 +145,15 @@ export function makeOldPlannerDatabase(
     }
   });
   return path;
+}
+
+// All rows of the tables spec_planner_records and spec_planner_approvals, each in the order of their id. It does not open
+// the planner store, so it runs no migration.
+export function oldPlannerTables(dbPath: string) {
+  return withRawDatabase(dbPath, (db) => ({
+    starts: db.prepare("SELECT * FROM spec_planner_records ORDER BY id").all(),
+    approvals: db.prepare("SELECT * FROM spec_planner_approvals ORDER BY id").all(),
+  }));
 }
 
 // The rows of the layout steps that ran, in the order of their number. It does not open the planner store, so it runs

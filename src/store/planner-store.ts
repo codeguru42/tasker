@@ -1,7 +1,7 @@
 import { DatabaseSync, type StatementSync } from "node:sqlite";
 import { lstatSync } from "node:fs";
 import { makeParentFolders } from "../parent-folders.js";
-import { plannerDatabasePath } from "./layout.js";
+import { roleDatabasePath } from "./layout.js";
 import { runLayoutMigration } from "./layout-migration.js";
 import { layoutSteps } from "./layout-steps.js";
 import { migrate } from "./migrate.js";
@@ -26,7 +26,7 @@ export interface SpecPlannerRecord extends NewSpecPlannerRecord {
 
 export interface PlannerStore {
   findSpecPlanner(repoKey: string, initialName: string): SpecPlannerRecord | undefined;
-  insertSpecPlanner(record: NewSpecPlannerRecord): SpecPlannerRecord;
+  insertSpecPlanner(record: NewSpecPlannerRecord): void;
   newestSpecPlanner(repoKey: string, slug: string): SpecPlannerRecord | undefined;
   approveSpec(repoKey: string, slug: string): void;
   endSpecPlanner(repoKey: string, slug: string): void;
@@ -34,7 +34,6 @@ export interface PlannerStore {
 }
 
 interface PlannerRow {
-  id: number;
   repo_key: string;
   slug: string;
   initial_name: string;
@@ -43,31 +42,23 @@ interface PlannerRow {
   pane_id: string | null;
   parent_pane_id: string | null;
   ended: number;
-}
-
-interface PlannerJoinedRow extends PlannerRow {
   approved_at: string | null;
 }
 
-function rowToRecord(row: PlannerRow, approvals: string[]): SpecPlannerRecord {
-  return {
-    repoKey: row.repo_key,
-    slug: row.slug,
-    initialName: row.initial_name,
-    number: row.number,
-    tabId: row.tab_id,
-    paneId: row.pane_id,
-    parentPaneId: row.parent_pane_id,
-    approvals,
-    ended: row.ended !== 0,
-  };
-}
-
-function rowsToRecord(rows: PlannerJoinedRow[]): SpecPlannerRecord | undefined {
+function rowsToRecord(rows: PlannerRow[]): SpecPlannerRecord | undefined {
   const first = rows[0];
   if (first === undefined) return undefined;
-  const approvals = rows.flatMap((row) => (row.approved_at === null ? [] : [row.approved_at]));
-  return rowToRecord(first, approvals);
+  return {
+    repoKey: first.repo_key,
+    slug: first.slug,
+    initialName: first.initial_name,
+    number: first.number,
+    tabId: first.tab_id,
+    paneId: first.pane_id,
+    parentPaneId: first.parent_pane_id,
+    approvals: rows.flatMap((row) => (row.approved_at === null ? [] : [row.approved_at])),
+    ended: first.ended !== 0,
+  };
 }
 
 function requireRunningSpecPlannerId(guard: StatementSync, repoKey: string, slug: string): number {
@@ -83,12 +74,12 @@ function setUp(db: DatabaseSync, dataRoot: string) {
     migrate(db, plannerMigrations);
   });
   runLayoutMigration(db, dataRoot, layoutSteps);
-  const joinedColumns = `r.id, r.repo_key, r.slug, r.initial_name, r.number,
+  const joinedColumns = `r.repo_key, r.slug, r.initial_name, r.number,
     r.tab_id, r.pane_id, r.parent_pane_id, r.ended, a.approved_at`;
   return {
     insert: db.prepare(`INSERT INTO spec_planner_records
       (repo_key, slug, initial_name, number, tab_id, pane_id, parent_pane_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *`),
+      VALUES (?, ?, ?, ?, ?, ?, ?)`),
     find: db.prepare(`SELECT ${joinedColumns}
       FROM (SELECT * FROM spec_planner_records WHERE repo_key = ? AND initial_name = ? ORDER BY id DESC LIMIT 1) r
       LEFT JOIN spec_planner_approvals a ON a.record_id = r.id
@@ -117,10 +108,10 @@ function openPlannerStoreFile(path: string, dataRoot: string): PlannerStore {
 
   return {
     findSpecPlanner(repoKey, initialName) {
-      return rowsToRecord(statements.find.all(repoKey, initialName) as unknown as PlannerJoinedRow[]);
+      return rowsToRecord(statements.find.all(repoKey, initialName) as unknown as PlannerRow[]);
     },
     insertSpecPlanner(record) {
-      const row = statements.insert.get(
+      statements.insert.run(
         record.repoKey,
         record.slug,
         record.initialName,
@@ -128,11 +119,10 @@ function openPlannerStoreFile(path: string, dataRoot: string): PlannerStore {
         record.tabId,
         record.paneId,
         record.parentPaneId,
-      ) as unknown as PlannerRow;
-      return rowToRecord(row, []);
+      );
     },
     newestSpecPlanner(repoKey, slug) {
-      return rowsToRecord(statements.newest.all(repoKey, slug) as unknown as PlannerJoinedRow[]);
+      return rowsToRecord(statements.newest.all(repoKey, slug) as unknown as PlannerRow[]);
     },
     approveSpec(repoKey, slug) {
       immediateTransaction(db, () => {
@@ -154,13 +144,13 @@ function openPlannerStoreFile(path: string, dataRoot: string): PlannerStore {
 }
 
 export function openPlannerStore(dataRoot: string): PlannerStore {
-  const path = plannerDatabasePath(dataRoot);
+  const path = roleDatabasePath(dataRoot);
   makeParentFolders(path);
   return openPlannerStoreFile(path, dataRoot);
 }
 
 export function openExistingPlannerStore(dataRoot: string): PlannerStore | undefined {
-  const path = plannerDatabasePath(dataRoot);
+  const path = roleDatabasePath(dataRoot);
   if (lstatSync(path, { throwIfNoEntry: false }) === undefined) return undefined;
   return openPlannerStoreFile(path, dataRoot);
 }
