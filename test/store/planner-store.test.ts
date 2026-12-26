@@ -9,8 +9,10 @@ import { openStore } from "../../src/store/store.js";
 import { openPlannerStore, type PlannerStore } from "../../src/store/planner-store.js";
 import { thrownBy } from "../helpers/errors.js";
 import {
+  layoutStepRows,
   makeOldPlannerDatabase,
   oldPlannerTables,
+  roleDatabaseTables,
   tableNames,
   withRawDatabase,
   withSqlitePrepare,
@@ -37,7 +39,7 @@ describe("planner store records", () => {
       version: schemaVersion(db),
       mode: db.prepare("PRAGMA journal_mode").get(),
     }));
-    expect(initialState.version).toBe(2);
+    expect(initialState.version).toBe(3);
     expect(initialState.mode).toEqual({ journal_mode: "wal" });
     const input = {
       repoKey: "R",
@@ -111,22 +113,19 @@ describe("planner store records", () => {
     expect(store.findSpecPlanner("R", "Spec Work")).toEqual(second);
     expect(store.findSpecPlanner("R", "Other")).toEqual(other);
     expect(store.newestSpecPlanner("R", "u")).toBeUndefined();
-    expect(
-      withRawDatabase(roleDatabasePath(root), (db) =>
-        db
-          .prepare(
-            "SELECT repo_key, slug, initial_name, number, tab_id, pane_id, parent_pane_id FROM spec_planner_records ORDER BY id LIMIT 1",
-          )
-          .get(),
-      ),
-    ).toEqual({
+    const { roles, roleSessions } = roleDatabaseTables(roleDatabasePath(root));
+    expect(roles[0]).toMatchObject({
+      role_type: "spec-planner",
       repo_key: "R",
-      slug: "s",
+      milestone_slug: "s",
       initial_name: "Spec Work",
-      number: 2,
+      spec_planner_number: 2,
+    });
+    expect(roleSessions[0]).toMatchObject({
+      role_id: roles[0].id,
       tab_id: "tab",
       pane_id: "pane",
-      parent_pane_id: "w11:pG",
+      report_pane_id: "w11:pG",
     });
     store.close();
   });
@@ -170,18 +169,18 @@ describe("planner store records", () => {
     });
     approveSpec(seeded, "R", "s");
     seeded.close();
-    const newerData = oldPlannerTables(newer);
-    withRawDatabase(newer, (db) => db.exec("PRAGMA user_version = 3"));
+    const newerData = roleDatabaseTables(newer);
+    withRawDatabase(newer, (db) => db.exec("PRAGMA user_version = 4"));
     let unexpectedlyOpened: PlannerStore | undefined;
     try {
       expect(() => (unexpectedlyOpened = openPlannerStore(newerRoot))).toThrow(
-        "database schema version 3 is newer than this tasker supports",
+        "database schema version 4 is newer than this tasker supports",
       );
     } finally {
       unexpectedlyOpened?.close();
     }
-    expect(withRawDatabase(newer, schemaVersion)).toBe(3);
-    expect(oldPlannerTables(newer)).toEqual(newerData);
+    expect(withRawDatabase(newer, schemaVersion)).toBe(4);
+    expect(roleDatabaseTables(newer)).toEqual(newerData);
   });
 
   it("opens while another connection holds a rollback-mode write lock", async () => {
@@ -191,7 +190,7 @@ describe("planner store records", () => {
     const store = openPlannerStore(root);
     expect(
       withRawDatabase(path, (db) => ({ version: schemaVersion(db), mode: db.prepare("PRAGMA journal_mode").get() })),
-    ).toEqual({ version: 2, mode: { journal_mode: "wal" } });
+    ).toEqual({ version: 3, mode: { journal_mode: "wal" } });
     store.close();
   });
 
@@ -263,6 +262,106 @@ describe("schema version 2 of the role database", () => {
   });
 });
 
+describe("schema version 3 of the role database", () => {
+  // A version 1 planner.db with two spec planners of one name and one of another name. The first has two starts and an
+  // approval for each of them.
+  function useVersion1() {
+    const root = useTempDir("tasker-planner-version-1-");
+    const specWork = { repoKey: "a/b", slug: "Spec-Work", initialName: "Spec Work" };
+    const oldPath = makeOldPlannerDatabase(root, 1, [
+      { ...specWork, number: 1, tabId: "w1:t1", paneId: "w1:p1", parentPaneId: "w1:p9" },
+      { ...specWork, number: 1, tabId: "w1:t2", paneId: "w1:p2", ended: true },
+      { ...specWork, number: 2, tabId: "w1:t3", paneId: "w1:p3", parentPaneId: "w1:p8" },
+      { repoKey: "a/b", slug: "Other", initialName: "Other", number: 1 },
+    ]);
+    withRawDatabase(oldPath, (db) =>
+      db.exec(`INSERT INTO spec_planner_approvals (record_id, approved_at)
+        VALUES (1, '2026-01-01T00:00:00.000Z'), (2, '2026-01-02T00:00:00.000Z')`),
+    );
+    return { root, oldPath, path: roleDatabasePath(root) };
+  }
+
+  it("moves each spec planner into roles and each start into role_sessions", () => {
+    const { root, oldPath, path } = useVersion1();
+
+    openPlannerStore(root).close();
+
+    expect(existsSync(path)).toBe(true);
+    expect(existsSync(oldPath)).toBe(false);
+    const role = {
+      role_type: "spec-planner",
+      repo_key: "a/b",
+      ticket_planner_run: null,
+      ticket_planner_end_kind: null,
+    };
+    const specWork = { ...role, milestone_slug: "spec-work", initial_name: "Spec Work" };
+    expect(roleDatabaseTables(path)).toEqual({
+      roles: [
+        { ...specWork, id: 1, spec_planner_number: 1, ended: 1 },
+        { ...specWork, id: 2, spec_planner_number: 2, ended: 0 },
+        { ...role, id: 3, milestone_slug: "other", initial_name: "Other", spec_planner_number: 1, ended: 0 },
+      ],
+      roleSessions: [
+        { id: 1, role_id: 1, tab_id: "w1:t1", pane_id: "w1:p1", report_pane_id: "w1:p9", started_at: null },
+        { id: 2, role_id: 1, tab_id: "w1:t2", pane_id: "w1:p2", report_pane_id: null, started_at: null },
+        { id: 3, role_id: 2, tab_id: "w1:t3", pane_id: "w1:p3", report_pane_id: "w1:p8", started_at: null },
+        { id: 4, role_id: 3, tab_id: null, pane_id: null, report_pane_id: null, started_at: null },
+      ],
+      approvals: [
+        { id: 1, role_id: 1, approved_at: "2026-01-01T00:00:00.000Z" },
+        { id: 2, role_id: 1, approved_at: "2026-01-02T00:00:00.000Z" },
+      ],
+    });
+    withRawDatabase(path, (db) => {
+      expect(tableNames(db)).not.toContain("spec_planner_records");
+      expect(schemaVersion(db)).toBe(3);
+    });
+  });
+
+  it("changes no row at a second open", () => {
+    const { root, oldPath, path } = useVersion1();
+    openPlannerStore(root).close();
+    const before = roleDatabaseTables(path);
+
+    openPlannerStore(root).close();
+
+    expect(roleDatabaseTables(path)).toEqual(before);
+    expect(existsSync(oldPath)).toBe(false);
+  });
+
+  it("uses no name with the word record", () => {
+    const root = useTempDir("tasker-planner-names-");
+    openPlannerStore(root).close();
+    const tables = ["role_sessions", "roles", "spec_planner_approvals"];
+
+    withRawDatabase(roleDatabasePath(root), (db) => {
+      expect(tableNames(db)).toEqual(expect.arrayContaining(tables));
+      const columns = tables.flatMap((table) =>
+        db
+          .prepare(`PRAGMA table_info(${table})`)
+          .all()
+          .map(({ name }) => name),
+      );
+      expect([...tables, ...columns].filter((name) => String(name).includes("record"))).toEqual([]);
+    });
+  });
+
+  it("keeps the rows of the layout steps of a version 2 database", () => {
+    const root = useTempDir("tasker-planner-version-2-");
+    const oldPath = makeOldPlannerDatabase(root, 2, [{ repoKey: "R", slug: "s", initialName: "Spec Work" }]);
+    withRawDatabase(oldPath, (db) => db.exec("INSERT INTO layout_steps VALUES (1, '2026-01-01T00:00:00.000Z')"));
+
+    openPlannerStore(root).close();
+
+    const path = roleDatabasePath(root);
+    expect(layoutStepRows(path)[0]).toEqual({ number: 1, ran_at: "2026-01-01T00:00:00.000Z" });
+    expect(roleDatabaseTables(path)).toMatchObject({
+      roles: [{ id: 1, initial_name: "Spec Work", milestone_slug: "s" }],
+      roleSessions: [{ id: 1, role_id: 1 }],
+    });
+  });
+});
+
 describe("planner store writes", () => {
   const start = (store: PlannerStore, slug = "s", initialName = "Spec Work", number = 1) =>
     store.insertSpecPlanner({
@@ -277,7 +376,7 @@ describe("planner store writes", () => {
 
   const afterNewestRecordRead = <T>(run: () => T, afterRead: () => void): T =>
     withSqlitePrepare(run, (sql, statement) => {
-      if (!/SELECT\s+id,\s*ended\s+FROM\s+spec_planner_records/i.test(sql)) return;
+      if (!/SELECT\s+r\.id,\s*r\.ended\s+FROM\s+roles/i.test(sql)) return;
       const originalGet = statement.get.bind(statement);
       Object.defineProperty(statement, "get", {
         value: (...params: Parameters<typeof originalGet>) => {
@@ -288,7 +387,7 @@ describe("planner store writes", () => {
       });
     });
 
-  it("keeps approval history in timestamp order on the newest start", () => {
+  it("keeps approval history in timestamp order on the newest spec planner", () => {
     vi.useFakeTimers();
     const root = useTempDir("tasker-planner-approvals-");
     const path = roleDatabasePath(root);
@@ -296,21 +395,14 @@ describe("planner store writes", () => {
     start(store);
     vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
     approveSpec(store, "R", "s");
-    const olderBefore = withRawDatabase(path, (db) => ({
-      record: db.prepare("SELECT id FROM spec_planner_records ORDER BY id LIMIT 1").get() as { id: number },
-      approvals: db.prepare("SELECT id, record_id, approved_at FROM spec_planner_approvals ORDER BY id").all(),
-    }));
+    const olderBefore = roleDatabaseTables(path);
     expect(olderBefore.approvals).toEqual([
-      { id: expect.any(Number), record_id: olderBefore.record.id, approved_at: "2026-01-01T00:00:00.000Z" },
+      { id: expect.any(Number), role_id: olderBefore.roles[0].id, approved_at: "2026-01-01T00:00:00.000Z" },
     ]);
     start(store, "s", "Spec Work", 2);
-    const afterNewer = withRawDatabase(path, (db) => ({
-      records: db.prepare("SELECT id FROM spec_planner_records ORDER BY id").all() as { id: number }[],
-      approvals: db.prepare("SELECT id, record_id, approved_at FROM spec_planner_approvals ORDER BY id").all(),
-    }));
+    const afterNewer = roleDatabaseTables(path);
     expect(afterNewer.approvals).toEqual(olderBefore.approvals);
-    expect(afterNewer.records).toHaveLength(2);
-    expect(afterNewer.records[1].id).not.toBe(olderBefore.record.id);
+    expect(afterNewer.roles).toHaveLength(2);
     expect(store.newestSpecPlanner("R", "s")?.approvals).toEqual([]);
     vi.setSystemTime(new Date("2026-01-01T00:00:03.000Z"));
     approveSpec(store, "R", "s");
@@ -322,15 +414,127 @@ describe("planner store writes", () => {
     const ordered = ["2026-01-01T00:00:01.000Z", "2026-01-01T00:00:03.000Z", "2026-01-01T00:00:03.000Z"];
     expect(store.findSpecPlanner("R", "Spec Work")?.approvals).toEqual(ordered);
     expect(store.newestSpecPlanner("R", "s")?.approvals).toEqual(ordered);
-    expect(
-      withRawDatabase(roleDatabasePath(root), (db) =>
-        db.prepare("SELECT id, record_id, approved_at FROM spec_planner_approvals ORDER BY approved_at, id").all(),
-      ),
-    ).toEqual([
+    const inStoredOrder = ["2026-01-01T00:00:03.000Z", "2026-01-01T00:00:01.000Z", "2026-01-01T00:00:03.000Z"];
+    expect(roleDatabaseTables(path).approvals).toEqual([
       ...olderBefore.approvals,
-      ...ordered.map((approved_at) => ({ id: expect.any(Number), record_id: afterNewer.records[1].id, approved_at })),
+      ...inStoredOrder.map((approved_at) => ({
+        id: expect.any(Number),
+        role_id: afterNewer.roles[1].id,
+        approved_at,
+      })),
     ]);
     store.close();
+  });
+
+  it("stores a new start as one role and one session with its start time", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:01.123Z"));
+    const root = useTempDir("tasker-planner-start-");
+    const store = openPlannerStore(root);
+
+    start(store);
+    store.close();
+
+    expect(roleDatabaseTables(roleDatabasePath(root))).toEqual({
+      roles: [
+        {
+          id: 1,
+          role_type: "spec-planner",
+          repo_key: "R",
+          milestone_slug: "s",
+          initial_name: "Spec Work",
+          spec_planner_number: 1,
+          ticket_planner_run: null,
+          ticket_planner_end_kind: null,
+          ended: 0,
+        },
+      ],
+      roleSessions: [
+        {
+          id: 1,
+          role_id: 1,
+          tab_id: null,
+          pane_id: null,
+          report_pane_id: null,
+          started_at: "2026-01-01T00:00:01.123Z",
+        },
+      ],
+      approvals: [],
+    });
+  });
+
+  it("adds a session to the role for a second start and keeps its approval", () => {
+    const root = useTempDir("tasker-planner-second-start-");
+    const path = roleDatabasePath(root);
+    const store = openPlannerStore(root);
+    start(store);
+    approveSpec(store, "R", "s");
+    const before = roleDatabaseTables(path);
+
+    start(store);
+
+    const after = roleDatabaseTables(path);
+    expect(after.roles).toEqual(before.roles);
+    expect(after.roleSessions).toMatchObject([{ role_id: 1 }, { role_id: 1 }]);
+    expect(after.approvals).toEqual(before.approvals);
+    expect(store.newestSpecPlanner("R", "s")?.approvals).toEqual([before.approvals[0].approved_at]);
+    store.close();
+  });
+
+  it("opens an ended spec planner again for a start with its number", () => {
+    const root = useTempDir("tasker-planner-open-again-");
+    const store = openPlannerStore(root);
+    start(store);
+    endSpecPlanner(store, "R", "s");
+
+    start(store);
+
+    expect(store.newestSpecPlanner("R", "s")?.ended).toBe(false);
+    store.close();
+    const { roles, roleSessions } = roleDatabaseTables(roleDatabasePath(root));
+    expect(roles).toMatchObject([{ spec_planner_number: 1, ended: 0 }]);
+    expect(roleSessions).toHaveLength(2);
+  });
+
+  it("stores no role when the database refuses the session", () => {
+    const root = useTempDir("tasker-planner-refused-session-");
+    const path = roleDatabasePath(root);
+    const store = openPlannerStore(root);
+    withRawDatabase(path, (db) =>
+      db.exec(
+        "CREATE TRIGGER refuse_session BEFORE INSERT ON role_sessions BEGIN SELECT RAISE(ABORT, 'session refused'); END",
+      ),
+    );
+
+    expect(errorMessage(thrownBy(() => start(store)))).toBe("session refused");
+
+    expect(roleDatabaseTables(path).roles).toEqual([]);
+    store.close();
+  });
+
+  it("ignores ticket planners of the same milestone", () => {
+    const root = useTempDir("tasker-planner-ticket-planner-");
+    const path = roleDatabasePath(root);
+    const store = openPlannerStore(root);
+    start(store);
+    withRawDatabase(path, (db) =>
+      db.exec(`INSERT INTO roles (role_type, repo_key, milestone_slug, ticket_planner_run)
+          VALUES ('ticket-planner', 'R', 's', 1), ('ticket-planner', 'R', 's', 2);
+        INSERT INTO role_sessions (role_id) SELECT id FROM roles WHERE role_type = 'ticket-planner';`),
+    );
+
+    expect(store.newestSpecPlanner("R", "s")).toMatchObject({ initialName: "Spec Work", number: 1 });
+    approveSpec(store, "R", "s");
+    endSpecPlanner(store, "R", "s");
+
+    store.close();
+    const { roles, approvals } = roleDatabaseTables(path);
+    expect(roles.map(({ role_type, ended }) => [role_type, ended])).toEqual([
+      ["spec-planner", 1],
+      ["ticket-planner", 0],
+      ["ticket-planner", 0],
+    ]);
+    expect(approvals).toMatchObject([{ role_id: 1 }]);
   });
 
   it("records approval time after reading the newest start under the write lock", () => {
@@ -354,32 +558,27 @@ describe("planner store writes", () => {
     store.close();
   });
 
-  it("ends the newest start and preserves the state of other starts", () => {
+  it("ends the newest spec planner and keeps the state of the others", () => {
     const root = useTempDir("tasker-planner-end-");
     const store = openPlannerStore(root);
     start(store, "s", "Spec Work", 1);
     start(store, "s", "Spec Work", 1);
     const newest = store.newestSpecPlanner("R", "s");
     start(store, "t", "Other", 3);
-    const path = roleDatabasePath(root);
-    const readUnrelated = () =>
-      withRawDatabase(path, (db) =>
-        db
-          .prepare("SELECT ended FROM spec_planner_records WHERE repo_key = ? AND slug = ? ORDER BY id DESC LIMIT 1")
-          .get("R", "t"),
-      );
-    const unrelatedBefore = readUnrelated();
-    expect(unrelatedBefore).toEqual({ ended: 0 });
+    const endedByName = () =>
+      roleDatabaseTables(roleDatabasePath(root)).roles.map(({ initial_name, ended }) => [initial_name, ended]);
+    expect(endedByName()).toEqual([
+      ["Spec Work", 0],
+      ["Other", 0],
+    ]);
     endSpecPlanner(store, "R", "s");
     expect(store.findSpecPlanner("R", "Spec Work")).toMatchObject({ ...newest, ended: true });
     expect(store.newestSpecPlanner("R", "s")).toMatchObject({ ...newest, ended: true });
-    expect(
-      withRawDatabase(roleDatabasePath(root), (db) =>
-        db.prepare("SELECT ended FROM spec_planner_records WHERE repo_key = ? AND slug = ? ORDER BY id").all("R", "s"),
-      ),
-    ).toEqual([{ ended: 0 }, { ended: 1 }]);
+    expect(endedByName()).toEqual([
+      ["Spec Work", 1],
+      ["Other", 0],
+    ]);
     expect(store.newestSpecPlanner("other", "s")).toBeUndefined();
-    expect(readUnrelated()).toEqual(unrelatedBefore);
     start(store, "s", "Spec Work", 1);
     expect(store.newestSpecPlanner("R", "s")?.ended).toBe(false);
     approveSpec(store, "R", "s");
@@ -391,7 +590,7 @@ describe("planner store writes", () => {
     const root = useTempDir("tasker-planner-refusal-");
     const store = openPlannerStore(root);
     const path = roleDatabasePath(root);
-    const snapshot = () => oldPlannerTables(path);
+    const snapshot = () => roleDatabaseTables(path);
     const refused = (write: typeof approveSpec | typeof endSpecPlanner, repo: string, slug: string) => {
       const before = snapshot();
       expect(() => write(store, repo, slug)).toThrow(new RegExp(`${repo}.*${slug}.*has no start record`));
@@ -418,14 +617,14 @@ describe("planner store writes", () => {
     const path = roleDatabasePath(root);
     const store = openPlannerStore(root);
     start(store);
-    const before = oldPlannerTables(path);
-    withRawDatabase(path, (db) => db.exec("ALTER TABLE spec_planner_records RENAME TO renamed_records"));
+    const before = roleDatabaseTables(path);
+    withRawDatabase(path, (db) => db.exec("ALTER TABLE roles RENAME TO renamed_roles"));
     expect(() => store.findSpecPlanner("R", "Spec Work")).toThrow(/no such table/);
     expect(() => store.newestSpecPlanner("R", "s")).toThrow(/no such table/);
     expect(() => approveSpec(store, "R", "s")).toThrow(/no such table/);
     expect(() => endSpecPlanner(store, "R", "s")).toThrow(/no such table/);
-    withRawDatabase(path, (db) => db.exec("ALTER TABLE renamed_records RENAME TO spec_planner_records"));
-    expect(oldPlannerTables(path)).toEqual(before);
+    withRawDatabase(path, (db) => db.exec("ALTER TABLE renamed_roles RENAME TO roles"));
+    expect(roleDatabaseTables(path)).toEqual(before);
 
     withRawDatabase(path, (db) => db.exec("ALTER TABLE spec_planner_approvals RENAME TO renamed_approvals"));
     expect(() => store.findSpecPlanner("R", "Spec Work")).toThrow(/no such table/);

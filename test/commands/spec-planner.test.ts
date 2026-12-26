@@ -31,6 +31,7 @@ import {
   layoutStepRows,
   makeOldPlannerDatabase,
   oldPlannerTables,
+  roleDatabaseTables,
   tableNames,
   withRawDatabase,
 } from "../helpers/store.js";
@@ -224,10 +225,12 @@ function startFolders(layout: ReturnType<typeof milestonePlannerLayout>): string
   );
 }
 
+// Each start with the columns of its role. The id is the ID of the start.
 function plannerRows(dataRoot: string) {
   const dbPath = roleDatabasePath(dataRoot);
   if (!existsSync(dbPath)) throw new Error(`role database does not exist: ${dbPath}`);
-  return oldPlannerTables(dbPath).starts;
+  const { roles, roleSessions } = roleDatabaseTables(dbPath);
+  return roleSessions.map((session) => ({ ...roles.find((role) => role.id === session.role_id), ...session }));
 }
 
 describe("spec-planner end", () => {
@@ -259,7 +262,7 @@ describe("spec-planner end", () => {
     expect(existsSync(fixture.dataRoot)).toBe(false);
   });
 
-  it.each(["claude", "pi"] as const)("ends only the newest row for %s without starting a session", async (kind) => {
+  it.each(["claude", "pi"] as const)("ends the spec planner for %s without starting a session", async (kind) => {
     const bin = useTempDir("tasker-spec-planner-end-bin-");
     const claudeLog = join(bin, "claude.args");
     const piLog = join(bin, "pi.args");
@@ -278,9 +281,7 @@ describe("spec-planner end", () => {
       out: `Ended spec planner 1 for ${repoKey} ${JSON.stringify(initialName)}.\n`,
       err: "",
     });
-    const after = plannerRows(fixture.dataRoot);
-    expect(after.map((row) => row.ended)).toEqual([0, expect.any(Number)]);
-    expect(after[0].ended).toBe(0);
+    expect(plannerRows(fixture.dataRoot).map((row) => row.ended)).toEqual([1, 1]);
     expect(specPlannerRecord(fixture.dataRoot, initialName, repoKey)).toMatchObject({ ended: true });
     expect(readArgLog(claudeLog)).toEqual([]);
     expect(readArgLog(piLog)).toEqual([]);
@@ -508,7 +509,13 @@ describe("spec-planner start", () => {
     expect(vi.mocked(openHerdrTab)).not.toHaveBeenCalled();
     expect(vi.mocked(startHerdrSession)).not.toHaveBeenCalled();
     expect(plannerRows(fixture.dataRoot)).toMatchObject([
-      { repo_key: fixture.repoKey, initial_name: "M32 — Initial Planner", number: 1, tab_id: null, pane_id: null },
+      {
+        repo_key: fixture.repoKey,
+        initial_name: "M32 — Initial Planner",
+        spec_planner_number: 1,
+        tab_id: null,
+        pane_id: null,
+      },
     ]);
   });
 
@@ -541,7 +548,7 @@ describe("spec-planner start", () => {
     const row = plannerRows(fixture.dataRoot)[0];
     expect(result).toMatchObject({ code: 0, err: "" });
     expect(readPromptFields(result.out)).toMatchObject({ report_pane_id: "w11:pG", tab: null });
-    expect(row).toMatchObject({ parent_pane_id: "w11:pG", tab_id: null, pane_id: null });
+    expect(row).toMatchObject({ report_pane_id: "w11:pG", tab_id: null, pane_id: null });
     expect(readArgLog(fixture.argLog)).toEqual([]);
     expect(openHerdrTab).not.toHaveBeenCalled();
     expect(startHerdrSession).not.toHaveBeenCalled();
@@ -584,8 +591,8 @@ describe("spec-planner start", () => {
     expect(readPromptFields(result.out)).toMatchObject({ spec_planner_number: 1 });
     expect(readFileSync(join(layout.specPlanner.spec, "spec.md"))).toEqual(bytes);
     expect(plannerRows(fixture.dataRoot)).toMatchObject([
-      { number: 1, ended: 0 },
-      { number: 1, ended: 0 },
+      { spec_planner_number: 1, ended: 0 },
+      { spec_planner_number: 1, ended: 0 },
     ]);
     expect(readArgLog(fixture.argLog)).toEqual([]);
     expect(openHerdrTab).not.toHaveBeenCalled();
@@ -608,8 +615,8 @@ describe("spec-planner start", () => {
     expect(result).toMatchObject({ code: 0, err: "" });
     expect(readPromptFields(result.out)).toMatchObject({ spec_planner_number: 2 });
     expect(plannerRows(fixture.dataRoot)).toMatchObject([
-      { number: 1, ended: 1 },
-      { number: 2, ended: 0, slug },
+      { spec_planner_number: 1, ended: 1 },
+      { spec_planner_number: 2, ended: 0, milestone_slug: slug },
     ]);
     expect(readFileSync(join(next.specPlanner.spec, "spec.md"))).toEqual(bytes);
     for (const folder of startFolders(next)) expect(existsSync(folder)).toBe(true);
@@ -679,8 +686,23 @@ describe("spec-planner start", () => {
     expect(withRawDatabase(roleDatabasePath(dataRoot), tableNames)).toContain("layout_steps");
     const rows = plannerRows(dataRoot);
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toEqual({ ...old, slug: "spec-work" });
-    expect(rows[1]).toMatchObject({ initial_name: "Say hi now", slug: "say-hi-now", number: 1 });
+    expect(rows[0]).toMatchObject({
+      id: old.id,
+      repo_key: old.repo_key,
+      milestone_slug: "spec-work",
+      initial_name: old.initial_name,
+      spec_planner_number: old.number,
+      tab_id: old.tab_id,
+      pane_id: old.pane_id,
+      report_pane_id: null,
+      started_at: null,
+      ended: 0,
+    });
+    expect(rows[1]).toMatchObject({
+      initial_name: "Say hi now",
+      milestone_slug: "say-hi-now",
+      spec_planner_number: 1,
+    });
   });
 
   it("keeps quotes and a backslash in the prompt name", async () => {
@@ -834,11 +856,11 @@ describe("spec-planner start", () => {
       {
         repo_key: fixture.repoKey,
         initial_name: initialName,
-        slug: "m32-initial-planner",
-        number: 1,
+        milestone_slug: "m32-initial-planner",
+        spec_planner_number: 1,
         tab_id: null,
         pane_id: null,
-        parent_pane_id: null,
+        report_pane_id: null,
       },
     ]);
   });
@@ -862,7 +884,7 @@ describe("spec-planner start", () => {
     expect(result.code).toBe(0);
     const args = readSingleClaudeCall(fixture.argLog);
     expect(readPromptFields(args.at(-1)!)).toMatchObject({ report_pane_id: "w11:pG" });
-    expect(plannerRows(fixture.dataRoot)).toMatchObject([{ parent_pane_id: "w11:pG" }]);
+    expect(plannerRows(fixture.dataRoot)).toMatchObject([{ report_pane_id: "w11:pG" }]);
   });
 
   it("rejects an unknown repo before creating the data root or launching", async () => {
@@ -902,13 +924,19 @@ describe("spec-planner start", () => {
     });
     const rows = plannerRows(fixture.dataRoot);
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatchObject({ id: 1, slug, initial_name: initialName, number: 1, parent_pane_id: "old-parent" });
+    expect(rows[0]).toMatchObject({
+      id: 1,
+      milestone_slug: slug,
+      initial_name: initialName,
+      spec_planner_number: 1,
+      report_pane_id: "old-parent",
+    });
     expect(rows[1]).toMatchObject({
       id: 2,
-      slug,
+      milestone_slug: slug,
       initial_name: initialName,
-      number: 1,
-      parent_pane_id: expectedParent,
+      spec_planner_number: 1,
+      report_pane_id: expectedParent,
     });
   });
 
@@ -943,8 +971,8 @@ describe("spec-planner start", () => {
       spec_planner_folder: `${next.specPlanner.root}${sep}`,
     });
     expect(plannerRows(fixture.dataRoot)).toMatchObject([
-      { slug, initial_name: initialName, number: 1 },
-      { slug, initial_name: initialName, number: 2 },
+      { milestone_slug: slug, initial_name: initialName, spec_planner_number: 1 },
+      { milestone_slug: slug, initial_name: initialName, spec_planner_number: 2 },
     ]);
   });
 
@@ -971,8 +999,8 @@ describe("spec-planner start", () => {
 
     expect(result.code).toBe(0);
     expect(plannerRows(fixture.dataRoot)).toMatchObject([
-      { initial_name: "Spec Work", slug: "spec-work", number: 1 },
-      { initial_name: "Spec Works", slug: "spec-works", number: 1 },
+      { initial_name: "Spec Work", milestone_slug: "spec-work", spec_planner_number: 1 },
+      { initial_name: "Spec Works", milestone_slug: "spec-works", spec_planner_number: 1 },
     ]);
   });
 
@@ -1639,12 +1667,11 @@ describe("spec-planner approve", () => {
 
     expect(result.code).toBe(1);
     expect(result.err).toContain(`no spec planner exists for repo ${fixture.repoKey} and initial name "!!!"`);
-    expect(plannerRows(fixture.dataRoot)).toEqual([]);
-    expect(
-      withRawDatabase(roleDatabasePath(fixture.dataRoot), (db) =>
-        db.prepare("SELECT * FROM spec_planner_approvals").all(),
-      ),
-    ).toEqual([]);
+    expect(roleDatabaseTables(roleDatabasePath(fixture.dataRoot))).toEqual({
+      roles: [],
+      roleSessions: [],
+      approvals: [],
+    });
     expect(existsSync(approvedLink)).toBe(false);
   });
 
@@ -1676,18 +1703,9 @@ describe("spec-planner approve", () => {
     expect(readlinkSync(first.specPlanners.approvedSpecLink)).toBe("2/final");
     expect(realpathSync(first.specPlanners.approvedSpecLink)).toBe(second.specPlanner.final);
     expect(specPlannerRecord(fixture.dataRoot, initialName, fixture.repoKey)?.approvals).toHaveLength(1);
-    expect(
-      withRawDatabase(roleDatabasePath(fixture.dataRoot), (db) =>
-        db
-          .prepare(
-            "SELECT r.number, COUNT(a.id) AS approvals FROM spec_planner_records r LEFT JOIN spec_planner_approvals a ON a.record_id = r.id WHERE r.repo_key = ? AND r.slug = ? GROUP BY r.id ORDER BY r.id",
-          )
-          .all(fixture.repoKey, milestoneSlug(initialName)),
-      ),
-    ).toEqual([
-      { number: 1, approvals: 0 },
-      { number: 2, approvals: 1 },
-    ]);
+    const { roles, approvals } = roleDatabaseTables(roleDatabasePath(fixture.dataRoot));
+    expect(roles.map((role) => role.spec_planner_number)).toEqual([1, 2]);
+    expect(approvals).toMatchObject([{ role_id: roles[1].id }]);
     expectNoFinalTempFiles(first.specPlanners.root);
     const repeat = await runSpecPlanner("approve", initialName, "--repo", fixture.repoKey);
     expect(repeat.code).toBe(0);
@@ -1930,6 +1948,62 @@ describe("spec-planner approve", () => {
   });
 });
 
+describe("the roles and the starts of spec planners", () => {
+  function useCommands() {
+    const { dataRoot, repoKey } = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+    return {
+      dataRoot,
+      repoKey,
+      tables: () => roleDatabaseTables(roleDatabasePath(dataRoot)),
+      start: async (name: string) => {
+        expect(await runSpecPlanner("start", name, "--repo", repoKey, "--no-session")).toMatchObject({ code: 0 });
+      },
+      run: (command: "approve" | "end", name: string) => runSpecPlanner(command, name, "--repo", repoKey),
+    };
+  }
+
+  it("keeps one role with its approval for two starts and makes a new role after the end", async () => {
+    const { dataRoot, repoKey, tables, start, run } = useCommands();
+    await start("Spec Work");
+    expect(await run("approve", "Spec Work")).toMatchObject({ code: 0, err: "" });
+    await start("Spec Work");
+
+    const { roles, roleSessions, approvals } = tables();
+    expect(roles).toHaveLength(1);
+    expect(roleSessions).toMatchObject([{ role_id: roles[0].id }, { role_id: roles[0].id }]);
+    expect(approvals).toMatchObject([{ role_id: roles[0].id }]);
+    const { approvedSpecLink } = milestonePlannerLayout(dataRoot, repoSlug(repoKey), "Spec Work", 1).specPlanners;
+    expect(readlinkSync(approvedSpecLink)).toBe("1/final");
+
+    expect(await run("end", "Spec Work")).toMatchObject({ code: 0, err: "" });
+    await start("Spec Work");
+
+    const unused = { ticket_planner_run: null, ticket_planner_end_kind: null };
+    expect(tables().roles).toMatchObject([
+      { spec_planner_number: 1, ended: 1, ...unused },
+      { spec_planner_number: 2, ended: 0, ...unused },
+    ]);
+  });
+
+  it("uses the name of the newest start when two names give one slug", async () => {
+    const { repoKey, tables, start, run } = useCommands();
+    for (const name of ["Spec Work", "Spec-Work", "Spec Work"]) await start(name);
+
+    expect(await run("approve", "Spec Work")).toMatchObject({ code: 0, err: "" });
+
+    const { roles, approvals } = tables();
+    expect(roles.map((role) => role.initial_name)).toEqual(["Spec Work", "Spec-Work"]);
+    expect(approvals).toMatchObject([{ role_id: roles[0].id }]);
+
+    expect(await run("approve", "Spec-Work")).toEqual({
+      code: 1,
+      out: "",
+      err: `repo ${repoKey} milestone slug spec-work has current initial name "Spec Work", requested "Spec-Work"\n`,
+    });
+    expect(tables().approvals).toEqual(approvals);
+  });
+});
+
 describe("the change from planner.db", () => {
   const initialName = "Spec Work";
   const commandNames = ["start", "approve", "end"];
@@ -2047,9 +2121,9 @@ describe("the layout migration of a command", () => {
     writeFileSync(from, "old\n");
     const step = vi.fn<LayoutStep>(() => [{ from, to }]);
     useSteps(step);
-    // The rows of both tables and each entry of the data root, apart from the files of the database.
+    // The rows of the three tables and each entry of the data root, apart from the files of the database.
     const state = () => ({
-      ...oldPlannerTables(dbPath),
+      ...roleDatabaseTables(dbPath),
       tree: treeSnapshot(dataRoot).filter(({ path }) => !path.startsWith(basename(dbPath))),
     });
     const run = (command: string) =>
@@ -2120,7 +2194,7 @@ describe("the layout migration of a command", () => {
 
   it("calls no step for a database of a newer schema version", async () => {
     const { dbPath, step, state, run } = await useOneStep();
-    withRawDatabase(dbPath, (db) => db.exec("PRAGMA user_version = 3"));
+    withRawDatabase(dbPath, (db) => db.exec("PRAGMA user_version = 4"));
     const before = state();
 
     const result = await run("start");
@@ -2128,7 +2202,7 @@ describe("the layout migration of a command", () => {
     expect(result).toEqual({
       code: 1,
       out: "",
-      err: "database schema version 3 is newer than this tasker supports (2)\n",
+      err: "database schema version 4 is newer than this tasker supports (3)\n",
     });
     expect(step).not.toHaveBeenCalled();
     expect(state()).toEqual(before);
@@ -2141,13 +2215,13 @@ describe("the layout migration of a command", () => {
         "CREATE TRIGGER refuse_layout_step BEFORE INSERT ON layout_steps BEGIN SELECT RAISE(ABORT, 'row refused'); END",
       ),
     );
-    const { starts, approvals } = state();
+    const { roles, roleSessions, approvals } = state();
 
     const result = await run(command);
 
     expect(result).toEqual({ code: 1, out: "", err: "row refused\n" });
     expect(step).toHaveBeenCalledTimes(1);
-    expect(state()).toMatchObject({ starts, approvals });
+    expect(state()).toMatchObject({ roles, roleSessions, approvals });
     expect(layoutStepRows(dbPath)).toEqual([]);
   });
 });
@@ -2259,11 +2333,9 @@ describe("the layout steps of the planner files", () => {
     });
     expect(existsSync(join(dataRoot, old))).toBe(false);
     expect(plannerRows(dataRoot)).toMatchObject([
-      { initial_name: initialName, slug: "m32-initial-planner", number: 1, ended: 0 },
+      { initial_name: initialName, milestone_slug: "m32-initial-planner", spec_planner_number: 1, ended: 0 },
     ]);
-    expect(
-      withRawDatabase(dbPath, (db) => db.prepare("SELECT record_id FROM spec_planner_approvals").all()),
-    ).toMatchObject([{ record_id: 1 }]);
+    expect(roleDatabaseTables(dbPath).approvals).toMatchObject([{ role_id: 1 }]);
     expect(rowNumbers()).toEqual([1, 2]);
   });
 

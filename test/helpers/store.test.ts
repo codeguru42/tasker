@@ -45,6 +45,7 @@ import {
   quotaEventsOf,
   readRunMarker,
   NO_SESSION_VALUES,
+  roleDatabaseTables,
   sessionValuesOf,
   reportedModelOf,
   trustedExtensionsJsonOf,
@@ -1681,6 +1682,35 @@ describe("oldPlannerTables", () => {
     ]);
     expect(approvals).toEqual([{ id: 1, record_id: 2, approved_at: "2026-01-01T00:00:00.000Z" }]);
     expect(withRawDatabase(path, schemaVersion)).toBe(1);
+  });
+});
+
+describe("roleDatabaseTables", () => {
+  it("gives the rows of the three tables in the order of their id", () => {
+    const path = join(useTempDir("tasker-role-tables-"), "roles.db");
+    withRawDatabase(path, (db) =>
+      db.exec(`CREATE TABLE roles (id INTEGER PRIMARY KEY DESC, role_type TEXT);
+        CREATE TABLE role_sessions (id INTEGER PRIMARY KEY DESC, role_id INTEGER);
+        CREATE TABLE spec_planner_approvals (id INTEGER PRIMARY KEY DESC, role_id INTEGER);
+        INSERT INTO roles VALUES (2, 'b'), (1, 'a');
+        INSERT INTO role_sessions VALUES (4, 2), (3, 1);
+        INSERT INTO spec_planner_approvals VALUES (6, 1), (5, 2);`),
+    );
+
+    expect(roleDatabaseTables(path)).toEqual({
+      roles: [
+        { id: 1, role_type: "a" },
+        { id: 2, role_type: "b" },
+      ],
+      roleSessions: [
+        { id: 3, role_id: 1 },
+        { id: 4, role_id: 2 },
+      ],
+      approvals: [
+        { id: 5, role_id: 2 },
+        { id: 6, role_id: 1 },
+      ],
+    });
   });
 });
 

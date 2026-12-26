@@ -156,6 +156,16 @@ export function oldPlannerTables(dbPath: string) {
   }));
 }
 
+// All rows of the tables roles, role_sessions and spec_planner_approvals, each in the order of their id. It does not open
+// the planner store, so it runs no migration.
+export function roleDatabaseTables(dbPath: string) {
+  return withRawDatabase(dbPath, (db) => ({
+    roles: db.prepare("SELECT * FROM roles ORDER BY id").all(),
+    roleSessions: db.prepare("SELECT * FROM role_sessions ORDER BY id").all(),
+    approvals: db.prepare("SELECT * FROM spec_planner_approvals ORDER BY id").all(),
+  }));
+}
+
 // The rows of the layout steps that ran, in the order of their number. It does not open the planner store, so it runs
 // no migration.
 export function layoutStepRows(dbPath: string): { number: number; ran_at: string }[] {
