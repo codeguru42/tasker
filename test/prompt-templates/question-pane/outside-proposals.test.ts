@@ -192,4 +192,19 @@ describe("the work on an outside proposal", () => {
     expect(section).toContain("shared/pane-proposals.md#the-outside-proposals");
     expect(section).toContain("does not hold for an outside proposal");
   });
+
+  it("keeps its work record open after a result with a question", () => {
+    expect(subsection(ruleDoc, "The work on an outside proposal")).toContain(
+      "wins over the rule that a work record ends at the result of its planner subagent",
+    );
+  });
+
+  it.each([
+    ["docs/dev/planner.md", "The M32 ticket planner", "shared/pane-proposals.md"],
+    ["docs/dev/planner-subagent/planner-subagent.md", "The proposal state file", "../shared/pane-proposals.md"],
+  ])("is an exception to the end of a work record in %s", (path, heading, target) => {
+    expect(subsection(path, heading)).toContain(
+      `The work record of an outside proposal is an exception. [The work on an outside proposal](${target}#the-work-on-an-outside-proposal) says when it ends, and that rule wins.`,
+    );
+  });
 });
