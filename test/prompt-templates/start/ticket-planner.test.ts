@@ -201,3 +201,24 @@ describe("the ticket list in prompt-templates/start/ticket-planner.md", () => {
     expect(body.indexOf("tasker spec-planner start")).toBeGreaterThan(stop);
   });
 });
+
+describe("the outside proposals in prompt-templates/start/ticket-planner.md", () => {
+  const body = familyTemplateBody("start", "ticket-planner").replace(/\s+/g, " ");
+
+  it("handles the outside proposals after the pane proposal list and before the ticket list", () => {
+    const list = body.indexOf("list `ticket-planner/1/pane-proposals/`");
+    const outside = body.indexOf("After both reads succeed, handle the outside proposals");
+    const ticketList = body.indexOf("Start a ticket list subagent");
+    expect(list).toBeGreaterThan(-1);
+    expect(outside).toBeGreaterThan(list);
+    expect(ticketList).toBeGreaterThan(outside);
+  });
+
+  it.each([
+    "docs/dev/shared/pane-proposals.md#the-states-of-the-outside-proposals",
+    "first copy the rows of the earlier runs",
+    "do the steps for the outside proposals again",
+  ])("contains: %s", (words) => {
+    expect(body).toContain(words);
+  });
+});
