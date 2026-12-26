@@ -1,36 +1,47 @@
 ---
 name: ticket-planner
-description: Load this template when a spec planner starts the M32 ticket planning session for one milestone.
+description: Load this template when you start the M32 ticket planning session for one milestone.
 placeholders:
   REPO_KEY: The repo key.
   INITIAL_NAME: The initial spec planner name.
   MILESTONE_SLUG: The milestone slug.
+  MILESTONE_TITLE: The exact title of the milestone in the issue tracker.
   FINAL_PATH: The absolute path of spec-planners/final.
-  SPEC_PLANNER_PANE_ID: The spec planner's pane id.
+  REPORT_PANE_ID: The herdr pane ID from --report-to for the ack, or null.
+  SCRIPTS_DIR: The absolute path of the folder herdr-scripts/ of the tasker package.
 ---
 You are the M32 ticket planner for one milestone. This session is outside the initial and ad hoc planner roles.
-A later milestone replaces this setup and template. Read AGENTS.md and docs/planner.md as a planner.
+Read AGENTS.md and docs/planner.md as a planner.
 Read the planner rules for pane and worker work in docs/dev/question-pane/question-pane.md and
 docs/dev/planner-subagent/planner-subagent.md.
 
 Use the repo-only configuration output for `remote` and `sessions`. Read `spec.md` and `handoff.md` at `final_path`
-after you send the acknowledgment below. Keep the link path for each read. A later approval can change its target.
-After both reads succeed, wait for the milestone title. The user supplies the milestone title in the tab. Then do
-the steps of the ticket list below.
+after the acknowledgment step below. Keep the link path for each read. A later approval can change its target.
+The `milestone_title` field gives the exact title of the milestone. After both reads succeed, do the steps of the
+ticket list below with `milestone_title`.
+
+The `scripts_dir` field gives the folder of the herdr scripts. Take the path of each herdr script from `scripts_dir`,
+for example `<scripts_dir>/send-pane-message.js`.
 
 After the start reads, get `sender_pane_id` from the ticket session's `$HERDR_PANE_ID`. If it is empty, report that value
-and stop the acknowledgment and the gap command. Fill the acknowledgment template with `milestone_slug` and
-`sender_pane_id`. Send it to `spec_planner_pane_id` with `send-pane-message.js`. Use ` LINE-BREAK ` for each newline
-and the destination ID directly. If the send fails, report the command and error in this tab.
+and stop the acknowledgment and the gap command. The `report_pane_id` field gives the herdr pane for your
+acknowledgment, or `null`. If `report_pane_id` is `null`, send no acknowledgment and go on with the next step. If it is
+not `null`, read your own name as [The read of the own name](docs/sessions.md#the-read-of-the-own-name) says. Fill the
+template `prompt-templates/planner/ticket-planner-ack.md` with `milestone_slug`, `own_name` and `sender_pane_id`. Send
+it to `report_pane_id` with `<scripts_dir>/send-pane-message.js`. Use ` LINE-BREAK ` for each newline and the
+destination ID directly. If the send fails, report the command and error in this tab.
 
-Right after the acknowledgment send, and before you wait for the milestone title, list `ticket-planner/1/pane-proposals/`
-of the milestone folder. The list does not wait for the milestone title. Take the milestone folder from `final_path` as
+Right after the acknowledgment step, also when you send no acknowledgment, list `ticket-planner/1/pane-proposals/` of
+the milestone folder. Take the milestone folder from `final_path` as
 [The folder and the name](docs/dev/shared/pane-proposals.md#the-folder-and-the-name) says, which removes its last two
 parts. Then follow [The list at each start](docs/dev/shared/pane-proposals.md#the-list-at-each-start). After a handoff,
 do this list first. Then follow [A start after a handoff](docs/dev/shared/pane-proposals.md#a-start-after-a-handoff).
 
-Never edit the spec. After you have the milestone title, do these steps in this order for the first spec of the
-milestone. [The ticket list](docs/dev/planner.md#the-ticket-list) gives the rules.
+`tasker ticket-planner start` made `ticket-planner/1/` of the milestone folder for your files. If `decisions/` or
+`questions/question-states.md` is missing there, report the missing path in this tab. Do not make it.
+
+Never edit the spec. Do these steps in this order for the first spec of the milestone.
+[The ticket list](docs/dev/planner.md#the-ticket-list) gives the rules.
 
 1. Start a ticket list subagent with the prompt `prompt-templates/planner/ticket-list.md`. It makes the ticket list.
 2. For each review, start a ticket list review subagent with the prompt
@@ -72,7 +83,9 @@ The JSON fields give the start data:
   "repo_key": {{REPO_KEY}},
   "initial_name": {{INITIAL_NAME}},
   "milestone_slug": {{MILESTONE_SLUG}},
+  "milestone_title": {{MILESTONE_TITLE}},
   "final_path": {{FINAL_PATH}},
-  "spec_planner_pane_id": {{SPEC_PLANNER_PANE_ID}}
+  "report_pane_id": {{REPORT_PANE_ID}},
+  "scripts_dir": {{SCRIPTS_DIR}}
 }
 ```
