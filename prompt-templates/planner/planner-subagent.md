@@ -3,9 +3,9 @@ name: planner-subagent
 description: Load this template when a planner starter fills the prompt of a planner subagent, or you change that prompt.
 placeholders:
   STARTER_NAME: The own name of the starter.
-  STARTER_ROLE: orchestrator, ticket-set-planner or ticket-planner.
+  STARTER_ROLE: orchestrator or ticket-planner.
   SCOPE: The scope of the starter.
-  DRAFT_FOLDER: The absolute data-root drafts folder of the orchestrator, or /tmp/tasker/<own name>/drafts/ where own name is the orchestrator's own name while its fallback bar holds. A ticket set planner gives its own temporary draft folder.
+  DRAFT_FOLDER: The absolute data-root drafts folder of the orchestrator, or /tmp/tasker/<own name>/drafts/ where own name is the orchestrator's own name while its fallback bar holds. A ticket planner gives the drafts folder of its run.
   SUBAGENT_NAME: The own name of the planner subagent.
   SENDER: The sender of the item.
   DATE: The date of the item.
@@ -84,7 +84,7 @@ For each posted match, include its issue key in `match_states`. If an issue key 
 Do not infer or invent an issue key.
 If a state is not known, change no draft and make no new draft for this item. Name that match in your result.
 A joined item gives the words of each of its items, each with its own sender, date and sources.
-If `starter_role` is `ticket-set-planner` or `ticket-planner` and a late issue-subagent report wakes you after your result or after you ended with no result, send only the report's facts through your existing result path. Leave the draft, findings and other draft records alone. Start no issue subagent or post.
+If `starter_role` is `ticket-planner` and a late issue-subagent report wakes you after your result or after you ended with no result, send only the report's facts through your existing result path. Leave the draft, findings and other draft records alone. Start no issue subagent or post.
 If `starter_role` is `orchestrator` and a late issue-subagent report arrives, follow the normal late-report rules for its kind, including the new-finding rule for issue-review reports.
 If a report arrives while you still own your work, follow the normal report rules for its issue-subagent kind.
 Source of each fact of the item:

@@ -5,9 +5,9 @@ description: Load this document when you start, prompt, or work as a planner sub
 
 # Planner subagent
 
-This page gives the rules for a [planner subagent](../shared/GLOSSARY.md). The readers are the orchestrator, a ticket
-set planner, the M32 ticket planning session and each planner subagent. Each planner session and the main session of an
-ad hoc draft also read [The issue subagents](#the-issue-subagents).
+This page gives the rules for a [planner subagent](../shared/GLOSSARY.md). The readers are the orchestrator, the M32
+ticket planning session and each planner subagent. Each planner session and the main session of an ad hoc draft also
+read [The issue subagents](#the-issue-subagents).
 
 A planner subagent turns one item of planning work into issues. For this work, it starts an
 [issue-draft subagent](../shared/GLOSSARY.md), an [issue-review subagent](../shared/GLOSSARY.md) and an
@@ -36,8 +36,8 @@ subagents.
 
 ## The kind of the orchestrator
 
-Only an orchestrator of the kind `claude` starts a planner subagent through its current Agent path. A ticket set planner
-uses the configured kind's existing planner subagent start path. It does not use a new tool or change
+Only an orchestrator of the kind `claude` starts a planner subagent through its current Agent path. The M32 ticket
+planning session uses the configured kind's existing planner subagent start path. It does not use a new tool or change
 `maxPlannerSubagents`. See [The seam of an agent kind](../../config.md#the-seam-of-an-agent-kind).
 
 ## The planning requests
@@ -56,15 +56,16 @@ Each send of the docs to an issue planner is a planning request. These rules giv
   [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner) gives.
 
 For each item of planning work, an orchestrator of the kind `claude` follows [The start](#the-start). An orchestrator of
-another kind starts no planner subagent. A ticket set planner sends each pane item to a fresh planner subagent.
+another kind starts no planner subagent. The M32 ticket planning session sends each ticket and each pane proposal to a
+fresh planner subagent.
 
 The orchestrator joins a planning request of late matches with the item of its proposal, as
 [A joined item](#a-joined-item) says. The request names the proposal and the report that gave it.
 
 ## The start
 
-The orchestrator and the ticket set planner start planner subagents under their own rules. The M32 ticket planning
-session does the same. A task subagent, a question session and a planner subagent start none.
+The orchestrator and the M32 ticket planning session start planner subagents under their own rules. A task subagent, a
+question session and a planner subagent start none.
 
 At the arrival of a planning request, the starter splits it into its items of planning work. It judges which parts form
 one item of planning work. The split never divides one [pane proposal](../shared/pane-proposals.md) into two items. The
@@ -75,11 +76,10 @@ The reason: a message to an ended subagent starts it again, as
 new context.
 
 For an orchestrator and for the M32 ticket planning session,
-[The count of planner subagents](#the-count-of-planner-subagents) gives the running limit. A ticket set planner can
-start independent pane items in parallel.
+[The count of planner subagents](#the-count-of-planner-subagents) gives the running limit.
 
-The starter uses the configured kind's existing subagent start path. Both the orchestrator and the ticket set planner do
-these steps for each planner subagent start. The M32 ticket planning session does the same steps:
+The starter uses the configured kind's existing subagent start path. Both starters do these steps for each planner
+subagent start:
 
 1. Run `tasker show-config --repo <key>` and read the entries `sessions.models.planner`, `sessions.models.issue-draft`,
    `sessions.models.issue-review` and `sessions.models.issue-post`. See [`sessions`](../../config.md#sessions).
@@ -97,8 +97,9 @@ A subagent of the type `fork` gets the context of the orchestrator. The type `ge
 
 If the configured start call fails, the start failed. A refused Agent call is also a failed start. After an orchestrator
 start fails, the orchestrator asks the user in its question pane, as the planner bullet of
-[The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) says. After a ticket
-set planner start fails, it reports the failure in its tab and keeps the pane item open.
+[The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) says. After a start
+of the M32 ticket planning session fails, [The M32 ticket planner](../planner.md#the-m32-ticket-planner) gives the
+steps.
 
 ### The count of planner subagents
 
@@ -106,8 +107,7 @@ A counted starter is an orchestrator or the M32 ticket planning session. At most
 of one counted starter run at the same time. The count is the key `sessions.maxPlannerSubagents` of the repo, a whole
 number above 0 with the default 3.
 
-The limit does not apply to a ticket set planner. A ticket set planner can run independent pane items in parallel. For
-M32 worker numbering, follow [The name](#the-name).
+For M32 worker numbering, follow [The name](#the-name).
 
 Before each decision whether a waiting item of planning work starts, the counted starter reads the count. It runs
 `tasker show-config --repo <key>` and takes `.sessions.maxPlannerSubagents` from the output. One run can also serve step
@@ -215,18 +215,16 @@ These terms hold for this wait:
   `plan-4`.
 - A busy path is a path that a running planner subagent makes busy.
 - An orchestrator start list is the step of [The proposal file](#the-proposal-file) that starts its waiting items. It
-  runs at the arrival of an item, after a result and at the end of the start steps. The ticket set planner tries its
-  waiting items when an item arrives or a path becomes free, as
-  [The ticket set planner](../planner.md#the-ticket-set-planner) says. The M32 ticket planning session tries its waiting
-  items when an item arrives, when a path becomes free and when its count falls below the limit. It also tries them at
-  the yes of the user to [the ticket list](../planner.md#the-ticket-list). If the spec stays, it also tries them at the
-  end of the stop of [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec).
+  runs at the arrival of an item, after a result and at the end of the start steps. The M32 ticket planning session
+  tries its waiting items when an item arrives, when a path becomes free and when its count falls below the limit. It
+  also tries them at the yes of the user to [the ticket list](../planner.md#the-ticket-list). If the spec stays, it also
+  tries them at the end of the stop of [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec).
 
 A planner subagent that its starter started earlier at the same start list is a running planner subagent too. The wait
 also holds when the draft file path of a new item is a match of the item of a running planner subagent. An example: a
 running planner subagent has an item that names `plan-3-rules.md` as a match. Later, an item of an answer comes with the
 draft file path `plan-3-rules.md`, and that item waits too. An item with no busy path starts under the count limit of
-its orchestrator or M32 ticket planning session, or under the parallel item rule of the ticket set planner.
+its orchestrator or M32 ticket planning session.
 
 If two paths name the same file, they are the same path. A path can be a full path or a file name only. A file name only
 of a draft names its file in the folder of the draft files. `proposals/<number>.md` names its file in the starter's
@@ -236,11 +234,11 @@ purpose.
 An orchestrator item that waits for a busy path is still an [item of planning work that waits](#the-proposal-file). So
 [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner) still finds it.
 
-The orchestrator takes item paths and busy paths from its proposal files. The ticket set planner takes them from its
-proposal files and session. The proposal files hold the item text word for word, so the paths stay through a compaction.
-A proposal file with the state `ended` makes no path busy. While the bar of the fallback of
-[The orchestrator folder](../shared/limits.md#the-orchestrator-folder) holds, the orchestrator takes both from its
-session.
+The orchestrator takes item paths and busy paths from its proposal files. The M32 ticket planning session takes them
+from its proposal files, its work records and its session. The proposal files hold the item text word for word, so the
+paths stay through a compaction. A proposal file with the state `ended` makes no path busy. While the bar of the
+fallback of [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) holds, the orchestrator takes both
+from its session.
 
 For an outside proposal, the work record holds each draft path and each issue key of a match. The ticket planning
 session never writes them into the outside proposal file. The paths of the item are the outside proposal file, the work
@@ -252,9 +250,9 @@ A read of these paths can fail or get a denial of
 [the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule). Then
 [the failure rule](../shared/limits.md#the-failure-rule), the tool-block rule and the fallback of The orchestrator
 folder apply for the orchestrator. A failed read of one item or its proposal and match paths blocks only that item at
-that decision. A failed read of the busy paths of a running planner subagent blocks all comparisons for that decision. A
-ticket set planner reports a failed or denied read in its tab and starts no item whose paths it could not compare. It
-keeps that item and its proposal record.
+that decision. A failed read of the busy paths of a running planner subagent blocks all comparisons for that decision.
+The M32 ticket planning session reports a failed or denied read in its tab. It starts no item whose paths it cannot
+compare. It keeps that item and its proposal record.
 
 While the bar holds, the orchestrator reads no proposal file, and the compare uses its session. The read of a proposal
 file runs again only after the next word of the user ends the bar. While the bar holds, the session can lack the paths,
@@ -310,9 +308,8 @@ can name another version than the full id. No one measured which version a famil
 ### The name
 
 The starter names each planner subagent `plan-<count>`. For an orchestrator, `<count>` is 1 above the count read and the
-counts it gave in its session. For a ticket set planner, it is 1 above existing draft names and names already issued in
-its session. With no prior number, `<count>` is 1. An example is `plan-1`. A name has at most 12 characters, of
-lowercase letters, digits and `-`. `plan-` and 7 digits fit.
+counts it gave in its session. With no prior number, `<count>` is 1. An example is `plan-1`. A name has at most 12
+characters, of lowercase letters, digits and `-`. `plan-` and 7 digits fit.
 
 The M32 ticket planning session uses the same count form. It chooses the next count above existing draft names and names
 already issued, and keeps the ticket or proposal identity with the draft path.
@@ -497,7 +494,6 @@ The proposal state file records the states of the proposal files of one owner. A
 | ------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | The orchestrator                | `proposal-states.md` in its orchestrator folder               | `proposals/` in the same folder                                                                    |
 | The M32 ticket planning session | `ticket-planner/1/proposal-states.md` in its milestone folder | `proposals/` and `pane-proposals/` in `ticket-planner/1/`, and the folder behind each outside link |
-| The ticket set planner          | `proposal-states.md` in its ad hoc folder                     | `pane-proposals/` in the same folder                                                               |
 
 Each owner writes only its own state file. The spec planner keeps no proposal state file. An orchestrator of a kind
 other than `claude` writes no proposal file, so it keeps no state file.
@@ -507,8 +503,8 @@ The file is a Markdown table with the columns `Proposal file` and `State`. It ha
 proposal file from the folder of the state file. An example:
 
 ```markdown
-| Proposal file  | State |
-| -------------- | ----- |
+| Proposal file | State |
+| --- | --- |
 | proposals/4.md | ended |
 ```
 
@@ -581,8 +577,8 @@ Both starters use `prompt-templates/planner/planner-subagent.md`. The prompt has
   `/tmp/tasker/<orchestrator own name>/drafts/` while its fallback bar holds. For data root
   `/home/u/.local/share/tasker`, repo key `codeguru42/tasker` and milestone title `M31 — Orchestrator`, the folder is
   `/home/u/.local/share/tasker/codeguru42-tasker/m31-orchestrator/orchestrator/drafts/`. Each new draft file name of the
-  planner subagent starts with its own name and `-`, for example `plan-4-terms.md`. The ticket set planner gives its own
-  `/tmp/tasker/<own name>/drafts/` folder.
+  planner subagent starts with its own name and `-`, for example `plan-4-terms.md`. The M32 ticket planning session
+  gives `ticket-planner/1/drafts/` of its milestone folder.
 - `subagent_name` gives the planner subagent's name.
 - `sender` and `date` give the source item details.
 - `docs_to_read` gives the paths, one per line, or `null`.
@@ -600,7 +596,7 @@ no subagent. It returns a result that says the prompt named no doc to read.
 
 The allowed-command list is the planner subagent list in
 [allowed-commands.md](../orchestrator/allowed-commands.md#the-planner-subagent). Both starters pass that list under its
-existing rules. The ticket set planner reads the list before it starts the planner subagent.
+existing rules. The M32 ticket planning session reads the list before it starts a planner subagent.
 
 The prompt gives each match state from the starter's records and session. A state can say that the draft waits for a
 user decision, is posted, was dropped, no longer has a file, is not made, or was joined into another item. A matching
@@ -624,9 +620,7 @@ question, and each answer with its source. A user answer is exact user text. A s
 from docs or code is not user text and gives no user-only approval. For joined items, the prompt gives each item's own
 sender, date and sources.
 
-The ticket set planner keeps planner drafts in `/tmp/tasker/<own name>/drafts/` and its proposal records in
-`/tmp/tasker/<own name>/proposals/<number>.md`. It uses the same draft path for later answers. The planner subagent uses
-`plan-<count>` names, within the 12-character subagent name and 24-character draft name limits.
+The M32 ticket planning session uses the same draft path for later answers.
 
 The reason for the folder: the rule holds for the orchestrator's data-root folder. A file of the orchestrator folder
 stays through a reboot, and a reboot clears `/tmp`. A draft that waits for the user is then not lost. No planner session
@@ -1209,7 +1203,7 @@ The planner subagent drops these rules:
 5. The rounds of `/session-review`, as The result says.
 6. The denial records of [planner.md](../../planner.md) and
    [The denial records](../shared/tasker-commands.md#the-denial-records). They need a word of the user.
-7. Each rule only for the initial planner or the ad hoc planner, not the ticket set planner. Examples are
+7. Each rule only for the initial planner or the ad hoc planner. Examples are
    [The initial planner](../planner.md#the-initial-planner), the bullet that starts "A milestone can need manual steps"
    and the ad hoc name.
 8. Each change of metadata, as No metadata says.
@@ -1228,11 +1222,10 @@ the draft as it is for one finding, with a one-line reason. The record file is t
 
 ### The starter of an issue subagent
 
-A planner subagent and a planner session that works on an issue start a subagent of the three kinds. The ticket set
-planner starts none of these helpers for work from its pane; it sends each item to a fresh planner subagent. The M32
-ticket planning session also starts no issue helper; it sends each ticket or pane proposal to a fresh planner subagent.
-The main session of an ad hoc draft starts the issue-draft subagent and the issue-review subagent. The orchestrator, a
-task subagent, a question session and a write subagent start none.
+A planner subagent and a planner session that works on an issue start a subagent of the three kinds. The M32 ticket
+planning session starts no issue helper. It sends each ticket and each pane proposal to a fresh planner subagent. The
+main session of an ad hoc draft starts the issue-draft subagent and the issue-review subagent. The orchestrator, a task
+subagent, a question session and a write subagent start none.
 
 The subagent of the main session that posts a reviewed ad hoc draft is the ad hoc post subagent. It is not an issue-post
 subagent. Its start in the bullet of [working-with-the-user.md](../shared/working-with-the-user.md) that starts "A
@@ -1240,13 +1233,13 @@ subagent of the main session posts a reviewed ad hoc draft" stays.
 
 The planner subagent runs no write to GitHub. An issue-post subagent runs each write of a post. These are a new issue, a
 new title or body of an open issue, each add or removal of a blocked-by link, and each approved comment. The planner
-subagent posts no comment itself. For pane work, the ticket set planner sends each item to a planner subagent. That
-planner subagent follows this rule. For every approved recurrence comment, the planner subagent starts one issue-post
-subagent for the comment, in any repo. That poster applies recurrence priority work only for `codeguru42/tasker`. For
-another repo, it posts through the usual comment path and omits the recurrence priority actions. A session with no role
-uses one ad hoc post subagent for the comment in any repo. No metadata already gives each write of a post to the
-issue-post subagent. The row of the planner subagent in [the table](../orchestrator/permissions.md#the-table) gives it
-no `gh` write.
+subagent posts no comment itself. For pane work, the M32 ticket planning session sends each item to a planner subagent.
+That planner subagent follows this rule. For every approved recurrence comment, the planner subagent starts one
+issue-post subagent for the comment, in any repo. That poster applies recurrence priority work only for
+`codeguru42/tasker`. For another repo, it posts through the usual comment path and omits the recurrence priority
+actions. A session with no role uses one ad hoc post subagent for the comment in any repo. No metadata already gives
+each write of a post to the issue-post subagent. The row of the planner subagent in
+[the table](../orchestrator/permissions.md#the-table) gives it no `gh` write.
 
 The reason: among the three kinds, only an issue-post subagent writes to GitHub, as
 [The bans of a subagent](../issue-subagents.md#the-bans-of-a-subagent) says. So the work of the planner subagent has the
@@ -1602,16 +1595,16 @@ findings join that review, and they add no review to the count. An extra report 
 findings of its review. Its findings then go to the next judgment of the draft, with the findings of the next review. If
 no next review of the draft runs, the planner subagent judges its findings before its result.
 
-A late report is a report of an issue subagent that arrives after the planner subagent returns its result. For a ticket
-set planner, a report that arrives after the planner subagent ends without a result is also a late report. A late report
-can start the planner subagent again, as [The life of a planner subagent](#the-life-of-a-planner-subagent) says. No one
-tested this start for a subagent of the three kinds.
+A late report is a report of an issue subagent that arrives after the planner subagent returns its result. For the M32
+ticket planning session, a report that arrives after the planner subagent ends without a result is also a late report. A
+late report can start the planner subagent again, as [The life of a planner subagent](#the-life-of-a-planner-subagent)
+says. No one tested this start for a subagent of the three kinds.
 
 Use `starter_role` to handle a late report:
 
-- If `starter_role` is `ticket-set-planner` or `ticket-planner`, a late report can wake a worker that ended with no
-  result or after a result. Relay only the facts in the report by using the existing result path. Keep the worker's
-  draft, findings and other draft records as they are. Start no issue subagent or post.
+- If `starter_role` is `ticket-planner`, a late report can wake a worker that ended with no result or after a result.
+  Relay only the facts in the report by using the existing result path. Keep the worker's draft, findings and other
+  draft records as they are. Start no issue subagent or post.
 - If `starter_role` is `orchestrator`, follow the existing late-report steps for each issue-subagent kind, including a
   new review finding.
 
@@ -1636,8 +1629,8 @@ An orchestrator of a kind other than `claude` starts no planner subagent, as "Th
 Codex orchestrator and a pi orchestrator start no subagent of the three kinds.
 
 A planner session that works on an issue and the main session of an ad hoc draft start issue subagents, as
-[The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner) says. A ticket set planner sends pane
-work to a planner subagent and starts no issue subagent for that item.
+[The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner) says. The M32 ticket planning session
+sends each item to a planner subagent and starts no issue subagent.
 
 ## The life of a planner subagent
 
@@ -1662,8 +1655,8 @@ When an initial or replacement worker has a failed start in M32, follow its ques
 that wait holds. The wait still holds even if a failed Agent call counts as an end without a report. After no M32 wait
 holds, a worker that started and later ended without a report enters the recovery below.
 
-For a ticket set planner or the M32 ticket planning session, a worker that ends with no report enters this recovery
-under [the failure rule](../shared/limits.md#the-failure-rule). Use
+For the M32 ticket planning session, a worker that ends with no report enters this recovery under
+[the failure rule](../shared/limits.md#the-failure-rule). Use
 [The wait for a report](../planner.md#the-wait-for-a-report) to confirm an end: a wait notice is not an end, and an end
 notice that says the result was delivered as a message is a report. A refused result call followed by a failed fallback
 send enters recovery only when the worker ends. Keep the local proposal and source, report the failure, and use any
@@ -1671,11 +1664,11 @@ known completed outcome. Otherwise start one fresh replacement for the same item
 the same draft path, source and approvals. It runs the existing match and duplicate checks before posting. A late result
 before replacement start can complete the item and cancel the start. Once the replacement holds the item, the starter
 ignores any later result from the original worker, as a late result with no waiting item. The replacement record stays
-in place, and the starter starts no second worker. If the replacement cannot start or also ends without a report, use
-the route for the starter. The ticket set planner reports in its tab. The M32 ticket planning session reports in its own
-question pane. Keep the item pending for the next authorized attempt. A replacement of the M32 ticket planning session
-counts, as [The count of planner subagents](#the-count-of-planner-subagents) says. The orchestrator keeps its own
-recovery rule. The proposal file stays as [The proposal file](#the-proposal-file) says.
+in place, and the starter starts no second worker. If the replacement cannot start or also ends without a report, the
+M32 ticket planning session reports in its own question pane. Keep the item pending for the next authorized attempt. A
+replacement of the M32 ticket planning session counts, as
+[The count of planner subagents](#the-count-of-planner-subagents) says. The orchestrator keeps its own recovery rule.
+The proposal file stays as [The proposal file](#the-proposal-file) says.
 
 A late report of an issue subagent can start an ended planner subagent again. The orchestrator handles the second result
 of the planner subagent as a result. The second result changes no state, because no file with the state `waiting` names
