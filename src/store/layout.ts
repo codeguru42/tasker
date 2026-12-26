@@ -28,7 +28,7 @@ export interface PlannerFolders extends RoleFolders {
 }
 
 // The folder of one run of the ticket planner.
-export type TicketPlannerRunLayout = RoleFolders;
+export type TicketPlannerRunLayout = PlannerFolders;
 
 // The orchestrator folder of a milestone or of a set scope.
 export interface OrchestratorLayout extends RoleFolders {
@@ -108,6 +108,11 @@ export function approvedSpecLinkPath(dataRoot: string, repoSlug: string, milesto
   return join(specPlannersDir(milestoneDir(dataRoot, repoSlug, milestoneSlug)), "final");
 }
 
+// The file of the approved spec, behind the link.
+export function approvedSpecPath(dataRoot: string, repoSlug: string, milestoneSlug: string): string {
+  return join(approvedSpecLinkPath(dataRoot, repoSlug, milestoneSlug), "spec.md");
+}
+
 function numberedSpecPlannerDir(specPlannersRoot: string, number: number): string {
   return join(specPlannersRoot, String(number));
 }
@@ -165,7 +170,7 @@ export function ticketPlannerRunLayout(
   milestoneSlug: string,
   run: number,
 ): TicketPlannerRunLayout {
-  return roleFolders(join(ticketPlannerDir(milestoneDir(dataRoot, repoSlug, milestoneSlug)), String(run)));
+  return plannerFolders(join(ticketPlannerDir(milestoneDir(dataRoot, repoSlug, milestoneSlug)), String(run)));
 }
 
 // The outside link of the spec planner with the number. The link is next to the run folders of the ticket planner.

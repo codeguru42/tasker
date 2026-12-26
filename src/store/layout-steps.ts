@@ -143,8 +143,7 @@ async function orchestratorFolders(dataRoot: string, { config, env }: LayoutStep
 // A role folder of a spec planner or a ticket planner that can name input files.
 interface PlannerFolder {
   questions: string;
-  // Only a spec planner has decision artifacts.
-  decisions?: string;
+  decisions: string;
   writer: string;
   // The names, in lower case, that the folder of this role had in the old temporary folder.
   oldSlugs: string[];
@@ -182,7 +181,7 @@ function settledTexts({ questions, decisions }: PlannerFolder): { text: string; 
     const [, id, state] = row.split("|").map((cell) => cell.trim());
     return state === "settled" ? [id] : [];
   });
-  const artifacts = decisions === undefined || ids.length === 0 ? [] : entriesOf(decisions).map(({ name }) => name);
+  const artifacts = ids.length === 0 ? [] : entriesOf(decisions).map(({ name }) => name);
   return ids
     .flatMap((id) => [
       join(questions, `${id}.md`),
@@ -190,7 +189,7 @@ function settledTexts({ questions, decisions }: PlannerFolder): { text: string; 
         .filter(
           (name) => name.startsWith(`${id}-`) && /^(?:pane-d|tab-)[1-9][0-9]*\.md$/.test(name.slice(id.length + 1)),
         )
-        .map((name) => join(decisions!, name)),
+        .map((name) => join(decisions, name)),
     ])
     .flatMap((path) => textAt(path) ?? []);
 }

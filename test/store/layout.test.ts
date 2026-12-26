@@ -55,8 +55,7 @@ function makeMilestonePlannerLayout(
   return milestonePlannerLayout(dataRoot, repoSlug, initialName, specPlannerNumber);
 }
 
-function makeApprovedSpecPath(dataRoot: string, repoSlug: string, milestoneSlug: string): unknown {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+function makeApprovedSpecPath(dataRoot: string, repoSlug: string, milestoneSlug: string): string {
   return approvedSpecPath(dataRoot, repoSlug, milestoneSlug);
 }
 
