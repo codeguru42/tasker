@@ -153,7 +153,7 @@ describe("the links to the ticket list", () => {
       "The wait for a busy path",
     );
     expect(section.replace(/\s+/g, " ")).toContain(
-      "It also tries them at the yes of the user to [the ticket list](../planner.md#the-ticket-list) and at the end of the stop of [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec).",
+      "It also tries them at the yes of the user to [the ticket list](../planner.md#the-ticket-list). If the spec stays, it also tries them at the end of the stop of [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec).",
     );
   });
 
