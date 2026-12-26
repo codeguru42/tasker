@@ -81,7 +81,7 @@ describe("the ticket list in prompt-templates/start/ticket-planner.md", () => {
 
   it("gives the list, the reviews, the yes and the planner subagents in this order", () => {
     const places = [
-      "list `ticket-planner/pane-proposals/`",
+      "list `ticket-planner/1/pane-proposals/`",
       "Start a ticket list subagent",
       "Run at most three reviews",
       "Show the list to the user",

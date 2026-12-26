@@ -52,10 +52,24 @@ describe("the data root doc", () => {
 
   it("names the ticket planning session file and the ad hoc file, and links the rule doc", () => {
     const text = readDoc(dataRootDoc);
-    expect(text).toContain("ticket-planner/pane-proposals/<number>.md");
+    expect(text).toContain("ticket-planner/1/pane-proposals/<number>.md");
     const adHocRow = text.split("\n").find((line) => line.includes("pane-proposals/<number>.md") && line.includes("ad hoc"));
     expect(adHocRow).toBeDefined();
     expect(adHocRow).toContain("../shared/pane-proposals.md");
+  });
+
+  // Case 12
+  it("keeps the orchestrator path and gives the pane proposals of the ticket planner in the folder of run 1", () => {
+    const text = readDoc(dataRootDoc);
+    const rows = text.split("\n").filter((line) => line.startsWith("|"));
+    const orchestratorPath = "| `<dataRoot>/<repo slug>/orchestrators/<orchestrator slug>/` ";
+    expect(rows.filter((row) => row.startsWith(orchestratorPath))).toHaveLength(1);
+    const paneProposalRows = rows.filter((row) => /ticket-planner\/[^`|]*pane-proposals\//.test(row));
+    expect(paneProposalRows).toHaveLength(2);
+    for (const row of paneProposalRows) expect(row).toContain("/ticket-planner/1/pane-proposals/");
+    expect(text.replace(/\s+/g, " ")).toContain(
+      "The M32 ticket planning session still writes its pane proposal files in `ticket-planner/1/pane-proposals/`. No path helper of a role folder gives that path.",
+    );
   });
 
   it("holds no request folder and no pane item proposal folder", () => {
@@ -73,6 +87,35 @@ describe("the data root doc", () => {
   });
 });
 
+describe("the paths of the M32 ticket planning session", () => {
+  it.each([
+    "docs/dev/planner.md",
+    "docs/dev/planner-subagent/planner-subagent.md",
+    "docs/dev/shared/items.md",
+    "docs/dev/shared/limits.md",
+    "docs/dev/shared/working-with-the-user.md",
+    "docs/dev/shared/pane-proposals.md",
+    "docs/dev/question-pane/question-pane.md",
+  ])("are all in the folder of run 1 in %s", (path) => {
+    const text = readDoc(path);
+    expect(text).toContain("ticket-planner/1/");
+    expect(text).not.toMatch(/ticket-planner\/(?!1\/)/);
+  });
+
+  it.each(["docs/dev/code/data-root.md", "docs/dev/question-pane/question-pane.md"])(
+    "stay in the folder of run 1 in each run in %s",
+    (path) => {
+      expect(readDoc(path).replace(/\s+/g, " ")).toContain("works in `ticket-planner/1/` in each of its runs");
+    },
+  );
+
+  it("stay in the folder of run 1 after a forced end, with a link to the run number", () => {
+    const text = readDoc("docs/dev/code/data-root.md");
+    expect(text.replace(/\s+/g, " ")).toContain("also after a forced end");
+    expect(text).toContain("question-pane.md#terms");
+  });
+});
+
 describe("the limits doc", () => {
   const limitsDoc = "docs/dev/shared/limits.md";
 
@@ -84,7 +127,7 @@ describe("the limits doc", () => {
   });
 
   it("keeps the paragraph about what the ticket planning session writes", () => {
-    expect(readDoc(limitsDoc)).toContain("writes work records in `ticket-planner/proposals/`");
+    expect(readDoc(limitsDoc)).toContain("writes work records in `ticket-planner/1/proposals/`");
   });
 
   it("adds no gate for the ticket planning session or the ticket set planner in the rule doc", () => {

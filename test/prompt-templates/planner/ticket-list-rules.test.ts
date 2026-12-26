@@ -171,7 +171,7 @@ describe("the links to the ticket list", () => {
 });
 
 describe("the file, the models and the reads of the ticket list", () => {
-  it.each(["ticket-planner/ticket-list.md", "ticket list subagent"])("names the writer of the file: %s", (words) => {
+  it.each(["ticket-planner/1/ticket-list.md", "ticket list subagent"])("names the writer of the file: %s", (words) => {
     const section = markdownSubsection(readDoc("docs/dev/shared/limits.md"), "The own-worktree rule");
     expect(section.replace(/\s+/g, " ")).toContain(words);
   });
@@ -179,7 +179,7 @@ describe("the file, the models and the reads of the ticket list", () => {
   it("has one row for the file in the table of the data root", () => {
     const rows = readDoc("docs/dev/code/data-root.md")
       .split("\n")
-      .filter((line) => line.startsWith("|") && line.includes("ticket-planner/ticket-list.md`"));
+      .filter((line) => line.startsWith("|") && line.includes("ticket-planner/1/ticket-list.md`"));
     expect(rows).toHaveLength(1);
     expect(rows[0]).toContain("planner.md#the-ticket-list");
   });
