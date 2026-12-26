@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { packagePath } from "../../../src/package-path.js";
 import { readPromptTemplate, checkPromptTemplate } from "../../../src/prompts/template-file.js";
 import { fillTemplate } from "../../../src/prompts/template.js";
-import { markdownSection, markdownSubsection } from "../../helpers/doc-text.js";
+import { markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 import { readPromptFields } from "../../helpers/prompt-blocks.js";
 
 type JsonValue = string | number | boolean | null;
@@ -203,7 +203,7 @@ describe("question-pane prompt workflow", () => {
     });
 
     it("covers the first and later spec planner handoffs and their failure paths", () => {
-    expect(specPlanner).toMatch(/wrong slug|planner_slug.{0,120}first prompt.{0,120}slug/i);
+    expect(specPlanner).toMatch(/wrong slug|milestone_slug.{0,120}first prompt.{0,120}slug/i);
     expect(specPlanner).toMatch(/matching acknowledgment.{0,120}End|End.{0,120}matching acknowledgment/i);
     expect(specPlanner).toMatch(/missing acknowledgment|acknowledgment.{0,120}pending/i);
     expect(specPlanner).toMatch(/failed start.{0,120}no wait|start fails.{0,120}wait/i);
@@ -375,7 +375,7 @@ describe("question-pane prompt workflow", () => {
     expect.soft(artifacts).toContain("`decisions/<question id>-<decision reference>.md` in your spec planner folder");
     expect.soft(decisions).toContain("<spec planner folder>/decisions/<question id>-<decision reference>.md");
     expect.soft(dataRoot).toContain("spec-planners/<n>/decisions/<question id>-<decision reference>.md");
-    expect.soft(dataRoot).not.toContain("<planner slug>/decisions/");
+    expect.soft(dataRoot).not.toContain("<milestone slug>/decisions/");
     expect.soft(`${artifacts} ${decisions}`).not.toContain("<milestone folder>/decisions/");
     expect.soft(ownWorktree).toContain("own `decisions/` folder");
     expect.soft(decisions).toMatch(/pane-d<n>/);
@@ -984,5 +984,49 @@ describe("question-pane prompt workflow", () => {
     expect(entry).toContain("the package omits `scripts/`");
     expect(entry).toContain("Each wrapper imports the built entry point `dist/herdr/script.js` through `../dist/herdr/script.js`");
     expect(entry).toContain("holds no herdr command");
+  });
+});
+
+describe("the milestone slug in the docs", () => {
+  const dataRootDoc = "docs/dev/code/data-root.md";
+  const glossaryDoc = "docs/dev/shared/GLOSSARY.md";
+  const otherDocs = [
+    glossaryDoc,
+    "docs/sessions.md",
+    "docs/dev/spec-planner/spec-planner.md",
+    "skills/tasker/SKILL.md",
+    "skills/tasker/references/spec-planner.md",
+  ];
+
+  it.each([dataRootDoc, ...otherDocs])("is the term and the field of %s", (path) => {
+    const text = readDoc(path);
+    expect(text).not.toMatch(/planner_slug/i);
+    expect(text).toMatch(/milestone[\s_]slug/i);
+  });
+
+  it.each(otherDocs)("has no example with upper case letters in %s", (path) => {
+    expect(readDoc(path)).not.toMatch(/M3[23]-[A-Z]/);
+  });
+
+  it("has an example in lower case in the data root doc", () => {
+    const text = readDoc(dataRootDoc).replace(/\s+/g, " ");
+    expect(text).toContain("`M32 — Initial Planner` gives `m32-initial-planner`");
+    expect(text).not.toContain("gives `M32-Initial-Planner`");
+  });
+
+  it("has an entry in the glossary", () => {
+    expect(readDoc(glossaryDoc)).toContain("**Milestone slug**:");
+  });
+
+  it("names the milestone folder in each row of the data root doc below a repo folder", () => {
+    const rows = readDoc(dataRootDoc)
+      .split("\n")
+      .filter((line) => line.startsWith("| `<dataRoot>/<repo slug>/"));
+    expect(rows).not.toEqual([]);
+    for (const row of rows) expect(row).toMatch(/^\| `<dataRoot>\/<repo slug>\/(<milestone slug>|orchestrators)\//);
+  });
+
+  it.each(["spec-planners", "ticket-planner"])("has a row for the writer folder of %s in the data root doc", (role) => {
+    expect(readDoc(dataRootDoc)).toContain(`| \`<dataRoot>/<repo slug>/<milestone slug>/${role}/<n>/writer/\` `);
   });
 });
