@@ -16,6 +16,10 @@ tasker spec-planner start <initial name> [--repo <key>] [--new-tab] [--no-sessio
 Use the exact initial name again to resume a running planner. The planner keeps its number. After you end its work, the
 next start uses the next number and copies its approved spec files into the new folder.
 
+Each start makes the missing folders of the planner. If the question state file is missing, the start also makes one
+with no question. A start keeps the question state file and the decision files that exist. See
+[the data-root folders](../../../docs/dev/code/data-root.md#folders) for the paths.
+
 ## End a spec planner
 
 Use this command when no session will continue any part of the spec planner's work:
@@ -106,6 +110,7 @@ Each listed failure exits with code 1 before tasker starts a session.
 - `HERDR_PANE_ID` must be set and have the form `<workspace>:<pane>`.
 - The planner database must be readable.
 - After a planner ends, tasker must be able to read its approved spec.
+- tasker must be able to make each missing folder of the planner and its question state file.
 
 ## `tasker spec-planner approve`
 
