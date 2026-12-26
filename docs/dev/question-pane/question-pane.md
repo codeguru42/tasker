@@ -628,8 +628,12 @@ Before a planner owner writes a question or changes a row, it reads the entire s
 `planner` request. The read must exit successfully, report the byte count and an end marker after the read, and deliver
 every byte. If displayed output is truncated, recover the complete saved output or read bounded byte ranges whose file
 size and digest agree. An incomplete read or malformed table fails. The owner reports the error in its tab and writes
-neither file nor row on that attempt. A missing state file is empty before the first question. After that, the spec
-planner judges whether a missing file is a failed read; the ticket set planner treats it as one.
+neither file nor row on that attempt.
+
+A table with its header and no question row is an empty queue. For the spec planner, a missing state file is always a
+failed read, also before its first question. `tasker spec-planner start` makes the file, and the spec planner never
+makes it. For each other planner owner, a missing state file is empty before the first question. After that, the ticket
+set planner treats a missing file as a failed read.
 
 The owner chooses a number above the number at the end of each question id in its state rows, question files and orphan
 files. The number is also above every number already issued in the session. The M32 ticket planning session counts only
@@ -827,13 +831,14 @@ it `open`. Do not delete a row or another question file.
 If the planner state write fails, the owner reports the error, keeps the accepted outcome for repair, and holds that
 question from automatic reopening in the session until the row reflects the outcome. It repairs the row without
 repeating approved actions. Apply this rule before advancing the affected question. The spec planner saves each exact
-decision and its source at `<milestone folder>/decisions/<question id>-<decision reference>.md`. A pane decision uses a
-`pane-d<n>` reference. For example, the first pane decision of `sp-2.1` goes in `sp-2.1-pane-d1.md`. For each question,
-assign references in message order, starting at 1 and continuing across pane opens. A tab decision uses the existing
-`tab-<n>` reference. Record the message number or exact unnumbered text, source pane, original header and decision
-position as source details. A resend, known repeat in a final report, or repair keeps the same reference. A new decision
-gets the next unused reference and leaves any existing artifact intact. A failed write keeps the exact decision and
-reference for repair without repeating the action. See
+decision and its source at `<spec planner folder>/decisions/<question id>-<decision reference>.md`. A pane decision uses
+a `pane-d<n>` reference. For example, the first pane decision of `sp-2.1` goes in `sp-2.1-pane-d1.md`. For each
+question, assign references in message order, starting at 1 and continuing across pane opens. A tab decision uses the
+existing `tab-<n>` reference. Record the message number or exact unnumbered text, source pane, original header and
+decision position as source details. A resend, known repeat in a final report, or repair keeps the same reference. A new
+decision gets the next unused reference and leaves any existing artifact intact. A failed write keeps the exact decision
+and reference for repair without repeating the action. A missing `decisions/` folder is a failed write. The spec planner
+reports it in its tab and does not make the folder. See
 [the spec planner artifact rule](../spec-planner/spec-planner.md#artifacts).
 
 A **No decision** message, a message that does not settle the question and a close of the pane with no decision delete

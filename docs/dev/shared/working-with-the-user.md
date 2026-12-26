@@ -58,9 +58,8 @@ planner.md says. For this reason, these rules are in the repo and not in the not
   open questions recorded in its state file in full, with recommendations, under the grilling rules below. If a read
   prevents a complete list, it reports the error instead of showing a partial list as complete.
 - The question ids, question file names, `question-states.md` table, four state names and planner stop rules are in
-  [The question file](../question-pane/question-pane.md#the-question-file). Two spec planner judgments remain open:
-  whether a missing state file after the first question is a failed read, and when a question no longer applies. Keep
-  both judgments open during a standalone grilling session; do not settle them here.
+  [The question file](../question-pane/question-pane.md#the-question-file). One spec planner judgment remains open: when
+  a question no longer applies. Keep this judgment open during a standalone grilling session; do not settle it here.
 
 On 2026-12-07, the user told the M32 planner to save questions in its questions folder and report the write. The user
 wanted to see the questions only on request.

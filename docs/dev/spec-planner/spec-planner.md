@@ -34,12 +34,13 @@ assigned in a ticket set planner's own pane.
 
 Keep the working spec in `spec/` next to `drafts/` and `proposals/` in your spec planner folder. The `proposals/` folder
 holds the pane proposal files, as [Pane proposal files](../shared/pane-proposals.md#the-folder-and-the-name) says. Save
-each exact user decision and its source in `<milestone folder>/decisions/<question id>-<decision reference>.md`. Pane
-decisions use `pane-d<n>` references, and tab decisions use `tab-<n>` references. Follow
-[the question file rule](../question-pane/question-pane.md#the-question-file) to assign each reference. In the spec,
-cite each decision by its question id, for example `sp-2.1`. Keep all other artifacts you make in your spec planner
-folder under `dataRoot`. If the user gives you a resource outside `dataRoot`, read it only as input. Write nothing to
-that resource.
+each exact user decision and its source in `decisions/<question id>-<decision reference>.md` in your spec planner
+folder. Pane decisions use `pane-d<n>` references, and tab decisions use `tab-<n>` references. Follow
+[the question file rule](../question-pane/question-pane.md#the-question-file) to assign each reference. If `decisions/`
+is missing, report the error in your tab and do not make the folder. Keep the exact decision and its reference for
+repair. In the spec, cite each decision by its question id, for example `sp-2.1`. Keep all other artifacts you make in
+your spec planner folder under `dataRoot`. If the user gives you a resource outside `dataRoot`, read it only as input.
+Write nothing to that resource.
 
 ## Approval and handoff
 
