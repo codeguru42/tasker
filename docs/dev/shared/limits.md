@@ -195,9 +195,9 @@ The task branch is on the `branch:` line of `tasker task show <issue>`.
 ### The orchestrator folder
 
 The orchestrator folder is the folder `<data root>/<repo slug>/orchestrators/<slug>/` of one orchestrator. It holds the
-open questions, the waiting items of planning work and the handoff files of that orchestrator. These files are the own
-state of the orchestrator, not files that tasker keeps. A file there stays through a compaction of the context and
-through a handoff.
+open questions, the items of planning work with their states and the handoff files of that orchestrator. These files are
+the own state of the orchestrator, not files that tasker keeps. A file there stays through a compaction of the context
+and through a handoff.
 
 The terms of this section:
 
@@ -207,7 +207,11 @@ The terms of this section:
 - The slug is the slug of the own name of the orchestrator, as [the glossary](GLOSSARY.md) defines it. For example,
   `orchestrator-m31` has the slug `m31`.
 - The three folders are `questions/`, `proposals/` and `handoffs/` in the orchestrator folder.
-- A call on the three folders is a `mkdir -p`, an `ls`, a Read call, a write or a delete in the three folders.
+- The state file is `proposal-states.md` in the orchestrator folder, as
+  [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) says. It is in none of the
+  three folders.
+- A call on the three folders is a `mkdir -p`, an `ls`, a Read call or a write in the three folders. A delete of a
+  question file in `questions/` is also such a call. A read and a write of the state file also count as such calls.
 - `drafts/` is the folder `<data root>/<repo slug>/orchestrators/<slug>/drafts/`. It is in the orchestrator folder, but
   it is not one of the three folders. It holds the files of each new draft of the planner subagents of the orchestrator.
   [The prompt](../planner-subagent/planner-subagent.md#the-prompt) gives its use.
@@ -224,11 +228,13 @@ folder, not as the path of a call. [The question file](../question-pane/question
 files of `questions/`. [The proposal file](../planner-subagent/planner-subagent.md#the-proposal-file) gives the files of
 `proposals/`. [The handoff file](handoff.md#the-handoff-file) gives the files of `handoffs/`.
 
-Only an orchestrator of that slug writes in its three folders. In `drafts/`, the writers are the writers that the terms
-of this section give. tasker makes, reads and changes nothing there. Two orchestrators with different slugs have
-different folders, as [The slug](../../orchestrator.md#the-slug) says. During a handoff, the old and the new
-orchestrator of one slug both run. After the write of its handoff file, the old orchestrator writes no new file in the
-three folders and gives no new question id.
+Only an orchestrator of that slug writes in its three folders and in its state file. In `drafts/`, the writers are the
+writers that the terms of this section give. tasker makes, reads and changes nothing there. Two orchestrators with
+different slugs have different folders, as [The slug](../../orchestrator.md#the-slug) says.
+
+During a handoff, the old and the new orchestrator of one slug both run. After the write of its handoff file, the old
+orchestrator writes no new file in the three folders. It also changes no state in the state file and gives no new
+question id.
 
 Before its first call on the three folders in a session, the orchestrator reads the data root with
 `tasker show-config | jq -r '.dataRoot'`. This read is a K1 command. Step 1 of
@@ -252,7 +258,7 @@ The forms of the calls for the kind `claude`:
 - A read: the Read tool.
 - A list: `ls <folder>` in a plain call.
 - A make: `mkdir -p <folder>` in a plain call.
-- A delete: `rm <file>` in a plain call, with no `-r` and no `-f`.
+- A delete of a question file: `rm <file>` in a plain call, with no `-r` and no `-f`.
 
 An orchestrator of the kind `pi` or `codex` runs the same `ls`, `mkdir -p` and `rm` in its shell. It reads a file with
 `cat <file>`. It writes a file with `cat > <file> <<'EOF'`, with a quoted end word. The measured `pi` sessions had only
@@ -325,7 +331,9 @@ These events start the bar:
 These events start no bar: a read of a file that does not exist, and a failed or denied size count. The reason for the
 first: it shows no fault of the access to the folder, and
 [A missing draft file](../planner-subagent/planner-subagent.md#a-missing-draft-file) gives the steps. The reason for the
-second: each size count keeps its own rule for a failure.
+second: each size count keeps its own rule for a failure. A missing state file can count as a failed read, as
+[The read and the write of a state](../planner-subagent/planner-subagent.md#the-read-and-the-write-of-a-state) says.
+Such a failed read starts the bar.
 
 The reason for a bar after a failed call on a file of `drafts/`: each later planner subagent gets the same folder and
 can get the same failure, and the bar stops this repeat until the user decides. The reason for one bar: one bar is
@@ -358,8 +366,9 @@ The orchestrator folder is an exception to [the own-worktree rule](#the-own-work
 orchestrator. In `drafts/` of its own orchestrator, it also covers the planner subagents, their issue subagents and a
 question session of a pane of that orchestrator. The exception has these limits:
 
-- The orchestrator makes, lists, reads, writes and deletes files only in its own three folders. Its `mkdir -p` can also
-  make the parent folders of the three folders. It also runs the two calls on `drafts/` that this section gives.
+- The orchestrator makes, lists, reads and writes files only in its own three folders. It also reads and writes its
+  state file. It deletes only its question files in `questions/`. Its `mkdir -p` can also make the parent folders of the
+  three folders. It also runs the two calls on `drafts/` that this section gives.
 - For [the check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner), the orchestrator
   also lists the folder of the draft files with `ls <folder>`. It reads the drafts there with the Read tool. The folder
   is `drafts/` and the old folder. These calls only read. They are the one read-only exception to the rule of no other

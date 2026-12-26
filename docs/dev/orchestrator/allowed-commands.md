@@ -94,8 +94,9 @@ Sources: [the orchestrator-command rule](../shared/tasker-commands.md#the-orches
 [The steps of the old orchestrator](handoff-orchestrator.md#the-steps-of-the-old-orchestrator),
 [The start of the new orchestrator](handoff-orchestrator.md#the-start-of-the-new-orchestrator),
 [The steps for the open peer requests](handoff-orchestrator.md#the-steps-for-the-open-peer-requests),
-[The proposal file](../planner-subagent/planner-subagent.md#the-proposal-file), [Limits](../shared/limits.md#limits),
-[the own-worktree rule](../shared/limits.md#the-own-worktree-rule),
+[The proposal file](../planner-subagent/planner-subagent.md#the-proposal-file),
+[The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file),
+[Limits](../shared/limits.md#limits), [the own-worktree rule](../shared/limits.md#the-own-worktree-rule),
 [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner),
 [The board watch job](../../orchestrator.md#the-board-watch-job), [Terms](quota.md#terms),
 [Schedule a job when a task subagent starts](quota.md#schedule-a-job-when-a-task-subagent-starts),
@@ -133,22 +134,26 @@ Sources: [the orchestrator-command rule](../shared/tasker-commands.md#the-orches
 - K12: these writes, in the folder of the orchestrator:
   - A write of the body file of an issue
   - A write of the file of a topic handoff in the shared handoff folder
-  - A write and a delete (`rm <file>`) of a file of its own three folders
+  - A write of a file of its own three folders
+  - A write of its state file `proposal-states.md`
+  - A delete (`rm <file>`) of a question file in its own `questions/`
   - A write of a pane handoff file in its own handoff folder
   - `mkdir -p` on its own three folders
   - `mkdir -p <drafts>`, on `drafts/`
 
-  The three folders and `drafts/` of the [orchestrator folder](../shared/limits.md#the-orchestrator-folder), and the
-  parent folders that `mkdir -p` makes for them, count as the folder of the orchestrator for K12.
+  The three folders, the state file and `drafts/` of the
+  [orchestrator folder](../shared/limits.md#the-orchestrator-folder) count as the folder of the orchestrator for K12.
+  The parent folders that `mkdir -p` makes for them also count.
 
 - K13 to K15: no list.
 - Named other commands: `npm run install:global` (an installing orchestrator only, as the hold before an install says),
   `timeout 20 bash -c 'sleep 1'` (the wait of [the herdr path](../question-pane/question-pane.md#terms)), a Read call on
   a file of the local clone, `wc -l <path>`, `timeout 20 bash -c 'sleep 5'`, a Read call on the saved output of its own
-  tool call, `ls` on its own three folders and a Read call on a file of its own three folders. It also runs the count
-  read `ls <drafts> | sed -n -E 's/^plan-([0-9]+)-.*/\1/p' | sort -n | tail -n 1`, with the absolute path of `drafts/`.
-  For the check of a check request, it also runs `ls` on the folder of the draft files and a Read call on a draft file
-  there. The folder is `drafts/` or the old folder. It also has these reads, each named by its source:
+  tool call, `ls` on its own three folders, and a Read call on its state file or on a file of its own three folders. It
+  also runs the count read `ls <drafts> | sed -n -E 's/^plan-([0-9]+)-.*/\1/p' | sort -n | tail -n 1`, with the absolute
+  path of `drafts/`. For the check of a check request, it also runs `ls` on the folder of the draft files and a Read
+  call on a draft file there. The folder is `drafts/` or the old folder. It also has these reads, each named by its
+  source:
   - The time read `date +%Y-%m-%d-%H%M`, for the name of a handoff file and of a pane handoff file
   - The time reads `date` and `date -d @<seconds>` of the quota jobs
   - The quota reads `tasker show-quota | jq -r '<filter>'` and `tasker show-quota | jq -c '<filter>'`, with the filters

@@ -69,8 +69,9 @@ A ticket set planner starts a fresh planner subagent for each pane item.
 **Orchestrator**: A top-level session that runs one scope. It picks tickets and starts task subagents.
 
 **Orchestrator folder**: The folder `<data root>/<repo slug>/orchestrators/<slug>/` of one orchestrator, with the
-folders `questions/`, `proposals/` and `handoffs/`, and the folder `drafts/`. The orchestrator writes in all of them.
-Its planner subagents and their issue-draft and issue-post subagents write only in `drafts/`.
+folders `questions/`, `proposals/` and `handoffs/`, and the folder `drafts/`. The orchestrator writes in all of them. It
+also holds the state file `proposal-states.md`, and only the orchestrator writes that file. Its planner subagents and
+their issue-draft and issue-post subagents write only in `drafts/`.
 [The orchestrator folder](limits.md#the-orchestrator-folder) gives its rules.
 
 **Own name**: The name of a session. For every spec planner start, the start prompt gives the repo key and planner slug,
