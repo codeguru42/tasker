@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
-import { docPaths, markdownSection, markdownSubsection } from "../../helpers/doc-text.js";
+import { docPaths, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 import { readPromptFields } from "../../helpers/prompt-blocks.js";
 import {
   fillPlannerTemplate,
@@ -13,6 +13,8 @@ import {
 import { fillFamilyTemplate } from "../../helpers/prompt-templates.js";
 
 const path = packagePath("prompt-templates/planner/planner-subagent.md");
+
+const MILESTONES_READ = "gh api --paginate 'repos/codeguru42/tasker/milestones?state=open&per_page=100'";
 
 const RESULT_ASK = "Return your result to your starter with the tool SubagentHandback.";
 const DOCS_TO_READ = "docs/dev/planner-subagent/planner-subagent.md\ndocs/dev/planner.md\ndocs/dev/shared/issues.md";
@@ -277,6 +279,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
       "git -C <local clone> show origin/main:<path> | tr '\\n' ' ' | grep -o -E '<pattern>'",
       "A Read call on a draft file",
       "a Read call on the report file of an issue-draft subagent",
+      MILESTONES_READ,
     ];
     for (const read of reads) expect(body).toContain(read);
     expect(body).toContain("COMMENT_KIND");
@@ -288,6 +291,31 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect(body).toContain("relay");
     expect(body).not.toContain("gh project item-edit");
     expect(body).not.toMatch(/\bgap\b/i);
+  });
+
+  it("allows the read of the open milestones for the planner subagent", () => {
+    const section = markdownSection(readDoc("docs/dev/orchestrator/allowed-commands.md"), "The planner subagent");
+    expect(section).toContain(MILESTONES_READ);
+  });
+
+  it("picks the milestone of an outside proposal and posts no new issue after a failed read", () => {
+    const body = plannerTemplateBody("planner-subagent");
+    expect(body).toContain("If `scope` starts with `outside proposal`");
+    expect(body).toContain("give the milestone none");
+    expect(body).toContain("post no new issue");
+  });
+
+  it("documents the milestone of an outside proposal", () => {
+    const doc = readDoc("docs/dev/planner-subagent/planner-subagent.md");
+    const section = (markdownSection(doc, "The milestone of an outside proposal") ?? "").replace(/\s+/g, " ");
+    const texts = [
+      MILESTONES_READ,
+      "open on purpose",
+      '"Docs"',
+      "posts no new issue",
+      "gives the command and the error",
+    ];
+    for (const text of texts) expect.soft(section).toContain(text);
   });
 
   it("keeps the orchestrator proposal queue Claude-only and shares the model read", () => {
