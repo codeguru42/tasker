@@ -1046,4 +1046,13 @@ describe("the follow up spec planner in the docs", () => {
     expect(text).not.toMatch(/later\s+(?:spec\s+)?planner|planner\s+2\s+or\s+later/i);
     expect(text).toMatch(/follow\s+up\s+spec\s+planner/i);
   });
+
+  it("starts only from an open ticket planning session", () => {
+    const rules = readDoc("docs/dev/spec-planner/spec-planner.md");
+    const section = (markdownSection(rules, "The follow up spec planner") ?? "").replace(/\s+/g, " ");
+    expect(section).toContain("(../shared/GLOSSARY.md)");
+    expect(section).toContain("Only an open ticket planning session starts a follow up spec planner.");
+    expect(section).toContain("A ticket planning session that did not start, or that ended, starts none.");
+    expect(section).toContain("(../planner.md#a-gap-in-the-approved-spec)");
+  });
 });
