@@ -254,11 +254,37 @@ describe("question-pane prompt workflow", () => {
     const name = markdownSubsection(subagentRules, "The name").replace(/\s+/g, " ");
 
     expect(count).toMatch(/At most `maxPlannerSubagents` planner subagents.{0,100}same time/i);
-    expect(count).toContain("This limit applies only to the orchestrator.");
     expect(count).toContain("[The name](#the-name)");
     expect.soft(count).not.toMatch(/M32 ticket planning session.{0,120}chooses each `plan-<count>`/i);
     expect(name).toMatch(/M32 ticket planning session.{0,160}next count above existing draft names and names already issued/i);
     expect(name).toMatch(/ticket or proposal identity.{0,100}draft path/i);
+  });
+
+  it("limits the planner subagents of the orchestrator and of the M32 ticket planning session", () => {
+    const section = (path: string, heading: string) =>
+      markdownSubsection(readFileSync(packagePath(path), "utf8"), heading).replace(/\s+/g, " ");
+    const count = section("docs/dev/planner-subagent/planner-subagent.md", "The count of planner subagents");
+    const starters = section(
+      "docs/dev/shared/pane-proposals.md",
+      "The ticket set planner and the ticket planning session",
+    );
+    const ticketPlanner = section("docs/dev/planner.md", "The M32 ticket planner");
+
+    expect.soft(count).toContain("A counted starter is an orchestrator or the M32 ticket planning session.");
+    expect.soft(count).toContain("The limit does not apply to a ticket set planner.");
+    expect.soft(count).toContain("whatever its item is");
+    expect
+      .soft(count)
+      .toContain("When the count of the running planner subagents falls below the limit, a waiting item can start.");
+    expect.soft(count).not.toMatch(/applies only to the orchestrator/i);
+
+    expect
+      .soft(starters)
+      .toContain("The ticket set planner judges when several planner subagents run at the same time");
+    expect.soft(starters).toContain("../planner-subagent/planner-subagent.md#the-count-of-planner-subagents");
+    expect.soft(starters).not.toContain("does not give that count");
+
+    expect.soft(ticketPlanner).toContain("planner-subagent/planner-subagent.md#the-count-of-planner-subagents");
   });
 
   it("documents the ticket session acknowledgment, gap request, and artifact reads", () => {
