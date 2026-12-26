@@ -179,6 +179,60 @@ these steps also with no outside proposal:
 If step 1 or step 3 fails, the spec planner tells the user the command and the error. It writes no handoff note until
 the outside link exists.
 
+### The states of the outside proposals
+
+Only the ticket planning session writes the states of the outside proposals. It writes them into the
+`proposal-states.md` of its run folder. The first column gives the path of the file through the outside link. This path
+is the id of the outside proposal. An example:
+
+```markdown
+| Proposal file          | State   |
+| ---------------------- | ------- |
+| ../outside-spec/2/4.md | waiting |
+```
+
+An outside proposal has one of these states:
+
+- `waiting`: the work on the outside proposal did not end.
+- `posted`: a new issue, a comment or a change of an open issue for the outside proposal is on GitHub.
+- `dropped`: the user agreed to the drop.
+- `duplicate`: another outside proposal holds the same proposal.
+- `in spec`: the approved spec covers the outside proposal.
+
+An outside proposal never has the state `ended`. An outside proposal with no row is a new file, and it does not have the
+state `waiting`. No planner subagent starts for a new file.
+
+The session does the steps below after its first read of the spec. It does them again after each final report of a spec
+planner, when it read the new spec. If the read of the spec fails, the steps wait for a read that works.
+
+1. List the folder behind each outside link that exists.
+2. Add a row with the state `waiting` for each new file.
+3. Compare the waiting files of all spec planners. If several files hold the same proposal, keep `waiting` for one file.
+   Record `duplicate` for each other file. If a planner subagent already started for one of these files, keep `waiting`
+   for that file.
+4. Record `in spec` for each waiting file that the approved spec covers. If its planner subagent runs, do this step
+   after the result.
+
+The session judges which files hold the same proposal and which files the spec covers. Both judgments are open on
+purpose. The states `duplicate` and `in spec` need no word of the user. For these two states, this rule wins over
+[No drop with no word of the user](#no-drop-with-no-word-of-the-user).
+
+An outside proposal can get the state `in spec` while a question about it is open. Then the session drops the question
+as moot and tells the user in its tab. It leaves the draft with no post.
+
+A missing folder `ticket-planner/outside-spec/` means that no outside link exists. It is no failure.
+
+A later run can have its own folder `ticket-planner/<run>/`, with a number above 1. Before it looks for new files, it
+copies the rows of the outside proposals from the earlier runs. It starts with the state file of the run directly before
+it and goes down to run 1. For one outside proposal, the row of the newest run wins. A missing or empty state file of an
+earlier run holds no rows. The M32 ticket planning session works in `ticket-planner/1/` in each run, so its own state
+file already holds these rows.
+
+If a folder list or a read of an outside proposal file fails, the session writes no row from it. If the read of a state
+file fails, the session writes no row. In each case, it tells the user the command and the error.
+[The read and the write of a state](../planner-subagent/planner-subagent.md#the-read-and-the-write-of-a-state) gives the
+rule for a missing own state file.
+
 ## The queue and the planner
 
 A pane proposal file waits in the queue of a pane owner until its planner takes it. The planner is a planner subagent.
@@ -228,6 +282,11 @@ At the result of the planner subagent, the pane owner records the state `ended`,
 [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) says. The orchestrator
 records the state of its proposal file at the result in the same way. The reason: on 2026-12-11, the user said: "There
 is no special case." No session deletes the file, as [the artifact rule](limits.md#the-artifact-rule) says.
+
+For an outside proposal, the ticket planning session records a state of
+[The states of the outside proposals](#the-states-of-the-outside-proposals) in place of `ended`. No session changes or
+deletes an outside proposal file, also not after a post. For an outside proposal, this rule wins over the rules of the
+paragraph above.
 
 If the write of the state fails,
 [The failures of the state file](../planner-subagent/planner-subagent.md#the-failures-of-the-state-file) applies.

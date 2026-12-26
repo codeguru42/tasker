@@ -487,11 +487,11 @@ sees the join in the result.
 
 The proposal state file records the states of the proposal files of one owner. An owner is a session of this table:
 
-| Owner                           | State file                                                    | Folders of its proposal files                             |
-| ------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------- |
-| The orchestrator                | `proposal-states.md` in its orchestrator folder               | `proposals/` in the same folder                           |
-| The M32 ticket planning session | `ticket-planner/1/proposal-states.md` in its milestone folder | `proposals/` and `pane-proposals/` in `ticket-planner/1/` |
-| The ticket set planner          | `proposal-states.md` in its ad hoc folder                     | `pane-proposals/` in the same folder                      |
+| Owner                           | State file                                                    | Folders of its proposal files                                                                      |
+| ------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| The orchestrator                | `proposal-states.md` in its orchestrator folder               | `proposals/` in the same folder                                                                    |
+| The M32 ticket planning session | `ticket-planner/1/proposal-states.md` in its milestone folder | `proposals/` and `pane-proposals/` in `ticket-planner/1/`, and the folder behind each outside link |
+| The ticket set planner          | `proposal-states.md` in its ad hoc folder                     | `pane-proposals/` in the same folder                                                               |
 
 Each owner writes only its own state file. The spec planner keeps no proposal state file. An orchestrator of a kind
 other than `claude` writes no proposal file, so it keeps no state file.
@@ -515,6 +515,10 @@ A proposal file has one of these states:
 The state `waiting` is wider than the term "an item that waits" of [The proposal file](#the-proposal-file). That term
 names only an item whose planner subagent does not run.
 
+An outside proposal has the states `waiting`, `posted`, `dropped`, `duplicate` and `in spec`.
+[The states of the outside proposals](../shared/pane-proposals.md#the-states-of-the-outside-proposals) gives them. For
+an outside proposal, that section wins over the rules of this section.
+
 The owner records the state `ended` and keeps the file at each of these points:
 
 - The result of the planner subagent of the file. This also holds for a work record.
@@ -527,8 +531,8 @@ comes as its own item with its own file. No session deletes the file, as
 [the artifact rule](../shared/limits.md#the-artifact-rule) says.
 
 A rule can use the existence of a proposal file, for example as a sign of open work. For such a rule, a file with the
-state `ended` counts as a file that is gone. The number of a new proposal file still comes from all files of the folder,
-also the files with the state `ended`.
+state `ended` counts as a file that is gone. The states `posted`, `dropped`, `duplicate` and `in spec` count in the same
+way. The number of a new proposal file still comes from all files of the folder, also the files with the state `ended`.
 
 #### The read and the write of a state
 

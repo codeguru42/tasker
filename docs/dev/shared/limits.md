@@ -161,6 +161,11 @@ The M32 ticket planning session records the states of its work records and pane 
 `ticket-planner/1/proposal-states.md`. A ticket set planner records its states in `proposal-states.md` of its ad hoc
 folder. [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) gives the rules.
 
+The M32 ticket planning session lists and reads the files behind each
+[outside link](pane-proposals.md#the-outside-folder-and-the-outside-link). It writes none of these files. It records
+their states in its own `proposal-states.md`. A later run with its own run folder also reads the state file of each
+earlier run.
+
 The spec planner, the ticket planner and their write subagents have an exception to the own-worktree rule for `writer/`
 of their own [role folder](../code/data-root.md#folders). They can make the folder, write a new
 [input file](../question-pane/question-pane.md#write-input-file) in it and read that file. The write subagent can also
