@@ -166,20 +166,39 @@ describe("question-pane prompt workflow", () => {
       specPlanner = readFileSync(packagePath("docs/dev/spec-planner/spec-planner.md"), "utf8").replace(/\s+/g, " ");
     });
 
-    it("orders spec approval, review rounds, handoff, and End", () => {
-    assertOrder(specPlanner, [
-      "When no open spec question remains, open the approval question pane",
-      "Save the approved revision as `spec.md`",
-      "tasker spec-planner approve",
-      "/session-review",
-      "If a round changes a requirement or final decision",
-      "End the rounds after a round finds nothing new",
-      "write `final/handoff.md`",
-      "Run `tasker spec-planner end",
-    ]);
-    expect(specPlanner).toMatch(/latest approved spec.{0,160}handoff\.md/i);
-    expect(specPlanner).toMatch(/failed write.{0,100}blocks? Approve/i);
-    expect(specPlanner).toMatch(/failed Approve.{0,120}blocks? handoff/i);
+    it("orders review rounds, open items, spec approval, handoff, and End", () => {
+      assertOrder(specPlanner, [
+        "When no open spec question remains, run the full rounds of [`/session-review`]",
+        "in the working spec before the approval question",
+        "leaves no open finding",
+        "Read your state file",
+        "that you know about but did not ask yet",
+        "each other open question of the state file is settled",
+        "Write the approval question only after these steps",
+        "Save the approved revision as `spec.md`",
+        "tasker spec-planner approve",
+        "Run no review round between Approve and the steps after it",
+        "write `final/handoff.md`",
+        "Run `tasker spec-planner end",
+      ]);
+      expect(specPlanner).not.toContain("If a round changes a requirement or final decision");
+      expect(specPlanner).toMatch(/latest approved spec.{0,160}handoff\.md/i);
+      expect(specPlanner).toMatch(/failed write.{0,100}blocks? Approve/i);
+      expect(specPlanner).toMatch(/failed Approve.{0,120}blocks? handoff/i);
+    });
+
+    it("holds the approval question until the rounds finish and each open item is settled", () => {
+      expect.soft(specPlanner).toContain(
+        "Before the rounds finish, write no approval question. If a round or a send to the question pane fails, the rounds did not finish.",
+      );
+      expect.soft(specPlanner).toContain(
+        "If the read fails, report the error in your own tab and send no approval question.",
+      );
+      expect.soft(specPlanner).toContain("Include each question or proposal outside the spec.");
+      expect.soft(specPlanner).toContain("A question is settled when its row is no longer `open`.");
+      expect.soft(specPlanner).toContain(
+        "Name each question of your run whose row has the state `settled`, with its id and topic. Say that no other question is open.",
+      );
     });
 
     it("covers the first and later spec planner handoffs and their failure paths", () => {
