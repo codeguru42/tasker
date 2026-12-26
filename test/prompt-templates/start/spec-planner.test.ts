@@ -147,7 +147,7 @@ describe("the interview rule of the spec planner", () => {
   it("wins over each rule that puts every open question in a round", () => {
     const doc = readDoc("docs/dev/shared/working-with-the-user.md");
     const reply = markdownSection(doc, "The form of a reply") ?? "";
-    const grilling = markdownSubsection(doc, "A grilling session") ?? "";
+    const grilling = markdownSubsection(doc, "A grilling session");
     for (const section of [reply, grilling]) {
       // A text with one copy of the sentence splits into two parts.
       expect(words(section).join(" ").split(INTERVIEW_EXCEPTION)).toHaveLength(2);
