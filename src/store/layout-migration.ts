@@ -3,6 +3,7 @@ import { errorMessage } from "../error-message.js";
 import { checkMoves } from "./layout-check.js";
 import { runMoves } from "./layout-moves.js";
 import type { LayoutMove, LayoutStep } from "./layout-steps.js";
+import { explainBusy } from "./sqlite.js";
 import { immediateTransaction } from "./transaction.js";
 
 function callStep(step: LayoutStep, number: number, dataRoot: string): LayoutMove[] {
@@ -31,5 +32,5 @@ function runNextStep(db: DatabaseSync, dataRoot: string, steps: readonly LayoutS
 // transaction, so a step that finished keeps its row when a later step fails. The transaction holds the write lock from
 // the read of the table to the new row, so at most one process at a time runs a step. An error stops the run.
 export function runLayoutMigration(db: DatabaseSync, dataRoot: string, steps: readonly LayoutStep[]): void {
-  while (immediateTransaction(db, () => runNextStep(db, dataRoot, steps)));
+  while (explainBusy(() => immediateTransaction(db, () => runNextStep(db, dataRoot, steps))));
 }

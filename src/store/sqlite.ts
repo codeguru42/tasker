@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import { errorMessage } from "../error-message.js";
 
 // The time that a process waits for a lock that another process holds.
 const BUSY_TIMEOUT_MS = 5000;
@@ -7,6 +8,19 @@ const SQLITE_BUSY = 5;
 function isBusy(error: unknown): boolean {
   const code = (error as { errcode?: unknown }).errcode;
   return typeof code === "number" && (code & 0xff) === SQLITE_BUSY;
+}
+
+// The value of fn. An error of a lock that another process holds gets a text that names this cause. Each other error
+// passes unchanged.
+export function explainBusy<T>(fn: () => T): T {
+  try {
+    return fn();
+  } catch (error) {
+    if (!isBusy(error)) throw error;
+    throw new Error(`another process blocks the layout migration or the database: ${errorMessage(error)}`, {
+      cause: error,
+    });
+  }
 }
 
 // SQLite does not call the busy handler when this switch upgrades a read lock to a write lock.
