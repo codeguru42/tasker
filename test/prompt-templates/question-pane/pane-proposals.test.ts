@@ -96,10 +96,10 @@ describe("the paths of the M32 ticket planning session", () => {
     "docs/dev/shared/working-with-the-user.md",
     "docs/dev/shared/pane-proposals.md",
     "docs/dev/question-pane/question-pane.md",
-  ])("are all in the folder of run 1 in %s", (path) => {
+  ])("are all in the folder of run 1, the folder of a named run or the folder of the outside links in %s", (path) => {
     const text = readDoc(path);
     expect(text).toContain("ticket-planner/1/");
-    expect(text).not.toMatch(/ticket-planner\/(?!1\/)/);
+    expect(text).not.toMatch(/ticket-planner\/(?!1\/|outside-spec\/|<run>\/)/);
   });
 
   it.each(["docs/dev/code/data-root.md", "docs/dev/question-pane/question-pane.md"])(
@@ -119,10 +119,10 @@ describe("the paths of the M32 ticket planning session", () => {
 describe("the limits doc", () => {
   const limitsDoc = "docs/dev/shared/limits.md";
 
-  it("gives the spec planner an exception for proposals of its own folder and links the rule doc", () => {
+  it("gives the spec planner an exception for its outside folder and links the rule doc", () => {
     const section = markdownSubsection(readDoc(limitsDoc), "The own-worktree rule");
     expect(section).toContain("spec planner");
-    expect(section).toContain("`proposals/`");
+    expect(section).toContain("proposals/outside-spec/");
     expect(section).toContain("pane-proposals.md#the-gate-of-the-data-folder");
   });
 

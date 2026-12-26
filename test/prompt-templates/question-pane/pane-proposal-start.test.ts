@@ -87,11 +87,9 @@ describe("the home page of the start and handoff rule", () => {
     expect(text).toContain("a-stop-with-no-handoff");
   });
 
-  it("gives the end of the work of the spec planner the command, the wait and the failed list rule", () => {
+  it("gives the end of the work of the spec planner the command", () => {
     const text = flat(section("The end of the work of the spec planner"));
     expect(text).toContain("tasker spec-planner end");
-    expect(text).toContain("no time limit");
-    expect(text).toContain("until a list of its folder works or the user gives the word");
   });
 
   it("gives the failures at a start or a handoff the failure rule and the file rule", () => {
