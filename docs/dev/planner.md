@@ -291,9 +291,9 @@ work record of the ticket as a match. Then
 an answer.
 
 The user can drop a ticket after the yes. If no planner subagent of its work record started, the session records the
-state `ended` for that record. Then no planner subagent starts for it. If that planner subagent already started, it goes
-on, and it can still post the ticket. At its result, the session tells the user that the ticket was dropped, and it
-gives the link of each posted issue.
+state `ended` for that record. Then no planner subagent starts for it. If that planner subagent still runs, it goes on,
+and it can still post the ticket. At its result, or at a drop after its result, the session tells the user about the
+drop with the link of each posted issue.
 [The proposal state file](planner-subagent/planner-subagent.md#the-proposal-state-file) gives the rule for the state.
 
 The drop of a ticket makes no new item. If the ticket has more than one work record, these rules hold for each of them.
