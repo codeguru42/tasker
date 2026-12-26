@@ -1,6 +1,6 @@
 ---
 name: session-review
-description: Load this skill when requested, for M32 ticket planner rounds before session ends without a separate request, or for spec planner approval rounds with /session-review.
+description: Load this skill when requested, for M32 ticket planner rounds before session ends without a separate request, or for spec planner rounds before the spec approval, with /session-review.
 ---
 
 # session-review
@@ -9,10 +9,10 @@ This skill reviews the transcript of the session before the session ends.
 
 ## When to use
 
-Run the skill on a direct request, for an M32 ticket planner's ending rounds, or for a spec planner's approval handoff.
-An M32 ticket planning session runs its rounds before it ends, without another request. The spec planner runs each
-documented round after approval without another request. For other sessions, a request such as `/session-review` before
-`/clear` or before the end of a session starts the skill.
+Run the skill on a direct request, for an M32 ticket planner's ending rounds, or for a spec planner's rounds before
+the approval question. An M32 ticket planning session runs its rounds before it ends, without another request. The spec
+planner runs its rounds before the approval question, without another request. For other sessions, a request such as
+`/session-review` before `/clear` or before the end of a session starts the skill.
 
 The skill runs in a loop with the user before the clear. In the loop, the session answers the questions of the user and refines the proposed issues. In some cases, the session also writes a handoff file. The clear can come only after the loop ends. A session with no role that works with the user directly follows the bullet about a fresh subagent in [The tools of a session](../../../docs/dev/shared/working-with-the-user.md#the-tools-of-a-session).
 
@@ -111,11 +111,11 @@ A question session runs this skill in the rounds of [The rounds before the close
 | Mistake | What to do instead |
 | --- | --- |
 | The session skips the staleness check of the existing notes. | Do each check of step 2. |
-| The spec planner waits for another request after approval. | Start the documented review rounds after approval, as the spec planner handoff rules say. |
+| The spec planner waits for another request before its review rounds. | When no open spec question remains, start the review rounds. Send the approval question only after they end, as [the spec planner handoff rules](../../../docs/dev/spec-planner/spec-planner.md#approval-and-handoff) say. |
 | The session skips the doc check of the existing notes. | Do the doc check of step 2, and step 5 for each kept note. |
 | The session edits a tracked doc. | Make a proposal, as step 6 says. |
 | The session writes a candidate to memory. | Write no memory. Give the candidate to step 6 or to the summary of step 8, as step 3 says. |
-| The session waits for a request before its automatic rounds. | Other sessions run the skill on request. The spec planner runs it after approval. The M32 ticket planner runs rounds before its planning session ends, without a separate request. |
+| The session waits for a request before its automatic rounds. | Other sessions run the skill on request. The spec planner runs it before the approval question. The M32 ticket planner runs rounds before its planning session ends, without a separate request. |
 | The session keeps a proposal only in its reply, but the docs give a target for its role. | Send the proposal to that target, as step 6 says. |
 | The session ends the review, but a question or an offer of the session still has no answer. | List the open work, as steps 7 and 8 say. |
 | The session writes a summary that says that nothing is open, or that gives a waiting decision only in prose, while a decision waits. | Find each waiting decision as step 7 says. List it as its own numbered item, as step 8 says. |

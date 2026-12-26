@@ -5,9 +5,9 @@ description: Load this document when a session runs review rounds.
 
 # Session-review rounds
 
-This page gives the rounds of `/session-review` that a session runs before it stops. A spec planner runs them after
-approval and before handoff. An M32 ticket planning session runs them before it ends, without a separate request. An
-orchestrator runs them before its end reads and the close, as
+This page gives the rounds of `/session-review` that a session runs before it stops. A spec planner runs them before the
+approval question and the handoff. An M32 ticket planning session runs them before it ends, without a separate request.
+An orchestrator runs them before its end reads and the close, as
 [The end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) says.
 [The close of a milestone](../orchestrator/milestone-close.md) gives the order of the rounds of each session at the end
 of a milestone. The orchestrator runs its rounds first. This page covers an orchestrator, a planner, a spec planner, an
@@ -110,8 +110,8 @@ owner no report of that round, as that subsection says.
 
 If a round or a send of a finding fails, [the failure rule](limits.md#the-failure-rule) applies to that session, and its
 rounds end. A failed round is not a round that finds nothing new. In the close, the close then stops at this stage. For
-a spec planner, a failed round or a failed send to the question pane does not meet the handoff condition. Keep the
-handoff pending and use the failure report from the failure rule.
+a spec planner, a failed round or a failed send to the question pane does not meet the condition for the approval
+question. Keep the approval question and the handoff pending. Use the failure report from the failure rule.
 
 A waiting decision is the term of step 7 of [the session-review skill](../../../.claude/skills/session-review/SKILL.md).
 Its wait ends as step 8 of the skill says. A pause or a silence of the user ends no wait. The hold of step 2 of the list
