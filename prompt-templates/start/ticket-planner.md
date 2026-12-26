@@ -54,6 +54,9 @@ single quote as `'\''`. Read the pane ID from the shell at the call. Keep this s
 tasker spec-planner start <initial_name> --repo <repo_key> --new-tab --report-to "$HERDR_PANE_ID"
 ```
 
+After a start error, do not run the command again at once. First do the check before a retry that
+[Start in a new tab](skills/tasker/references/spec-planner.md#start-in-a-new-tab) gives.
+
 The follow up spec planner sends one ack to this session. The ack starts with `SPEC-PLANNER: ACK.` and gives the own
 name and the pane ID of the spec planner. The ack proves the start, also after a start error of the command. It is not
 the final report, so do not read the files at `final_path` again for it.
