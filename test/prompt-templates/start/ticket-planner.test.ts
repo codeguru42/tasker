@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
-import { words as wordsOf } from "../../helpers/doc-text.js";
+import { markdownSection, readDoc, words as wordsOf } from "../../helpers/doc-text.js";
 import { readPromptFields } from "../../helpers/prompt-blocks.js";
 import { familyTemplateBody, familyTemplatePath, fillFamilyTemplate } from "../../helpers/prompt-templates.js";
 
@@ -65,6 +65,20 @@ describe("prompt-templates/start/ticket-planner.md", () => {
     expect(body).toContain("The user supplies the milestone title in the tab.");
     expect(body).not.toMatch(/milestone_(?:title|name)/i);
     expect(body).not.toMatch(/create (?:or select|a) milestone/i);
+  });
+
+  it("names the check before a retry right after the start command", () => {
+    const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
+    const retry =
+      "After a start error, do not run the command again at once. First do the check before a retry that [Start in a new tab](skills/tasker/references/spec-planner.md#start-in-a-new-tab) gives.";
+    expect(body).toContain(
+      `--report-to "$HERDR_PANE_ID" \`\`\` ${retry} The follow up spec planner sends one ack to this session.`,
+    );
+    // The link target exists, and its section gives the check.
+    const section = markdownSection(readDoc("skills/tasker/references/spec-planner.md"), "Start in a new tab");
+    expect(wordsOf(section ?? "").join(" ")).toContain(
+      "Before a retry, the agent that ran the start runs `herdr agent get <pane id>`",
+    );
   });
 
   it("says how to read the ack of a follow up spec planner", () => {
