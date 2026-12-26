@@ -86,6 +86,11 @@ Run each git command in the clone of the driver or in its worktree.
    it lands. If step 8 then fails, for example because two migrations add the same column, stop. A person decides the
    next step, as step 10 describes.
 
+   For a conflict in the `layoutSteps` array of `src/store/layout-steps.ts`, keep all layout steps. Put the steps of the
+   base first in their order, then the steps of the task. The reason: the planner database records a landed step by its
+   number, so the step keeps its place. Increase each number of a step of the task in its tests and in
+   `docs/dev/code/data-root.md` by the number of new base steps.
+
 8. In the worktree, run `npm run check`. The command must pass.
 9. In the worktree, run `git rev-parse --verify <task branch>`. If the read fails, stop before the push. A person
    decides the next step, as step 10 describes.

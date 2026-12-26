@@ -42,6 +42,30 @@ End exits with code 1 in these cases:
 - No planner exists for the exact repo and initial name.
 - The newest planner is already ended.
 - The planner database cannot be read.
+- [The layout migration](#the-layout-migration) fails.
+
+## The layout migration
+
+The three commands first run the missing layout steps when they open the planner database. A layout step moves old
+planner files to their new paths. If this passes, tasker prints nothing about it. If a step cannot finish, tasker prints
+the error on stderr and exits with code 1. The command then does no work of its own.
+
+tasker prints one line for each problem that it finds before the moves of a step. It then moves no file of that step.
+
+- `conflict: "<source>" to "<target>": <reason>`: tasker cannot put the file at its new path. The reason names the
+  cause.
+- `cannot read "<path>": <error>`: tasker cannot read a file or folder.
+- `invalid move: "<from>" to "<to>": <reason>` or `invalid moves: ...`: the paths of a step do not fit each other.
+- `step <n> failed: <error>`: tasker cannot list the files of step `<n>`.
+
+These errors can also occur:
+
+- `cannot move "<source>" to "<target>": <error>`: one move failed. The files that moved before it stay at their new
+  paths.
+- `another process blocks the layout migration or the database: <error>`: another process holds the database, and the
+  wait of tasker ended at its limit.
+
+After you remove the cause, run the same command again. tasker goes on with the files that did not move.
 
 ## Choose the repo
 
@@ -110,6 +134,7 @@ Each listed failure exits with code 1 before tasker starts a session.
 - The initial name must contain an ASCII letter or digit.
 - `HERDR_PANE_ID` must be set and have the form `<workspace>:<pane>`.
 - The planner database must be readable.
+- [The layout migration](#the-layout-migration) must pass.
 - After a planner ends, tasker must be able to read its approved spec.
 - tasker must be able to make each missing folder of the planner and its question state file.
 
@@ -142,5 +167,6 @@ On failure, tasker prints the error on stderr and exits with code 1.
   and both names. It records no approval and leaves the link as it was.
 - If the planner has ended, tasker reports the repo key, milestone slug, and end of the work.
 - If tasker fails to open, read, or write the planner database, it prints the database error.
+- If [the layout migration](#the-layout-migration) fails, tasker prints its error. It records no approval.
 - If the link step fails, tasker prints `cannot update approved spec link at <link path>: <cause>`. The approval stays
   in the record. A retry records a new approval and tries to update the link again.

@@ -320,3 +320,6 @@ planner links two issues when one issue needs", which names the planner.
   split into smaller, coherent tickets. Each smaller ticket must still hold work that is logically connected.
 - [Core features first](shared/working-with-the-user.md#core-features-first) gives the rules for the core features, an
   edge case, a security gap, containers, UTF-8 and a collision of derived names.
+- An issue that gives an existing file a new path in the data root also adds the layout step that moves the file. This
+  holds for an old path in the data root and for an old path outside it, for example under `/tmp/tasker/`. No separate
+  issue makes the move. [The layout migration](code/data-root.md#layout-migration) describes the steps.

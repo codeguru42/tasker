@@ -15,7 +15,7 @@ rule for when one function serves several cases.
 - `src/commands/` holds one file for each command. "Add a command" gives the steps.
 - `src/config/` holds the configuration loader, the edit of the configuration file and the grouping of the repos by
   provider. See [docs/config.md](../../config.md).
-- `src/store/` holds the task store and spec-planner store. See [data-root.md](data-root.md).
+- `src/store/` holds the task store, the spec-planner store and the layout migration. See [data-root.md](data-root.md).
 - `src/doctor/` holds the code that all doctor checks share. See [doctor.md](doctor.md).
 - `src/github/` holds the shared GitHub process boundary and forge session. It starts GitHub commands through
   `src/process/`. See [github.md](github.md).
