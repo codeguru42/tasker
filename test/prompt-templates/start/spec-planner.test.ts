@@ -18,7 +18,7 @@ const placeholders = [
 ];
 
 const INTERVIEW_EXCEPTION =
-  "For the spec planner, [the interview rule](../spec-planner/spec-planner.md#the-interview) wins over this bullet where this bullet puts every open question in a round.";
+  "For the spec planner, [the interview rule](../spec-planner/spec-planner.md#the-interview) wins over each rule of this section that puts every open question in a round.";
 
 function readDoc(path: string): string {
   return readFileSync(packagePath(path), "utf8");
@@ -27,12 +27,6 @@ function readDoc(path: string): string {
 /** Give a `##` section of the spec planner rules with one space between its words. */
 function specPlannerSection(heading: string): string {
   return words(markdownSection(readDoc("docs/dev/spec-planner/spec-planner.md"), heading) ?? "").join(" ");
-}
-
-/** Give the top-level bullet that starts with the words, with one space between its words. */
-function bullet(section: string, start: string): string {
-  const found = section.split(/\n(?=- )/).find((part) => part.startsWith(`- ${start}`));
-  return words(found ?? "").join(" ");
 }
 
 function values(initialName: string, tab: string | null, reportPaneId: string | null) {
@@ -159,15 +153,10 @@ describe("the interview rule of the spec planner", () => {
   it("wins over each rule that puts every open question in a round", () => {
     const doc = readDoc("docs/dev/shared/working-with-the-user.md");
     const reply = markdownSection(doc, "The form of a reply") ?? "";
-    const grilling = markdownSubsection(doc, "A grilling session");
-    const bullets = [
-      bullet(reply, "A reply gives all open questions in one numbered list."),
-      bullet(reply, "The list holds each question that is still open"),
-      bullet(grilling, "In each round, the session puts every open decision in one numbered list"),
-      bullet(grilling, "In every round, the session gives each open question in full."),
-    ];
-    for (const text of bullets) {
-      expect(text).toContain(INTERVIEW_EXCEPTION);
+    const grilling = markdownSubsection(doc, "A grilling session") ?? "";
+    for (const section of [reply, grilling]) {
+      // A text with one copy of the sentence splits into two parts.
+      expect(words(section).join(" ").split(INTERVIEW_EXCEPTION)).toHaveLength(2);
     }
   });
 });
