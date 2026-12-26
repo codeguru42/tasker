@@ -242,6 +242,12 @@ A proposal file with the state `ended` makes no path busy. While the bar of the 
 [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) holds, the orchestrator takes both from its
 session.
 
+For an outside proposal, the work record holds each draft path and each issue key of a match. The ticket planning
+session never writes them into the outside proposal file. The paths of the item are the outside proposal file, the work
+record and each path or key in that record. An outside proposal with a state other than `waiting` makes no path busy.
+[The work on an outside proposal](../shared/pane-proposals.md#the-work-on-an-outside-proposal) gives the work record.
+For an outside proposal, this paragraph wins over the other rules of this section.
+
 A read of these paths can fail or get a denial of
 [the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule). Then
 [the failure rule](../shared/limits.md#the-failure-rule), the tool-block rule and the fallback of The orchestrator

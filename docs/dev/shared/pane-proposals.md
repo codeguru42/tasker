@@ -233,6 +233,49 @@ file fails, the session writes no row. In each case, it tells the user the comma
 [The read and the write of a state](../planner-subagent/planner-subagent.md#the-read-and-the-write-of-a-state) gives the
 rule for a missing own state file.
 
+### The work on an outside proposal
+
+The ticket planning session writes nothing through the outside link.
+
+Before the first start of a planner subagent for an outside proposal, the session writes a work record in
+`ticket-planner/1/proposals/`. The first line of the work record names the outside proposal with its id. The work record
+also holds each draft path and each issue key of a match. It is no second item of planning work, so no planner subagent
+starts for the work record itself. When the outside proposal gets a state other than `waiting`, the session records
+`ended` for the work record.
+
+The session starts one planner subagent for each outside proposal with the state `waiting`. While that planner subagent
+runs, the session starts no second planner subagent for the outside proposal or its draft. It also starts none while a
+question about it is open. These rules hold for each start:
+
+- [The wait for the ticket list](#the-wait-for-the-ticket-list)
+- [The count of planner subagents](../planner-subagent/planner-subagent.md#the-count-of-planner-subagents)
+- [The wait for a busy path](../planner-subagent/planner-subagent.md#the-wait-for-a-busy-path)
+
+The `scope` of the prompt is `outside proposal of spec planner <n>`. The session gives no milestone title.
+[The milestone of an outside proposal](../planner-subagent/planner-subagent.md#the-milestone-of-an-outside-proposal)
+says how the planner subagent picks the milestone.
+
+After its reviews, a new issue posts with no approval of the user, as
+[The post of a draft](../planner.md#the-post-of-a-draft) says. The questions of
+[A draft that needs the user](../planner-subagent/planner-subagent.md#a-draft-that-needs-the-user) stay. After the post
+of a new issue, a comment or a change of an open issue, the session records `posted`. If the result also holds an open
+question, the state stays `waiting` until the work on the answer ends.
+
+If the result holds a question, the state stays `waiting`. The session asks the question in its own question pane. It
+writes each question and each answer into the work record. Then the next planner subagent gets the draft path, each
+question and each answer from the work record. If a draft exists, the work goes on only with that draft. For an outside
+proposal, this paragraph wins over each rule that makes an answer its own item of planning work.
+
+The session records `dropped` only after the user agrees to the drop. After that, it starts no planner subagent for the
+outside proposal.
+
+If the write of a state other than `waiting` fails,
+[The failures of the state file](../planner-subagent/planner-subagent.md#the-failures-of-the-state-file) applies as for
+the state `ended`.
+
+A known limit: a planner subagent can post right before its session ends, and then no state records the post. The
+duplicate search before each post lowers this risk.
+
 ## The queue and the planner
 
 A pane proposal file waits in the queue of a pane owner until its planner takes it. The planner is a planner subagent.
@@ -409,6 +452,10 @@ The handoff file holds one item for the pane proposal files. The item names the 
 state `waiting`, in the order of arrival. For a ticket set planner, each file of the spec planner with no report yet
 also gets the values `report_pane_id` and `pane_item_id`. The report to the spec planner needs these values.
 
+The wait also covers the planner subagent of each outside proposal. The item also names each outside proposal with the
+state `waiting`, its work record and its open questions. After the handoff,
+[The work on an outside proposal](#the-work-on-an-outside-proposal) decides whether a planner subagent starts for it.
+
 If the list of the folder or the read of the state file failed, the item says so. It gives the command and the error.
 
 A topic handoff moves no pane proposal file. It is not a handoff of this page. The end handoff of the spec planner is
@@ -428,6 +475,11 @@ does with each file. For a ticket planning session, a start of a planner subagen
 
 An orchestrator follows the same rule. It tells the user in its tab, as
 [A stop with no handoff](../../orchestrator.md#a-stop-with-no-handoff) says.
+
+The first line of a work record can name an outside proposal. The session skips such a work record, because the row of
+the outside proposal decides. If an outside proposal with the state `waiting` has a work record, this section also holds
+for the outside proposal. If it has no work record, no planner subagent started for it, so its planner subagent can
+start.
 
 ## The end of the work of the spec planner
 

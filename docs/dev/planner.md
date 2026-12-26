@@ -94,6 +94,12 @@ The user can also drop a ticket before a planner subagent of its work record sta
 `ended` at the drop, as [A gap in the approved spec](#a-gap-in-the-approved-spec) says.
 [The proposal state file](planner-subagent/planner-subagent.md#the-proposal-state-file) gives the rule.
 
+The session also takes the outside proposals of each spec planner, as
+[The outside proposals](shared/pane-proposals.md#the-outside-proposals) says. The rule for the milestone title in
+`scope` does not hold for an outside proposal.
+[The work on an outside proposal](shared/pane-proposals.md#the-work-on-an-outside-proposal) gives its `scope`, and that
+rule wins.
+
 Right after the acknowledgment step, also when it sends no acknowledgment, the session lists its pane proposal folder.
 [The list at each start](shared/pane-proposals.md#the-list-at-each-start) gives the rule. After a handoff, the list
 comes first. Then it follows [A start after a handoff](shared/pane-proposals.md#a-start-after-a-handoff).
