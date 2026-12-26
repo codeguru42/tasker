@@ -366,7 +366,7 @@ const SessionsSchema = z
       .positive()
       .default(3)
       .describe(
-        "The highest count of planner subagents of one orchestrator that run at the same time. A whole number above 0.",
+        "The highest count of planner subagents of one orchestrator, or of one ticket planner, that run at the same time. A whole number above 0.",
       ),
     maxTaskSubagents: z
       .number()
