@@ -110,8 +110,9 @@ function ticketPlannerMoves(dataRoot: string, repoSlug: string, milestoneSlug: s
   });
 }
 
-// Step 3 moves each old orchestrator folder of a GitHub repo to its folder name: the slug of the milestone whose title
-// starts with the old name, else the old name in lower case. A folder with a name that is no path slug stays.
+// Step 3 moves each old orchestrator folder of a GitHub repo to its folder name. If the first word of a milestone title
+// is the old name, the folder name is the slug of that milestone. Upper and lower case make no difference. If no title
+// matches, the folder name is the old name in lower case. A folder with a name that is no path slug stays.
 async function orchestratorFolders(dataRoot: string, { config, env }: LayoutStepContext): Promise<LayoutMove[]> {
   const moves: LayoutMove[] = [];
   for (const [repoKey, repo] of Object.entries(config.repos)) {
