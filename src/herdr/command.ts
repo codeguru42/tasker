@@ -98,6 +98,13 @@ export function herdrErrorDetails(result: Pick<ChildResult, "stdout" | "stderr">
   return errorFromText(result.stderr) ?? errorFromText(result.stdout);
 }
 
+// The text that herdr prints for a start timeout when it gives no JSON error.
+const START_TIMEOUT_TEXT = "timed out waiting for agent startup";
+
+function outputText(result: Pick<ChildResult, "stdout" | "stderr">): string {
+  return [result.stderr.trim(), result.stdout.trim()].filter(Boolean).join("\n");
+}
+
 export function commandText(args: readonly string[], textArgument: boolean | number = false): string {
   const shown = [...args];
   const textIndex = typeof textArgument === "number" ? textArgument : textArgument ? shown.length - 1 : -1;
@@ -141,14 +148,14 @@ export async function runHerdrCommand(
   return result;
 }
 
-export function makeHerdrError(
+function buildHerdrError(
   args: readonly string[],
   stage: string,
   result: ChildResult,
-  textArgument: boolean | number = false,
-  details: HerdrErrorDetails | undefined = herdrErrorDetails(result),
+  textArgument: boolean | number,
+  details: HerdrErrorDetails | undefined,
 ): HerdrCommandError {
-  const output = [result.stderr.trim(), result.stdout.trim()].filter(Boolean).join("\n");
+  const output = outputText(result);
   const code = details?.code ?? "unknown";
   return new HerdrCommandError({
     command: commandText(args, textArgument),
@@ -161,6 +168,24 @@ export function makeHerdrError(
     message: details?.message ?? (output || "no error text"),
     details,
   });
+}
+
+export function makeHerdrError(
+  args: readonly string[],
+  stage: string,
+  result: ChildResult,
+  textArgument: boolean | number = false,
+): HerdrCommandError {
+  return buildHerdrError(args, stage, result, textArgument, herdrErrorDetails(result));
+}
+
+// Builds the error of a failed `herdr agent start` of a tab. herdr can print a timeout as plain text, with no JSON
+// error. The question pane does not use this function.
+export function makeHerdrTabStartError(args: readonly string[], stage: string, result: ChildResult): HerdrCommandError {
+  const details =
+    herdrErrorDetails(result) ??
+    (outputText(result) === START_TIMEOUT_TEXT ? { code: "timeout", message: START_TIMEOUT_TEXT } : undefined);
+  return buildHerdrError(args, stage, result, true, details);
 }
 
 export function parseHerdrJson(result: ChildResult, args: readonly string[], stage: string): Record<string, unknown> {

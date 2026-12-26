@@ -5,8 +5,7 @@ import { errnoCode } from "../errno.js";
 import {
   buildHerdrAgentStartArgs,
   HerdrCommandError,
-  herdrErrorDetails,
-  makeHerdrError,
+  makeHerdrTabStartError,
   parseHerdrJson,
   requiredFieldError,
   requiredString,
@@ -52,14 +51,7 @@ export interface HerdrStartInput {
 export async function startHerdrSession(input: HerdrStartInput): Promise<void> {
   const args = buildHerdrAgentStartArgs(input);
   const result = await runHerdrCommand(args, "start session", { allowFailure: true, textArgument: true });
-  if (result.code === 0) return;
-
-  // herdr can print a timeout as plain text, with no JSON error.
-  const captured = [result.stderr.trim(), result.stdout.trim()].filter(Boolean).join("\n");
-  const details =
-    herdrErrorDetails(result) ??
-    (captured === "timed out waiting for agent startup" ? { code: "timeout", message: captured } : undefined);
-  throw makeHerdrError(args, "start session", result, true, details);
+  if (result.code !== 0) throw makeHerdrTabStartError(args, "start session", result);
 }
 
 export type HerdrStartResult =
