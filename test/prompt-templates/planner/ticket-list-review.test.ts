@@ -37,6 +37,10 @@ describe("prompt-templates/planner/ticket-list-review.md", () => {
     ]);
   });
 
+  it("takes the milestone title from the start prompt", () => {
+    expect(readPromptTemplate(path).placeholders.MILESTONE).toBe("The milestone title of the start prompt.");
+  });
+
   it("leaves no {{ after a fill and gives the six JSON fields", () => {
     const filled = fillPlannerTemplate("ticket-list-review", sample);
     expect(filled).not.toContain("{{");

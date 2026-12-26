@@ -5,13 +5,20 @@ import { readPromptFields } from "../../helpers/prompt-blocks.js";
 import { familyTemplateBody, familyTemplatePath, fillFamilyTemplate } from "../../helpers/prompt-templates.js";
 
 const path = familyTemplatePath("planner", "ticket-planner-ack");
-const placeholders = ["MILESTONE_SLUG", "SENDER_PANE_ID"];
-const values = { MILESTONE_SLUG: "say-hi-its", SENDER_PANE_ID: "w11:p20" };
+const placeholders = ["MILESTONE_SLUG", "OWN_NAME", "SENDER_PANE_ID"];
+const values = { MILESTONE_SLUG: "say-hi-its", OWN_NAME: "ticket-planner-say-hi-its", SENDER_PANE_ID: "w11:p20" };
+const expected = { milestone_slug: "say-hi-its", own_name: "ticket-planner-say-hi-its", sender_pane_id: "w11:p20" };
 
 describe("prompt-templates/planner/ticket-planner-ack.md", () => {
   it("has valid front matter and declares each placeholder", () => {
     expect(checkPromptTemplate(path)).toEqual([]);
     expect(Object.keys(readPromptTemplate(path).placeholders)).toEqual(placeholders);
+  });
+
+  it("goes to the report pane, not only to a spec planner", () => {
+    expect(readPromptTemplate(path).description).toBe(
+      "Load this template when the M32 ticket planner acknowledges its start to the report pane.",
+    );
   });
 
   // Case 10
@@ -29,7 +36,7 @@ describe("prompt-templates/planner/ticket-planner-ack.md", () => {
     expect(body.split("\n")[0]).toBe("TICKET-PLANNER: ACK. The start prompt arrived.");
     expect([...body.matchAll(/```json\n[\s\S]*?\n```/g)]).toHaveLength(1);
     const filled = fillFamilyTemplate("planner", "ticket-planner-ack", values);
-    expect(readPromptFields(filled)).toEqual({ milestone_slug: values.MILESTONE_SLUG, sender_pane_id: values.SENDER_PANE_ID });
+    expect(readPromptFields(filled)).toEqual(expected);
   });
 
   it("restores joined line breaks without changing the acknowledgment", () => {
@@ -37,7 +44,7 @@ describe("prompt-templates/planner/ticket-planner-ack.md", () => {
     const message = filled.replace(/\n/g, " LINE-BREAK ");
     const restored = message.replace(/ LINE-BREAK /g, "\n");
     expect(restored.split("\n")[0]).toBe("TICKET-PLANNER: ACK. The start prompt arrived.");
-    expect(readPromptFields(restored)).toEqual({ milestone_slug: values.MILESTONE_SLUG, sender_pane_id: values.SENDER_PANE_ID });
+    expect(readPromptFields(restored)).toEqual(expected);
     expect(Object.keys(readPromptFields(restored))).toEqual(placeholders.map((key) => key.toLowerCase()));
   });
 });

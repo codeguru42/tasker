@@ -7,20 +7,32 @@ import { readPromptFields } from "../../helpers/prompt-blocks.js";
 import { familyTemplateBody, familyTemplatePath, fillFamilyTemplate } from "../../helpers/prompt-templates.js";
 
 const path = familyTemplatePath("start", "ticket-planner");
-const placeholders = ["REPO_KEY", "INITIAL_NAME", "MILESTONE_SLUG", "FINAL_PATH", "SPEC_PLANNER_PANE_ID"];
+const placeholders = [
+  "REPO_KEY",
+  "INITIAL_NAME",
+  "MILESTONE_SLUG",
+  "MILESTONE_TITLE",
+  "FINAL_PATH",
+  "REPORT_PANE_ID",
+  "SCRIPTS_DIR",
+];
 const values = {
   REPO_KEY: "codeguru42/tasker",
   INITIAL_NAME: 'Say "hi" \\ it\'s',
   MILESTONE_SLUG: "say-hi-its",
+  MILESTONE_TITLE: 'say "hi":\nit\'s',
   FINAL_PATH: "/data/codeguru42-tasker/say-hi-its/spec-planners/final",
-  SPEC_PLANNER_PANE_ID: "w11:pG",
+  REPORT_PANE_ID: "w11:pG",
+  SCRIPTS_DIR: "/opt/tasker/herdr-scripts",
 };
 const expected = {
   repo_key: "codeguru42/tasker",
   initial_name: 'Say "hi" \\ it\'s',
   milestone_slug: "say-hi-its",
+  milestone_title: 'say "hi":\nit\'s',
   final_path: "/data/codeguru42-tasker/say-hi-its/spec-planners/final",
-  spec_planner_pane_id: "w11:pG",
+  report_pane_id: "w11:pG",
+  scripts_dir: "/opt/tasker/herdr-scripts",
 };
 
 describe("prompt-templates/start/ticket-planner.md", () => {
@@ -51,19 +63,61 @@ describe("prompt-templates/start/ticket-planner.md", () => {
     }
   });
 
+  it("fills null for a start with no report pane", () => {
+    const filled = fillFamilyTemplate("start", "ticket-planner", { ...values, REPORT_PANE_ID: null });
+    expect(readPromptFields(filled)).toEqual({ ...expected, report_pane_id: null });
+  });
+
+  it("names no spec planner as the starter of the session", () => {
+    const text = readFileSync(path, "utf8");
+    expect(readPromptTemplate(path).description).toBe(
+      "Load this template when you start the M32 ticket planning session for one milestone.",
+    );
+    expect(text).not.toMatch(/spec_planner_pane_id/i);
+    expect(text).not.toContain("A later milestone replaces");
+  });
+
+  it("takes the milestone title from the prompt and waits for no title", () => {
+    const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
+    expect(body).toContain("The `milestone_title` field gives the exact title of the milestone.");
+    expect(body).toContain("After both reads succeed, do the steps of the ticket list below with `milestone_title`.");
+    expect(body).not.toMatch(/waits? for the (?:milestone )?title/);
+    expect(body).not.toContain("supplies the milestone title");
+    expect(body).not.toContain("have the milestone title");
+  });
+
+  it("sends the ack only to a report pane, with the own name", () => {
+    const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
+    expect(body).toContain("If `report_pane_id` is `null`, send no acknowledgment and go on with the next step.");
+    expect(body).toContain("`milestone_slug`, `own_name` and `sender_pane_id`");
+    expect(body).toContain("Send it to `report_pane_id` with `<scripts_dir>/send-pane-message.js`.");
+  });
+
+  it("takes each herdr script from the scripts folder", () => {
+    const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
+    expect(body).toContain("The `scripts_dir` field gives the folder of the herdr scripts.");
+    expect(body).toContain("Take the path of each herdr script from `scripts_dir`");
+  });
+
+  it("reports a missing decisions folder or state file and makes neither", () => {
+    const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
+    expect(body).toContain(
+      "If `decisions/` or `questions/question-states.md` is missing there, report the missing path in this tab. Do not make it.",
+    );
+  });
+
   it("documents the M32 start, reads, acknowledgment, and gap command", () => {
     const body = familyTemplateBody("start", "ticket-planner");
     expect(body).toContain("M32 ticket planner");
     expect(body).toContain("AGENTS.md");
     expect(body).toContain("docs/planner.md");
     expect(body).toContain("docs/dev/planner-subagent/planner-subagent.md");
-    expect(body).toContain("spec_planner_pane_id");
+    expect(body).toContain("report_pane_id");
     expect(body).toContain("spec.md");
     expect(body).toContain("handoff.md");
     expect(body).toContain("ticket session's `$HERDR_PANE_ID`");
     expect(body).toContain("tasker spec-planner start <initial_name> --repo <repo_key> --new-tab --report-to \"$HERDR_PANE_ID\"");
-    expect(body).toContain("The user supplies the milestone title in the tab.");
-    expect(body).not.toMatch(/milestone_(?:title|name)/i);
+    expect(body).not.toMatch(/milestone_name/i);
     expect(body).not.toMatch(/create (?:or select|a) milestone/i);
   });
 

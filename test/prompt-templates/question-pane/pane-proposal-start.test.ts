@@ -236,15 +236,15 @@ describe("the planner docs and the start templates", () => {
     expect(paragraph).toContain("final_path");
   });
 
-  it("places the list in the ticket planner start template right after the acknowledgment send", () => {
+  it("places the list in the ticket planner start template right after the acknowledgment step", () => {
     const listPath = "docs/dev/shared/pane-proposals.md#the-list-at-each-start";
     const handoffPath = "docs/dev/shared/pane-proposals.md#a-start-after-a-handoff";
     const text = readDoc(ticketPlannerTemplate);
     const block = text.split(/\n\s*\n/).find((part) => part.includes(listPath));
     const listText = flat(block);
     expect(listText).toContain("acknowledgment");
-    expect(listText).toContain("before you wait for the milestone title");
-    expect(listText).toContain("does not wait for the milestone title");
+    expect(listText).toContain("Right after the acknowledgment step, also when you send no acknowledgment, list");
+    expect(listText).not.toContain("milestone title");
     expect(listText).toContain("final_path");
     expect(listText).toContain(handoffPath);
     expect(listText).not.toContain("end of your start steps");
