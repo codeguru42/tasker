@@ -616,6 +616,8 @@ list, from 1. A new step goes at the end. No change edits, moves or removes an e
 from a path that no current layout uses. A missing folder gives no move, so a fresh data root runs the same steps. Each
 other read error stops the command.
 
+A step can use the loaded configuration, and it can wait for a `gh` call. A failed `gh` call also stops the command.
+
 [The scope of a ticket](../issue-subagents.md#the-scope-of-a-ticket) says which issue adds a step. For a conflict in the
 list in a rebase, see [step 7 of the procedure](../task-subagent/rebase-conflicts.md#procedure).
 
@@ -696,6 +698,28 @@ of an outside link is relative, because an absolute target breaks when the miles
 folder can stay at its old path. For example, a `ticket-planner/proposals/` that held an outside link can stay with its
 empty folder `outside-spec/`, because step 2 moves each entry of `proposals/` on its own. The user can delete it.
 
+Step 3 moves each old orchestrator folder `orchestrators/<name>/` of a configured GitHub repo to its new path. It reads
+the milestone titles of the repo with `gh`, and only when such a folder exists. If the first word of a title is
+`<name>`, the folder goes into the folder of that milestone. This compare ignores the case of the letters, and the first
+matching title counts. If no title matches, the folder goes to `<name>/orchestrator/`, with the name in lower case.
+
+A folder with a name that is no path slug stays in `orchestrators/`. Each folder of a Jira repo stays too. The same
+holds for a repo that the configuration does not name. The user moves such a folder by hand. A file directly in
+`orchestrators/` belongs to no orchestrator folder, so it stays. An empty `orchestrators/` can stay, and the user can
+delete it.
+
+If a read of the milestones fails, step 3 moves nothing for any repo. The step then has no row. The next command that
+opens the role database tries again.
+
+The new paths of the docs hold before the old files move. The files move at the first command that opens the role
+database after the install of the new version. An orchestrator that starts between these two points does not find its
+old files in the new folder. If it writes a file with the name of an old file and other content, the step later stops
+with a conflict.
+
+An orchestrator that runs during step 3 still uses its old path. A file that it writes there after the step stays there.
+The user moves that file by hand. An absolute old path in a file or in a session stops working. No one tested the limits
+of step 3.
+
 ## Writes from more than one process
 
 Two tasker processes can use either database at once. Each connection uses a busy timeout, so a process that finds its
@@ -725,5 +749,6 @@ A start of a spec planner stores its rows in `roles` and `role_sessions` in one 
 the clock for the start time in this transaction.
 
 One `BEGIN IMMEDIATE` is the guard of a layout step. It holds the write lock from the read of `layout_steps` to the new
-row, so at most one process at a time runs layout steps. Another process waits for at most the busy timeout, and then
-its command stops with an error. A later command tries again. The lock of a process that died stops no later command.
+row, so at most one process at a time runs layout steps. Step 3 also holds this lock while it waits for `gh`. This wait
+has no time limit. Another process waits for at most the busy timeout, and then its command stops with an error. A later
+command tries again. The lock of a process that died stops no later command.

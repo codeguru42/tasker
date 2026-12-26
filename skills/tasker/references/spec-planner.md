@@ -58,8 +58,9 @@ then stay in `planner.db`, and tasker makes no `roles.db`.
 ## The layout migration
 
 `start`, `approve` and `end` run the missing layout steps when they open the role database. A layout step moves old
-planner files to their new paths. If this passes, tasker prints nothing about it. If a step cannot finish, tasker prints
-the error on stderr and exits with code 1. The command then does no work of its own.
+planner files and old orchestrator files to their new paths. If a GitHub repo has an old orchestrator folder, a step
+reads the milestones of the repo with `gh`. If the layout migration passes, tasker prints nothing about it. If a step
+cannot finish, tasker prints the error on stderr and exits with code 1. The command then does no work of its own.
 
 tasker prints one line for each problem that it finds before the moves of a step. It then moves no file of that step.
 
@@ -67,7 +68,8 @@ tasker prints one line for each problem that it finds before the moves of a step
   cause.
 - `cannot read "<path>": <error>`: tasker cannot read a file or folder.
 - `invalid move: "<from>" to "<to>": <reason>` or `invalid moves: ...`: the paths of a step do not fit each other.
-- `step <n> failed: <error>`: tasker cannot list the files of step `<n>`.
+- `step <n> failed: <error>`: tasker cannot find the moves of step `<n>`. For example, it cannot list a folder, or a
+  `gh` call fails.
 
 These errors can also occur:
 
