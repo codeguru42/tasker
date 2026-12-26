@@ -80,3 +80,48 @@ describe("the links to the ticket list", () => {
     expect(section?.replace(/\s+/g, " ")).toContain("planner.md#the-ticket-list");
   });
 });
+
+describe("the file, the models and the reads of the ticket list", () => {
+  it.each(["ticket-planner/ticket-list.md", "ticket list subagent"])("names the writer of the file: %s", (words) => {
+    const section = markdownSubsection(readDoc("docs/dev/shared/limits.md"), "The own-worktree rule");
+    expect(section.replace(/\s+/g, " ")).toContain(words);
+  });
+
+  it("has one row for the file in the table of the data root", () => {
+    const rows = readDoc("docs/dev/code/data-root.md")
+      .split("\n")
+      .filter((line) => line.startsWith("|") && line.includes("ticket-planner/ticket-list.md`"));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain("planner.md#the-ticket-list");
+  });
+
+  it.each([
+    ["planner", "ticket list subagent"],
+    ["issue-review", "ticket list review subagent"],
+  ])("names the ticket list in the row of the key %s", (key, words) => {
+    const row = readDoc("docs/config.md")
+      .split("\n")
+      .find((line) => line.startsWith(`| \`${key}\` `));
+    expect(row).toContain(words);
+  });
+
+  it.each([
+    "of planner subagents and of ticket list subagents",
+    "of a planner session and of a ticket list subagent",
+    "The key `issue-review` also sets them for a ticket list review subagent.",
+  ])("says in the configuration page: %s", (words) => {
+    expect(readDoc("docs/config.md").replace(/\s+/g, " ")).toContain(words);
+  });
+
+  it("passes the planner subagent list of the M32 session only to its planner subagents", () => {
+    const text = readDoc("docs/dev/orchestrator/allowed-commands.md").replace(/\s+/g, " ");
+    expect(text).toContain("only to its planner subagents");
+    expect(text).toContain("ticket list review subagent");
+    expect(text).not.toContain("The ticket set planner and M32 ticket planning session pass the");
+  });
+
+  it("names the subagents of the list in the covered sessions", () => {
+    const section = markdownSubsection(readDoc("docs/dev/shared/doc-reads.md"), "The covered sessions");
+    expect(section.replace(/\s+/g, " ")).toContain("ticket list subagent");
+  });
+});
