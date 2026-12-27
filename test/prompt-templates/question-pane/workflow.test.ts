@@ -718,7 +718,8 @@ describe("question-pane prompt workflow", () => {
     expect.soft(plannerSubagent).toMatch(/late result.{0,180}replacement|replacement.{0,180}late result/i);
     expect.soft(plannerSubagent).toMatch(/wait notification.{0,120}does not end|does not end.{0,120}wait notification/i);
     expect.soft(plannerSubagent).toMatch(/fresh replacement.{0,160}same item|replacement.{0,160}same item/i);
-    expect.soft(post).toMatch(/only after reviews approve the draft.{0,180}planner start the issue-post subagent/i);
+    expect.soft(post).toMatch(/only after reviews approve the draft.{0,180}planner subagent start the issue-post subagent/i);
+    expect.soft(post).toContain("a session with no role starts its ad hoc post subagent");
   });
 
   it("keeps the base queue, planner actors, and denial routes", () => {

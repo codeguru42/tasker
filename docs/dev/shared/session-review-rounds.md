@@ -10,9 +10,9 @@ approval question and the handoff. A ticket planner runs them before it ends, wi
 orchestrator runs them before its end reads and the close, as
 [The end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) says.
 [The close of a milestone](../orchestrator/milestone-close.md) gives the order of the rounds of each session at the end
-of a milestone. The orchestrator runs its rounds first. This page covers an orchestrator, a planner, a spec planner, a
-ticket planner and a [question session](../question-pane/question-pane.md#a-question-pane). A task subagent runs no
-round, as [Limits](limits.md#limits) says.
+of a milestone. The orchestrator runs its rounds first. This page covers an orchestrator, a spec planner, a ticket
+planner and a [question session](../question-pane/question-pane.md#a-question-pane). A task subagent runs no round, as
+[Limits](limits.md#limits) says.
 
 Right before its rounds, a milestone planner does the steps of
 [The states of the outside proposals](pane-proposals.md#the-states-of-the-outside-proposals). If a new row then has the

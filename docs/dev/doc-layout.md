@@ -28,10 +28,10 @@ description: Load this document when you place, index, split, or move a reposito
 - `docs/dev/shared/` holds rules for several roles when no one role owns them. `doc-reads.md` covers doc reads,
   `limits.md` covers role limits, `working-with-the-user.md` covers work with the user, `tasker-commands.md` covers
   tasker commands, `items.md` defines message items, `handoff.md` covers handoffs, `issues.md` covers issues,
-  `session-review-rounds.md` covers the review rounds of the orchestrator, a planner and a question session,
-  `pane-proposals.md` covers pane proposal files and their start, handoff and end steps, `GLOSSARY.md` defines shared
-  terms, and `rules.md` gives repo rules. A doc that several roles follow has one home and no copy. This doc moves here
-  when the folder exists.
+  `session-review-rounds.md` covers the review rounds of the orchestrator, the spec planner, the ticket planner and a
+  question session, `pane-proposals.md` covers pane proposal files and their start, handoff and end steps, `GLOSSARY.md`
+  defines shared terms, and `rules.md` gives repo rules. A doc that several roles follow has one home and no copy. This
+  doc moves here when the folder exists.
 - `docs/dev/code/` holds docs about tasker code, tests, build, release, trackers, assistants and data.
   `code-conventions.md` covers code style, `data-root.md` covers data storage, `version-control.md` covers git,
   `doctor.md` covers doctor checks, `forge.md`, `github.md` and `jira.md` cover tracker services, `issue-trackers.md`
@@ -41,7 +41,7 @@ description: Load this document when you place, index, split, or move a reposito
   owns these docs, and developers read them for the code.
 
 `docs/dev/planner.md` holds the rules of the ticket planner, and `docs/planner.md` is the role index of the ticket
-planner. Both pages keep their paths. The reason: many files name them, and moving them gives readers no gain.
+planner. Both pages keep their paths.
 
 This design creates no folder or index for the operator, because this role is deprecated.
 

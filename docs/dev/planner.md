@@ -1254,8 +1254,9 @@ Each planner runs the reviews of a draft as
 ### The post of a draft
 
 Only after reviews approve the draft under
-[The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews) does the planner start the issue-post
-subagent. An open review finding waits under the issue-draft and review rules.
+[The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews) does the planner subagent start the
+issue-post subagent. Under the same condition, a session with no role starts its ad hoc post subagent. An open review
+finding waits under the issue-draft and review rules.
 
 A planner subagent starts the issue-post subagent for each draft of the ticket planner, and also for each draft of the
 orchestrator. The ticket planner starts no issue-post subagent. For a session with no role, one ad hoc post subagent
@@ -1269,11 +1270,11 @@ planner subagent follows the issue-post path below.
 On 2026-11-12, the user gave this reason for the post with no approval of the user: "Have the planner run the review
 cycles defined in its rules. Then post the final result."
 
-If the duplicate search right before the post finds an open issue that covers the change, each planner starts a new
-issue-draft subagent. That subagent turns the draft into a change of that issue, and its reviews follow. Then the
-planner posts the change with no approval of the user. The escape hatch still applies to the change, for example for a
-change of scope of an issue in flight. A change of a planned ticket by [the reconcile](#the-reconcile) needs no such
-decision of the user.
+If the duplicate search right before the post finds an open issue that covers the change, a planner subagent or a
+session with no role starts a new issue-draft subagent. That subagent turns the draft into a change of that issue, and
+its reviews follow. Then the planner posts the change with no approval of the user. The escape hatch still applies to
+the change, for example for a change of scope of an issue in flight. A change of a planned ticket by
+[the reconcile](#the-reconcile) needs no such decision of the user.
 
 If the match right before the post is a closed issue, each planner compares the draft with what the closed issue landed:
 
