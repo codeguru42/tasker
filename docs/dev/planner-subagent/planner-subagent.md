@@ -623,7 +623,9 @@ question, and each answer with its source. A user answer is exact user text. A s
 from docs or code is not user text and gives no user-only approval. For joined items, the prompt gives each item's own
 sender, date and sources.
 
-The M32 ticket planning session uses the same draft path for later answers.
+The M32 ticket planning session uses the same draft path for later answers. For an outside proposal, the item also gives
+the milestone of the draft, as
+[The work on an outside proposal](../shared/pane-proposals.md#the-work-on-an-outside-proposal) says.
 
 The reason for the folder: the rule holds for the orchestrator's data-root folder. A file of the orchestrator folder
 stays through a reboot, and a reboot clears `/tmp`. A draft that waits for the user is then not lost. No planner session
@@ -1040,13 +1042,18 @@ no change. Its result gives the proposed change and its reason.
 
 ## The milestone of an outside proposal
 
-If `scope` starts with `outside proposal`, the starter gives no milestone title. Then the planner subagent picks the
+If `scope` starts with `outside proposal`, this `scope` holds no milestone title. Then the planner subagent picks the
 milestone of each new issue of the item. This rule wins over each other rule that names a milestone for such an issue.
 An example is the rule for the milestone "Docs" in
 [The milestone of an issue](../issue-subagents.md#the-milestone-of-an-issue).
 
-Before the first issue-draft subagent of a new issue starts, the planner subagent reads the open milestones with their
-descriptions:
+An earlier planner subagent can already have a pick for a draft of such an issue. Then the item gives this milestone or
+`none`. The planner subagent uses this value for the draft and picks no other one. An absent milestone never counts as
+`none`. For this milestone, this rule wins over the rule that an absent fact has the value `none`.
+
+If the item gives no such value for a draft, the planner subagent reads the open milestones and picks a value. It does
+this before the next issue subagent of the draft starts. This also holds before an issue-post subagent. The read gives
+the milestones with their descriptions:
 
 ```sh
 gh api --paginate 'repos/codeguru42/tasker/milestones?state=open&per_page=100'
@@ -1059,6 +1066,11 @@ planner subagent gives them the milestone `none`.
 If the read fails, the planner subagent posts no new issue. Its result gives the command and the error, and the item
 waits for a decision of the user. A comment or a change of an open issue needs no milestone. So a failed read does not
 stop such a post.
+
+The result of the planner subagent names the picked milestone, or `none`, for each draft of a new issue that is not
+posted. If the planner subagent has no pick for a draft, the result says so and does not give `none`.
+[The work on an outside proposal](../shared/pane-proposals.md#the-work-on-an-outside-proposal) says where the ticket
+planning session keeps the value.
 
 ## The kept rules
 

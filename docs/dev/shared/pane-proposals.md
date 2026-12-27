@@ -240,6 +240,12 @@ starts for the work record itself. When the outside proposal gets a state other 
 `ended` for the work record. For this work record, this rule wins over the rule that a work record ends at the result of
 its planner subagent.
 
+The work record also holds the picked milestone, or `none`, for each draft of a new issue. The session takes this value
+from the result of the planner subagent. If the result gives no value for a draft, the session writes no value for the
+draft. It never writes `none` in place of an absent value.
+[The milestone of an outside proposal](../planner-subagent/planner-subagent.md#the-milestone-of-an-outside-proposal)
+says how the next planner subagent uses the value.
+
 The session starts one planner subagent for each outside proposal with the state `waiting`. While that planner subagent
 runs, the session starts no second planner subagent for the outside proposal or its draft. It also starts none while a
 question about it is open. These rules hold for each start:
@@ -248,7 +254,7 @@ question about it is open. These rules hold for each start:
 - [The count of planner subagents](../planner-subagent/planner-subagent.md#the-count-of-planner-subagents)
 - [The wait for a busy path](../planner-subagent/planner-subagent.md#the-wait-for-a-busy-path)
 
-The `scope` of the prompt is `outside proposal of spec planner <n>`. The session gives no milestone title.
+The `scope` of the prompt is `outside proposal of spec planner <n>`. This `scope` holds no milestone title.
 [The milestone of an outside proposal](../planner-subagent/planner-subagent.md#the-milestone-of-an-outside-proposal)
 says how the planner subagent picks the milestone.
 
@@ -259,9 +265,10 @@ of a new issue, a comment or a change of an open issue, the session records `pos
 question, the state stays `waiting` until the work on the answer ends.
 
 If the result holds a question, the state stays `waiting`. The session asks the question in its own question pane. It
-writes each question and each answer into the work record. Then the next planner subagent gets the draft path, each
-question and each answer from the work record. If a draft exists, the work goes on only with that draft. For an outside
-proposal, this paragraph wins over each rule that makes an answer its own item of planning work.
+writes each question and each answer into the work record. Then the next planner subagent gets the draft path, the
+milestone of the draft, each question and each answer from the work record. If a draft exists, the work goes on only
+with that draft. For an outside proposal, this paragraph wins over each rule that makes an answer its own item of
+planning work.
 
 The session records `dropped` only after the user agrees to the drop. After that, it starts no planner subagent for the
 outside proposal.
