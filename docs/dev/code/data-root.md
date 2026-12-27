@@ -842,10 +842,10 @@ switch again until the busy timeout ends. WAL lets readers work while the writer
 
 [The change from `planner.db`](#the-change-from-plannerdb) has its own limit for more than one process.
 
-Task database writes, the starts and approvals of spec planners, the starts and ends of ticket planners, the starts of
-orchestrators, layout steps, and migrations for either database use `BEGIN IMMEDIATE`. This takes the write lock before
-a read that guides a write, so another process cannot change the row between that read and its write. Two processes that
-open a new database at the same time do not both run the same migration.
+Task database writes, the starts, approvals and ends of spec planners, the starts and ends of ticket planners, the
+starts of orchestrators, layout steps, and migrations for either database use `BEGIN IMMEDIATE`. This takes the write
+lock before a read that guides a write, so another process cannot change the row between that read and its write. Two
+processes that open a new database at the same time do not both run the same migration.
 
 Task writes use `BEGIN IMMEDIATE` and keep each task event in the same transaction as its row change: the `created`
 event with the new task row, and the `transition` event with the state change. Some commands write their own event with
@@ -856,8 +856,7 @@ each edge in the same transaction as the write. An illegal edge writes no state 
 An approval of a spec planner first takes the write lock. Then it reads the spec planner with the newest start and
 stores the approval in the same transaction. An approval reads the clock after this read, immediately before it stores
 the approval time. A process can wait for the write lock long enough for another start to become the newest. So the
-approval time follows the read. An end of a spec planner changes the row by its ID in one statement, and so does the
-removal of its mark. These writes make no task event.
+approval time follows the read. These writes make no task event.
 
 A start of a spec planner stores its rows in `roles` and `role_sessions` in one `BEGIN IMMEDIATE` transaction. It reads
 the clock for the start time in this transaction. A start of a ticket planner stores its two rows in the same way. With
@@ -865,10 +864,10 @@ the clock for the start time in this transaction. A start of a ticket planner st
 A start of an orchestrator reads its open row and stores the start in one `BEGIN IMMEDIATE` transaction. The removal of
 this start is also one such transaction.
 
-The end of a ticket planner stores its mark and its kind in one `BEGIN IMMEDIATE` transaction. The removal of both after
-a failed close is also one such transaction. The lookup of the ticket planner and the checks of the end are not in these
-transactions. The write of the mark changes only a row that has no mark. So if two end commands run at the same time,
-the second write stores nothing.
+The end of a spec planner and the end of a ticket planner each store the mark and the kind in one `BEGIN IMMEDIATE`
+transaction. The removal of both after a failed close is also one such transaction. The lookup of the planner and the
+checks of the end are not in these transactions. The write of the mark changes only a row that has no mark. So if two
+end commands run at the same time, the second write stores nothing.
 
 The lookup of a ticket planner is not in the transaction that stores its rows. So two starts for one milestone at the
 same time can both find no ticket planner. Each start then stores its own ticket planner. Two starts with `--handoff` at
