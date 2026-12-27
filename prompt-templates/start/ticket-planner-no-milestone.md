@@ -49,9 +49,19 @@ If the command exits with 1 and does not say that the name is stored, you have n
 - If a milestone or a folder already has a name that you picked yourself, pick another name and run the command again.
 - For each other error, report the error in this tab and wait for the user.
 
-Then go on with the request of the user.
+Then work on the request of the user.
 [The ticket planner with no milestone](docs/dev/planner.md#the-ticket-planner-with-no-milestone) says that the run
-folder holds your files. It gives no rule for the later work on the request.
+folder holds your files. Do these steps in this order. Before each step, read the linked part.
+
+1. Work out the request with the user in your question pane, as [The request](docs/dev/planner.md#the-request) says.
+2. Write the worked-out request to `request.md` in your run folder, as the same part says.
+3. Let subagents make and review the ticket list, as [The ticket list](docs/dev/planner.md#the-ticket-list) says.
+4. Follow [The number of the tickets](docs/dev/planner.md#the-number-of-the-tickets). It says whether you go on.
+5. Ask the user for the yes to the list, as [The yes and the posts](docs/dev/planner.md#the-yes-and-the-posts) says.
+6. After the yes, start the planner subagents, as the same part says.
+7. After the posts, do the steps of [The end of the work](docs/dev/planner.md#the-end-of-the-work).
+
+If the user aborts the work, follow [The abort of the work](docs/dev/planner.md#the-abort-of-the-work).
 
 The JSON fields give the start data:
 
