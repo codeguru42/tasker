@@ -1,11 +1,15 @@
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { answerChecks, type FakeAnswer, logLine, readArgLog, writeFakeCommand } from "./fake-commands.js";
+import { answerChecks, type FakeAnswer, killLine, logLine, readArgLog, writeFakeCommand } from "./fake-commands.js";
 import { shellQuote } from "../../src/shell-quote.js";
 import { repoRoot } from "./processes.js";
 import { useTempDir } from "./temp.js";
 
-export type HerdrAnswer = FakeAnswer;
+export interface HerdrAnswer extends FakeAnswer {
+  // One shell line that the fake runs before it prints its output. The PATH holds only the folder of the fake, so
+  // the line names each program by its absolute path.
+  runFirst?: string;
+}
 
 // The folder of the herdr scripts. This is the expected value of tests, so it does not call packagePath of src/.
 export const herdrScriptsDir = join(fileURLToPath(repoRoot), "herdr-scripts");
@@ -30,8 +34,10 @@ export function fakeHerdr(dir: string, answers: readonly HerdrAnswer[]) {
         `  [ "\${${i + 1}}" = ${shellQuote(arg)} ] || { ${logLine(`${logPath}.unanswered`)}; echo 'unexpected herdr arguments' >&2; exit 98; }`,
       ),
     );
+    if (answer.runFirst !== undefined) body.push(`  ${answer.runFirst}`);
     body.push(`  printf '%s' ${shellQuote(answer.stdout ?? "")}`);
     body.push(`  printf '%s' ${shellQuote(answer.stderr ?? "")} >&2`);
+    if (answer.killWith !== undefined) body.push(`  ${killLine("herdr", answer.killWith)}`);
     body.push(`  exit ${answer.exitCode ?? 0}`, "fi");
   });
   body.push(logLine(`${logPath}.unanswered`), "echo 'no queued herdr response' >&2", "exit 99");

@@ -58,6 +58,15 @@ export interface FakeAnswer {
 
 const signalNamePattern = /^[A-Z0-9]+$/;
 
+// The shell line with which the fake command named tool stops itself with a signal, for example "TERM".
+// It throws `bad signal name for the fake ${tool}: ${signalName}` for a name with other characters than A-Z and 0-9.
+export function killLine(tool: string, signalName: string): string {
+  if (!signalNamePattern.test(signalName)) {
+    throw new Error(`bad signal name for the fake ${tool}: ${signalName}`);
+  }
+  return `kill -${signalName} $$`;
+}
+
 // The script body of a fake command named tool. It logs each call at logPath (see logLine() for extra), then
 // prints the first answer that matches. A call that no answer matches goes in the log <logPath>.unanswered,
 // prints an error and exits with 99. It uses shell builtins. For encoded output, it runs the real base64 by its
@@ -85,12 +94,7 @@ export function fakeAnswerScript(
       `  ${answer.stdoutBase64 === undefined ? `printf '%s' ${shellQuote(answer.stdout ?? "")}` : `printf '%s' ${shellQuote(answer.stdoutBase64)} | ${shellQuote(realCommandPath("base64"))} -d`}`,
       `  ${answer.stderrBase64 === undefined ? `printf '%s' ${shellQuote(answer.stderr ?? "")}` : `printf '%s' ${shellQuote(answer.stderrBase64)} | ${shellQuote(realCommandPath("base64"))} -d`} >&2`,
     );
-    if (answer.killWith !== undefined) {
-      if (!signalNamePattern.test(answer.killWith)) {
-        throw new Error(`bad signal name for the fake ${tool}: ${answer.killWith}`);
-      }
-      lines.push(`  kill -${answer.killWith} $$`);
-    }
+    if (answer.killWith !== undefined) lines.push(`  ${killLine(tool, answer.killWith)}`);
     lines.push(`  exit ${answer.exitCode ?? 0}`, "fi");
     body.push(...lines);
   }
