@@ -1491,7 +1491,7 @@ describe("ticket-planner start --handoff", () => {
     expect(herdrCalls).toEqual([newTab.args, session.args]);
   });
 
-  describe("for a ticket planner with no milestone", () => {
+  describe("for a ticket set planner", () => {
     const REQUEST = { milestoneSlug: REQUEST_SLUG, initialName: REQUEST_NAME, noMilestone: true };
     const REQUEST_HANDOFF_FILE = "2026-12-25-1530-fix-login-ticket-planner.md";
     const tab = newTabAnswer("ticket-planner-fix-login", NEW_SESSION);
@@ -1514,7 +1514,7 @@ describe("ticket-planner start --handoff", () => {
     it.each([
       { name: "the pane of --report-to", args: ["--report-to", "w1:p3"], reportPaneId: "w1:p3" },
       { name: "no report pane", args: [], reportPaneId: undefined },
-    ])("gives the handoff prompt of a ticket planner with no milestone, with $name", async ({ args, reportPaneId }) => {
+    ])("gives the handoff prompt of a ticket set planner, with $name", async ({ args, reportPaneId }) => {
       const fixture = useHandoff();
       const roleId = await fixture.seedTicketPlanner(REQUEST);
       const before = fixture.rows();

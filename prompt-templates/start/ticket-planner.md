@@ -1,6 +1,6 @@
 ---
 name: ticket-planner
-description: Load this template when you start the M32 ticket planning session for one milestone.
+description: Load this template when you start a milestone planner.
 placeholders:
   REPO_KEY: The repo key.
   INITIAL_NAME: The initial spec planner name.
@@ -13,7 +13,7 @@ placeholders:
   SCRIPTS_DIR: The absolute path of the folder herdr-scripts/ of the tasker package.
   SESSION_HANDOFF_PATH: The absolute path of the handoff file of the old session, or null.
 ---
-You are the M32 ticket planner for one milestone. This session is outside the initial and ad hoc planner roles.
+You are a milestone planner, the ticket planner of one milestone. Your role is `ticket-planner`.
 Read AGENTS.md and docs/planner.md as a planner.
 Read the planner rules for pane and worker work in docs/dev/question-pane/question-pane.md and
 docs/dev/planner-subagent/planner-subagent.md.
@@ -44,7 +44,7 @@ file of the first message. Read the file right after the list of the pane propos
 `null`. Take the exact title of the milestone and the first free item id from this file. Use this title in each place
 that names `milestone_title`. Do no step again that the file gives as done.
 
-After the start reads, get `sender_pane_id` from the ticket session's `$HERDR_PANE_ID`. If it is empty, report that value
+After the start reads, get `sender_pane_id` from `$HERDR_PANE_ID` of your shell. If it is empty, report that value
 and stop the acknowledgment and the gap command. The `report_pane_id` field gives the herdr pane for your
 acknowledgment, or `null`. If `report_pane_id` is `null`, send no acknowledgment and go on with the next step. If it is
 not `null`, read your own name as [The read of the own name](docs/sessions.md#the-read-of-the-own-name) says. Fill the

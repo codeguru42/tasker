@@ -41,7 +41,7 @@ describe("prompt-templates/start/ticket-planner-no-milestone-handoff.md", () => 
     const { description, placeholders: declared } = readPromptTemplate(path);
     expect(Object.keys(declared)).toEqual(placeholders);
     expect(description).toBe(
-      "Load this template when you start the new session of a ticket planner with no milestone in a handoff.",
+      "Load this template when you start the new session of a ticket set planner in a handoff.",
     );
   });
 
@@ -96,7 +96,7 @@ describe("prompt-templates/start/ticket-planner-no-milestone-handoff.md", () => 
     const links = bodyText().match(/docs\/dev\/planner\.md#[a-z-]+/g) ?? [];
     expect(links).toEqual(
       [
-        "#the-ticket-planner-with-no-milestone",
+        "#the-ticket-set-planner",
         "#the-request",
         "#the-ticket-list",
         "#the-number-of-the-tickets",

@@ -1,6 +1,6 @@
 ---
 name: ticket-planner-no-milestone-ack
-description: Load this template when a ticket planner with no milestone acknowledges its start to the report pane.
+description: Load this template when a ticket set planner acknowledges its start to the report pane.
 placeholders:
   OWN_NAME: The own name of the ticket planner.
   SENDER_PANE_ID: The ticket planner's pane id.

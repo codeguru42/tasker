@@ -302,14 +302,14 @@ Prints the report of a spec planner from the values in its options, and needs no
 
 ### `tasker ticket-planner`
 
-Start a ticket planner of a milestone with `tasker ticket-planner start`. The milestone needs an approved spec. After a
-forced end, the start makes a new run. After a normal end, it stops with an error. In a handoff, start the new session
-with `--handoff <file>`. Without an initial name, the command starts a ticket planner for one request with no milestone.
+Start a milestone planner with `tasker ticket-planner start`. The milestone needs an approved spec. After a forced end,
+the start makes a new run. After a normal end, it stops with an error. In a handoff, start the new session with
+`--handoff <file>`. Without an initial name, the command starts a ticket set planner for one request with no milestone.
 See [the reference](references/ticket-planner.md#tasker-ticket-planner).
 
 ### `tasker ticket-planner name`
 
-Gives a ticket planner with no milestone its name and its run folder. The session runs the command in its own pane. See
+Gives a ticket set planner its name and its run folder. The session runs the command in its own pane. See
 [the reference](references/ticket-planner.md#tasker-ticket-planner-name).
 
 ### `tasker ticket-planner close-tab`
@@ -324,13 +324,13 @@ first of these steps. See [the reference](references/ticket-planner.md#tasker-ti
 
 ### `tasker ticket-planner show`
 
-Prints the data of the ticket planner of a milestone and of each of its sessions. It only reads. If the milestone has no
-ticket planner, it stops with an error. See [the reference](references/ticket-planner.md#tasker-ticket-planner-show).
+Prints the data of a milestone planner and of each of its sessions. It only reads. If the milestone has no ticket
+planner, it stops with an error. See [the reference](references/ticket-planner.md#tasker-ticket-planner-show).
 
 ### `tasker ticket-planner show-proposals`
 
-Prints each proposal file of the ticket planner of a milestone with its path, its state and its text. It only reads. If
-the milestone has no ticket planner, it stops with an error. See
+Prints each proposal file of a milestone planner with its path, its state and its text. It only reads. If the milestone
+has no ticket planner, it stops with an error. See
 [the reference](references/ticket-planner.md#tasker-ticket-planner-show-proposals).
 
 ### `tasker ticket-planner report`

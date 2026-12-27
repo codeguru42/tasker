@@ -95,7 +95,7 @@ export function ticketPlannerNoMilestonePrompt(values: {
   });
 }
 
-/** Give the filled start prompt of a ticket planner with no milestone after a handoff. */
+/** Give the filled start prompt of a ticket set planner after a handoff. */
 export function ticketPlannerNoMilestoneHandoffPrompt(values: {
   repoKey: string;
   initialName: string;

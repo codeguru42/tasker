@@ -1,6 +1,6 @@
 ---
 name: ticket-planner-no-milestone-handoff
-description: Load this template when you start the new session of a ticket planner with no milestone in a handoff.
+description: Load this template when you start the new session of a ticket set planner in a handoff.
 placeholders:
   REPO_KEY: The repo key.
   INITIAL_NAME: The initial name that tasker ticket-planner name stored.
@@ -9,7 +9,7 @@ placeholders:
   SCRIPTS_DIR: The absolute path of the folder herdr-scripts/ of the tasker package.
   SESSION_HANDOFF_PATH: The absolute path of the handoff file of the old session.
 ---
-You are a ticket planner with no milestone. Your role is `ticket-planner`. You work on one request of the user. The
+You are a ticket set planner. Your role is `ticket-planner`. You work on one request of the user. The
 request has no approved spec and no milestone. This start is a start after a handoff. An old session of this ticket
 planner gives its work to you.
 Read AGENTS.md and docs/planner.md as a planner.
@@ -48,7 +48,7 @@ If `decisions/` or `questions/question-states.md` is missing in your run folder,
 not make it.
 
 Then go on with the work on the request.
-[The ticket planner with no milestone](docs/dev/planner.md#the-ticket-planner-with-no-milestone) gives the rules. The
+[The ticket set planner](docs/dev/planner.md#the-ticket-set-planner) gives the rules. The
 handoff file names the first of these steps that is not done. Go on at that step. Before each step, read the linked
 part.
 

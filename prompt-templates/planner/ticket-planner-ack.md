@@ -1,6 +1,6 @@
 ---
 name: ticket-planner-ack
-description: Load this template when the M32 ticket planner acknowledges its start to the pane of --report-to. In a handoff, this is the pane of the old ticket planner.
+description: Load this template when a milestone planner acknowledges its start to the pane of --report-to. In a handoff, this is the pane of the old ticket planner.
 placeholders:
   MILESTONE_SLUG: The milestone slug.
   OWN_NAME: The own name of the ticket planner.

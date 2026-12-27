@@ -9,15 +9,14 @@ A ticket planner is the session that plans the tickets of one milestone from its
 milestone. Use `tasker ticket-planner start` to start it in a new herdr tab. This command needs no issue key and changes
 no task state.
 
-Without `--handoff`, this command starts the first session of a run. With an initial name, this start is for the ticket
-planner of a milestone. [The run of a ticket planner](#the-run-of-a-ticket-planner) gives the condition for a new run.
-Without an initial name, it starts a ticket planner with no milestone, as
-[Start with no initial name](#start-with-no-initial-name) says.
+Without `--handoff`, this command starts the first session of a run. With an initial name, this start is for the
+milestone planner. [The run of a ticket planner](#the-run-of-a-ticket-planner) gives the condition for a new run.
+Without an initial name, it starts a ticket set planner, as [Start with no initial name](#start-with-no-initial-name)
+says.
 
 With `--handoff`, it starts a new session of the open ticket planner. This option is for an open ticket planner of each
-kind, with or without a milestone.
-[The start of a herdr session](../../../docs/sessions.md#the-start-of-a-herdr-session) gives the start of each other
-later session, for example after a crash.
+kind. [The start of a herdr session](../../../docs/sessions.md#the-start-of-a-herdr-session) gives the start of each
+other later session, for example after a crash.
 
 A ticket planner prints its report with [`tasker ticket-planner report`](report.md#tasker-ticket-planner-report).
 
@@ -69,8 +68,8 @@ A run is the work of one ticket planner from its start to its end. A handoff con
 the milestone get a new run. [The end with no check](#the-end-with-no-check) gives this end.
 
 Each run has a number and its own folder `ticket-planner/<run number>/`. The number is for one repo and one milestone
-slug. It is 1 more than the highest run number. If there is no run, the number is 1. A ticket planner with no milestone
-also counts. For example, run 1 has a forced end. The next start then makes run 2 with the folder `ticket-planner/2/`.
+slug. It is 1 more than the highest run number. If there is no run, the number is 1. A ticket set planner also counts.
+For example, run 1 has a forced end. The next start then makes run 2 with the folder `ticket-planner/2/`.
 
 The start prompt gives the folder of the run and the folder of each older run. The new ticket planner continues the open
 work of the older runs, as [A new run after a forced end](../../../docs/dev/planner.md#a-new-run-after-a-forced-end)
@@ -165,7 +164,7 @@ In a handoff, the old session writes a handoff file. Then it starts the new sess
 tasker ticket-planner start "M36 — Ticket Planner" --repo codeguru42/tasker --handoff <file> --report-to "$HERDR_PANE_ID"
 ```
 
-For a ticket planner with no milestone, use the name that you gave to `tasker ticket-planner name`.
+For a ticket set planner, use the name that you gave to `tasker ticket-planner name`.
 
 The name of the file must have the form `<date>-<time>-<role>.md`, for example
 `2026-12-25-1530-m36-ticket-planner-ticket-planner.md`. The date has the form `YYYY-MM-DD`, and the time has four
@@ -174,10 +173,9 @@ digits. tasker does not make sure that the file exists.
 The start prompt matches the kind of the open ticket planner. tasker reads the kind from the role database. Each prompt
 gives the stored initial name and the absolute paths of the run folder and the handoff file.
 
-- For the ticket planner of a milestone, the prompt gives `null` for the title of the milestone. The handoff file gives
-  this title.
-- For a ticket planner with no milestone, the prompt gives no data of a milestone. The new session waits for no request
-  and does not run `tasker ticket-planner name`.
+- For the milestone planner, the prompt gives `null` for the title of the milestone. The handoff file gives this title.
+- For a ticket set planner, the prompt gives no data of a milestone. The new session waits for no request and does not
+  run `tasker ticket-planner name`.
 
 The start does these steps in this order. If a step fails, the command stops.
 
@@ -198,7 +196,7 @@ the file name, for example `ticket-planner-m36-ticket-p-1530`.
 [The herdr agent name in a handoff](../../../docs/sessions.md#the-herdr-agent-name-in-a-handoff) gives the reason. The
 kind, the model, the effort and the output are also the same as in the first start.
 
-These errors stop the command before it opens a tab. For a ticket planner with no milestone, `<slug>` is the name slug.
+These errors stop the command before it opens a tab. For a ticket set planner, `<slug>` is the name slug.
 
 - `--handoff needs an initial name`: you gave no initial name. Each kind of ticket planner needs it.
 - `--handoff must name a file <date>-<time>-<role>.md, for example 2026-12-25-1530-m36-ticket-planner-ticket-planner.md: <value>`:
@@ -242,7 +240,7 @@ same parts as in [Start errors](#start-errors). tasker stored no row, so it remo
 
 ## `tasker ticket-planner name`
 
-This command gives a ticket planner with no milestone its name and its run folder. The session runs it in its own pane:
+This command gives a ticket set planner its name and its run folder. The session runs it in its own pane:
 
 ```text
 tasker ticket-planner name <name> [--repo <key>]
@@ -423,9 +421,9 @@ With `--force`, tasker does no check. Use this option for a ticket planner whose
 Examples are the time after a start error and the time after the user stops the work. A new run can continue its work.
 This also holds for a ticket planner that posted tickets. The role database keeps the end as a forced end.
 
-A forced end of a ticket planner with no milestone clears its name. A ticket planner of a milestone can then start with
-this name, and it gets the next run number. A normal end does not clear the name. `tasker ticket-planner name` still
-refuses the name, because its folder exists.
+A forced end of a ticket set planner clears its name. A milestone planner can then start with this name, and it gets the
+next run number. A normal end does not clear the name. `tasker ticket-planner name` still refuses the name, because its
+folder exists.
 
 CAUTION: Before you use `--force`, look at the panes of the tab. The command closes each pane of the tab, and you lose a
 talk that is open in a pane.
