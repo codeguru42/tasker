@@ -38,6 +38,14 @@ handoff, this field is `null`, and the handoff file gives the title, as
 [The handoff of the ticket planner](#the-handoff-of-the-ticket-planner) says. The session reads `AGENTS.md` and
 `docs/planner.md` as a planner, then reads the spec and handoff from its `final_path`.
 
+The session gets three things from a spec planner: the spec, the handoff note and the outside link to the proposals. It
+uses no separate gaps file. The folder `decisions/` of the spec planner is a background record.
+
+A forced end is a `tasker spec-planner end` with `--force`. A forced end abandons the spec of the spec planner. The
+session accepts no further work from this spec planner and none of its proposals.
+[The states of the outside proposals](shared/pane-proposals.md#the-states-of-the-outside-proposals) gives the rule for
+the state `dropped`. If the session waited for this spec planner, it asks the user how to settle the gap.
+
 Before its first planner subagent, the session follows [The ticket list](#the-ticket-list). The blockers and the file
 map of the list are the needs and likely-files table of [The blocked-by links](issue-subagents.md#the-blocked-by-links).
 The session makes no second table.
@@ -431,6 +439,24 @@ drop with the link of each posted issue.
 The drop of a ticket makes no new item. If the ticket has more than one work record, these rules hold for each of them.
 
 After the yes, a change of the list from such an answer needs no new review and no new yes.
+
+### The ack of a final report
+
+The ack of a final report is one message from the M32 ticket planning session to a follow up spec planner. It is one
+line with this text:
+
+```text
+TICKET-PLANNER: ACK. The final report arrived. Own name: <own name>. Pane ID: <own pane id>.
+```
+
+Right after the final report of a follow up spec planner arrives, the session sends this line with
+`<scripts_dir>/send-pane-message.js`. It sends the line before it reads the spec again.
+
+The target is the pane ID of the `SPEC-PLANNER: ACK.` line of that spec planner. If no such ack arrived, the target is
+the pane ID of the `pane:` line of the start.
+
+If the send fails, the session reports the command and the error in its tab. The ack proves only that the report
+arrived.
 
 ## The start of the initial planner
 

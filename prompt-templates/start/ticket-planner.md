@@ -89,9 +89,10 @@ The follow up spec planner sends one ack to this session. The ack starts with `S
 name and the pane ID of the spec planner. The ack proves the start, also after a start error of the command. It is not
 the final report, so do not read the files at `final_path` again for it.
 
-When you recognize a follow up spec planner's report, restore newlines from ` LINE-BREAK `. Read both files at
-`final_path` again. Report a failed read with its command and error. A failed read of either file blocks ticket
-delegation from that read.
+When you recognize a follow up spec planner's report, restore newlines from ` LINE-BREAK `. Then send the
+ack of the report, as [The ack of a final report](docs/dev/planner.md#the-ack-of-a-final-report) says. If the send
+fails, report the command and error in this tab and go on. Read both files at `final_path` again. Report a failed read
+with its command and error. A failed read of either file blocks ticket delegation from that read.
 
 After you read both files again, do the steps for the outside proposals again.
 

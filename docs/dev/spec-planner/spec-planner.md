@@ -251,9 +251,10 @@ For a follow up spec planner, send the final report to `report_pane_id` with `se
 in your tab. Keep `final/` and leave the session open. A missing target or failed send leaves End pending. A follow up
 spec planner starts no ticket session.
 
-After the send, wait for the ack of the final report. [The rules of a planner](../planner.md) give its text. Accept the
-ack only with the own name `ticket-planner-<milestone slug>` and a pane ID equal to `report_pane_id`. The wait has no
-time limit. While the ack is missing, keep the session open and do not run End.
+After the send, wait for the ack of the final report.
+[The ack of a final report](../planner.md#the-ack-of-a-final-report) gives its text. Accept the ack only with the own
+name `ticket-planner-<milestone slug>` and a pane ID equal to `report_pane_id`. The wait has no time limit. While the
+ack is missing, keep the session open and do not run End.
 
 Before you run End, do these two steps:
 
