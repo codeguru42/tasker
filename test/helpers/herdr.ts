@@ -59,17 +59,18 @@ export function herdrErrorJson(code: string, message: string): string {
 export const NEW_TAB_ID_LINES = "tab: w1:t2\npane: w1:p2\n";
 
 // The good answer of the call that opens a tab with the label in workspace w1 and in the current folder.
-export function newTabAnswer(label: string): HerdrAnswer {
+// tab holds the IDs of the new tab.
+export function newTabAnswer(label: string, tab = { tabId: "w1:t2", paneId: "w1:p2" }): HerdrAnswer {
   return {
     args: ["tab", "create", "--workspace", "w1", "--cwd", process.cwd(), "--label", label, "--no-focus"],
-    stdout: JSON.stringify({ result: { tab: { tab_id: "w1:t2" }, root_pane: { pane_id: "w1:p2" } } }),
+    stdout: JSON.stringify({ result: { tab: { tab_id: tab.tabId }, root_pane: { pane_id: tab.paneId } } }),
   };
 }
 
-// The answer of the call that starts a session in the pane of newTabAnswer(). sessionArgs are the arguments before the
-// prompt. fields holds the output of herdr.
+// The answer of the call that starts a session in paneId, by default the pane of newTabAnswer(). sessionArgs are the
+// arguments before the prompt. fields holds the output of herdr.
 export function sessionStartAnswer(
-  session: { agentName: string; kind?: string; sessionArgs: readonly string[]; prompt: string },
+  session: { agentName: string; kind?: string; sessionArgs: readonly string[]; prompt: string; paneId?: string },
   fields: Omit<HerdrAnswer, "args"> = {},
 ): HerdrAnswer {
   return {
@@ -81,7 +82,7 @@ export function sessionStartAnswer(
       "--kind",
       session.kind ?? "claude",
       "--pane",
-      "w1:p2",
+      session.paneId ?? "w1:p2",
       "--",
       ...session.sessionArgs,
       session.prompt.replaceAll("\n", " "),

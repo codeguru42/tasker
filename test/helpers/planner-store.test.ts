@@ -2,10 +2,12 @@ import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { roleDatabasePath } from "../../src/store/layout.js";
+import type { PlannerStore } from "../../src/store/planner-store.js";
 import {
   configWithDataRoot,
   openExistingPlannerStoreAt,
   openPlannerStoreAt,
+  withPlannerStoreAt,
   writeApprovedSpec,
 } from "./planner-store.js";
 import { writeQuestion } from "./question-files.js";
@@ -50,6 +52,35 @@ describe("openPlannerStoreAt", () => {
 
     expect(existsSync(input)).toBe(false);
     expect(readFileSync(join(planner, "writer", "body.md"), "utf8")).toBe("body\n");
+  });
+});
+
+describe("withPlannerStoreAt", () => {
+  const expectClosed = (store: PlannerStore | undefined): void =>
+    expect(() => store?.findTicketPlanner("R", "s")).toThrow("statement has been finalized");
+
+  it("gives the result of run and closes the store", async () => {
+    let opened: PlannerStore | undefined;
+
+    const result = await withPlannerStoreAt(useTempDir("tasker-planner-helper-"), (store) => {
+      opened = store;
+      return store.nextSpecPlannerNumber("R", "s");
+    });
+
+    expect(result).toBe(1);
+    expectClosed(opened);
+  });
+
+  it("closes the store after an error of run and gives the error", async () => {
+    let opened: PlannerStore | undefined;
+
+    const run = withPlannerStoreAt(useTempDir("tasker-planner-helper-"), (store) => {
+      opened = store;
+      throw new Error("run failed");
+    });
+
+    await expect(run).rejects.toThrow("run failed");
+    expectClosed(opened);
   });
 });
 

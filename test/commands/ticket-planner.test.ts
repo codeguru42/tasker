@@ -15,7 +15,7 @@ import {
   sessionStartAnswer,
   sessionStartFailure,
 } from "../helpers/herdr.js";
-import { openPlannerStoreAt, writeApprovedSpec } from "../helpers/planner-store.js";
+import { openPlannerStoreAt, withPlannerStoreAt, writeApprovedSpec } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { ticketPlannerPrompt } from "../helpers/prompt-templates.js";
 import { EMPTY_STATE_TABLE } from "../helpers/question-files.js";
@@ -85,10 +85,9 @@ function useTicketPlanner({ spec = true, ...repoFields }: FixtureOptions = {}) {
     sessionAnswer,
     rows: () => roleDatabaseTables(dbPath),
     // Stores a ticket planner in tab w1:t2 and gives the ID of its role.
-    seed: async (): Promise<number> => {
-      const store = await openPlannerStoreAt(dataRoot);
-      try {
-        return store.insertTicketPlanner({
+    seed: (): Promise<number> =>
+      withPlannerStoreAt(dataRoot, (store) =>
+        store.insertTicketPlanner({
           repoKey: REPO_KEY,
           milestoneSlug: SLUG,
           initialName: INITIAL_NAME,
@@ -96,11 +95,8 @@ function useTicketPlanner({ spec = true, ...repoFields }: FixtureOptions = {}) {
           tabId: "w1:t2",
           paneId: "w1:p2",
           reportPaneId: null,
-        });
-      } finally {
-        store.close();
-      }
-    },
+        }),
+      ),
   };
 }
 

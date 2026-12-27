@@ -43,7 +43,7 @@ import type { NewSpecPlannerRecord } from "../../src/store/planner-store.js";
 
 // Runs fn with resource, then closes resource. When fn gives a promise, resource closes after the
 // promise settles. When fn throws, resource closes and the error goes on.
-function closeAfter<R extends { close(): void }, T>(resource: R, fn: (resource: R) => T): T {
+export function closeAfter<R extends { close(): void }, T>(resource: R, fn: (resource: R) => T): T {
   let result: T;
   try {
     result = fn(resource);

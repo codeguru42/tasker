@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Config } from "../../src/config/schema.js";
 import { openExistingPlannerStore, openPlannerStore, type PlannerStore } from "../../src/store/planner-store.js";
 import { configWithTrackers, type Trackers } from "./config.js";
+import { closeAfter } from "./store.js";
 
 // A parsed configuration with this data root and one repo for each entry of trackers.
 export function configWithDataRoot(dataRoot: string, trackers: Trackers = {}): Config {
@@ -13,6 +14,11 @@ export function configWithDataRoot(dataRoot: string, trackers: Trackers = {}): C
 // of the old temporary folder, so that no layout step reads the real folder.
 export function openPlannerStoreAt(dataRoot: string): Promise<PlannerStore> {
   return openPlannerStore(configWithDataRoot(dataRoot), { TASKER_OLD_TEMP_DIR: process.env.TASKER_OLD_TEMP_DIR });
+}
+
+// Runs run with the open planner store of the data root, then closes the store, as closeAfter does.
+export async function withPlannerStoreAt<T>(dataRoot: string, run: (store: PlannerStore) => T): Promise<T> {
+  return closeAfter(await openPlannerStoreAt(dataRoot), run);
 }
 
 // Like openPlannerStoreAt, but undefined when the data root has no role database.

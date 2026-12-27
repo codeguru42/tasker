@@ -28,7 +28,7 @@ import { fakeGh, type FakeGhAnswer, ghTokenAnswer, githubMilestonesAnswer } from
 import { runCommand } from "../helpers/cli.js";
 import { useDataRootConfig, validConfig } from "../helpers/config.js";
 import { herdrScriptsDir } from "../helpers/herdr.js";
-import { openPlannerStoreAt } from "../helpers/planner-store.js";
+import { openPlannerStoreAt, withPlannerStoreAt } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { EMPTY_STATE_TABLE, writeQuestion } from "../helpers/question-files.js";
 import {
@@ -133,13 +133,8 @@ async function withGitOriginFolder<T>(
   }
 }
 
-async function specPlannerRecord(dataRoot: string, initialName: string, repoKey = "tasker") {
-  const store = await openPlannerStoreAt(dataRoot);
-  try {
-    return store.findSpecPlanner(repoKey, initialName);
-  } finally {
-    store.close();
-  }
+function specPlannerRecord(dataRoot: string, initialName: string, repoKey = "tasker") {
+  return withPlannerStoreAt(dataRoot, (store) => store.findSpecPlanner(repoKey, initialName));
 }
 
 function setHerdrStubs() {
@@ -448,8 +443,7 @@ async function seedSpecPlanner(
   change: { ended?: boolean; number?: number; slug?: string } = {},
 ) {
   const slug = change.slug ?? milestoneSlug(initialName);
-  const store = await openPlannerStoreAt(dataRoot);
-  try {
+  await withPlannerStoreAt(dataRoot, (store) => {
     store.insertSpecPlanner({
       repoKey,
       slug,
@@ -460,9 +454,7 @@ async function seedSpecPlanner(
       parentPaneId: null,
     });
     if (change.ended) store.endSpecPlanner(repoKey, slug);
-  } finally {
-    store.close();
-  }
+  });
   return slug;
 }
 

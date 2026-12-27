@@ -53,6 +53,14 @@ describe("newTabAnswer", () => {
     };
     expect(`tab: ${result.tab.tab_id}\npane: ${result.root_pane.pane_id}\n`).toBe(NEW_TAB_ID_LINES);
   });
+
+  it("gives the IDs of another tab", () => {
+    const { stdout } = newTabAnswer("a label", { tabId: "w1:t5", paneId: "w1:p6" });
+
+    expect(JSON.parse(stdout ?? "")).toEqual({
+      result: { tab: { tab_id: "w1:t5" }, root_pane: { pane_id: "w1:p6" } },
+    });
+  });
 });
 
 describe("sessionStartAnswer", () => {
@@ -81,6 +89,10 @@ describe("sessionStartAnswer", () => {
 
     expect(answer).toMatchObject({ stderr: "stopped", exitCode: 1 });
     expect(answer.args[4]).toBe("pi");
+  });
+
+  it("starts the session in another pane", () => {
+    expect(sessionStartAnswer({ ...session, paneId: "w1:p6" }).args.slice(5, 7)).toEqual(["--pane", "w1:p6"]);
   });
 });
 
