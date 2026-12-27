@@ -11,6 +11,7 @@ const fields = {
   REPO_KEY: "codeguru42/tasker",
   INITIAL_NAME: 'M32: The "ticket" planner',
   MILESTONE: 'M32: The "ticket" planner',
+  REQUEST_PATH: null,
   LIST_FILE: "/tmp/m32/ticket-planner/ticket-list.md",
 };
 
@@ -31,14 +32,23 @@ describe("prompt-templates/planner/ticket-list.md", () => {
       "REPO_KEY",
       "INITIAL_NAME",
       "MILESTONE",
+      "REQUEST_PATH",
       "LIST_FILE",
       "DECISIONS",
       "FINDINGS",
     ]);
   });
 
-  it("takes the exact milestone title and names no source", () => {
-    expect(readPromptTemplate(path).placeholders.MILESTONE).toBe("The exact title of the milestone.");
+  it("takes the exact milestone title or null", () => {
+    expect(readPromptTemplate(path).placeholders.MILESTONE).toBe(
+      "The exact title of the milestone, or null for a ticket planner with no milestone.",
+    );
+  });
+
+  it("takes the path of the worked-out request or null", () => {
+    expect(readPromptTemplate(path).placeholders.REQUEST_PATH).toBe(
+      "The absolute path of the worked-out request of a ticket planner with no milestone, or null.",
+    );
   });
 
   it("leaves no {{ after a fill and gives the JSON fields", () => {
@@ -49,9 +59,24 @@ describe("prompt-templates/planner/ticket-list.md", () => {
       repo_key: fields.REPO_KEY,
       initial_name: fields.INITIAL_NAME,
       milestone: fields.MILESTONE,
+      request_path: null,
       list_file: fields.LIST_FILE,
     });
   });
+
+  it("gives the path of the request and no milestone for a ticket planner with no milestone", () => {
+    const requestPath = "/tmp/fix-login/ticket-planner/1/request.md";
+    const filled = fillPlannerTemplate("ticket-list", { ...sample, MILESTONE: null, REQUEST_PATH: requestPath });
+    expect(filled).not.toContain("{{");
+    expect(readPromptFields(filled)).toMatchObject({ milestone: null, request_path: requestPath });
+  });
+
+  it.each(["## Requirements of the request", "out of the group", "Never edit the request file."])(
+    "gives this rule for a worked-out request: %s",
+    (words) => {
+      expect(plannerTemplateBody("ticket-list")).toContain(words);
+    },
+  );
 
   it("reads the approved spec and the handoff note with the commands", () => {
     const body = plannerTemplateBody("ticket-list");
