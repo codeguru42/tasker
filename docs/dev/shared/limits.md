@@ -174,6 +174,10 @@ The M32 ticket planning session records the states of its work records and pane 
 A ticket planner with no milestone reads and writes its own files only in its run folder. `tasker ticket-planner name`
 prints the path of this folder.
 
+Only the ticket planner with no milestone writes its worked-out request `ticket-planner/<n>/request.md`. Both kinds of
+ticket list subagents read this file in place of the approved spec and the handoff note. They never change it. The
+session only reads its ticket list. [The request](../planner.md#the-request) gives the rules.
+
 The M32 ticket planning session lists and reads the files behind each
 [outside link](pane-proposals.md#the-outside-folder-and-the-outside-link). It writes none of these files. It records
 their states in its own `proposal-states.md`. A later run with its own run folder also reads the state file of each

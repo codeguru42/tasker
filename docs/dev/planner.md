@@ -341,13 +341,59 @@ steps and the errors.
 A milestone or a folder can already have a name that the user gave. Then the session shows the error in its tab, asks
 the user for another name and waits. Only a name that the session picked itself changes without a question.
 
-[The handoff of the ticket planner](#the-handoff-of-the-ticket-planner) and
-[The end of the ticket planner](#the-end-of-the-ticket-planner) are for the ticket planner of a milestone.
+[The handoff of the ticket planner](#the-handoff-of-the-ticket-planner) is for the ticket planner of a milestone.
 
 The run folder that `tasker ticket-planner name` prints takes the place of `<milestone folder>/ticket-planner/<n>/` for
-the files of the session. This page gives no rule for the later work on the request.
-[The end with no check](../../skills/tasker/references/ticket-planner.md#the-end-with-no-check) gives the rule for a
-later use of the name by a ticket planner of a milestone.
+the files of the session.
+
+#### The rules that hold
+
+For its planner subagents, its question pane and its reports, the session follows the rules of the ticket planner of a
+milestone. [The M32 ticket planner](#the-m32-ticket-planner) gives these rules and links to the other pages. A rule that
+needs a spec, a spec planner or a milestone does not hold for it. The rules for a pane proposal file stay as they are.
+
+#### The request
+
+The session works out the request with the user in its question pane. If a ticket needs a point that the request does
+not give, the session asks the user there. No session and no subagent fills such a point with a guess.
+
+The session writes the worked-out request to `request.md` in its run folder. Only the session writes this file. The file
+holds these parts:
+
+- The words of the user
+- Each answer of the user with its question id
+- The requirements of the request
+
+After the session writes the file, a ticket list subagent makes the ticket list. Then a ticket list review subagent
+reviews it. [The ticket list](#the-ticket-list) gives the rules for the list and its reviews. If the result of one of
+these subagents names a missing point, the session asks the user. If an answer changes a requirement, the session writes
+the answer to the file before the next ticket list subagent starts.
+
+#### The number of the tickets
+
+After the reviews of the list end, the number of tickets in the list decides the next step:
+
+- If the list has 1 to 3 tickets, the session goes on. The work needs no spec and no milestone.
+- If the list has 4 tickets, the session asks the user in its question pane whether to go on or to start a spec planner.
+  If the user wants to go on, the session goes on. If the user wants a spec planner, the session stops.
+- If the list has 5 or more tickets, the session stops.
+
+To go on, the session asks for the yes to the list. If the list changes before the yes, the new number of tickets
+decides.
+
+At the stop, the session posts nothing. It tells the user to start a spec planner with another name. The row of the
+session keeps the old name, so a ticket planner of a milestone cannot start with that name. Only a forced end clears the
+name, as [The end with no check](../../skills/tasker/references/ticket-planner.md#the-end-with-no-check) says.
+
+#### The yes and the posts
+
+The session shows the list to the user in its question pane. The session starts a planner subagent for a ticket of the
+list only after the yes of the user to the list. [The yes to the list](#the-yes-to-the-list) gives the wait for the yes.
+It also gives the rule that each reviewed issue draft posts with no more approval.
+
+The yes to the list also answers the question about the kinds of GitHub objects. The yes changes no other rule for a
+post. [The escape hatch](#the-escape-hatch) stays. The approval of a comment also stays, as
+[The rules for the user alone](#the-rules-for-the-user-alone) says.
 
 ### The ticket list
 
@@ -357,6 +403,14 @@ terms hold in this section:
 - The ticket list is the list of the planned tickets of one milestone.
 - The first spec is the approved spec that the first ticket planning session of a milestone starts with.
 - A guess is a requirement in the ticket list that the approved spec does not state.
+
+This section also holds for a ticket planner with no milestone, with these differences:
+
+- The worked-out request takes the place of the approved spec and its handoff note.
+- The group of tickets takes the place of the milestone.
+- The heading `## Requirements of the request` takes the place of `## Requirements of the spec`.
+- The words `out of the group` take the place of `out of the milestone`.
+- The order of the steps for the first spec does not hold. [The request](#the-request) gives the first steps.
 
 For the first spec, the session does these steps in this order:
 
@@ -416,6 +470,9 @@ The session starts two kinds of subagents for the list, one subagent at a time:
   each kind.
 - The prompt gives no fact about the three issue keys. The prompt gives the initial name and no path of the spec or of
   the handoff note. The subagent reads both with the two commands of [The M32 ticket planner](#the-m32-ticket-planner).
+- For a ticket planner with no milestone, the prompt gives the path of `request.md` in `request_path`. It gives the name
+  of the request in `initial_name` and `null` in `milestone`. The subagent reads the request file and runs none of the
+  two commands. For each other ticket planner, `request_path` is `null`.
 - The session passes the `effort` of that entry and the `model` of
   [The model of the start](planner-subagent/planner-subagent.md#the-model-of-the-start).
 - The name and the prompt are those of the table above.
@@ -515,6 +572,9 @@ another hash, the list has no valid yes.
 ### A gap in the approved spec
 
 The M32 ticket planning session never edits the spec.
+
+For a ticket planner with no milestone, this rule and the steps at a gap do not hold. [The request](#the-request) gives
+its steps for a missing point. The rules below for a ticket that the user drops after the yes hold for it.
 
 A gap is a point that a ticket needs and that the approved spec lacks. If a task cannot finish the ticket without the
 point, the point is a gap. The judgment is open on purpose. No session and no subagent fills a gap with its own guess.
@@ -818,7 +878,9 @@ description of the milestone.
 - The initial planner first starts an issue-draft subagent for each issue of the milestone. It posts each draft after
   its reviews under [The post of a draft](#the-post-of-a-draft).
 - If the request does not say which kinds of GitHub objects to make (milestones, issues, project items), the planner
-  asks the user before a post. The reason: a request such as "post everything" can mean milestones only.
+  asks the user before a post. The reason: a request such as "post everything" can mean milestones only. For a ticket
+  planner with no milestone, the yes to the list answers this question, as
+  [The yes and the posts](#the-yes-and-the-posts) says.
 - If a ticket that landed needs a change, the planner writes a new follow-up issue. It does not edit the body of a
   closed issue. If a closed issue has wrong text but right landed work, each session, not only the planner, adds a
   comment to the issue. The comment names the wrong text and gives the right fact under
@@ -1296,7 +1358,9 @@ The post of a draft by each planner with no approval of the user does not cover 
 - The start of a milestone and the question about the kinds of GitHub objects, in
   [The order of the work](#the-order-of-the-work). The escape hatch does not cover them. They stay with the user. The
   start of a milestone has one exception. At the end of its work, the ticket planner starts the orchestrator of its
-  milestone, as [The end of the ticket planner](#the-end-of-the-ticket-planner) says.
+  milestone, as [The end of the ticket planner](#the-end-of-the-ticket-planner) says. For a ticket planner with no
+  milestone, the yes of the user to the list answers the question about the kinds of GitHub objects.
+  [The yes and the posts](#the-yes-and-the-posts) gives this rule.
 - A comment on an issue. It is not a draft of this section, so it still needs the approval of the user. Include the kind
   established from the draft source in the approval question, and carry it with the user's answer. For a recurrence,
   include the shown preview count too, including `none` when unavailable. Follow
