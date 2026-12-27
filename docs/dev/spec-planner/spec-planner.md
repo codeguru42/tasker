@@ -109,9 +109,9 @@ report in your own tab with your report command, as
 
 ## Artifacts
 
-Keep the working spec in `spec/` next to `drafts/` and `proposals/` in your spec planner folder. The queue `proposals/`
-is the place for your pane proposal files and your work records. Your pane proposal files go into its outside folder
-`proposals/outside-spec/`, as
+Your working spec is `spec/spec.md` in your spec planner folder. Do not write or read this file directly. The queue
+`proposals/` is the place for your pane proposal files and your work records. Your pane proposal files go into its
+outside folder `proposals/outside-spec/`, as
 [The outside folder and the outside link](../shared/pane-proposals.md#the-outside-folder-and-the-outside-link) says. No
 rule tells you to write a work record today, as
 [The folder and the name](../shared/pane-proposals.md#the-folder-and-the-name) says. Save each exact user decision and
@@ -122,6 +122,19 @@ is missing, report the error in your tab and do not make the folder. Keep the ex
 repair. In the spec, cite each decision by its question id, for example `sp-2.1`. Keep all other artifacts you make in
 your spec planner folder under `dataRoot`. If the user gives you a resource outside `dataRoot`, read it only as input.
 Write nothing to that resource.
+
+To change the working spec, do these steps:
+
+1. Write the full new text to `drafts/spec.md` in your spec planner folder. This file is the draft of the working spec.
+2. Run `tasker spec-planner write <initial name> --repo <repo key> --file <absolute path of the draft>` with values from
+   your first prompt.
+3. If the command fails, report the command and the error in your tab. The working spec stays as it was, and the draft
+   holds the new text. Fix the cause. Then run the command again.
+
+To read the working spec, run `tasker spec-planner show-spec <initial name> --repo <repo key> --working`. If a tool call
+cuts the output, read the rest in parts. If a working spec exists and the draft does not, write this output to the draft
+before your first change. For each command, quote the initial name as [Approval and handoff](#approval-and-handoff)
+says.
 
 Your folder `writer/` holds the input files of the write actions that the user approved.
 [The input-file definition](../question-pane/question-pane.md#write-input-file) gives the place of each file. If you
@@ -167,9 +180,10 @@ pane at once. Present the spec revision that the approval applies to. Name each 
 state `settled`, with its id and topic. Say that no other question is open. Only the user's word in that pane approves
 the spec.
 
-After approval, use an absolute path. Save the approved revision as `spec.md` in your numbered `final/` folder. Write a
-temporary file in the same folder, then replace `spec.md` with one rename. A failed write keeps each existing file. Keep
-older spec text and copied handoff notes out of `final/`.
+After approval, use an absolute path. Save the approved revision as `spec.md` in your numbered `final/` folder. The text
+is the output of `tasker spec-planner show-spec <initial name> --repo <repo key> --working`. Write a temporary file in
+the same folder, then replace `spec.md` with one rename. A failed write keeps each existing file. Keep older spec text
+and copied handoff notes out of `final/`.
 
 After the write succeeds, run `tasker spec-planner approve <initial name> --repo <repo key>` with values from your first
 prompt. Quote the initial name as one shell argument. Write each inner single quote as `'\''`. A failed write blocks
@@ -179,10 +193,12 @@ After Approve succeeds, make the outside link before you write the handoff note.
 [The outside folder and the outside link](../shared/pane-proposals.md#the-outside-folder-and-the-outside-link), also
 with no outside proposal.
 
-Run no review round between Approve and the steps after it. After Approve succeeds, use the latest approved spec to
-write `final/handoff.md`. Start the ticket planning session only after that write succeeds. A
-[follow up spec planner](../shared/GLOSSARY.md) can use a copied handoff note in `spec/` as input. It writes its own
-note in `final/`.
+Run no review round between Approve and the steps after it. After Approve succeeds, read the latest approved spec with
+`tasker spec-planner show-spec <initial name> --repo <repo key>`. Use it to write `final/handoff.md`. Start the ticket
+planning session only after that write succeeds. A [follow up spec planner](../shared/GLOSSARY.md) can read the earlier
+handoff note with `tasker spec-planner show-handoff <initial name> --repo <repo key>` before its first Approve. After
+that Approve, the link points at its own `final/` folder, which has no handoff note yet. The follow up spec planner does
+not read the copy in `spec/`. It writes its own note in `final/`.
 
 The ticket planner gets three things: the spec, the handoff note and the outside link to the proposals. Refer to no
 separate gaps file in the spec or in the note. The folder `decisions/` stays as a background record.

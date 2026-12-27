@@ -286,7 +286,7 @@ describe("the limits doc", () => {
   });
 
   it("keeps the paragraph about what the ticket planning session writes", () => {
-    expect(readDoc(limitsDoc)).toContain("writes work records in `ticket-planner/1/proposals/`");
+    expect(flat(readDoc(limitsDoc))).toContain("writes work records in `ticket-planner/1/proposals/`");
   });
 
   it("gives the pane proposals and the approved findings of the ticket planning session the same folder", () => {
