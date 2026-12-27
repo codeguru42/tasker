@@ -487,7 +487,7 @@ The hold has these states:
 
 - Not started: no follow up spec planner runs, and nothing holds. A failed start of a spec planner starts no hold.
 - Running: a follow up spec planner started, and the reconcile is not done.
-- Ended: the reconcile is done.
+- Ended: the reconcile is done, or a forced stop ended the follow up spec planner.
 
 Each planned ticket holds, not only the affected ticket. The hold covers no outside proposal and no own pane proposal.
 
@@ -518,6 +518,13 @@ after the hold:
 
 A returned draft with an open question or a remaining finding is not approved. It follows
 [A draft that needs the user](planner-subagent/planner-subagent.md#a-draft-that-needs-the-user).
+
+A follow up spec planner can stop with `tasker spec-planner end --force` before the approval of its spec. Then the
+approved spec did not change. The hold ends, and no reconcile runs. No final report arrives. The ticket planner learns
+of the stop from the user. It starts the planner subagents of the planned tickets again with their present text. A
+returned draft needs no compare with the spec, so its post can start. The order of the questions in
+[Start](question-pane/question-pane.md#start) switches back. The next question is then about a planned ticket. If no
+such question waits, the next question comes from the other group.
 
 ### The final report of a follow up spec planner
 
