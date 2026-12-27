@@ -7,6 +7,7 @@ import { fail, loadConfigOrFail, oneLine, orFail, orFailAsync } from "./shared.j
 
 export interface EndOptions {
   repo?: string;
+  force?: boolean;
 }
 
 // The spec planner with the newest start of the milestone that has a spec planner with this initial name.
@@ -41,7 +42,7 @@ export async function endSpec(io: Io, initialName: string, options: EndOptions):
   try {
     const newest = newestSpecPlannerOrFail(io, store, repoKey, initialName);
     const { roleId, number, tabId } = newest;
-    const wrote = orFail(io, () => store.endSpecPlanner(roleId, "normal"));
+    const wrote = orFail(io, () => store.endSpecPlanner(roleId, options.force ? "forced" : "normal"));
     if (tabId !== null) {
       await orFailAsync(
         io,
