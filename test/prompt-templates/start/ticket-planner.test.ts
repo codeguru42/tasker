@@ -186,7 +186,7 @@ describe("the ticket list in prompt-templates/start/ticket-planner.md", () => {
 
   it("gives the list, the reviews, the yes and the planner subagents in this order", () => {
     const places = [
-      "list `ticket-planner/1/pane-proposals/`",
+      "list the pane proposal files of `ticket-planner/1/proposals/`",
       "Start a ticket list subagent",
       "Run at most three reviews",
       "Show the list to the user",
@@ -233,7 +233,7 @@ describe("the outside proposals in prompt-templates/start/ticket-planner.md", ()
   const body = familyTemplateBody("start", "ticket-planner").replace(/\s+/g, " ");
 
   it("handles the outside proposals after the pane proposal list and before the ticket list", () => {
-    const list = body.indexOf("list `ticket-planner/1/pane-proposals/`");
+    const list = body.indexOf("list the pane proposal files of `ticket-planner/1/proposals/`");
     const outside = body.indexOf("After both reads succeed, handle the outside proposals");
     const ticketList = body.indexOf("Start a ticket list subagent");
     expect(list).toBeGreaterThan(-1);

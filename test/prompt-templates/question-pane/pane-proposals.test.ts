@@ -121,29 +121,45 @@ describe("the kind of a file in the docs", () => {
   });
 });
 
+describe("the number of a new file in the docs", () => {
+  const folderSection = () => flat(markdownSection(readDoc(ruleDocPath), "The folder and the name"));
+
+  it.each(["lists the folder where the new file goes", "The files of both kinds count."])(
+    "comes from all files of the folder: %s",
+    (words) => {
+      expect(folderSection()).toContain(words);
+    },
+  );
+
+  // Case 8
+  it("is 1 more than the highest number of both kinds in an example", () => {
+    expect(folderSection()).toContain(
+      "the queue holds the work record `1.md` and the pane proposal file `2.md`. Then the next file of each kind is `3.md`.",
+    );
+  });
+});
+
 describe("the data root doc", () => {
   const dataRootDoc = "docs/dev/code/data-root.md";
 
   it("names the ticket planning session file and links the rule doc", () => {
     const row = readDoc(dataRootDoc)
       .split("\n")
-      .find((line) => line.includes("ticket-planner/1/pane-proposals/<number>.md"));
+      .find((line) => line.includes("ticket-planner/1/proposals/<number>.md"));
     expect(row).toBeDefined();
     expect(row).toContain("../shared/pane-proposals.md");
   });
 
   // Case 12
-  it("keeps the orchestrator path and gives the pane proposals of the ticket planner in the folder of run 1", () => {
+  it("keeps the orchestrator path and gives the ticket planner no folder of its own for pane proposals", () => {
     const text = readDoc(dataRootDoc);
     const rows = text.split("\n").filter((line) => line.startsWith("|"));
     const orchestratorPath = "| `<dataRoot>/<repo slug>/<folder name>/orchestrator/` ";
     expect(rows.filter((row) => row.startsWith(orchestratorPath))).toHaveLength(1);
-    const paneProposalRows = rows.filter((row) => /ticket-planner\/[^`|]*pane-proposals\//.test(row));
-    expect(paneProposalRows).toHaveLength(2);
-    for (const row of paneProposalRows) expect(row).toContain("/ticket-planner/1/pane-proposals/");
-    expect(text.replace(/\s+/g, " ")).toContain(
-      "The M32 ticket planning session still writes its pane proposal files in `ticket-planner/1/pane-proposals/`. No path helper of a role folder gives that path.",
-    );
+    expect.soft(rows.filter((row) => /ticket-planner\/[^`|]*pane-proposals\//.test(row))).toEqual([]);
+    expect
+      .soft(flat(text))
+      .toContain("It is the place of the pane proposal files and the work records of the role.");
   });
 
   it("holds no request folder and no pane item proposal folder", () => {
@@ -194,6 +210,12 @@ describe("the limits doc", () => {
 
   it("keeps the paragraph about what the ticket planning session writes", () => {
     expect(readDoc(limitsDoc)).toContain("writes work records in `ticket-planner/1/proposals/`");
+  });
+
+  it("gives the pane proposals and the approved findings of the ticket planning session the same folder", () => {
+    expect(flat(readDoc(limitsDoc))).toContain(
+      "writes accepted pane proposals and approved findings in `ticket-planner/1/proposals/`",
+    );
   });
 
   it("adds no gate for the ticket planning session in the rule doc", () => {
@@ -247,6 +269,12 @@ describe("the planner subagent doc", () => {
     const section = flat(markdownSubsection(readDoc(plannerSubagentDoc), "The proposal file"));
     expect(section).toContain("../shared/pane-proposals.md");
     expect(section).not.toContain("/tmp/tasker/<own name>/proposals");
+  });
+
+  it("gives the ticket planning session one queue folder in the owner table", () => {
+    expect(readDoc(plannerSubagentDoc)).toContain(
+      "`proposals/` in `ticket-planner/1/` of the same milestone, and the folder behind each outside link",
+    );
   });
 
   it("says that the split never divides one pane proposal", () => {

@@ -60,9 +60,38 @@ describe("the home page of the start and handoff rule", () => {
     expect(text).toContain("end of its start steps");
   });
 
+  // Case 8
+  it("skips each work record in the list at each start", () => {
+    expect(flat(section("The list at each start"))).toContain("The session skips each work record in the list.");
+  });
+
+  it("gives the steps of the ticket planning session at each start in this order", () => {
+    const text = flat(section("The list at each start"));
+    const places = [
+      "List `ticket-planner/1/proposals/`.",
+      "read the handoff file.",
+      "Read the state file.",
+      "Handle the files with no field",
+      "Give a notice in the own tab",
+      "Ask for the word of the user in the own question pane.",
+    ].map((words) => text.indexOf(words));
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+  });
+
   it("gives a start after a handoff the order", () => {
     const text = flat(section("A start after a handoff"));
     expect(text).toContain("lowest number first");
+  });
+
+  it("reads the handoff file between the list and the state file", () => {
+    expect(flat(section("A start after a handoff"))).toContain(
+      "Right after the list, it reads its handoff file, and then its state file.",
+    );
+  });
+
+  it("skips each work record at a restart with no handoff file", () => {
+    expect(flat(section("A restart with no handoff file"))).toContain("It skips each work record.");
   });
 
   it("orders the list before the handoff steps in a start after a handoff", () => {
@@ -113,6 +142,13 @@ describe("the home page of the start and handoff rule", () => {
       readDoc(path).includes(sentence),
     );
     expect(hits).toEqual([ruleDocPath]);
+  });
+
+  it("names the old folder of the pane proposal files only in the text of its layout step", () => {
+    const hits = [...filesUnder("docs"), ...filesUnder("prompt-templates")].filter((path) =>
+      readDoc(path).includes("pane-proposals/"),
+    );
+    expect(hits).toEqual(["docs/dev/code/data-root.md"]);
   });
 });
 
@@ -237,7 +273,7 @@ describe("the planner docs and the start templates", () => {
   it("gives the M32 ticket planner line the same place and order", () => {
     const section = flat(markdownSubsection(readDoc(plannerDoc), "The M32 ticket planner"));
     expect(section).toMatch(
-      /Right after the acknowledgment step, also when it sends no acknowledgment, the session lists its pane proposal folder/,
+      /Right after the acknowledgment step, also when it sends no acknowledgment, the session lists the pane proposal files of its queue folder/,
     );
     expect(section).not.toMatch(/waits? for the (?:milestone )?title/);
     expect(section).toContain(listLink);

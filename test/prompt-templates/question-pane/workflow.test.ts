@@ -554,7 +554,7 @@ describe("question-pane prompt workflow", () => {
     expect.soft(decisions).toMatch(/resend.{0,120}same reference|same reference.{0,120}resend/i);
     expect.soft(decisions).toMatch(/next unused reference|fresh reference/i);
     expect.soft(artifacts).toMatch(/pane-d<n>.*tab-<n>|tab-<n>.*pane-d<n>/i);
-    expect.soft(dataRoot).toMatch(/pane-proposals\/.{0,120}proposal/i);
+    expect.soft(dataRoot).toMatch(/ticket-planner\/1\/proposals\/.{0,200}pane proposal/i);
     expect.soft(messageNumbers).toMatch(/After a reuse, the next question has a new question id\. So the count of the next question starts at `m1` again\./);
     expect.soft(messageNumbers).toMatch(/A returning question keeps its question ID and starts its new session at `m1`\./);
     expect.soft(terms).toContain('<a id="write-input-file"></a>');
@@ -751,7 +751,7 @@ describe("question-pane prompt workflow", () => {
     expect(role).toMatch(/busy-path comparison/i);
     expect(role).toMatch(/failed start.{0,120}ask the user.{0,120}wait.{0,120}starting any more/i);
     expect(role).toMatch(/keep the approved source and pending item/i);
-    expect(dataRoot).toContain("ticket-planner/1/pane-proposals/<number>.md");
+    expect(dataRoot).toContain("ticket-planner/1/proposals/<number>.md");
   });
 
   it("routes M32 draft changes and replacement starts through their waits", () => {
