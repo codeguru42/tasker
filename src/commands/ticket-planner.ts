@@ -21,6 +21,7 @@ import {
   openPlannerStore,
   ticketPlannerStarted,
   type PlannerStore,
+  type TicketPlanner,
 } from "../store/planner-store.js";
 import {
   collectProblems,
@@ -73,38 +74,74 @@ function ticketPlannerOwnName(slug: string): string {
   return `ticket-planner-${slug}`;
 }
 
-// The parts of a session start that a first start and a handoff share. It makes nothing.
-function ticketPlannerSession(
+// The parts of a session start that each start with a name shares. It makes nothing.
+function namedSession(
   io: Io,
-  store: PlannerStore,
-  { config, repoKey, repo, slug, repoFolder, currentPane, reportPaneId }: RoleStart,
-  run: number,
-): {
-  session: Pick<NewTabStart, "workspaceId" | "ownName" | "kind" | "args">;
-  prompt: (values: { initialName: string; milestoneTitle: string | null; sessionHandoffPath: string | null }) => string;
-} {
-  const template = orFail(io, () => readPromptTemplate(packagePath("prompt-templates/start/ticket-planner.md")));
+  { repo, slug, currentPane }: RoleStart,
+): Pick<NewTabStart, "workspaceId" | "ownName" | "kind" | "args"> {
   const ownName = ticketPlannerOwnName(slug);
   const { kind, models } = repo.sessions;
   const args = orFail(io, () => sessionArgs(ownName, kind, models.planner));
+  return { workspaceId: currentPane.workspaceId, ownName, kind, args };
+}
+
+// Gives the fill function of the start prompt for a milestone. It reads the template at once.
+function milestonePrompt(
+  io: Io,
+  store: PlannerStore,
+  { config, repoKey, slug, repoFolder, reportPaneId }: RoleStart,
+  run: number,
+): (values: { initialName: string; milestoneTitle: string | null; sessionHandoffPath: string | null }) => string {
+  const template = orFail(io, () => readPromptTemplate(packagePath("prompt-templates/start/ticket-planner.md")));
   const runFolder = (number: number) => ticketPlannerRunLayout(config.dataRoot, repoFolder, slug, number).root;
   const olderRunFolders = orFail(io, () => store.ticketPlannerRunsBefore(repoKey, slug, run)).map(runFolder);
-  return {
-    session: { workspaceId: currentPane.workspaceId, ownName, kind, args },
-    prompt: ({ initialName, milestoneTitle, sessionHandoffPath }) =>
-      fillTemplate("start/ticket-planner", template.body, {
-        REPO_KEY: repoKey,
-        INITIAL_NAME: initialName,
-        MILESTONE_SLUG: slug,
-        MILESTONE_TITLE: milestoneTitle,
-        FINAL_PATH: approvedSpecLinkPath(config.dataRoot, repoFolder, slug),
-        RUN_FOLDER: runFolder(run),
-        OLDER_RUN_FOLDERS: olderRunFolders.length === 0 ? null : olderRunFolders.join("\n"),
-        REPORT_PANE_ID: reportPaneId,
-        SCRIPTS_DIR: packagePath("herdr-scripts"),
-        SESSION_HANDOFF_PATH: sessionHandoffPath,
-      }),
-  };
+  return ({ initialName, milestoneTitle, sessionHandoffPath }) =>
+    fillTemplate("start/ticket-planner", template.body, {
+      REPO_KEY: repoKey,
+      INITIAL_NAME: initialName,
+      MILESTONE_SLUG: slug,
+      MILESTONE_TITLE: milestoneTitle,
+      FINAL_PATH: approvedSpecLinkPath(config.dataRoot, repoFolder, slug),
+      RUN_FOLDER: runFolder(run),
+      OLDER_RUN_FOLDERS: olderRunFolders.length === 0 ? null : olderRunFolders.join("\n"),
+      REPORT_PANE_ID: reportPaneId,
+      SCRIPTS_DIR: packagePath("herdr-scripts"),
+      SESSION_HANDOFF_PATH: sessionHandoffPath,
+    });
+}
+
+// Gives the fill function of the start prompt for no milestone after a handoff. It reads the template at once.
+function noMilestoneHandoffPrompt(
+  io: Io,
+  { config, repoKey, slug, repoFolder, reportPaneId }: RoleStart,
+  found: TicketPlanner,
+  sessionHandoffPath: string,
+): () => string {
+  const template = orFail(io, () =>
+    readPromptTemplate(packagePath("prompt-templates/start/ticket-planner-no-milestone-handoff.md")),
+  );
+  return () =>
+    fillTemplate("start/ticket-planner-no-milestone-handoff", template.body, {
+      REPO_KEY: repoKey,
+      INITIAL_NAME: found.initialName,
+      RUN_FOLDER: ticketPlannerRunLayout(config.dataRoot, repoFolder, slug, found.runNumber).root,
+      REPORT_PANE_ID: reportPaneId,
+      SCRIPTS_DIR: packagePath("herdr-scripts"),
+      SESSION_HANDOFF_PATH: sessionHandoffPath,
+    });
+}
+
+// Gives the fill function of the start prompt for the kind of the open ticket planner.
+function handoffPrompt(
+  io: Io,
+  store: PlannerStore,
+  start: RoleStart,
+  found: TicketPlanner,
+  sessionHandoffPath: string,
+): () => string {
+  if (found.noMilestone) return noMilestoneHandoffPrompt(io, start, found, sessionHandoffPath);
+  const fill = milestonePrompt(io, store, start, found.runNumber);
+  return () => fill({ initialName: found.initialName, milestoneTitle: null, sessionHandoffPath });
 }
 
 async function startTicketPlanner(io: Io, initialName: string, options: RoleStartOptions): Promise<void> {
@@ -118,7 +155,8 @@ async function startTicketPlanner(io: Io, initialName: string, options: RoleStar
 
     // These steps can fail and make nothing, so they come before the milestone.
     const run = orFail(io, () => store.nextTicketPlannerRun(repoKey, slug));
-    const { session, prompt } = ticketPlannerSession(io, store, start, run);
+    const prompt = milestonePrompt(io, store, start, run);
+    const session = namedSession(io, start);
 
     const title = await orFailAsync(io, () =>
       findOrMakeMilestone(
@@ -354,12 +392,13 @@ async function handOffTicketPlanner(
       );
     }
 
-    const { session, prompt } = ticketPlannerSession(io, store, start, found.runNumber);
+    const prompt = handoffPrompt(io, store, start, found, sessionHandoffPath);
+    const session = namedSession(io, start);
     await startSessionInNewTab(io, {
       ...session,
       agentNameSuffix: `-${time}`,
       prepare: (tab) => {
-        const text = prompt({ initialName: found.initialName, milestoneTitle: null, sessionHandoffPath });
+        const text = prompt();
         const sessionId = store.addTicketPlannerSession({
           roleId: found.roleId,
           tabId: tab.tabId,
