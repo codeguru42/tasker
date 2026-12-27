@@ -76,6 +76,21 @@ function ticketPlannerDir(milestoneRoot: string): string {
   return join(milestoneRoot, "ticket-planner");
 }
 
+// The parents of the numbered role folders of a milestone.
+export function plannerRunParents(
+  dataRoot: string,
+  repoSlug: string,
+  milestoneSlug: string,
+): { specPlanners: string; ticketPlanner: string } {
+  const root = milestoneDir(dataRoot, repoSlug, milestoneSlug);
+  return { specPlanners: specPlannersDir(root), ticketPlanner: ticketPlannerDir(root) };
+}
+
+// The table with the state of each question in a questions folder.
+export function questionStatesPath(questions: string): string {
+  return join(questions, "question-states.md");
+}
+
 export function approvedSpecLinkPath(dataRoot: string, repoSlug: string, milestoneSlug: string): string {
   return join(specPlannersDir(milestoneDir(dataRoot, repoSlug, milestoneSlug)), "final");
 }
@@ -125,7 +140,7 @@ export function milestonePlannerLayout(
     specPlanner: {
       ...folders,
       spec: join(folders.root, "spec"),
-      questionStates: join(folders.questions, "question-states.md"),
+      questionStates: questionStatesPath(folders.questions),
       decisions: join(folders.root, "decisions"),
       final: numberedSpecPlannerFinalDir(specPlannersRoot, specPlannerNumber),
     },
@@ -331,4 +346,9 @@ export function assistantSchemaPath(sessionDir: string, sessionId: string): stri
 export function oldTempRoot(env: NodeJS.ProcessEnv): string {
   const folder = env.TASKER_OLD_TEMP_DIR;
   return folder === undefined || folder.trim() === "" ? "/tmp/tasker" : folder;
+}
+
+// The old folder of the input files and the drafts of the planners with this slug. Only a layout step uses it.
+export function oldInputFilesDir(tempRoot: string, slug: string): string {
+  return join(tempRoot, slug, "drafts");
 }

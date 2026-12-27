@@ -1,5 +1,5 @@
-import { type Dirent, lstatSync, readdirSync } from "node:fs";
-import { join, relative } from "node:path";
+import { type Dirent, lstatSync, readdirSync, readFileSync } from "node:fs";
+import { basename, dirname, join, relative } from "node:path";
 import { compareText } from "../compare-text.js";
 import type { Config } from "../config/schema.js";
 import { hasErrnoCode } from "../errno.js";
@@ -7,11 +7,17 @@ import { isPathSlug, milestoneSlug, repoSlug } from "../issue-key/path-slug.js";
 import { projectOf } from "../issue-key/resolve.js";
 import { issueProviderFor } from "../issues/provider.js";
 import { isWholeNumberText } from "../whole-number-text.js";
+import { entryAt } from "./layout-check.js";
 import {
+  milestonePlannerLayout,
+  oldInputFilesDir,
   oldOrchestratorsDir,
+  oldTempRoot,
   oldTicketPlannerLayout,
   orchestratorLayout,
   outsideSpecLinkLayout,
+  plannerRunParents,
+  questionStatesPath,
   repoFolderEntryPath,
   repoFolderPath,
   ticketPlannerRunLayout,
@@ -134,10 +140,106 @@ async function orchestratorFolders(dataRoot: string, { config, env }: LayoutStep
   return moves;
 }
 
+// A role folder of a spec planner or a ticket planner that can name input files.
+interface PlannerFolder {
+  questions: string;
+  // Only a spec planner has decision artifacts.
+  decisions?: string;
+  writer: string;
+  // The names, in lower case, that the folder of this role had in the old temporary folder.
+  oldSlugs: string[];
+}
+
+function plannerFolders(dataRoot: string): PlannerFolder[] {
+  return repoFolderEntries(dataRoot)
+    .filter(({ repoFolder, name }) => isPathSlug(repoFolder) && isPathSlug(name) && name === name.toLowerCase())
+    .flatMap(({ repoFolder, name }) => {
+      const parents = plannerRunParents(dataRoot, repoFolder, name);
+      const numbersIn = (folder: string) => folderNames(folder).filter(isWholeNumberText).map(Number);
+      return [
+        ...numbersIn(parents.specPlanners).map((number) => ({
+          ...milestonePlannerLayout(dataRoot, repoFolder, name, number).specPlanner,
+          oldSlugs: [name],
+        })),
+        ...numbersIn(parents.ticketPlanner).map((number) => ({
+          ...ticketPlannerRunLayout(dataRoot, repoFolder, name, number),
+          oldSlugs: [`m32-${name}`, name],
+        })),
+      ];
+    });
+}
+
+// The text of a regular file and its time, or undefined for each other path.
+function textAt(path: string): { text: string; mtimeNs: bigint } | undefined {
+  const entry = entryAt(path);
+  return entry?.isFile() ? { text: readFileSync(path, "utf8"), mtimeNs: entry.mtimeNs } : undefined;
+}
+
+// The question files and the decision artifacts of the settled questions of the role folder.
+function settledTexts({ questions, decisions }: PlannerFolder): { text: string; mtimeNs: bigint }[] {
+  const rows = textAt(questionStatesPath(questions))?.text.split("\n") ?? [];
+  const ids = rows.flatMap((row) => {
+    const [, id, state] = row.split("|").map((cell) => cell.trim());
+    return state === "settled" ? [id] : [];
+  });
+  const artifacts = decisions === undefined || ids.length === 0 ? [] : entriesOf(decisions).map(({ name }) => name);
+  return ids
+    .flatMap((id) => [
+      join(questions, `${id}.md`),
+      ...artifacts
+        .filter(
+          (name) => name.startsWith(`${id}-`) && /^(?:pane-d|tab-)[1-9][0-9]*\.md$/.test(name.slice(id.length + 1)),
+        )
+        .map((name) => join(decisions!, name)),
+    ])
+    .flatMap((path) => textAt(path) ?? []);
+}
+
+// The value of an option that gives a command its input file.
+const INPUT_FILE_OPTION = /(?:^|\s)(?:--body-file|-F|--input)(?:=|[\s\\]+)(["']?)([^\s"'`]+)\1(?=$|[\s`;&|)])/gm;
+
+// The paths of the text that can be old input files of the role folder.
+function oldInputPaths(text: string, tempRoot: string, oldSlugs: readonly string[]): string[] {
+  return [...text.matchAll(INPUT_FILE_OPTION)]
+    .map((match) => match[2])
+    .filter((path) => {
+      const slug = basename(dirname(dirname(path)));
+      return oldSlugs.includes(slug.toLowerCase()) && path === join(oldInputFilesDir(tempRoot, slug), basename(path));
+    });
+}
+
+// Step 4 moves the input files of approved write actions from the old temporary folder, which the system can delete,
+// into writer/ of the planner that owns them. An old path names no data root, so the step starts at the texts of this
+// data root and never lists the old folder. A text can also name a draft in a command that the user did not approve. A
+// write subagent writes an input file only after the approval, so an input file is newer than a text that names it. An
+// older file is a draft and stays. A file that two role folders name has no clear owner, so it stays too.
+function plannerInputFiles(dataRoot: string, { env }: LayoutStepContext): LayoutMove[] {
+  const tempRoot = oldTempRoot(env);
+  // One entry for each file on the disk, because two paths can lead to one file.
+  const found = new Map<string, { from: string; writers: Set<string>; isNewer: boolean }>();
+  for (const folder of plannerFolders(dataRoot)) {
+    for (const { text, mtimeNs } of settledTexts(folder)) {
+      for (const from of oldInputPaths(text, tempRoot, folder.oldSlugs)) {
+        const entry = entryAt(from);
+        if (!entry?.isFile()) continue;
+        const key = `${entry.dev}:${entry.ino}`;
+        const file = found.get(key) ?? { from, writers: new Set(), isNewer: false };
+        file.writers.add(folder.writer);
+        file.isNewer ||= entry.mtimeNs > mtimeNs;
+        found.set(key, file);
+      }
+    }
+  }
+  return [...found.values()].flatMap(({ from, writers, isNewer }) =>
+    isNewer && writers.size === 1 ? [...writers].map((writer) => ({ from, to: join(writer, basename(from)) })) : [],
+  );
+}
+
 // The number of a step is its place in the list, from 1. The role database records a step that ran by its number.
 // Append a new step at the end. Never change or move an old one.
 export const layoutSteps: readonly LayoutStep[] = [
   lowerCaseMilestoneFolders,
   ticketPlannerRunFolders,
   orchestratorFolders,
+  plannerInputFiles,
 ];

@@ -37,7 +37,7 @@ interface SourceFile {
 }
 
 // The entry at path, with no link followed, or undefined when the path is missing. A path below a plain file is missing.
-function entryAt(path: string): BigIntStats | undefined {
+export function entryAt(path: string): BigIntStats | undefined {
   try {
     return lstatSync(path, { bigint: true });
   } catch (error) {
