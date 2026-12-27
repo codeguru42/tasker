@@ -280,6 +280,21 @@ sure that the handoff is complete, records the end and closes the tab. For a spe
 Records approval for a running spec planner. See
 [the reference](references/spec-planner.md#tasker-spec-planner-approve).
 
+### `tasker spec-planner show-spec`
+
+Prints the approved spec of a milestone, or the working spec of its newest spec planner. See
+[the reference](references/spec-planner.md#tasker-spec-planner-show-spec).
+
+### `tasker spec-planner write`
+
+Replaces the working spec of the newest spec planner of a milestone with the text of a file. See
+[the reference](references/spec-planner.md#tasker-spec-planner-write).
+
+### `tasker spec-planner show-handoff`
+
+Prints the handoff note of the approved spec of a milestone. See
+[the reference](references/spec-planner.md#tasker-spec-planner-show-handoff).
+
 ### `tasker spec-planner report`
 
 Prints the report of a spec planner from the values in its options, and needs no task. See

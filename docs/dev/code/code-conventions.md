@@ -61,7 +61,8 @@ rule for when one function serves several cases.
 
 ## Add a command
 
-1. Create `src/commands/<name>.ts`.
+1. Create `src/commands/<name>.ts`. If the command prints a file of a planner, its name has the form `show-*`, for
+   example `tasker spec-planner show-spec`.
 2. Export a `RegisterCommand` from that file. A `RegisterCommand` is a function that adds one command to the Commander
    program. The command writes its output through the `Io`, not to `process.stdout`.
 3. For a root command, add the function to the `commands` array in `src/commands/index.ts`. For a task command or view,

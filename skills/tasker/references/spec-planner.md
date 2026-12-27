@@ -1,6 +1,6 @@
 ---
 name: spec-planner
-description: To start, end, or approve a spec planner with tasker, load this reference.
+description: To start, end, or approve a spec planner, or to read or write its files with tasker, load this reference.
 ---
 
 ## `tasker spec-planner`
@@ -138,21 +138,22 @@ End exits with code 1 in these cases:
 
 The role database is the file `roles.db` in the data root. It holds the spec planners, the ticket planners, the
 orchestrators and their starts. An older tasker named this file `planner.db`. These commands use the role database:
-`start`, `approve`, `end`, `tasker ticket-planner start`, `tasker ticket-planner close-tab`, `tasker ticket-planner end`
-and `tasker orchestrator start`. If only `planner.db` exists, each of them renames it to `roles.db` before its first
-read or write. All its rows stay. If this passes, tasker prints nothing about it.
+`start`, `approve`, `end`, `show-spec`, `write`, `show-handoff`, `tasker ticket-planner start`,
+`tasker ticket-planner close-tab`, `tasker ticket-planner end` and `tasker orchestrator start`. If only `planner.db`
+exists, each of them renames it to `roles.db` before its first read or write. All its rows stay. If this passes, tasker
+prints nothing about it.
 
 If tasker cannot open or rename `planner.db`, the command prints the error on stderr and exits with code 1. The rows
 then stay in `planner.db`, and tasker makes no `roles.db`.
 
 ## The layout migration
 
-When `start`, `approve`, `end`, `tasker ticket-planner start`, `tasker ticket-planner close-tab`,
-`tasker ticket-planner end` and `tasker orchestrator start` open the role database, they run the missing layout steps. A
-layout step moves old planner files and old orchestrator files to their new paths. If a GitHub repo has an old
-orchestrator folder, a step reads the milestones of the repo with `gh`. If the layout migration passes, tasker prints
-nothing about it. If a step cannot finish, tasker prints the error on stderr and exits with code 1. The command then
-does no work of its own.
+These commands open the role database: `start`, `approve`, `end`, `show-spec`, `write`, `show-handoff`,
+`tasker ticket-planner start`, `tasker ticket-planner close-tab`, `tasker ticket-planner end` and
+`tasker orchestrator start`. Each of them then runs the missing layout steps. A layout step moves old planner files and
+old orchestrator files to their new paths. If a GitHub repo has an old orchestrator folder, a step reads the milestones
+of the repo with `gh`. If the layout migration passes, tasker prints nothing about it. If a step cannot finish, tasker
+prints the error on stderr and exits with code 1. The command then does no work of its own.
 
 One layout step moves the input files of the approved write actions of the planners from `/tmp/tasker/` into the data
 root.
@@ -296,8 +297,7 @@ the planner.
 tasker spec-planner approve <initial name> [--repo <key>]
 ```
 
-[Choose the repo](#choose-the-repo) gives the repo rules for both commands. The approval command needs no issue key or
-herdr pane.
+[Choose the repo](#choose-the-repo) gives the repo rules. The approval command needs no issue key or herdr pane.
 
 tasker stores the approval with the spec planner that has the newest start for the repo and the milestone slug. The
 approval belongs to the spec planner. tasker then points `spec-planners/final` at the numbered `final/` folder of that
@@ -321,3 +321,93 @@ On failure, tasker prints the error on stderr and exits with code 1.
 - If [the layout migration](#the-layout-migration) fails, tasker prints its error. It records no approval.
 - If the link step fails, tasker prints `cannot update approved spec link at <link path>: <cause>`. The approval stays
   in the role database. A retry records a new approval and tries to update the link again.
+
+## `tasker spec-planner show-spec`
+
+Use this command to print the approved spec of a milestone. With `--working`, it prints the working spec of the spec
+planner with the newest start. The working spec is the text that a spec planner still changes.
+
+```text
+tasker spec-planner show-spec <milestone> [--repo <key>] [--working]
+```
+
+`<milestone>` is the exact initial name of the spec planner, as for `approve`. [Choose the repo](#choose-the-repo) gives
+the repo rules.
+
+On success, stdout holds the exact text of the file, with no added line end. The command exits with code 0. The approved
+spec is the file `spec-planners/final/spec.md` of the milestone. The working spec is the file `spec/spec.md` in the
+numbered folder of the spec planner.
+
+The command never prints one spec in place of the other. If the file is missing, the command prints one of these errors
+on stderr and exits with code 1:
+
+- `the milestone <milestone slug> has no approved spec at <path>`
+- `spec planner <n> of the milestone <milestone slug> has no working spec at <path>`
+
+If tasker cannot read the file, the error is `cannot read the approved spec at <path>: <error>` or
+`cannot read the working spec at <path>: <error>`. See also [the shared errors](#errors-of-the-file-commands).
+
+## `tasker spec-planner write`
+
+Use this command to replace the working spec of the spec planner with the newest start.
+
+```text
+tasker spec-planner write <milestone> --file <path> [--repo <key>]
+```
+
+`<milestone>` is the exact initial name of the spec planner, as for `approve`. [Choose the repo](#choose-the-repo) gives
+the repo rules. `--file` is required and names a UTF-8 text file with the full new text. A relative path starts at the
+current folder.
+
+If `spec/spec.md` is missing, the command makes it. Otherwise it replaces the file with one rename, so a reader sees the
+old text or the new text. It changes no other file. If `spec/spec.md` is a link, the command replaces the link with a
+regular file and does not change the target of the link.
+
+On success, the command prints one line on stdout and exits with code 0. The line gives the number of the spec planner:
+
+```text
+Wrote the working spec of spec planner 1 for codeguru42/tasker "M32 — Initial Planner".
+```
+
+On failure, the working spec stays as it was. The command prints the error on stderr and exits with code 1:
+
+- `the file of --file does not exist: <file>`
+- `cannot read the file of --file at <file>: <error>`
+- `cannot write the working spec at <path>: <error>`
+
+If you omit `--file`, the command also exits with code 1. See also [the shared errors](#errors-of-the-file-commands).
+
+## `tasker spec-planner show-handoff`
+
+Use this command to print the handoff note of the approved spec of a milestone.
+
+```text
+tasker spec-planner show-handoff <milestone> [--repo <key>]
+```
+
+`<milestone>` is the exact initial name of the spec planner, as for `approve`. [Choose the repo](#choose-the-repo) gives
+the repo rules.
+
+The handoff note is the file `spec-planners/final/handoff.md` of the milestone. On success, stdout holds its exact text,
+with no added line end. The command exits with code 0.
+
+After a new approval, the command reads the note of the newly approved spec planner. If that spec planner did not write
+its note yet, the command fails. It does not print the note of an earlier spec planner.
+
+On failure, the command prints the error on stderr and exits with code 1:
+
+- `the milestone <milestone slug> has no handoff note at <path>`
+- `cannot read the handoff note at <path>: <error>`
+
+See also [the shared errors](#errors-of-the-file-commands).
+
+### Errors of the file commands
+
+`show-spec`, `write` and `show-handoff` share these errors with [`approve`](#approval-errors). Each one gives exit code
+1 and an empty stdout.
+
+- The repo key is unknown, or tasker cannot find the repo from the Git origin.
+- No spec planner has the exact initial name. The command then makes no role database.
+- The newest start for the milestone slug has a different initial name. The error gives both names.
+- tasker cannot open or read the role database.
+- [The change from `planner.db`](#the-change-from-plannerdb) or [the layout migration](#the-layout-migration) fails.
