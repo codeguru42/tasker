@@ -69,6 +69,7 @@ Each of the three kinds follows these bans:
   [The writes of an issue-post subagent](issue-post.md#the-writes-of-an-issue-post-subagent). Each ban stays.
 - Start no subagent. The main session of an ad hoc draft starts the issue-draft and issue-review subagents. The M32
   ticket planning session starts no issue helper; it sends each ticket and pane item to a fresh planner subagent. A
+  ticket planner with no milestone does the same. A
   [planner subagent and planner session](planner-subagent/planner-subagent.md#the-starter-of-an-issue-subagent) start
   issue subagents for their own planning work, as that section says.
 - Only an issue-post subagent writes to GitHub. An issue-draft subagent and an issue-review subagent post nothing. They
@@ -274,7 +275,8 @@ planner links two issues when one issue needs", which names the planner.
   of each issue. It gives the links of the table to the issue-post subagent, which posts the issues, as
   [The prompt of an issue subagent](planner-subagent/planner-subagent.md#the-prompt-of-an-issue-subagent) says. The
   bullet of a real need, the bullet of the form and the bullet of a rename use the likely files of the table. For the
-  M32 ticket planning session, [the ticket list](planner.md#the-ticket-list) holds this table.
+  M32 ticket planning session, [the ticket list](planner.md#the-ticket-list) holds this table. The same holds for a
+  ticket planner with no milestone.
 - A ticket with its own folder runs in parallel and gets a blocked-by link only for a real need.
 - The planner gives each parallel line of work its own dev doc. With no shared doc, the orchestrator can run the lines
   at the same time, and no shared-file wait of [Pick the tickets](orchestrator/pick-the-tickets.md#pick-the-tickets)

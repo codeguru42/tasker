@@ -14,6 +14,9 @@ A planner subagent turns one item of planning work into issues. For this work, i
 [issue-post subagent](../shared/GLOSSARY.md), as the work needs. An issue subagent on this page is one of these
 subagents.
 
+[The rules that hold](../planner.md#the-rules-that-hold) says which rules of this page hold for a ticket planner with no
+milestone.
+
 ## Terms
 
 - A planning request is one send of work to an issue planner. [The planning requests](#the-planning-requests) gives the
@@ -107,9 +110,9 @@ steps.
 
 ### The count of planner subagents
 
-A counted starter is an orchestrator or the M32 ticket planning session. At most `maxPlannerSubagents` planner subagents
-of one counted starter run at the same time. The count is the key `sessions.maxPlannerSubagents` of the repo, a whole
-number above 0 with the default 3.
+A counted starter is an orchestrator or the M32 ticket planning session. A ticket planner with no milestone is also a
+counted starter. At most `maxPlannerSubagents` planner subagents of one counted starter run at the same time. The count
+is the key `sessions.maxPlannerSubagents` of the repo, a whole number above 0 with the default 3.
 
 For M32 worker numbering, follow [The name](#the-name).
 
@@ -148,6 +151,7 @@ still holds, as [The wait for a busy path](#the-wait-for-a-busy-path) and
 
 For the first spec of a milestone, no item starts before the yes of the user to
 [the ticket list](../planner.md#the-ticket-list). That section also gives the times at which this order does not hold.
+For a ticket planner with no milestone, no item starts before the yes to its ticket list.
 
 Before each start of a planner subagent, the counted starter follows
 [The wait for a busy path](#the-wait-for-a-busy-path).
@@ -334,8 +338,9 @@ characters keeps room for the rest of each such name.
 
 A proposal file holds one item of planning work. The orchestrator uses `proposals/<number>.md` in its orchestrator
 folder. The M32 ticket planning session uses `ticket-planner/<n>/proposals/<number>.md` for its pane proposal files and
-its work records. For a pane owner of the [pane proposal files](../shared/pane-proposals.md), the file of the item of a
-pane proposal is the pane proposal file. The orchestrator folder gives its reads, calls and fallback.
+its work records. A ticket planner with no milestone uses `proposals/<number>.md` in its run folder for the same files.
+For a pane owner of the [pane proposal files](../shared/pane-proposals.md), the file of the item of a pane proposal is
+the pane proposal file. The orchestrator folder gives its reads, calls and fallback.
 
 The folder `proposals/` of a role is its one queue. It holds both kinds of file: the pane proposal files and the work
 records. The first line of each new proposal file is the field `File kind`.
@@ -504,10 +509,11 @@ sees the join in the result.
 
 The proposal state file records the states of the proposal files of one owner. An owner is a session of this table:
 
-| Owner                           | State file                                                      | Folders of its proposal files                                                                        |
-| ------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| The orchestrator                | `proposal-states.md` in its orchestrator folder                 | `proposals/` in the same folder                                                                      |
-| The M32 ticket planning session | `ticket-planner/<n>/proposal-states.md` in its milestone folder | `proposals/` in `ticket-planner/<n>/` of the same milestone, and the folder behind each outside link |
+| Owner                                | State file                                                      | Folders of its proposal files                                                                        |
+| ------------------------------------ | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| The orchestrator                     | `proposal-states.md` in its orchestrator folder                 | `proposals/` in the same folder                                                                      |
+| The M32 ticket planning session      | `ticket-planner/<n>/proposal-states.md` in its milestone folder | `proposals/` in `ticket-planner/<n>/` of the same milestone, and the folder behind each outside link |
+| The ticket planner with no milestone | `proposal-states.md` in its run folder                          | `proposals/` in the same folder                                                                      |
 
 Each owner writes only its own state file. The spec planner keeps no proposal state file. An orchestrator of a kind
 other than `claude` writes no proposal file, so it keeps no state file.
@@ -623,7 +629,8 @@ Both starters use `prompt-templates/planner/planner-subagent.md`. The prompt has
   `/home/u/.local/share/tasker`, repo key `codeguru42/tasker` and milestone title `M31 — Orchestrator`, the folder is
   `/home/u/.local/share/tasker/codeguru42-tasker/m31-orchestrator/orchestrator/drafts/`. Each new draft file name of the
   planner subagent starts with its own name and `-`, for example `plan-4-terms.md`. The M32 ticket planning session
-  gives `ticket-planner/<n>/drafts/` of its milestone folder.
+  gives `ticket-planner/<n>/drafts/` of its milestone folder. A ticket planner with no milestone gives `drafts/` of its
+  run folder.
 - `subagent_name` gives the planner subagent's name.
 - `sender` and `date` give the source item details.
 - `docs_to_read` gives the paths, one per line, or `null`.
@@ -1353,9 +1360,9 @@ the draft as it is for one finding, with a one-line reason. The record file is t
 ### The starter of an issue subagent
 
 A planner subagent and a planner session that works on an issue start a subagent of the three kinds. The M32 ticket
-planning session starts no issue helper. It sends each ticket and each pane proposal to a fresh planner subagent. The
-main session of an ad hoc draft starts the issue-draft subagent and the issue-review subagent. The orchestrator, a task
-subagent, a question session and a write subagent start none.
+planning session starts no issue helper. It sends each ticket and each pane proposal to a fresh planner subagent. A
+ticket planner with no milestone does the same. The main session of an ad hoc draft starts the issue-draft subagent and
+the issue-review subagent. The orchestrator, a task subagent, a question session and a write subagent start none.
 
 The subagent of the main session that posts a reviewed ad hoc draft is the ad hoc post subagent. It is not an issue-post
 subagent. Its start in the bullet of [working-with-the-user.md](../shared/working-with-the-user.md) that starts "A
