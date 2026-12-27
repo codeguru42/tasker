@@ -240,7 +240,8 @@ function useSpecWork() {
     specPlanners,
     tables: () => roleDatabaseTables(roleDatabasePath(dataRoot)),
     start: (name: string, ...options: string[]) => runSpecPlanner("start", name, "--repo", repoKey, ...options),
-    run: (command: "approve" | "end", name: string) => runSpecPlanner(command, name, "--repo", repoKey),
+    run: (command: "approve" | "end", name: string, ...options: string[]) =>
+      runSpecPlanner(command, name, "--repo", repoKey, ...options),
   };
 }
 
@@ -300,7 +301,7 @@ describe("spec-planner end", () => {
     setHerdrStubs();
     const fixture = endConfig(undefined, kind);
     await seedSpecPlanner(fixture.dataRoot, repoKey, initialName);
-    const result = await runSpecPlanner("end", initialName, "--repo", repoKey);
+    const result = await runSpecPlanner("end", initialName, "--repo", repoKey, "--force");
     expect(result).toEqual({
       code: 0,
       out: `Ended spec planner 1 for ${repoKey} ${JSON.stringify(initialName)}.\n`,
@@ -318,9 +319,9 @@ describe("spec-planner end", () => {
   it("gives the same line for a second end and leaves the rows unchanged", async () => {
     const fixture = endConfig();
     await seedSpecPlanner(fixture.dataRoot, repoKey, initialName);
-    const first = await runSpecPlanner("end", initialName, "--repo", repoKey);
+    const first = await runSpecPlanner("end", initialName, "--repo", repoKey, "--force");
     const rows = plannerRows(fixture.dataRoot);
-    const second = await runSpecPlanner("end", initialName, "--repo", repoKey);
+    const second = await runSpecPlanner("end", initialName, "--repo", repoKey, "--force");
     const line = `Ended spec planner 1 for ${repoKey} ${JSON.stringify(initialName)}.\n`;
     expect(first).toEqual({ code: 0, out: line, err: "" });
     expect(second).toEqual({ code: 0, out: line, err: "" });
@@ -333,7 +334,7 @@ describe("spec-planner end", () => {
       const fixture = endConfig(originPath);
       await seedSpecPlanner(fixture.dataRoot, repoKey, initialName);
 
-      const result = await runSpecPlanner("end", initialName);
+      const result = await runSpecPlanner("end", initialName, "--force");
 
       expect(result).toEqual({
         code: 0,
@@ -368,7 +369,7 @@ describe("spec-planner end", () => {
     await seedSpecPlanner(fixture.dataRoot, repoKey, initialName, { ended: true });
     await seedSpecPlanner(fixture.dataRoot, repoKey, initialName, { number: 2 });
 
-    const result = await runSpecPlanner("end", initialName, "--repo", repoKey);
+    const result = await runSpecPlanner("end", initialName, "--repo", repoKey, "--force");
 
     expect(result).toEqual({
       code: 0,
@@ -403,7 +404,7 @@ describe("spec-planner end", () => {
   it("uses the found row's stored slug", async () => {
     const fixture = endConfig();
     await seedSpecPlanner(fixture.dataRoot, repoKey, initialName, { slug: "stored-slug" });
-    const result = await runSpecPlanner("end", initialName, "--repo", repoKey);
+    const result = await runSpecPlanner("end", initialName, "--repo", repoKey, "--force");
     expect(result.code).toBe(0);
     expect(await specPlannerRecord(fixture.dataRoot, initialName, repoKey)).toMatchObject({
       slug: "stored-slug",
@@ -926,7 +927,7 @@ describe("spec-planner start", () => {
     expect(await start("Spec Work", "--no-session")).toMatchObject({ code: 0, err: "" });
     const first = join(specPlanners, "1");
     writeFileSync(join(first, "spec", "spec.md"), "spec with no approval");
-    expect(await run("end", "Spec Work")).toMatchObject({ code: 0, err: "" });
+    expect(await run("end", "Spec Work", "--force")).toMatchObject({ code: 0, err: "" });
     const filesBefore = treeSnapshot(first);
     const before = tables();
     expect(before.roles).toMatchObject([{ spec_planner_number: 1, ended: 1 }]);
@@ -952,10 +953,10 @@ describe("spec-planner start", () => {
     const approved = Buffer.from("approved spec\r\n\0bytes");
     writeFileSync(join(specPlanners, "1", "final", "spec.md"), approved);
     expect(await run("approve", "Spec Work")).toMatchObject({ code: 0, err: "" });
-    expect(await run("end", "Spec Work")).toMatchObject({ code: 0, err: "" });
+    expect(await run("end", "Spec Work", "--force")).toMatchObject({ code: 0, err: "" });
     expect(await start("Spec Work", "--no-session")).toMatchObject({ code: 0, err: "" });
     writeFileSync(join(specPlanners, "2", "spec", "spec.md"), "spec with no approval");
-    expect(await run("end", "Spec Work")).toMatchObject({ code: 0, err: "" });
+    expect(await run("end", "Spec Work", "--force")).toMatchObject({ code: 0, err: "" });
 
     expect(await start("Spec Work", "--no-session")).toMatchObject({ code: 0, err: "" });
 
@@ -968,7 +969,7 @@ describe("spec-planner start", () => {
   ])("fails when the approved-spec link leads to a missing folder, for %s", async (_form, options) => {
     const { argLog, specPlanners, tables, start, run } = useSpecWork();
     expect(await start("Spec Work", "--no-session")).toMatchObject({ code: 0, err: "" });
-    expect(await run("end", "Spec Work")).toMatchObject({ code: 0, err: "" });
+    expect(await run("end", "Spec Work", "--force")).toMatchObject({ code: 0, err: "" });
     const link = join(specPlanners, "final");
     symlinkSync("gone", link, "dir");
     const before = tables();
@@ -986,7 +987,7 @@ describe("spec-planner start", () => {
   it("gives number 2 to another name of the same slug after an end", async () => {
     const { specPlanners, start, run } = useSpecWork();
     expect(await start("Spec Work", "--no-session")).toMatchObject({ code: 0, err: "" });
-    expect(await run("end", "Spec Work")).toMatchObject({ code: 0, err: "" });
+    expect(await run("end", "Spec Work", "--force")).toMatchObject({ code: 0, err: "" });
 
     const result = await start("Spec-Work", "--no-session");
 
@@ -1001,7 +1002,7 @@ describe("spec-planner start", () => {
     const approved = Buffer.from("approved spec\r\n");
     writeFileSync(join(specPlanners, "1", "final", "spec.md"), approved);
     expect(await run("approve", "Spec Work")).toMatchObject({ code: 0, err: "" });
-    expect(await run("end", "Spec Work")).toMatchObject({ code: 0, err: "" });
+    expect(await run("end", "Spec Work", "--force")).toMatchObject({ code: 0, err: "" });
 
     const result = await start("Spec-Work", "--no-session");
 
@@ -1082,7 +1083,7 @@ describe("spec-planner start", () => {
 
     expect(refused).toMatchObject({ code: 1, out: "" });
     expect(refused.err).toContain('initial name: "Spec Work"');
-    expect(await run("end", "Spec Work")).toMatchObject({ code: 0, err: "" });
+    expect(await run("end", "Spec Work", "--force")).toMatchObject({ code: 0, err: "" });
     const next = await start("Spec-Work", "--no-session");
     expect(next).toMatchObject({ code: 0, err: "" });
     expect(readPromptFields(next.out)).toMatchObject({ spec_planner_number: 2 });
@@ -1098,7 +1099,7 @@ describe("spec-planner start", () => {
 
     expect(refused).toMatchObject({ code: 1, out: "" });
     expect(refused.err.endsWith("tasker spec-planner end --repo 'codeguru42/tasker' -- '--it'\\''s now'\n")).toBe(true);
-    expect(await runSpecPlanner("end", "--repo", repoKey, "--", name)).toMatchObject({ code: 0, err: "" });
+    expect(await runSpecPlanner("end", "--force", "--repo", repoKey, "--", name)).toMatchObject({ code: 0, err: "" });
   });
 
   it("starts when only an older spec planner of the slug is open", async () => {
@@ -1196,7 +1197,7 @@ describe("spec-planner start", () => {
     expect(second).toMatchObject({ code: 1, out: "" });
     expect(second.err).toContain("the milestone m32-initial-planner already has an open spec planner in tab old-tab\n");
 
-    expect(await runSpecPlanner("end", name, "--repo", "tasker")).toMatchObject({ code: 0, err: "" });
+    expect(await runSpecPlanner("end", name, "--repo", "tasker", "--force")).toMatchObject({ code: 0, err: "" });
     expect((await run()).code).toBe(1);
     expect(await specPlannerRecord(fixture.dataRoot, name)).toMatchObject({ number: 2, ended: false });
   });
@@ -2163,7 +2164,8 @@ describe("the roles and the starts of spec planners", () => {
       start: async (name: string) => {
         expect(await runSpecPlanner("start", name, "--repo", repoKey, "--no-session")).toMatchObject({ code: 0 });
       },
-      run: (command: "approve" | "end", name: string) => runSpecPlanner(command, name, "--repo", repoKey),
+      run: (command: "approve" | "end", name: string, ...options: string[]) =>
+        runSpecPlanner(command, name, "--repo", repoKey, ...options),
     };
   }
 
@@ -2179,11 +2181,11 @@ describe("the roles and the starts of spec planners", () => {
     const { approvedSpecLink } = milestonePlannerLayout(dataRoot, repoSlug(repoKey), "Spec Work", 1).specPlanners;
     expect(readlinkSync(approvedSpecLink)).toBe("1/final");
 
-    expect(await run("end", "Spec Work")).toMatchObject({ code: 0, err: "" });
+    expect(await run("end", "Spec Work", "--force")).toMatchObject({ code: 0, err: "" });
     await start("Spec Work");
 
     expect(tables().roles).toMatchObject([
-      { spec_planner_number: 1, ended: 1, end_kind: "normal", ticket_planner_run: null },
+      { spec_planner_number: 1, ended: 1, end_kind: "forced", ticket_planner_run: null },
       { spec_planner_number: 2, ended: 0, end_kind: null, ticket_planner_run: null },
     ]);
   });
@@ -2192,7 +2194,7 @@ describe("the roles and the starts of spec planners", () => {
     const { repoKey, tables, start, run } = useCommands();
     for (const name of ["Spec Work", "Spec-Work"]) {
       await start(name);
-      expect(await run("end", name)).toMatchObject({ code: 0, err: "" });
+      expect(await run("end", name, "--force")).toMatchObject({ code: 0, err: "" });
     }
     await start("Spec Work");
 
@@ -2378,7 +2380,7 @@ describe("the layout migration of a command", () => {
     expect(rows).toEqual([{ number: 1, ran_at: expect.any(String) as string }]);
     expect(step).toHaveBeenCalledTimes(1);
 
-    expect(await runSpecPlanner("end", "Say hi now", "--repo", repoKey)).toMatchObject({ code: 0, err: "" });
+    expect(await runSpecPlanner("end", "Say hi now", "--repo", repoKey, "--force")).toMatchObject({ code: 0, err: "" });
     expect(step).toHaveBeenCalledTimes(1);
     expect(layoutStepRows(roleDatabasePath(dataRoot))).toEqual(rows);
   });
@@ -2817,7 +2819,10 @@ describe("the layout steps of the planner files", () => {
       const before = gh.calls();
       const reads = before.filter(({ args }) => args[0] === "api").map(({ args }) => args);
       expect(reads).toEqual([milestoneArgs(MAIN)]);
-      expect(await runSpecPlanner("end", "Say hi now", "--repo", repoKey)).toMatchObject({ code: 0, err: "" });
+      expect(await runSpecPlanner("end", "Say hi now", "--repo", repoKey, "--force")).toMatchObject({
+        code: 0,
+        err: "",
+      });
 
       expect(await start()).toMatchObject({ code: 0, err: "" });
 
@@ -3321,7 +3326,10 @@ describe("the layout steps of the planner files", () => {
         [`${O}/1.md`]: "a\n",
       });
       expect(await start()).toMatchObject({ code: 0, err: "" });
-      expect(await runSpecPlanner("end", "Say hi now", "--repo", repoKey)).toMatchObject({ code: 0, err: "" });
+      expect(await runSpecPlanner("end", "Say hi now", "--repo", repoKey, "--force")).toMatchObject({
+        code: 0,
+        err: "",
+      });
       writeFileWithParents(join(ticketPlanner, O, "2.md"), "late\n");
 
       expect(await start()).toMatchObject({ code: 0, err: "" });
