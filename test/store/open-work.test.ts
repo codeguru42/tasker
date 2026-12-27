@@ -108,6 +108,28 @@ describe("proposalProblems", () => {
     ]);
   });
 
+  it("lists the waiting files and the outside links in the order of their numbers", () => {
+    const { addOwn, addLink, problems } = useProposals();
+    addOwn("2.md");
+    addOwn("10.md");
+    addLink("2", ["9.md", "10.md"]);
+    addLink("10", ["1.md"]);
+
+    expect(problems()).toEqual([
+      "these proposal files wait: proposals/2.md, proposals/10.md, " +
+        "../outside-spec/2/9.md, ../outside-spec/2/10.md, ../outside-spec/10/1.md",
+    ]);
+  });
+
+  it("lists each file with another name after the numbered files", () => {
+    const { addOwn, problems } = useProposals();
+    for (const name of ["02.md", "2.md", "10.md", "notes.txt"]) addOwn(name);
+
+    expect(problems()).toEqual([
+      "these proposal files wait: proposals/2.md, proposals/10.md, proposals/02.md, proposals/notes.txt",
+    ]);
+  });
+
   it("lists each file when the state file is missing", () => {
     const { addOwn, addLink, problems } = useProposals();
     addOwn("4.md");

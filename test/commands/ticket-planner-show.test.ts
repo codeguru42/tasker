@@ -275,6 +275,20 @@ describe("ticket-planner show-proposals", () => {
     );
   });
 
+  it("prints the files and the outside links in the order of their numbers", async () => {
+    const fixture = await useProposals();
+    const own = ["1.md", "2.md", "10.md", "notes.txt"].map((name) => fixture.addOwn(name, "text\n"));
+    writeOutsideProposals(fixture.milestone, 2, { "7.md": "text\n" });
+    writeOutsideProposals(fixture.milestone, 10, { "4.md": "text\n" });
+    const paths = [...own, fixture.outsidePath(2, "7.md"), fixture.outsidePath(10, "4.md")];
+
+    expect(await readUnchanged(fixture, "show-proposals")).toBe(
+      paths
+        .map((path, index) => text(`proposal file ${index + 1} of 6: ${path}`, `state: ${NO_STATE}`, "", "text"))
+        .join("\n"),
+    );
+  });
+
   // Case 5
   it("prints no recorded state for each file when the state file is missing", async () => {
     const fixture = await useFourFiles();
