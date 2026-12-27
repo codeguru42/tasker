@@ -188,6 +188,7 @@ describe("the reconcile", () => {
     "Compare each planned ticket and its blocked-by links with the new spec. A new or changed link is a change of the ticket, also with the same text.",
     "never changes the title or the body of such an issue, and it never closes the issue.",
     "Such an issue can still get a new blocked-by link itself, as [The reads before the write](shared/issues.md#the-reads-before-the-write) says.",
+    "| An open issue with a task | The issue stays. A follow-on ticket gets a change of the title or the body. A new blocked-by link goes on the issue itself. |",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);
   });
