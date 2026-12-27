@@ -160,11 +160,14 @@ errors, because tasker cannot know which milestone the user wants.
 milestone matches, `tasker orchestrator start` stops with an error.
 [The tickets](../../../skills/tasker/references/orchestrator.md#the-tickets) gives this rule for the user.
 
+With `--handoff`, `tasker ticket-planner start` searches no milestone. The handoff file gives the title to the new
+session.
+
 ### The make of a milestone
 
-Only `tasker ticket-planner start` makes a milestone. It makes one only if no milestone matches, open or closed. Its
-title is the initial name, and it has no description. GitHub makes it open. An answer with no title or no state gives a
-bad-output error, although GitHub made the milestone. The next start then finds it.
+Only `tasker ticket-planner start` without `--handoff` makes a milestone. It makes one only if no milestone matches,
+open or closed. Its title is the initial name, and it has no description. GitHub makes it open. An answer with no title
+or no state gives a bad-output error, although GitHub made the milestone. The next start then finds it.
 
 tasker never changes a milestone that it did not make. For a tracker with no milestones, the rule in
 [The issue provider](#the-issue-provider) holds for the read and for the make.

@@ -1,20 +1,21 @@
 ---
 name: ticket-planner
-description: Load this reference when you start the ticket planner of a milestone with tasker.
+description: Load this reference when you start or hand off the ticket planner of a milestone with tasker.
 ---
 
 ## `tasker ticket-planner`
 
 A ticket planner is the session that plans the tickets of one milestone from its approved spec. Use
 `tasker ticket-planner start` to start it in a new herdr tab. This command needs no issue key and changes no task state.
-This command starts only the first session of a milestone.
-[The start of a herdr session](../../../docs/sessions.md#the-start-of-a-herdr-session) gives the start of each later
-session.
+Without `--handoff`, this command starts only the first session of a milestone. With `--handoff`, it starts a new
+session of the open ticket planner.
+[The start of a herdr session](../../../docs/sessions.md#the-start-of-a-herdr-session) gives the start of each other
+later session, for example after a crash.
 
 A ticket planner prints its report with [`tasker ticket-planner report`](report.md#tasker-ticket-planner-report).
 
 ```text
-tasker ticket-planner start <initial name> [--repo <key>] [--report-to <workspace:pane>]
+tasker ticket-planner start <initial name> [--repo <key>] [--report-to <workspace:pane>] [--handoff <file>]
 ```
 
 The initial name is the name that you gave to the spec planner, for example `M32 — Initial Planner`. The milestone slug
@@ -36,7 +37,8 @@ planner started. Without this option, the session sends no ack.
 
 ## What a start does
 
-The start does these steps in this order. If a step fails, the command stops.
+A start without `--handoff` does these steps in this order. [Start after a handoff](#start-after-a-handoff) gives the
+other start. If a step fails, the command stops.
 
 1. It opens the role database. [The change from `planner.db`](spec-planner.md#the-change-from-plannerdb) and
    [the layout migration](spec-planner.md#the-layout-migration) run at this step.
@@ -75,7 +77,7 @@ pane: <pane id>
 
 ## Errors
 
-On failure, tasker prints the error on stderr and exits with code 1.
+On failure, tasker prints the error on stderr and exits with code 1. This section is about a start without `--handoff`.
 
 These errors stop the command before it makes a milestone, a folder of the ticket planner or a tab:
 
@@ -86,8 +88,8 @@ These errors stop the command before it makes a milestone, a folder of the ticke
 - `the milestone <slug> has no approved spec at <path>`: approve the spec first with
   [`tasker spec-planner approve`](spec-planner.md#tasker-spec-planner-approve).
 - `cannot read the approved spec at <path>: <error>`: the file of the approved spec exists, but tasker cannot read it.
-- `the milestone <slug> already has an open ticket planner in tab <tab id>`: use the session in this tab. If that
-  session ended, start a later session with the steps of
+- `the milestone <slug> already has an open ticket planner in tab <tab id>`: use the session in this tab. For a handoff
+  of that session, use `--handoff`. If that session ended, start a later session with the steps of
   [The start of a herdr session](../../../docs/sessions.md#the-start-of-a-herdr-session).
 - `the milestone <slug> already has an open ticket planner, but the role database has no tab for it`: the role database
   is damaged.
@@ -115,7 +117,7 @@ stderr:
 - The tab ID and the pane ID
 - The sentence `The session can still run in pane <pane id>.`
 
-The new tab stays open. The error code decides what stays in the role database:
+The new tab stays open. For a start without `--handoff`, the error code decides what stays in the role database:
 
 - If the code is `agent_name_taken`, no session runs. tasker removes the stored ticket planner, and you can run the
   command again. The herdr agent name is the first 32 characters of the session name. Two milestones with the same first
@@ -126,3 +128,85 @@ The new tab stays open. The error code decides what stays in the role database:
 
 If the removal fails, tasker also prints `cannot remove the ticket planner from the role database: <error>`. The stored
 ticket planner then stays.
+
+## Start after a handoff
+
+In a handoff, the old session writes a handoff file. Then it starts the new session with this file:
+
+```sh
+tasker ticket-planner start "M36 — Ticket Planner" --repo codeguru42/tasker --handoff <file> --report-to "$HERDR_PANE_ID"
+```
+
+The name of the file must have the form `<date>-<time>-<role>.md`, for example
+`2026-12-25-1530-m36-ticket-planner-ticket-planner.md`. The date has the form `YYYY-MM-DD`, and the time has four
+digits. tasker does not make sure that the file exists. The start prompt gives the absolute path of the file. It gives
+`null` for the title of the milestone, because the handoff file gives this title.
+
+The start does these steps in this order. If a step fails, the command stops.
+
+1. It opens the role database.
+2. It makes sure that the milestone has an open ticket planner and no open spec planner.
+3. It opens the new tab.
+4. It adds the new session to the ticket planner in the role database, with the tab, the pane and the report pane.
+5. It starts the session in the new pane.
+
+This start needs no approved spec. It sends no request to GitHub, and it makes no milestone, no folder and no file of
+the ticket planner. Only [the layout migration](spec-planner.md#the-layout-migration) at step 1 can read milestones. The
+old session, its tab and its row in the role database stay.
+[`tasker ticket-planner close-tab`](#tasker-ticket-planner-close-tab) closes the old tab.
+
+The session name and the label of the tab are the same as in the first start. The herdr agent name ends with the time of
+the file name, for example `ticket-planner-m36-ticket-p-1530`.
+[The herdr agent name in a handoff](../../../docs/sessions.md#the-herdr-agent-name-in-a-handoff) gives the reason. The
+kind, the model, the effort and the output are also the same as in the first start.
+
+These errors stop the command before it opens a tab:
+
+- `--handoff must name a file <date>-<time>-<role>.md, for example 2026-12-25-1530-m36-ticket-planner-ticket-planner.md: <value>`:
+  the file name has another form. tasker prints this error before each other error.
+- `the milestone <slug> has no open ticket planner`: the role database has no ticket planner for the milestone, or the
+  ticket planner ended.
+- `the milestone <slug> has the open spec planner <number>, so its ticket planner cannot hand off`: a second line gives
+  the name of the spec planner as `initial name: <initial name>`. Wait until this spec planner ends.
+
+The errors of `--report-to`, `HERDR_PANE_ID`, `--repo`, the initial name and the role database are the same as in
+[Errors](#errors).
+
+If the tab does not open, the role database does not change. If tasker cannot store the new session, it prints the error
+and the IDs of the open tab. No session runs in this tab.
+
+A start error prints the same parts as in [Start errors](#start-errors). If the code is `agent_name_taken`, no session
+runs, and tasker removes only the new session from the role database. A second handoff in the same minute can give this
+code. After each other start error, a session can run, so the new session stays in the role database.
+
+If the removal fails, tasker also prints `cannot remove the new session from the role database: <error>`. The new
+session then stays in the role database.
+
+## `tasker ticket-planner close-tab`
+
+This command closes the tab of the old session after a handoff. Run it in the pane of the old session:
+
+```text
+tasker ticket-planner close-tab <initial name> [--repo <key>]
+```
+
+tasker finds the ticket planner by the repo and the milestone slug. It takes the open ticket planner, or else the newest
+ended one. Then it finds the old session by `HERDR_PANE_ID`. If the tab of this session has exactly one pane, tasker
+closes the tab.
+
+After a good close, tasker prints nothing and exits with code 0. herdr can end the command together with the tab. The
+command changes no session in the role database and records no end.
+
+After an error, tasker prints the error on stderr and exits with code 1. The tab stays open.
+
+- `HERDR_PANE_ID must be a workspace:pane ID: <value>`: you ran the command outside a herdr pane.
+- `the milestone <slug> has no ticket planner`: the role database has no ticket planner for the milestone, or the role
+  database is missing. The command does not make it.
+- `the ticket planner of the milestone <slug> has no session in pane <pane>`: a session that started without the command
+  has no row. For such a session, the user closes the tab.
+- `the session in pane <pane> is the newest session of the ticket planner, so its tab stays open`: run the command in
+  the pane of the old session.
+- `the role database has no tab for the session in pane <pane>`: the role database is damaged. The user closes the tab.
+- An error of herdr: herdr cannot read or close the tab, or the tab does not have exactly one pane.
+
+The errors of `--repo`, the initial name and the role database are the same as in [Errors](#errors).

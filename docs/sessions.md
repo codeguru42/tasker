@@ -31,6 +31,11 @@ that name, as [the glossary](dev/shared/GLOSSARY.md) says. The own name and the 
 
 - In each other start, a planner, an orchestrator and a session of a topic handoff have the same text for both.
 - An orchestrator of `tasker orchestrator start` has the first 32 characters of its own name as its herdr agent name.
+- A ticket planner of `tasker ticket-planner start` without `--handoff` has the first 32 characters of its own name as
+  its herdr agent name.
+- In a handoff, the herdr agent name of the new session ends with the time, as
+  [The herdr agent name in a handoff](#the-herdr-agent-name-in-a-handoff) says. This also holds for
+  `tasker ticket-planner start --handoff`.
 
 If `PI_SESSION_FILE` is not set, the read fails, or the name is not the expected form, the pi session does no role work.
 It tells the user in its own tab. An orchestrator can have a first prompt that names a handoff file. Then the message
@@ -53,12 +58,13 @@ name, as the glossary says. To start a spec planner, use
 [`tasker spec-planner start`](../skills/tasker/references/spec-planner.md#tasker-spec-planner).
 
 The M32 ticket planning session uses `ticket-planner-<milestone_slug>` as its own name and has the role
-`ticket-planner`. In a new tab, it uses its own name, cut to 32 characters, as its herdr agent name. That name must
-match `[a-z][a-z0-9_-]{0,31}`. [`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md) starts the
-first session of a milestone, as [The start of a herdr session](#the-start-of-a-herdr-session) says. A start with a
-report pane uses the same acknowledgment gate for Claude and Pi. The session sends its acknowledgment to the pane of the
-field `report_pane_id` of its start prompt. The command takes this pane from the option `--report-to`. If the field is
-`null`, the session sends no acknowledgment.
+`ticket-planner`. In a new tab, it uses its own name, cut to 32 characters, as its herdr agent name. In a handoff, its
+herdr agent name ends with the time. That name must match `[a-z][a-z0-9_-]{0,31}`.
+[`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md) starts the first session of a milestone,
+as [The start of a herdr session](#the-start-of-a-herdr-session) says. A start with a report pane uses the same
+acknowledgment gate for Claude and Pi. The session sends its acknowledgment to the pane of the field `report_pane_id` of
+its start prompt. The command takes this pane from the option `--report-to`. If the field is `null`, the session sends
+no acknowledgment.
 
 ## The start of a session by the user
 
@@ -84,9 +90,10 @@ session that runs these steps. For spec planner starts, use
 [`tasker spec-planner start`](../skills/tasker/references/spec-planner.md#tasker-spec-planner).
 
 [`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md) starts the first ticket planning session
-of a milestone. The command refuses each later session of that milestone. For a new session after a handoff, a crash or
-a forced end, the steps of this section hold. The prompt of such a session gives the fields of
-[the start prompt](../prompt-templates/start/ticket-planner.md), also in a handoff.
+of a milestone. Without `--handoff`, the command refuses each later session of that milestone. In a handoff,
+`tasker ticket-planner start <name> --handoff <file>` starts the new session. For a new session after a crash or a
+forced end, the steps of this section hold. The prompt of such a session gives the fields of
+[the start prompt](../prompt-templates/start/ticket-planner.md), with `null` in `session_handoff_path`.
 
 For a start of an orchestrator outside a handoff, use
 [`tasker orchestrator start`](../skills/tasker/references/orchestrator.md). In a handoff, the old orchestrator uses the
@@ -209,6 +216,11 @@ This section gives the herdr agent name of the new session in a handoff.
 
 `herdr agent start` refuses a herdr agent name that already runs. With no suffix `-<time>`, the start of the third
 session of the name fails, because the second session still runs.
+
+For a ticket planner, `tasker ticket-planner start --handoff` makes this name. The name has at most 32 characters. The
+cut shortens the own name and keeps the time. For example, `ticket-planner-m36-ticket-planner` and the time `1530` give
+`ticket-planner-m36-ticket-p-1530`. The first session of `tasker ticket-planner start` has a herdr agent name with no
+time, and it still runs in the handoff. So the first handoff already needs the time.
 
 ## The start gate of a pi session
 

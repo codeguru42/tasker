@@ -287,7 +287,13 @@ Prints the report of a spec planner from the values in its options, and needs no
 ### `tasker ticket-planner`
 
 Start the first ticket planning session of a milestone with `tasker ticket-planner start`. The milestone needs an
-approved spec. See [the reference](references/ticket-planner.md#tasker-ticket-planner).
+approved spec. In a handoff, start the new session with `--handoff <file>`. See
+[the reference](references/ticket-planner.md#tasker-ticket-planner).
+
+### `tasker ticket-planner close-tab`
+
+Closes the tab of the old session of a ticket planner after a handoff. See
+[the reference](references/ticket-planner.md#tasker-ticket-planner-close-tab).
 
 ### `tasker ticket-planner report`
 

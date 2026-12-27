@@ -107,7 +107,8 @@ and the [approval command](../../../skills/tasker/references/spec-planner.md#tas
 `tasker ticket-planner start` makes the run folder `ticket-planner/1/`. In that folder, it makes the four common folders
 of a role folder and `decisions/`. It also makes `questions/question-states.md` with the table header and no question
 row. It keeps each folder and file that exists. It makes no `pane-proposals/`, no `ticket-list.md` and no outside link.
-See the [start of a ticket planner](../../../skills/tasker/references/ticket-planner.md#what-a-start-does).
+With `--handoff`, it makes no folder and no file here, because the first start made them. See the
+[start of a ticket planner](../../../skills/tasker/references/ticket-planner.md#what-a-start-does).
 
 `tasker orchestrator start` makes the orchestrator folder. In that folder, it makes the four common folders of a role
 folder and `decisions/`. It also makes `questions/question-states.md` with the table header and no question row. It
@@ -181,17 +182,24 @@ The row of a ticket planner in `roles` has the type `ticket-planner`, its repo k
 and its run number. Its planner number is NULL. Its row in `role_sessions` has the IDs of the new tab and its pane.
 
 `tasker ticket-planner start` looks for a ticket planner with the same repo key and milestone slug. The lookup takes an
-open row before an ended row, and then the row with the highest ID. If it finds a row, the command stops. This also
-holds for an ended row.
+open row before an ended row, and then the row with the highest ID. Without `--handoff`, the command stops for each row
+that it finds, also for an ended row. With `--handoff`, it stops if it finds no open row.
 
-The command stores both rows after it opens the tab and before it starts the session. If tasker stops during the session
-start, the rows already name the tab. So no session of this command runs without a row. If the session start fails with
-the code `agent_name_taken`, no session runs, and the command removes both rows. After each other start error, a session
-can run, so the rows stay.
+Without `--handoff`, the command stores both rows after it opens the tab and before it starts the session. If tasker
+stops during the session start, the rows already name the tab. So no session of this command runs without a row. If the
+session start fails with the code `agent_name_taken`, no session runs, and the command removes both rows. After each
+other start error, a session can run, so the rows stay.
 
-A later session of a ticket planner gets no row, because it starts without the command.
-[The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) gives that start. The rows then still
-name the tab and the pane of the first session.
+A handoff of a ticket planner keeps the row in `roles` and adds one row to `role_sessions`.
+`tasker ticket-planner start --handoff` stores this row at the same point of the start. After the code
+`agent_name_taken`, the command removes only the new row. After each other start error, the new row stays.
+
+A later session of a ticket planner gets no row if it starts without the command.
+[The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) gives that start, for example after a
+crash. The newest row then names the tab and the pane of an older session.
+
+`tasker ticket-planner close-tab` finds the old session by its pane ID and records no end. It takes the newest row of
+the ticket planner with this pane. The command makes no role database and changes no row of a ticket planner.
 
 The row of an orchestrator in `roles` has the type `orchestrator`, its repo key, its name slug and its initial name. The
 name slug is the initial name by the rule of the milestone slug. The column `milestone_slug` holds it, also for a ticket
@@ -815,12 +823,14 @@ the approval time. A process can wait for the write lock long enough for another
 approval time follows the read. These writes make no task event.
 
 A start of a spec planner stores its rows in `roles` and `role_sessions` in one `BEGIN IMMEDIATE` transaction. It reads
-the clock for the start time in this transaction. A start of a ticket planner stores its two rows in the same way. The
-removal of these rows is also one `BEGIN IMMEDIATE` transaction. A start of an orchestrator reads its open row and
-stores the start in one `BEGIN IMMEDIATE` transaction. The removal of this start is also one such transaction.
+the clock for the start time in this transaction. A start of a ticket planner stores its two rows in the same way. With
+`--handoff`, it stores its one row in the same way. The removal of these rows is also one `BEGIN IMMEDIATE` transaction.
+A start of an orchestrator reads its open row and stores the start in one `BEGIN IMMEDIATE` transaction. The removal of
+this start is also one such transaction.
 
 The lookup of a ticket planner is not in the transaction that stores its rows. So two starts for one milestone at the
-same time can both find no ticket planner. Each start then stores its own ticket planner.
+same time can both find no ticket planner. Each start then stores its own ticket planner. Two starts with `--handoff` at
+the same time can both find the open ticket planner. Each of them can then add a row.
 
 The lookup of a spec planner is also not in the transaction that stores its rows. So two starts for one milestone at the
 same time can both find no open spec planner. Both starts then have the same number and the same folder. If both use the
