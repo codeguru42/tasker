@@ -301,13 +301,13 @@ After the reads, the session does these steps:
 #### The list of a new run
 
 If the own run folder has no `ticket-list.md`, the session copies the file from the newest older run that has this file.
-It copies `list-yes.md` only from the same run folder. If no older run has a ticket list, the session makes a new list
-and asks for the yes. [The ticket list](#the-ticket-list) gives the steps.
+It copies `list-yes.md` only from the same run folder. If the own run folder and each older run have no ticket list, the
+session makes a new list and asks for the yes. [The ticket list](#the-ticket-list) gives the steps.
 
 #### The yes in a new run
 
-These rules hold until the first planner subagent of the new run starts. [The record of the yes](#the-record-of-the-yes)
-gives the rule for a valid yes.
+These rules hold until the first planner subagent of the new run starts. In these rules, the list is the file
+`ticket-list.md` in the own run folder. [The record of the yes](#the-record-of-the-yes) gives the rule for a valid yes.
 
 - If the list has a valid yes, the session asks for no yes.
 - If the list has no valid yes, the session goes on from the reviews. The count of the reviews starts at 1 in the new

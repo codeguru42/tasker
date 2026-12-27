@@ -75,13 +75,14 @@ you start a planner subagent for one.
 Never edit the spec. Do these steps in this order for the first spec of the milestone.
 [The ticket list](docs/dev/planner.md#the-ticket-list) gives the rules.
 
-If `older_run_folders` is not `null`, [The yes in a new run](docs/dev/planner.md#the-yes-in-a-new-run) says where you
-start:
+If `older_run_folders` is not `null`, the cases below say where you start. They hold after the steps of
+[The reads of a new run](docs/dev/planner.md#the-reads-of-a-new-run).
+[The yes in a new run](docs/dev/planner.md#the-yes-in-a-new-run) gives the rules for these cases:
 
-- The list of an older run has a valid yes: write a work record for each ticket that has none in any run. Then go on
-  with step 5.
-- The list of an older run has no valid yes: go on with step 2.
-- No older run has a ticket list: start with step 1.
+- Your run folder has a ticket list with a valid yes: write a work record for each ticket that has none in any run. Then
+  go on with step 5.
+- Your run folder has a ticket list with no valid yes: go on with step 2.
+- Your run folder has no ticket list: start with step 1.
 
 1. Start a ticket list subagent with the prompt `prompt-templates/planner/ticket-list.md`. It makes the ticket list.
 2. For each review, start a ticket list review subagent with the prompt
