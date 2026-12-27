@@ -277,7 +277,7 @@ describe("the two groups of the questions of the ticket planner", () => {
     "If no hold runs, group 1 comes first.",
     "During the hold, group 2 comes first.",
     "Inside a group, the queue order and the skip rules stay.",
-    "The ticket planner judges the group of each question. This judgment is open on purpose.",
+    "The milestone planner judges the group of each question. This judgment is open on purpose.",
     "from the text of the question file",
   ])("contains: %s", (words) => {
     expect(start).toContain(words);

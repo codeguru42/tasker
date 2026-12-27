@@ -11,16 +11,16 @@ For a step that needs a rule of this page, the orchestrator reads it as a read o
 [The question session](#the-question-session) says. The reason for this page: on 2026-11-13, the user said "pull out the
 rules for the question pane from the rules for the operator into its own doc".
 
-The orchestrator, the spec planner, the M32 ticket planning session and a ticket planner with no milestone are pane
-owners. Each reads this page for its pane rules. The orchestrator uses its own question path. Each planner pane owner
-uses its question queue and state file. The M32 session stores questions in
-`<milestone folder>/ticket-planner/<n>/questions/` and state in `question-states.md`. The field `run_folder` of its
-start prompt gives the absolute path of the folder with the run number `<n>`. A ticket planner with no milestone uses
-the same places in its run folder. Each planner pane owner writes each pane proposal as a file, as
-[Pane proposal files](../shared/pane-proposals.md) says.
+The orchestrator, the spec planner and the ticket planner are pane owners. Each reads this page for its pane rules. The
+orchestrator uses its own question path. Each planner pane owner uses its question queue and state file.
 
-[The rules that hold](../planner.md#the-rules-that-hold) says which rules of this page hold for a ticket planner with no
-milestone.
+The milestone planner stores questions in `<milestone folder>/ticket-planner/<n>/questions/` and state in
+`question-states.md`. The field `run_folder` of its start prompt gives the absolute path of the folder with the run
+number `<n>`. A ticket set planner uses the same places in its run folder. Each planner pane owner writes each pane
+proposal as a file, as [Pane proposal files](../shared/pane-proposals.md) says.
+
+[The ticket planner](../planner.md#the-ticket-planner) says which rules of this page hold for each kind of the ticket
+planner.
 
 ## A question pane
 
@@ -35,8 +35,8 @@ The rows of the opener subagent, the reuse subagent and the write subagent in
 gap follows [the rules for the lists](../orchestrator/allowed-commands.md#the-rules-for-the-lists).
 
 The pane owner (short form: owner) is the session that starts a question pane. An orchestrator of each kind, the spec
-planner, the M32 ticket planning session and a ticket planner with no milestone are pane owners. Each pane owner has at
-most one open pane. Each pane has one current question.
+planner and the ticket planner are pane owners. Each pane owner has at most one open pane. Each pane has one current
+question.
 
 An open question of the orchestrator is a question for the user that the orchestrator or one of its sessions asks. The
 sessions are, for example, a task subagent. The orchestrator asks it in its own question pane. A planner owner's open
@@ -55,19 +55,18 @@ A run of a role is the work of the role under one run number. It includes its ha
 [question run](#a-question-pane). Each of the three roles gets its run number in its own way:
 
 - The spec planner: The run number is the spec planner number, which is the `<n>` of its folder `spec-planners/<n>/`.
-- The M32 ticket planning session: The run number is the `<n>` of its run folder `ticket-planner/<n>/`. A start after a
-  forced end makes a run with the next number. A forced end of a ticket planner is a `tasker ticket-planner end` with
-  `--force`.
-- A ticket planner with no milestone: The run number is 1.
+- The milestone planner: The run number is the `<n>` of its run folder `ticket-planner/<n>/`. A start after a forced end
+  makes a run with the next number. A forced end of a ticket planner is a `tasker ticket-planner end` with `--force`.
+- A ticket set planner: The run number is 1.
 - The orchestrator: The run number is 1.
 
 The count starts at 1 in each run of a role. A handoff continues the run, so the run number and the count go on. For
-example, the last question of a ticket planning session before a handoff is `tp-1.4`. The next question after the
-handoff is `tp-1.5`.
+example, the last question of a milestone planner before a handoff is `tp-1.4`. The next question after the handoff is
+`tp-1.5`.
 
-At a start with no handoff file, the M32 ticket planning session reads the question ids in `questions/` of its run
-folder. It reads them in the state table and in the names of the question files. The number of its next question is 1
-more than the highest number of its own run in those ids. If there is no such id, the number is 1. An id of the old form
+At a start with no handoff file, the milestone planner reads the question ids in `questions/` of its run folder. It
+reads them in the state table and in the names of the question files. The number of its next question is 1 more than the
+highest number of its own run in those ids. If there is no such id, the number is 1. An id of the old form
 `<own name>-<n>` counts as an id of run 1.
 
 A question that already has an id keeps it, and each existing file keeps its name. The count goes on after an id of the
@@ -320,8 +319,8 @@ An input file for an orchestrator is under `drafts/` of its
 
 An input file for a spec planner is in `writer/` of its [role folder](../code/data-root.md#folders)
 `spec-planners/<n>/`. An input file for a ticket planner is in `writer/` of its role folder `<n>/` in the folder
-`ticket-planner`. Each planner uses the folder with its own number `<n>`. A ticket planner with no milestone uses
-`writer/` in its run folder. The command names the absolute path of the file.
+`ticket-planner`. Each planner uses the folder with its own number `<n>`. A ticket set planner uses `writer/` in its run
+folder. The command names the absolute path of the file.
 
 The start hash of a user-level file is the output of `sha256sum <path>`, or the words "no file" for a file that does not
 exist.
@@ -474,7 +473,7 @@ question comes first. In one message, the lower question number of the asking se
 one result of a [planner subagent](../planner-subagent/planner-subagent.md#a-draft-that-needs-the-user), the
 orchestrator gives the question ids in the order of the numbers of the result, as that section says.
 
-The ticket planner, which is the M32 ticket planning session, sorts its open questions into two groups:
+The milestone planner sorts its open questions into two groups:
 
 - Group 1: the questions about the spec and its tickets.
 - Group 2: the questions about proposals outside the spec.
@@ -484,10 +483,9 @@ hold runs, group 1 comes first. During the hold, group 2 comes first. When the h
 Inside a group, the queue order and the skip rules stay. If the first group has no eligible question, the next question
 comes from the other group.
 
-The ticket planner judges the group of each question. This judgment is open on purpose. It judges the group from the
+The milestone planner judges the group of each question. This judgment is open on purpose. It judges the group from the
 text of the question file each time it picks the next question. The groups only decide which question gets the next
-pane. This rule holds only for the ticket planner. A ticket planner with no milestone picks its next question in queue
-order.
+pane. This rule holds only for the milestone planner. A ticket set planner picks its next question in queue order.
 
 An example: question 4 is about an outside proposal, and question 5 is about a planned ticket. With no hold, question 5
 comes next. During the hold, question 4 comes next.
@@ -650,7 +648,7 @@ spec planner 2 has the file `<spec planner folder>/questions/sp-2.1.md`.
 Each planner owner also keeps `question-states.md`, a Markdown table with the columns `Question ID` and `State`. The
 allowed states are `open`, `settled`, `ended` and `no longer applies`. Only a question with an `open` row is in the
 queue. A question file with no row and a row with no question file do not form a queue entry. A planner selects the
-first eligible `open` row in queue order. The ticket planner first applies the two groups of [Start](#start). A **No
+first eligible `open` row in queue order. The milestone planner first applies the two groups of [Start](#start). A **No
 decision** keeps the row `open` but marks it to skip for the current run; the mark is session state and adds no stored
 queue state.
 
@@ -661,19 +659,19 @@ every byte. If displayed output is truncated, recover the complete saved output 
 size and digest agree. An incomplete read or malformed table fails. The owner reports the error in its tab and writes
 neither file nor row on that attempt.
 
-A table with its header and no question row is an empty queue. For the spec planner and the M32 ticket planning session,
-a missing state file is always a failed read, also before the first question. `tasker spec-planner start` and
+A table with its header and no question row is an empty queue. For the spec planner and the ticket planner, a missing
+state file is always a failed read, also before the first question. `tasker spec-planner start` and
 `tasker ticket-planner start` make the file, and the session never makes it. Before `tasker ticket-planner name`, a
-ticket planner with no milestone has no folder for question files. After this command, a missing `decisions/` or a
-missing state file is an error. The session reports the missing path in its tab and makes neither. For an orchestrator
-whose prompt gives the path of its folder, a missing question state file is an error at the end of its start steps.
+ticket set planner has no folder for question files. After this command, a missing `decisions/` or a missing state file
+is an error. The session reports the missing path in its tab and makes neither. For an orchestrator whose prompt gives
+the path of its folder, a missing question state file is an error at the end of its start steps.
 `tasker orchestrator start` makes this file. The error stops no other work, as
 [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) says.
 
 The owner chooses a number above the number at the end of each question id in its state rows, question files and orphan
-files. The number is also above every number already issued in the session. The M32 ticket planning session counts only
-the ids of its own run of the role. The number gives queue order. In the queue of that session, a question of a lower
-run number comes first. For that session, this order holds inside each group of [Start](#start).
+files. The number is also above every number already issued in the session. The milestone planner counts only the ids of
+its own run of the role. The number gives queue order. In the queue of that session, a question of a lower run number
+comes first. For that session, this order holds inside each group of [Start](#start).
 
 The owner writes the question file first, then adds the `open` row. It writes the table to a sibling temporary file and
 renames it only after the write succeeds. It preserves all other rows in their original order. The planner owner keeps
@@ -869,18 +867,18 @@ If the planner state write fails, the owner reports the error, keeps the accepte
 question from automatic reopening in the session until the row reflects the outcome. It repairs the row without
 repeating approved actions. Apply this rule before advancing the affected question.
 
-The spec planner and the M32 ticket planning session save each exact decision and its source in a decision artifact. The
-rules of this paragraph hold for both. The spec planner uses the path
-`<spec planner folder>/decisions/<question id>-<decision reference>.md`. The M32 ticket planning session uses the path
-`<milestone folder>/ticket-planner/<n>/decisions/<question id>-<decision reference>.md`. The rules also hold for a
-ticket planner with no milestone. It uses the path `decisions/<question id>-<decision reference>.md` in its run folder.
-A pane decision uses a `pane-d<n>` reference. For example, the first pane decision of `sp-2.1` goes in
-`sp-2.1-pane-d1.md`. For each question, assign references in message order, starting at 1 and continuing across pane
-opens. A tab decision uses the existing `tab-<n>` reference. Record the message number or exact unnumbered text, source
-pane, original header and decision position as source details. A resend, known repeat in a final report, or repair keeps
-the same reference. A new decision gets the next unused reference and leaves any existing artifact intact. A failed
-write keeps the exact decision and reference for repair without repeating the action. A missing `decisions/` folder is a
-failed write. The session reports it in its tab and does not make the folder. For the spec planner, see also
+The spec planner and the ticket planner save each exact decision and its source in a decision artifact. The rules of
+this paragraph hold for both. The spec planner uses the path
+`<spec planner folder>/decisions/<question id>-<decision reference>.md`. The milestone planner uses the path
+`<milestone folder>/ticket-planner/<n>/decisions/<question id>-<decision reference>.md`. The ticket set planner uses the
+path `decisions/<question id>-<decision reference>.md` in its run folder. A pane decision uses a `pane-d<n>` reference.
+For example, the first pane decision of `sp-2.1` goes in `sp-2.1-pane-d1.md`. For each question, assign references in
+message order, starting at 1 and continuing across pane opens. A tab decision uses the existing `tab-<n>` reference.
+Record the message number or exact unnumbered text, source pane, original header and decision position as source
+details. A resend, known repeat in a final report, or repair keeps the same reference. A new decision gets the next
+unused reference and leaves any existing artifact intact. A failed write keeps the exact decision and reference for
+repair without repeating the action. A missing `decisions/` folder is a failed write. The session reports it in its tab
+and does not make the folder. For the spec planner, see also
 [the spec planner artifact rule](../spec-planner/spec-planner.md#artifacts).
 
 A **No decision** message, a message that does not settle the question and a close of the pane with no decision delete
@@ -967,7 +965,7 @@ phrase named the topic but disagreed with its title. The name and state check re
 
 ### A question of an older run
 
-This section is for an M32 ticket planning session that has an older run.
+This section is for a milestone planner that has an older run.
 [A new run after a forced end](../planner.md#a-new-run-after-a-forced-end) gives the terms and the order of the reads.
 
 The session asks each open question of an older run again. It writes a new question file in its own run folder, with the
@@ -1947,7 +1945,7 @@ The pane owner relays each [doc proposal](#send-a-decision) as the message gave 
 question open. An orchestrator sends it to its planner subagent. A planner pane owner writes it as a pane proposal file
 after the ack, as [Pane proposal files](../shared/pane-proposals.md) says. The spec planner accepts or drops it in its
 pane. [The rule](../shared/pane-proposals.md#the-rule) says when the spec planner puts an accepted proposal into the
-spec in place of a file. For an accepted proposal from its own pane, the M32 ticket planning session assigns an ID under
+spec in place of a file. For an accepted proposal from its own pane, the ticket planner assigns an ID under
 [the pane item rule](#the-pane-owner-handles-a-decision). The pane does not wait for the relay or the start. A failed
 relay or start invokes the failure rule and preserves the source item.
 
@@ -1988,8 +1986,8 @@ for each item, in item order. For example, first items in `m1` from two openings
 `sp-2.1-p2-m1-1`. This rule covers each planner pane owner, each request, each accepted proposal and each accepted
 recurrence. Keep saved item IDs for retries and results. The `pane-d<n>` decision references remain separate.
 
-The spec planner keeps each assigned id in its session for the question. The M32 ticket planning session keeps an
-assigned id in its pane proposal file.
+The spec planner keeps each assigned id in its session for the question. The ticket planner keeps an assigned id in its
+pane proposal file.
 
 The record includes the source pane and message, kind, target when present, exact user words, accepted guesses and
 labels, and the full request. It includes an issue key, exact text, start hash, approval or source reference only when
@@ -1997,8 +1995,8 @@ the message supplies that field. It preserves the request and the user's words w
 title or body request can have no start hash and no exact replacement text. The issue-draft subagent reads the issue and
 makes the start hash under [its existing rule](../issue-draft.md#a-change-of-an-open-issue). After the write of an
 outside proposal succeeds, the spec planner reports the save in its tab, as
-[The kinds of report](../shared/working-with-the-user.md#the-kinds-of-report) says. The M32 ticket planning session
-handles questions in its own pane and sends one item to a fresh planner subagent.
+[The kinds of report](../shared/working-with-the-user.md#the-kinds-of-report) says. The ticket planner handles questions
+in its own pane and sends one item to a fresh planner subagent.
 
 A planner subagent gives its report of the post or the drop and each question in its result instead, as
 [The result](../planner-subagent/planner-subagent.md#the-result) says.
@@ -2599,7 +2597,7 @@ For an orchestrator, the pane owner makes a reuse only when all these conditions
 
 For a planner pane owner, the pane owner reuses only when its kind is `claude`, the final report has no failed round or
 open finding, the last round found nothing new, the next question is the first eligible `open` row in queue order, and
-the user has not asked for a close. For the ticket planner, the two groups of [Start](#start) come before the queue
+the user has not asked for a close. For the milestone planner, the two groups of [Start](#start) come before the queue
 order. A skipped question is not eligible during the current run. If no eligible row remains, the run ends without
 reopening a skipped row. An early end before a round finds nothing new closes the pane even if every proposal so far has
 a decision. A `pi` owner closes the current pane and opens a new pane for the next eligible question, as the State table
@@ -2731,7 +2729,7 @@ The user holds no state of its own in this table. The column "Who tells whom" gi
 | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------- |
 | A word of the user starts a pane or a run                                                                                                                | Not started                             | Starts the opener subagent for the pane and the session                                                                                                                                                                                                                                                                                                                                                                                           | Keeps working        | The user tells the pane owner                                    |
 | A tab answer arrives                                                                                                                                     | Not started                             | Starts no pane. Handles the answer. The pane owner's tab takes priority over a later pane decision for that question, even when its header matches. A tab request stops the run                                                                                                                                                                                                                                                                   |                      | The user tells the pane owner                                    |
-| No word of the user. The conditions of an automatic start hold                                                                                           | Not started                             | Makes an automatic start for the next open question. For a planner, this is the first eligible `open` row in queue order, skipping questions marked to skip for this run. For the ticket planner, the two groups of [Start](#start) come before the queue order. If no row is eligible, the run ends; a new run clears the skip, but an automatic pane change does not                                                                            | Keeps working        |                                                                  |
+| No word of the user. The conditions of an automatic start hold                                                                                           | Not started                             | Makes an automatic start for the next open question. For a planner, this is the first eligible `open` row in queue order, skipping questions marked to skip for this run. For the milestone planner, the two groups of [Start](#start) come before the queue order. If no row is eligible, the run ends; a new run clears the skip, but an automatic pane change does not                                                                         | Keeps working        |                                                                  |
 | A word of the user starts a pane while a pane is open                                                                                                    | Running                                 | Starts nothing                                                                                                                                                                                                                                                                                                                                                                                                                                    |                      | The pane owner tells the user                                    |
 | A start word comes, and an open question holds the start of that ticket                                                                                  | Not started, or running in an open pane | Shows the progress report of a start word at once. Then starts the pane of that question as for a word of the user that names it. Starts nothing while a pane is open                                                                                                                                                                                                                                                                             |                      | The pane owner tells the user                                    |
 | A question of a task subagent arrives                                                                                                                    | Not started                             | The question waits in the list order. It gets a pane at its turn                                                                                                                                                                                                                                                                                                                                                                                  | Keeps working        | The sender tells the pane owner                                  |
@@ -2882,10 +2880,9 @@ If two rows match, the rows of one bullet below follow its rule:
 - The row "The user tells the pane owner to close the pane, or that it is closed, before the final report" wins over the
   row "A report of a round arrives". The orchestrator keeps its round relay. Each owner routes accepted items under
   [the owner-specific routing rule](#the-rounds-before-the-close), using decisions that the question session already
-  collected. The spec planner puts each accepted item into the spec or into its outside folder. The M32 ticket planning
-  session assigns IDs to accepted items from its own pane and sends them to fresh planner subagents. No pane owner asks
-  again. At final report close and reuse, accepted recurrences follow that same rule. A close or reuse adds no second
-  send.
+  collected. The spec planner puts each accepted item into the spec or into its outside folder. The ticket planner
+  assigns IDs to accepted items from its own pane and sends them to fresh planner subagents. No pane owner asks again.
+  At final report close and reuse, accepted recurrences follow that same rule. A close or reuse adds no second send.
 - The row "The report of a round holds a guess" wins over the row "A round finds something new and no finding needs a
   word of the user" until the user answers the confirm question.
 - The row "An open question arrives, and no bar of the fallback holds" and the row "A question of a task subagent

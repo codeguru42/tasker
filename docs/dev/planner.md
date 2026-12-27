@@ -27,9 +27,9 @@ the facts of the project board.
 
 The planner is not the orchestrator. It is also not one of the sessions that tasker starts for plan, execute and review.
 
-For pane work, the M32 ticket planning session starts a planner subagent. That planner subagent handles the issue draft
-and starts issue helpers. The issue-post subagent writes to GitHub. The M32 ticket planning session handles user
-questions and relays the result.
+For pane work, the ticket planner starts a planner subagent. That planner subagent handles the issue draft and starts
+issue helpers. The issue-post subagent writes to GitHub. The ticket planner handles user questions and relays the
+result.
 
 ### The ticket planner
 
@@ -57,26 +57,25 @@ A rule that needs a spec, a spec planner or a milestone holds only for a milesto
 ticket planner holds for both kinds. [The yes to the list](#the-yes-to-the-list), [the reconcile](#the-reconcile) and
 [The yes in a new run](#the-yes-in-a-new-run) give the rules for the approval of the tickets.
 
-The M32 ticket planning session is a planner with role `ticket-planner`. It plans one milestone from the approved
-`spec.md` and its handoff note. The field `milestone_title` of the start prompt gives the exact milestone title. After a
-handoff, this field is `null`, and the handoff file gives the title, as
-[The handoff of the ticket planner](#the-handoff-of-the-ticket-planner) says. The session reads `AGENTS.md` and
-`docs/planner.md` as a planner. Then it reads the approved spec with `tasker spec-planner show-spec` and the handoff
-note with `tasker spec-planner show-handoff`. It takes only the milestone folder from `final_path`. The field
-`run_folder` of the start prompt gives the absolute path of the run folder. The run folder is
+The milestone planner plans one milestone from the approved `spec.md` and its handoff note. The field `milestone_title`
+of the start prompt gives the exact milestone title. After a handoff, this field is `null`, and the handoff file gives
+the title, as [The handoff of the ticket planner](#the-handoff-of-the-ticket-planner) says. The session reads
+`AGENTS.md` and `docs/planner.md` as a planner. Then it reads the approved spec with `tasker spec-planner show-spec` and
+the handoff note with `tasker spec-planner show-handoff`. It takes only the milestone folder from `final_path`. The
+field `run_folder` of the start prompt gives the absolute path of the run folder. The run folder is
 `<milestone folder>/ticket-planner/<n>/`, and `<n>` is the run number.
 
-The session gets three things from a spec planner: the spec, the handoff note and the outside link to the proposals. It
-uses no separate gaps file. The folder `decisions/` of the spec planner is a background record.
+The milestone planner gets three things from a spec planner: the spec, the handoff note and the outside link to the
+proposals. It uses no separate gaps file. The folder `decisions/` of the spec planner is a background record.
 
 A forced end is a `tasker spec-planner end` with `--force`. A forced end abandons the spec of the spec planner. The
 session accepts no further work from this spec planner and none of its proposals.
 [The states of the outside proposals](shared/pane-proposals.md#the-states-of-the-outside-proposals) gives the rule for
 the state `dropped`. If the session waited for this spec planner, it asks the user how to settle the gap.
 
-Before its first planner subagent, the session follows [The ticket list](#the-ticket-list). The blockers and the file
-map of the list are the needs and likely-files table of [The blocked-by links](issue-subagents.md#the-blocked-by-links).
-The session makes no second table.
+Before its first planner subagent, the ticket planner follows [The ticket list](#the-ticket-list). The blockers and the
+file map of the list are the needs and likely-files table of
+[The blocked-by links](issue-subagents.md#the-blocked-by-links). The session makes no second table.
 
 Each worker gets one ticket and its blocker issue numbers. All blockers for each ticket are posted before its worker
 starts. If an approved drop leaves a blocker unposted, dependent tickets are waiting for a user decision. The queue
@@ -88,16 +87,16 @@ count of workers that run at the same time.
 If [the reconcile](#the-reconcile) drops a ticket, each ticket that depends on it follows the new spec. Such a ticket
 waits for no decision of the user.
 
-The session sends each milestone ticket to a fresh planner subagent with `starter_role: ticket-planner`. It passes the
+The ticket planner sends one ticket to each fresh planner subagent with `starter_role: ticket-planner`. It passes the
 ticket identity, source, scope, doc paths, model inputs, match states and absolute draft folder. Workers write drafts in
 `<milestone folder>/ticket-planner/<n>/drafts/`. They handle issue drafts, comments and edits, and start issue-draft,
-issue-review and issue-post subagents as needed. The ticket session starts none of those issue subagents and makes no
+issue-review and issue-post subagents as needed. The ticket planner starts none of those issue subagents and makes no
 issue post itself.
 
-The session passes the exact milestone title from `milestone_title` in `scope`, the existing field, for every worker.
-After a handoff, it passes the title of the handoff file. It keeps that title on continuations and replacements. The
-planner subagent uses the title for the `MILESTONE` input to the issue-draft prompt and the issue-review prompt, even
-when the approved `spec.md` omits it.
+The milestone planner passes the exact milestone title from `milestone_title` in `scope`, the existing field, for every
+worker. After a handoff, it passes the title of the handoff file. It keeps that title on continuations and replacements.
+The planner subagent uses the title for the `MILESTONE` input to the issue-draft prompt and the issue-review prompt,
+even when the approved `spec.md` omits it.
 
 When the user approves a reviewed draft as written, send it to a fresh planner subagent for the post. Pass the same
 draft path, work item, exact approval and source. The planner subagent follows
@@ -105,7 +104,7 @@ draft path, work item, exact approval and source. The planner subagent follows
 
 When the user requests a change to an existing draft, the session sends the item to a fresh planner subagent. It passes
 the existing draft path, the work item, the requested change and its source. It passes any existing approval with its
-scope. The planner subagent makes the next draft and follows its review and approval steps. The M32 session starts no
+scope. The planner subagent makes the next draft and follows its review and approval steps. The ticket planner starts no
 issue-draft subagent for this change.
 
 Some planner procedures call for an issue-draft subagent after an answer or a late report. Examples are
@@ -115,24 +114,24 @@ item, the draft file, the answer or the report file, its source and each approva
 measure, the session also passes the exact command and the undo step. If the user ran the measure, the session also
 passes the result.
 
-Only the ticket planning session decides whether to drop a milestone ticket. The user's word is required to drop a
-milestone ticket. This includes full cover and a true duplicate, even when a closed issue's whole change landed. The
-worker returns a question and posts nothing. The ticket session asks in its pane and follows the usual approval and
-review rules after the answer. For a pane proposal file,
+Only the ticket planner decides whether to drop a milestone ticket. The user's word is required to drop a milestone
+ticket. This includes full cover and a true duplicate, even when a closed issue's whole change landed. The worker
+returns a question and posts nothing. The ticket planner asks in its pane and follows the usual approval and review
+rules after the answer. For a pane proposal file,
 [No drop with no word of the user](shared/pane-proposals.md#no-drop-with-no-word-of-the-user) wins.
 
 A drop of a milestone ticket by the new approved spec needs no word of the user. [The reconcile](#the-reconcile) gives
 the steps.
 
-The ticket session gives each post or drop report in its tab. It includes the issue link or drop, draft path and report
+The ticket planner gives each post or drop report in its tab. It includes the issue link or drop, draft path and report
 parts in The post of a draft section, [The post of a draft](#the-post-of-a-draft). It asks worker questions in its pane.
 It sends recurrence comment recommendations to the pane. During review rounds, it sends summaries with a waiting
 decision or new open question to the pane. It gives other summaries and the round report in its tab.
 
-The ticket session picks its next question from two groups. [Start](question-pane/question-pane.md#start) gives the
+The milestone planner picks its next question from two groups. [Start](question-pane/question-pane.md#start) gives the
 groups and their order.
 
-The ticket session makes each report in its tab with its report command, as
+The ticket planner makes each report in its tab with its report command, as
 [A report of a covered role](shared/working-with-the-user.md#a-report-of-a-covered-role) says.
 [The kinds of report](shared/working-with-the-user.md#the-kinds-of-report) gives the rules for a draft that waits and
 for a post or a drop.
@@ -155,7 +154,7 @@ rule wins. The user can also drop a ticket before a planner subagent of its work
 the state `ended` at the drop, as [A gap in the approved spec](#a-gap-in-the-approved-spec) says.
 [The proposal state file](planner-subagent/planner-subagent.md#the-proposal-state-file) gives the rule.
 
-The session also takes the outside proposals of each spec planner, as
+The milestone planner also takes the outside proposals of each spec planner, as
 [The outside proposals](shared/pane-proposals.md#the-outside-proposals) says. The rule for the milestone title in
 `scope` does not hold for an outside proposal.
 [The work on an outside proposal](shared/pane-proposals.md#the-work-on-an-outside-proposal) gives its `scope`, and that
@@ -167,18 +166,16 @@ of the next steps. After a handoff, the list comes first. Then it follows
 [A start after a handoff](shared/pane-proposals.md#a-start-after-a-handoff).
 
 Issue-subagent denials return through the actor that received them: an issue subagent tells its planner subagent, then
-the ticket planning session; a planner subagent reports its denial to the ticket planning session. A subagent of the
-ticket list reports its denial to the ticket planning session. The session offers the existing denied-command choices in
-its pane and relays the user's word through the same chain. Only the actor that received the denial runs the authorized
-form once. The session reads the existing planner subagent command list and passes it only to its planner subagents.
+the ticket planner; a planner subagent reports its denial to the ticket planner. A subagent of the ticket list reports
+its denial to the ticket planner. The session offers the existing denied-command choices in its pane and relays the
+user's word through the same chain. Only the actor that received the denial runs the authorized form once. The session
+reads the existing planner subagent command list and passes it only to its planner subagents.
 
 A blocked-by link is the GitHub link that says that one issue waits for another issue.
 
 ### The handoff of the ticket planner
 
-In this section, the ticket planner is the M32 ticket planning session or
-[a ticket planner with no milestone](#the-ticket-planner-with-no-milestone). In a handoff, the old session gives its
-work to a new session with the same own name.
+In a handoff, the old session gives its work to a new session with the same own name.
 
 When the ticket planner judges that a handoff is due, it starts the handoff at once. The judgment is open on purpose.
 The ticket planner does not only recommend the handoff. It asks the user no question about the handoff and waits for no
@@ -196,9 +193,9 @@ These limits hold:
   [The wait and the item before a handoff](shared/pane-proposals.md#the-wait-and-the-item-before-a-handoff) gives the
   wait for the pane proposal files.
 
-The old session takes the repo key from its start prompt. The ticket planner of a milestone also takes the initial name
-from its start prompt. For a ticket planner with no milestone, the initial name is the argument of
-`tasker ticket-planner name`. After a handoff, the field `initial_name` of the start prompt gives it.
+The old session takes the repo key from its start prompt. The milestone planner also takes the initial name from its
+start prompt. For a ticket set planner, the initial name is the argument of `tasker ticket-planner name`. After a
+handoff, the field `initial_name` of the start prompt gives it.
 
 The old session does these steps in this order. It quotes the initial name as one shell argument.
 
@@ -223,17 +220,17 @@ session in the role database, for example `timeout`. Then it does not run the st
 After each other error, the old session reports the command and the error in its tab and waits for no ack.
 
 The old session accepts only an ack with the milestone slug, the own name and the pane ID that the start printed. The
-ack of a ticket planner with no milestone has no milestone slug. The old session accepts this ack by the own name and
-the pane ID. [Approval and handoff](spec-planner/spec-planner.md#approval-and-handoff) gives these checks. Without an
-accepted ack, do not run `close-tab`. After the start error `timeout`, the command itself still permits the close. So
-only this rule keeps the tab open.
+ack of a ticket set planner has no milestone slug. The old session accepts this ack by the own name and the pane ID.
+[Approval and handoff](spec-planner/spec-planner.md#approval-and-handoff) gives these checks. Without an accepted ack,
+do not run `close-tab`. After the start error `timeout`, the command itself still permits the close. So only this rule
+keeps the tab open.
 
 If `close-tab` fails, the old session reports the command and the error in its tab. The tab stays open, and the user
 closes it.
 
-The new session takes the first free item id from the handoff file. Only the ticket planner of a milestone also takes
-the exact milestone title from this file. [Terms](question-pane/question-pane.md#terms) says how the count of the
-question ids goes on.
+The new session takes the first free item id from the handoff file. Only the milestone planner also takes the exact
+milestone title from this file. [Terms](question-pane/question-pane.md#terms) says how the count of the question ids
+goes on.
 
 ### The end of the ticket planner
 
@@ -290,13 +287,13 @@ the work. The command then runs no check. This also holds for a ticket planner t
 can continue its work. For the files of a spec planner that the user gave up, follow
 [The end of the work of the ticket planner](shared/pane-proposals.md#the-end-of-the-work-of-the-ticket-planner).
 
-For a ticket planner with no milestone, [The end of the work](#the-end-of-the-work) gives the changed start of the
-orchestrator. [The abort of the work](#the-abort-of-the-work) gives its last call after an abort of the user.
+For a ticket set planner, [The end of the work](#the-end-of-the-work) gives the changed start of the orchestrator.
+[The abort of the work](#the-abort-of-the-work) gives its last call after an abort of the user.
 
 ### A new run after a forced end
 
-This section is for an M32 ticket planning session that has an older run. Here, a forced end is a
-`tasker ticket-planner end` with `--force`. After it, `tasker ticket-planner start` makes a new run, as
+This section is for a milestone planner that has an older run. Here, a forced end is a `tasker ticket-planner end` with
+`--force`. After it, `tasker ticket-planner start` makes a new run, as
 [The run of a ticket planner](../../skills/tasker/references/ticket-planner.md#the-run-of-a-ticket-planner) says. An
 older run is a run of the same milestone with a lower number. A run with no milestone is no older run.
 
@@ -361,10 +358,11 @@ An older run can hold an open question that asks for the yes to the list. The se
 as an open question. If these rules ask for a yes, the new question for the yes takes its place. It has a line
 `Older question:` for the old question. If these rules ask for no yes, the old question needs no new question.
 
-### The ticket planner with no milestone
+### The ticket set planner
 
-A ticket planner with no milestone works on one request of the user. The request has no approved spec and no milestone.
-The user starts the session with `tasker ticket-planner start` and no initial name.
+A ticket set planner works on one request of the user. [The ticket planner](#the-ticket-planner) gives the rules that
+hold for both kinds. The rules for a pane proposal file stay as they are. The request has no approved spec and no
+milestone. The user starts the session with `tasker ticket-planner start` and no initial name.
 [The start prompt](../../prompt-templates/start/ticket-planner-no-milestone.md) gives its start steps.
 
 After the first prompt of the user, the session chooses the name of the request. If the user gives a name, the session
@@ -381,12 +379,6 @@ steps of the new session.
 
 The output of `tasker ticket-planner name` gives the run folder. After a handoff, the field `run_folder` of the start
 prompt gives it. This folder takes the place of `<milestone folder>/ticket-planner/<n>/` for the files of the session.
-
-#### The rules that hold
-
-For its planner subagents, its question pane and its reports, the session follows the rules of the ticket planner of a
-milestone. [The ticket planner](#the-ticket-planner) gives these rules and links to the other pages. A rule that needs a
-spec, a spec planner or a milestone does not hold for it. The rules for a pane proposal file stay as they are.
 
 #### The request
 
@@ -418,8 +410,8 @@ To go on, the session asks for the yes to the list. If the list changes before t
 decides.
 
 At the stop, the session posts nothing. It tells the user to start a spec planner with another name. The row of the
-session keeps the old name, so a ticket planner of a milestone cannot start with that name. Only a forced end clears the
-name, as [The end with no check](../../skills/tasker/references/ticket-planner.md#the-end-with-no-check) says.
+session keeps the old name, so a milestone planner cannot start with that name. Only a forced end clears the name, as
+[The end with no check](../../skills/tasker/references/ticket-planner.md#the-end-with-no-check) says.
 
 #### The yes and the posts
 
@@ -439,7 +431,7 @@ gives the `scope` of such a ticket and the rule for its issue.
 
 The steps of [The end of the ticket planner](#the-end-of-the-ticket-planner) hold, with one change in step 3. They start
 only after the posts of the tickets of the list. If no ticket is posted, they do not start. As
-[The rules that hold](#the-rules-that-hold) says, step 1 does not hold, because it needs a spec planner. In step 3, the
+[The ticket planner](#the-ticket-planner) says, step 1 does not hold, because it needs a spec planner. In step 3, the
 session runs this command:
 
 ```sh
@@ -475,14 +467,14 @@ The user can also run this command from another terminal.
 
 ### The ticket list
 
-This section gives the work of the M32 ticket planning session between its start and its first planner subagent. These
-terms hold in this section:
+This section gives the work of the ticket planner between its start and its first planner subagent. These terms hold in
+this section:
 
 - The ticket list is the list of the planned tickets of one milestone.
-- The first spec is the approved spec that the first ticket planning session of a milestone starts with.
+- The first spec is the approved spec that the first milestone planner of a milestone starts with.
 - A guess is a requirement in the ticket list that the approved spec does not state.
 
-This section also holds for a ticket planner with no milestone, with these differences:
+For a ticket set planner, this section holds with these differences:
 
 - The worked-out request takes the place of the approved spec and its handoff note.
 - A requirement that the request file or a decision of the user gives is no guess.
@@ -549,9 +541,9 @@ The session starts two kinds of subagents for the list, one subagent at a time:
   each kind.
 - The prompt gives no fact about the three issue keys. The prompt gives the initial name and no path of the spec or of
   the handoff note. The subagent reads both with the two commands of [The ticket planner](#the-ticket-planner).
-- For a ticket planner with no milestone, the prompt gives the path of `request.md` in `request_path`. It gives the name
-  of the request in `initial_name` and `null` in `milestone`. The subagent reads the request file and runs none of the
-  two commands. For each other ticket planner, `request_path` is `null`.
+- For a ticket set planner, the prompt gives the path of `request.md` in `request_path`. It gives the name of the
+  request in `initial_name` and `null` in `milestone`. The subagent reads the request file and runs none of the two
+  commands. For a milestone planner, `request_path` is `null`.
 - The session passes the `effort` of that entry and the `model` of
   [The model of the start](planner-subagent/planner-subagent.md#the-model-of-the-start).
 - The name and the prompt are those of the table above.
@@ -650,10 +642,10 @@ another hash, the list has no valid yes.
 
 ### A gap in the approved spec
 
-The M32 ticket planning session never edits the spec.
+The milestone planner never edits the spec.
 
-For a ticket planner with no milestone, this rule and the steps at a gap do not hold. [The request](#the-request) gives
-its steps for a missing point. The rules below for a ticket that the user drops after the yes hold for it.
+For a ticket set planner, this rule and the steps at a gap do not hold. [The request](#the-request) gives its steps for
+a missing point. The rules below for a ticket that the user drops after the yes hold for it.
 
 A gap is a point that a ticket needs and that the approved spec lacks. If a task cannot finish the ticket without the
 point, the point is a gap. The judgment is open on purpose. No session and no subagent fills a gap with its own guess.
@@ -713,8 +705,8 @@ end, this rule holds only after the first planner subagent of the run started. B
 
 ### The ack of a final report
 
-The ack of a final report is one message from the M32 ticket planning session to a follow up spec planner. It is one
-line with this text:
+The ack of a final report is one message from the milestone planner to a follow up spec planner. It is one line with
+this text:
 
 ```text
 TICKET-PLANNER: ACK. The final report arrived. Own name: <own name>. Pane ID: <own pane id>.
@@ -952,16 +944,15 @@ description of the milestone.
 
 - The user decides when a milestone starts. This rule has one exception. At the end of its work, the ticket planner
   starts the orchestrator of its milestone with no word of the user.
-  [The end of the ticket planner](#the-end-of-the-ticket-planner) gives the steps. A ticket planner with no milestone
-  starts the orchestrator of its posted tickets, as [The end of the work](#the-end-of-the-work) says. The planner plans
-  one milestone at a time. If the user asks, the planner writes the issues of the next milestone before the current
+  [The end of the ticket planner](#the-end-of-the-ticket-planner) gives the steps. A ticket set planner starts the
+  orchestrator of its posted tickets, as [The end of the work](#the-end-of-the-work) says. The planner plans one
+  milestone at a time. If the user asks, the planner writes the issues of the next milestone before the current
   milestone ends.
 - The initial planner first starts an issue-draft subagent for each issue of the milestone. It posts each draft after
   its reviews under [The post of a draft](#the-post-of-a-draft).
 - If the request does not say which kinds of GitHub objects to make (milestones, issues, project items), the planner
   asks the user before a post. The reason: a request such as "post everything" can mean milestones only. For a ticket
-  planner with no milestone, the yes to the list answers this question, as
-  [The yes and the posts](#the-yes-and-the-posts) says.
+  set planner, the yes to the list answers this question, as [The yes and the posts](#the-yes-and-the-posts) says.
 - If a ticket that landed needs a change, the planner writes a new follow-up issue. It does not edit the body of a
   closed issue. If a closed issue has wrong text but right landed work, each session, not only the planner, adds a
   comment to the issue. The comment names the wrong text and gives the right fact under
@@ -1193,11 +1184,10 @@ the draft needs the measure, the issue-draft subagent makes the question an open
 planner tests each outside-tool fact it writes" gives the words that no one tested the fact. This subsection wins over
 that bullet and over the bullet that starts "An issue can name a read of an outside tool".
 
-The initial planner, the ad hoc planner and the M32 ticket planning session ask the user in their own tab or pane. A
-planner subagent gives the question in its result, as [The result](planner-subagent/planner-subagent.md#the-result)
-says. The draft waits for the answer, as a draft of [the escape hatch](#the-escape-hatch) does. Paragraphs 5 and 6 of
-the subsection of plan-review.md also hold for the planner when it handles the answer. The answer of the user has one of
-these outcomes:
+The initial planner, the ad hoc planner and the ticket planner ask the user in their own tab or pane. A planner subagent
+gives the question in its result, as [The result](planner-subagent/planner-subagent.md#the-result) says. The draft waits
+for the answer, as a draft of [the escape hatch](#the-escape-hatch) does. Paragraphs 5 and 6 of the subsection of
+plan-review.md also hold for the planner when it handles the answer. The answer of the user has one of these outcomes:
 
 - The user approves the command. Then the planner starts a new issue-draft subagent with the draft file, the approved
   command and its undo step, word for word. That subagent first runs them, as
@@ -1271,9 +1261,9 @@ For a late report, the planner uses the first bullet of this list that matches:
   for the late report.
 - If the draft waits for a decision of the user, the late report waits for that answer. This includes a question in the
   result of a planner subagent and a question in the chat of the initial planner or the ad hoc planner. Then the planner
-  uses this list again for the late report. An approval as written follows the applicable post path. For M32, follow
-  [The ticket planner](#the-ticket-planner) for an approval as written. Follow [The escape hatch](#the-escape-hatch) for
-  its late report.
+  uses this list again for the late report. An approval as written follows the applicable post path. The ticket planner
+  follows [The ticket planner](#the-ticket-planner) for an approval as written. It follows
+  [The escape hatch](#the-escape-hatch) for its late report.
 - If the planner dropped the draft, the planner drops the late report too.
 - If the planner did not post the draft, the planner starts a new issue-draft subagent with the draft file and the
   report file. The findings of the late report are findings of the last review. The reviews of
@@ -1307,16 +1297,16 @@ Each planner runs the reviews of a draft as
 
 Only after reviews approve the draft under
 [The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews) does the initial or ad hoc planner
-start the issue-post subagent. A planner subagent starts it for a pane item. The M32 ticket planning session follows its
-own delegation rules. An open review finding waits under the issue-draft and review rules.
+start the issue-post subagent. A planner subagent starts it for a pane item. The ticket planner follows its own
+delegation rules. An open review finding waits under the issue-draft and review rules.
 
 An issue-post subagent makes each post for the initial planner, each ad hoc planner with a role, and the planner
-subagent that handles a pane item, with no approval of the user. The M32 ticket planning session starts no issue-post
-subagent for its pane item. For a session with no role, one ad hoc post subagent makes each post. The post follows
+subagent that handles a pane item, with no approval of the user. The ticket planner starts no issue-post subagent for
+its pane item. For a session with no role, one ad hoc post subagent makes each post. The post follows
 [docs/dev/issue-post.md](issue-post.md). These rules still apply to the post:
 [The steps of a post](issue-post.md#the-steps-of-a-post) of issue-post.md.
 
-The M32 ticket planning session delegates an approval as written to a planner subagent under
+The ticket planner delegates an approval as written to a planner subagent under
 [The ticket planner](#the-ticket-planner). It passes the same draft path, work item, exact approval and source. That
 planner subagent follows the issue-post path below.
 
@@ -1337,8 +1327,8 @@ If the match right before the post is a closed issue, each planner compares the 
 - If the draft asks for more than the closed issue landed, the planner posts a new follow-up issue that names the closed
   issue, with no approval of the user. The escape hatch still applies.
 - If the planner cannot tell which case applies, the draft waits for a decision of the user. A planner subagent gives
-  the question in its result. The initial planner and the ad hoc planner ask in their chat. The M32 ticket planning
-  session asks in its own pane. The planner posts nothing for that draft.
+  the question in its result. The initial planner and the ad hoc planner ask in their chat. The ticket planner asks in
+  its own pane. The planner posts nothing for that draft.
 
 A planner subagent can also drop a lesson or a proposed issue with no approval of the user. A drop needs no review. For
 a pane proposal file, [No drop with no word of the user](shared/pane-proposals.md#no-drop-with-no-word-of-the-user)
@@ -1350,15 +1340,15 @@ the list of edge cases of [The findings and the edge cases](issue-draft.md#the-f
 issue-draft.md. It also gives the command and result of each test of a fact about an outside tool, as
 [The body of an issue](issue-subagents.md#the-body-of-an-issue) says.
 
-A planner subagent gives this report in its result. The initial planner, the ad hoc planner and the M32 ticket planning
-session give it in their own tab or pane.
+A planner subagent gives this report in its result. The initial planner, the ad hoc planner and the ticket planner give
+it in their own tab or pane.
 
 ### A recurrence comment
 
 For each recurrence comment, the initial planner, an ad hoc planner with a role, an ad hoc planner of a session with no
 role, and the planner subagent that handles a pane item give one recommendation with the draft: no change, a priority,
-another milestone, or new blocked-by links. The M32 ticket planning session relays that result. The user decides. A
-recommendation does not give the poster authority to set a priority. See [A recurrence](shared/issues.md#a-recurrence).
+another milestone, or new blocked-by links. The ticket planner relays that result. The user decides. A recommendation
+does not give the poster authority to set a priority. See [A recurrence](shared/issues.md#a-recurrence).
 
 For a recurrence on an open issue in `codeguru42/tasker`, the initial planner, each ad hoc planner, and the planner
 subagent that handles a pane item follow [A recurrence](shared/issues.md#a-recurrence) and previews the marked-comment
@@ -1369,12 +1359,11 @@ unknown value. A session with no role gets these GitHub reads through its existi
 it skips the recurrence preview and priority work and reports the repo as the reason.
 
 For a recurrence, the initial planner and each ad hoc planner with a role start an issue-post subagent after approval.
-For pane work, the M32 ticket planning session sends the approved item to its planner subagent, which starts the
-issue-post subagent. A session with no role uses its ad hoc post subagent. Each poster follows
-[A recurrence](shared/issues.md#a-recurrence) for the priority step. For posting, follow
-[The post of a draft](#the-post-of-a-draft). The poster checks the approved text and handles any priority set under
-[A recurrence](shared/issues.md#a-recurrence). The planner relays the confirmed comment and priority result separately,
-including count and old and new priority when known.
+For pane work, the ticket planner sends the approved item to its planner subagent, which starts the issue-post subagent.
+A session with no role uses its ad hoc post subagent. Each poster follows [A recurrence](shared/issues.md#a-recurrence)
+for the priority step. For posting, follow [The post of a draft](#the-post-of-a-draft). The poster checks the approved
+text and handles any priority set under [A recurrence](shared/issues.md#a-recurrence). The planner relays the confirmed
+comment and priority result separately, including count and old and new priority when known.
 
 A user choice of “no change” leaves the automatic rule in effect. A priority choice received after the post follows the
 existing priority request path and starts no new count or raise. The follow-up issue rule for a problem that recurs
@@ -1406,19 +1395,19 @@ An edge case that an issue-draft subagent decided as "later" needs none of these
 For a draft that waits for such a decision, each planner posts nothing. A planner subagent gives the draft, its
 questions and each finding that it dismissed in its result, as
 [A draft that needs the user](planner-subagent/planner-subagent.md#a-draft-that-needs-the-user) says. The answer is the
-decision of the user. The initial planner and the ad hoc planner ask in their chat. The M32 ticket planning session asks
-in its own pane, with each finding that the planner subagent dismissed. A planner posts nothing for such a draft until
-each question has an answer.
+decision of the user. The initial planner and the ad hoc planner ask in their chat. The ticket planner asks in its own
+pane, with each finding that the planner subagent dismissed. A planner posts nothing for such a draft until each
+question has an answer.
 
 - If the answer rejects the draft or says to drop it, the planner drops the draft and reports the drop, as
   [The post of a draft](#the-post-of-a-draft) says. A [partial answer](shared/items.md#the-terms-of-the-questions) that
   rejects the draft or says to drop it also ends the draft.
-- If the answer accepts the draft with no change, the initial planner or an ad hoc planner posts it. The M32 ticket
-  planning session follows [The ticket planner](#the-ticket-planner) to send the approval as written to a fresh planner
-  subagent. It passes the same draft path, work item, exact approval and source. The escape hatch still applies.
-- If the answer changes the draft, the M32 ticket planning session follows [The ticket planner](#the-ticket-planner). It
-  sends the change to a fresh planner subagent. The M32 ticket planning session starts no issue-draft subagent. The
-  initial planner and ad hoc planner start a new issue-draft subagent with the change. Its reviews follow
+- If the answer accepts the draft with no change, the initial planner or an ad hoc planner posts it. The ticket planner
+  follows [The ticket planner](#the-ticket-planner) to send the approval as written to a fresh planner subagent. It
+  passes the same draft path, work item, exact approval and source. The escape hatch still applies.
+- If the answer changes the draft, the ticket planner follows [The ticket planner](#the-ticket-planner). It sends the
+  change to a fresh planner subagent. The ticket planner starts no issue-draft subagent. The initial planner and ad hoc
+  planner start a new issue-draft subagent with the change. Its reviews follow
   [The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews). Then the planner posts it with no
   approval of the user. The escape hatch still applies to the changed draft.
 - The user can say that the sender decides the open part of a question, as [The answer](shared/items.md#the-answer)
@@ -1438,8 +1427,8 @@ The post of a draft by each planner with no approval of the user does not cover 
 - The start of a milestone and the question about the kinds of GitHub objects, in
   [The order of the work](#the-order-of-the-work). The escape hatch does not cover them. They stay with the user. The
   start of a milestone has one exception. At the end of its work, the ticket planner starts the orchestrator of its
-  milestone, as [The end of the ticket planner](#the-end-of-the-ticket-planner) says. For a ticket planner with no
-  milestone, the yes of the user to the list answers the question about the kinds of GitHub objects.
+  milestone, as [The end of the ticket planner](#the-end-of-the-ticket-planner) says. For a ticket set planner, the yes
+  of the user to the list answers the question about the kinds of GitHub objects.
   [The yes and the posts](#the-yes-and-the-posts) gives this rule.
 - A comment on an issue. It is not a draft of this section, so it still needs the approval of the user. Include the kind
   established from the draft source in the approval question, and carry it with the user's answer. For a recurrence,

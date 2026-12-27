@@ -5,10 +5,10 @@ description: Load this document when you prepare or carry out a handoff.
 
 # Handoff
 
-The readers of this page are a long-running orchestrator, the ticket planner and the session of
-[a topic handoff](#a-topic-handoff), which can be a session of any role. A spec planner reads only the rules of the
-handoff recommendation in [The suggestion of a handoff](#the-suggestion-of-a-handoff). The role page of the orchestrator
-is [The orchestrator](../orchestrator/handoff-orchestrator.md). The role text of the ticket planner is
+The readers of this page are a long-running orchestrator and the ticket planner. The session of
+[a topic handoff](#a-topic-handoff), which can be a session of any role, also reads it. A spec planner reads only the
+rules of the handoff recommendation in [The suggestion of a handoff](#the-suggestion-of-a-handoff). The role page of the
+orchestrator is [The orchestrator](../orchestrator/handoff-orchestrator.md). The role text of the ticket planner is
 [The handoff of the ticket planner](../planner.md#the-handoff-of-the-ticket-planner).
 
 ## The suggestion of a handoff

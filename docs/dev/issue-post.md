@@ -8,9 +8,9 @@ description: Load this document when an issue-post subagent starts, when a plann
 This page gives the rules that each [issue-post subagent](shared/GLOSSARY.md) follows for its post of one approved issue
 or one approved comment. An issue post is a new issue, or a change of the title or the body of an open issue. A comment
 post is the post of an approved comment. For a recurrence, the issue-post subagent posts for the initial planner and
-each planner with a role. A planner subagent handles pane items and M32 ticket work, then starts its issue-post
-subagent. The ad hoc post subagent posts for a session with no role. [A comment post](#a-comment-post) gives its rules.
-The M32 ticket planning session routes every issue post and comment through its planner workers. Each rule outside that
+each planner with a role. A planner subagent handles pane items and the tickets of a ticket planner, then starts its
+issue-post subagent. The ad hoc post subagent posts for a session with no role. [A comment post](#a-comment-post) gives
+its rules. The ticket planner routes every issue post and comment through its planner workers. Each rule outside that
 section is for an issue post, except a rule that names a comment post or a close. An issue-post subagent can also close
 an issue, only as [The close of a dropped ticket](#the-close-of-a-dropped-ticket) says. A comment post also follows
 [The count of the body](#the-count-of-the-body),
@@ -21,8 +21,8 @@ an issue, only as [The close of a dropped ticket](#the-close-of-a-dropped-ticket
 - Each planner session that starts an issue-post subagent and each planner subagent, because each reads its result. The
   [starter rule](planner-subagent/planner-subagent.md#the-starter-of-an-issue-subagent) scopes direct starts.
 - For recurrence comments, the initial planner and each ad hoc planner with a role start an issue-post subagent and give
-  it the comment post and priority step. For pane work, the M32 ticket planning session sends the item to its planner
-  subagent, which starts an issue-post subagent. A session with no role uses its ad hoc post subagent. The bullet of
+  it the comment post and priority step. For pane work, the ticket planner sends the item to its planner subagent, which
+  starts an issue-post subagent. A session with no role uses its ad hoc post subagent. The bullet of
   `docs/dev/shared/working-with-the-user.md` that starts "A subagent of the main session posts a reviewed ad hoc draft"
   gives that post. The ad hoc post subagent follows these recurrence rules for a recurrence comment.
 
@@ -85,9 +85,8 @@ subagent.
 ## A comment post
 
 A comment post is the post of one approved comment on an issue. For a recurrence, the initial planner and each ad hoc
-planner with a role start an issue-post subagent. For pane work, the M32 ticket planning session routes the item to its
-planner subagent, which starts the issue-post subagent. A ticket planner with no milestone does the same. A session with
-no role uses its ad hoc post subagent, as
+planner with a role start an issue-post subagent. For pane work, the ticket planner routes the item to its planner
+subagent, which starts the issue-post subagent. A session with no role uses its ad hoc post subagent, as
 [The starter of an issue subagent](planner-subagent/planner-subagent.md#the-starter-of-an-issue-subagent) says.
 
 [The close of a dropped ticket](#the-close-of-a-dropped-ticket) also writes a comment, but it is no comment post.

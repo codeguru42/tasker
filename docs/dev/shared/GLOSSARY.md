@@ -175,6 +175,6 @@ question pane and gives tickets, pane proposals and review findings to planner s
 
 **Ticket set planner**: A kind of the [ticket planner](../planner.md#the-ticket-planner). It has no milestone and works
 out one request of the user. Its start command is `tasker ticket-planner start`.
-[Its section](../planner.md#the-ticket-planner-with-no-milestone) gives the rules that hold only for it.
+[Its section](../planner.md#the-ticket-set-planner) gives the rules that hold only for it.
 
 **User**: The person who works with the sessions.

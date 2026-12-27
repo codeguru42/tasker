@@ -7,17 +7,16 @@ description: Load this document when you decide which commands an orchestration 
 
 The reader of this page is each pane owner when it needs an actor list, and the plan session of a task that changes a
 list. A planner session and the main session of an ad hoc draft read the lists of the issue subagents they start. The
-M32 ticket planning session reads the planner subagent list before it starts one. A ticket planner with no milestone
-does the same. An actor does not read this page.
+ticket planner reads the planner subagent list before it starts one. An actor does not read this page.
 
 For each actor of [the table](permissions.md#the-table), this page lists the commands. The orchestrator looks up and
 passes the list when it starts an actor. A starter passes the list on to its helper. Examples are the planner subagent
 and a planner session, which start an issue subagent.
 
-The M32 ticket planning session passes the planner subagent list only to its planner subagents. Its ticket list subagent
-and its ticket list review subagent are no actors of the table. They receive no command list. The same rules hold for a
-ticket planner with no milestone. The main session of an ad hoc draft passes the issue-draft and issue-review lists.
-Planner pane owners are not actors in the table and receive no command list.
+The ticket planner passes the planner subagent list only to its planner subagents. Its ticket list subagent and its
+ticket list review subagent are no actors of the table. They receive no command list. The main session of an ad hoc
+draft passes the issue-draft and issue-review lists. Planner pane owners are not actors in the table and receive no
+command list.
 
 The form of the send is open. A later ticket decides it. Until then, the lists are docs only, as
 [the place of the rules](permissions.md#the-place-of-the-rules) says. A rule page of an actor gives no copy of a list.

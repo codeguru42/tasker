@@ -14,10 +14,10 @@ role work, even when the current session has another name.
 
 ## The follow up spec planner
 
-The [glossary](../shared/GLOSSARY.md) defines the follow up spec planner. Only an open ticket planning session starts a
-follow up spec planner. A ticket planning session is open from its start to its end. A ticket planning session that did
-not start, or that ended, starts none. [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec) says when
-the session starts one.
+The [glossary](../shared/GLOSSARY.md) defines the follow up spec planner. Only an open milestone planner starts a follow
+up spec planner. A milestone planner is open from its start to its end. A milestone planner that did not start, or that
+ended, starts none. [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec) says when the session starts
+one.
 
 The field `follow_up_spec_planner` of your start prompt says which last steps you do. If the value is `false`, each rule
 of this page for spec planner 1 holds for you, also with a number above 1. If no ticket planner started for the
@@ -199,8 +199,8 @@ After Approve succeeds, make the outside link before you write the handoff note.
 with no outside proposal.
 
 Run no review round between Approve and the steps after it. After Approve succeeds, read the latest approved spec with
-`tasker spec-planner show-spec <initial name> --repo <repo key>`. Use it to write `final/handoff.md`. Start the ticket
-planning session only after that write succeeds. A [follow up spec planner](../shared/GLOSSARY.md) can read the earlier
+`tasker spec-planner show-spec <initial name> --repo <repo key>`. Use it to write `final/handoff.md`. Start the
+milestone planner only after that write succeeds. A [follow up spec planner](../shared/GLOSSARY.md) can read the earlier
 handoff note with `tasker spec-planner show-handoff <initial name> --repo <repo key>` before its first Approve. After
 that Approve, the link points at its own `final/` folder, which has no handoff note yet. The follow up spec planner does
 not read the copy in `spec/`. It writes its own note in `final/`.
@@ -212,8 +212,8 @@ If `follow_up_spec_planner` is `false` and your number is above 1, ask the user 
 earlier spec planners of the milestone had a forced end? Wait for the answer before you write the handoff note. In
 `final/handoff.md`, name only these spec planners as abandoned. If no earlier spec planner had a forced end, name none.
 
-For spec planner 1, read `remote` from the output of `tasker show-config --repo <repo key>` before you start the ticket
-session. This output holds the configuration of the repo only.
+For spec planner 1, read `remote` from the output of `tasker show-config --repo <repo key>` before you start the
+milestone planner. This output holds the configuration of the repo only.
 
 Read the current worktree's `origin` with `git remote get-url origin`. Remove its line end before comparing it exactly
 with `remote` from the configuration. After an exact match, run `git rev-parse --path-format=absolute --git-common-dir`
@@ -222,7 +222,7 @@ Git directory. A linked worktree path does not qualify as the local clone. If ei
 cannot be found, or the remote differs, report the folder and reason. If the user gives another folder, run the same
 reads with `git -C <path>` and use that clone's main checkout.
 
-Start the ticket planning session with this command:
+Start the milestone planner with this command:
 
 ```sh
 tasker ticket-planner start <initial name> --repo <repo key> --report-to "$HERDR_PANE_ID"
@@ -283,7 +283,7 @@ spec planner.
 For a follow up spec planner, send the final report to `report_pane_id` with `send-pane-message.js`. Use
 `{paneId, text}` and `LINE-BREAK` between lines. If the target is null, explain that it is missing and give the report
 in your tab. Keep `final/` and leave the session open. A missing target or failed send leaves End pending. A follow up
-spec planner starts no ticket session.
+spec planner starts no ticket planner.
 
 After the send, wait for the ack of the final report.
 [The ack of a final report](../planner.md#the-ack-of-a-final-report) gives its text. Accept the ack only with the own
@@ -308,9 +308,9 @@ user to close it or move it to another tab. Then run End again. Do not start or 
 A failed write, Approve or outside link keeps `final/` and the session open. A failed configuration read, clone read or
 End also keeps them open. Each error of `tasker ticket-planner start` does the same, also when you wait for the
 acknowledgment. A failed report send of a follow up spec planner does the same. Report the command and error in the tab.
-If a required environment value is empty, report it before you fill a template or start the ticket planning session.
-Keep the script permission and classifier gates. Use absolute data-root paths without changing the working folder to the
-data root.
+If a required environment value is empty, report it before you fill a template or start the milestone planner. Keep the
+script permission and classifier gates. Use absolute data-root paths without changing the working folder to the data
+root.
 
 ## The end of the work
 

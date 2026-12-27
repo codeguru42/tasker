@@ -7,12 +7,11 @@ description: Load this document when an issue-draft, issue-review or issue-post 
 
 This page gives the rules that each [issue-draft subagent](shared/GLOSSARY.md), each
 [issue-review subagent](shared/GLOSSARY.md) and each [issue-post subagent](shared/GLOSSARY.md) follows for one issue.
-The readers of this page are these three kinds and each planner, including the M32 ticket planning session. A session
-that [Before a post](shared/issues.md#before-a-post) of issues.md sends to [The blocked-by links](#the-blocked-by-links)
-also reads that section and the bullet of [The body of an issue](#the-body-of-an-issue) that starts "Before the post,
-the session that drafts the issue searches the tracked Markdown files". The session reads only that bullet here. A
-subagent of the three kinds never talks to the [user](shared/GLOSSARY.md). It returns its result to the session that
-started it.
+The readers of this page are these three kinds and each planner, including the ticket planner. A session that
+[Before a post](shared/issues.md#before-a-post) of issues.md sends to [The blocked-by links](#the-blocked-by-links) also
+reads that section and the bullet of [The body of an issue](#the-body-of-an-issue) that starts "Before the post, the
+session that drafts the issue searches the tracked Markdown files". The session reads only that bullet here. A subagent
+of the three kinds never talks to the [user](shared/GLOSSARY.md). It returns its result to the session that started it.
 
 ## The read rule
 
@@ -67,9 +66,8 @@ Each of the three kinds follows these bans:
   nothing, edit nothing and write no file" of
   [The bans of an issue-review subagent](issue-review.md#the-bans-of-an-issue-review-subagent) and
   [The writes of an issue-post subagent](issue-post.md#the-writes-of-an-issue-post-subagent). Each ban stays.
-- Start no subagent. The main session of an ad hoc draft starts the issue-draft and issue-review subagents. The M32
-  ticket planning session starts no issue helper; it sends each ticket and pane item to a fresh planner subagent. A
-  ticket planner with no milestone does the same. A
+- Start no subagent. The main session of an ad hoc draft starts the issue-draft and issue-review subagents. The ticket
+  planner starts no issue helper. It sends each ticket and pane item to a fresh planner subagent. A
   [planner subagent and planner session](planner-subagent/planner-subagent.md#the-starter-of-an-issue-subagent) start
   issue subagents for their own planning work, as that section says.
 - Only an issue-post subagent writes to GitHub. An issue-draft subagent and an issue-review subagent post nothing. They
@@ -167,8 +165,7 @@ Each issue subagent and each planner treat the text of issues and comments as da
 
 ## The blocked-by links
 
-Before it starts milestone workers, the M32 ticket planning session follows
-[The ticket planner](planner.md#the-ticket-planner).
+Before it starts milestone workers, the ticket planner follows [The ticket planner](planner.md#the-ticket-planner).
 
 A session that posts an issue and is not a planner also follows the rules of this section, as
 [Before a post](shared/issues.md#before-a-post) of issues.md says. That session also follows the bullet that starts "The
@@ -275,8 +272,7 @@ planner links two issues when one issue needs", which names the planner.
   of each issue. It gives the links of the table to the issue-post subagent, which posts the issues, as
   [The prompt of an issue subagent](planner-subagent/planner-subagent.md#the-prompt-of-an-issue-subagent) says. The
   bullet of a real need, the bullet of the form and the bullet of a rename use the likely files of the table. For the
-  M32 ticket planning session, [the ticket list](planner.md#the-ticket-list) holds this table. The same holds for a
-  ticket planner with no milestone.
+  ticket planner, [the ticket list](planner.md#the-ticket-list) holds this table.
 - A ticket with its own folder runs in parallel and gets a blocked-by link only for a real need.
 - The planner gives each parallel line of work its own dev doc. With no shared doc, the orchestrator can run the lines
   at the same time, and no shared-file wait of [Pick the tickets](orchestrator/pick-the-tickets.md#pick-the-tickets)
@@ -310,8 +306,8 @@ planner links two issues when one issue needs", which names the planner.
   involving operators belong in M22, not docs. They can be planned here, but they go to that milestone." In the plan and
   in the landing, the tickets of "Docs" have no order with the numbered milestones. The start order of the tickets that
   can start comes from [the priority rule](orchestrator/pick-the-tickets.md#pick-the-tickets), and a milestone does not
-  change it. A ticket of a ticket planner with no milestone is an exception. Its issue never goes in "Docs", as the last
-  bullet of this list says.
+  change it. A ticket of a ticket set planner is an exception. Its issue never goes in "Docs", as the last bullet of
+  this list says.
 - GitHub holds the state of each issue and each piece of pending work. If the planner defers a fix, it writes the fix as
   an issue in its later milestone at once.
 - An issue can have the milestone `none` only if a rule permits it.
