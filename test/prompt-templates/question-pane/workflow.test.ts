@@ -596,6 +596,24 @@ describe("question-pane prompt workflow", () => {
     expect.soft(skill).toContain("/tmp/tasker/");
   });
 
+  it("describes the layout step of the pane proposal files", () => {
+    const dataRoot = readDoc("docs/dev/code/data-root.md").replace(/\s+/g, " ");
+    const skill = readDoc("skills/tasker/references/spec-planner.md").replace(/\s+/g, " ");
+    const steps = dataRoot.slice(dataRoot.indexOf("### The steps"));
+
+    for (const text of [
+      "Step 5 moves",
+      "`pane-proposals/`",
+      "1 more than the highest number",
+      "the same bytes",
+      "two sources have this target",
+    ]) {
+      expect.soft(steps).toContain(text);
+    }
+    expect.soft(skill).toContain("One layout step moves the old pane proposal files");
+    expect.soft(skill).toContain("the file gets the next free number");
+  });
+
   it("restores planner worker reads, review gate, recovery, and path checks", () => {
     const docReads = readFileSync(packagePath("docs/dev/shared/doc-reads.md"), "utf8").replace(/\s+/g, " ");
     const plannerSubagent = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8").replace(/\s+/g, " ");
