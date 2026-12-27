@@ -124,6 +124,22 @@ describe("the queued herdr stand-in", () => {
     herdr.assertAnswered();
   });
 
+  it("stops itself with the signal of killWith after its output", () => {
+    const herdr = fakeHerdrInTemp([{ args: ["tab", "close"], stdout: "out", stderr: "err", killWith: "TERM" }]);
+
+    const result = spawnSync("herdr", ["tab", "close"], { env: herdr.env, encoding: "utf8" });
+
+    expect(result).toMatchObject({ stdout: "out", stderr: "err", status: null, signal: "SIGTERM" });
+  });
+
+  it("runs the shell line of runFirst before its output", () => {
+    const herdr = fakeHerdrInTemp([{ args: ["tab", "close"], runFirst: "printf 'first '", stdout: "second" }]);
+
+    const result = spawnSync("herdr", ["tab", "close"], { env: herdr.env, encoding: "utf8" });
+
+    expect(result).toMatchObject({ stdout: "first second", status: 0 });
+  });
+
   it("records the arguments when a call has the wrong arity", () => {
     const herdr = fakeHerdrInTemp([{ args: ["agent", "list"] }]);
 

@@ -7,6 +7,7 @@ import {
   answerChecks,
   fakeAnswerScript,
   fakeBwrapSeccompPath,
+  killLine,
   logEnvItems,
   pathWithFirst,
   readFakeCalls,
@@ -232,6 +233,18 @@ describe("fakeAnswerScript", () => {
     expect(() => fakeAnswerScript("tool", "/x.log", [{ args: [], delaySeconds: -1 }], [])).toThrow(
       "bad delay for the fake tool: -1",
     );
+  });
+});
+
+describe("killLine", () => {
+  it("gives the shell line that stops the fake with the signal", () => {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds killLine.
+    expect(killLine("herdr", "TERM")).toBe("kill -TERM $$");
+  });
+
+  it("throws for a bad signal name", () => {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds killLine.
+    expect(() => void killLine("herdr", "TERM; rm")).toThrow("bad signal name for the fake herdr: TERM; rm");
   });
 });
 
