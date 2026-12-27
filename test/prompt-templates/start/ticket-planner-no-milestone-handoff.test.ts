@@ -3,6 +3,7 @@ import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/te
 import { words as wordsOf } from "../../helpers/doc-text.js";
 import { readPromptFields } from "../../helpers/prompt-blocks.js";
 import { familyTemplateBody, familyTemplatePath, fillFamilyTemplate } from "../../helpers/prompt-templates.js";
+import { rulesOf } from "../../helpers/prompts.js";
 
 const NAME = "ticket-planner-no-milestone-handoff";
 const path = familyTemplatePath("start", NAME);
@@ -85,12 +86,19 @@ describe("prompt-templates/start/ticket-planner-no-milestone-handoff.md", () => 
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
   });
 
+  it("gives the same numbered steps as the first start prompt", () => {
+    const steps = rulesOf(familyTemplateBody("start", NAME));
+    expect(steps).not.toEqual([]);
+    expect(steps).toEqual(rulesOf(familyTemplateBody("start", "ticket-planner-no-milestone")));
+  });
+
   it("links the rules and the steps of the work in their order", () => {
     const links = bodyText().match(/docs\/dev\/planner\.md#[a-z-]+/g) ?? [];
     expect(links).toEqual(
       [
         "#the-ticket-planner-with-no-milestone",
         "#the-request",
+        "#the-ticket-list",
         "#the-number-of-the-tickets",
         "#the-yes-and-the-posts",
         "#the-end-of-the-work",
