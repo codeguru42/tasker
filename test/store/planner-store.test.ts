@@ -487,37 +487,33 @@ describe("planner store writes", () => {
     });
   });
 
-  it("adds a session to the role for a second start and keeps its approval", async () => {
+  it("refuses a second start with the number of a spec planner", async () => {
     const root = useTempDir("tasker-planner-second-start-");
     const path = roleDatabasePath(root);
     const store = await openPlannerStoreAt(root);
+    onTestFinished(() => store.close());
     start(store);
     approveSpec(store, "R", "s");
+    endSpecPlanner(store, "R", "s");
     const before = roleDatabaseTables(path);
 
-    start(store);
+    expect(() => start(store)).toThrow(/UNIQUE constraint failed/);
 
-    const after = roleDatabaseTables(path);
-    expect(after.roles).toEqual(before.roles);
-    expect(after.roleSessions).toMatchObject([{ role_id: 1 }, { role_id: 1 }]);
-    expect(after.approvals).toEqual(before.approvals);
-    expect(store.newestSpecPlanner("R", "s")?.approvals).toEqual([before.approvals[0].approved_at]);
-    store.close();
+    expect(roleDatabaseTables(path)).toEqual(before);
   });
 
-  it("opens an ended spec planner again for a start with its number", async () => {
-    const root = useTempDir("tasker-planner-open-again-");
+  it("gives the tab of the newest start of a moved spec planner with two starts", async () => {
+    const root = useTempDir("tasker-planner-two-starts-");
+    const planner = { repoKey: "R", slug: "s", initialName: "Spec Work", number: 1 };
+    makeOldPlannerDatabase(root, 1, [
+      { ...planner, tabId: "w1:t1" },
+      { ...planner, tabId: "w1:t2" },
+    ]);
+
     const store = await openPlannerStoreAt(root);
-    start(store);
-    endSpecPlanner(store, "R", "s");
+    onTestFinished(() => store.close());
 
-    start(store);
-
-    expect(store.newestSpecPlanner("R", "s")?.ended).toBe(false);
-    store.close();
-    const { roles, roleSessions } = roleDatabaseTables(roleDatabasePath(root));
-    expect(roles).toMatchObject([{ spec_planner_number: 1, ended: 0 }]);
-    expect(roleSessions).toHaveLength(2);
+    expect(store.newestSpecPlanner("R", "s")).toMatchObject({ number: 1, tabId: "w1:t2" });
   });
 
   it("stores no role when the database refuses the session", async () => {
@@ -586,7 +582,6 @@ describe("planner store writes", () => {
     const root = useTempDir("tasker-planner-end-");
     const store = await openPlannerStoreAt(root);
     start(store, "s", "Spec Work", 1);
-    start(store, "s", "Spec Work", 1);
     const newest = store.newestSpecPlanner("R", "s");
     start(store, "t", "Other", 3);
     const endedByName = () =>
@@ -603,7 +598,7 @@ describe("planner store writes", () => {
       ["Other", 0],
     ]);
     expect(store.newestSpecPlanner("other", "s")).toBeUndefined();
-    start(store, "s", "Spec Work", 1);
+    start(store, "s", "Spec Work", 2);
     expect(store.newestSpecPlanner("R", "s")?.ended).toBe(false);
     approveSpec(store, "R", "s");
     expect(store.newestSpecPlanner("R", "s")?.approvals).toHaveLength(1);
