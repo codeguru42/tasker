@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { fillReport } from "../../src/prompts/report.js";
 
 function fill(template: string, values: Record<string, string | undefined>): string {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
   return fillReport({ name: "sample", template, values });
 }
 
