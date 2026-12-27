@@ -1,9 +1,9 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { compareText } from "../compare-text.js";
+import { compareDigits, compareText } from "../compare-text.js";
 import { errnoCode } from "../errno.js";
 import { readErrorText, readTextFile } from "../read-text-file.js";
-import { isWholeNumberText } from "../whole-number-text.js";
+import { fileNumberText, isWholeNumberText } from "../whole-number-text.js";
 import { stateRows } from "./question-states.js";
 
 // The paths of the proposal files of a ticket planner run and of their states.
@@ -26,9 +26,20 @@ export interface ReadFailure {
   missing: boolean; // true for ENOENT
 }
 
+// The order of two file names of a folder: each name <number>.md by its number, then each other name as text.
+function compareFileNames(a: string, b: string): number {
+  const x = fileNumberText(a);
+  const y = fileNumberText(b);
+  if (x !== undefined && y !== undefined) return compareDigits(x, y);
+  if (x === undefined && y === undefined) return compareText(a, b);
+  return x === undefined ? 1 : -1;
+}
+
 // The own proposal files, then the files behind each outside link, and each failed read. Each entry of a folder counts
-// as a file, with any name, unless it is a folder. Only the state file and the folder of the outside links can be
-// missing. When the state file cannot be read, no state is known, so the result holds only that failure.
+// as a file, with any name, unless it is a folder. The numbered files of a folder come first, in the order of their
+// numbers, then each other name as text. The links come in the order of their numbers. Only the state file and the
+// folder of the outside links can be missing. When the state file cannot be read, no state is known, so the result
+// holds only that failure.
 export function readProposalQueue(paths: ProposalPaths): { files: ProposalFile[]; failures: ReadFailure[] } {
   const stateFile = readTextFile(paths.proposalStates);
   if (stateFile.text === undefined && !stateFile.missing) {
@@ -43,7 +54,7 @@ export function readProposalQueue(paths: ProposalPaths): { files: ProposalFile[]
       const names = readdirSync(folder, { withFileTypes: true })
         .filter((entry) => !entry.isDirectory())
         .map((entry) => entry.name)
-        .sort(compareText);
+        .sort(compareFileNames);
       for (const name of names) {
         const key = `${keyPrefix}/${name}`;
         const states = rows.filter(({ id }) => id === key).map(({ state }) => state);
@@ -56,7 +67,7 @@ export function readProposalQueue(paths: ProposalPaths): { files: ProposalFile[]
 
   const linkNames = () => {
     try {
-      return readdirSync(paths.outsideSpecLinks).filter(isWholeNumberText).sort(compareText);
+      return readdirSync(paths.outsideSpecLinks).filter(isWholeNumberText).sort(compareDigits);
     } catch (error) {
       if (errnoCode(error) !== "ENOENT") {
         failures.push({ path: paths.outsideSpecLinks, error: readErrorText(error), missing: false });
