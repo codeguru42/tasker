@@ -16,15 +16,14 @@ import { registerReport } from "./role-report.js";
 import {
   herdrAgentName,
   makeRoleFolders,
-  resolveRoleRepo,
   resolveRoleStart,
   sessionArgs,
   tabStartErrorText,
   type RoleStartOptions,
 } from "./role-start.js";
 import { endSpec, type EndOptions } from "./spec-planner-end.js";
-import { loadConfigOrFail, fail, orFail, orFailAsync } from "./shared.js";
-import { repoSlug } from "../issue-key/path-slug.js";
+import { exactNewestSpecPlannerOrFail } from "./spec-planner-newest.js";
+import { fail, orFailAsync } from "./shared.js";
 import { errorMessage } from "../error-message.js";
 import { shellQuote } from "../shell-quote.js";
 import { packagePath } from "../package-path.js";
@@ -33,7 +32,6 @@ import { readPromptTemplate } from "../prompts/template-file.js";
 import { runTerminalChild } from "../process/run-child.js";
 import { approvedSpecLinkLayout, milestonePlannerLayout } from "../store/layout.js";
 import {
-  openExistingPlannerStore,
   openPlannerStore,
   type PlannerStore,
   type SpecPlannerRecord,
@@ -181,39 +179,13 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
 }
 
 async function approveSpec(io: Io, initialName: string, options: ApproveOptions): Promise<void> {
-  const config = loadConfigOrFail(io);
-  const repoKey = await resolveRoleRepo(io, config, options.repo);
-  const repoFolder = orFail(io, () => repoSlug(repoKey));
-  const store = await orFailAsync(io, () => openExistingPlannerStore(config, process.env));
-  if (store === undefined) {
-    fail(io, `no spec planner exists for repo ${repoKey} and initial name ${JSON.stringify(initialName)}`);
-  }
-
-  let number: number;
-  let slug: string;
-  try {
-    const exact = orFail(io, () => store.findSpecPlanner(repoKey, initialName));
-    if (exact === undefined) {
-      fail(io, `no spec planner exists for repo ${repoKey} and initial name ${JSON.stringify(initialName)}`);
-    }
-    slug = exact.slug;
-    const current = orFail(io, () => store.newestSpecPlanner(repoKey, exact.slug));
-    if (current === undefined) {
-      fail(io, `no spec planner exists for repo ${repoKey} and initial name ${JSON.stringify(initialName)}`);
-    }
-    if (current.initialName !== initialName) {
-      fail(
-        io,
-        `repo ${repoKey} milestone slug ${exact.slug} has current initial name ${JSON.stringify(current.initialName)}, requested ${JSON.stringify(initialName)}`,
-      );
-    }
-    number = current.number;
-    orFail(io, () => store.approveSpec(repoKey, exact.slug));
-  } finally {
-    orFail(io, () => store.close());
-  }
-
-  const approvedLink = approvedSpecLinkLayout(config.dataRoot, repoFolder, slug, number);
+  const { dataRoot, repoFolder, newest } = await exactNewestSpecPlannerOrFail(
+    io,
+    initialName,
+    options,
+    (store, { repoKey, slug }) => store.approveSpec(repoKey, slug),
+  );
+  const approvedLink = approvedSpecLinkLayout(dataRoot, repoFolder, newest.slug, newest.number);
   try {
     symlinkSync(approvedLink.relativeTarget, approvedLink.tempPath, "dir");
     try {

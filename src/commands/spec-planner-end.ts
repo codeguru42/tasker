@@ -14,22 +14,11 @@ import {
 import { collectProblems, markAndCloseTab, otherPaneProblems } from "./role-end.js";
 import { resolveRoleRepo } from "./role-start.js";
 import { fail, loadConfigOrFail, oneLine, orFail, orFailAsync } from "./shared.js";
+import { newestSpecPlannerOrFail } from "./spec-planner-newest.js";
 
 export interface EndOptions {
   repo?: string;
   force?: boolean;
-}
-
-// The spec planner with the newest start of the milestone that has a spec planner with this initial name.
-function newestSpecPlannerOrFail(io: Io, store: PlannerStore, repoKey: string, initialName: string): SpecPlannerRecord {
-  return orFail(io, () => {
-    const found = store.findSpecPlanner(repoKey, initialName);
-    const newest = found && store.newestSpecPlanner(repoKey, found.slug);
-    if (newest === undefined) {
-      fail(io, `no spec planner exists for repo ${oneLine(repoKey)} and initial name ${JSON.stringify(initialName)}`);
-    }
-    return newest;
-  });
 }
 
 function fileFailures(path: string): string[] {
