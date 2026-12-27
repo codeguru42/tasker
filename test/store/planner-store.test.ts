@@ -41,7 +41,7 @@ describe("planner store records", () => {
       version: schemaVersion(db),
       mode: db.prepare("PRAGMA journal_mode").get(),
     }));
-    expect(initialState.version).toBe(4);
+    expect(initialState.version).toBe(5);
     expect(initialState.mode).toEqual({ journal_mode: "wal" });
     const input = {
       repoKey: "R",
@@ -202,16 +202,16 @@ describe("planner store records", () => {
     approveSpec(seeded, "R", "s");
     seeded.close();
     const newerData = roleDatabaseTables(newer);
-    withRawDatabase(newer, (db) => db.exec("PRAGMA user_version = 5"));
+    withRawDatabase(newer, (db) => db.exec("PRAGMA user_version = 6"));
     let unexpectedlyOpened: PlannerStore | undefined;
     try {
       await expect(openPlannerStoreAt(newerRoot).then((store) => (unexpectedlyOpened = store))).rejects.toThrow(
-        "database schema version 5 is newer than this tasker supports",
+        "database schema version 6 is newer than this tasker supports",
       );
     } finally {
       unexpectedlyOpened?.close();
     }
-    expect(withRawDatabase(newer, schemaVersion)).toBe(5);
+    expect(withRawDatabase(newer, schemaVersion)).toBe(6);
     expect(roleDatabaseTables(newer)).toEqual(newerData);
   });
 
@@ -222,7 +222,7 @@ describe("planner store records", () => {
     const store = await openPlannerStoreAt(root);
     expect(
       withRawDatabase(path, (db) => ({ version: schemaVersion(db), mode: db.prepare("PRAGMA journal_mode").get() })),
-    ).toEqual({ version: 4, mode: { journal_mode: "wal" } });
+    ).toEqual({ version: 5, mode: { journal_mode: "wal" } });
     store.close();
   });
 
@@ -324,6 +324,7 @@ describe("schema version 3 of the role database", () => {
       role_type: "spec-planner",
       repo_key: "a/b",
       ticket_planner_run: null,
+      ticket_planner_no_milestone: 0,
       end_kind: null,
     };
     const specWork = { ...role, milestone_slug: "spec-work", initial_name: "Spec Work" };
@@ -346,7 +347,7 @@ describe("schema version 3 of the role database", () => {
     });
     withRawDatabase(path, (db) => {
       expect(tableNames(db)).not.toContain("spec_planner_records");
-      expect(schemaVersion(db)).toBe(4);
+      expect(schemaVersion(db)).toBe(5);
     });
   });
 
@@ -410,8 +411,34 @@ describe("schema version 4 of the role database", () => {
 
     (await openPlannerStoreAt(root)).close();
 
-    expect(withRawDatabase(path, schemaVersion)).toBe(4);
-    expect(roleDatabaseTables(path)).toEqual({ ...before, roles: [{ ...role, end_kind: null }] });
+    expect(withRawDatabase(path, schemaVersion)).toBe(5);
+    expect(roleDatabaseTables(path)).toEqual({
+      ...before,
+      roles: [{ ...role, end_kind: null, ticket_planner_no_milestone: 0 }],
+    });
+  });
+});
+
+describe("schema version 5 of the role database", () => {
+  it("says that each stored ticket planner has a milestone and keeps each other value", async () => {
+    const root = useTempDir("tasker-planner-version-4-");
+    const path = roleDatabasePath(root);
+    withRawDatabase(path, (db) => {
+      migrate(db, plannerMigrations.slice(0, 4));
+      db.exec(`INSERT INTO roles (role_type, repo_key, milestone_slug, initial_name, ticket_planner_run, ended, end_kind)
+          VALUES ('ticket-planner', 'R', 's', 'Spec Work', 1, 1, 'forced');
+        INSERT INTO role_sessions (role_id, tab_id, pane_id, report_pane_id, started_at)
+          VALUES (1, 'w1:t1', 'w1:p1', 'w1:p9', '2026-01-01T00:00:00.000Z');`);
+    });
+    const before = roleDatabaseTables(path);
+
+    (await openPlannerStoreAt(root)).close();
+
+    expect(withRawDatabase(path, schemaVersion)).toBe(5);
+    expect(roleDatabaseTables(path)).toEqual({
+      ...before,
+      roles: [{ ...before.roles[0], ticket_planner_no_milestone: 0 }],
+    });
   });
 });
 
@@ -498,6 +525,7 @@ describe("planner store writes", () => {
           initial_name: "Spec Work",
           spec_planner_number: 1,
           ticket_planner_run: null,
+          ticket_planner_no_milestone: 0,
           end_kind: null,
           ended: 0,
         },
@@ -883,6 +911,7 @@ describe("the ticket planners of the store", () => {
           initial_name: "Spec Work",
           spec_planner_number: null,
           ticket_planner_run: 1,
+          ticket_planner_no_milestone: 0,
           end_kind: null,
           ended: 0,
         },
@@ -899,6 +928,18 @@ describe("the ticket planners of the store", () => {
       ],
       approvals: [],
     });
+  });
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])("stores for no milestone %j the value %i", async (noMilestone, stored) => {
+    const { store, path } = await useStore();
+    const input = { ...TICKET_PLANNER, noMilestone };
+
+    store.insertTicketPlanner(input);
+
+    expect(roleDatabaseTables(path).roles).toMatchObject([{ ticket_planner_no_milestone: stored }]);
   });
 
   it("stores no role when the database refuses the session", async () => {
@@ -1234,6 +1275,7 @@ describe("the orchestrators of the store", () => {
           initial_name: "M31 — Orchestrator",
           spec_planner_number: null,
           ticket_planner_run: null,
+          ticket_planner_no_milestone: 0,
           end_kind: null,
           ended: 0,
         },

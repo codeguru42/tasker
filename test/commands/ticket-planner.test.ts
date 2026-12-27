@@ -149,6 +149,7 @@ describe("ticket-planner start", () => {
         initial_name: INITIAL_NAME,
         spec_planner_number: null,
         ticket_planner_run: 1,
+        ticket_planner_no_milestone: 0,
         ended: 0,
       },
     ]);
@@ -747,6 +748,7 @@ describe("ticket-planner name", () => {
         milestone_slug: REQUEST_SLUG,
         initial_name: REQUEST_NAME,
         ticket_planner_run: 1,
+        ticket_planner_no_milestone: 1,
         ended: 0,
       },
     ]);
