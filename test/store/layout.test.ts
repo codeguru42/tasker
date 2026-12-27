@@ -202,6 +202,8 @@ describe("the milestone paths", () => {
       questions: `${root}/questions`,
       proposals: `${root}/proposals`,
       writer: `${root}/writer`,
+      questionStates: `${root}/questions/question-states.md`,
+      decisions: `${root}/decisions`,
       handoffs: `${root}/handoffs`,
     });
   });
