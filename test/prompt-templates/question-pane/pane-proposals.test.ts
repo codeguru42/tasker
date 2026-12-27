@@ -261,16 +261,15 @@ describe("the paths of the M32 ticket planning session", () => {
     expect(text).not.toMatch(/ticket-planner\/(?!1\/|outside-spec\/|<run>\/)/);
   });
 
-  it.each(["docs/dev/code/data-root.md", "docs/dev/question-pane/question-pane.md"])(
-    "stay in the folder of run 1 in each run in %s",
-    (path) => {
-      expect(readDoc(path).replace(/\s+/g, " ")).toContain("works in `ticket-planner/1/` in each of its runs");
-    },
-  );
+  it.each(["docs/dev/question-pane/question-pane.md"])("stay in the folder of run 1 in each run in %s", (path) => {
+    expect(flat(readDoc(path))).toContain("works in `ticket-planner/1/` in each of its runs");
+  });
 
-  it("stay in the folder of run 1 after a forced end, with a link to the run number", () => {
-    const text = readDoc("docs/dev/code/data-root.md");
-    expect(text.replace(/\s+/g, " ")).toContain("also after a forced end");
+  it("give each run its own folder in the data root doc", () => {
+    const text = flat(readDoc("docs/dev/code/data-root.md"));
+    expect(text).toContain("A start after a forced end makes a new run with the next number.");
+    expect(text).toContain("The run number of the question ids of the ticket planning session is the same number.");
+    expect(text).not.toContain("works in `ticket-planner/1/` in each of its runs");
     expect(text).toContain("question-pane.md#terms");
   });
 });

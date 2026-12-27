@@ -1637,6 +1637,23 @@ describe("the start of each session of the ticket planner in the docs", () => {
     expect(flat(markdownSection(readDoc("docs/dev/code/data-root.md"), "The role database"))).toContain(words);
   });
 
+  it.each([
+    "This number is 1 more than the highest run number for the repo key and the milestone slug.",
+    "If there is no run, the number is 1.",
+    "The row of a ticket planner with no milestone also counts",
+    "`tasker ticket-planner name` stores the run number 1.",
+    "`tasker ticket-planner name` stores 1 in `ticket_planner_no_milestone`.",
+    "A row with a forced end does not stop the command.",
+    "It changes no old row.",
+  ])("says in the data root doc how a new run of a ticket planner is stored: %s", (words) => {
+    expect(flat(markdownSection(readDoc("docs/dev/code/data-root.md"), "The role database"))).toContain(words);
+  });
+
+  it("no longer says in the data root doc that each ended row stops the start", () => {
+    const section = markdownSection(readDoc("docs/dev/code/data-root.md"), "The role database");
+    expect(flat(section)).not.toContain("also for an ended row");
+  });
+
   it("no longer says in the data root doc that a ticket planner has no end", () => {
     const text = flat(readDoc("docs/dev/code/data-root.md"));
     expect(text).not.toContain("no command ends a ticket planner");
