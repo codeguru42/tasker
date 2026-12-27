@@ -120,7 +120,8 @@ The file stands alone, as a [question file](../question-pane/question-pane.md#th
 
 Each pane owner has one folder for its pane proposal files:
 
-- The spec planner: the outside folder `proposals/outside-spec/` in its folder `spec-planners/<n>/`.
+- The spec planner: the outside folder `proposals/outside-spec/` in its folder `spec-planners/<n>/`. The outside folder
+  is a part of its queue `proposals/`.
 - The ticket planning session: its queue `ticket-planner/1/proposals/` in its
   [milestone folder](../code/data-root.md#folders). This folder also holds its work records.
 
@@ -140,6 +141,10 @@ folder. A number that the pane owner gave for this folder in its session also co
 
 If there is no number, `<number>` is 1. This is the number rule of
 [The proposal file](../planner-subagent/planner-subagent.md#the-proposal-file).
+
+The number comes from the folder where the new file goes. The spec planner writes its work records directly in
+`proposals/`. So `proposals/` and `proposals/outside-spec/` have separate numbers. The reason: the outside link leads
+only to `outside-spec/`.
 
 For example, `1.md` and `2.md` have the state `ended`, and `3.md` has no row in the state file. Then the next file is
 `4.md`.
@@ -604,6 +609,6 @@ treated the same for now."
 
 ## The gate of the data folder
 
-[The own-worktree rule](limits.md#the-own-worktree-rule) gives the spec planner an exception for its outside folder and
-its outside link. This page adds no gate for the ticket planning session. Its other files under the data root keep their
-rules.
+[The own-worktree rule](limits.md#the-own-worktree-rule) gives the spec planner an exception for its queue `proposals/`,
+with the outside folder, and for its outside link. This page adds no gate for the ticket planning session. Its other
+files under the data root keep their rules.
