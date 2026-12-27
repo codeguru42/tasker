@@ -1529,12 +1529,13 @@ describe("the start of each session of the ticket planner in the docs", () => {
     );
   });
 
-  it.each(["`--handoff needs an initial name`", "`--handoff` is for the ticket planner of a milestone."])(
-    "says in the command reference that a handoff needs an initial name: %s",
-    (words) => {
-      expect(flat(markdownSection(ticketPlannerReference(), "Start after a handoff"))).toContain(words);
-    },
-  );
+  it.each([
+    "`--handoff needs an initial name`",
+    "The start prompt matches the kind of the open ticket planner.",
+    "For a ticket planner with no milestone, use the name that you gave to `tasker ticket-planner name`.",
+  ])("describes the handoff of both kinds in the command reference: %s", (words) => {
+    expect(flat(markdownSection(ticketPlannerReference(), "Start after a handoff"))).toContain(words);
+  });
 
   it.each(["`ticket-planner-set-<id>`", "(#tasker-ticket-planner-name)"])(
     "gives the start with no initial name in the command reference: %s",
