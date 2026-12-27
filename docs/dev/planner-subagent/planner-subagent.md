@@ -121,8 +121,8 @@ ones is under the new count. The default 3 is the count that the orchestrator us
 a tested limit of Claude Code for this count.
 
 The count covers each planner subagent that the counted starter started and that runs, whatever its item is. For the M32
-ticket planning session, the item can be a ticket, a pane proposal, a review finding or an answer of the user. All these
-planner subagents share one limit.
+ticket planning session, the item can be a ticket, a pane proposal or an answer of the user. All these planner subagents
+share one limit.
 
 A new planner subagent after an end with no report, as [The life of a planner subagent](#the-life-of-a-planner-subagent)
 says, counts. A late report that starts an ended planner subagent again is not a start of the counted starter, so that
@@ -331,6 +331,10 @@ A proposal file holds one item of planning work. The orchestrator uses `proposal
 folder. The M32 ticket planning session uses `ticket-planner/1/proposals/<number>.md` for ticket and pane work records.
 For a pane owner of the [pane proposal files](../shared/pane-proposals.md), the file of the item of a pane proposal is
 the pane proposal file. The orchestrator folder gives its reads, calls and fallback.
+
+The first line of each new proposal file is the field `File kind`.
+[The kind of a file](../shared/pane-proposals.md#the-kind-of-a-file) gives the two values. For example, the orchestrator
+writes `File kind: pane proposal` for an accepted proposal and `File kind: work record` for a lesson.
 
 Only a `claude` orchestrator queues items of planning work and writes orchestrator proposal files under these rules. An
 orchestrator of another kind sends each item at once through its existing path and writes no proposal file.

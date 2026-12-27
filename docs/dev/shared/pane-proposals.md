@@ -20,9 +20,9 @@ The rule binds each pane owner that this page names. The reason: on 2026-12-11, 
 applies to all pane owners".
 
 The orchestrator keeps its own [proposal file](../planner-subagent/planner-subagent.md#the-proposal-file) and its own
-queue. This page changes no rule of the orchestrator. The reason: on 2026-12-11, the user said: "For M32, I want to
-focus on implementing the spec planner and only implement enough of the question pane interactions for the spec planner
-to work."
+queue. This page gives the orchestrator only [the field for the kind of a file](#the-kind-of-a-file). It changes no
+other rule of the orchestrator. The reason: on 2026-12-11, the user said: "For M32, I want to focus on implementing the
+spec planner and only implement enough of the question pane interactions for the spec planner to work."
 
 ## The pane proposals
 
@@ -34,6 +34,7 @@ A pane proposal is each of these items:
 - Each accepted proposal and each recurrence of a
   [report of a round](../question-pane/question-pane.md#the-rounds-before-the-close) or of the final report.
 - Each open finding of the final report.
+- Each approved review finding of the ticket planning session.
 
 A metadata request, a link-removal request and a dropped proposal are no pane proposals. A write subagent runs a
 metadata request or a link-removal request. The report that gives a dropped proposal gives it to no one. These items get
@@ -100,7 +101,8 @@ proposal into two items.
 
 ## What the file holds
 
-The file holds the pane proposal as the message gave it:
+The first line of the file is the field of [The kind of a file](#the-kind-of-a-file). After the field, the file holds
+the pane proposal as the message gave it:
 
 - The words of the user, word for word.
 - Each doc and change that the user said or pointed to.
@@ -143,6 +145,51 @@ For example, `1.md` and `2.md` have the state `ended`, and `3.md` has no row in 
 The spec planner keeps no state file for its pane proposal files. Each other pane owner keeps one state file next to its
 folder. [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) gives its path and
 its rules.
+
+## The kind of a file
+
+Each new file of a queue `proposals/` has a field for its kind. The rule is the same for the orchestrator, the spec
+planner and the ticket planning session. The outside folder `outside-spec/` is a part of the queue of the spec planner,
+so the rule also holds there.
+
+The field is the first line of the file, and an empty line follows it. The field has one of these forms:
+
+- `File kind: pane proposal`: the file holds one of [The pane proposals](#the-pane-proposals).
+- `File kind: work record`: the file holds other planning work. Examples are a milestone ticket, a lesson, an answer of
+  the user that is its own item, and the work record of an outside proposal.
+
+The session that writes the file also writes the field. For example, an accepted proposal in the queue of the
+orchestrator is a pane proposal, and a lesson there is a work record.
+
+The kind of a file is not the kind in the record of a pane item. It is also not the kind of a session, as
+[The kinds](#the-kinds) uses that word.
+
+Each rule of this page for a pane proposal file covers only a file of that kind. A work record keeps its own rules. The
+list at a start skips it.
+
+### A file with no field
+
+A file from before this rule can have no field. The place of the file decides what happens:
+
+- In `proposals/` of the spec planner, with its outside folder `outside-spec/`, each such file is a pane proposal file.
+  No session adds the field to it.
+- In `proposals/` of the orchestrator, such a file needs no field. The rules of the orchestrator for the file stay the
+  same.
+- In `ticket-planner/1/proposals/`, the ticket planning session handles each such file at its start with the rules
+  below.
+
+The session reads the text of the file. If the text shows a work record, for example for a milestone ticket, the session
+adds the field `File kind: work record`. This also holds for a file with the state `ended`. The judgment is open on
+purpose.
+
+The session handles each other file with no field and with the state `waiting` as at
+[A restart with no handoff file](#a-restart-with-no-handoff-file). If a handoff file names the file, this rule also
+holds. The reason: the kind can be unclear, or the work on the item can be finished. If the word of the user gives the
+kind, the session adds the field.
+
+The session adds the field and the empty line above the old text, and it changes no other text. If the write fails, the
+session tells the user the path and the error. In its session, it uses the kind that it found. The next start handles
+the file again. This failure starts no [hold](#the-hold-after-a-failed-write).
 
 ## The outside proposals
 
@@ -235,11 +282,11 @@ rule for a missing own state file.
 The ticket planning session writes nothing through the outside link.
 
 Before the first start of a planner subagent for an outside proposal, the session writes a work record in
-`ticket-planner/1/proposals/`. The first line of the work record names the outside proposal with its id. The work record
-also holds each draft path and each issue key of a match. It is no second item of planning work, so no planner subagent
-starts for the work record itself. When the outside proposal gets a state other than `waiting`, the session records
-`ended` for the work record. For this work record, this rule wins over the rule that a work record ends at the result of
-its planner subagent.
+`ticket-planner/1/proposals/`. The first text line after the field `File kind` names the outside proposal with its id.
+The work record also holds each draft path and each issue key of a match. It is no second item of planning work, so no
+planner subagent starts for the work record itself. When the outside proposal gets a state other than `waiting`, the
+session records `ended` for the work record. For this work record, this rule wins over the rule that a work record ends
+at the result of its planner subagent.
 
 The work record also holds the picked milestone, or `none`, for each draft of a new issue. The session takes this value
 from the result of the planner subagent. If the result gives no value for a draft, the session writes no value for the
@@ -479,10 +526,10 @@ does with each file. For a ticket planning session, a start of a planner subagen
 An orchestrator follows the same rule. It tells the user in its tab, as
 [A stop with no handoff](../../orchestrator.md#a-stop-with-no-handoff) says.
 
-The first line of a work record can name an outside proposal. The session skips such a work record, because the row of
-the outside proposal decides. If an outside proposal with the state `waiting` has a work record, this section also holds
-for the outside proposal. If it has no work record, no planner subagent started for it, so its planner subagent can
-start.
+The first text line of a work record after the field `File kind` can name an outside proposal. The session skips such a
+work record, because the row of the outside proposal decides. If an outside proposal with the state `waiting` has a work
+record, this section also holds for the outside proposal. If it has no work record, no planner subagent started for it,
+so its planner subagent can start.
 
 ## The end of the work of the spec planner
 

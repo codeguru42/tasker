@@ -19,11 +19,16 @@ ticket planning session. [Question panes](../question-pane/question-pane.md#a-qu
 [The pane owner role index](../../pane-owner.md) gives the shared rules of the pane owners that it names. No part of the
 own name of a session names the pane owner role. A pane owner with a role keeps the role of its own name.
 
-**Pane proposal**: An item of a question pane that goes to a planner. It is a doc proposal, a request, an accepted
-proposal or recurrence, or an open finding of the final report. See [Pane proposal files](pane-proposals.md).
+**Pane proposal**: An item of a question pane or of a review that goes to a planner. It is a doc proposal, a request, an
+accepted proposal or recurrence, or an open finding of the final report. An approved review finding of the ticket
+planning session is also a pane proposal. See [Pane proposal files](pane-proposals.md).
 
-**Pane proposal file**: The file that a pane owner writes for one pane proposal under the data root. A planner takes the
-file. See [Pane proposal files](pane-proposals.md).
+**Pane proposal file**: The file that a pane owner writes for one pane proposal under the data root. Each new file has
+the field `File kind: pane proposal`. A planner takes the file. See [Pane proposal files](pane-proposals.md).
+
+**Work record**: A file of a queue `proposals/` that is no pane proposal file. Examples are the file of a milestone
+ticket, the file of a lesson and the work record of an outside proposal. Each new file has the field
+`File kind: work record`. See [The kind of a file](pane-proposals.md#the-kind-of-a-file).
 
 **Outside proposal**: A pane proposal of a spec planner that does not belong to its current spec. The ticket planning
 session takes its file. See [The outside proposals](pane-proposals.md#the-outside-proposals).

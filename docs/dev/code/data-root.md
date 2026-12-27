@@ -812,8 +812,10 @@ file. So the step can run again after a stop. If two old files have the same byt
 stops with a conflict. The reason of the conflict is that two sources have this target. Then each command that opens the
 role database stops with this conflict. The user removes one of the two old files by hand.
 
-Step 5 changes no text of a file and no row of a state file. A session that runs during the step can still write a file
-to the old folder. That file stays there. The user moves it by hand to a free number in the queue.
+Step 5 changes no text of a file and no row of a state file. A moved file has no field for its kind, and
+[A file with no field](../shared/pane-proposals.md#a-file-with-no-field) gives its handling. A session that runs during
+the step can still write a file to the old folder. That file stays there. The user moves it by hand to a free number in
+the queue.
 
 ## Writes from more than one process
 
