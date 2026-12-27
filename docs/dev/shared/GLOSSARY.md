@@ -14,8 +14,9 @@ name the sessions of a slug.
 orchestrator uses its planner subagent. The M32 ticket planning session is the issue planner for the outside proposals
 of a spec planner. It gives milestone tickets and pane proposals to planner subagents.
 
-**Pane owner**: The session that starts and owns a question pane. It is an orchestrator, the spec planner or the M32
-ticket planning session. [Question panes](../question-pane/question-pane.md#a-question-pane) gives the shared rules.
+**Pane owner**: The session that starts and owns a question pane. It is an orchestrator, the spec planner, the M32
+ticket planning session or a ticket planner with no milestone.
+[Question panes](../question-pane/question-pane.md#a-question-pane) gives the shared rules.
 [The pane owner role index](../../pane-owner.md) gives the shared rules of the pane owners that it names. No part of the
 own name of a session names the pane owner role. A pane owner with a role keeps the role of its own name.
 
@@ -36,8 +37,10 @@ session takes its file. See [The outside proposals](pane-proposals.md#the-outsid
 **Ticket planning session**: The M32 planner session that plans one milestone from an approved spec.
 [`tasker ticket-planner start`](../../../skills/tasker/references/ticket-planner.md) starts the first session of a
 milestone, as [The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) says. With `--handoff`, it
-starts the new session in a handoff. A ticket planning session owns a question pane and delegates tickets, pane
-proposals and review findings to planner subagents.
+starts the new session in a handoff. Without an initial name, it starts a ticket planner with no milestone, which is no
+ticket planning session. [The ticket planner with no milestone](../planner.md#the-ticket-planner-with-no-milestone)
+gives its rules. A ticket planning session owns a question pane and delegates tickets, pane proposals and review
+findings to planner subagents.
 
 **Covered role**: A role whose session makes each report in its own tab with a report command of tasker. See
 [A report of a covered role](working-with-the-user.md#a-report-of-a-covered-role).
@@ -80,8 +83,9 @@ The M32 ticket planning session starts a fresh planner subagent for each ticket 
 
 **Milestone slug**: The path slug of the full name of a milestone, in lower case. For example, `M32 — Initial Planner`
 gives `m32-initial-planner`. The source of the name depends on the role. For the spec planner and the ticket planner, it
-is the initial name of the planned work. For the orchestrator folder of a milestone scope, it is the title of the
-milestone. The milestone slug is not the slug of a milestone, for example `m32`, which the entry [Slug](#slug) gives.
+is the initial name of the planned work. A ticket planner with no milestone has a name slug in its place, as the entry
+[Slug](#slug) says. For the orchestrator folder of a milestone scope, it is the title of the milestone. The milestone
+slug is not the slug of a milestone, for example `m32`, which the entry [Slug](#slug) gives.
 
 **Orchestrator**: A top-level session that runs one scope. It picks tickets and starts task subagents.
 
@@ -97,10 +101,13 @@ slug, and identifies the role as `spec-planner`. After a `planner` request, use 
 own name in spec planner role rules, regardless of the current session name. For a launched session whose name starts
 with `spec-planner-`, the role is `spec-planner`, and the rest is the [Milestone slug](#milestone-slug). For a session
 whose name starts with `ticket-planner-`, the role is `ticket-planner`, and the rest is the milestone slug. This
-milestone slug differs from the [Slug](#slug) of an orchestrator or milestone. For other names, the role is the part
-before the first `-`, and the rest is the slug. For example, `spec-planner-m32-initial-planner` has role `spec-planner`
-and milestone slug `m32-initial-planner`. `ticket-planner-m32-initial-planner` has role `ticket-planner` and the same
-milestone slug. `orchestrator-docs-fix` has role `orchestrator` and slug `docs-fix`.
+milestone slug differs from the [Slug](#slug) of an orchestrator or milestone. For a named ticket planner with no
+milestone, the rest is its name slug, as the entry [Slug](#slug) defines it. Before `tasker ticket-planner name`, its
+own name is `ticket-planner-set-<id>`. The rest `set-<id>` is no slug. So this session has no slug before that command.
+For other names, the role is the part before the first `-`, and the rest is the slug. For example,
+`spec-planner-m32-initial-planner` has role `spec-planner` and milestone slug `m32-initial-planner`.
+`ticket-planner-m32-initial-planner` has role `ticket-planner` and the same milestone slug. `orchestrator-docs-fix` has
+role `orchestrator` and slug `docs-fix`.
 
 **Peer**: Each other orchestrator of an orchestrator: each session whose name starts with `orchestrator-`, except the
 own session.

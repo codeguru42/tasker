@@ -12,8 +12,9 @@ blocked session". [The glossary](dev/shared/GLOSSARY.md) gives the other terms t
 
 The sessions of a slug are `planner-<slug>` and `orchestrator-<slug>`. The slug of a set scope names only
 `orchestrator-<slug>`, as [The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator) says. The
-sessions of a milestone slug are `spec-planner-<milestone slug>` and `ticket-planner-<milestone slug>`. The
-[glossary](dev/shared/GLOSSARY.md) defines both slugs.
+sessions of a milestone slug are `spec-planner-<milestone slug>` and `ticket-planner-<milestone slug>`. A ticket planner
+with no milestone first has the name `ticket-planner-set-<id>`. Then `tasker ticket-planner name` gives it the name
+`ticket-planner-<name slug>`. The [glossary](dev/shared/GLOSSARY.md) defines these slugs.
 
 ## The read of the own name
 
@@ -33,6 +34,8 @@ that name, as [the glossary](dev/shared/GLOSSARY.md) says. The own name and the 
 - An orchestrator of `tasker orchestrator start` has the first 32 characters of its own name as its herdr agent name.
 - A ticket planner of `tasker ticket-planner start` without `--handoff` has the first 32 characters of its own name as
   its herdr agent name.
+- After `tasker ticket-planner name`, the ticket planner has the first 32 characters of its new own name as its herdr
+  agent name.
 - In a handoff, the herdr agent name of the new session ends with the time, as
   [The herdr agent name in a handoff](#the-herdr-agent-name-in-a-handoff) says. This also holds for
   `tasker ticket-planner start --handoff`.
@@ -66,6 +69,10 @@ acknowledgment gate for Claude and Pi. The session sends its acknowledgment to t
 its start prompt. The command takes this pane from the option `--report-to`. If the field is `null`, the session sends
 no acknowledgment.
 
+A ticket planner with no milestone also has the role `ticket-planner`. After `tasker ticket-planner name`, it takes its
+own name from the line `name:` of the output. For the kind `pi`, tasker does not rename the session, so the session file
+keeps the first name.
+
 ## The start of a session by the user
 
 This section gives the step with which the user opens a session.
@@ -94,6 +101,12 @@ of a milestone. Without `--handoff`, the command refuses each later session of t
 `tasker ticket-planner start <name> --handoff <file>` starts the new session. For a new session after a crash or a
 forced end, the steps of this section hold. The prompt of such a session gives the fields of
 [the start prompt](../prompt-templates/start/ticket-planner.md), with `null` in `session_handoff_path`.
+
+Without an initial name, `tasker ticket-planner start` starts a ticket planner with no milestone. If this session ended,
+the user resumes it with the agent itself, for example with `claude --resume`. A resume changes no row of the role
+database. The stored tab ID and pane ID stay those of the tab where `tasker ticket-planner name` ran. So
+`tasker ticket-planner end` does not close the tab of a session that the user resumed in another tab.
+[Limits of the end](../skills/tasker/references/ticket-planner.md#limits-of-the-end) gives this limit.
 
 For a start of an orchestrator outside a handoff, use
 [`tasker orchestrator start`](../skills/tasker/references/orchestrator.md). In a handoff, the old orchestrator uses the

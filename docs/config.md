@@ -336,15 +336,15 @@ same holds for the new session of a topic handoff. [The steps of the user](orche
 both starts. In a handoff, the old orchestrator starts the new orchestrator. The user starts the initial planner by
 hand, as [The start prompts](dev/planner.md#the-start-prompts) says. The command
 [`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md) starts the first M32 ticket planning
-session of a milestone. With `--handoff`, it starts the new session in a handoff.
-[The start of a herdr session](sessions.md#the-start-of-a-herdr-session) gives the start of each other later session,
-for example after a crash. Each of these sessions uses `sessions.kind` and `sessions.models.planner`. Only an
-orchestrator of the kind `claude` starts each planner subagent with the Claude Code Agent tool for each item of planning
-work. The M32 ticket planning session starts each planner subagent with its configured-kind paths, as
-[The start](dev/planner-subagent/planner-subagent.md#the-start) says. A planner subagent is not a session role, so it
-uses the `planner` model key. Each pane owner starts its opener, reuse and write subagents under
-[The actor of each write action](dev/question-pane/question-pane.md#the-actor-of-each-write-action). The orchestrator
-starts each question session, as [Start](dev/question-pane/question-pane.md#start) says.
+session of a milestone. With `--handoff`, it starts the new session in a handoff. Without an initial name, it starts a
+ticket planner with no milestone. [The start of a herdr session](sessions.md#the-start-of-a-herdr-session) gives the
+start of each other later session, for example after a crash. Each of these sessions uses `sessions.kind` and
+`sessions.models.planner`. Only an orchestrator of the kind `claude` starts each planner subagent with the Claude Code
+Agent tool for each item of planning work. The M32 ticket planning session starts each planner subagent with its
+configured-kind paths, as [The start](dev/planner-subagent/planner-subagent.md#the-start) says. A planner subagent is
+not a session role, so it uses the `planner` model key. Each pane owner starts its opener, reuse and write subagents
+under [The actor of each write action](dev/question-pane/question-pane.md#the-actor-of-each-write-action). The
+orchestrator starts each question session, as [Start](dev/question-pane/question-pane.md#start) says.
 
 The key `sessions` gives the agent kind of these sessions, the model and the effort of each role, and the highest counts
 of planner subagents and task subagents that run at the same time. It is separate from `assistant`, because `assistant`
@@ -361,8 +361,9 @@ program of a session, in the form that herdr names it in `herdr agent start --ki
 The `spec-planner` role is for a session that builds the spec for one scope with the user. The initial milestone
 planner, which writes the first issues of a milestone with the user, uses the `planner` role described in
 [`docs/dev/planner.md`](dev/planner.md#the-start-of-the-initial-planner). The M32 ticket planning session has the role
-`ticket-planner` and uses the key `planner`. `models` has no key `ticket-planner`. The `planner` key also sets the model
-and effort of planner subagents and of ticket list subagents.
+`ticket-planner` and uses the key `planner`. A ticket planner with no milestone has the same role and uses the same key.
+`models` has no key `ticket-planner`. The `planner` key also sets the model and effort of planner subagents and of
+ticket list subagents.
 
 A subagent is a helper that runs inside the session that starts it. An orchestrator of the kind `claude` starts a
 planner subagent with the Claude Code Agent tool. The M32 ticket planning session uses its configured start path. A
@@ -417,7 +418,7 @@ count that the orchestrator used before these keys existed. A value of 0, a nega
 fails with an error at the path of the key. A tasker that does not know these keys rejects them with `unrecognized key`.
 Remove them before you use such a tasker.
 
-The ticket planner is the M32 ticket planning session.
+The ticket planner is the M32 ticket planning session or a ticket planner with no milestone.
 [The count of planner subagents](dev/planner-subagent/planner-subagent.md#the-count-of-planner-subagents) gives the
 rules of the count.
 
