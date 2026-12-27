@@ -1476,6 +1476,106 @@ describe("the handoff of the ticket planner in the docs", () => {
   });
 });
 
+describe("the end of the ticket planner in the docs", () => {
+  const flat = (text: string | undefined) => (text ?? "").replace(/\s+/g, " ");
+  const heading = "The end of the ticket planner";
+  const anchor = "#the-end-of-the-ticket-planner";
+  const start = 'tasker orchestrator start <initial name> --repo <repo key> --report-to "$HERDR_PANE_ID"';
+  const end = "tasker ticket-planner end <initial name> --repo <repo key>";
+  const steps = () => flat(markdownSubsection(readDoc("docs/dev/planner.md"), heading));
+
+  it.each([
+    "No planner subagent runs.",
+    "No ticket and no proposal file waits for a planner subagent.",
+    "No question is open.",
+    "it starts its end steps at once",
+    "It asks the user no question about the end and waits for no word of the user about it.",
+    "A recommendation of a handoff does not hold this start.",
+    "an idle wait can leave tokens of the quota unused before a reset of the quota",
+    '"you must automatically start the end process. Don\'t need to wait for me"',
+    "2026-12-25",
+  ])("gives this part of the start of the end: %s", (words) => {
+    expect(steps()).toContain(words);
+  });
+
+  it("gives the rounds, the start of the orchestrator, the ack and the end command in this order", () => {
+    assertOrder(steps(), [
+      "1. ",
+      "outside proposals",
+      "2. Run the rounds",
+      "until a round finds nothing new",
+      "3. ",
+      "the three conditions hold again",
+      start,
+      "4. Wait for the ack of the orchestrator",
+      "5. ",
+      "final report",
+      end,
+    ]);
+  });
+
+  it.each([
+    "(shared/pane-proposals.md#the-states-of-the-outside-proposals)",
+    "(shared/session-review-rounds.md)",
+    "hold rule",
+    "(../orchestrator.md#the-ack-of-the-start)",
+    "a spec planner that the user gave up",
+    "(../../skills/tasker/references/ticket-planner.md#tasker-ticket-planner-end)",
+  ])("links or names this rule of the end: %s", (words) => {
+    expect(steps()).toContain(words);
+  });
+
+  it.each([
+    "accepts only an ack with the pane ID that the start printed",
+    "After a start error, the ticket planner reports the command and the error in its tab.",
+    "It does not run the start again at once.",
+    "It accepts a later ack with that pane ID.",
+    "Without an accepted ack, do not run the end command.",
+    "no ack can reach a closed pane",
+  ])("gives this rule for the ack: %s", (words) => {
+    expect(steps()).toContain(words);
+  });
+
+  it.each([
+    "If the end command fails, the ticket planner reports the command and the error in its tab and stays open.",
+    "It can run the end command again.",
+    "It starts no second orchestrator.",
+  ])("gives this rule for a failed end command: %s", (words) => {
+    expect(steps()).toContain(words);
+  });
+
+  it("keeps `--force` for a ticket planner that posted no ticket", () => {
+    expect(steps()).toMatch(/`--force`[^.]*posted no ticket/);
+    expect(steps()).toContain("after the user stops the work");
+  });
+
+  it("says in the shared handoff doc that a recommendation does not hold the end steps", () => {
+    const section = flat(markdownSection(readDoc("docs/dev/shared/handoff.md"), "The suggestion of a handoff"));
+    expect(section).toContain("does not hold the start of the end steps");
+    expect(section).toContain(`(../planner.md${anchor})`);
+  });
+
+  it("links the end steps in the introduction of the review rounds", () => {
+    const introduction = readDoc("docs/dev/shared/session-review-rounds.md").split("A round is one full run of")[0];
+    expect(flat(introduction)).toContain(`(../planner.md${anchor})`);
+  });
+
+  it.each([
+    "At the end of its work, the ticket planner closes its tab with `tasker ticket-planner end <name>`",
+    `(../planner.md${anchor})`,
+  ])("gives this part of the end in the planner closure: %s", (words) => {
+    const section = markdownSection(readDoc("docs/dev/orchestrator/milestone-close.md"), "Planner closure");
+    expect(flat(section)).toContain(words);
+  });
+
+  it("names the end in the topics of the role index", () => {
+    const topics = readDoc("docs/planner.md")
+      .split(/\n(?=- )/)
+      .find((item) => item.startsWith("- [docs/dev/planner.md]"));
+    expect(flat(topics)).toContain("the end of the ticket planner");
+  });
+});
+
 describe("the ack of an orchestrator in the docs", () => {
   it("gives the text, the time and the failed start check", () => {
     const section = markdownSubsection(readDoc("docs/orchestrator.md"), "The ack of the start").replace(/\s+/g, " ");
