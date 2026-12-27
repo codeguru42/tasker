@@ -31,6 +31,7 @@ session. tasker prints this error on stderr and exits with code 1:
 ```text
 the milestone spec-work already has an open spec planner in tab w1:t2
 initial name: "Spec Work"
+The command below closes the stored tab and abandons the spec. If the handoff is complete, run it without --force.
 If no session continues its work, end it before a new start: tasker spec-planner end --force --repo 'codeguru42/tasker' -- 'Spec Work'
 ```
 
@@ -40,8 +41,10 @@ If tasker stored no tab ID for the open spec planner, the first line is differen
 the milestone spec-work already has an open spec planner, but its tab is not known
 ```
 
-The second line gives the initial name that tasker stored. The third line gives the command that ends this spec planner.
-The user runs this command only when no session continues the work of the spec planner.
+The second line gives the initial name that tasker stored. The third line warns about the command. If tasker stored no
+tab ID, the command closes no tab. The fourth line gives the command that ends this spec planner. If a session continues
+the work of the spec planner, the user does not run this command. If
+[the handoff is complete](#the-checks-of-the-handoff), the user runs it without `--force`.
 
 Each start makes the missing folders of the planner. If the question state file is missing, the start also makes one
 with no question. The folder of the new number can exist before the start, because an earlier start could not open its
