@@ -116,9 +116,10 @@ The session also takes the outside proposals of each spec planner, as
 [The work on an outside proposal](shared/pane-proposals.md#the-work-on-an-outside-proposal) gives its `scope`, and that
 rule wins.
 
-Right after the acknowledgment step, also when it sends no acknowledgment, the session lists its pane proposal folder.
-[The list at each start](shared/pane-proposals.md#the-list-at-each-start) gives the rule. After a handoff, the list
-comes first. Then it follows [A start after a handoff](shared/pane-proposals.md#a-start-after-a-handoff).
+Right after the acknowledgment step, also when it sends no acknowledgment, the session lists the pane proposal files of
+its queue folder. [The list at each start](shared/pane-proposals.md#the-list-at-each-start) gives the rule and the order
+of the next steps. After a handoff, the list comes first. Then it follows
+[A start after a handoff](shared/pane-proposals.md#a-start-after-a-handoff).
 
 Issue-subagent denials return through the actor that received them: an issue subagent tells its planner subagent, then
 the ticket planning session; a planner subagent reports its denial to the ticket planning session. A subagent of the
@@ -193,8 +194,8 @@ terms hold in this section:
 
 For the first spec, the session does these steps in this order:
 
-1. If `report_pane_id` of the start prompt is not `null`, send the acknowledgment. Then list the folder of the pane
-   proposal files, as [The list at each start](shared/pane-proposals.md#the-list-at-each-start) says.
+1. If `report_pane_id` of the start prompt is not `null`, send the acknowledgment. Then list the pane proposal files of
+   the queue folder, as [The list at each start](shared/pane-proposals.md#the-list-at-each-start) says.
 2. Read the spec and the handoff note.
 3. Start a ticket list subagent. It makes the ticket list.
 4. Run the reviews of [The reviews of the list](#the-reviews-of-the-list).

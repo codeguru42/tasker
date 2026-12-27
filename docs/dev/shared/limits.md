@@ -151,7 +151,7 @@ The spec planner writes each decision artifact in its own `decisions/` folder. T
 ticket planning session writes each decision artifact in `ticket-planner/1/decisions/`. The M32 ticket planning session
 writes work records in `ticket-planner/1/proposals/` before it starts planner subagents. Planner subagents write drafts
 and reports in `ticket-planner/1/drafts/`. The M32 ticket planning session writes accepted pane proposals and approved
-findings in `ticket-planner/1/pane-proposals/`, as [pane-proposals.md](pane-proposals.md) says. Only each worker's issue
+findings in `ticket-planner/1/proposals/`, as [pane-proposals.md](pane-proposals.md) says. Only each worker's issue
 subagents make the issue drafts, comments and edits for this work. Existing tool gates still apply to each actor.
 
 A ticket list subagent writes the ticket list `ticket-planner/1/ticket-list.md`. The M32 ticket planning session and a

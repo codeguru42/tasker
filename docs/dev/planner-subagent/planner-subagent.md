@@ -328,9 +328,9 @@ characters keeps room for the rest of each such name.
 ### The proposal file
 
 A proposal file holds one item of planning work. The orchestrator uses `proposals/<number>.md` in its orchestrator
-folder. The M32 ticket planning session uses `ticket-planner/1/proposals/<number>.md` for ticket and pane work records.
-For a pane owner of the [pane proposal files](../shared/pane-proposals.md), the file of the item of a pane proposal is
-the pane proposal file. The orchestrator folder gives its reads, calls and fallback.
+folder. The M32 ticket planning session uses `ticket-planner/1/proposals/<number>.md` for its pane proposal files and
+its work records. For a pane owner of the [pane proposal files](../shared/pane-proposals.md), the file of the item of a
+pane proposal is the pane proposal file. The orchestrator folder gives its reads, calls and fallback.
 
 The first line of each new proposal file is the field `File kind`.
 [The kind of a file](../shared/pane-proposals.md#the-kind-of-a-file) gives the two values. For example, the orchestrator
@@ -497,7 +497,7 @@ The proposal state file records the states of the proposal files of one owner. A
 | Owner                           | State file                                                    | Folders of its proposal files                                                                      |
 | ------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | The orchestrator                | `proposal-states.md` in its orchestrator folder               | `proposals/` in the same folder                                                                    |
-| The M32 ticket planning session | `ticket-planner/1/proposal-states.md` in its milestone folder | `proposals/` and `pane-proposals/` in `ticket-planner/1/`, and the folder behind each outside link |
+| The M32 ticket planning session | `ticket-planner/1/proposal-states.md` in its milestone folder | `proposals/` in `ticket-planner/1/` of the same milestone, and the folder behind each outside link |
 
 Each owner writes only its own state file. The spec planner keeps no proposal state file. An orchestrator of a kind
 other than `claude` writes no proposal file, so it keeps no state file.

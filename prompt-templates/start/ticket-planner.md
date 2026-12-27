@@ -40,11 +40,12 @@ template `prompt-templates/planner/ticket-planner-ack.md` with `milestone_slug`,
 it to `report_pane_id` with `<scripts_dir>/send-pane-message.js`. Use ` LINE-BREAK ` for each newline and the
 destination ID directly. If the send fails, report the command and error in this tab.
 
-Right after the acknowledgment step, also when you send no acknowledgment, list `ticket-planner/1/pane-proposals/` of
-the milestone folder. Take the milestone folder from `final_path` as
+Right after the acknowledgment step, also when you send no acknowledgment, list the pane proposal files of
+`ticket-planner/1/proposals/` in the milestone folder. Take the milestone folder from `final_path` as
 [The folder and the name](docs/dev/shared/pane-proposals.md#the-folder-and-the-name) says, which removes its last two
-parts. Then follow [The list at each start](docs/dev/shared/pane-proposals.md#the-list-at-each-start). After a handoff,
-do this list first. Then follow [A start after a handoff](docs/dev/shared/pane-proposals.md#a-start-after-a-handoff).
+parts. Then follow [The list at each start](docs/dev/shared/pane-proposals.md#the-list-at-each-start). It gives the
+order of the state file, the files with no field, the notice and the question. After a handoff, do this list first. Then
+follow [A start after a handoff](docs/dev/shared/pane-proposals.md#a-start-after-a-handoff).
 
 `tasker ticket-planner start` made `ticket-planner/1/` of the milestone folder for your files. If `decisions/` or
 `questions/question-states.md` is missing there, report the missing path in this tab. Do not make it.

@@ -121,8 +121,8 @@ The file stands alone, as a [question file](../question-pane/question-pane.md#th
 Each pane owner has one folder for its pane proposal files:
 
 - The spec planner: the outside folder `proposals/outside-spec/` in its folder `spec-planners/<n>/`.
-- The ticket planning session: `ticket-planner/1/pane-proposals/` in its
-  [milestone folder](../code/data-root.md#folders).
+- The ticket planning session: its queue `ticket-planner/1/proposals/` in its
+  [milestone folder](../code/data-root.md#folders). This folder also holds its work records.
 
 The pane owner finds the path of its folder from its start data. It reads no file of the data folder to find the path.
 
@@ -134,13 +134,18 @@ The pane owner finds the path of its folder from its start data. It reads no fil
 
 Before its first write, a pane owner makes its folder with `mkdir -p` when the folder is missing.
 
-The name of a pane proposal file is `<number>.md`. Before the write, the pane owner lists its folder. `<number>` is 1
-more than the highest number that the folder holds or that the pane owner gave in its session. If neither holds a
-number, `<number>` is 1. This is the number rule of
+The name of a pane proposal file is `<number>.md`. A work record in the same folder has a name of the same form. Before
+the write, the pane owner lists the folder where the new file goes. `<number>` is 1 more than the highest number of this
+folder. A number that the pane owner gave for this folder in its session also counts. The files of both kinds count.
+
+If there is no number, `<number>` is 1. This is the number rule of
 [The proposal file](../planner-subagent/planner-subagent.md#the-proposal-file).
 
 For example, `1.md` and `2.md` have the state `ended`, and `3.md` has no row in the state file. Then the next file is
 `4.md`.
+
+A second example: the queue holds the work record `1.md` and the pane proposal file `2.md`. Then the next file of each
+kind is `3.md`.
 
 The spec planner keeps no state file for its pane proposal files. Each other pane owner keeps one state file next to its
 folder. [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) gives its path and
@@ -348,7 +353,7 @@ folder, as [The outside proposals](#the-outside-proposals) says.
 
 ### The ticket planning session
 
-The ticket planning session starts one new planner subagent for each file.
+The ticket planning session starts one new planner subagent for each pane proposal file.
 [The wait for the ticket list](#the-wait-for-the-ticket-list) comes first. Each planner subagent takes only one file.
 The planner subagent drafts the new issue, the comment or the body edit, with the review loop and the post rules of a
 planner. The starter rules of [the planner subagent page](../planner-subagent/planner-subagent.md#the-start) hold for
@@ -434,10 +439,23 @@ This section gives the steps at each start of a pane owner. A start is a first s
 handoff.
 
 At the end of its start steps, each pane owner lists its folder, as [The folder and the name](#the-folder-and-the-name)
-says. Right after the list, it reads its state file. These steps hold at each start. A missing or empty folder is no
-failure. It gives nothing to do. A file with the state `ended` also gives nothing to do.
+says. Then it reads its state file. These steps hold at each start. A missing or empty folder is no failure. It gives
+nothing to do. A file with the state `ended` also gives nothing to do.
+
+The list covers the pane proposal files and the files with no field. The session skips each work record in the list.
 
 The ticket planning session lists its folder right after the acknowledgment step, also when it sends no acknowledgment.
+It does these steps in this order:
+
+1. List `ticket-planner/1/proposals/`.
+2. If this start is a start after a handoff, read the handoff file.
+3. Read the state file.
+4. Handle the files with no field, as [A file with no field](#a-file-with-no-field) says.
+5. Give a notice in the own tab about each file that waits for the word of the user.
+6. Ask for the word of the user in the own question pane.
+
+If no file waits for the word of the user, the session gives no notice and asks no question. After a handoff, the
+planner subagents of the files that the handoff file names start only after the files with no field.
 
 These terms have the meanings below in this section:
 
@@ -455,13 +473,14 @@ This section does not hold for the spec planner. The ticket planning session tak
 
 ## A start after a handoff
 
-The new session lists its folder first, as [The list at each start](#the-list-at-each-start) says. Then it does the
-steps of this section.
+The new session lists its folder first. Right after the list, it reads its handoff file, and then its state file.
+[The list at each start](#the-list-at-each-start) gives the order of all steps. Then the session does the steps of this
+section.
 
 Only a ticket planning session has this start. The new session reads the item of the pane proposal files in its handoff
 file. See [The wait and the item before a handoff](#the-wait-and-the-item-before-a-handoff).
 
-For each file that the item names as waiting, the session starts a planner subagent, as
+For each file with the field that the item names as waiting, the session starts a planner subagent, as
 [The queue and the planner](#the-queue-and-the-planner) says. It starts them lowest number first. Each planner subagent
 takes one file. Several planner subagents can run at the same time.
 [The count of planner subagents](../planner-subagent/planner-subagent.md#the-count-of-planner-subagents) limits them.
@@ -469,12 +488,14 @@ takes one file. Several planner subagents can run at the same time.
 [The wait for the ticket list](#the-wait-for-the-ticket-list) holds before these starts.
 
 If a file of its own folder that the item names is missing or has the state `ended`, that file is done. The new session
-does nothing for it. The new session handles a file with the state `waiting` that the item does not name as at a
-restart. See [A restart with no handoff file](#a-restart-with-no-handoff-file).
+does nothing for it. The new session handles a pane proposal file with the state `waiting` that the item does not name
+as at a restart. See [A restart with no handoff file](#a-restart-with-no-handoff-file).
 
 If the new session cannot read the item, or the item says that the list failed, it does as at a restart. It does this
-for each file of its folder with the state `waiting`. See
+for each pane proposal file of its folder with the state `waiting`. See
 [A restart with no handoff file](#a-restart-with-no-handoff-file).
+
+[A file with no field](#a-file-with-no-field) gives the steps for a file with no field.
 
 ## The wait and the item before a handoff
 
@@ -495,8 +516,9 @@ Each planner subagent of a pane proposal file has one of these four states:
 An orchestrator uses the same wait. See
 [The wait before a handoff](../planner-subagent/planner-subagent.md#the-wait-before-a-handoff).
 
-The handoff file holds one item for the pane proposal files. The item names the path of each file of the folder with the
-state `waiting`, in the order of arrival.
+The handoff file holds one item for the pane proposal files. The item names the path of each pane proposal file of the
+folder with the state `waiting`, in the order of arrival. It names no file with no field, because the new session finds
+such a file in its list.
 
 The wait also covers the planner subagent of each outside proposal. The item also names each outside proposal with the
 state `waiting`, its work record and its open questions. After the handoff,
@@ -514,7 +536,8 @@ not one either. It holds no item for pane proposal files.
 ## A restart with no handoff file
 
 At a restart with no handoff file, the session cannot tell a waiting file from a file whose planner still runs. So the
-session does this for each file of its folder with the state `waiting`.
+session does this for each pane proposal file of its folder with the state `waiting`. It does the same for a waiting
+file with no field, as [A file with no field](#a-file-with-no-field) says. It skips each work record.
 
 The session gives a notice about each such file in its own tab. Then it asks for the word of the user in its own
 question pane. It follows the question rules of its own role.
@@ -560,7 +583,8 @@ No failure loses a file, so each file stays where it is. These failures are in s
 For each of these failures, the session follows [the failure rule](limits.md#the-failure-rule). It tells the user the
 command and the error in its own tab.
 
-After a failed list at a start, the session starts no planner from that folder until a list of that folder works.
+A list at a start can fail. Then the session starts no planner of a pane proposal file from that folder until a list of
+that folder works.
 
 After a failed list at a handoff, the old session still writes its handoff file. The item says that the list failed.
 
