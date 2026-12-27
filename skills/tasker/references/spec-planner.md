@@ -62,6 +62,9 @@ planner files and old orchestrator files to their new paths. If a GitHub repo ha
 reads the milestones of the repo with `gh`. If the layout migration passes, tasker prints nothing about it. If a step
 cannot finish, tasker prints the error on stderr and exits with code 1. The command then does no work of its own.
 
+One layout step moves the input files of the approved write actions of the planners from `/tmp/tasker/` into the data
+root.
+
 tasker prints one line for each problem that it finds before the moves of a step. It then moves no file of that step.
 
 - `conflict: "<source>" to "<target>": <reason>`: tasker cannot put the file at its new path. The reason names the

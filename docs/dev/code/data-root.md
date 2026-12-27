@@ -49,13 +49,13 @@ the milestone tree, or the approved-spec link.
 | `<dataRoot>/<repo slug>/<milestone slug>/spec-planners/<n>/questions/question-states.md`                    | The retained question queue table for this spec planner.                                                                                                                                                                                                                                                                                                                                 |
 | `<dataRoot>/<repo slug>/<milestone slug>/spec-planners/<n>/decisions/`                                      | The decision artifacts of the spec planner.                                                                                                                                                                                                                                                                                                                                              |
 | `<dataRoot>/<repo slug>/<milestone slug>/spec-planners/<n>/decisions/<question id>-<decision reference>.md` | One exact spec planner decision and its source. Pane decisions use `pane-d<n>`; tab decisions use `tab-<n>`, as [the question file rule](../question-pane/question-pane.md#the-question-file) assigns them.                                                                                                                                                                              |
-| `<dataRoot>/<repo slug>/<milestone slug>/spec-planners/<n>/writer/`                                         | A reserved path for the spec planner.                                                                                                                                                                                                                                                                                                                                                    |
+| `<dataRoot>/<repo slug>/<milestone slug>/spec-planners/<n>/writer/`                                         | The input files of the approved write actions of the spec planner. See [question-pane.md](../question-pane/question-pane.md#write-input-file).                                                                                                                                                                                                                                           |
 | `<dataRoot>/<repo slug>/<milestone slug>/spec-planners/<n>/final/`                                          | A reserved path for the spec planner.                                                                                                                                                                                                                                                                                                                                                    |
 | `<dataRoot>/<repo slug>/<milestone slug>/spec-planners/<n>/final/spec.md`                                   | The complete spec revision that the spec planner approved. The spec planner writes it before `tasker spec-planner approve`.                                                                                                                                                                                                                                                              |
 | `<dataRoot>/<repo slug>/<milestone slug>/spec-planners/<n>/final/handoff.md`                                | The handoff note made from the latest approved spec. The spec planner writes it after its review rounds.                                                                                                                                                                                                                                                                                 |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/`                                                   | The folder of the ticket planner of the milestone. It has one folder for each run.                                                                                                                                                                                                                                                                                                       |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/<n>/`                                               | The folder of run `<n>` of the ticket planner.                                                                                                                                                                                                                                                                                                                                           |
-| `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/<n>/writer/`                                        | A reserved path for the ticket planner.                                                                                                                                                                                                                                                                                                                                                  |
+| `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/<n>/writer/`                                        | The input files of the approved write actions of the ticket planner. See [question-pane.md](../question-pane/question-pane.md#write-input-file).                                                                                                                                                                                                                                         |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/outside-spec/<n>`                                   | The outside link of spec planner number `<n>`.                                                                                                                                                                                                                                                                                                                                           |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/ticket-list.md`                                   | The ticket list of the milestone. A ticket list subagent writes it. See [planner.md](../planner.md#the-ticket-list).                                                                                                                                                                                                                                                                     |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/questions/`                                       | The ticket planner's own questions folder.                                                                                                                                                                                                                                                                                                                                               |
@@ -124,8 +124,11 @@ forced end. The run number of its question ids does not choose the folder.
 An outside link is `ticket-planner/outside-spec/<n>`, next to the run folders. Here, `<n>` is the number of the spec
 planner. The link leads to `proposals/outside-spec` in the folder of that spec planner.
 
-`writer/` is a reserved path. [The input-file definition](../question-pane/question-pane.md#write-input-file) gives the
-place of the input file of a write subagent.
+`writer/` of a spec planner or a ticket planner holds the input files of the approved write actions of that role.
+[The input-file definition](../question-pane/question-pane.md#write-input-file) gives the place of each file. If the
+folder is missing, the write subagent makes it. The file stays there after the action, as
+[The artifact rule](../shared/limits.md#the-artifact-rule) says, and no session moves it. `writer/` of an orchestrator
+is a reserved path.
 
 No `tasker` command makes a `proposal-states.md`.
 [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) says which session makes it.
@@ -719,6 +722,26 @@ with a conflict.
 An orchestrator that runs during step 3 still uses its old path. A file that it writes there after the step stays there.
 The user moves that file by hand. An absolute old path in a file or in a session stops working. No one tested the limits
 of step 3.
+
+Step 4 moves the input files of approved write actions of spec planners and ticket planners from `/tmp/tasker/` into
+`writer/` of their role folders. The system can delete the files under `/tmp/tasker/`, for example at a restart. The
+path of an old file names no data root. So the step starts at the question files and the decision artifacts of its own
+data root. It moves a file only if a settled question of one role folder names the file in a command.
+
+The file must also be newer than the text that names it. The write subagent writes an input file after the approval, so
+the file is newer than its question. A question file also shows commands that the user did not approve. If such a
+command names a draft, the draft is older than the question and stays.
+
+Each other file stays with no change. Examples are a report, a file that no settled question names and a file that two
+role folders name. A file also stays if its role folder is not in this data root.
+
+The step has limits. If a draft changed after a settled question named it, the step can move the draft. If only the talk
+with a ticket planner gave a command, the step does not find its file. If a copy of a data root keeps the file times,
+step 4 in that copy can move the files of the user. An absolute old path in a question file or in a session stops
+working. No one tested the limits of step 4.
+
+The variable `TASKER_OLD_TEMP_DIR` names another folder in place of `/tmp/tasker/`. Only the tests set it, so no test
+reads the real folder.
 
 ## Writes from more than one process
 
