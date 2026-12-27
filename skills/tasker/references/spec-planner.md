@@ -114,6 +114,9 @@ These errors can also occur:
 
 After you remove the cause, run the same command again. tasker goes on with the files that did not move.
 
+One layout step moves the old pane proposal files of the ticket planners into their queue folder `proposals/`. If the
+name of a file is taken, the file gets the next free number.
+
 ## Choose the repo
 
 If you pass `--repo <key>`, tasker uses that configured repo. If you omit `--repo`, tasker reads the current Git

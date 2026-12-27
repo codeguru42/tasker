@@ -798,6 +798,23 @@ working. No one tested the limits of step 4.
 The variable `TASKER_OLD_TEMP_DIR` names another folder in place of `/tmp/tasker/`. Only the tests set it, so no test
 reads the real folder.
 
+Step 5 moves the old pane proposal files of each ticket planner into the queue `proposals/` of the same run folder. The
+old folder is `pane-proposals/` in `ticket-planner/<n>/`. The step moves each regular file with a name `<number>.md`.
+Each other entry stays, for example a link, a folder or a file with another name. An empty old folder can stay, and the
+user can delete it.
+
+If no entry of the queue has the name of a file, the file keeps its name. If the name is taken, the file gets the next
+free number. That number is 1 more than the highest number of both folders and of the numbers that the step already
+gave. The step takes the old files in the order of their numbers. It changes no file of the queue.
+
+If a file of the queue has the same bytes as an old file, it counts as the moved file. The step then removes the old
+file. So the step can run again after a stop. If two old files have the same bytes as one file of the queue, the step
+stops with a conflict. The reason of the conflict is that two sources have this target. Then each command that opens the
+role database stops with this conflict. The user removes one of the two old files by hand.
+
+Step 5 changes no text of a file and no row of a state file. A session that runs during the step can still write a file
+to the old folder. That file stays there. The user moves it by hand to a free number in the queue.
+
 ## Writes from more than one process
 
 Two tasker processes can use either database at once. Each connection uses a busy timeout, so a process that finds its
