@@ -1,14 +1,9 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
-import { markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 
 const ruleDocPath = "docs/dev/shared/pane-proposals.md";
-
-/** Give the text with each run of white space turned into one space, so that wrapped lines match. */
-function flat(text: string | undefined): string {
-  return (text ?? "").replace(/\s+/g, " ");
-}
 
 describe("the rule doc", () => {
   it("exists and has the front matter of a load doc", () => {

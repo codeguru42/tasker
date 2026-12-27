@@ -7,6 +7,11 @@ export function readDoc(path: string): string {
   return readFileSync(packagePath(path), "utf8");
 }
 
+/** Give the text with each run of white space turned into one space, so that wrapped lines match. */
+export function flat(text: string | undefined): string {
+  return (text ?? "").replace(/\s+/g, " ");
+}
+
 /**
  * Give the lines after the line `## <heading>`, up to the next line that starts with `#`
  * or up to the end of the text. Blank lines at the start and at the end are removed.
