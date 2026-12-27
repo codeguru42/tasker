@@ -1038,7 +1038,7 @@ describe("spec-planner start", () => {
     [
       firstLine,
       'initial name: "Spec Work"',
-      "If no session continues its work, end it before a new start: tasker spec-planner end --repo 'codeguru42/tasker' -- 'Spec Work'",
+      "If no session continues its work, end it before a new start: tasker spec-planner end --force --repo 'codeguru42/tasker' -- 'Spec Work'",
       "",
     ].join("\n");
 
@@ -1098,7 +1098,9 @@ describe("spec-planner start", () => {
     const refused = await start();
 
     expect(refused).toMatchObject({ code: 1, out: "" });
-    expect(refused.err.endsWith("tasker spec-planner end --repo 'codeguru42/tasker' -- '--it'\\''s now'\n")).toBe(true);
+    expect(
+      refused.err.endsWith("tasker spec-planner end --force --repo 'codeguru42/tasker' -- '--it'\\''s now'\n"),
+    ).toBe(true);
     expect(await runSpecPlanner("end", "--force", "--repo", repoKey, "--", name)).toMatchObject({ code: 0, err: "" });
   });
 
