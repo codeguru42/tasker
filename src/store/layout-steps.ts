@@ -69,6 +69,19 @@ function repoFolderEntries(dataRoot: string): { repoFolder: string; name: string
     .flatMap((repoFolder) => folderNames(repoFolderPath(dataRoot, repoFolder)).map((name) => ({ repoFolder, name })));
 }
 
+// Each milestone folder with a lower case name. The old folder of the orchestrators is no milestone folder.
+function milestoneFolders(dataRoot: string): { repoFolder: string; name: string }[] {
+  return repoFolderEntries(dataRoot).filter(
+    ({ repoFolder, name }) =>
+      isPathSlug(repoFolder) && isPathSlug(name) && name === name.toLowerCase() && name !== "orchestrators",
+  );
+}
+
+// The numbers of the run folders in the folder.
+function numbersIn(folder: string): number[] {
+  return folderNames(folder).filter(isWholeNumberText).map(Number);
+}
+
 // Step 1 gives each milestone folder its lower case name.
 function lowerCaseMilestoneFolders(dataRoot: string): LayoutMove[] {
   return repoFolderEntries(dataRoot)
@@ -81,12 +94,7 @@ function lowerCaseMilestoneFolders(dataRoot: string): LayoutMove[] {
 
 // Step 2 moves the files of each ticket planner into the folder of run 1, and each outside link next to the run folders.
 function ticketPlannerRunFolders(dataRoot: string): LayoutMove[] {
-  return repoFolderEntries(dataRoot)
-    .filter(
-      ({ repoFolder, name }) =>
-        isPathSlug(repoFolder) && isPathSlug(name) && name === name.toLowerCase() && name !== "orchestrators",
-    )
-    .flatMap(({ repoFolder, name }) => ticketPlannerMoves(dataRoot, repoFolder, name));
+  return milestoneFolders(dataRoot).flatMap(({ repoFolder, name }) => ticketPlannerMoves(dataRoot, repoFolder, name));
 }
 
 function ticketPlannerMoves(dataRoot: string, repoSlug: string, milestoneSlug: string): LayoutMove[] {
@@ -154,7 +162,6 @@ function plannerFolders(dataRoot: string): PlannerFolder[] {
     .filter(({ repoFolder, name }) => isPathSlug(repoFolder) && isPathSlug(name) && name === name.toLowerCase())
     .flatMap(({ repoFolder, name }) => {
       const parents = plannerRunParents(dataRoot, repoFolder, name);
-      const numbersIn = (folder: string) => folderNames(folder).filter(isWholeNumberText).map(Number);
       return [
         ...numbersIn(parents.specPlanners).map((number) => ({
           ...milestonePlannerLayout(dataRoot, repoFolder, name, number).specPlanner,
