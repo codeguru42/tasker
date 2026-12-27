@@ -102,6 +102,9 @@ parts in The post of a draft section, [The post of a draft](#the-post-of-a-draft
 It sends recurrence comment recommendations to the pane. During review rounds, it sends summaries with a waiting
 decision or new open question to the pane. It gives other summaries and the round report in its tab.
 
+The ticket session picks its next question from two groups. [Start](question-pane/question-pane.md#start) gives the
+groups and their order.
+
 The ticket session makes each report in its tab with its report command, as
 [A report of a covered role](shared/working-with-the-user.md#a-report-of-a-covered-role) says.
 [The kinds of report](shared/working-with-the-user.md#the-kinds-of-report) gives the rules for a draft that waits and

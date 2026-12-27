@@ -470,6 +470,23 @@ question comes first. In one message, the lower question number of the asking se
 one result of a [planner subagent](../planner-subagent/planner-subagent.md#a-draft-that-needs-the-user), the
 orchestrator gives the question ids in the order of the numbers of the result, as that section says.
 
+The ticket planner, which is the M32 ticket planning session, sorts its open questions into two groups:
+
+- Group 1: the questions about the spec and its tickets.
+- Group 2: the questions about proposals outside the spec.
+
+[The hold of the planned tickets](../planner.md#the-hold-of-the-planned-tickets) decides which group comes first. If no
+hold runs, group 1 comes first. During the hold, group 2 comes first. When the hold ends, group 1 comes first again.
+Inside a group, the queue order and the skip rules stay. If the first group has no eligible question, the next question
+comes from the other group.
+
+The ticket planner judges the group of each question. This judgment is open on purpose. It judges the group from the
+text of the question file each time it picks the next question. The groups only decide which question gets the next
+pane. This rule holds only for the ticket planner.
+
+An example: question 4 is about an outside proposal, and question 5 is about a planned ticket. With no hold, question 5
+comes next. During the hold, question 4 comes next.
+
 A word of the user that names an open question starts the pane of that question first. An open question that arrives
 later takes its place in the list order, so it can come before an older open question. This holds before, during and
 after a run.
@@ -628,8 +645,9 @@ spec planner 2 has the file `<spec planner folder>/questions/sp-2.1.md`.
 Each planner owner also keeps `question-states.md`, a Markdown table with the columns `Question ID` and `State`. The
 allowed states are `open`, `settled`, `ended` and `no longer applies`. Only a question with an `open` row is in the
 queue. A question file with no row and a row with no question file do not form a queue entry. A planner selects the
-first eligible `open` row in queue order. A **No decision** keeps the row `open` but marks it to skip for the current
-run; the mark is session state and adds no stored queue state.
+first eligible `open` row in queue order. The ticket planner first applies the two groups of [Start](#start). A **No
+decision** keeps the row `open` but marks it to skip for the current run; the mark is session state and adds no stored
+queue state.
 
 Before a planner owner writes a question or changes a row, it reads the entire state file. It uses Node’s
 `fs.readFileSync` through the current session’s shell tool, including after a spec planner takes a prompt from a
@@ -648,7 +666,7 @@ makes this file. The error stops no other work, as
 The owner chooses a number above the number at the end of each question id in its state rows, question files and orphan
 files. The number is also above every number already issued in the session. The M32 ticket planning session counts only
 the ids of its own run of the role. The number gives queue order. In the queue of that session, a question of a lower
-run number comes first.
+run number comes first. For that session, this order holds inside each group of [Start](#start).
 
 The owner writes the question file first, then adds the `open` row. It writes the table to a sibling temporary file and
 renames it only after the write succeeds. It preserves all other rows in their original order. The planner owner keeps
@@ -2552,11 +2570,12 @@ For an orchestrator, the pane owner makes a reuse only when all these conditions
 
 For a planner pane owner, the pane owner reuses only when its kind is `claude`, the final report has no failed round or
 open finding, the last round found nothing new, the next question is the first eligible `open` row in queue order, and
-the user has not asked for a close. A skipped question is not eligible during the current run. If no eligible row
-remains, the run ends without reopening a skipped row. An early end before a round finds nothing new closes the pane
-even if every proposal so far has a decision. A `pi` owner closes the current pane and opens a new pane for the next
-eligible question, as the State table says. In each other case, the pane owner closes the pane. A close with no rounds
-stays a close. Examples are a close that the user asks for and the close after a report that the pane owner refuses.
+the user has not asked for a close. For the ticket planner, the two groups of [Start](#start) come before the queue
+order. A skipped question is not eligible during the current run. If no eligible row remains, the run ends without
+reopening a skipped row. An early end before a round finds nothing new closes the pane even if every proposal so far has
+a decision. A `pi` owner closes the current pane and opens a new pane for the next eligible question, as the State table
+says. In each other case, the pane owner closes the pane. A close with no rounds stays a close. Examples are a close
+that the user asks for and the close after a report that the pane owner refuses.
 
 For the planner, `close-question-pane.js` closes a question pane and treats only a parsed `pane_not_found` error as an
 already successful close. The planner leaves the pane open and reports the command and error for any other failure. The
@@ -2683,7 +2702,7 @@ The user holds no state of its own in this table. The column "Who tells whom" gi
 | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------- |
 | A word of the user starts a pane or a run                                                                                                                | Not started                             | Starts the opener subagent for the pane and the session                                                                                                                                                                                                                                                                                                                                                                                           | Keeps working        | The user tells the pane owner                                    |
 | A tab answer arrives                                                                                                                                     | Not started                             | Starts no pane. Handles the answer. The pane owner's tab takes priority over a later pane decision for that question, even when its header matches. A tab request stops the run                                                                                                                                                                                                                                                                   |                      | The user tells the pane owner                                    |
-| No word of the user. The conditions of an automatic start hold                                                                                           | Not started                             | Makes an automatic start for the next open question. For a planner, this is the first eligible `open` row in queue order, skipping questions marked to skip for this run. If no row is eligible, the run ends; a new run clears the skip, but an automatic pane change does not                                                                                                                                                                   | Keeps working        |                                                                  |
+| No word of the user. The conditions of an automatic start hold                                                                                           | Not started                             | Makes an automatic start for the next open question. For a planner, this is the first eligible `open` row in queue order, skipping questions marked to skip for this run. For the ticket planner, the two groups of [Start](#start) come before the queue order. If no row is eligible, the run ends; a new run clears the skip, but an automatic pane change does not                                                                            | Keeps working        |                                                                  |
 | A word of the user starts a pane while a pane is open                                                                                                    | Running                                 | Starts nothing                                                                                                                                                                                                                                                                                                                                                                                                                                    |                      | The pane owner tells the user                                    |
 | A start word comes, and an open question holds the start of that ticket                                                                                  | Not started, or running in an open pane | Shows the progress report of a start word at once. Then starts the pane of that question as for a word of the user that names it. Starts nothing while a pane is open                                                                                                                                                                                                                                                                             |                      | The pane owner tells the user                                    |
 | A question of a task subagent arrives                                                                                                                    | Not started                             | The question waits in the list order. It gets a pane at its turn                                                                                                                                                                                                                                                                                                                                                                                  | Keeps working        | The sender tells the pane owner                                  |
