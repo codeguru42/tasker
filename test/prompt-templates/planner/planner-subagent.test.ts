@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
-import { docPaths, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { docPaths, flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 import { readPromptFields } from "../../helpers/prompt-blocks.js";
 import {
   fillPlannerTemplate,
@@ -635,5 +635,31 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     const filled = fillPlannerTemplate("planner-subagent", sample);
     expect(filled).toContain(PLANNER_WAIT);
     expect(filled).not.toContain("bash -c sleep 5");
+  });
+});
+
+describe("the rule lists of the planner subagent", () => {
+  const page = readDoc("docs/dev/planner-subagent/planner-subagent.md");
+  const lists = ["The kept rules", "The changed rules", "The dropped rules"].map((heading) => ({
+    heading,
+    text: flat(markdownSection(page, heading)),
+  }));
+
+  it.each(lists)("quotes only words that a source doc holds: $heading", ({ text }) => {
+    const sources = ["docs/dev/planner.md", "docs/dev/issue-subagents.md", "docs/dev/shared/issues.md"]
+      .map((path) => flat(readDoc(path)))
+      .join("\n");
+    // A shorter quote is a single term, not the first words of a rule.
+    const quotes = [...text.matchAll(/"([^"]*)"/g)]
+      .map((match) => (match[1] ?? "").trim())
+      .filter((quote) => quote.length >= 12);
+    expect(quotes).not.toEqual([]);
+    expect(quotes.filter((quote) => !sources.includes(quote))).toEqual([]);
+  });
+
+  it.each(lists)("names no bullet of the order of the work by its number: $heading", ({ text }) => {
+    expect(text).not.toBe("");
+    expect(text).not.toMatch(/\b(?:first|third|fourth) bullet of \[?The order of the work/i);
+    expect(text).not.toMatch(/\b(?:third|fourth) bullet/i);
   });
 });

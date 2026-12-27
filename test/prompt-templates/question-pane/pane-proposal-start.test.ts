@@ -233,7 +233,7 @@ describe("the planner docs and the start templates", () => {
   const handoffLink = "shared/pane-proposals.md#a-start-after-a-handoff";
 
   it("links the list rule and the handoff rule from the M32 ticket planner section", () => {
-    const section = flat(markdownSubsection(readDoc(plannerDoc), "The M32 ticket planner"));
+    const section = flat(markdownSubsection(readDoc(plannerDoc), "The ticket planner"));
     expect(section).toContain(listLink);
     expect(section).toContain(handoffLink);
   });
@@ -267,7 +267,7 @@ describe("the planner docs and the start templates", () => {
   });
 
   it("gives the M32 ticket planner line the same place and order", () => {
-    const section = flat(markdownSubsection(readDoc(plannerDoc), "The M32 ticket planner"));
+    const section = flat(markdownSubsection(readDoc(plannerDoc), "The ticket planner"));
     expect(section).toMatch(
       /Right after the acknowledgment step, also when it sends no acknowledgment, the session lists the pane proposal files of its queue folder/,
     );

@@ -433,7 +433,7 @@ describe("question-pane prompt workflow", () => {
       "docs/dev/shared/pane-proposals.md",
       "The ticket planning session",
     );
-    const ticketPlanner = section("docs/dev/planner.md", "The M32 ticket planner");
+    const ticketPlanner = section("docs/dev/planner.md", "The ticket planner");
 
     expect.soft(count).toContain("A counted starter is an orchestrator or the M32 ticket planning session.");
     expect.soft(count).toContain("whatever its item is");
@@ -561,7 +561,7 @@ describe("question-pane prompt workflow", () => {
 
   it("routes draft answers of the M32 ticket planning session through one fresh planner subagent", () => {
     const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8");
-    const ticketPlanner = markdownSubsection(planner, "The M32 ticket planner").replace(/\s+/g, " ");
+    const ticketPlanner = markdownSubsection(planner, "The ticket planner").replace(/\s+/g, " ");
 
     expect.soft(ticketPlanner).toMatch(/issue-draft subagent after an answer or a late report.{0,260}each such start to a fresh planner subagent/i);
     expect.soft(ticketPlanner).toContain("the answer or the report file, its source and each approval");
@@ -772,7 +772,7 @@ describe("question-pane prompt workflow", () => {
 
     beforeAll(() => {
       plannerText = readFileSync(packagePath("docs/dev/planner.md"), "utf8");
-      role = markdownSubsection(plannerText, "The M32 ticket planner").replace(/\s+/g, " ");
+      role = markdownSubsection(plannerText, "The ticket planner").replace(/\s+/g, " ");
     });
 
     it("gives the M32 ticket planner its role, scope, and worker prompt", () => {
@@ -901,7 +901,7 @@ describe("question-pane prompt workflow", () => {
     expect(paneRule).toContain("../shared/pane-proposals.md");
     expect(paneRule).toMatch(/\[Pane proposal files\]\(\.\.\/shared\/pane-proposals\.md\)/);
     expect(paneRule).not.toMatch(/next number above|arrival order|busy-path|failed start/i);
-    expect(blockedByRule).toMatch(/\[The M32 ticket planner\].{0,120}planner\.md#the-m32-ticket-planner/);
+    expect(blockedByRule).toMatch(/\[The ticket planner\].{0,120}planner\.md#the-ticket-planner\)/);
     expect(blockedByRule).not.toMatch(/needs and likely-files table|blocker issue numbers|all blockers.{0,80}worker starts/i);
   });
 
@@ -1267,7 +1267,7 @@ describe("the follow up spec planner in the docs", () => {
   });
 
   it("gives no further work and no proposal to the ticket planner after a forced end", () => {
-    const section = markdownSubsection(readDoc("docs/dev/planner.md"), "The M32 ticket planner").replace(/\s+/g, " ");
+    const section = markdownSubsection(readDoc("docs/dev/planner.md"), "The ticket planner").replace(/\s+/g, " ");
     expect(section).toContain("A forced end abandons the spec of the spec planner.");
     expect(section).toContain("accepts no further work from this spec planner and none of its proposals");
   });
@@ -1328,7 +1328,7 @@ describe("the files of a spec planner in the docs", () => {
   });
 
   it("lets the ticket planner read the spec and the handoff note with the commands", () => {
-    const section = flat(markdownSubsection(readDoc("docs/dev/planner.md"), "The M32 ticket planner"));
+    const section = flat(markdownSubsection(readDoc("docs/dev/planner.md"), "The ticket planner"));
     expect.soft(section).toContain("tasker spec-planner show-spec");
     expect.soft(section).toContain("tasker spec-planner show-handoff");
     expect.soft(section).not.toContain("from its `final_path`");
@@ -1379,11 +1379,9 @@ describe("the role of the ticket planner in the docs", () => {
     expect(readDoc("docs/config.md")).not.toMatch(/^\| `ticket-planner` /m);
   });
 
-  it("shares the role index of the planner", () => {
-    expect(flatDoc("docs/planner.md")).toContain("This page is the role index of the roles `planner` and `ticket-planner`.");
-    expect(flatDoc("AGENTS.md")).toContain(
-      "[docs/planner.md](docs/planner.md): the role index of the planner and the ticket planner.",
-    );
+  it("has its own role index", () => {
+    expect(flatDoc("docs/planner.md")).toContain("This page is the role index of the ticket planner.");
+    expect(flatDoc("AGENTS.md")).toContain("[docs/planner.md](docs/planner.md): the role index of the ticket planner.");
   });
 });
 

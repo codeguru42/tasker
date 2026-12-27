@@ -175,7 +175,7 @@ describe("prompt-templates/planner/issue-review.md", () => {
     expect(markdownSubsection(doc, "The prompt of an issue subagent").replace(/\s+/g, " ")).toContain(
       "It gives the milestone of the draft, or `none`, in the placeholder `MILESTONE`.",
     );
-    expect(markdownSubsection(readDoc("docs/dev/planner.md"), "The M32 ticket planner").replace(/\s+/g, " ")).toContain(
+    expect(markdownSubsection(readDoc("docs/dev/planner.md"), "The ticket planner").replace(/\s+/g, " ")).toContain(
       "`MILESTONE` input to the issue-draft prompt and the issue-review prompt",
     );
   });

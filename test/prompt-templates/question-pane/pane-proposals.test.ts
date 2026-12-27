@@ -411,7 +411,7 @@ describe("the planner docs", () => {
 
   it("links the drop rule from the M32 planner, the post of a draft and the issue subagent paragraphs", () => {
     const text = readDoc(plannerDoc);
-    expect(flat(markdownSubsection(text, "The M32 ticket planner"))).toContain(dropLink);
+    expect(flat(markdownSubsection(text, "The ticket planner"))).toContain(dropLink);
     expect(flat(markdownSubsection(text, "The post of a draft"))).toContain(dropLink);
     const paragraph = text
       .split(/\n\s*\n/)

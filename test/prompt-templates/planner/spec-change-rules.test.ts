@@ -217,7 +217,7 @@ describe("the reconcile", () => {
   });
 
   it.each([
-    ["docs/dev/planner.md", "The M32 ticket planner"],
+    ["docs/dev/planner.md", "The ticket planner"],
     ["docs/dev/planner.md", "Wrong text of an open issue"],
     ["docs/dev/planner.md", "The wait for a report"],
     ["docs/dev/planner.md", "The post of a draft"],
@@ -250,7 +250,7 @@ describe("the forced end of a follow up spec planner", () => {
     "No final report arrives.",
     "The next question is then about a planned ticket",
     "This is a forced end",
-    "(#the-m32-ticket-planner)",
+    "(#the-ticket-planner)",
     "The ticket planner learns of the forced end from the user.",
     "The gap is still open, so the ticket planner asks the user how to settle the gap.",
     "Each planned ticket that the gap affects waits for the answer",
@@ -305,6 +305,6 @@ describe("the two groups of the questions of the ticket planner", () => {
   });
 
   it("links the order of the questions in the section of the ticket planner", () => {
-    expect(sectionOf("docs/dev/planner.md", "The M32 ticket planner")).toContain("(question-pane/question-pane.md#start)");
+    expect(sectionOf("docs/dev/planner.md", "The ticket planner")).toContain("(question-pane/question-pane.md#start)");
   });
 });

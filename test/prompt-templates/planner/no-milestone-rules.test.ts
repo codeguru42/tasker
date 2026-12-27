@@ -64,7 +64,7 @@ describe("the rules of a ticket planner with no milestone", () => {
   });
 
   it.each([
-    "#the-m32-ticket-planner",
+    "#the-ticket-planner",
     "#the-ticket-list",
     "#the-yes-to-the-list",
     "#the-escape-hatch",

@@ -116,7 +116,7 @@ describe("the rules of a gap in the approved spec", () => {
 
 describe("the links to the ticket list", () => {
   it("gives one table and the denial rule in the M32 ticket planner section", () => {
-    const section = markdownSubsection(planner, "The M32 ticket planner").replace(/\s+/g, " ");
+    const section = markdownSubsection(planner, "The ticket planner").replace(/\s+/g, " ");
     expect(section).toContain("(#the-ticket-list)");
     expect(section).toContain("makes no second table");
     expect(section).toContain("A subagent of the ticket list reports its denial to the ticket planning session.");
@@ -126,7 +126,7 @@ describe("the links to the ticket list", () => {
   it.each(["Then the session records the state `ended` at the drop", "(#a-gap-in-the-approved-spec)"])(
     "gives the end of a work record at a drop in the M32 ticket planner section: %s",
     (words) => {
-      const section = markdownSubsection(planner, "The M32 ticket planner").replace(/\s+/g, " ");
+      const section = markdownSubsection(planner, "The ticket planner").replace(/\s+/g, " ");
       expect(section).toContain(words);
     },
   );
