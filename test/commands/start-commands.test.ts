@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { commands } from "../../src/commands/index.js";
 import { roleDatabasePath } from "../../src/store/layout.js";
@@ -19,7 +19,7 @@ import {
   newTabAnswer,
   sessionStartAnswer,
 } from "../helpers/herdr.js";
-import { writeApprovedSpec } from "../helpers/planner-store.js";
+import { withPlannerStoreAt, writeApprovedSpec } from "../helpers/planner-store.js";
 import {
   firstSpecPlannerPrompt,
   orchestratorMilestonePrompt,
@@ -41,7 +41,9 @@ interface StartCommandCase {
   // The filled start prompt.
   prompt: (dataRoot: string) => string;
   // Makes the state that the command needs, and gives the environment for it.
-  setup?: (dataRoot: string) => NodeJS.ProcessEnv;
+  setup?: (dataRoot: string) => NodeJS.ProcessEnv | Promise<NodeJS.ProcessEnv>;
+  // The session rows that setup stores, in their order.
+  earlierSessions?: { tab_id: string; pane_id: string }[];
   // Whether the stored start stays when herdr refuses the agent name.
   staysAfterNameTaken: boolean;
 }
@@ -51,6 +53,8 @@ function useGhEnv(...answers: FakeGhAnswer[]): NodeJS.ProcessEnv {
   const gh = fakeGh(useTempDir("tasker-start-commands-gh-"), {}, [ghTokenAnswer("codeguru42", "gho_main"), ...answers]);
   return { TASKER_GH_BIN: gh.env.TASKER_GH_BIN };
 }
+
+const HANDOFF_PATH = join(sep, "handoffs", "2026-12-25-1530-m32-initial-planner-ticket-planner.md");
 
 // A later start command adds its own row.
 const startCommands: StartCommandCase[] = [
@@ -93,6 +97,43 @@ const startCommands: StartCommandCase[] = [
         githubMilestoneCreateAnswer({ project: "tasker", title: "M32 — Initial Planner" }),
       );
     },
+    staysAfterNameTaken: false,
+  },
+  // Case 10
+  {
+    name: "ticket-planner start --handoff",
+    argv: [
+      ...["ticket-planner", "start", "M32 — Initial Planner", "--repo", "tasker", "--report-to", "w11:p20"],
+      ...["--handoff", HANDOFF_PATH],
+    ],
+    label: "ticket-planner-m32-initial-planner",
+    agentName: "ticket-planner-m32-initial--1530",
+    sessionArgs: ["-n", "ticket-planner-m32-initial-planner"],
+    prompt: (dataRoot) =>
+      ticketPlannerPrompt({
+        repoKey: "tasker",
+        initialName: "M32 — Initial Planner",
+        milestoneSlug: "m32-initial-planner",
+        milestoneTitle: null,
+        finalPath: join(dataRoot, "tasker", "m32-initial-planner", "spec-planners", "final"),
+        reportPaneId: "w11:p20",
+        sessionHandoffPath: HANDOFF_PATH,
+      }),
+    setup: async (dataRoot) => {
+      await withPlannerStoreAt(dataRoot, (store) =>
+        store.insertTicketPlanner({
+          repoKey: "tasker",
+          milestoneSlug: "m32-initial-planner",
+          initialName: "M32 — Initial Planner",
+          runNumber: 1,
+          tabId: "w1:t9",
+          paneId: "w1:p9",
+          reportPaneId: null,
+        }),
+      );
+      return {};
+    },
+    earlierSessions: [{ tab_id: "w1:t9", pane_id: "w1:p9" }],
     staysAfterNameTaken: false,
   },
   {
@@ -144,21 +185,28 @@ async function runStart(row: StartCommandCase, startAnswer: Omit<HerdrAnswer, "a
   const tabAnswer = newTabAnswer(label);
   const sessionAnswer = sessionStartAnswer({ agentName, sessionArgs, prompt: row.prompt(dataRoot) }, startAnswer);
   const herdr = fakeHerdrInTemp([tabAnswer, sessionAnswer, { args: ["pane", "read", "w1:p2"], stdout: "SCREEN-TEXT" }]);
-  const env = row.setup?.(dataRoot);
+  const env = await row.setup?.(dataRoot);
   useProcessEnv({ ...env, HERDR_PANE_ID: "w1:p1", HERDR_TAB_ID: "w1:t1", PATH: herdr.env.PATH });
   const result = await runCommand(commands, ...row.argv);
-  return { result, dataRoot, calls: herdr.calls(), startCalls: [tabAnswer.args, sessionAnswer.args] };
+  return {
+    result,
+    dataRoot,
+    earlierSessions: row.earlierSessions ?? [],
+    calls: herdr.calls(),
+    startCalls: [tabAnswer.args, sessionAnswer.args],
+  };
 }
 
 function expectNoPaneRead(
-  { result, dataRoot, calls, startCalls }: Awaited<ReturnType<typeof runStart>>,
+  { result, dataRoot, earlierSessions, calls, startCalls }: Awaited<ReturnType<typeof runStart>>,
   { stored }: { stored: boolean },
 ) {
   expect(result.err).not.toContain("SCREEN-TEXT");
   expect(calls).toEqual(startCalls);
-  expect(roleDatabaseTables(roleDatabasePath(dataRoot)).roleSessions).toMatchObject(
-    stored ? [{ tab_id: "w1:t2", pane_id: "w1:p2" }] : [],
-  );
+  expect(roleDatabaseTables(roleDatabasePath(dataRoot)).roleSessions).toMatchObject([
+    ...earlierSessions,
+    ...(stored ? [{ tab_id: "w1:t2", pane_id: "w1:p2" }] : []),
+  ]);
 }
 
 describe.each(startCommands)("$name in a new tab", (row) => {
