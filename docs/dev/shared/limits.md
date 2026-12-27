@@ -168,8 +168,8 @@ folder. [The proposal state file](../planner-subagent/planner-subagent.md#the-pr
 The spec planner, the ticket planner and their write subagents have an exception to the own-worktree rule for `writer/`
 of their own [role folder](../code/data-root.md#folders). They can make the folder, write a new
 [input file](../question-pane/question-pane.md#write-input-file) in it and read that file. The write subagent can also
-give the file to the approved command. For this folder, the exception wins over the first sentence of this section. It
-covers no other file of the data folder and no worktree of tasker.
+give the file to the approved command. For this folder, the exception wins over each other rule of this section. The
+exception covers no other file of the data folder and no worktree of tasker.
 
 To read or run the code of a task, the task subagent uses its task worktree. The task worktree is the one worktree of a
 task subagent for its task. It is a worktree of the local clone of the orchestrator, in the folder that the folder

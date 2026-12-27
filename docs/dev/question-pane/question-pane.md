@@ -317,9 +317,9 @@ An input file for an orchestrator is under `drafts/` of its
 `ticket-set-0123456789ab` uses `/tmp/tasker/set-0123456789ab/drafts/`.
 
 An input file for a spec planner is in `writer/` of its [role folder](../code/data-root.md#folders)
-`spec-planners/<n>/`. An input file for a ticket planner is in `writer/` of its role folder. Each planner uses the
-folder with its own number `<n>`. The M32 ticket planning session uses `ticket-planner/1/`, as
-[Folders](../code/data-root.md#folders) says. The command names the absolute path of the file.
+`spec-planners/<n>/`. An input file for a ticket planner is in `writer/` of its role folder `<n>/` in the folder
+`ticket-planner`. Each planner uses the folder with its own number `<n>`. The M32 ticket planning session uses
+`ticket-planner/1/`, as [Folders](../code/data-root.md#folders) says. The command names the absolute path of the file.
 
 The start hash of a user-level file is the output of `sha256sum <path>`, or the words "no file" for a file that does not
 exist.
