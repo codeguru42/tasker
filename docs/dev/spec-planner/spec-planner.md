@@ -187,8 +187,9 @@ note in `final/`.
 The ticket planner gets three things: the spec, the handoff note and the outside link to the proposals. Refer to no
 separate gaps file in the spec or in the note. The folder `decisions/` stays as a background record.
 
-If the value of `follow_up_spec_planner` is `false` and your number is above 1, name each earlier spec planner as
-abandoned in `final/handoff.md`.
+If `follow_up_spec_planner` is `false` and your number is above 1, ask the user this question in a question pane: Which
+earlier spec planners of the milestone had a forced end? Wait for the answer before you write the handoff note. In
+`final/handoff.md`, name only these spec planners as abandoned. If no earlier spec planner had a forced end, name none.
 
 For spec planner 1, read `remote` from the output of `tasker show-config --repo <repo key>` before you start the ticket
 session. This output holds the configuration of the repo only.
