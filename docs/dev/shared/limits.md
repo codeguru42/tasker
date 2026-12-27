@@ -158,7 +158,8 @@ decision artifact in `ticket-planner/1/decisions/`. The M32 ticket planning sess
 the issue drafts, comments and edits for this work. Existing tool gates still apply to each actor.
 
 A ticket list subagent writes the ticket list `ticket-planner/1/ticket-list.md`. The M32 ticket planning session and a
-ticket list review subagent only read it. [The ticket list](../planner.md#the-ticket-list) gives the rules.
+ticket list review subagent only read it. Both kinds of ticket list subagents read the approved spec and the handoff
+note with the commands of the M32 ticket planner. [The ticket list](../planner.md#the-ticket-list) gives the rules.
 
 The M32 ticket planning session records the states of its work records and pane proposal files in
 `ticket-planner/1/proposal-states.md`.

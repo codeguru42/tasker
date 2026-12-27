@@ -4,9 +4,8 @@ description: Load this template when the M32 ticket planning session fills the p
 placeholders:
   SUBAGENT_NAME: The name of the ticket list subagent.
   REPO_KEY: The repo key.
+  INITIAL_NAME: The initial spec planner name.
   MILESTONE: The exact title of the milestone.
-  SPEC_FILE: The absolute path of the approved spec.md.
-  HANDOFF_FILE: The absolute path of the handoff note.
   LIST_FILE: The absolute path of the ticket list.
   DECISIONS: The words of the user on the list or on a gap, word for word with the question id or the date, or none.
   FINDINGS: All findings of the last review, one on each line, or none.
@@ -18,16 +17,22 @@ The JSON fields give the start data:
 {
   "subagent_name": {{SUBAGENT_NAME}},
   "repo_key": {{REPO_KEY}},
+  "initial_name": {{INITIAL_NAME}},
   "milestone": {{MILESTONE}},
-  "spec_file": {{SPEC_FILE}},
-  "handoff_file": {{HANDOFF_FILE}},
   "list_file": {{LIST_FILE}}
 }
 ```
 
 The folder where you start is the local clone. Run `git fetch origin` first. Read each doc and all code from `origin/main`. Use `git show origin/main:<path>` and `git grep -n <pattern> origin/main -- <paths>`. Run no pull and no checkout.
 At your start, read "The ticket list" and "A gap in the approved spec" of docs/dev/planner.md. Also read "The blocked-by links" and "The scope of a ticket" of docs/dev/issue-subagents.md. These sections give the form and the rules of the list.
-Read `spec_file` and `handoff_file` to the end.
+Read the approved spec and the handoff note to the end with these two commands:
+
+```sh
+tasker spec-planner show-spec <initial_name> --repo <repo_key>
+tasker spec-planner show-handoff <initial_name> --repo <repo_key>
+```
+
+Quote `initial_name` as one shell argument. Write each inner single quote as `'\''`. An exit code other than 0 is a failed read.
 First read the open issues with `gh issue list -R <repo_key> --state open --limit 1000 --json number,title,milestone`.
 Then find candidates with `gh issue list -R <repo_key> --state open --search "<words> in:title,body" --limit 1000 --json number,title`. Take the words from each ticket.
 Then read each issue that can overlap a ticket with `gh issue view <number> -R <repo_key> --json title,body`. You judge which issues can overlap a ticket.

@@ -307,7 +307,8 @@ The session starts two kinds of subagents for the list, one subagent at a time:
 
 - The session reads only the entry of the key of the kind. [The configuration](../config.md#sessions) gives the key of
   each kind.
-- The prompt gives no fact about the three issue keys.
+- The prompt gives no fact about the three issue keys. The prompt gives the initial name and no path of the spec or of
+  the handoff note. The subagent reads both with the two commands of [The M32 ticket planner](#the-m32-ticket-planner).
 - The session passes the `effort` of that entry and the `model` of
   [The model of the start](planner-subagent/planner-subagent.md#the-model-of-the-start).
 - The name and the prompt are those of the table above.
