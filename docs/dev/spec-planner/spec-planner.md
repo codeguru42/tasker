@@ -19,6 +19,10 @@ follow up spec planner. A ticket planning session is open from its start to its 
 not start, or that ended, starts none. [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec) says when
 the session starts one.
 
+The field `follow_up_spec_planner` of your start prompt says which last steps you do. If the value is `false`, each rule
+of this page for spec planner 1 holds for you, also with a number above 1. If no ticket planner started for the
+milestone, the user starts the next spec planner after a [forced end](#the-end-of-the-work).
+
 ## The herdr scripts
 
 The herdr scripts are the files in the folder `herdr-scripts/` of the tasker package. The field `scripts_dir` of the
@@ -180,6 +184,12 @@ write `final/handoff.md`. Start the ticket planning session only after that writ
 [follow up spec planner](../shared/GLOSSARY.md) can use a copied handoff note in `spec/` as input. It writes its own
 note in `final/`.
 
+The ticket planner gets three things: the spec, the handoff note and the outside link to the proposals. Refer to no
+separate gaps file in the spec or in the note. The folder `decisions/` stays as a background record.
+
+If the value of `follow_up_spec_planner` is `false` and your number is above 1, name each earlier spec planner as
+abandoned in `final/handoff.md`.
+
 For spec planner 1, read `remote` from the output of `tasker show-config --repo <repo key>` before you start the ticket
 session. This output holds the configuration of the repo only.
 
@@ -233,33 +243,38 @@ that the retry printed. Only an acknowledgment that passes all three checks prov
 this session open and leave End pending. If the user says that no acknowledgment will arrive, report the failure. Keep
 `final/` and leave the session open. After the acknowledgment, give the final report in your tab.
 
+After the start of the ticket planner, do not change `final/spec.md` or `final/handoff.md`. A change needs a follow up
+spec planner.
+
 For a follow up spec planner, send the final report to `report_pane_id` with `send-pane-message.js`. Use
 `{paneId, text}` and `LINE-BREAK` between lines. If the target is null, explain that it is missing and give the report
 in your tab. Keep `final/` and leave the session open. A missing target or failed send leaves End pending. A follow up
 spec planner starts no ticket session.
 
-Before you run End, follow
-[The end of the work of the spec planner](../shared/pane-proposals.md#the-end-of-the-work-of-the-spec-planner).
+After the send, wait for the ack of the final report. [The rules of a planner](../planner.md) give its text. Accept the
+ack only with the own name `ticket-planner-<milestone slug>` and a pane ID equal to `report_pane_id`. The wait has no
+time limit. While the ack is missing, keep the session open and do not run End.
 
-For spec planner 1, run End after the matching acknowledgment and final report. For a follow up spec planner, run End
-after a successful send. Run `tasker spec-planner end <initial name> --repo <repo key>` with the first prompt values and
-the same shell quoting. A handoff settles when the work ends. If End fails, report the error. Retry End from the
-successful handoff; do not start or send again.
+Before you run End, do these two steps:
 
-After End succeeds, compare a non-null first prompt `tab` with live `$HERDR_TAB_ID` exactly. Require live pane and tab
-IDs before closure. If the tab IDs differ, give both values and leave the tab open. If the user resumed, restarted or
-opened the session, leave it open. If `tab` is null, leave it open until the user ends the session.
+1. Make sure that your tab holds no question pane.
+   [Close and continue](../question-pane/question-pane.md#close-and-continue) says how to close one.
+2. Follow
+   [The end of the work of the spec planner](../shared/pane-proposals.md#the-end-of-the-work-of-the-spec-planner).
 
-If closure is eligible, run `close-own-tab.js` with `{ownName}` as the last tool call. Its checks cover the pane, agent,
-tab and one-pane conditions. After a successful call, write no more text. If the script fails, report its command and
-output, and keep the session open.
+For spec planner 1, run End after the matching acknowledgment and the final report. For a follow up spec planner, run
+End after the accepted ack of the final report. Run `tasker spec-planner end <initial name> --repo <repo key>` with the
+first prompt values and the same shell quoting. It is your last tool call, because it closes the stored tab.
+
+If End fails, report the error and keep the session open. Remove each cause that the error gives, then run End again. Do
+not start or send again.
 
 A failed write, Approve or outside link keeps `final/` and the session open. A failed configuration read, clone read or
 End also keeps them open. Each error of `tasker ticket-planner start` does the same, also when you wait for the
 acknowledgment. A failed report send of a follow up spec planner does the same. Report the command and error in the tab.
-If a required environment value is empty, report it before you fill a template, start the ticket planning session or
-close your tab. Keep the script permission and classifier gates. Use absolute data-root paths without changing the
-working folder to the data root.
+If a required environment value is empty, report it before you fill a template or start the ticket planning session.
+Keep the script permission and classifier gates. Use absolute data-root paths without changing the working folder to the
+data root.
 
 ## The end of the work
 
@@ -283,9 +298,15 @@ If you record no end, the next start for the milestone stops with an error. It d
 an end, the next start makes a new spec planner, also when the milestone has no approved spec.
 [The command reference](../../../skills/tasker/references/spec-planner.md#tasker-spec-planner) gives the error.
 
+End needs a complete handoff.
+[The checks of the handoff](../../../skills/tasker/references/spec-planner.md#the-checks-of-the-handoff) gives each
+part. For work that the user gives up, the user runs the command with `--force`, or a session runs it on the word of the
+user. Such a forced end abandons the spec and the proposals of the spec planner. If a ticket planner runs, the user
+tells it about the forced end.
+
 After a crash, the user can resume the agent session with the agent itself. tasker does nothing for such a resume, so
-the stored tab ID and pane ID can then be wrong. [The role database](../code/data-root.md#the-role-database) describes
-these IDs.
+the stored tab ID and pane ID can then be wrong. The end command closes the stored tab, so a resumed session in another
+tab keeps its own tab open. [The role database](../code/data-root.md#the-role-database) describes these IDs.
 
 ## Milestones
 
