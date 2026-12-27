@@ -239,7 +239,7 @@ async function endTicketPlanner(
         config.dataRoot,
         repoFolder,
         slug,
-        RUN,
+        found.runNumber,
       );
       const outsideSpecLinks = outsideSpecLinksDir(config.dataRoot, repoFolder, slug);
       const problems = await collectProblems([
