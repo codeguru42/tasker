@@ -82,6 +82,15 @@ describe("the spec planner and its outside proposals", () => {
     const rule = markdownSubsection(readDoc("docs/dev/shared/limits.md"), "The own-worktree rule");
     expect(rule).toContain("proposals/outside-spec/");
   });
+
+  it("lets a hold win over a correct outside link", () => {
+    const text = section("The end of the work of the spec planner");
+    const hold = text.indexOf("keeps a pane proposal with no file");
+    expect(hold).toBeGreaterThan(-1);
+    expect(text.indexOf("link leads to the outside folder")).toBeGreaterThan(hold);
+    expect(text).toContain("This case wins over the case of a correct link.");
+    expect(text).toContain("No hold keeps such a pane proposal, and the link leads to the outside folder.");
+  });
 });
 
 describe("the states of the outside proposals", () => {
