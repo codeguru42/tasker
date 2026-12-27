@@ -99,6 +99,7 @@ function startTicketPlanner(dataRoot: string, runNumber: number): Promise<number
       milestoneSlug: SLUG,
       initialName: INITIAL_NAME,
       runNumber,
+      noMilestone: false,
       tabId: "w1:t3",
       paneId: "w1:p3",
       reportPaneId: "w1:p2",

@@ -83,8 +83,13 @@ export interface PlannerStore {
   // An open ticket planner comes before an ended one, and then the newest one comes first.
   findTicketPlanner(repoKey: string, milestoneSlug: string): TicketPlanner | undefined;
   // Stores the ticket planner and its first session. It gives the ID of the role row.
+  // noMilestone says that the ticket planner has no milestone.
   insertTicketPlanner(
-    input: Omit<TicketPlanner, "roleId" | "ended" | "endKind"> & { tabId: string; paneId: string },
+    input: Omit<TicketPlanner, "roleId" | "ended" | "endKind"> & {
+      tabId: string;
+      paneId: string;
+      noMilestone: boolean;
+    },
   ): number;
   // Removes the role row and its session rows.
   removeTicketPlanner(roleId: number): void;
@@ -196,8 +201,8 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
     end: db.prepare("UPDATE roles SET ended = 1, end_kind = ? WHERE id = ? AND ended = 0"),
     reopen: db.prepare("UPDATE roles SET ended = 0, end_kind = NULL WHERE id = ?"),
     insertTicketPlanner: db.prepare(`INSERT INTO roles
-      (role_type, repo_key, milestone_slug, initial_name, ticket_planner_run)
-      VALUES ('ticket-planner', ?, ?, ?, ?)
+      (role_type, repo_key, milestone_slug, initial_name, ticket_planner_run, ticket_planner_no_milestone)
+      VALUES ('ticket-planner', ?, ?, ?, ?, ?)
       RETURNING id`),
     findTicketPlanner: db.prepare(`SELECT r.id, r.repo_key, r.milestone_slug, r.initial_name, r.ticket_planner_run,
         r.end_kind, r.ended, s.tab_id, s.pane_id, s.report_pane_id
@@ -296,6 +301,7 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
           input.milestoneSlug,
           input.initialName,
           input.runNumber,
+          input.noMilestone ? 1 : 0,
         ) as { id: number };
         const startedAt = new Date().toISOString();
         statements.insertSession.run(role.id, input.tabId, input.paneId, input.reportPaneId, startedAt);

@@ -172,6 +172,7 @@ describe("planner store records", () => {
       milestoneSlug: "s",
       initialName: "Spec Work",
       runNumber: 7,
+      noMilestone: false,
       tabId: "w1:t1",
       paneId: "w1:p1",
       reportPaneId: null,
@@ -813,6 +814,7 @@ describe("the open spec planner of a milestone", () => {
           milestoneSlug: "s",
           initialName: "Spec Work",
           runNumber: 1,
+          noMilestone: false,
           tabId: "w1:t1",
           paneId: "w1:p1",
           reportPaneId: null,
@@ -875,8 +877,10 @@ describe("the ticket planners of the store", () => {
     reportPaneId: "w1:p9" as string | null,
   };
 
-  const insert = (store: PlannerStore, fields: Partial<typeof TICKET_PLANNER> = {}): number =>
-    store.insertTicketPlanner({ ...TICKET_PLANNER, ...fields });
+  const insert = (
+    store: PlannerStore,
+    fields: Partial<typeof TICKET_PLANNER & { noMilestone: boolean }> = {},
+  ): number => store.insertTicketPlanner({ noMilestone: false, ...TICKET_PLANNER, ...fields });
 
   const find = (store: PlannerStore, repoKey = "R", milestoneSlug = "s"): TicketPlanner | undefined =>
     store.findTicketPlanner(repoKey, milestoneSlug);
@@ -1170,6 +1174,7 @@ describe.each([
         milestoneSlug: slug,
         initialName,
         runNumber: 1,
+        noMilestone: false,
         tabId: "w1:t2",
         paneId: "w1:p2",
         reportPaneId: null,
@@ -1331,7 +1336,7 @@ describe("the orchestrators of the store", () => {
       "a ticket planner with the same repo key and slug",
       (store) => {
         const { slug: milestoneSlug, ...start } = START;
-        store.insertTicketPlanner({ ...start, milestoneSlug, runNumber: 1 });
+        store.insertTicketPlanner({ ...start, milestoneSlug, runNumber: 1, noMilestone: false });
       },
     ],
   ])("finds no orchestrator for %s", async (_name, insertOther) => {

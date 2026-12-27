@@ -131,6 +131,7 @@ const startCommands: StartCommandCase[] = [
           milestoneSlug: "m32-initial-planner",
           initialName: "M32 — Initial Planner",
           runNumber: 1,
+          noMilestone: false,
           tabId: "w1:t9",
           paneId: "w1:p9",
           reportPaneId: null,

@@ -64,7 +64,14 @@ function useMilestone(repoFields: Record<string, unknown> = {}) {
       sessions?: [Session, ...Session[]];
     } = {}): Promise<number> => {
       const roleId = await withPlannerStoreAt(dataRoot, (store) => {
-        const id = store.insertTicketPlanner({ repoKey: REPO_KEY, milestoneSlug, initialName, runNumber, ...first });
+        const id = store.insertTicketPlanner({
+          repoKey: REPO_KEY,
+          milestoneSlug,
+          initialName,
+          runNumber,
+          noMilestone: false,
+          ...first,
+        });
         for (const session of later) store.addTicketPlannerSession({ roleId: id, ...session });
         return id;
       });

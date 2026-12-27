@@ -1053,6 +1053,7 @@ describe("spec-planner start", () => {
           milestoneSlug: slug,
           initialName: "Spec Work",
           runNumber: 1,
+          noMilestone: false,
           tabId: "w1:t3",
           paneId: "w1:p3",
           reportPaneId: null,
