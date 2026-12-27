@@ -946,6 +946,70 @@ describe("the ticket planners of the store", () => {
     expect(roleDatabaseTables(path).roles).toMatchObject([{ ticket_planner_no_milestone: stored }]);
   });
 
+  const nextRun = (store: PlannerStore): number =>
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    store.nextTicketPlannerRun("R", "s");
+
+  const runsBefore = (store: PlannerStore, run: number): number[] =>
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    store.ticketPlannerRunsBefore("R", "s", run);
+
+  it("gives run 1 for a milestone with no ticket planner", async () => {
+    const { store } = await useStore();
+
+    expect(nextRun(store)).toBe(1);
+    expect(runsBefore(store, 1)).toEqual([]);
+  });
+
+  it("gives the number above the highest run", async () => {
+    const { store } = await useStore();
+    insert(store, { runNumber: 2 });
+    insert(store, { runNumber: 1 });
+
+    expect(nextRun(store)).toBe(3);
+  });
+
+  it("counts only the rows of the repo key and the milestone slug", async () => {
+    const { store } = await useStore();
+    insert(store, { repoKey: "other", runNumber: 7 });
+    insert(store, { milestoneSlug: "t", runNumber: 8 });
+    store.insertSpecPlanner({
+      repoKey: "R",
+      slug: "s",
+      initialName: "Spec Work",
+      number: 9,
+      tabId: null,
+      paneId: null,
+      parentPaneId: null,
+    });
+
+    expect(nextRun(store)).toBe(1);
+  });
+
+  it("counts a run with no milestone for the next number", async () => {
+    const { store } = await useStore();
+    insert(store, { runNumber: 1, noMilestone: true });
+
+    expect(nextRun(store)).toBe(2);
+    expect(runsBefore(store, 2)).toEqual([]);
+  });
+
+  it("gives the older runs with the highest number first", async () => {
+    const { store } = await useStore();
+    insert(store, { runNumber: 1, noMilestone: true });
+    for (const runNumber of [2, 3, 4]) insert(store, { runNumber });
+
+    expect(runsBefore(store, 4)).toEqual([3, 2]);
+  });
+
+  it("gives no older run of another repo key or another slug", async () => {
+    const { store } = await useStore();
+    insert(store, { repoKey: "other", runNumber: 1 });
+    insert(store, { milestoneSlug: "t", runNumber: 1 });
+
+    expect(runsBefore(store, 2)).toEqual([]);
+  });
+
   it("stores no role when the database refuses the session", async () => {
     const { store, path } = await useStore();
     withRawDatabase(path, (db) =>
