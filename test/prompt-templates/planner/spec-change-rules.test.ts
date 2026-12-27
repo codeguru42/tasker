@@ -21,8 +21,21 @@ describe("the hold of the planned tickets", () => {
     "HOLD: a follow up spec planner runs. Finish your draft and its reviews. Post nothing, also not after the hold ended. Return the reviewed draft in your result.",
     "says that the reviewed draft fits the approved spec",
     POINTS_FILE,
+    "(planner-subagent/planner-subagent.md#the-result)",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);
+  });
+
+  it("gives the facts for the later post of a returned draft", () => {
+    const result = sectionOf("docs/dev/planner-subagent/planner-subagent.md", "The result");
+    for (const fact of [
+      "The path of the draft file.",
+      "The path of the last report of its issue-draft subagent.",
+      "For a change of an open issue, the issue key and the start hash.",
+      "Each blocked-by link of the draft, with its reason.",
+    ]) {
+      expect.soft(result).toContain(fact);
+    }
   });
 
   it("limits the handoff of the ticket planner", () => {
@@ -54,6 +67,12 @@ describe("the final report of a follow up spec planner", () => {
     const ack = section.indexOf("Send the ack of the final report to the pane of that spec planner.");
     expect(ack).toBeGreaterThan(-1);
     expect(section.indexOf("spec.md")).toBeGreaterThan(ack);
+  });
+
+  it("links the rules of the ack before the read of the spec", () => {
+    const link = section.indexOf("(#the-ack-of-a-final-report)");
+    expect(link).toBeGreaterThan(-1);
+    expect(section.indexOf("spec.md")).toBeGreaterThan(link);
   });
 
   it.each([
@@ -197,7 +216,7 @@ describe("the reconcile", () => {
 });
 
 // Acceptance case 13
-describe("the forced stop of a follow up spec planner", () => {
+describe("the forced end of a follow up spec planner", () => {
   const section = sectionOf("docs/dev/planner.md", "The hold of the planned tickets");
 
   it.each([
@@ -207,8 +226,21 @@ describe("the forced stop of a follow up spec planner", () => {
     "The ticket planner learns of the stop from the user.",
     "A returned draft needs no compare with the spec, so its post can start.",
     "The next question is then about a planned ticket",
+    "This is a forced end",
+    "(#the-m32-ticket-planner)",
+    "The ticket planner learns of the forced end from the user.",
+    "The gap is still open, so the ticket planner asks the user how to settle the gap.",
+    "Each planned ticket that the gap affects waits for the answer",
+    "(#a-gap-in-the-approved-spec)",
+    "A returned draft of such a ticket also waits.",
+    "Each other planned ticket starts again with its present text.",
+    "posts as step 2 says, with no compare.",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);
+  });
+
+  it("uses the term of the forced end", () => {
+    expect(section).not.toContain("forced stop");
   });
 });
 

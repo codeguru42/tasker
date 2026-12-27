@@ -145,6 +145,15 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect(body).toMatch(/reviewed draft fits the approved spec.{0,160}one issue-post subagent.{0,160}no new review/);
   });
 
+  it("gives the facts for the later post after a hold message", () => {
+    const body = plannerTemplateBody("planner-subagent").replace(/\s+/g, " ");
+    const hold = body.slice(body.indexOf("`HOLD:`"), body.indexOf("When the item tells you"));
+    expect.soft(hold).toContain("the path of the last issue-draft report");
+    expect.soft(hold).toContain("the issue key and the start hash");
+    expect.soft(hold).toContain("every blocked-by link and the reason for it");
+    expect.soft(body).toContain("Take the facts for that poster from the item.");
+  });
+
   it("starts only a poster for the close of a dropped ticket", () => {
     const body = plannerTemplateBody("planner-subagent").replace(/\s+/g, " ");
     expect(body).toMatch(/close of a dropped ticket.{0,100}one issue-post subagent.{0,100}no draft and no review/);

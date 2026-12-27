@@ -166,6 +166,17 @@ describe("prompt-templates/start/ticket-planner.md", () => {
     expect(body.indexOf("docs/dev/planner.md#the-reconcile", outside)).toBeGreaterThan(outside);
   });
 
+  it("gives the steps for the outside proposals one time, as a part of the reconcile", () => {
+    const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
+    const steps =
+      "After you read both files again, do [the reconcile](docs/dev/planner.md#the-reconcile). As a part of it, do the steps for the outside proposals again. Then start the planner subagents of the planned tickets and of the waiting proposal files. This start needs no go of the user.";
+    expect(body).toContain(steps);
+    const link = body.indexOf("docs/dev/planner.md#the-final-report-of-a-follow-up-spec-planner");
+    expect(link).toBeGreaterThan(-1);
+    expect(body.indexOf(steps)).toBeGreaterThan(link);
+    expect(body.split("do the steps for the outside proposals again")).toHaveLength(2);
+  });
+
   it("names the check before a retry right after the start command", () => {
     const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
     const retry =
