@@ -203,7 +203,11 @@ it quotes the initial name as one shell argument.
    [Session-review rounds](shared/session-review-rounds.md) gives the rule for this step.
 2. Run the rounds of `/session-review` until a round finds nothing new. The same page gives the hold rule of the ticket
    planner.
-3. If the rounds ended and the three conditions hold again, run the start in the top folder of the local clone:
+3. Before the start of the orchestrator, make sure that no question pane of the session is open. The session closes its
+   question pane as [Close and continue](question-pane/question-pane.md#close-and-continue) says. After the last answer,
+   a question pane can still run its own rounds. Its final report can bring new proposal files. The end command also
+   refuses a tab with another pane. If the rounds ended and the three conditions hold again, run the start in the top
+   folder of the local clone:
 
    ```sh
    tasker orchestrator start <initial name> --repo <repo key> --report-to "$HERDR_PANE_ID"
