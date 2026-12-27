@@ -52,10 +52,13 @@ Then go on with the work on the request.
 handoff file names the first of these steps that is not done. Go on at that step. Before each step, read the linked
 part.
 
-1. [The request](docs/dev/planner.md#the-request)
-2. [The number of the tickets](docs/dev/planner.md#the-number-of-the-tickets)
-3. [The yes and the posts](docs/dev/planner.md#the-yes-and-the-posts)
-4. [The end of the work](docs/dev/planner.md#the-end-of-the-work)
+1. Work out the request with the user in your question pane, as [The request](docs/dev/planner.md#the-request) says.
+2. Write the worked-out request to `request.md` in your run folder, as the same part says.
+3. Let subagents make and review the ticket list, as [The ticket list](docs/dev/planner.md#the-ticket-list) says.
+4. Follow [The number of the tickets](docs/dev/planner.md#the-number-of-the-tickets). It says whether you go on.
+5. Ask the user for the yes to the list, as [The yes and the posts](docs/dev/planner.md#the-yes-and-the-posts) says.
+6. After the yes, start the planner subagents, as the same part says.
+7. After the posts, do the steps of [The end of the work](docs/dev/planner.md#the-end-of-the-work).
 
 If the user aborts the work, follow [The abort of the work](docs/dev/planner.md#the-abort-of-the-work).
 
