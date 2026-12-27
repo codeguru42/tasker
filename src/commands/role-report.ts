@@ -7,8 +7,8 @@ import { collectOptionValue, fail } from "./shared.js";
 
 /** An option that only the report of one role has. The command needs its value. */
 export interface RequiredReportOption {
-  // For example "--topic <text>".
-  flags: string;
+  // The long flag and its value, for example "--topic <text>".
+  flags: `--${string}`;
   description: string;
   // The placeholder of the report template that the value fills, for example "TOPIC".
   placeholder: string;
@@ -34,7 +34,7 @@ function isEmpty(value: string): boolean {
 
 // The problem of an option that takes one value, or undefined. A repeated option gets only the line about its count.
 function singleValueProblem(flag: string, values: string[] | undefined, missing: string): string | undefined {
-  if (values === undefined || values.length === 0) return missing;
+  if (values === undefined) return missing;
   if (values.length > 1) return `${flag} given more than once; give it one time`;
   return isEmpty(values[0]) ? missing : undefined;
 }
@@ -87,7 +87,7 @@ export function registerReport(
     )
     .action((options: CommonOptions & Record<string, unknown>) => {
       const roleValues = required.map(({ option, placeholder }) => ({
-        flag: option.long ?? option.flags,
+        flag: option.long!,
         placeholder,
         values: options[option.attributeName()] as string[] | undefined,
       }));
@@ -102,16 +102,17 @@ export function registerReport(
       if (problems.length > 0) fail(io, problems.join("\n"));
 
       const template = readPromptTemplate(packagePath("prompt-templates/report/session-report.md"));
+      // The checks above leave one value in each option that takes one value.
       const text = fillReport({
         name: template.name,
         template: template.body,
         values: {
-          ...Object.fromEntries(roleValues.map(({ placeholder, values }) => [placeholder, values?.[0]])),
+          ...Object.fromEntries(roleValues.map(({ placeholder, values }) => [placeholder, values![0]])),
           ACTIONS: action.join("\n\n"),
           FACTS: fact.join("\n\n"),
           QUESTION_IDS: question.map((id, index) => `${index + 1}. ${id}`).join("\n"),
-          HANDOFF: handoff?.[0],
-          REASON: reason?.[0],
+          HANDOFF: handoff![0],
+          REASON: reason![0],
         },
       });
       io.stdout(text);
