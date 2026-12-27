@@ -22,6 +22,7 @@ describe("the hold of the planned tickets", () => {
     "says that the reviewed draft fits the approved spec",
     POINTS_FILE,
     "(planner-subagent/planner-subagent.md#the-result)",
+    "(planner-subagent/planner-subagent.md#a-draft-that-needs-the-user). If the new spec changes the ticket, the item with the answer also gives this change.",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);
   });
@@ -252,6 +253,7 @@ describe("the forced end of a follow up spec planner", () => {
     "A returned draft of such a ticket also waits.",
     "Each other planned ticket starts again with its present text.",
     "posts as step 2 says, with no compare.",
+    "with no compare. The other start rules hold, for example the wait for [the yes to the list](#the-yes-to-the-list).",
     "the follow up spec planner got a forced end before the approval of its spec.",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);
