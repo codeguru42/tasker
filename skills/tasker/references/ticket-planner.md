@@ -11,6 +11,8 @@ This command starts only the first session of a milestone.
 [The start of a herdr session](../../../docs/sessions.md#the-start-of-a-herdr-session) gives the start of each later
 session.
 
+A ticket planner prints its report with [`tasker ticket-planner report`](report.md#tasker-ticket-planner-report).
+
 ```text
 tasker ticket-planner start <initial name> [--repo <key>] [--report-to <workspace:pane>]
 ```

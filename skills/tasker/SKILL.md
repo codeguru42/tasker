@@ -279,15 +279,30 @@ See [the reference](references/spec-planner.md#tasker-spec-planner).
 Records approval for a running spec planner. See
 [the reference](references/spec-planner.md#tasker-spec-planner-approve).
 
+### `tasker spec-planner report`
+
+Prints the report of a spec planner from the values in its options, and needs no task. See
+[the reference](references/report.md#tasker-spec-planner-report).
+
 ### `tasker ticket-planner`
 
 Start the first ticket planning session of a milestone with `tasker ticket-planner start`. The milestone needs an
 approved spec. See [the reference](references/ticket-planner.md#tasker-ticket-planner).
 
+### `tasker ticket-planner report`
+
+Prints the report of a ticket planner from the values in its options, and needs no task. See
+[the reference](references/report.md#tasker-ticket-planner-report).
+
 ### `tasker orchestrator`
 
 Start an orchestrator in a new herdr tab with `tasker orchestrator start`. It runs the tickets of a milestone or of a
 ticket set. See [the reference](references/orchestrator.md#tasker-orchestrator).
+
+### `tasker orchestrator report`
+
+Prints the report of an orchestrator from the values in its options, and needs no task. See
+[the reference](references/report.md#tasker-orchestrator-report).
 
 ### `tasker model`
 

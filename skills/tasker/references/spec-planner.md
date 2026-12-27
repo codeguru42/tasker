@@ -9,6 +9,8 @@ Use `tasker spec-planner start` to start a new spec planner. This command needs 
 You can also print its start prompt for the current session with `--no-session`. See the
 [planner request](../SKILL.md#run-a-command) in the tasker skill.
 
+A spec planner prints its report with [`tasker spec-planner report`](report.md#tasker-spec-planner-report).
+
 ```text
 tasker spec-planner start <initial name> [--repo <key>] [--new-tab] [--no-session] [--report-to <workspace:pane>]
 ```

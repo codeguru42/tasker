@@ -9,6 +9,8 @@ An orchestrator is the session that runs the tickets of one milestone or of one 
 issues. The docs of the orchestrator call it a set scope. Use `tasker orchestrator start` to start the session in a new
 herdr tab. This command changes no task state.
 
+An orchestrator prints its report with [`tasker orchestrator report`](report.md#tasker-orchestrator-report).
+
 ```text
 tasker orchestrator start <initial name> [--repo <key>] [--report-to <pane id>]
 tasker orchestrator start <initial name> --issues <key> <key> [--repo <key>] [--report-to <pane id>]
