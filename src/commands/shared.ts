@@ -31,6 +31,12 @@ export function fail(io: Io, message: string): never {
   throw new CommanderError(1, "tasker.fail", message);
 }
 
+// Collects each value of an option that a user can give more than once. Commander passes undefined for the first value,
+// so the option needs no default, and its help shows none.
+export function collectOptionValue(value: string, earlier: string[] | undefined): string[] {
+  return [...(earlier ?? []), value];
+}
+
 // Stops the command with exit code 1 when an option has a value that is not a whole number of 1 or more, with no sign
 // and no leading zero. It reports each bad option, one line each, in the order of options. An absent option is good.
 // The caller keeps the raw strings, so that a very large number prints as the user typed it.

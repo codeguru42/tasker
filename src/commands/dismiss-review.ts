@@ -2,6 +2,7 @@ import type { Io, RegisterCommand } from "../cli.js";
 import { dismissReviewTask } from "../tasks/dismiss-review.js";
 import { isWholeNumberText } from "../whole-number-text.js";
 import {
+  collectOptionValue,
   fail,
   ISSUE_ARGUMENT_DESCRIPTION,
   loadConfigOrFail,
@@ -46,7 +47,7 @@ export const dismissReview: RegisterCommand = (program, io) => {
     .option(
       "--finding <ids>",
       "Dismiss only the findings at these positions, as one list separated by commas, for example 1,3. Give the option one time. The default is every open finding",
-      (value: string, previous: string[] | undefined) => [...(previous ?? []), value],
+      collectOptionValue,
     )
     .action(async (issue: string, reason: string, options: { repo?: string; finding?: string[] }) => {
       const positions = findingPositionsOrFail(io, options.finding);
