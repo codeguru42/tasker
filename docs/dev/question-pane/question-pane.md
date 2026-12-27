@@ -14,10 +14,10 @@ rules for the question pane from the rules for the operator into its own doc".
 The orchestrator, the spec planner, the M32 ticket planning session and a ticket planner with no milestone are pane
 owners. Each reads this page for its pane rules. The orchestrator uses its own question path. Each planner pane owner
 uses its question queue and state file. The M32 session stores questions in
-`<milestone folder>/ticket-planner/1/questions/` and state in `question-states.md`. It works in `ticket-planner/1/` in
-each of its runs, as [Folders](../code/data-root.md#folders) says. The run number of its question ids does not choose
-the folder. A ticket planner with no milestone uses the same places in its run folder. Each planner pane owner writes
-each pane proposal as a file, as [Pane proposal files](../shared/pane-proposals.md) says.
+`<milestone folder>/ticket-planner/<n>/questions/` and state in `question-states.md`. The field `run_folder` of its
+start prompt gives the absolute path of the folder with the run number `<n>`. A ticket planner with no milestone uses
+the same places in its run folder. Each planner pane owner writes each pane proposal as a file, as
+[Pane proposal files](../shared/pane-proposals.md) says.
 
 ## A question pane
 
@@ -52,8 +52,9 @@ A run of a role is the work of the role under one run number. It includes its ha
 [question run](#a-question-pane). Each of the three roles gets its run number in its own way:
 
 - The spec planner: The run number is the spec planner number, which is the `<n>` of its folder `spec-planners/<n>/`.
-- The M32 ticket planning session: The first session of a milestone has the run number 1. After a forced end, the new
-  session of that milestone gets the next run number. A forced end is an end with no handoff file.
+- The M32 ticket planning session: The run number is the `<n>` of its run folder `ticket-planner/<n>/`. A start after a
+  forced end makes a run with the next number. A forced end of a ticket planner is a `tasker ticket-planner end` with
+  `--force`.
 - A ticket planner with no milestone: The run number is 1.
 - The orchestrator: The run number is 1.
 
@@ -61,11 +62,10 @@ The count starts at 1 in each run of a role. A handoff continues the run, so the
 example, the last question of a ticket planning session before a handoff is `tp-1.4`. The next question after the
 handoff is `tp-1.5`.
 
-At a start with no handoff file, the M32 ticket planning session reads the question ids in the shared `questions/`
-folder of the milestone. It reads them in the state table and in the names of the question files. Its run number is 1
-more than the highest run number in those ids. If there is no id, the run number is 1. An id of the old form
-`<own name>-<n>` in that folder counts as an id of run 1. A known limit: if the ended session asked no question, the run
-number repeats, but no question id repeats.
+At a start with no handoff file, the M32 ticket planning session reads the question ids in `questions/` of its run
+folder. It reads them in the state table and in the names of the question files. The number of its next question is 1
+more than the highest number of its own run in those ids. If there is no such id, the number is 1. An id of the old form
+`<own name>-<n>` counts as an id of run 1.
 
 A question that already has an id keeps it, and each existing file keeps its name. The count goes on after an id of the
 old form. For example, the last id of an orchestrator is the question `orchestrator-m31-161`. The next item is the
@@ -317,8 +317,8 @@ An input file for an orchestrator is under `drafts/` of its
 
 An input file for a spec planner is in `writer/` of its [role folder](../code/data-root.md#folders)
 `spec-planners/<n>/`. An input file for a ticket planner is in `writer/` of its role folder `<n>/` in the folder
-`ticket-planner`. Each planner uses the folder with its own number `<n>`. The M32 ticket planning session uses
-`ticket-planner/1/`, as [Folders](../code/data-root.md#folders) says. The command names the absolute path of the file.
+`ticket-planner`. Each planner uses the folder with its own number `<n>`. The command names the absolute path of the
+file.
 
 The start hash of a user-level file is the output of `sha256sum <path>`, or the words "no file" for a file that does not
 exist.
@@ -868,7 +868,7 @@ repeating approved actions. Apply this rule before advancing the affected questi
 The spec planner and the M32 ticket planning session save each exact decision and its source in a decision artifact. The
 rules of this paragraph hold for both. The spec planner uses the path
 `<spec planner folder>/decisions/<question id>-<decision reference>.md`. The M32 ticket planning session uses the path
-`<milestone folder>/ticket-planner/1/decisions/<question id>-<decision reference>.md`. A pane decision uses a
+`<milestone folder>/ticket-planner/<n>/decisions/<question id>-<decision reference>.md`. A pane decision uses a
 `pane-d<n>` reference. For example, the first pane decision of `sp-2.1` goes in `sp-2.1-pane-d1.md`. For each question,
 assign references in message order, starting at 1 and continuing across pane opens. A tab decision uses the existing
 `tab-<n>` reference. Record the message number or exact unnumbered text, source pane, original header and decision

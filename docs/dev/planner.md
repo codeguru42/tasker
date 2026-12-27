@@ -37,7 +37,9 @@ The M32 ticket planning session is a planner with role `ticket-planner`. It plan
 handoff, this field is `null`, and the handoff file gives the title, as
 [The handoff of the ticket planner](#the-handoff-of-the-ticket-planner) says. The session reads `AGENTS.md` and
 `docs/planner.md` as a planner. Then it reads the approved spec with `tasker spec-planner show-spec` and the handoff
-note with `tasker spec-planner show-handoff`. It takes only the milestone folder from `final_path`.
+note with `tasker spec-planner show-handoff`. It takes only the milestone folder from `final_path`. The field
+`run_folder` of the start prompt gives the absolute path of the run folder. The run folder is
+`<milestone folder>/ticket-planner/<n>/`, and `<n>` is the run number.
 
 The session gets three things from a spec planner: the spec, the handoff note and the outside link to the proposals. It
 uses no separate gaps file. The folder `decisions/` of the spec planner is a background record.
@@ -63,7 +65,7 @@ waits for no decision of the user.
 
 The session sends each milestone ticket to a fresh planner subagent with `starter_role: ticket-planner`. It passes the
 ticket identity, source, scope, doc paths, model inputs, match states and absolute draft folder. Workers write drafts in
-`<milestone folder>/ticket-planner/1/drafts/`. They handle issue drafts, comments and edits, and start issue-draft,
+`<milestone folder>/ticket-planner/<n>/drafts/`. They handle issue drafts, comments and edits, and start issue-draft,
 issue-review and issue-post subagents as needed. The ticket session starts none of those issue subagents and makes no
 issue post itself.
 
@@ -274,8 +276,8 @@ the user for another name and waits. Only a name that the session picked itself 
 [The handoff of the ticket planner](#the-handoff-of-the-ticket-planner) and
 [The end of the ticket planner](#the-end-of-the-ticket-planner) are for the ticket planner of a milestone.
 
-The run folder takes the place of `<milestone folder>/ticket-planner/1/` for the files of the session. This page gives
-no rule for the later work on the request.
+The run folder that `tasker ticket-planner name` prints takes the place of `<milestone folder>/ticket-planner/<n>/` for
+the files of the session. This page gives no rule for the later work on the request.
 
 ### The ticket list
 
@@ -306,7 +308,7 @@ subagents at these times.
 #### The file of the list
 
 The ticket list is the file `ticket-list.md` in the folder of the ticket planner,
-`<milestone folder>/ticket-planner/1/`. Its sources are the approved spec with its handoff note, `origin/main` and the
+`<milestone folder>/ticket-planner/<n>/`. Its sources are the approved spec with its handoff note, `origin/main` and the
 open issues of the repo. The command `tasker ticket-planner start` makes the folder. Only a ticket list subagent writes
 the file.
 
@@ -502,7 +504,7 @@ arrived.
 These terms hold in this section:
 
 - A planned ticket is a ticket of the milestone that comes from the approved spec, posted or not.
-- An own pane proposal is a pane proposal file that the ticket planner wrote in `ticket-planner/1/proposals/`.
+- An own pane proposal is a pane proposal file that the ticket planner wrote in `ticket-planner/<n>/proposals/`.
 - [The reconcile](#the-reconcile) is the comparison of the planned tickets and the waiting proposal files with the new
   approved spec.
 - The hold is the time in which the planned tickets wait.
@@ -519,9 +521,9 @@ During the hold, the ticket planner starts no planner subagent for a planned tic
 waits for the reconcile, also a change of a posted issue.
 
 Before the start of a follow up spec planner, the ticket planner writes the points file
-`ticket-planner/1/points-<number>.md` in the milestone folder. The file holds each point that the spec planner must add
-to the spec. The number is 1 above the highest number of the points files in the folder. The first number is 1. If the
-write fails, no spec planner starts. The ticket planner then tells the user the command and the error.
+`ticket-planner/<n>/points-<number>.md` in the milestone folder. The file holds each point that the spec planner must
+add to the spec. The number is 1 above the highest number of the points files in the folder. The first number is 1. If
+the write fails, no spec planner starts. The ticket planner then tells the user the command and the error.
 
 At the start of the hold, the ticket planner sends this message with `SendMessage` to each running planner subagent of a
 planned ticket:
@@ -607,8 +609,8 @@ It does these steps in this order:
 3. Write the state `in spec` for each waiting proposal file that the new spec covers. The text below says which files
    wait.
 4. Run `tasker task status`. Read the issue state of each posted ticket that needs a change or a close.
-5. Write a work record in `ticket-planner/1/proposals/` for each ticket to add, change or close. If no planner subagent
-   of the ticket started, write the change into its present work record.
+5. Write a work record in `ticket-planner/<n>/proposals/` for each ticket to add, change or close. If no planner
+   subagent of the ticket started, write the change into its present work record.
 6. Report each add, change and close in the own tab. Ask no question about them.
 7. End the hold. Start the planner subagents of the planned tickets and of the waiting proposal files at once. Let at
    most `sessions.maxPlannerSubagents` of them run at the same time.

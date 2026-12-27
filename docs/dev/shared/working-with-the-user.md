@@ -217,9 +217,9 @@ for each report.
 ### M32 ticket planner questions and reports
 
 The M32 ticket planner asks each question in its own pane. It saves each question under
-`<milestone folder>/ticket-planner/1/questions/` and records its state in `question-states.md`. It gives reports in its
-own tab. This includes each worker's post or drop report and each report of review rounds. Each of these reports follows
-[A report of a covered role](#a-report-of-a-covered-role).
+`<milestone folder>/ticket-planner/<n>/questions/` and records its state in `question-states.md`. It gives reports in
+its own tab. This includes each worker's post or drop report and each report of review rounds. Each of these reports
+follows [A report of a covered role](#a-report-of-a-covered-role).
 
 The spec planner gives a summary with a waiting decision or a new open question in its question pane. It gives other
 round summaries and the report in its own tab. Its final report goes to the target that

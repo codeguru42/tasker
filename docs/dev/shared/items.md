@@ -24,8 +24,8 @@ This page gives the form of a message, the terms of the questions to the user an
   covered role gives no summary of a draft, as
   [What no part of a report gives](working-with-the-user.md#what-no-part-of-a-report-gives) says. A planner session with
   no pane role uses `/tmp/tasker/<slug>/drafts/<file>.md`. An M32 ticket planner worker uses
-  `<milestone folder>/ticket-planner/1/drafts/<file>.md`. A draft of a planner subagent of an orchestrator has its path
-  in `drafts/` of [the orchestrator folder](limits.md#the-orchestrator-folder) or in the old folder
+  `<milestone folder>/ticket-planner/<n>/drafts/<file>.md`. A draft of a planner subagent of an orchestrator has its
+  path in `drafts/` of [the orchestrator folder](limits.md#the-orchestrator-folder) or in the old folder
   `/tmp/tasker/<own name>/drafts/`.
 - The progress report of an orchestrator starts with the mark `Report:`, as
   [the rule of a progress report](working-with-the-user.md#reports-and-questions-of-a-session) says. The report of

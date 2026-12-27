@@ -333,7 +333,7 @@ characters keeps room for the rest of each such name.
 ### The proposal file
 
 A proposal file holds one item of planning work. The orchestrator uses `proposals/<number>.md` in its orchestrator
-folder. The M32 ticket planning session uses `ticket-planner/1/proposals/<number>.md` for its pane proposal files and
+folder. The M32 ticket planning session uses `ticket-planner/<n>/proposals/<number>.md` for its pane proposal files and
 its work records. For a pane owner of the [pane proposal files](../shared/pane-proposals.md), the file of the item of a
 pane proposal is the pane proposal file. The orchestrator folder gives its reads, calls and fallback.
 
@@ -504,10 +504,10 @@ sees the join in the result.
 
 The proposal state file records the states of the proposal files of one owner. An owner is a session of this table:
 
-| Owner                           | State file                                                    | Folders of its proposal files                                                                      |
-| ------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| The orchestrator                | `proposal-states.md` in its orchestrator folder               | `proposals/` in the same folder                                                                    |
-| The M32 ticket planning session | `ticket-planner/1/proposal-states.md` in its milestone folder | `proposals/` in `ticket-planner/1/` of the same milestone, and the folder behind each outside link |
+| Owner                           | State file                                                      | Folders of its proposal files                                                                        |
+| ------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| The orchestrator                | `proposal-states.md` in its orchestrator folder                 | `proposals/` in the same folder                                                                      |
+| The M32 ticket planning session | `ticket-planner/<n>/proposal-states.md` in its milestone folder | `proposals/` in `ticket-planner/<n>/` of the same milestone, and the folder behind each outside link |
 
 Each owner writes only its own state file. The spec planner keeps no proposal state file. An orchestrator of a kind
 other than `claude` writes no proposal file, so it keeps no state file.
@@ -623,7 +623,7 @@ Both starters use `prompt-templates/planner/planner-subagent.md`. The prompt has
   `/home/u/.local/share/tasker`, repo key `codeguru42/tasker` and milestone title `M31 — Orchestrator`, the folder is
   `/home/u/.local/share/tasker/codeguru42-tasker/m31-orchestrator/orchestrator/drafts/`. Each new draft file name of the
   planner subagent starts with its own name and `-`, for example `plan-4-terms.md`. The M32 ticket planning session
-  gives `ticket-planner/1/drafts/` of its milestone folder.
+  gives `ticket-planner/<n>/drafts/` of its milestone folder.
 - `subagent_name` gives the planner subagent's name.
 - `sender` and `date` give the source item details.
 - `docs_to_read` gives the paths, one per line, or `null`.

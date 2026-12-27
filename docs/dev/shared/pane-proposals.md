@@ -122,8 +122,9 @@ Each pane owner has one folder for its pane proposal files:
 
 - The spec planner: the outside folder `proposals/outside-spec/` in its folder `spec-planners/<n>/`. The outside folder
   is a part of its queue `proposals/`.
-- The ticket planning session: its queue `ticket-planner/1/proposals/` in its
-  [milestone folder](../code/data-root.md#folders). This folder also holds its work records.
+- The ticket planning session: its queue `ticket-planner/<n>/proposals/` in its
+  [milestone folder](../code/data-root.md#folders). Here, `<n>` is the run number. This folder also holds its work
+  records.
 - A ticket planner with no milestone: its queue `proposals/` in its run folder. Before `tasker ticket-planner name`, it
   has no queue.
 
@@ -131,9 +132,8 @@ The pane owner finds the path of its folder from its start data. It reads no fil
 
 - The spec planner takes the field `spec_planner_folder` of its
   [start prompt](../../../prompt-templates/start/spec-planner.md).
-- The ticket planning session takes the text of the field `final_path` of its
-  [start prompt](../../../prompt-templates/start/ticket-planner.md). It removes the last two parts of that text. The
-  result is the milestone folder. It does not resolve the link `final`.
+- The ticket planning session takes the field `run_folder` of its
+  [start prompt](../../../prompt-templates/start/ticket-planner.md). Its queue is `proposals/` in this folder.
 - A ticket planner with no milestone has no path in its start data. It takes the run folder from the line `folder:` of
   the output of `tasker ticket-planner name`.
 
@@ -189,7 +189,7 @@ A file from before this rule can have no field. The place of the file decides wh
   No session adds the field to it.
 - In `proposals/` of the orchestrator, such a file needs no field. The rules of the orchestrator for the file stay the
   same.
-- In `ticket-planner/1/proposals/`, the ticket planning session handles each such file at its start with the rules
+- In `ticket-planner/<n>/proposals/`, the ticket planning session handles each such file at its start with the rules
   below.
 
 The session reads the text of the file. If the text shows a work record, for example for a milestone ticket, the session
@@ -286,11 +286,10 @@ A missing folder `ticket-planner/outside-spec/` means that no outside link exist
 A known limit: a spec planner can write a file after the session did these steps for the last time. The file then gets
 its row at the next start of the session or at the next final report of a spec planner.
 
-A later run can have its own folder `ticket-planner/<run>/`, with a number above 1. Before it looks for new files, it
-copies the rows of the outside proposals from the earlier runs. It starts with the state file of the run directly before
-it and goes down to run 1. For one outside proposal, the row of the newest run wins. A missing or empty state file of an
-earlier run holds no rows. The M32 ticket planning session works in `ticket-planner/1/` in each run, so its own state
-file already holds these rows.
+If the field `older_run_folders` of the start prompt is not `null`, the session has older runs. Before it looks for new
+files, it copies the rows of the outside proposals from the older runs. It starts with the state file of the run
+directly before it and goes down to the oldest run. For one outside proposal, the row of the newest run wins. A missing
+or empty state file of an older run holds no rows.
 
 If a folder list or a read of an outside proposal file fails, the session writes no row from it. If the read of a state
 file fails, the session writes no row. In each case, it tells the user the command and the error.
@@ -302,7 +301,7 @@ rule for a missing own state file.
 The ticket planning session writes nothing through the outside link.
 
 Before the first start of a planner subagent for an outside proposal, the session writes a work record in
-`ticket-planner/1/proposals/`. The first text line after the field `File kind` names the outside proposal with its id.
+`ticket-planner/<n>/proposals/`. The first text line after the field `File kind` names the outside proposal with its id.
 The work record also holds each draft path and each issue key of a match. It is no second item of planning work, so no
 planner subagent starts for the work record itself. When the outside proposal gets a state other than `waiting`, the
 session records `ended` for the work record. For this work record, this rule wins over the rule that a work record ends
@@ -469,7 +468,7 @@ The list covers the pane proposal files and the files with no field. The session
 The ticket planning session lists its folder right after the acknowledgment step, also when it sends no acknowledgment.
 It does these steps in this order:
 
-1. List `ticket-planner/1/proposals/`.
+1. List `ticket-planner/<n>/proposals/`.
 2. If this start is a start after a handoff, read the handoff file.
 3. Read the state file.
 4. Change the rows with an old path, as
