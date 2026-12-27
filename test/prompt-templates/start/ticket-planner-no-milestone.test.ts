@@ -63,9 +63,29 @@ describe("prompt-templates/start/ticket-planner-no-milestone.md", () => {
     "If a milestone or a folder already has a name that you picked yourself, pick another name",
     // The run folder
     "If `decisions/` or `questions/question-states.md` is missing there, report the missing path in this tab. Do not make it.",
-    "says that the run folder holds your files. It gives no rule for the later work on the request.",
+    "the run folder holds your files",
+    // The work on the request
+    "`request.md`",
+    "ticket list",
+    "question pane",
   ])("contains: %s", (words) => {
     expect(bodyText()).toContain(words);
+  });
+
+  it("links the steps of the work in their order", () => {
+    const links = bodyText().match(/docs\/dev\/planner\.md#[a-z-]+/g) ?? [];
+    const parts = [
+      "#the-request",
+      "#the-number-of-the-tickets",
+      "#the-yes-and-the-posts",
+      "#the-end-of-the-work",
+      "#the-abort-of-the-work",
+    ].map((anchor) => `docs/dev/planner.md${anchor}`);
+    expect(links.filter((link) => parts.includes(link))).toEqual(parts);
+  });
+
+  it("does not say that the later work has no rule", () => {
+    expect(bodyText()).not.toContain("gives no rule for the later work");
   });
 
   it("names no part of a milestone and no old queue folder", () => {
