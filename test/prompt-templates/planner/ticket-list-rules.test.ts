@@ -185,6 +185,19 @@ describe("the file, the models and the reads of the ticket list", () => {
     expect(section.replace(/\s+/g, " ")).toContain(words);
   });
 
+  it("lets the subagents of the list read the spec with the commands of the ticket planner", () => {
+    const section = markdownSubsection(readDoc("docs/dev/shared/limits.md"), "The own-worktree rule");
+    expect(section.replace(/\s+/g, " ")).toContain(
+      "Both kinds of ticket list subagents read the approved spec and the handoff note with the commands of the M32 ticket planner.",
+    );
+  });
+
+  it("gives the initial name and no path of the spec in the prompt of a subagent of the list", () => {
+    expect(planner.replace(/\s+/g, " ")).toContain(
+      "The prompt gives the initial name and no path of the spec or of the handoff note.",
+    );
+  });
+
   it("has one row for the file in the table of the data root", () => {
     const rows = readDoc("docs/dev/code/data-root.md")
       .split("\n")

@@ -9,9 +9,8 @@ const path = packagePath("prompt-templates/planner/ticket-list.md");
 const fields = {
   SUBAGENT_NAME: "ticket-list-1",
   REPO_KEY: "codeguru42/tasker",
+  INITIAL_NAME: 'M32: The "ticket" planner',
   MILESTONE: 'M32: The "ticket" planner',
-  SPEC_FILE: "/tmp/m32/spec.md",
-  HANDOFF_FILE: "/tmp/m32/handoff.md",
   LIST_FILE: "/tmp/m32/ticket-planner/ticket-list.md",
 };
 
@@ -30,9 +29,8 @@ describe("prompt-templates/planner/ticket-list.md", () => {
     expect(Object.keys(readPromptTemplate(path).placeholders)).toEqual([
       "SUBAGENT_NAME",
       "REPO_KEY",
+      "INITIAL_NAME",
       "MILESTONE",
-      "SPEC_FILE",
-      "HANDOFF_FILE",
       "LIST_FILE",
       "DECISIONS",
       "FINDINGS",
@@ -43,17 +41,24 @@ describe("prompt-templates/planner/ticket-list.md", () => {
     expect(readPromptTemplate(path).placeholders.MILESTONE).toBe("The exact title of the milestone.");
   });
 
-  it("leaves no {{ after a fill and gives the six JSON fields", () => {
+  it("leaves no {{ after a fill and gives the JSON fields", () => {
     const filled = fillPlannerTemplate("ticket-list", sample);
     expect(filled).not.toContain("{{");
     expect(readPromptFields(filled)).toEqual({
       subagent_name: fields.SUBAGENT_NAME,
       repo_key: fields.REPO_KEY,
+      initial_name: fields.INITIAL_NAME,
       milestone: fields.MILESTONE,
-      spec_file: fields.SPEC_FILE,
-      handoff_file: fields.HANDOFF_FILE,
       list_file: fields.LIST_FILE,
     });
+  });
+
+  it("reads the approved spec and the handoff note with the commands", () => {
+    const body = plannerTemplateBody("ticket-list");
+    expect(body).toContain("tasker spec-planner show-spec <initial_name> --repo <repo_key>");
+    expect(body).toContain("tasker spec-planner show-handoff <initial_name> --repo <repo_key>");
+    expect(body).not.toContain("spec_file");
+    expect(body).not.toContain("handoff_file");
   });
 
   it.each(["docs/dev/planner.md", "docs/dev/issue-subagents.md"])("names the rule document %s", (doc) => {
