@@ -523,7 +523,8 @@ after the hold:
    New reviews follow.
 
 A returned draft with an open question or a remaining finding is not approved. It follows
-[A draft that needs the user](planner-subagent/planner-subagent.md#a-draft-that-needs-the-user).
+[A draft that needs the user](planner-subagent/planner-subagent.md#a-draft-that-needs-the-user). If the new spec changes
+the ticket, the item with the answer also gives this change.
 
 A follow up spec planner can stop with `tasker spec-planner end --force` before the approval of its spec. This is a
 forced end, as [The M32 ticket planner](#the-m32-ticket-planner) says. Then the approved spec did not change. The hold
@@ -532,7 +533,9 @@ ends, and no reconcile runs. No final report arrives. The ticket planner learns 
 The gap is still open, so the ticket planner asks the user how to settle the gap. The ticket planner judges which
 tickets the gap affects, and this judgment is open on purpose. Each planned ticket that the gap affects waits for the
 answer, as [A gap in the approved spec](#a-gap-in-the-approved-spec) says. A returned draft of such a ticket also waits.
+
 Each other planned ticket starts again with its present text. Its returned draft posts as step 2 says, with no compare.
+The other start rules hold, for example the wait for [the yes to the list](#the-yes-to-the-list).
 
 The order of the questions in [Start](question-pane/question-pane.md#start) switches back. The next question is then
 about a planned ticket. If no such question waits, the next question comes from the other group.
