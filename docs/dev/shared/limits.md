@@ -157,9 +157,11 @@ decision artifact in `ticket-planner/<n>/decisions/`. The M32 ticket planning se
 `ticket-planner/<n>/proposals/`, as [pane-proposals.md](pane-proposals.md) says. Only each worker's issue subagents make
 the issue drafts, comments and edits for this work. Existing tool gates still apply to each actor.
 
-A ticket list subagent writes the ticket list `ticket-planner/<n>/ticket-list.md`. The M32 ticket planning session and a
-ticket list review subagent only read it. Both kinds of ticket list subagents read the approved spec and the handoff
-note with the commands of the M32 ticket planner. [The ticket list](../planner.md#the-ticket-list) gives the rules.
+A ticket list subagent writes the ticket list `ticket-planner/<n>/ticket-list.md`. In a new run after a forced end, the
+M32 ticket planning session can copy the list from an older run. Apart from this copy, the session and a ticket list
+review subagent only read the list. The session writes the yes of the user into `ticket-planner/<n>/list-yes.md`. Both
+kinds of ticket list subagents read the approved spec and the handoff note with the commands of the M32 ticket planner.
+[The ticket list](../planner.md#the-ticket-list) gives the rules.
 
 The M32 ticket planning session writes the points file `ticket-planner/<n>/points-<number>.md` before it starts a follow
 up spec planner. That spec planner can read the file at `points_path` of its start prompt. It does not change the file.
@@ -175,7 +177,8 @@ prints the path of this folder.
 The M32 ticket planning session lists and reads the files behind each
 [outside link](pane-proposals.md#the-outside-folder-and-the-outside-link). It writes none of these files. It records
 their states in its own `proposal-states.md`. A later run with its own run folder also reads the state file of each
-earlier run.
+earlier run. It also reads the other files of these runs, as
+[A new run after a forced end](../planner.md#a-new-run-after-a-forced-end) says. It changes none of them.
 
 The spec planner, the ticket planner and their write subagents have an exception to the own-worktree rule for `writer/`
 of their own [role folder](../code/data-root.md#folders). They can make the folder, write a new

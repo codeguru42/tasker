@@ -398,6 +398,9 @@ the terms, the yes and the times at which this order does not hold. The wait has
 The wait also holds at a start after a handoff. If the handoff file gives the yes, the wait ended. The wait also holds
 after the word of the user at a restart.
 
+In a new run after a forced end, [The yes in a new run](../planner.md#the-yes-in-a-new-run) says whether the user
+already gave the yes.
+
 ### The end of a file
 
 At the result of the planner subagent, the pane owner records the state `ended`, as
@@ -490,7 +493,8 @@ These terms have the meanings below in this section:
 - A notice is a text in the own tab of the session that asks nothing.
 
 At a first start, a file of an earlier session in the same folder is handled as at a restart. See
-[A restart with no handoff file](#a-restart-with-no-handoff-file).
+[A restart with no handoff file](#a-restart-with-no-handoff-file). The files of an older run are in another folder.
+[The proposals of an older run](#the-proposals-of-an-older-run) gives their steps.
 
 This section does not hold for the spec planner. The ticket planning session takes its files. At its first start, a
 ticket planner with no milestone has no queue, so it lists nothing.
@@ -578,6 +582,41 @@ The first text line of a work record after the field `File kind` can name an out
 work record, because the row of the outside proposal decides. If an outside proposal with the state `waiting` has a work
 record, this section also holds for the outside proposal. If it has no work record, no planner subagent started for it,
 so its planner subagent can start.
+
+## The proposals of an older run
+
+This section is for a ticket planning session that has an older run.
+[A new run after a forced end](../planner.md#a-new-run-after-a-forced-end) gives the terms, the order of the reads and
+the rule for a failed read.
+
+An own proposal is a file in `proposals/` of a run folder. It is a pane proposal file or a work record. If an own
+proposal has the state `waiting` or no row in the state file of its run, it waits. An own proposal with the state
+`ended` or `in spec` gives nothing to do.
+
+For each own proposal that waits, the session writes one new file in `proposals/` of its own run folder.
+[The folder and the name](#the-folder-and-the-name) gives the number. The new file holds the text of the old file and
+the field `File kind`. If the old file has no field, the session judges the kind from the text. The last line of the new
+file names the old file:
+
+```text
+Older item: run 1, proposals/4.md
+```
+
+If the old file has such lines, the new file keeps them above its own line. The files that these lines name are one
+item. The state of the newest file is the state of the item. So the session writes no new file for an item that a newer
+run ended.
+
+This also holds for the work record of an outside proposal. Its first text line after the field still names the outside
+proposal, and the rules of [The work on an outside proposal](#the-work-on-an-outside-proposal) stay.
+
+After [the wait for the ticket list](#the-wait-for-the-ticket-list), the session starts the planner subagents of the new
+files under the other rules of this page. It asks for no new word of the user about them. A later restart in the same
+run treats these files as each other file of the folder. See
+[A restart with no handoff file](#a-restart-with-no-handoff-file).
+
+If the work needs a draft of an older run, the session first copies the draft into `drafts/` of its own run folder. The
+new file then names the path of the copy. The session and its planner subagents change nothing in the folder of an older
+run.
 
 ## The end of the work of the spec planner
 

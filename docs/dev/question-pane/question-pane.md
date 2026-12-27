@@ -960,6 +960,26 @@ orchestrator-1133-2 said "make tasker review give the diff, not the steps." The 
 [#1133](https://github.com/codeguru42/tasker/issues/1133) is "`tasker review` gives the diff steps, not the diff." The
 phrase named the topic but disagreed with its title. The name and state check reads the state without the title or body.
 
+### A question of an older run
+
+This section is for an M32 ticket planning session that has an older run.
+[A new run after a forced end](../planner.md#a-new-run-after-a-forced-end) gives the terms and the order of the reads.
+
+The session asks each open question of an older run again. It writes a new question file in its own run folder, with the
+next question id of its own run. The new file holds the text of the old file. Its last line names the old question:
+
+```text
+Older question: run 1, tp-1.4
+```
+
+If the old file has such lines, the new file keeps them above its own line. The questions that these lines name are one
+question. If the newest question has another state than `open`, no later run asks it again.
+
+An open question that asks for the yes to the ticket list is an exception. The session does not ask such a question
+again as an open question. If [The yes in a new run](../planner.md#the-yes-in-a-new-run) asks for a yes, the new
+question for the yes takes its place. It has a line `Older question:` for the old question. If those rules ask for no
+yes, the old question needs no new question.
+
 ### The question session
 
 The pane owner gives each part of this paragraph through the opener prompt or the reuse prompt of
