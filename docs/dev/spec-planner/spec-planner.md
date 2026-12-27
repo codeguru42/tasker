@@ -247,11 +247,13 @@ the command decides whether you wait for the acknowledgment:
 | The command stops before the session start for another reason                             | No   |
 
 After a start error with another code, also wait. Only `agent_name_taken` proves that no session runs. After each error,
-report the error in your tab. If you do not wait, keep `final/` and leave the session open for a retry. The user closes
-any tab that a failed start left open.
+report the error in your tab. If you do not wait, keep `final/` and leave the session open for a retry. Then there is no
+new ticket planner to end. You can run the start command again with no end command. The user closes any tab that a
+failed start left open.
 
 After a start error for which you wait, the role database keeps the ticket planner. A retry then stops with the error of
-an open ticket planner. Do not run the command again after such an error.
+an open ticket planner. After such an error, run the command again only with the steps for a ticket planner with no
+session below.
 
 Wait at the prompt without a deadline. Restore newlines before you read a candidate acknowledgment. Accept it only if it
 has its fixed first line and passes these three checks:
@@ -262,8 +264,18 @@ has its fixed first line and passes these three checks:
 
 A wrong slug does not end the wait. The same slug from an old pane does not end the wait. After a retry, use the pane ID
 that the retry printed. Only an acknowledgment that passes all three checks proves startup. While it is pending, keep
-this session open and leave End pending. If the user says that no acknowledgment will arrive, report the failure. Keep
-`final/` and leave the session open. After the acknowledgment, give the final report in your tab.
+this session open and leave End pending. After the acknowledgment, give the final report in your tab.
+
+If the user says that no session of the ticket planner runs, do these steps. They hold after exit code 0 and after each
+start error for which you wait.
+
+1. Run `tasker ticket-planner end <initial name> --repo <repo key> --force`. It ends the ticket planner and closes its
+   tab. If the command fails, report the command and the error, and do not do the next step.
+2. Run the start command again. It makes a new run of the ticket planner.
+3. Wait for the acknowledgment of the new start. Accept only an acknowledgment with the pane ID that the new start
+   printed.
+
+Keep `final/` and leave the session open during these steps.
 
 After the start of the ticket planner, do not change `final/spec.md` or `final/handoff.md`. A change needs a follow up
 spec planner.
