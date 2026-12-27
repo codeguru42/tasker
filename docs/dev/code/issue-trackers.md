@@ -164,8 +164,9 @@ milestone matches, `tasker orchestrator start` stops with an error.
 `tasker ticket-planner name` needs a name that no milestone has. So it stops for each match, open or closed. It makes no
 milestone.
 
-With `--handoff`, `tasker ticket-planner start` searches no milestone. The handoff file gives the title to the new
-session.
+With `--handoff`, `tasker ticket-planner start` searches no milestone. For the ticket planner of a milestone, the
+handoff file gives the title to the new session. For a ticket planner with no milestone, the handoff file gives no
+title.
 
 ### The make of a milestone
 

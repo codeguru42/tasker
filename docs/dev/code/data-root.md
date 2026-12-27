@@ -112,7 +112,7 @@ With an initial name, `tasker ticket-planner start` makes the run folder `ticket
 number of the new run. In that folder, it makes the four common folders of a role folder and `decisions/`. It also makes
 `questions/question-states.md` with the table header and no question row. It keeps each folder and file that exists. It
 changes nothing in the folder of another run. It makes no `ticket-list.md` and no outside link. With `--handoff`, it
-makes no folder and no file here, because the start of the run made them. See the
+makes no folder and no file here. The start of the run or `tasker ticket-planner name` made them. See the
 [start of a ticket planner](../../../skills/tasker/references/ticket-planner.md#what-a-start-does).
 
 If the tab does not open, for example, a start makes the run folder and then stores no row. The next start then gets the
@@ -194,8 +194,8 @@ planner. One milestone can have several ticket planner rows, so the table does n
 
 The column `ticket_planner_no_milestone` says that a ticket planner has no milestone. `tasker ticket-planner name`
 stores 1 in `ticket_planner_no_milestone`. Each other row holds 0. A row that an older schema version stored also
-holds 0. The start prompt of a ticket planner gives the folder of each older run, and it leaves out each run with the
-value 1.
+holds 0. `tasker ticket-planner start --handoff` reads this column to choose the start prompt. The start prompt for a
+milestone gives the folder of each older run, and it leaves out each run with the value 1.
 
 `tasker spec-planner end` writes `end_kind` for a spec planner, and `tasker ticket-planner end` writes it for a ticket
 planner. `end_kind` is NULL for an open role. It is also NULL for a spec planner that an older tasker ended.
