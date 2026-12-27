@@ -139,6 +139,41 @@ describe("the number of a new file in the docs", () => {
   });
 });
 
+describe("the queue of the spec planner in the docs", () => {
+  it("has an exception for both kinds of file in the own-worktree rule", () => {
+    expect(flat(markdownSubsection(readDoc("docs/dev/shared/limits.md"), "The own-worktree rule"))).toContain(
+      "pane proposal files and work records of the queue",
+    );
+  });
+
+  it("has the same exception in the gate of the data folder", () => {
+    expect(flat(markdownSection(readDoc(ruleDocPath), "The gate of the data folder"))).toContain(
+      "an exception for its queue `proposals/`, with the outside folder, and for its outside link",
+    );
+  });
+
+  it.each([
+    "The number comes from the folder where the new file goes.",
+    "`proposals/` and `proposals/outside-spec/` have separate numbers",
+    "the outside link leads only to `outside-spec/`",
+  ])("has separate numbers in its two folders: %s", (words) => {
+    expect(flat(markdownSection(readDoc(ruleDocPath), "The folder and the name"))).toContain(words);
+  });
+
+  it("holds both kinds of file in the spec planner artifacts", () => {
+    expect(flat(markdownSection(readDoc("docs/dev/spec-planner/spec-planner.md"), "Artifacts"))).toContain(
+      "The queue `proposals/` holds your pane proposal files and your work records.",
+    );
+  });
+
+  it("holds both kinds of file in its row of the data root doc", () => {
+    const row = readDoc("docs/dev/code/data-root.md")
+      .split("\n")
+      .find((line) => line.includes("/spec-planners/<n>/proposals/`"));
+    expect(row).toContain("The queue of the spec planner for its pane proposal files and its work records.");
+  });
+});
+
 describe("the data root doc", () => {
   const dataRootDoc = "docs/dev/code/data-root.md";
 
