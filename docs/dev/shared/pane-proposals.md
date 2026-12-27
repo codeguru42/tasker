@@ -158,15 +158,16 @@ The outside link is `ticket-planner/outside-spec/<n>` in the milestone folder. H
 planner. The link leads to the outside folder of that spec planner. The ticket planning session reads the outside folder
 through the link.
 
-After the approval of the spec and before it writes its handoff note, the spec planner makes the outside link. It does
-these steps also with no outside proposal:
+The spec planner makes the outside link before each end of its work. If its spec is approved, it makes the link after
+the approval and before it writes its handoff note. If its spec is not approved, it makes the link before it runs
+`tasker spec-planner end`. In both cases, it does these steps, also with no outside proposal:
 
 1. Make the outside folder and the folder `ticket-planner/outside-spec/` of the milestone folder with `mkdir -p`.
 2. Run `readlink` on the outside link. If it prints the target of step 3, skip step 3.
 3. Run `ln -sn ../../spec-planners/<n>/proposals/outside-spec <milestone folder>/ticket-planner/outside-spec/<n>`.
 
-If step 1 or step 3 fails, the spec planner tells the user the command and the error. It writes no handoff note until
-the outside link exists.
+If step 1 or step 3 fails, the spec planner tells the user the command and the error. Until the outside link exists, it
+writes no handoff note and does not run `tasker spec-planner end`.
 
 ### The states of the outside proposals
 
@@ -493,8 +494,9 @@ Before the spec planner runs `tasker spec-planner end`, it runs `readlink` on it
 - No hold keeps such a pane proposal, and the link leads to the outside folder. Then each file of the outside folder
   counts as not waiting. The spec planner runs the command, also while the ticket planning session still works on these
   files.
-- The link is missing, or its write failed. Then the spec planner does not run the command. After a failed write, it
-  tells the user the command and the error.
+- The link is missing. If no write of it failed, the spec planner makes it with the steps of
+  [The outside folder and the outside link](#the-outside-folder-and-the-outside-link). Then it runs `readlink` again. If
+  a write of the link fails, the spec planner does not run the command. It tells the user the command and the error.
 
 The reason: after the end, the next start makes spec planner `<n + 1>` with a new folder. So no spec planner reads the
 old folder again. With no outside link, a file of the old folder is lost work.
