@@ -136,6 +136,14 @@ describe("the end of the work of the ticket planner", () => {
     expect(text().indexOf("records the state `dropped`")).toBeGreaterThan(question);
   });
 
+  it("drops the files of a forced end with no question and asks in each other case", () => {
+    const forced = text().indexOf(
+      "After a forced end of that spec planner, the steps of [The states of the outside proposals](#the-states-of-the-outside-proposals) record the state `dropped` for each file with no question.",
+    );
+    expect(forced).toBeGreaterThan(-1);
+    expect(text().indexOf("In each other case, the ticket planner asks the user for the drop")).toBeGreaterThan(forced);
+  });
+
   it("names no flag of the end command", () => {
     expect(text()).not.toBe("");
     expect(text()).not.toMatch(/--[a-z]/);
