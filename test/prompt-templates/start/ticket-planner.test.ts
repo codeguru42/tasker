@@ -13,6 +13,8 @@ const placeholders = [
   "MILESTONE_SLUG",
   "MILESTONE_TITLE",
   "FINAL_PATH",
+  "RUN_FOLDER",
+  "OLDER_RUN_FOLDERS",
   "REPORT_PANE_ID",
   "SCRIPTS_DIR",
   "SESSION_HANDOFF_PATH",
@@ -23,6 +25,9 @@ const values = {
   MILESTONE_SLUG: "say-hi-its",
   MILESTONE_TITLE: 'say "hi":\nit\'s',
   FINAL_PATH: "/data/codeguru42-tasker/say-hi-its/spec-planners/final",
+  RUN_FOLDER: "/data/codeguru42-tasker/say-hi-its/ticket-planner/3",
+  OLDER_RUN_FOLDERS:
+    "/data/codeguru42-tasker/say-hi-its/ticket-planner/2\n/data/codeguru42-tasker/say-hi-its/ticket-planner/1",
   REPORT_PANE_ID: "w11:pG",
   SCRIPTS_DIR: "/opt/tasker/herdr-scripts",
   SESSION_HANDOFF_PATH: "/data/codeguru42-tasker/handoffs/2026-12-25-1530-say-hi-its-ticket-planner.md",
@@ -33,6 +38,9 @@ const expected = {
   milestone_slug: "say-hi-its",
   milestone_title: 'say "hi":\nit\'s',
   final_path: "/data/codeguru42-tasker/say-hi-its/spec-planners/final",
+  run_folder: "/data/codeguru42-tasker/say-hi-its/ticket-planner/3",
+  older_run_folders:
+    "/data/codeguru42-tasker/say-hi-its/ticket-planner/2\n/data/codeguru42-tasker/say-hi-its/ticket-planner/1",
   report_pane_id: "w11:pG",
   scripts_dir: "/opt/tasker/herdr-scripts",
   session_handoff_path: "/data/codeguru42-tasker/handoffs/2026-12-25-1530-say-hi-its-ticket-planner.md",
@@ -70,6 +78,7 @@ describe("prompt-templates/start/ticket-planner.md", () => {
     ["a start with no report pane", "REPORT_PANE_ID", "report_pane_id"],
     ["a start with no handoff file", "SESSION_HANDOFF_PATH", "session_handoff_path"],
     ["a start after a handoff, which has no milestone title", "MILESTONE_TITLE", "milestone_title"],
+    ["a start with no older run", "OLDER_RUN_FOLDERS", "older_run_folders"],
   ])("fills null for %s", (_name, placeholder, field) => {
     const filled = fillFamilyTemplate("start", "ticket-planner", { ...values, [placeholder]: null });
     expect(readPromptFields(filled)).toEqual({ ...expected, [field]: null });
@@ -79,6 +88,14 @@ describe("prompt-templates/start/ticket-planner.md", () => {
     expect(readPromptTemplate(path).placeholders).toMatchObject({
       MILESTONE_TITLE: "The exact title of the milestone in the issue tracker, or null after a handoff.",
       SESSION_HANDOFF_PATH: "The absolute path of the handoff file of the old session, or null.",
+    });
+  });
+
+  it("describes the folder of the run and the folders of the older runs in the front matter", () => {
+    expect(readPromptTemplate(path).placeholders).toMatchObject({
+      RUN_FOLDER: "The absolute path of the run folder of this ticket planner.",
+      OLDER_RUN_FOLDERS:
+        "The absolute paths of the run folders of the older runs, one on each line and the newest first, or null.",
     });
   });
 

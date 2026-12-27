@@ -187,6 +187,23 @@ describe("ticket-planner start", () => {
     expect(fixture.rows().roleSessions).toMatchObject([{ report_pane_id: reportPaneId ?? null }]);
   });
 
+  it("gives the folder of run 1 and no older run in the prompt", async () => {
+    const fixture = useTicketPlanner();
+    const session = sessionStartAnswer({
+      agentName: AGENT_NAME,
+      sessionArgs: ["-n", OWN_NAME],
+      prompt: ANY_ARG,
+    });
+
+    const { result, herdrCalls } = await runStartCommand({ gh: NEW_MILESTONE, herdr: [tabAnswer, session] }, ...START);
+
+    expect(result.code).toBe(0);
+    expect(readPromptFields(herdrCalls[1].at(-1) ?? "")).toMatchObject({
+      run_folder: fixture.runFolder,
+      older_run_folders: null,
+    });
+  });
+
   // Case 3
   it.each([
     {
@@ -1118,7 +1135,7 @@ function useHandoff(repoFields: Pick<FixtureOptions, "sessions"> & { remote?: st
     rows: () => roleDatabaseTables(dbPath),
     // Stores the ticket planner with its old session and gives the ID of its role.
     seedTicketPlanner: (
-      fields: { milestoneSlug?: string; initialName?: string; runNumber?: number } = {},
+      fields: { milestoneSlug?: string; initialName?: string; runNumber?: number; noMilestone?: boolean } = {},
     ): Promise<number> =>
       withPlannerStoreAt(dataRoot, (store) =>
         store.insertTicketPlanner({
@@ -1222,6 +1239,42 @@ describe("ticket-planner start --handoff", () => {
     });
     expect(fixture.rows()).toEqual(withNewSession(before, roleId, reportPaneId));
     expect(existsSync(fixture.milestone)).toBe(false);
+  });
+
+  // Hands off the open run 2 after a forced end of run 1. It gives the fields of the start prompt.
+  const handOffRun2 = async (fixture: ReturnType<typeof useHandoff>, run1: { noMilestone: boolean }) => {
+    const roleId = await fixture.seedTicketPlanner({ runNumber: 1, ...run1 });
+    await withPlannerStoreAt(fixture.dataRoot, (store) => store.endRole(roleId, "forced"));
+    await fixture.seedTicketPlanner({ runNumber: 2 });
+    const session = sessionStartAnswer({
+      agentName: "ticket-planner-m36-ticket-p-1530",
+      paneId: NEW_SESSION.paneId,
+      sessionArgs: ["-n", HANDOFF_OWN_NAME],
+      prompt: ANY_ARG,
+    });
+
+    const { result, herdrCalls } = await runStartCommand({ herdr: [newTab, session], env: OLD_PANE }, ...HANDOFF_START);
+
+    expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
+    return readPromptFields(herdrCalls[1].at(-1) ?? "");
+  };
+
+  it("gives the folders of the open run and of its older run in the prompt", async () => {
+    const fixture = useHandoff();
+
+    expect(await handOffRun2(fixture, { noMilestone: false })).toMatchObject({
+      run_folder: join(fixture.milestone, "ticket-planner", "2"),
+      older_run_folders: join(fixture.milestone, "ticket-planner", "1"),
+    });
+  });
+
+  it("leaves a run with no milestone out of the older runs in the prompt", async () => {
+    const fixture = useHandoff();
+
+    expect(await handOffRun2(fixture, { noMilestone: true })).toMatchObject({
+      run_folder: join(fixture.milestone, "ticket-planner", "2"),
+      older_run_folders: null,
+    });
   });
 
   it("gives the absolute path of a relative file and the stored initial name", async () => {
