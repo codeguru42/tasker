@@ -9,9 +9,11 @@ import { useTempDir } from "../../helpers/temp.js";
 
 const ruleDoc = "docs/dev/shared/pane-proposals.md";
 
+/** Give the subsection of the doc at the path, with one space in place of each run of white space. */
+const subsection = (path: string, heading: string) => markdownSubsection(readDoc(path), heading).replace(/\s+/g, " ");
+
 describe("the outside folder and the outside link", () => {
-  const text = () =>
-    markdownSubsection(readDoc(ruleDoc), "The outside folder and the outside link").replace(/\s+/g, " ");
+  const text = () => subsection(ruleDoc, "The outside folder and the outside link");
 
   it.each(["proposals/outside-spec/", "no list file and no state file", "before it writes its handoff note"])(
     "gives the rule: %s",
@@ -100,9 +102,6 @@ describe("the spec planner and its outside proposals", () => {
 });
 
 describe("the states of the outside proposals", () => {
-  const subsection = (path: string, heading: string) =>
-    markdownSubsection(readDoc(path), heading).replace(/\s+/g, " ");
-
   it.each([
     "../outside-spec/2/4.md",
     "is a new file",
@@ -175,9 +174,6 @@ describe("the states of the outside proposals", () => {
 });
 
 describe("the work on an outside proposal", () => {
-  const subsection = (path: string, heading: string) =>
-    markdownSubsection(readDoc(path), heading).replace(/\s+/g, " ");
-
   it.each([
     "writes nothing through the outside link",
     "first line of the work record names the outside proposal",
