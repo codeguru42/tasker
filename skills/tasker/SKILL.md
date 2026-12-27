@@ -324,13 +324,13 @@ first of these steps. See [the reference](references/ticket-planner.md#tasker-ti
 
 ### `tasker ticket-planner show`
 
-Prints the data of a milestone planner and of each of its sessions. It only reads. If the milestone has no ticket
-planner, it stops with an error. See [the reference](references/ticket-planner.md#tasker-ticket-planner-show).
+Prints the data of a ticket planner and of each of its sessions. It only reads. If no ticket planner matches the initial
+name, it stops with an error. See [the reference](references/ticket-planner.md#tasker-ticket-planner-show).
 
 ### `tasker ticket-planner show-proposals`
 
-Prints each proposal file of a milestone planner with its path, its state and its text. It only reads. If the milestone
-has no ticket planner, it stops with an error. See
+Prints each proposal file of a ticket planner with its path, its state and its text. It only reads. If no ticket planner
+matches the initial name, it stops with an error. See
 [the reference](references/ticket-planner.md#tasker-ticket-planner-show-proposals).
 
 ### `tasker ticket-planner report`
