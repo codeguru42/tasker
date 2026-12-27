@@ -1,13 +1,17 @@
 import type { Io } from "../cli.js";
 import { errorMessage } from "../error-message.js";
 import { replaceFile } from "../replace-file.js";
-import { approvedSpecPath, milestonePlannerLayout } from "../store/layout.js";
+import { approvedHandoffPath, approvedSpecPath, milestonePlannerLayout } from "../store/layout.js";
 import { fail, oneLine, readFileOrFail } from "./shared.js";
 import { exactNewestSpecPlannerOrFail } from "./spec-planner-newest.js";
 
 export interface ShowSpecOptions {
   repo?: string;
   working?: boolean;
+}
+
+export interface ShowHandoffOptions {
+  repo?: string;
 }
 
 export interface WriteSpecOptions {
@@ -41,6 +45,18 @@ export async function showSpec(io: Io, initialName: string, { repo, working }: S
     readFileOrFail(io, workingSpec, {
       missing: `spec planner ${number} of the milestone ${slug} has no working spec at ${workingSpec}`,
       unreadable: `cannot read the working spec at ${workingSpec}`,
+    }),
+  );
+}
+
+// Prints the exact text of the handoff note of the approved spec.
+export async function showHandoff(io: Io, initialName: string, { repo }: ShowHandoffOptions): Promise<void> {
+  const { dataRoot, repoFolder, newest } = await exactNewestSpecPlannerOrFail(io, initialName, { repo });
+  const path = approvedHandoffPath(dataRoot, repoFolder, newest.slug);
+  io.stdout(
+    readFileOrFail(io, path, {
+      missing: `the milestone ${newest.slug} has no handoff note at ${path}`,
+      unreadable: `cannot read the handoff note at ${path}`,
     }),
   );
 }

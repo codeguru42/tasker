@@ -108,6 +108,11 @@ export function approvedSpecPath(dataRoot: string, repoSlug: string, milestoneSl
   return join(approvedSpecLinkPath(dataRoot, repoSlug, milestoneSlug), "spec.md");
 }
 
+// The file of the handoff note of the approved spec, behind the link.
+export function approvedHandoffPath(dataRoot: string, repoSlug: string, milestoneSlug: string): string {
+  return join(approvedSpecLinkPath(dataRoot, repoSlug, milestoneSlug), "handoff.md");
+}
+
 function numberedSpecPlannerDir(specPlannersRoot: string, number: number): string {
   return join(specPlannersRoot, String(number));
 }

@@ -22,7 +22,14 @@ import {
   type RoleStartOptions,
 } from "./role-start.js";
 import { endSpec, type EndOptions } from "./spec-planner-end.js";
-import { showSpec, type ShowSpecOptions, writeWorkingSpec, type WriteSpecOptions } from "./spec-planner-files.js";
+import {
+  showHandoff,
+  type ShowHandoffOptions,
+  showSpec,
+  type ShowSpecOptions,
+  writeWorkingSpec,
+  type WriteSpecOptions,
+} from "./spec-planner-files.js";
 import { exactNewestSpecPlannerOrFail } from "./spec-planner-newest.js";
 import { fail, orFailAsync } from "./shared.js";
 import { errorMessage } from "../error-message.js";
@@ -247,5 +254,11 @@ export const specPlanner: RegisterCommand = (program, io) => {
     .requiredOption("--file <path>", "Read the new text from this file")
     .option("--repo <key>", "Use the repo with this key")
     .action(async (initialName: string, options: WriteSpecOptions) => writeWorkingSpec(io, initialName, options));
+  group
+    .command("show-handoff")
+    .description("Print the handoff note of the approved spec of a milestone")
+    .argument("<milestone>", "The exact initial name of the spec planner")
+    .option("--repo <key>", "Use the repo with this key")
+    .action(async (initialName: string, options: ShowHandoffOptions) => showHandoff(io, initialName, options));
   registerReport(group, io, { description: "Print the report of a spec planner", requiredOptions: [] });
 };

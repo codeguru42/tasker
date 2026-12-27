@@ -3,6 +3,7 @@ import { basename, dirname, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { milestoneSlug } from "../../src/issue-key/path-slug.js";
 import {
+  approvedHandoffPath,
   approvedSpecLinkLayout,
   approvedSpecLinkPath,
   approvedSpecPath,
@@ -116,6 +117,7 @@ const currentSlugHelpers: [string, Helper][] = [
   ["milestoneDir", milestoneDir],
   ["approvedSpecLinkPath", approvedSpecLinkPath],
   ["approvedSpecPath", makeApprovedSpecPath],
+  ["approvedHandoffPath", approvedHandoffPath],
   ["approvedSpecLinkLayout", (dataRoot, repo, milestone) => approvedSpecLinkLayout(dataRoot, repo, milestone, 1)],
   ["ticketPlannerRunLayout", (dataRoot, repo, milestone) => makeRunLayout(dataRoot, repo, milestone, 1)],
   ["outsideSpecLinkLayout", (dataRoot, repo, milestone) => makeOutsideLink(dataRoot, repo, milestone, 1)],
@@ -152,6 +154,10 @@ describe("the milestone paths", () => {
 
   it("gives the path of the approved spec behind its link", () => {
     expect(makeApprovedSpecPath("/data", REPO_SLUG, MILESTONE_SLUG)).toBe(`${M}/spec-planners/final/spec.md`);
+  });
+
+  it("gives the path of the handoff note behind the link of the approved spec", () => {
+    expect(approvedHandoffPath("/data", REPO_SLUG, MILESTONE_SLUG)).toBe(`${M}/spec-planners/final/handoff.md`);
   });
 
   // Case 2
