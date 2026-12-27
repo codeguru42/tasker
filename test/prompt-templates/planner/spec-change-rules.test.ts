@@ -130,3 +130,68 @@ describe("the close of a dropped ticket", () => {
     expect(section).toContain("#the-close-of-a-dropped-ticket)");
   });
 });
+
+describe("the reconcile", () => {
+  const section = sectionOf("docs/dev/planner.md", "The reconcile");
+  const FREE_FILE = "no draft, no issue and no running planner subagent";
+
+  it.each([
+    "The approval of the new spec by the user covers each add, change and close of a planned ticket.",
+    FREE_FILE,
+    "a blocked-by link to it",
+    "makes the follow-on ticket with no question",
+    "needs no go of the user",
+    "sessions.maxPlannerSubagents",
+    "(#the-order-of-the-work)",
+    "It then decides what action to take. This judgment is open on purpose.",
+    "If the read of a proposal file fails, no planner subagent starts for it.",
+  ])("contains: %s", (words) => {
+    expect(section).toContain(words);
+  });
+
+  it("writes the state of the covered files before it starts the planner subagents", () => {
+    const state = section.indexOf("`in spec`");
+    expect(state).toBeGreaterThan(-1);
+    expect(section.indexOf("sessions.maxPlannerSubagents")).toBeGreaterThan(state);
+  });
+
+  it("limits the covered outside proposals to files with no started work", () => {
+    expect(sectionOf("docs/dev/shared/pane-proposals.md", "The states of the outside proposals")).toContain(FREE_FILE);
+  });
+
+  it.each(["No drop with no word of the user", "The list at each start", "A start after a handoff"])(
+    "names the state of a covered pane proposal in the section %s",
+    (heading) => {
+      expect(sectionOf("docs/dev/shared/pane-proposals.md", heading)).toContain("`in spec`");
+    },
+  );
+
+  it("gives the state of a covered own pane proposal in the page of the planner subagent", () => {
+    const states = sectionOf("docs/dev/planner-subagent/planner-subagent.md", "The proposal state file");
+    expect(states).toMatch(/own pane proposal[^.]{0,120}`in spec`|`in spec`[^.]{0,120}own pane proposal/);
+    expect(states).toContain("#the-reconcile)");
+  });
+
+  it.each([
+    ["docs/dev/planner.md", "The M32 ticket planner"],
+    ["docs/dev/planner.md", "Wrong text of an open issue"],
+    ["docs/dev/planner.md", "The wait for a report"],
+    ["docs/dev/planner.md", "The post of a draft"],
+    ["docs/dev/planner.md", "The escape hatch"],
+    ["docs/dev/planner.md", "The rules for the user alone"],
+    ["docs/dev/planner-subagent/planner-subagent.md", "A draft that needs the user"],
+    ["docs/dev/planner-subagent/planner-subagent.md", "A settled question"],
+  ])("has a link in %s, section %s", (path, heading) => {
+    const text = sectionOf(path, heading);
+    expect(text).not.toBe("");
+    expect(text).toContain("#the-reconcile)");
+  });
+
+  it("has a link in the bullet about the choices that the session decides", () => {
+    const doc = readDoc("docs/dev/shared/working-with-the-user.md");
+    // The bullet ends at the next bullet or heading at the start of a line.
+    const bullet = /^- The user can let the session decide[\s\S]*?(?=\n- |\n#|$(?![\s\S]))/m.exec(doc)?.[0];
+    expect(bullet).toContain("The mode holds for the session that got it");
+    expect(bullet).toContain("#the-reconcile)");
+  });
+});

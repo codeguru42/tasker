@@ -159,6 +159,13 @@ describe("prompt-templates/start/ticket-planner.md", () => {
     ).toBeGreaterThan(outside);
   });
 
+  it("links the reconcile after the steps for the outside proposals", () => {
+    const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
+    const outside = body.indexOf("do the steps for the outside proposals again");
+    expect(outside).toBeGreaterThan(-1);
+    expect(body.indexOf("docs/dev/planner.md#the-reconcile", outside)).toBeGreaterThan(outside);
+  });
+
   it("names the check before a retry right after the start command", () => {
     const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
     const retry =

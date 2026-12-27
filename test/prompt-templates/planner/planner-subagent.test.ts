@@ -150,6 +150,13 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect(body).toMatch(/close of a dropped ticket.{0,100}one issue-post subagent.{0,100}no draft and no review/);
   });
 
+  it("returns the fact of a planned ticket in flight with no question", () => {
+    const body = plannerTemplateBody("planner-subagent").replace(/\s+/g, " ");
+    expect(body).toMatch(
+      /skipped write.{0,100}issue of a planned ticket is in flight.{0,60}ask no question.{0,60}return (?:that|this) fact/i,
+    );
+  });
+
   it("keeps an M32 late result on the existing safe result path", () => {
     const template = plannerTemplateBody("planner-subagent").replace(/\s+/g, " ");
     const doc = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
