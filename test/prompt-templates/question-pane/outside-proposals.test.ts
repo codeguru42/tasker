@@ -174,6 +174,7 @@ describe("the states of the outside proposals", () => {
     "missing or empty",
     "need no word of the user",
     "drops the question as moot",
+    "After a forced end, it leaves the draft with no post.",
     "A forced end of a spec planner counts as the word of the user for its open outside proposals.",
     "An open outside proposal has no row, or it has the state `waiting`.",
   ])("gives the rule: %s", (words) => {

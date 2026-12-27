@@ -487,7 +487,7 @@ The hold has these states:
 
 - Not started: no follow up spec planner runs, and nothing holds. A failed start of a spec planner starts no hold.
 - Running: a follow up spec planner started, and the reconcile is not done.
-- Ended: the reconcile is done, or a forced stop ended the follow up spec planner.
+- Ended: the reconcile is done, or the follow up spec planner got a forced end.
 
 Each planned ticket holds, not only the affected ticket. The hold covers no outside proposal and no own pane proposal.
 
@@ -512,28 +512,36 @@ The planner subagent returns the draft with no post. A returned draft then takes
 after the hold:
 
 1. After [the reconcile](#the-reconcile), compare the draft with the new spec.
-2. If the draft fits, start a fresh planner subagent with a new item. The item names the draft file and says that the
-   reviewed draft fits the approved spec. That planner subagent starts one issue-post subagent and runs no new review.
+2. If the draft fits, start a fresh planner subagent with a new item. The item gives the facts of
+   [The result](planner-subagent/planner-subagent.md#the-result) for the later post. It also says that the reviewed
+   draft fits the approved spec. That planner subagent starts one issue-post subagent and runs no new review.
 3. If the draft does not fit, start a fresh planner subagent with the change. New reviews follow.
 
 A returned draft with an open question or a remaining finding is not approved. It follows
 [A draft that needs the user](planner-subagent/planner-subagent.md#a-draft-that-needs-the-user).
 
-A follow up spec planner can stop with `tasker spec-planner end --force` before the approval of its spec. Then the
-approved spec did not change. The hold ends, and no reconcile runs. No final report arrives. The ticket planner learns
-of the stop from the user. It starts the planner subagents of the planned tickets again with their present text. A
-returned draft needs no compare with the spec, so its post can start. The order of the questions in
-[Start](question-pane/question-pane.md#start) switches back. The next question is then about a planned ticket. If no
-such question waits, the next question comes from the other group.
+A follow up spec planner can stop with `tasker spec-planner end --force` before the approval of its spec. This is a
+forced end, as [The M32 ticket planner](#the-m32-ticket-planner) says. Then the approved spec did not change. The hold
+ends, and no reconcile runs. No final report arrives. The ticket planner learns of the forced end from the user.
+
+The gap is still open, so the ticket planner asks the user how to settle the gap. The ticket planner judges which
+tickets the gap affects, and this judgment is open on purpose. Each planned ticket that the gap affects waits for the
+answer, as [A gap in the approved spec](#a-gap-in-the-approved-spec) says. A returned draft of such a ticket also waits.
+Each other planned ticket starts again with its present text. Its returned draft posts as step 2 says, with no compare.
+
+The order of the questions in [Start](question-pane/question-pane.md#start) switches back. The next question is then
+about a planned ticket. If no such question waits, the next question comes from the other group.
 
 ### The final report of a follow up spec planner
 
 At the final report of a follow up spec planner, the ticket planner does these steps in this order:
 
-1. Send the ack of the final report to the pane of that spec planner. The ack does not wait for the reconcile. If the
-   send fails, tell the user the command and the error, and go on with the next step.
-2. Read `spec.md` and `handoff.md` at `final_path`. If one read fails, do no reconcile. The
-   [hold](#the-hold-of-the-planned-tickets) stays. Tell the user the command and the error.
+1. Send the ack of the final report to the pane of that spec planner.
+   [The ack of a final report](#the-ack-of-a-final-report) gives the rules of this ack. The ack does not wait for the
+   reconcile. If the send fails, go on with the next step.
+2. Read the approved spec with `tasker spec-planner show-spec` and the handoff note with
+   `tasker spec-planner show-handoff`, as [The M32 ticket planner](#the-m32-ticket-planner) says. If one read fails, do
+   no reconcile. The [hold](#the-hold-of-the-planned-tickets) stays. Tell the user the command and the error.
 3. Do [the reconcile](#the-reconcile).
 
 ### The close of a dropped ticket

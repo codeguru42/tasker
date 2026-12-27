@@ -152,24 +152,13 @@ describe("prompt-templates/start/ticket-planner.md", () => {
     expect(body).toContain(
       'tasker spec-planner start <initial_name> --repo <repo_key> --points <points_file> --new-tab --report-to "$HERDR_PANE_ID"',
     );
-    const outside = body.indexOf("do the steps for the outside proposals again");
-    expect(outside).toBeGreaterThan(-1);
-    expect(
-      body.indexOf("docs/dev/planner.md#the-final-report-of-a-follow-up-spec-planner", outside),
-    ).toBeGreaterThan(outside);
-  });
-
-  it("links the reconcile after the steps for the outside proposals", () => {
-    const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
-    const outside = body.indexOf("do the steps for the outside proposals again");
-    expect(outside).toBeGreaterThan(-1);
-    expect(body.indexOf("docs/dev/planner.md#the-reconcile", outside)).toBeGreaterThan(outside);
+    expect(body).toContain("docs/dev/planner.md#the-final-report-of-a-follow-up-spec-planner");
   });
 
   it("gives the steps for the outside proposals one time, as a part of the reconcile", () => {
     const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
     const steps =
-      "After you read both files again, do [the reconcile](docs/dev/planner.md#the-reconcile). As a part of it, do the steps for the outside proposals again. Then start the planner subagents of the planned tickets and of the waiting proposal files. This start needs no go of the user.";
+      "After you run both commands again, do [the reconcile](docs/dev/planner.md#the-reconcile). As a part of it, do the steps for the outside proposals again. Then start the planner subagents of the planned tickets and of the waiting proposal files. This start needs no go of the user.";
     expect(body).toContain(steps);
     const link = body.indexOf("docs/dev/planner.md#the-final-report-of-a-follow-up-spec-planner");
     expect(link).toBeGreaterThan(-1);

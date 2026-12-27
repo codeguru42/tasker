@@ -66,13 +66,13 @@ describe("the final report of a follow up spec planner", () => {
   it("sends the ack before the read of the spec", () => {
     const ack = section.indexOf("Send the ack of the final report to the pane of that spec planner.");
     expect(ack).toBeGreaterThan(-1);
-    expect(section.indexOf("spec.md")).toBeGreaterThan(ack);
+    expect(section.indexOf("tasker spec-planner show-spec")).toBeGreaterThan(ack);
   });
 
   it("links the rules of the ack before the read of the spec", () => {
     const link = section.indexOf("(#the-ack-of-a-final-report)");
     expect(link).toBeGreaterThan(-1);
-    expect(section.indexOf("spec.md")).toBeGreaterThan(link);
+    expect(section.indexOf("tasker spec-planner show-spec")).toBeGreaterThan(link);
   });
 
   it.each([
@@ -223,8 +223,6 @@ describe("the forced end of a follow up spec planner", () => {
     "tasker spec-planner end --force",
     "The hold ends, and no reconcile runs.",
     "No final report arrives.",
-    "The ticket planner learns of the stop from the user.",
-    "A returned draft needs no compare with the spec, so its post can start.",
     "The next question is then about a planned ticket",
     "This is a forced end",
     "(#the-m32-ticket-planner)",

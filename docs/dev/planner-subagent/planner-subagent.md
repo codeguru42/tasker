@@ -686,10 +686,17 @@ of [The post of a draft](../planner.md#the-post-of-a-draft).
 
 The result names each complete post. For a draft that waits for a decision of the user, the result gives the path of the
 draft file and each question. [A draft that needs the user](#a-draft-that-needs-the-user) gives the kinds and the order
-of these questions. For a draft that a [hold](../planner.md#the-hold-of-the-planned-tickets) returned, the result gives
-the path of the draft file and says that nothing posted. It also gives each finding that the planner subagent dismissed.
-The result gives each issue as its plain key, as
-[the issue-link rule](../shared/working-with-the-user.md#the-issue-link-rule) says for a message between two sessions.
+of these questions. The result also gives each finding that the planner subagent dismissed. The result gives each issue
+as its plain key, as [the issue-link rule](../shared/working-with-the-user.md#the-issue-link-rule) says for a message
+between two sessions.
+
+For a draft that a [hold](../planner.md#the-hold-of-the-planned-tickets) returned, the result says that nothing posted.
+It also gives these facts for the later post:
+
+- The path of the draft file.
+- The path of the last report of its issue-draft subagent.
+- For a change of an open issue, the issue key and the start hash.
+- Each blocked-by link of the draft, with its reason.
 
 The issue-post subagent can skip a write of a planned ticket because a task of the issue started. The result then says
 that the issue is in flight, and it asks no question about it. [The reconcile](../planner.md#the-reconcile) gives the
