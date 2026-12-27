@@ -36,7 +36,7 @@ the milestone tree, or the approved-spec link.
 | `<dataRoot>/prompts/`                                                                                       | The prompt archive. It is outside `artifacts/` because one prompt version serves many tasks.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `<dataRoot>/prompts/<version>.md`                                                                           | One file for each prompt version.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `<dataRoot>/tasker.db`                                                                                      | The SQLite database of the task store.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `<dataRoot>/roles.db`                                                                                       | The role database, a SQLite file. If it is missing, `tasker spec-planner start`, `tasker spec-planner end`, `tasker ticket-planner start` and `tasker orchestrator start` make it and its parent folders.                                                                                                                                                                                                                                                                                                                                         |
+| `<dataRoot>/roles.db`                                                                                       | The role database, a SQLite file. If it is missing, `tasker spec-planner start`, `tasker spec-planner end`, `tasker ticket-planner start` with an initial name, `tasker ticket-planner name` and `tasker orchestrator start` make it and its parent folders.                                                                                                                                                                                                                                                                                      |
 | `<dataRoot>/<repo slug>/<milestone slug>/`                                                                  | The milestone folder for one planned work item.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `<dataRoot>/<repo slug>/<milestone slug>/spec-planners/`                                                    | The folder for spec planners of the milestone.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `<dataRoot>/<repo slug>/<milestone slug>/spec-planners/final`                                               | `tasker spec-planner approve` makes the link to the latest approved spec in its planner's `final/` folder. It stays after the first approval. Its relative target path works after a data root move. Callers need no planner number. Path helpers give the path and make no folders or links.                                                                                                                                                                                                                                                     |
@@ -63,7 +63,7 @@ the milestone tree, or the approved-spec link.
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/ticket-list.md`                                   | The ticket list of the milestone. A ticket list subagent writes it. See [planner.md](../planner.md#the-ticket-list).                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/points-<number>.md`                               | The points that a follow up spec planner must add to the spec. The ticket planner writes the file. See [planner.md](../planner.md#the-hold-of-the-planned-tickets).                                                                                                                                                                                                                                                                                                                                                                               |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/questions/`                                       | The ticket planner's own questions folder.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/questions/question-states.md`                     | The ticket planner's question queue. `tasker ticket-planner start` makes the state table with no question row. The ticket planner then writes its rows.                                                                                                                                                                                                                                                                                                                                                                                           |
+| `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/questions/question-states.md`                     | The ticket planner's question queue. `tasker ticket-planner start` or `tasker ticket-planner name` makes the state table with no question row. The ticket planner then writes its rows.                                                                                                                                                                                                                                                                                                                                                           |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/drafts/`                                          | The draft files and reports of the ticket planner's planner subagents.                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/proposals/`                                       | The queue of the ticket planning session with its pane proposal files and its work records. See [pane-proposals.md](../shared/pane-proposals.md#the-folder-and-the-name).                                                                                                                                                                                                                                                                                                                                                                         |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/proposals/<number>.md`                            | One pane proposal file or one work record. The field `File kind` gives the kind. See [pane-proposals.md](../shared/pane-proposals.md#the-kind-of-a-file).                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -112,6 +112,11 @@ row. It keeps each folder and file that exists. It makes no `ticket-list.md` and
 makes no folder and no file here, because the first start made them. See the
 [start of a ticket planner](../../../skills/tasker/references/ticket-planner.md#what-a-start-does).
 
+Without an initial name, `tasker ticket-planner start` makes no folder. `tasker ticket-planner name` then makes the
+folder `<dataRoot>/<repo slug>/<name slug>/` and the run folder `ticket-planner/1/` in it. The run folder gets the same
+folders and the same question state file. If an entry exists at the path of the first folder, the command stops and
+changes nothing there. If the command cannot store its rows, it removes the folder that it made.
+
 `tasker orchestrator start` makes the orchestrator folder. In that folder, it makes the four common folders of a role
 folder and `decisions/`. It also makes `questions/question-states.md` with the table header and no question row. It
 keeps each folder and file that exists. It makes no `handoffs/`, because the orchestrator makes that folder before its
@@ -119,8 +124,8 @@ first use. See the [start of an orchestrator](../../../skills/tasker/references/
 
 A role folder is `spec-planners/<n>/`, `ticket-planner/<n>/` or `orchestrator/`. Each role folder has the common folders
 `drafts/`, `questions/`, `proposals/` and `writer/`. It also has `decisions/` and the question state file. The start
-commands make all of them. A role folder on disk can lack some of them, for example when its orchestrator started
-without the command.
+commands make all of them. For a ticket planner with no milestone, `tasker ticket-planner name` makes them. A role
+folder on disk can lack some of them, for example when its orchestrator started without the command.
 
 `proposals/` is the one queue of the planning work of the role. It is the place of the pane proposal files and the work
 records of the role. [The kind of a file](../shared/pane-proposals.md#the-kind-of-a-file) gives the field that names the
@@ -173,9 +178,9 @@ the milestone slug, or 1 if there is none. A spec planner that an older tasker s
 The column `ticket_planner_run` is for a ticket planner. It holds its run number, which counts the ticket planners of
 one milestone from 1. The column `end_kind` holds `normal` or `forced` for an ended spec planner or ticket planner.
 
-`tasker ticket-planner start` stores the run number 1. It is the only command that writes a value to
-`ticket_planner_run`. This column is NULL in each row of a spec planner. One milestone can have several ticket planner
-rows, so the table does not refuse a second one.
+`tasker ticket-planner start` with an initial name and `tasker ticket-planner name` store the run number 1. No other
+command writes a value to `ticket_planner_run`. This column is NULL in each row of a spec planner. One milestone can
+have several ticket planner rows, so the table does not refuse a second one.
 
 `tasker spec-planner end` writes `end_kind` for a spec planner, and `tasker ticket-planner end` writes it for a ticket
 planner. `end_kind` is NULL for an open role. It is also NULL for a spec planner that an older tasker ended.
@@ -184,20 +189,25 @@ The end mark and the kind of end are one value. One step writes them, and one st
 so a later end does not change the kind. If a tab close fails, only the run that wrote them removes them.
 
 The row of a ticket planner in `roles` has the type `ticket-planner`, its repo key, its milestone slug, its initial name
-and its run number. Its planner number is NULL. Its row in `role_sessions` has the IDs of the new tab and its pane.
+and its run number. Its planner number is NULL. After a start, its row in `role_sessions` has the IDs of the new tab and
+its pane. For a ticket planner with no milestone, the column `milestone_slug` holds its name slug.
 
-`tasker ticket-planner start` looks for a ticket planner with the same repo key and milestone slug. The lookup takes an
-open row before an ended row, and then the row with the highest ID. It also gives the kind of end. For
-`tasker spec-planner start` and `tasker spec-planner end`, a ticket planner with a forced end does not count as a
-started ticket planner.
+Without an initial name, `tasker ticket-planner start` does not open the role database and stores no row.
+`tasker ticket-planner name` stores both rows. The row in `role_sessions` has the values of `HERDR_TAB_ID` and
+`HERDR_PANE_ID` of the session, and its report pane is NULL. A resume of the session changes no row.
+
+With an initial name, `tasker ticket-planner start` looks for a ticket planner with the same repo key and milestone
+slug. The lookup takes an open row before an ended row, and then the row with the highest ID. It also gives the kind of
+end. For `tasker spec-planner start` and `tasker spec-planner end`, a ticket planner with a forced end does not count as
+a started ticket planner.
 
 Without `--handoff`, `tasker ticket-planner start` stops for each row that it finds, also for an ended row. With
 `--handoff`, it stops if it finds no open row.
 
-Without `--handoff`, the command stores both rows after it opens the tab and before it starts the session. If tasker
-stops during the session start, the rows already name the tab. So no session of this command runs without a row. If the
-session start fails with the code `agent_name_taken`, no session runs, and the command removes both rows. After each
-other start error, a session can run, so the rows stay.
+With an initial name and without `--handoff`, the command stores both rows after it opens the tab and before it starts
+the session. If tasker stops during the session start, the rows already name the tab. So no session of such a start runs
+without a row. If the session start fails with the code `agent_name_taken`, no session runs, and the command removes
+both rows. After each other start error, a session can run, so the rows stay.
 
 A handoff of a ticket planner keeps the row in `roles` and adds one row to `role_sessions`.
 `tasker ticket-planner start --handoff` stores this row at the same point of the start. After the code
@@ -221,8 +231,8 @@ first end stays. This also holds after a failed close. The command makes no role
 reads the outside proposals behind each outside link and the file `proposal-states.md` of the run folder. The two
 commands change none of them and make no role database.
 
-Only `tasker ticket-planner start` and `tasker ticket-planner end` change the state of a ticket planner in the role
-database.
+Only `tasker ticket-planner start`, `tasker ticket-planner name` and `tasker ticket-planner end` change the state of a
+ticket planner in the role database.
 
 The row of an orchestrator in `roles` has the type `orchestrator`, its repo key, its name slug and its initial name. The
 name slug is the initial name by the rule of the milestone slug. The column `milestone_slug` holds it, also for a ticket
@@ -871,10 +881,10 @@ the approval time. A process can wait for the write lock long enough for another
 approval time follows the read. These writes make no task event.
 
 A start of a spec planner stores its rows in `roles` and `role_sessions` in one `BEGIN IMMEDIATE` transaction. It reads
-the clock for the start time in this transaction. A start of a ticket planner stores its two rows in the same way. With
-`--handoff`, it stores its one row in the same way. The removal of these rows is also one `BEGIN IMMEDIATE` transaction.
-A start of an orchestrator reads its open row and stores the start in one `BEGIN IMMEDIATE` transaction. The removal of
-this start is also one such transaction.
+the clock for the start time in this transaction. A start of a ticket planner stores its two rows in the same way.
+`tasker ticket-planner name` also stores its two rows in this way. With `--handoff`, a start stores its one row in the
+same way. The removal of these rows is also one `BEGIN IMMEDIATE` transaction. A start of an orchestrator reads its open
+row and stores the start in one `BEGIN IMMEDIATE` transaction. The removal of this start is also one such transaction.
 
 The end of a spec planner and the end of a ticket planner each store the mark and the kind in one `BEGIN IMMEDIATE`
 transaction. The removal of both after a failed close is also one such transaction. The lookup of the planner and the
@@ -884,6 +894,9 @@ end commands run at the same time, the second write stores nothing.
 The lookup of a ticket planner is not in the transaction that stores its rows. So two starts for one milestone at the
 same time can both find no ticket planner. Each start then stores its own ticket planner. Two starts with `--handoff` at
 the same time can both find the open ticket planner. Each of them can then add a row.
+
+`tasker ticket-planner name` does no such lookup. Its guard is the make of its folder, because only one of two commands
+at the same time can make it.
 
 The lookup of a spec planner is also not in the transaction that stores its rows. So two starts for one milestone at the
 same time can both find no open spec planner. Both starts then have the same number and the same folder. If both use the

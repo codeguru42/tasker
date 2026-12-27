@@ -1489,7 +1489,7 @@ describe("the start of each session of the ticket planner in the docs", () => {
     expect(section).toContain("`tasker ticket-planner show`");
     expect(section).toContain("`tasker ticket-planner show-proposals`");
     expect(section).toContain(
-      "Only `tasker ticket-planner start` and `tasker ticket-planner end` change the state of a ticket planner",
+      "Only `tasker ticket-planner start`, `tasker ticket-planner name` and `tasker ticket-planner end` change the state of a ticket planner",
     );
   });
 

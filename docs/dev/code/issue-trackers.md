@@ -149,10 +149,11 @@ bad-output error.
 
 ### The search for a milestone
 
-`tasker ticket-planner start` and `tasker orchestrator start` search the open and the closed milestones for the
-milestone slug of the initial name. A milestone matches if its title gives the same slug, by the rule of
-[the milestone slug](data-root.md#folders). So case and punctuation do not count, for example `m32: initial planner`
-matches `M32 — Initial Planner`. A title with no ASCII letter and no digit matches no slug, and it is no error.
+`tasker ticket-planner start` with an initial name, `tasker ticket-planner name` and `tasker orchestrator start` search
+the open and the closed milestones for the milestone slug of the initial name. A milestone matches if its title gives
+the same slug, by the rule of [the milestone slug](data-root.md#folders). So case and punctuation do not count, for
+example `m32: initial planner` matches `M32 — Initial Planner`. A title with no ASCII letter and no digit matches no
+slug, and it is no error.
 
 tasker uses the exact title of the milestone when one open milestone matches. A closed match and more than one match are
 errors, because tasker cannot know which milestone the user wants.
@@ -160,14 +161,18 @@ errors, because tasker cannot know which milestone the user wants.
 milestone matches, `tasker orchestrator start` stops with an error.
 [The tickets](../../../skills/tasker/references/orchestrator.md#the-tickets) gives this rule for the user.
 
+`tasker ticket-planner name` needs a name that no milestone has. So it stops for each match, open or closed. It makes no
+milestone.
+
 With `--handoff`, `tasker ticket-planner start` searches no milestone. The handoff file gives the title to the new
 session.
 
 ### The make of a milestone
 
-Only `tasker ticket-planner start` without `--handoff` makes a milestone. It makes one only if no milestone matches,
-open or closed. Its title is the initial name, and it has no description. GitHub makes it open. An answer with no title
-or no state gives a bad-output error, although GitHub made the milestone. The next start then finds it.
+Only `tasker ticket-planner start` with an initial name and without `--handoff` makes a milestone. It makes one only if
+no milestone matches, open or closed. Its title is the initial name, and it has no description. GitHub makes it open. An
+answer with no title or no state gives a bad-output error, although GitHub made the milestone. The next start then finds
+it.
 
 tasker never changes a milestone that it did not make. For a tracker with no milestones, the rule in
 [The issue provider](#the-issue-provider) holds for the read and for the make.
