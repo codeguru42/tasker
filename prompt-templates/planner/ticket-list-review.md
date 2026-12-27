@@ -38,7 +38,7 @@ Quote `initial_name` as one shell argument. Write each inner single quote as `'\
 If `request_path` is not null, read that file to the end and run no `tasker spec-planner` command. Then `milestone` is null, and these rules hold for the rest of this prompt:
 
 - The worked-out request takes the place of the spec, and the group of tickets takes the place of the milestone.
-- A requirement in the request file is no guess.
+- A requirement in the request file is no guess. This also holds for a requirement that a decision below gives.
 - The list has the heading `## Requirements of the request` in place of `## Requirements of the spec`.
 - The list says `out of the group` in place of `out of the milestone`.
 - If the request lacks a point that a ticket needs, name the point in your result. Do not fill it with a guess.
