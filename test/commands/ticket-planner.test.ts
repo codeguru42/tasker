@@ -118,19 +118,22 @@ function useTicketPlanner({ spec = true, ...repoFields }: FixtureOptions = {}) {
     sessionAnswer,
     rows: () => roleDatabaseTables(dbPath),
     // Stores a ticket planner in tab w1:t2 and gives the ID of its role.
-    seed: (): Promise<number> =>
+    seed: ({ runNumber = 1 }: { runNumber?: number } = {}): Promise<number> =>
       withPlannerStoreAt(dataRoot, (store) =>
         store.insertTicketPlanner({
           repoKey: REPO_KEY,
           milestoneSlug: SLUG,
           initialName: INITIAL_NAME,
-          runNumber: 1,
+          runNumber,
           noMilestone: false,
           tabId: "w1:t2",
           paneId: "w1:p2",
           reportPaneId: null,
         }),
       ),
+    // Ends the role as tasker ticket-planner end --force does. It closes no tab.
+    forceEnd: (roleId: number): Promise<boolean> =>
+      withPlannerStoreAt(dataRoot, (store) => store.endRole(roleId, "forced")),
   };
 }
 
@@ -276,6 +279,11 @@ describe("ticket-planner start", () => {
     {
       name: "an ended ticket planner",
       sql: "UPDATE roles SET ended = 1",
+      err: `the ticket planner of the milestone ${SLUG} ended\n`,
+    },
+    {
+      name: "an ended ticket planner with a normal end",
+      sql: "UPDATE roles SET ended = 1, end_kind = 'normal'",
       err: `the ticket planner of the milestone ${SLUG} ended\n`,
     },
     {
@@ -1120,6 +1128,174 @@ describe("ticket-planner name", () => {
     expect(out.replace(/\s+/g, " ")).toContain(
       "Start or name a ticket planner, close the old tab after its handoff, end it, or print its data, its proposal files or its report",
     );
+  });
+});
+
+describe("ticket-planner start after a forced end", () => {
+  const openMilestone = readAnswer({ title: INITIAL_NAME, state: "open" });
+
+  // The entries of the folder and the bytes of its files.
+  const folderState = (folder: string) => {
+    const entries = treeSnapshot(folder);
+    const files = entries.filter(({ type }) => type === "file");
+    return { entries, bytes: files.map(({ path }) => readFileSync(join(folder, path))) };
+  };
+
+  it("makes run 2 with its own row and folder and changes nothing of run 1", async () => {
+    const fixture = useTicketPlanner();
+    await fixture.forceEnd(await fixture.seed());
+    writeFileWithParents(join(fixture.runFolder, "drafts", "a.md"), "draft\n");
+    writeFileWithParents(join(fixture.runFolder, "ticket-list.md"), "list\n");
+    writeFileWithParents(
+      join(fixture.runFolder, "questions", "question-states.md"),
+      `${EMPTY_STATE_TABLE}| tp-1.1 | open |\n`,
+    );
+    const before = fixture.rows();
+    const run1 = folderState(fixture.runFolder);
+    const session = fixture.sessionAnswer({}, { run: 2, olderRuns: [1] });
+
+    const { result, herdrCalls } = await runStartCommand(
+      { gh: [openMilestone], herdr: [tabAnswer, session] },
+      ...START,
+    );
+
+    expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+    const { roles, roleSessions } = fixture.rows();
+    expect(roles.slice(0, -1)).toEqual(before.roles);
+    expect(roleSessions.slice(0, -1)).toEqual(before.roleSessions);
+    const newRole = roles.at(-1);
+    expect(newRole).toMatchObject({ ticket_planner_run: 2, ended: 0, ticket_planner_no_milestone: 0 });
+    expect(roleSessions.at(-1)).toMatchObject({ role_id: newRole?.id, tab_id: "w1:t2", pane_id: "w1:p2" });
+    const run2Folder = join(fixture.ticketPlanner, "2");
+    for (const folder of ["drafts", "questions", "proposals", "writer", "decisions"]) {
+      expect(existsSync(join(run2Folder, folder)), folder).toBe(true);
+    }
+    expect(readFileSync(join(run2Folder, "questions", "question-states.md"), "utf8")).toBe(EMPTY_STATE_TABLE);
+    expect(folderState(fixture.runFolder)).toEqual(run1);
+    expect(readPromptFields(herdrCalls[1].at(-1) ?? "")).toMatchObject({
+      run_folder: run2Folder,
+      older_run_folders: fixture.runFolder,
+    });
+  });
+
+  it("makes run 3 after two forced ends and gives the newest older run first", async () => {
+    const fixture = useTicketPlanner();
+    for (const runNumber of [1, 2]) await fixture.forceEnd(await fixture.seed({ runNumber }));
+    const session = fixture.sessionAnswer({}, { run: 3, olderRuns: [2, 1] });
+
+    const { result, herdrCalls } = await runStartCommand(
+      { gh: [openMilestone], herdr: [tabAnswer, session] },
+      ...START,
+    );
+
+    expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+    expect(fixture.rows().roles.at(-1)).toMatchObject({ ticket_planner_run: 3, ended: 0 });
+    expect(readPromptFields(herdrCalls[1].at(-1) ?? "").older_run_folders).toBe(
+      `${join(fixture.ticketPlanner, "2")}\n${join(fixture.ticketPlanner, "1")}`,
+    );
+  });
+
+  it("uses the folder of a start whose tab did not open", async () => {
+    const fixture = useTicketPlanner();
+    await fixture.forceEnd(await fixture.seed());
+    const before = fixture.rows();
+    const run2Folder = join(fixture.ticketPlanner, "2");
+
+    const first = await runStartCommand(
+      { gh: [openMilestone], herdr: [{ args: tabAnswer.args, stderr: "no workspace", exitCode: 1 }] },
+      ...START,
+    );
+
+    expect(first.result).toMatchObject({ code: 1, out: "" });
+    expect(first.result.err).toContain("no workspace");
+    expect(fixture.rows()).toEqual(before);
+    expect(existsSync(run2Folder)).toBe(true);
+
+    const draft = join(run2Folder, "drafts", "a.md");
+    writeFileWithParents(draft, "draft\n");
+    const session = fixture.sessionAnswer({}, { run: 2, olderRuns: [1] });
+    const second = await runStartCommand({ gh: [openMilestone], herdr: [tabAnswer, session] }, ...START);
+
+    expect(second.result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+    expect(fixture.rows().roles.at(-1)).toMatchObject({ ticket_planner_run: 2, ended: 0 });
+    expect(readFileSync(draft, "utf8")).toBe("draft\n");
+  });
+
+  it("removes only the rows of run 2 when herdr refuses the agent name", async () => {
+    const fixture = useTicketPlanner();
+    await fixture.forceEnd(await fixture.seed());
+    const before = fixture.rows();
+    const session = fixture.sessionAnswer(sessionStartFailure("agent_name_taken"), { run: 2, olderRuns: [1] });
+
+    const { result } = await runStartCommand({ gh: [openMilestone], herdr: [tabAnswer, session] }, ...START);
+
+    expect(result).toEqual({
+      code: 1,
+      out: "",
+      err: `Herdr start failed: agent_name_taken\nthe start failed\n${NEW_TAB_ID_LINES}${STILL_RUNS}`,
+    });
+    expect(fixture.rows()).toEqual(before);
+  });
+
+  const REQUEST_START = ["ticket-planner", "start", REQUEST_NAME, "--repo", REPO_KEY];
+
+  // Names a ticket planner with no milestone and writes a draft into its run folder.
+  const useNamedRequest = async () => {
+    const fixture = useRequest();
+    const { result } = await runName(REQUEST_NAME);
+    expect(result.code).toBe(0);
+    writeFileWithParents(join(fixture.runFolder, "drafts", "a.md"), "draft\n");
+    return fixture;
+  };
+
+  it("makes run 2 after the forced end of a ticket planner with no milestone", async () => {
+    const fixture = await useNamedRequest();
+    const run1 = folderState(fixture.runFolder);
+    const end = await runStartCommand(
+      { herdr: [{ args: ["tab", "close", "w1:t2"] }] },
+      ...["ticket-planner", "end", REQUEST_NAME, "--repo", REPO_KEY, "--force"],
+    );
+    expect(end.result.code).toBe(0);
+    writeApprovedSpec(fixture.dataRoot, "codeguru42-tasker", REQUEST_SLUG);
+    const before = fixture.rows();
+    const ownName = "ticket-planner-fix-login";
+    const session = sessionStartAnswer({ agentName: ownName, sessionArgs: ["-n", ownName], prompt: ANY_ARG });
+
+    const { result, herdrCalls } = await runStartCommand(
+      { gh: [readAnswer({ title: REQUEST_NAME, state: "open" })], herdr: [newTabAnswer(ownName), session] },
+      ...REQUEST_START,
+    );
+
+    expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+    const { roles } = fixture.rows();
+    expect(roles.slice(0, -1)).toEqual(before.roles);
+    expect(roles.at(-1)).toMatchObject({ ticket_planner_run: 2, ended: 0, ticket_planner_no_milestone: 0 });
+    const run2Folder = join(fixture.nameFolder, "ticket-planner", "2");
+    expect(existsSync(run2Folder)).toBe(true);
+    expect(readPromptFields(herdrCalls[1].at(-1) ?? "")).toMatchObject({
+      run_folder: run2Folder,
+      older_run_folders: null,
+    });
+    expect(folderState(fixture.runFolder)).toEqual(run1);
+  });
+
+  it("stops after the normal end of a ticket planner with no milestone", async () => {
+    const fixture = await useNamedRequest();
+    const roleId = Number(fixture.rows().roles[0].id);
+    await withPlannerStoreAt(fixture.dataRoot, (store) => store.endRole(roleId, "normal"));
+    writeApprovedSpec(fixture.dataRoot, "codeguru42-tasker", REQUEST_SLUG);
+    const before = fixture.rows();
+
+    const { result, ghCalls, herdrCalls } = await runStartCommand({}, ...REQUEST_START);
+
+    expect(result).toEqual({
+      code: 1,
+      out: "",
+      err: `the ticket planner of the milestone ${REQUEST_SLUG} ended\n`,
+    });
+    expect([ghCalls, herdrCalls]).toEqual([[], []]);
+    expect(fixture.rows()).toEqual(before);
+    expect(existsSync(join(fixture.nameFolder, "ticket-planner", "2"))).toBe(false);
   });
 });
 
