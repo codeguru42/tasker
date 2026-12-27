@@ -106,11 +106,15 @@ file or decision artifacts exist, a start keeps them. `tasker spec-planner start
 `spec-planners/final`. See the [start procedure](../../../skills/tasker/references/spec-planner.md#tasker-spec-planner)
 and the [approval command](../../../skills/tasker/references/spec-planner.md#tasker-spec-planner-approve).
 
-`tasker ticket-planner start` makes the run folder `ticket-planner/1/`. In that folder, it makes the four common folders
-of a role folder and `decisions/`. It also makes `questions/question-states.md` with the table header and no question
-row. It keeps each folder and file that exists. It makes no `ticket-list.md` and no outside link. With `--handoff`, it
-makes no folder and no file here, because the first start made them. See the
+With an initial name, `tasker ticket-planner start` makes the run folder `ticket-planner/<n>/`. Here, `<n>` is the
+number of the new run. In that folder, it makes the four common folders of a role folder and `decisions/`. It also makes
+`questions/question-states.md` with the table header and no question row. It keeps each folder and file that exists. It
+changes nothing in the folder of another run. It makes no `ticket-list.md` and no outside link. With `--handoff`, it
+makes no folder and no file here, because the start of the run made them. See the
 [start of a ticket planner](../../../skills/tasker/references/ticket-planner.md#what-a-start-does).
+
+If the tab does not open, for example, a start makes the run folder and then stores no row. The next start then gets the
+same run number. It uses this folder and keeps its files.
 
 Without an initial name, `tasker ticket-planner start` makes no folder. `tasker ticket-planner name` then makes the
 folder `<dataRoot>/<repo slug>/<name slug>/` and the run folder `ticket-planner/1/` in it. The run folder gets the same
@@ -131,13 +135,14 @@ folder on disk can lack some of them, for example when its orchestrator started 
 records of the role. [The kind of a file](../shared/pane-proposals.md#the-kind-of-a-file) gives the field that names the
 kind of each file.
 
-Each run of the ticket planner has its own number, and its folder is `ticket-planner/<n>/`. The first ticket planner of
-a milestone uses the number 1. A handoff is no new run, so it keeps the number and the folder. A ticket planner with no
-milestone uses the same layout with run 1.
+Each run of the ticket planner has its own number, and its folder is `ticket-planner/<n>/`. The first run of a milestone
+slug has the number 1. A start after a forced end makes a new run with the next number. A handoff is no new run, so it
+keeps the number and the folder. A ticket planner with no milestone uses the same layout with run 1.
 
-The M32 ticket planning session is an exception. It works in `ticket-planner/1/` in each of its runs, also after a
-forced end. The run number of its question ids does not choose the folder.
-[Terms](../question-pane/question-pane.md#terms) gives that run number.
+The M32 ticket planning session works in the folder of its own run. The run number of the question ids of the ticket
+planning session is the same number. [Terms](../question-pane/question-pane.md#terms) gives the form of the ids.
+[A new run after a forced end](../planner.md#a-new-run-after-a-forced-end) says how a new run continues the work of the
+older runs.
 
 An outside link is `ticket-planner/outside-spec/<n>`, next to the run folders. Here, `<n>` is the number of the spec
 planner. The link leads to `proposals/outside-spec` in the folder of that spec planner. The spec planner makes its
@@ -176,11 +181,19 @@ does not use its folder again. The number of a new spec planner is 1 more than t
 the milestone slug, or 1 if there is none. A spec planner that an older tasker stored can have more than one start.
 
 The column `ticket_planner_run` is for a ticket planner. It holds its run number, which counts the ticket planners of
-one milestone from 1. The column `end_kind` holds `normal` or `forced` for an ended spec planner or ticket planner.
+one repo key and one milestone slug from 1. The column `end_kind` holds `normal` or `forced` for an ended spec planner
+or ticket planner.
 
-`tasker ticket-planner start` with an initial name and `tasker ticket-planner name` store the run number 1. No other
-command writes a value to `ticket_planner_run`. This column is NULL in each row of a spec planner. One milestone can
-have several ticket planner rows, so the table does not refuse a second one.
+With an initial name, `tasker ticket-planner start` stores the number of the new run. This number is 1 more than the
+highest run number for the repo key and the milestone slug. If there is no run, the number is 1. The row of a ticket
+planner with no milestone also counts, because its folder is `ticket-planner/1/`. `tasker ticket-planner name` stores
+the run number 1. No other command writes a value to `ticket_planner_run`. This column is NULL in each row of a spec
+planner. One milestone can have several ticket planner rows, so the table does not refuse a second one.
+
+The column `ticket_planner_no_milestone` says that a ticket planner has no milestone. `tasker ticket-planner name`
+stores 1 in `ticket_planner_no_milestone`. Each other row holds 0. A row that an older schema version stored also
+holds 0. The start prompt of a ticket planner gives the folder of each older run, and it leaves out each run with the
+value 1.
 
 `tasker spec-planner end` writes `end_kind` for a spec planner, and `tasker ticket-planner end` writes it for a ticket
 planner. `end_kind` is NULL for an open role. It is also NULL for a spec planner that an older tasker ended.
@@ -201,8 +214,10 @@ slug. The lookup takes an open row before an ended row, and then the row with th
 end. For `tasker spec-planner start` and `tasker spec-planner end`, a ticket planner with a forced end does not count as
 a started ticket planner.
 
-Without `--handoff`, `tasker ticket-planner start` stops for each row that it finds, also for an ended row. With
-`--handoff`, it stops if it finds no open row.
+Without `--handoff`, `tasker ticket-planner start` stops for an open row and for a row with a normal end. An ended row
+with no kind also stops it. A row with a forced end does not stop the command. The command then makes a new run with a
+new row in `roles` and a new row in `role_sessions`. It changes no old row. With `--handoff`, the command needs an open
+row. If it finds none, it stops.
 
 With an initial name and without `--handoff`, the command stores both rows after it opens the tab and before it starts
 the session. If tasker stops during the session start, the rows already name the tab. So no session of such a start runs
@@ -279,7 +294,7 @@ The table `layout_steps` has one row for each layout step that ran, with its num
 Schema version 2 adds the table `layout_steps` and puts each stored milestone slug in lower case. Schema version 3 moves
 the rows of `spec_planner_records` into `roles` and `role_sessions`, links each approval to `roles` and removes the old
 table. The end mark of a moved spec planner is the mark of its newest start. Schema version 4 gives the column
-`ticket_planner_end_kind` the name `end_kind`.
+`ticket_planner_end_kind` the name `end_kind`. Schema version 5 adds the column `ticket_planner_no_milestone`.
 
 ### The change from `planner.db`
 
