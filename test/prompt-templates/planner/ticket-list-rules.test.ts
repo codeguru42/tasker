@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 
 const planner = readDoc("docs/dev/planner.md");
 
@@ -234,5 +234,16 @@ describe("the file, the models and the reads of the ticket list", () => {
   it("names the subagents of the list in the covered sessions", () => {
     const section = markdownSubsection(readDoc("docs/dev/shared/doc-reads.md"), "The covered sessions");
     expect(section.replace(/\s+/g, " ")).toContain("ticket list subagent");
+  });
+});
+
+describe("the reviews of the ticket list in a handoff", () => {
+  const section = flat(markdownSection(readDoc("docs/dev/shared/handoff.md"), "The items of a handoff file"));
+
+  it.each([
+    "If the ticket list of a ticket planner of either kind has no [valid yes](../planner.md#the-record-of-the-yes), one item for [the reviews of the list](../planner.md#the-reviews-of-the-list).",
+    "The item gives the review count (0 for none) and the findings of each review, with the reason of each dismissal.",
+  ])("contains: %s", (words) => {
+    expect(section).toContain(words);
   });
 });
