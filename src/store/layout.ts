@@ -205,6 +205,11 @@ export function oldTicketPlannerLayout(
   return { root, proposals, outsideSpec: join(proposals, "outside-spec") };
 }
 
+// The old folder of the pane proposal files of one run of the ticket planner. Only a layout step uses it.
+export function oldPaneProposalsDir(dataRoot: string, repoSlug: string, milestoneSlug: string, run: number): string {
+  return join(ticketPlannerRunLayout(dataRoot, repoSlug, milestoneSlug, run).root, "pane-proposals");
+}
+
 // A folder of the data root that can be a repo folder. A layout step gives a name from a folder list, so the helper
 // makes no check.
 export function repoFolderPath(dataRoot: string, repoFolder: string): string {

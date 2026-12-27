@@ -12,6 +12,7 @@ import {
   milestonePlannerLayout,
   oldInputFilesDir,
   oldOrchestratorsDir,
+  oldPaneProposalsDir,
   oldTempRoot,
   oldTicketPlannerLayout,
   orchestratorLayout,
@@ -241,6 +242,62 @@ function plannerInputFiles(dataRoot: string, { env }: LayoutStepContext): Layout
   );
 }
 
+// An entry with a name <number>.md. A number can be larger than a safe integer, so it is a bigint.
+interface ProposalEntry {
+  name: string;
+  number: bigint;
+  isFile: boolean;
+}
+
+// The entries with a name <number>.md in the order of their numbers. A path that is no folder has no entry.
+function proposalEntries(folder: string): ProposalEntry[] {
+  if (!isFolder(folder)) return [];
+  return entriesOf(folder)
+    .flatMap((entry) => {
+      const text = basename(entry.name, ".md");
+      if (text === entry.name || !isWholeNumberText(text)) return [];
+      return [{ name: entry.name, number: BigInt(text), isFile: entry.isFile() }];
+    })
+    .sort((a, b) => (a.number < b.number ? -1 : a.number > b.number ? 1 : 0));
+}
+
+// Step 5 moves the old pane proposal files of each ticket planner into the queue of the same run.
+function paneProposalFiles(dataRoot: string): LayoutMove[] {
+  return milestoneFolders(dataRoot).flatMap(({ repoFolder, name }) =>
+    numbersIn(plannerRunParents(dataRoot, repoFolder, name).ticketPlanner).flatMap((run) =>
+      paneProposalMoves(
+        oldPaneProposalsDir(dataRoot, repoFolder, name, run),
+        ticketPlannerRunLayout(dataRoot, repoFolder, name, run).proposals,
+      ),
+    ),
+  );
+}
+
+// The step reports no conflict itself, because the check of the moves finds each one.
+function paneProposalMoves(oldFolder: string, queue: string): LayoutMove[] {
+  const oldEntries = proposalEntries(oldFolder);
+  const oldFiles = oldEntries.filter(({ isFile }) => isFile);
+  if (oldFiles.length === 0) return [];
+  const queueEntries = proposalEntries(queue);
+  // An entry of the queue takes its name, also when it is a folder or a link.
+  const takenNames = new Set(queueEntries.map(({ name }) => name));
+  const queueFiles = queueEntries
+    .filter(({ isFile }) => isFile)
+    .map(({ name }) => ({ name, bytes: readFileSync(join(queue, name)) }));
+  let highest = [...oldEntries, ...queueEntries].reduce((max, { number }) => (number > max ? number : max), 0n);
+
+  // The target of a file. After a stop between the copy and the removal, the queue already has the bytes of the file.
+  const targetName = (name: string): string => {
+    const bytes = readFileSync(join(oldFolder, name));
+    const same = queueFiles.filter((file) => file.bytes.equals(bytes));
+    if (same.length > 0) return (same.find((file) => file.name === name) ?? same[0]).name;
+    if (!takenNames.has(name)) return name;
+    highest += 1n;
+    return `${highest}.md`;
+  };
+  return oldFiles.map(({ name }) => ({ from: join(oldFolder, name), to: join(queue, targetName(name)) }));
+}
+
 // The number of a step is its place in the list, from 1. The role database records a step that ran by its number.
 // Append a new step at the end. Never change or move an old one.
 export const layoutSteps: readonly LayoutStep[] = [
@@ -248,4 +305,5 @@ export const layoutSteps: readonly LayoutStep[] = [
   ticketPlannerRunFolders,
   orchestratorFolders,
   plannerInputFiles,
+  paneProposalFiles,
 ];

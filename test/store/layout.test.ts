@@ -18,6 +18,7 @@ import {
   type MilestonePlannerLayout,
   oldInputFilesDir,
   oldOrchestratorsDir,
+  oldPaneProposalsDir,
   oldTempRoot,
   oldTicketPlannerLayout,
   orchestratorLayout,
@@ -71,6 +72,10 @@ function makeOldTicketPlanner(dataRoot: string, repoSlug: string, milestoneSlug:
   return oldTicketPlannerLayout(dataRoot, repoSlug, milestoneSlug);
 }
 
+function makeOldPaneProposalsDir(dataRoot: string, repoSlug: string, milestoneSlug: string): string {
+  return oldPaneProposalsDir(dataRoot, repoSlug, milestoneSlug, 1);
+}
+
 function makeOrchestratorLayout(dataRoot: string, repoSlug: string, folderName: string): unknown {
   return orchestratorLayout(dataRoot, repoSlug, folderName);
 }
@@ -111,7 +116,11 @@ const currentSlugHelpers: [string, Helper][] = [
   ["outsideSpecLinkLayout", (dataRoot, repo, milestone) => makeOutsideLink(dataRoot, repo, milestone, 1)],
   ["orchestratorLayout", makeOrchestratorLayout],
 ];
-const slugHelpers: [string, Helper][] = [...currentSlugHelpers, ["oldTicketPlannerLayout", makeOldTicketPlanner]];
+const slugHelpers: [string, Helper][] = [
+  ...currentSlugHelpers,
+  ["oldTicketPlannerLayout", makeOldTicketPlanner],
+  ["oldPaneProposalsDir", makeOldPaneProposalsDir],
+];
 // The helper that takes the full name of the milestone.
 const nameHelper: [string, Helper] = [
   "milestonePlannerLayout",
@@ -273,6 +282,10 @@ describe("the paths of the layout steps", () => {
       proposals: `${M}/ticket-planner/proposals`,
       outsideSpec: `${M}/ticket-planner/proposals/outside-spec`,
     });
+  });
+
+  it("gives the old folder of the pane proposal files of a run", () => {
+    expect(makeOldPaneProposalsDir("/data", REPO_SLUG, MILESTONE_SLUG)).toBe(`${M}/ticket-planner/1/pane-proposals`);
   });
 
   it("gives the parent of the old orchestrator folders", () => {
