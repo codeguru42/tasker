@@ -504,4 +504,15 @@ describe("the errors of the commands that read a ticket planner", () => {
     expect(own.out).toContain(`ticket-planner ${command} [options] <initial name>`);
     expect(own.out).toContain("--repo <key>");
   });
+
+  it.each([
+    ["show", "Print the data of a ticket planner"],
+    ["show-proposals", "Print the proposal files of a ticket planner, each with its state"],
+  ])("%s names no milestone in its own help", async (command, description) => {
+    const { code, out } = await runRead(command, "--help");
+
+    expect(code).toBe(0);
+    expect(out.replace(/\s+/g, " ")).toContain(description);
+    expect(out).not.toMatch(/milestone/i);
+  });
 });

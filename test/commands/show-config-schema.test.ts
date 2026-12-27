@@ -240,8 +240,8 @@ describe("show-config-schema", () => {
       expect(byPath.get(`repos.<key>.sessions.models.${role}`)?.description).toMatch(pattern);
     }
     expect(byPath.get("repos.<key>.sessions.models.planner")?.description).toMatch(/planner subagent/i);
-    expect(byPath.get("repos.<key>.sessions.models.planner")?.description).toMatch(/for planner sessions/i);
-    expect(byPath.get("repos.<key>.sessions.models.planner")?.description).toMatch(/ticket planner sessions/i);
+    expect(byPath.get("repos.<key>.sessions.models.planner")?.description).toMatch(/and for ticket planner sessions/i);
+    expect(byPath.get("repos.<key>.sessions.models.planner")?.description).not.toMatch(/for planner sessions/i);
     expect(byPath.get("repos.<key>.sessions")?.description).toMatch(
       /draft, review, post, write, opener, reuse and task subagents/i,
     );
@@ -256,7 +256,7 @@ describe("show-config-schema", () => {
     expect(byPath.get("repos.<key>.assistant.trustedExtensions")?.description).toMatch(/only pi/i);
     expect(byPath.get("repos.<key>.assistant.models.plan.model")?.description).toMatch(/provider/i);
     expect(byPath.get("repos.<key>.sessions")?.description).toMatch(
-      /planner.*orchestrator.*models of question and spec planner sessions/i,
+      /models of ticket planner and orchestrator sessions.*models of question and spec planner sessions/i,
     );
     expect(byPath.get("repos.<key>.sessions.models.planner.model")?.description).toMatch(/provider/i);
     expect(

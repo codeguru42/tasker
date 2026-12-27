@@ -2470,4 +2470,12 @@ describe("ticket-planner end", () => {
     expect(own.out).toContain("--repo <key>");
     expect(own.out).toContain("--force");
   });
+
+  it("names no milestone in its own help", async () => {
+    const { code, out } = await runCommand(commands, "ticket-planner", "end", "--help");
+
+    expect(code).toBe(0);
+    expect(out).toContain("End a ticket planner and close its tab");
+    expect(out).not.toMatch(/milestone/i);
+  });
 });

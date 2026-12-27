@@ -9,7 +9,7 @@ const PANE_PROPOSALS = "docs/dev/shared/pane-proposals.md";
 
 /** Give the path of each file that can name the role. */
 function scannedPaths(): string[] {
-  const folders = ["docs", "prompt-templates", "skills", ".claude/skills/session-review", "test"];
+  const folders = ["docs", "prompt-templates", "skills", ".claude/skills/session-review", "src", "test"];
   const found = folders.flatMap((folder) =>
     readdirSync(packagePath(folder), { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile())
