@@ -1,6 +1,6 @@
 ---
 name: spec-planner
-description: Load this reference when you start, end, or approve a spec planner with tasker.
+description: To start, end, or approve a spec planner with tasker, load this reference.
 ---
 
 ## `tasker spec-planner`
@@ -22,8 +22,8 @@ milestone slug, not by the exact initial name. For example, `Spec Work` and `Spe
 The number of the new spec planner is 1 more than the highest number of the milestone. If the milestone has no spec
 planner, the number is 1.
 
-If an earlier spec planner of the milestone ended, the start copies the files of the approved spec into the `spec/`
-folder of the new spec planner. If the milestone has no approved spec, this `spec/` folder is empty.
+If an earlier spec planner of the milestone ended, the start copies the files of the approved spec. The copies go into
+the `spec/` folder of the new spec planner. If the milestone has no approved spec, this `spec/` folder is empty.
 
 If the newest spec planner of the milestone is open, the start fails. It makes no folder, opens no tab and starts no
 session. tasker prints this error on stderr and exits with code 1:
@@ -47,13 +47,13 @@ the work of the spec planner, the user does not run this command. If
 [the handoff is complete](#the-checks-of-the-handoff), the user runs it without `--force`.
 
 Each start makes the missing folders of the planner. If the question state file is missing, the start also makes one
-with no question. The folder of the new number can exist before the start, because an earlier start could not open its
+with no question. The folder of the new number can exist before the start, because an earlier start did not open its
 tab. A start keeps the question state file and the decision files that exist. See
 [the data-root folders](../../../docs/dev/code/data-root.md#folders) for the paths.
 
 ## End a spec planner
 
-Use this command when no session will continue any part of the spec planner's work:
+If no session will continue any part of the spec planner's work, use this command:
 
 ```text
 tasker spec-planner end <initial name> [--repo <key>] [--force]
@@ -81,13 +81,14 @@ order:
    End does not follow the link.
 7. A ticket planner started for the milestone. A ticket planner with a forced end does not count.
 
-A failed read is a failed check. One failed check does not stop the next check. If one or more checks fail, End prints
-one list on stderr and exits with code 1. It then changes no row and closes no tab. For example:
+A failed read is a failed check. For a file, the line is `cannot read <path>: <error>`. The question state file must
+exist, so a missing one is also a failed read. One failed check does not stop the next check. If one or more checks
+fail, End prints one list on stderr and exits with code 1. It then changes no row and closes no tab. For example:
 
 ```text
 spec planner 1 cannot end:
-- question sp-2.1 is open in /data/codeguru42-tasker/spec-work/spec-planners/1/questions/question-states.md
-- tab w1:t2 has 1 other pane
+- these questions are open: sp-1.2
+- the tab w1:t2 has 1 other pane
 - the spec has no approval
 - /data/codeguru42-tasker/spec-work/spec-planners/1/final/spec.md does not exist
 - /data/codeguru42-tasker/spec-work/spec-planners/1/final/handoff.md does not exist
@@ -104,8 +105,8 @@ If the command closes its own tab, this line can be missing. The mark stays, bec
 
 If the tab is gone, End still passes. If tasker stored no tab ID, End closes no tab and calls no herdr command.
 
-If herdr cannot close the tab, End removes its mark, prints the error and exits with code 1. The last line of the error
-gives the state of the spec planner, for example `spec planner 1 is open again`.
+If herdr reports a failed close, End reads the tab one time. If the tab is gone, the end is good. Otherwise End removes
+the mark that this run wrote, prints `cannot close the tab <tab id>: <error>` and exits with code 1.
 
 You can run End again for an ended spec planner. Without `--force`, the second run does the checks again. It keeps the
 first mark. If the stored tab still exists, the second run closes it. If this close fails, the spec planner stays ended.
@@ -126,7 +127,9 @@ End exits with code 1 in these cases:
 - Without `--repo`, tasker cannot read the Git origin or find exactly one matching configured repo.
 - No planner exists for the exact repo and initial name.
 - [A check of the handoff](#the-checks-of-the-handoff) fails.
-- herdr cannot close the stored tab. The error starts with `cannot close the tab <tab id> of spec planner <n>:`.
+- herdr cannot close the stored tab. The error is `cannot close the tab <tab id>: <error>`.
+- End cannot remove its mark after a failed close. The line `cannot remove the end mark from the role database: <error>`
+  then comes after the error of the close. The spec planner stays ended. When you can close the tab, run End again.
 - The role database cannot be read or written.
 - [The change from `planner.db`](#the-change-from-plannerdb) fails.
 - [The layout migration](#the-layout-migration) fails.
@@ -134,21 +137,22 @@ End exits with code 1 in these cases:
 ## The change from `planner.db`
 
 The role database is the file `roles.db` in the data root. It holds the spec planners, the ticket planners, the
-orchestrators and their starts. An older tasker named this file `planner.db`. If only `planner.db` exists, `start`,
-`approve`, `end`, `tasker ticket-planner start`, `tasker ticket-planner close-tab`, `tasker ticket-planner end` and
-`tasker orchestrator start` rename it to `roles.db` before their first read or write. All its rows stay. If this passes,
-tasker prints nothing about it.
+orchestrators and their starts. An older tasker named this file `planner.db`. These commands use the role database:
+`start`, `approve`, `end`, `tasker ticket-planner start`, `tasker ticket-planner close-tab`, `tasker ticket-planner end`
+and `tasker orchestrator start`. If only `planner.db` exists, each of them renames it to `roles.db` before its first
+read or write. All its rows stay. If this passes, tasker prints nothing about it.
 
 If tasker cannot open or rename `planner.db`, the command prints the error on stderr and exits with code 1. The rows
 then stay in `planner.db`, and tasker makes no `roles.db`.
 
 ## The layout migration
 
-`start`, `approve`, `end`, `tasker ticket-planner start`, `tasker ticket-planner close-tab`, `tasker ticket-planner end`
-and `tasker orchestrator start` run the missing layout steps when they open the role database. A layout step moves old
-planner files and old orchestrator files to their new paths. If a GitHub repo has an old orchestrator folder, a step
-reads the milestones of the repo with `gh`. If the layout migration passes, tasker prints nothing about it. If a step
-cannot finish, tasker prints the error on stderr and exits with code 1. The command then does no work of its own.
+When `start`, `approve`, `end`, `tasker ticket-planner start`, `tasker ticket-planner close-tab`,
+`tasker ticket-planner end` and `tasker orchestrator start` open the role database, they run the missing layout steps. A
+layout step moves old planner files and old orchestrator files to their new paths. If a GitHub repo has an old
+orchestrator folder, a step reads the milestones of the repo with `gh`. If the layout migration passes, tasker prints
+nothing about it. If a step cannot finish, tasker prints the error on stderr and exits with code 1. The command then
+does no work of its own.
 
 One layout step moves the input files of the approved write actions of the planners from `/tmp/tasker/` into the data
 root.
@@ -181,8 +185,8 @@ folder's `origin` URL. It selects the repo whose configured remote matches that 
 
 ## Where to run it
 
-Run every start in a herdr pane. tasker requires `HERDR_PANE_ID` in the form `<workspace>:<pane>`, including when you
-pass `--report-to` or `--no-session`. tasker checks only this form. A well-formed ID can pass after its pane closes.
+Run every start in a herdr pane. tasker requires `HERDR_PANE_ID` in the form `<workspace>:<pane>`, also with
+`--report-to` or `--no-session`. tasker checks only this form. A well-formed ID can pass after its pane closes.
 
 By default, tasker starts the configured session kind in the current terminal. With `--new-tab`, tasker starts the
 session in a new herdr tab. With `--no-session`, tasker starts no session and prints the filled start prompt on stdout.
@@ -192,10 +196,10 @@ Pass `--no-session` before or after the initial name. Commander also accepts `--
 space-separated and equals forms. Help flags print help without starting a planner. Missing arguments and unknown flags
 follow Commander’s normal errors.
 
-For `--no-session`, tasker still loads and validates the full configuration. This start does not use the configured
-session kind or spec planner model. tasker makes sure that the repo key and the pane ID are valid. It prepares the
-planner folder and stores the start in the role database. tasker closes the database before it prints the prompt. If it
-cannot store the start, stdout stays empty.
+For `--no-session`, tasker still loads the full configuration and makes sure that it is valid. This start does not use
+the configured session kind or spec planner model. tasker makes sure that the repo key and the pane ID are valid. It
+prepares the planner folder and stores the start in the role database. tasker closes the database before it prints the
+prompt. If it cannot store the start, stdout stays empty.
 
 Each start stores a tab ID, a pane ID and the report pane. A start that opens a new tab stores the IDs of this tab. A
 start in the current terminal and a start with `--no-session` store `HERDR_TAB_ID` and `HERDR_PANE_ID` of the shell that
@@ -216,10 +220,10 @@ For example, run this command in a herdr pane:
 tasker spec-planner start "M32 — Initial Planner" --repo codeguru42/tasker
 ```
 
-tasker starts the configured session kind. It uses `sessions.models.spec-planner` when present. tasker waits for the
-session to end and returns its exit code. It reports session errors and signals on stderr. If the session cannot start,
-the spec planner is still open. Before you run the start again, end the spec planner with [a forced end](#a-forced-end),
-because its handoff is not complete.
+tasker starts the configured session kind. If `sessions.models.spec-planner` is present, tasker uses it. tasker waits
+for the session to end and returns its exit code. It reports session errors and signals on stderr. If the session cannot
+start, the spec planner is still open. Before you run the start again, end the spec planner with
+[a forced end](#a-forced-end), because its handoff is not complete.
 
 The terminal sends SIGINT to tasker and its child. tasker waits while the child handles SIGINT. If tasker receives
 SIGTERM, it sends SIGTERM to the child and waits for it to end.
@@ -232,7 +236,7 @@ success, it prints the tab and pane IDs. If tab creation fails, tasker prints th
 A start error is an error of `herdr agent start` in the new tab. After each start error, tasker prints these parts on
 stderr:
 
-- The start error, with its code if it has one
+- The start error and its code, or only the error for a start error with no code
 - The tab ID and the pane ID
 - The sentence `The session can still run in pane <pane id>.`
 
@@ -311,7 +315,7 @@ On failure, tasker prints the error on stderr and exits with code 1.
 - If no spec planner has the exact initial name, tasker reports the repo key and the given name.
 - If the newest start for the milestone slug has a different initial name, tasker reports the repo key, the milestone
   slug and both names. It stores no approval and leaves the link as it was.
-- If the planner has ended, tasker reports the repo key, milestone slug, and end of the work.
+- If the planner is ended, tasker reports the repo key, milestone slug, and end of the work.
 - If tasker fails to open, read, or write the role database, it prints the database error.
 - If [the change from `planner.db`](#the-change-from-plannerdb) fails, tasker prints its error. It stores no approval.
 - If [the layout migration](#the-layout-migration) fails, tasker prints its error. It records no approval.
