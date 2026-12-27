@@ -61,7 +61,7 @@ recommendation.
 The source in the prompt can say that the item is an outside proposal. Then, for a new issue,
 [The milestone of an outside proposal](planner-subagent/planner-subagent.md#the-milestone-of-an-outside-proposal) wins
 over [The milestone of an issue](issue-subagents.md#the-milestone-of-an-issue). The issue-review subagent gives no
-finding about the picked milestone or about `none`.
+finding about a picked milestone, a milestone of the user or `none`.
 
 ## The tests of a comment draft
 

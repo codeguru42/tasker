@@ -246,6 +246,12 @@ draft. It never writes `none` in place of an absent value.
 [The milestone of an outside proposal](../planner-subagent/planner-subagent.md#the-milestone-of-an-outside-proposal)
 says how the next planner subagent uses the value.
 
+An answer of the user can give a milestone for a draft of a new issue, or say that the issue gets no milestone. Then the
+session writes this milestone, or `none`, into the work record. This value replaces the picked value. The session writes
+it before the next planner subagent starts.
+[The milestone of an outside proposal](../planner-subagent/planner-subagent.md#the-milestone-of-an-outside-proposal)
+gives the rule for a value of the user, also for one in the outside proposal file.
+
 The session starts one planner subagent for each outside proposal with the state `waiting`. While that planner subagent
 runs, the session starts no second planner subagent for the outside proposal or its draft. It also starts none while a
 question about it is open. These rules hold for each start:
