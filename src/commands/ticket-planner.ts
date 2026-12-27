@@ -7,6 +7,7 @@ import { fillTemplate } from "../prompts/template.js";
 import { readPromptTemplate } from "../prompts/template-file.js";
 import { approvedSpecLinkPath, approvedSpecPath, ticketPlannerRunLayout } from "../store/layout.js";
 import { openPlannerStore, type PlannerStore } from "../store/planner-store.js";
+import { registerReport } from "./role-report.js";
 import {
   makeRoleFolders,
   resolveRoleStart,
@@ -95,7 +96,9 @@ async function startTicketPlanner(io: Io, initialName: string, options: RoleStar
 }
 
 export const ticketPlanner: RegisterCommand = (program, io) => {
-  const group = program.command("ticket-planner").description("Start the ticket planner of a milestone");
+  const group = program
+    .command("ticket-planner")
+    .description("Start the ticket planner of a milestone, or print its report");
   group
     .command("start")
     .description("Start the ticket planner of a milestone with an approved spec in a new herdr tab")
@@ -103,4 +106,5 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
     .option("--repo <key>", "Use the repo with this key")
     .option("--report-to <pane-id>", "Send the ack to this herdr pane")
     .action(async (initialName: string, options: RoleStartOptions) => startTicketPlanner(io, initialName, options));
+  registerReport(group, io, { description: "Print the report of a ticket planner", requiredOptions: [] });
 };

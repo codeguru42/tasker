@@ -8,6 +8,7 @@ import { fillTemplate } from "../prompts/template.js";
 import { readPromptTemplate } from "../prompts/template-file.js";
 import { orchestratorLayout } from "../store/layout.js";
 import { openPlannerStore } from "../store/planner-store.js";
+import { registerReport } from "./role-report.js";
 import {
   makeRoleFolders,
   resolveRoleStart,
@@ -92,7 +93,7 @@ async function startOrchestrator(io: Io, initialName: string, options: StartOpti
 }
 
 export const orchestrator: RegisterCommand = (program, io) => {
-  const group = program.command("orchestrator").description("Start an orchestrator");
+  const group = program.command("orchestrator").description("Start an orchestrator, or print its report");
   group
     .command("start")
     .description("Start an orchestrator for a milestone or for a ticket set in a new herdr tab")
@@ -101,4 +102,11 @@ export const orchestrator: RegisterCommand = (program, io) => {
     .option("--repo <key>", "Use the repo with this key")
     .option("--report-to <pane-id>", "Send the ack to this herdr pane")
     .action(async (initialName: string, options: StartOptions) => startOrchestrator(io, initialName, options));
+  registerReport(group, io, {
+    description: "Print the report of an orchestrator",
+    requiredOptions: [
+      { flags: "--topic <text>", description: "The topic of the report. Give it one time", placeholder: "TOPIC" },
+      { flags: "--id <report id>", description: "The id of the report. Give it one time", placeholder: "REPORT_ID" },
+    ],
+  });
 };

@@ -3214,11 +3214,11 @@ describe("the layout steps of the planner files", () => {
 });
 
 describe("spec-planner group", () => {
-  it("lists its three commands in help", async () => {
+  it("lists its four commands in help", async () => {
     const result = await runSpecPlanner("--help");
     expect(result).toMatchObject({ code: 0, err: "" });
     expect(result.out).toContain("Usage: tasker spec-planner");
-    expect(commandsInHelp(result.out, ["spec-planner"])).toEqual(["start", "approve", "end"]);
+    expect(commandsInHelp(result.out, ["spec-planner"])).toEqual(["start", "approve", "end", "report"]);
   });
 });
 

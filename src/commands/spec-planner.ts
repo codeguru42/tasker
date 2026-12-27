@@ -12,6 +12,7 @@ import { sep, join } from "node:path";
 import { CommanderError } from "commander";
 import type { Io, RegisterCommand } from "../cli.js";
 import { openHerdrTab, startHerdrSession } from "../herdr/tabs.js";
+import { registerReport } from "./role-report.js";
 import {
   herdrAgentName,
   makeRoleFolders,
@@ -253,7 +254,9 @@ async function endSpec(io: Io, initialName: string, options: EndOptions): Promis
 }
 
 export const specPlanner: RegisterCommand = (program, io) => {
-  const group = program.command("spec-planner").description("Start, approve, or end a spec planner");
+  const group = program
+    .command("spec-planner")
+    .description("Start, approve, or end a spec planner, or print its report");
   group
     .command("start")
     .description("Start a new spec planner for an initial name")
@@ -275,4 +278,5 @@ export const specPlanner: RegisterCommand = (program, io) => {
     .argument("<initial name>", "The initial name of the planned work")
     .option("--repo <key>", "Use the repo with this key")
     .action(async (initialName: string, options: EndOptions) => endSpec(io, initialName, options));
+  registerReport(group, io, { description: "Print the report of a spec planner", requiredOptions: [] });
 };
