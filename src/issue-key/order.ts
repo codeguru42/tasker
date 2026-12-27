@@ -1,15 +1,8 @@
-import { compareText } from "../compare-text.js";
+import { compareDigits, compareText } from "../compare-text.js";
 
 function splitKey(key: string): { text: string; digits: string | undefined } {
   const match = /^(.*?)(\d+)$/s.exec(key);
   return match === null ? { text: key, digits: undefined } : { text: match[1], digits: match[2] };
-}
-
-// Compares two numbers that are digit strings, without a conversion to Number, so that a very long number stays exact.
-function compareDigits(a: string, b: string): number {
-  const x = a.replace(/^0+(?=\d)/, "");
-  const y = b.replace(/^0+(?=\d)/, "");
-  return x.length !== y.length ? x.length - y.length : compareText(x, y);
 }
 
 // The order of two issue keys: the text before the trailing number as plain text, then the trailing number as a
