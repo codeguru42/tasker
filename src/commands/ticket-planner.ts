@@ -21,7 +21,6 @@ import { registerReport } from "./role-report.js";
 import {
   makeRoleFolders,
   resolveRoleStart,
-  resolveRoleTarget,
   sessionArgs,
   startSessionInNewTab,
   type NewTabStart,
@@ -30,6 +29,7 @@ import {
 } from "./role-start.js";
 import { fail, orFail, orFailAsync } from "./shared.js";
 import { readApprovedSpecOrFail } from "./spec-planner-files.js";
+import { ticketPlannerName, ticketPlannerOrFail, withTicketPlanner } from "./ticket-planner-lookup.js";
 
 // A milestone has one run of its ticket planner.
 const RUN = 1;
@@ -179,11 +179,10 @@ async function handOffTicketPlanner(
 // Stops the command when the pane holds no old session of the ticket planner.
 function oldSessionOrFail(
   io: Io,
-  store: PlannerStore | undefined,
+  existingStore: PlannerStore | undefined,
   { repoKey, slug, currentPane: { paneId } }: RoleStart,
 ): void {
-  const found = orFail(io, () => store?.findTicketPlanner(repoKey, slug));
-  if (store === undefined || found === undefined) fail(io, `the milestone ${slug} has no ticket planner`);
+  const { store, found } = ticketPlannerOrFail(io, existingStore, { repoKey, slug });
   if (found.paneId === paneId) {
     fail(io, `the session in pane ${paneId} is the newest session of the ticket planner, so its tab stays open`);
   }
@@ -217,14 +216,11 @@ async function endTicketPlanner(
   initialName: string,
   { repo, force = false }: TicketPlannerEndOptions,
 ): Promise<void> {
-  const { config, repoKey, slug, repoFolder } = await resolveRoleTarget(io, initialName, { repo });
-  const store = await orFailAsync(io, () => openExistingPlannerStore(config, process.env));
-  try {
-    const found = orFail(io, () => store?.findTicketPlanner(repoKey, slug));
-    if (store === undefined || found === undefined) fail(io, `the milestone ${slug} has no ticket planner`);
+  await withTicketPlanner(io, initialName, { repo }, async ({ target, store, found }) => {
+    const { config, repoKey, slug, repoFolder } = target;
     const { roleId, tabId, paneId } = found;
     if (tabId === null) fail(io, `the role database has no tab for the ticket planner of the milestone ${slug}`);
-    const name = `ticket planner ${found.runNumber} for ${repoKey} ${JSON.stringify(found.initialName)}`;
+    const name = ticketPlannerName(found);
 
     if (!force) {
       const { proposals, proposalStates, questionStates } = ticketPlannerRunLayout(
@@ -254,9 +250,7 @@ async function endTicketPlanner(
       }),
     );
     io.stdout(`Ended ${name}.\n`);
-  } finally {
-    store?.close();
-  }
+  });
 }
 
 export const ticketPlanner: RegisterCommand = (program, io) => {
