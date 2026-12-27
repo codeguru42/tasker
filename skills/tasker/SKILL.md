@@ -271,8 +271,8 @@ Copies the skills of the installed tasker into each folder of `skillsDirs`, and 
 
 ### `tasker spec-planner`
 
-Start or resume a spec planner with `tasker spec-planner start`. Record the end of its work with
-`tasker spec-planner end`. See [the reference](references/spec-planner.md#tasker-spec-planner).
+Start a new spec planner with `tasker spec-planner start`. Record the end of its work with `tasker spec-planner end`.
+See [the reference](references/spec-planner.md#tasker-spec-planner).
 
 ### `tasker spec-planner approve`
 

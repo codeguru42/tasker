@@ -1,23 +1,49 @@
 ---
 name: spec-planner
-description: Load this reference when you start, resume, end, or approve a spec planner with tasker.
+description: Load this reference when you start, end, or approve a spec planner with tasker.
 ---
 
 ## `tasker spec-planner`
 
-Use `tasker spec-planner start` to start or resume a spec planner. This command needs no issue key and changes no task
-state. You can also print its start prompt for the current session with `--no-session`. See the
+Use `tasker spec-planner start` to start a new spec planner. This command needs no issue key and changes no task state.
+You can also print its start prompt for the current session with `--no-session`. See the
 [planner request](../SKILL.md#run-a-command) in the tasker skill.
 
 ```text
 tasker spec-planner start <initial name> [--repo <key>] [--new-tab] [--no-session] [--report-to <workspace:pane>]
 ```
 
-Use the exact initial name again to resume a running planner. The planner keeps its number. After you end its work, the
-next start uses the next number and copies its approved spec files into the new folder.
+Each start makes a new spec planner. tasker finds the earlier spec planners of a milestone by the repo key and the
+milestone slug, not by the exact initial name. For example, `Spec Work` and `Spec-Work` both give the milestone slug
+`spec-work`, so they name one milestone.
+
+The number of the new spec planner is 1 more than the highest number of the milestone. If the milestone has no spec
+planner, the number is 1.
+
+If an earlier spec planner of the milestone ended, the start copies the files of the approved spec into the `spec/`
+folder of the new spec planner. If the milestone has no approved spec, this `spec/` folder is empty.
+
+If the newest spec planner of the milestone is open, the start fails. It makes no folder, opens no tab and starts no
+session. tasker prints this error on stderr and exits with code 1:
+
+```text
+the milestone spec-work already has an open spec planner in tab w1:t2
+initial name: "Spec Work"
+If no session continues its work, end it before a new start: tasker spec-planner end --repo 'codeguru42/tasker' -- 'Spec Work'
+```
+
+If tasker stored no tab ID for the open spec planner, the first line is different:
+
+```text
+the milestone spec-work already has an open spec planner, but its tab is not known
+```
+
+The second line gives the initial name that tasker stored. The third line gives the command that ends this spec planner.
+The user runs this command only when no session continues the work of the spec planner.
 
 Each start makes the missing folders of the planner. If the question state file is missing, the start also makes one
-with no question. A start keeps the question state file and the decision files that exist. See
+with no question. The folder of the new number can exist before the start, because an earlier start could not open its
+tab. A start keeps the question state file and the decision files that exist. See
 [the data-root folders](../../../docs/dev/code/data-root.md#folders) for the paths.
 
 ## End a spec planner
@@ -128,7 +154,8 @@ tasker spec-planner start "M32 — Initial Planner" --repo codeguru42/tasker
 ```
 
 tasker starts the configured session kind. It uses `sessions.models.spec-planner` when present. tasker waits for the
-session to end and returns its exit code. It reports session errors and signals on stderr.
+session to end and returns its exit code. It reports session errors and signals on stderr. If the session cannot start,
+the spec planner is still open. Then [end the spec planner](#end-a-spec-planner) before you run the start again.
 
 The terminal sends SIGINT to tasker and its child. tasker waits while the child handles SIGINT. If tasker receives
 SIGTERM, it sends SIGTERM to the child and waits for it to end.
@@ -145,14 +172,15 @@ stderr:
 - The tab ID and the pane ID
 - The sentence `The session can still run in pane <pane id>.`
 
-tasker prints no screen text and exits with code 1. The new tab and the stored start stay in place.
+tasker prints no screen text and exits with code 1. The new tab and the stored start stay in place, so the spec planner
+is open.
 
 Before a retry, the agent that ran the start runs `herdr agent get <pane id>` with the pane ID of the error. The result
 decides the next step:
 
 - If the command exits with 0, a session runs in the pane. The agent does not run the start again.
-- If the command exits with 1 and the error code `agent_not_found`, this result does not stop a retry. The other rules
-  of this page for a new start still apply.
+- If the command exits with 1 and the error code `agent_not_found`, the user first runs `tasker spec-planner end` for
+  the open spec planner. The agent then runs the start again. This start makes a spec planner with the next number.
 - After each other result, the agent does not retry. It reports the error.
 
 This command can miss a session that still starts.
@@ -183,7 +211,10 @@ Each listed failure exits with code 1 before tasker starts a session.
 - tasker must be able to read the role database.
 - [The change from `planner.db`](#the-change-from-plannerdb) must pass.
 - [The layout migration](#the-layout-migration) must pass.
-- After a planner ends, tasker must be able to read its approved spec.
+- The newest spec planner of the milestone must not be open. See [the start behavior](#tasker-spec-planner) for the
+  error.
+- If the approved-spec link `spec-planners/final` exists, tasker must be able to read the approved spec. The error is
+  `cannot read approved spec at <link path>: <cause>`.
 - tasker must be able to make each missing folder of the planner and its question state file.
 
 ## `tasker spec-planner approve`
@@ -199,8 +230,8 @@ tasker spec-planner approve <initial name> [--repo <key>]
 herdr pane.
 
 tasker stores the approval with the spec planner that has the newest start for the repo and the milestone slug. The
-approval belongs to the spec planner, so it stays after a second start. tasker then points `spec-planners/final` at the
-numbered `final/` folder of that spec planner. A later approval points the link again. See
+approval belongs to the spec planner. tasker then points `spec-planners/final` at the numbered `final/` folder of that
+spec planner. A later approval points the link again. See
 [the data-root layout](../../../docs/dev/code/data-root.md#folders).
 
 On success, tasker prints `approved spec: <link path>` on stdout and exits with code 0.
