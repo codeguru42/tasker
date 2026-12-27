@@ -287,7 +287,8 @@ item, the newest run wins. A line `Older item:` or `Older question:` says that a
 
 A missing file is no failed read. If another read fails, the session tells the user the command and the error in its
 tab. It starts no work that needs this read. After a handoff, the handoff file says which steps of this section are
-done.
+done. After a restart in the same run, the session does the steps of this section again. It makes no second copy of an
+item.
 
 After the reads, the session does these steps:
 

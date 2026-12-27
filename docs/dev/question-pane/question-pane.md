@@ -975,10 +975,11 @@ Older question: run 1, tp-1.4
 If the old file has such lines, the new file keeps them above its own line. The questions that these lines name are one
 question. If the newest question has another state than `open`, no later run asks it again.
 
-An open question that asks for the yes to the ticket list is an exception. The session does not ask such a question
-again as an open question. If [The yes in a new run](../planner.md#the-yes-in-a-new-run) asks for a yes, the new
-question for the yes takes its place. It has a line `Older question:` for the old question. If those rules ask for no
-yes, the old question needs no new question.
+A question file of the own run folder can already name the old question. Then the session writes no second file for it.
+A line that the file kept from an older file also counts. So each older question gets at most one new file in a run.
+
+An open question that asks for the yes to the ticket list is an exception, as
+[The yes in a new run](../planner.md#the-yes-in-a-new-run) says.
 
 ### The question session
 

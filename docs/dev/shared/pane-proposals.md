@@ -606,6 +606,9 @@ If the old file has such lines, the new file keeps them above its own line. The 
 item. The state of the newest file is the state of the item. So the session writes no new file for an item that a newer
 run ended.
 
+A file of the own run folder can already name the old file. Then the session writes no second file for it. A line that
+the file kept from an older file also counts. So each older item gets at most one new file in a run.
+
 This also holds for the work record of an outside proposal. Its first text line after the field still names the outside
 proposal, and the rules of [The work on an outside proposal](#the-work-on-an-outside-proposal) stay.
 
