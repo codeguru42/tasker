@@ -2450,6 +2450,8 @@ describe("the layout migration of a command", () => {
 describe("the layout steps of the planner files", () => {
   const OUTSIDE_SPEC = "spec-planners/1/proposals/outside-spec";
   const NEW_LINK = "-> ../../spec-planners/1/proposals/outside-spec";
+  // The rows of the role database after each layout step ran.
+  const ALL_STEPS = [1, 2, 3, 4, 5];
 
   // The start fixture with files in its data root. A key of files is a path relative to the data root. A value is the
   // text of a file, or "-> " with the target text of a link. gh is a fake with the answers. Without an answer, each call
@@ -2522,16 +2524,17 @@ describe("the layout steps of the planner files", () => {
     const oldProposals = join(ticketPlanner, "proposals");
     expect(fs.readdirSync(oldProposals)).toEqual(["outside-spec"]);
     expect(fs.readdirSync(join(oldProposals, "outside-spec"))).toEqual([]);
-    expect(rowNumbers()).toEqual([1, 2, 3, 4]);
+    expect(rowNumbers()).toEqual(ALL_STEPS);
   }
 
   // Case 18
+  // Case 4 of the old pane proposal files
   it("runs each step for a new data root and prints only the start prompt", async () => {
     const { start, prompt, contents, rowNumbers } = useDataRoot();
 
     expect(await start()).toEqual({ code: 0, out: prompt(), err: "" });
 
-    expect(rowNumbers()).toEqual([1, 2, 3, 4]);
+    expect(rowNumbers()).toEqual(ALL_STEPS);
     expect(contents()).toEqual({});
   });
 
@@ -2558,7 +2561,7 @@ describe("the layout steps of the planner files", () => {
     expect(contents()).toEqual({
       [`${milestone}/spec-planners/1/final/spec.md`]: "spec\n",
       [`${milestone}/spec-planners/final`]: "-> 1/final",
-      [`${milestone}/ticket-planner/1/pane-proposals/1.md`]: "pane proposal\n",
+      [`${milestone}/ticket-planner/1/proposals/1.md`]: "pane proposal\n",
       [`${milestone}/decisions/a.md`]: "decision\n",
     });
     expect(existsSync(join(dataRoot, old))).toBe(false);
@@ -2566,7 +2569,7 @@ describe("the layout steps of the planner files", () => {
       { initial_name: initialName, milestone_slug: "m32-initial-planner", spec_planner_number: 1, ended: 0 },
     ]);
     expect(roleDatabaseTables(dbPath).approvals).toMatchObject([{ role_id: 1 }]);
-    expect(rowNumbers()).toEqual([1, 2, 3, 4]);
+    expect(rowNumbers()).toEqual(ALL_STEPS);
   });
 
   // Case 51
@@ -2583,7 +2586,7 @@ describe("the layout steps of the planner files", () => {
     expect(await start()).toMatchObject({ code: 0, err: "" });
 
     expect(contents()).toEqual({ ...others, "CodeGuru42-Tasker/spec-work/a.md": "work\n" });
-    expect(rowNumbers()).toEqual([1, 2, 3, 4]);
+    expect(rowNumbers()).toEqual(ALL_STEPS);
   });
 
   // Case 52
@@ -2619,7 +2622,7 @@ describe("the layout steps of the planner files", () => {
     expect(contents()).toEqual(
       withPrefix({ "1/drafts/a.md": "draft 1\n", "2/drafts/b.md": "draft 2\n", "outside-spec/1": NEW_LINK }),
     );
-    expect(rowNumbers()).toEqual([1, 2, 3, 4]);
+    expect(rowNumbers()).toEqual(ALL_STEPS);
   });
 
   // Case 54
@@ -2701,7 +2704,7 @@ describe("the layout steps of the planner files", () => {
     expect(await start()).toMatchObject({ code: 0, err: "" });
 
     expect(contents()).toEqual({ ...withPrefix({ "1/drafts/a.md": "draft\n" }), [late]: "late\n" });
-    expect(rowNumbers()).toEqual([1, 2, 3, 4]);
+    expect(rowNumbers()).toEqual(ALL_STEPS);
     expect(layoutStepRows(dbPath)[0]).toEqual(row);
   });
 
@@ -2748,7 +2751,7 @@ describe("the layout steps of the planner files", () => {
     expect(await start()).toMatchObject({ code: 0, err: "" });
 
     expect(contents()).toEqual(files);
-    expect(rowNumbers()).toEqual([1, 2, 3, 4]);
+    expect(rowNumbers()).toEqual(ALL_STEPS);
   });
 
   describe("the orchestrator folders", () => {
@@ -2809,7 +2812,7 @@ describe("the layout steps of the planner files", () => {
       });
       expect(readFileSync(join(dataRoot, newBinary))).toEqual(bytes);
       expect(fs.readdirSync(join(dataRoot, R, "orchestrators"))).toEqual(["planner-states.md"]);
-      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
+      expect(rowNumbers()).toEqual(ALL_STEPS);
       const before = gh.calls();
       const reads = before.filter(({ args }) => args[0] === "api").map(({ args }) => args);
       expect(reads).toEqual([milestoneArgs(MAIN)]);
@@ -2830,7 +2833,7 @@ describe("the layout steps of the planner files", () => {
       expect(await start()).toMatchObject({ code: 0, err: "" });
 
       expect(contents()).toEqual({ [`${R}/m3/orchestrator/questions/q.md`]: "q\n" });
-      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
+      expect(rowNumbers()).toEqual(ALL_STEPS);
     });
 
     // Case 5
@@ -2850,7 +2853,7 @@ describe("the layout steps of the planner files", () => {
       expect(await start()).toMatchObject({ code: 0, err: "" });
 
       expect(contents()).toEqual({ [`${R}/m31-orchestrator/orchestrator/questions/a.md`]: "a\n" });
-      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
+      expect(rowNumbers()).toEqual(ALL_STEPS);
     });
 
     // Case 6
@@ -2864,7 +2867,7 @@ describe("the layout steps of the planner files", () => {
 
       expect(contents()).toEqual(files);
       expect(gh.calls()).toEqual([]);
-      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
+      expect(rowNumbers()).toEqual(ALL_STEPS);
     });
 
     // Case 7
@@ -2883,7 +2886,7 @@ describe("the layout steps of the planner files", () => {
         [`${R}/m31-orchestrator/ticket-planner/1/questions/t.md`]: "t\n",
         [`${R}/m31-orchestrator/orchestrator/questions/a.md`]: "a\n",
       });
-      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
+      expect(rowNumbers()).toEqual(ALL_STEPS);
     });
 
     // Case 8
@@ -2903,7 +2906,7 @@ describe("the layout steps of the planner files", () => {
 
       expect(gh.calls()).toContainEqual({ args: milestoneArgs("octo/app"), ghToken: "gho_octo", env: {} });
       expect(contents()).toEqual({ "octo-side/m1-start/orchestrator/questions/b.md": "b\n" });
-      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
+      expect(rowNumbers()).toEqual(ALL_STEPS);
     });
 
     // Case 9
@@ -2917,7 +2920,7 @@ describe("the layout steps of the planner files", () => {
       expect(await start()).toMatchObject({ code: 0, err: "" });
 
       expect(contents()).toEqual({ [`${R}/m31-orchestrator/orchestrator/questions/a.md`]: "a\n" });
-      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
+      expect(rowNumbers()).toEqual(ALL_STEPS);
     });
 
     it("moves no folder of any repo when the read of the second repo fails", async () => {
@@ -2969,7 +2972,7 @@ describe("the layout steps of the planner files", () => {
       expect(await start()).toMatchObject({ code: 0, err: "" });
 
       expect(contents()).toEqual({ [`${R}/qol/orchestrator/a.md`]: "a\n" });
-      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
+      expect(rowNumbers()).toEqual(ALL_STEPS);
     });
 
     it.each<[string, Record<string, string>, Record<string, Record<string, unknown>>]>([
@@ -2991,7 +2994,7 @@ describe("the layout steps of the planner files", () => {
 
       expect(contents()).toEqual(files);
       expect(gh.calls()).toEqual([]);
-      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
+      expect(rowNumbers()).toEqual(ALL_STEPS);
     });
   });
 
@@ -3201,6 +3204,201 @@ describe("the layout steps of the planner files", () => {
       expect(readFileSync(input, "utf8")).toBe("body\n");
       expect(readFileSync(target, "utf8")).toBe("other\n");
       expect(rowNumbers()).toEqual([1, 2, 3]);
+    });
+  });
+
+  describe("the old pane proposal files", () => {
+    const Q = "1/proposals";
+    const O = "1/pane-proposals";
+
+    it.each<[string, Record<string, string>, Record<string, string>]>([
+      [
+        "case 1: a taken name and a free name",
+        { [`${Q}/1.md`]: "a\n", [`${Q}/2.md`]: "b\n", [`${O}/2.md`]: "c\n", [`${O}/5.md`]: "d\n" },
+        { [`${Q}/1.md`]: "a\n", [`${Q}/2.md`]: "b\n", [`${Q}/5.md`]: "d\n", [`${Q}/6.md`]: "c\n" },
+      ],
+      [
+        "case 2: two taken names",
+        {
+          [`${Q}/1.md`]: "a\n",
+          [`${Q}/2.md`]: "b\n",
+          [`${Q}/3.md`]: "c\n",
+          [`${O}/1.md`]: "d\n",
+          [`${O}/3.md`]: "e\n",
+        },
+        {
+          [`${Q}/1.md`]: "a\n",
+          [`${Q}/2.md`]: "b\n",
+          [`${Q}/3.md`]: "c\n",
+          [`${Q}/4.md`]: "d\n",
+          [`${Q}/5.md`]: "e\n",
+        },
+      ],
+      ["case 3: no queue folder", { [`${O}/1.md`]: "a\n" }, { [`${Q}/1.md`]: "a\n" }],
+      [
+        "case 5: files of the queue with the same bytes",
+        {
+          [`${Q}/1.md`]: "a\n",
+          [`${Q}/2.md`]: "b\n",
+          [`${Q}/5.md`]: "d\n",
+          [`${Q}/6.md`]: "c\n",
+          [`${O}/2.md`]: "c\n",
+          [`${O}/5.md`]: "d\n",
+        },
+        { [`${Q}/1.md`]: "a\n", [`${Q}/2.md`]: "b\n", [`${Q}/5.md`]: "d\n", [`${Q}/6.md`]: "c\n" },
+      ],
+      [
+        "a stop between two moves",
+        {
+          [`${Q}/1.md`]: "a\n",
+          [`${Q}/2.md`]: "b\n",
+          [`${Q}/3.md`]: "c\n",
+          [`${Q}/4.md`]: "d\n",
+          [`${O}/3.md`]: "e\n",
+        },
+        {
+          [`${Q}/1.md`]: "a\n",
+          [`${Q}/2.md`]: "b\n",
+          [`${Q}/3.md`]: "c\n",
+          [`${Q}/4.md`]: "d\n",
+          [`${Q}/5.md`]: "e\n",
+        },
+      ],
+      [
+        "the order of the numbers",
+        { [`${Q}/9.md`]: "a\n", [`${Q}/10.md`]: "b\n", [`${O}/9.md`]: "c\n", [`${O}/10.md`]: "d\n" },
+        { [`${Q}/9.md`]: "a\n", [`${Q}/10.md`]: "b\n", [`${Q}/11.md`]: "c\n", [`${Q}/12.md`]: "d\n" },
+      ],
+    ])("moves the old files into the queue with %s", async (_state, before, after) => {
+      const { start, contents, rowNumbers, withPrefix } = useTicketPlanner(before);
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(contents()).toEqual(withPrefix(after));
+      expect(rowNumbers()).toEqual(ALL_STEPS);
+    });
+
+    // Case 6
+    it("moves each file into the queue of its own run and keeps a folder of the clones", async () => {
+      const clone = { "clones/a/ticket-planner/1/pane-proposals/1.md": "clone\n" };
+      const { start, contents, rowNumbers } = useDataRoot({
+        ...clone,
+        "codeguru42-tasker/m32-a/ticket-planner/1/pane-proposals/1.md": "a, run 1\n",
+        "codeguru42-tasker/m32-a/ticket-planner/2/pane-proposals/1.md": "a, run 2\n",
+        "octo-side/m1-b/ticket-planner/1/pane-proposals/1.md": "b, run 1\n",
+      });
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(contents()).toEqual({
+        ...clone,
+        "codeguru42-tasker/m32-a/ticket-planner/1/proposals/1.md": "a, run 1\n",
+        "codeguru42-tasker/m32-a/ticket-planner/2/proposals/1.md": "a, run 2\n",
+        "octo-side/m1-b/ticket-planner/1/proposals/1.md": "b, run 1\n",
+      });
+      expect(rowNumbers()).toEqual(ALL_STEPS);
+    });
+
+    // Case 7
+    it("moves the proposals and the pane proposals from before the run folders into one queue", async () => {
+      const { start, contents, rowNumbers, withPrefix } = useTicketPlanner({
+        "proposals/1.md": "work record\n",
+        "pane-proposals/1.md": "pane proposal\n",
+      });
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(contents()).toEqual(
+        withPrefix({ "1/proposals/1.md": "work record\n", "1/proposals/2.md": "pane proposal\n" }),
+      );
+      expect(rowNumbers()).toEqual(ALL_STEPS);
+    });
+
+    // Review Focus
+    it("keeps a file that comes into the old folder after the step ran", async () => {
+      const { ticketPlanner, repoKey, start, contents, rowNumbers, withPrefix } = useTicketPlanner({
+        [`${O}/1.md`]: "a\n",
+      });
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+      expect(await runSpecPlanner("end", "Say hi now", "--repo", repoKey)).toMatchObject({ code: 0, err: "" });
+      writeFileWithParents(join(ticketPlanner, O, "2.md"), "late\n");
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(contents()).toEqual(withPrefix({ [`${Q}/1.md`]: "a\n", [`${O}/2.md`]: "late\n" }));
+      expect(rowNumbers()).toEqual(ALL_STEPS);
+    });
+
+    // Review Focus
+    it("compares the bytes of two files and not their text", async () => {
+      const { ticketPlanner, start, rowNumbers } = useTicketPlanner({ [`${Q}/1.md`]: "", [`${O}/1.md`]: "" });
+      const queue = join(ticketPlanner, Q);
+      // Each of the two bytes is invalid UTF-8, so both files have the same text.
+      const queueBytes = Buffer.from([0xff]);
+      const oldBytes = Buffer.from([0xfe]);
+      writeFileSync(join(queue, "1.md"), queueBytes);
+      writeFileSync(join(ticketPlanner, O, "1.md"), oldBytes);
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(fs.readdirSync(queue).sort()).toEqual(["1.md", "2.md"]);
+      expect(readFileSync(join(queue, "1.md"))).toEqual(queueBytes);
+      expect(readFileSync(join(queue, "2.md"))).toEqual(oldBytes);
+      expect(existsSync(join(ticketPlanner, O, "1.md"))).toBe(false);
+      expect(rowNumbers()).toEqual(ALL_STEPS);
+    });
+
+    // Review Focus
+    it("moves no file when two old files have the bytes of one file of the queue", async () => {
+      const files = { [`${Q}/1.md`]: "x\n", [`${O}/2.md`]: "x\n", [`${O}/3.md`]: "x\n" };
+      const { start, contents, rowNumbers, withPrefix } = useTicketPlanner(files);
+
+      const result = await start();
+
+      expect(result).toMatchObject({ code: 1, out: "" });
+      expect(result.err).toContain("two sources have this target");
+      expect(contents()).toEqual(withPrefix(files));
+      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
+    });
+
+    // Review Focus
+    it("keeps each other entry of the old folder", async () => {
+      const others = {
+        [`${O}/notes.md`]: "notes\n",
+        [`${O}/01.md`]: "01\n",
+        [`${O}/7.md`]: "-> notes.md",
+        [`${O}/8.md/a.md`]: "in a folder\n",
+      };
+      const { start, contents, rowNumbers, withPrefix } = useTicketPlanner({ ...others, [`${O}/3.md`]: "3\n" });
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(contents()).toEqual(withPrefix({ ...others, [`${Q}/3.md`]: "3\n" }));
+      expect(rowNumbers()).toEqual(ALL_STEPS);
+    });
+
+    // Review Focus
+    it("gives a file the next free number when a folder of the queue has its name", async () => {
+      const folder = { [`${Q}/2.md/a.md`]: "in a folder\n" };
+      const { start, contents, rowNumbers, withPrefix } = useTicketPlanner({ ...folder, [`${O}/2.md`]: "old\n" });
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(contents()).toEqual(withPrefix({ ...folder, [`${Q}/3.md`]: "old\n" }));
+      expect(rowNumbers()).toEqual(ALL_STEPS);
+    });
+
+    // Review Focus
+    it("moves no file when the queue is a file", async () => {
+      const files = { [Q]: "a file\n", [`${O}/1.md`]: "old\n" };
+      const { start, contents, rowNumbers, withPrefix } = useTicketPlanner(files);
+
+      const result = await start();
+
+      expect(result).toMatchObject({ code: 1, out: "" });
+      expect(result.err).toContain("a path above the target is a file");
+      expect(contents()).toEqual(withPrefix(files));
+      expect(rowNumbers()).toEqual([1, 2, 3, 4]);
     });
   });
 });
