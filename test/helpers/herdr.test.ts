@@ -4,6 +4,8 @@ import { basename, isAbsolute, join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readArgLog } from "./fake-commands.js";
 import {
+  ANY_ARG,
+  expectedCall,
   fakeHerdrInTemp,
   herdrErrorJson,
   herdrScriptsDir,
@@ -39,6 +41,16 @@ describe("herdrErrorJson", () => {
     expect(herdrErrorJson("timeout", "the agent did not start")).toBe(
       '{"error":{"code":"timeout","message":"the agent did not start"}}',
     );
+  });
+});
+
+describe("expectedCall", () => {
+  it("gives any text in place of ANY_ARG and keeps each other argument", () => {
+    const expected = expectedCall(["tab", ANY_ARG, "w1"]);
+
+    expect(expected).toEqual(["tab", expect.any(String), "w1"]);
+    expect(["tab", "a name", "w1"]).toEqual(expected);
+    expect(["tab", "a name", "w2"]).not.toEqual(expected);
   });
 });
 
@@ -150,6 +162,25 @@ describe("the queued herdr stand-in", () => {
     const herdr = fakeHerdrInTemp([{ args: ["agent", "list"] }]);
 
     expectUnansweredCall(herdr, ["pane", "list"], 98);
+  });
+
+  it.each(["a-name", "", 'two words and "quotes"'])("accepts the value %j at the place of ANY_ARG", (value) => {
+    const herdr = fakeHerdrInTemp([{ args: ["agent", ANY_ARG, "w1:p2"], stdout: "good" }]);
+
+    const result = spawnSync("herdr", ["agent", value, "w1:p2"], { env: herdr.env, encoding: "utf8" });
+
+    expect(result).toMatchObject({ stdout: "good", status: 0 });
+    expect(herdr.calls()).toEqual([["agent", value, "w1:p2"]]);
+    herdr.assertAnswered();
+  });
+
+  it.each([
+    { name: "another argument is wrong", args: ["agent", "a-name", "w1:p3"] },
+    { name: "the argument of ANY_ARG is missing", args: ["agent", "w1:p2"] },
+  ])("records the arguments when $name", ({ args }) => {
+    const herdr = fakeHerdrInTemp([{ args: ["agent", ANY_ARG, "w1:p2"] }]);
+
+    expectUnansweredCall(herdr, args, 98);
   });
 
   it("treats an empty queued argument list as zero arguments", () => {

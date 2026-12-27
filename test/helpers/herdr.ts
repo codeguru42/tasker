@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { expect } from "vitest";
 import { answerChecks, type FakeAnswer, killLine, logLine, readArgLog, writeFakeCommand } from "./fake-commands.js";
 import { shellQuote } from "../../src/shell-quote.js";
 import { repoRoot } from "./processes.js";
@@ -13,6 +14,14 @@ export interface HerdrAnswer extends FakeAnswer {
 
 // The folder of the herdr scripts. This is the expected value of tests, so it does not call packagePath of src/.
 export const herdrScriptsDir = join(fileURLToPath(repoRoot), "herdr-scripts");
+
+// An argument of an answer that accepts each value, for example a random name. The number of arguments must still match.
+export const ANY_ARG = "<any argument>";
+
+// The arguments of an answer as the expected value for a call of the fake.
+export function expectedCall(args: readonly string[]): unknown[] {
+  return args.map((arg): unknown => (arg === ANY_ARG ? expect.any(String) : arg));
+}
 
 // A fake herdr that consumes answers in order, including repeated commands.
 export function fakeHerdr(dir: string, answers: readonly HerdrAnswer[]) {
@@ -29,11 +38,12 @@ export function fakeHerdr(dir: string, answers: readonly HerdrAnswer[]) {
     body.push(
       `  [ "$#" -eq ${answer.args.length} ] || { ${logLine(`${logPath}.unanswered`)}; echo 'unexpected herdr arguments' >&2; exit 98; }`,
     );
-    answer.args.forEach((arg, i) =>
+    answer.args.forEach((arg, i) => {
+      if (arg === ANY_ARG) return;
       body.push(
         `  [ "\${${i + 1}}" = ${shellQuote(arg)} ] || { ${logLine(`${logPath}.unanswered`)}; echo 'unexpected herdr arguments' >&2; exit 98; }`,
-      ),
-    );
+      );
+    });
     if (answer.runFirst !== undefined) body.push(`  ${answer.runFirst}`);
     body.push(`  printf '%s' ${shellQuote(answer.stdout ?? "")}`);
     body.push(`  printf '%s' ${shellQuote(answer.stderr ?? "")} >&2`);

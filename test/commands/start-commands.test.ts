@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { commands } from "../../src/commands/index.js";
@@ -12,6 +13,8 @@ import {
   githubMilestonesAnswer,
 } from "../helpers/fake-gh.js";
 import {
+  ANY_ARG,
+  expectedCall,
   fakeHerdrInTemp,
   type HerdrAnswer,
   herdrErrorJson,
@@ -24,6 +27,7 @@ import {
   firstSpecPlannerPrompt,
   orchestratorMilestonePrompt,
   orchestratorSetPrompt,
+  ticketPlannerNoMilestonePrompt,
   ticketPlannerPrompt,
 } from "../helpers/prompt-templates.js";
 import { roleDatabaseTables } from "../helpers/store.js";
@@ -44,8 +48,9 @@ interface StartCommandCase {
   setup?: (dataRoot: string) => NodeJS.ProcessEnv | Promise<NodeJS.ProcessEnv>;
   // The session rows that setup stores, in their order.
   earlierSessions?: { tab_id: string; pane_id: string }[];
-  // Whether the stored start stays when herdr refuses the agent name.
-  staysAfterNameTaken: boolean;
+  // What happens to the rows of the start when the session does not start. With "none", the command stores no row and
+  // makes no role database.
+  rows: "stay" | "removed after agent_name_taken" | "none";
 }
 
 // The environment for a fake gh that gives a token and the answers.
@@ -73,7 +78,7 @@ const startCommands: StartCommandCase[] = [
         tab: "w1:t2",
         reportPaneId: "w11:p20",
       }),
-    staysAfterNameTaken: true,
+    rows: "stay",
   },
   {
     name: "ticket-planner start",
@@ -97,7 +102,7 @@ const startCommands: StartCommandCase[] = [
         githubMilestoneCreateAnswer({ project: "tasker", title: "M32 — Initial Planner" }),
       );
     },
-    staysAfterNameTaken: false,
+    rows: "removed after agent_name_taken",
   },
   // Case 10
   {
@@ -134,7 +139,16 @@ const startCommands: StartCommandCase[] = [
       return {};
     },
     earlierSessions: [{ tab_id: "w1:t9", pane_id: "w1:p9" }],
-    staysAfterNameTaken: false,
+    rows: "removed after agent_name_taken",
+  },
+  {
+    name: "ticket-planner start with no initial name",
+    argv: ["ticket-planner", "start", "--repo", "tasker", "--report-to", "w11:p20"],
+    label: ANY_ARG,
+    agentName: ANY_ARG,
+    sessionArgs: ["-n", ANY_ARG],
+    prompt: () => ticketPlannerNoMilestonePrompt({ repoKey: "tasker", reportPaneId: "w11:p20" }),
+    rows: "none",
   },
   {
     name: "orchestrator start for a milestone",
@@ -153,7 +167,7 @@ const startCommands: StartCommandCase[] = [
       useGhEnv(
         githubMilestonesAnswer({ project: "tasker", milestones: [{ title: "M31 — Orchestrator", state: "open" }] }),
       ),
-    staysAfterNameTaken: false,
+    rows: "removed after agent_name_taken",
   },
   {
     name: "orchestrator start for a ticket set",
@@ -171,7 +185,7 @@ const startCommands: StartCommandCase[] = [
         folder: join(dataRoot, "tasker", "docs-fix", "orchestrator"),
         reportPaneId: "w11:p20",
       }),
-    staysAfterNameTaken: false,
+    rows: "removed after agent_name_taken",
   },
 ];
 
@@ -191,19 +205,27 @@ async function runStart(row: StartCommandCase, startAnswer: Omit<HerdrAnswer, "a
   return {
     result,
     dataRoot,
+    rows: row.rows,
     earlierSessions: row.earlierSessions ?? [],
     calls: herdr.calls(),
-    startCalls: [tabAnswer.args, sessionAnswer.args],
+    startCalls: [tabAnswer, sessionAnswer].map(({ args }) => expectedCall(args)),
   };
 }
 
 function expectNoPaneRead(
-  { result, dataRoot, earlierSessions, calls, startCalls }: Awaited<ReturnType<typeof runStart>>,
-  { stored }: { stored: boolean },
+  { result, dataRoot, rows, earlierSessions, calls, startCalls }: Awaited<ReturnType<typeof runStart>>,
+  { nameTaken }: { nameTaken: boolean },
 ) {
   expect(result.err).not.toContain("SCREEN-TEXT");
   expect(calls).toEqual(startCalls);
-  expect(roleDatabaseTables(roleDatabasePath(dataRoot)).roleSessions).toMatchObject([
+  const dbPath = roleDatabasePath(dataRoot);
+  if (rows === "none") {
+    // A read with roleDatabaseTables() makes the file.
+    expect(existsSync(dbPath)).toBe(false);
+    return;
+  }
+  const stored = rows === "stay" || !nameTaken;
+  expect(roleDatabaseTables(dbPath).roleSessions).toMatchObject([
     ...earlierSessions,
     ...(stored ? [{ tab_id: "w1:t2", pane_id: "w1:p2" }] : []),
   ]);
@@ -250,7 +272,7 @@ describe.each(startCommands)("$name in a new tab", (row) => {
       out: "",
       err: `Herdr start failed: ${code}\n${message}\n${ERROR_END}`,
     });
-    expectNoPaneRead(start, { stored: code !== "agent_name_taken" || row.staysAfterNameTaken });
+    expectNoPaneRead(start, { nameTaken: code === "agent_name_taken" });
   });
 
   it("prints the start error and the IDs for an error with no code", async () => {
@@ -259,6 +281,6 @@ describe.each(startCommands)("$name in a new tab", (row) => {
     expect(start.result).toMatchObject({ code: 1, out: "" });
     expect(start.result.err).toContain("herdr stopped");
     expect(start.result.err.endsWith(`\n${ERROR_END}`)).toBe(true);
-    expectNoPaneRead(start, { stored: true });
+    expectNoPaneRead(start, { nameTaken: false });
   });
 });

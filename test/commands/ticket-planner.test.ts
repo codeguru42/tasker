@@ -11,6 +11,8 @@ import { pathWithFirst } from "../helpers/fake-commands.js";
 import { failedGhAnswer, githubMilestoneCreateAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
 import { makeGitOrigin } from "../helpers/git.js";
 import {
+  ANY_ARG,
+  expectedCall,
   fakeHerdrInTemp,
   type HerdrAnswer,
   herdrErrorJson,
@@ -28,7 +30,7 @@ import {
 } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { writeOutsideProposals, writeProposalStates } from "../helpers/proposal-files.js";
-import { ticketPlannerPrompt } from "../helpers/prompt-templates.js";
+import { ticketPlannerNoMilestonePrompt, ticketPlannerPrompt } from "../helpers/prompt-templates.js";
 import { EMPTY_STATE_TABLE } from "../helpers/question-files.js";
 import { runStartCommand } from "../helpers/start-commands.js";
 import { makeOldPlannerDatabase, roleDatabaseTables, withRawDatabase } from "../helpers/store.js";
@@ -40,6 +42,7 @@ const SLUG = "m32-initial-planner";
 const OWN_NAME = "ticket-planner-m32-initial-planner";
 const AGENT_NAME = "ticket-planner-m32-initial-plann";
 const STILL_RUNS = "The session can still run in pane w1:p2.\n";
+const HANDOFF_FILE = "2026-12-25-1530-m36-ticket-planner-ticket-planner.md";
 const OPEN_ERROR = `the milestone ${SLUG} already has an open ticket planner in tab w1:t2\n`;
 
 // The command line of the start. A test adds its other options.
@@ -514,7 +517,7 @@ describe("ticket-planner start", () => {
     const { code, out } = await runCommand(commands, "ticket-planner", "start", "--help");
 
     expect(code).toBe(0);
-    expect(out).toContain("<initial name>");
+    expect(out).toContain("[initial name]");
     expect(out).toContain("--repo <key>");
     expect(out).toContain("--report-to <pane-id>");
     expect(out).toContain("--handoff <file>");
@@ -523,10 +526,162 @@ describe("ticket-planner start", () => {
   });
 });
 
+const FIRST_NAME = /^ticket-planner-set-[a-z0-9]{6}$/;
+const START_NO_NAME = ["ticket-planner", "start", "--repo", REPO_KEY];
+
+// The good herdr answers of a start with no initial name. The first name is random.
+function noNameAnswers(session: { kind?: string; sessionArgs?: string[]; reportPaneId?: string } = {}): HerdrAnswer[] {
+  return [
+    newTabAnswer(ANY_ARG),
+    sessionStartAnswer({
+      agentName: ANY_ARG,
+      kind: session.kind,
+      sessionArgs: ["-n", ANY_ARG, ...(session.sessionArgs ?? [])],
+      prompt: ticketPlannerNoMilestonePrompt({ repoKey: REPO_KEY, reportPaneId: session.reportPaneId }),
+    }),
+  ];
+}
+
+// The label of the tab, the herdr agent name and the session name of the two calls of a start.
+function startNames([tabCall, sessionCall]: string[][]): string[] {
+  return [tabCall[tabCall.indexOf("--label") + 1], sessionCall[2], sessionCall[sessionCall.indexOf("-n") + 1]];
+}
+
+describe("ticket-planner start with no initial name", () => {
+  it.each([
+    {
+      kind: "claude" as const,
+      model: { model: "opus", effort: "high" },
+      sessionArgs: ["--model", "opus", "--effort", "high"],
+    },
+    {
+      kind: "pi" as const,
+      model: { model: "openai-codex/gpt-5", effort: "high" },
+      sessionArgs: ["--provider", "openai-codex", "--model", "openai-codex/gpt-5", "--thinking", "high"],
+    },
+  ])("starts a $kind session with one random name and the planner model", async ({ kind, model, sessionArgs }) => {
+    useTicketPlanner({ spec: false, sessions: { kind, models: { planner: model } } });
+    const answers = noNameAnswers({ kind, sessionArgs });
+
+    const { result, herdrCalls } = await runStartCommand({ herdr: answers }, ...START_NO_NAME);
+
+    expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+    expect(herdrCalls).toEqual(answers.map(({ args }) => expectedCall(args)));
+    const [label, ...otherNames] = startNames(herdrCalls);
+    expect(label).toMatch(FIRST_NAME);
+    expect(otherNames).toEqual([label, label]);
+  });
+
+  it("sends no request to the issue tracker and makes no folder and no role database", async () => {
+    const { dataRoot, dbPath } = useTicketPlanner({ spec: false });
+
+    const { result, ghCalls } = await runStartCommand({ herdr: noNameAnswers() }, ...START_NO_NAME);
+
+    expect(result.code).toBe(0);
+    expect(ghCalls).toEqual([]);
+    expect(existsSync(join(dataRoot, "codeguru42-tasker"))).toBe(false);
+    expect(existsSync(dbPath)).toBe(false);
+  });
+
+  it("keeps the rows of the role database", async () => {
+    const fixture = useTicketPlanner({ spec: false });
+    await fixture.seed();
+    const before = fixture.rows();
+
+    const { result } = await runStartCommand({ herdr: noNameAnswers() }, ...START_NO_NAME);
+
+    expect(result.code).toBe(0);
+    expect(fixture.rows()).toEqual(before);
+  });
+
+  it("does not change an old planner.db to roles.db", async () => {
+    const { dataRoot, dbPath } = useTicketPlanner({ spec: false });
+    const oldPath = makeOldPlannerDatabase(dataRoot, 1);
+
+    const { result } = await runStartCommand({ herdr: noNameAnswers() }, ...START_NO_NAME);
+
+    expect(result.code).toBe(0);
+    expect(existsSync(oldPath)).toBe(true);
+    expect(existsSync(dbPath)).toBe(false);
+  });
+
+  it.each([
+    { name: "null without --report-to", args: [], reportPaneId: undefined },
+    { name: "the pane of --report-to", args: ["--report-to", "w11:p20"], reportPaneId: "w11:p20" },
+  ])("gives the scripts folder and $name in the prompt", async ({ args, reportPaneId }) => {
+    useTicketPlanner({ spec: false });
+
+    const { result, herdrCalls } = await runStartCommand(
+      { herdr: noNameAnswers({ reportPaneId }) },
+      ...START_NO_NAME,
+      ...args,
+    );
+
+    expect(result.code).toBe(0);
+    const fields = readPromptFields(herdrCalls[1].at(-1) ?? "");
+    expect(fields).toEqual({
+      repo_key: REPO_KEY,
+      report_pane_id: reportPaneId ?? null,
+      scripts_dir: herdrScriptsDir,
+    });
+    expect(existsSync(join(String(fields.scripts_dir), "send-pane-message.js"))).toBe(true);
+  });
+
+  it("gives two starts two different names", async () => {
+    useTicketPlanner({ spec: false });
+
+    const first = await runStartCommand({ herdr: noNameAnswers() }, ...START_NO_NAME);
+    const second = await runStartCommand({ herdr: noNameAnswers() }, ...START_NO_NAME);
+
+    expect([first.result.code, second.result.code]).toEqual([0, 0]);
+    expect(startNames(first.herdrCalls)[0]).not.toBe(startNames(second.herdrCalls)[0]);
+  });
+
+  it("starts for a Jira repo", async () => {
+    useTicketPlanner({ spec: false, issueTracker: { provider: "jira", project: "TEST" } });
+
+    const { result } = await runStartCommand({ herdr: noNameAnswers() }, ...START_NO_NAME);
+
+    expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+  });
+
+  it.each([
+    {
+      name: "a bad --report-to",
+      args: ["--repo", REPO_KEY, "--report-to", "p20"],
+      env: {},
+      err: "--report-to must be",
+    },
+    { name: "an unknown --repo", args: ["--repo", "nope"], env: {}, err: "repo key not found: nope" },
+    {
+      name: "no HERDR_PANE_ID",
+      args: ["--repo", REPO_KEY],
+      env: { HERDR_PANE_ID: undefined },
+      err: "HERDR_PANE_ID must be",
+    },
+  ])("stops for $name and opens no tab", async ({ args, env, err }) => {
+    useTicketPlanner({ spec: false });
+
+    const { result, herdrCalls } = await runStartCommand({ env }, "ticket-planner", "start", ...args);
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err).toContain(err);
+    expect(herdrCalls).toEqual([]);
+  });
+
+  it.each([HANDOFF_FILE, "notes.md"])("stops for --handoff %s", async (file) => {
+    useTicketPlanner({ spec: false });
+
+    const { result, ghCalls, herdrCalls } = await runStartCommand({}, ...START_NO_NAME, "--handoff", file);
+
+    expect(result).toEqual({ code: 1, out: "", err: "--handoff needs an initial name\n" });
+    expect([ghCalls, herdrCalls]).toEqual([[], []]);
+  });
+});
+
 const HANDOFF_NAME = "M36 — Ticket Planner";
 const HANDOFF_SLUG = "m36-ticket-planner";
 const HANDOFF_OWN_NAME = "ticket-planner-m36-ticket-planner";
-const HANDOFF_FILE = "2026-12-25-1530-m36-ticket-planner-ticket-planner.md";
 const HANDOFF_PATH = join(sep, "handoffs", HANDOFF_FILE);
 const OLD_SESSION = { tabId: "w1:t2", paneId: "w1:p3" };
 const NEW_SESSION = { tabId: "w1:t5", paneId: "w1:p6" };
