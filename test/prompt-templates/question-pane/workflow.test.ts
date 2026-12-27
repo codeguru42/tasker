@@ -282,6 +282,17 @@ describe("question-pane prompt workflow", () => {
       );
     });
 
+    it("names only the earlier spec planners with a forced end as abandoned", () => {
+      const handoff = sectionOf("Approval and handoff");
+      assertOrder(handoff, [
+        "If `follow_up_spec_planner` is `false` and your number is above 1, ask the user this question in a question pane: Which earlier spec planners of the milestone had a forced end?",
+        "Wait for the answer before you write the handoff note.",
+        "In `final/handoff.md`, name only these spec planners as abandoned.",
+        "If no earlier spec planner had a forced end, name none.",
+      ]);
+      expect(handoff).not.toContain("name each earlier spec planner as abandoned");
+    });
+
     it("waits for the ack of the final report with no time limit before End", () => {
       const handoff = sectionOf("Approval and handoff");
       expect.soft(handoff).toContain("The wait has no time limit.");
