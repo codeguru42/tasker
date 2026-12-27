@@ -17,8 +17,8 @@ enforces both rules. The Jira tracker has its own folder, as [The Jira folder](j
 ## The issue provider
 
 If the tracker has the feature of a member, the member maps to one function of its tracker, GitHub or Jira. It adds no
-behavior. If the tracker does not have the feature, the member always rejects. An example is `milestoneTitles` of the
-Jira provider.
+behavior. If the tracker does not have the feature, the member always rejects. An example is `milestones` of the Jira
+provider.
 
 - The caller reads `updateOnStart` and `updateOnFinish` to decide if it calls a write at all. The provider does not read
   them.
@@ -139,11 +139,33 @@ The read gives every issue that blocks one GitHub issue.
 
 ## Read the milestones
 
-The read gives the title of each milestone of a project, open and closed.
-[Step 3 of the layout migration](data-root.md#the-steps) uses it.
+The read gives the title and the state of each milestone of a project, open and closed.
+[Step 3 of the layout migration](data-root.md#the-steps) and [the search for a milestone](#the-search-for-a-milestone)
+use this one read.
 
-The call asks for all pages with `--paginate`. Its `--jq` filter prints one JSON string for each title, on all pages. So
-each line of the output is one title. A line that is no JSON string gives a bad-output error.
+The call asks for all pages with `--paginate`. Its `--jq` filter prints one JSON object for each milestone, on all
+pages. So each line of the output is one milestone. A line that is no JSON object with a title and a state gives a
+bad-output error.
+
+### The search for a milestone
+
+`tasker ticket-planner start` searches the open and the closed milestones for the milestone slug of the initial name. A
+milestone matches if its title gives the same slug, by the rule of [the milestone slug](data-root.md#folders). So case
+and punctuation do not count, for example `m32: initial planner` matches `M32 — Initial Planner`. A title with no ASCII
+letter and no digit matches no slug, and it is no error.
+
+tasker uses the exact title of the milestone when one open milestone matches. A closed match and more than one match are
+errors, because tasker cannot know which milestone the user wants.
+[The milestone](../../../skills/tasker/references/ticket-planner.md#the-milestone) gives the rules for the user.
+
+### The make of a milestone
+
+tasker makes a milestone only if no milestone matches, open or closed. Its title is the initial name, and it has no
+description. GitHub makes it open. An answer with no title or no state gives a bad-output error, although GitHub made
+the milestone. The next start then finds it.
+
+tasker never changes a milestone that it did not make. For a tracker with no milestones, the rule in
+[The issue provider](#the-issue-provider) holds for the read and for the make.
 
 ## Writes
 
