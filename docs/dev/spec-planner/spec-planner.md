@@ -179,33 +179,58 @@ write `final/handoff.md`. Start the ticket planning session only after that writ
 [follow up spec planner](../shared/GLOSSARY.md) can use a copied handoff note in `spec/` as input. It writes its own
 note in `final/`.
 
-For spec planner 1, read the repo-only output of `tasker show-config --repo <repo key>` before starting the ticket
-session. Read `remote`, `sessions.kind` and `sessions.models.planner`. Use the configured kind's flags from
-[the configuration](../../config.md#the-seam-of-an-agent-kind). Both kinds use `-n <own name>`. Claude uses `--model`
-and `--effort`. Pi uses `--provider`, `--model` and `--thinking`. The provider is the text before the first `/` in the
-model. If the planner entry is absent, pass no model or effort flags. Use the same start steps for both kinds.
+For spec planner 1, read `remote` from the output of `tasker show-config --repo <repo key>` before you start the ticket
+session. This output holds the configuration of the repo only.
 
 Read the current worktree's `origin` with `git remote get-url origin`. Remove its line end before comparing it exactly
 with `remote` from the configuration. After an exact match, run `git rev-parse --path-format=absolute --git-common-dir`
 to find the Git directory shared by the clone's worktrees. The main checkout's top folder is the parent folder of this
-Git directory. Use that top folder for `cwd`. A linked worktree path does not qualify as the local clone. If either read
-fails, the Git directory cannot be found, or the remote differs, report the folder and reason. If the user gives another
-folder, run the same reads with `git -C <path>` and use that clone's main checkout.
+Git directory. A linked worktree path does not qualify as the local clone. If either read fails, the Git directory
+cannot be found, or the remote differs, report the folder and reason. If the user gives another folder, run the same
+reads with `git -C <path>` and use that clone's main checkout.
 
-Read spec planner 1's `$HERDR_PANE_ID`. Fill [`ticket-planner.md`](../../../prompt-templates/start/ticket-planner.md)
-with your first prompt, the link path and that pane ID. Run `start-tab.js` with one JSON argument and fields `cwd`,
-`label`, `agentName`, `kind`, `args`, `prompt` and `decisionDir`. Use the clone top folder for `cwd` and your own name
-for `label`. Use the existing private decision folder and the recovery steps in
-[the planner start scripts](../../sessions.md#the-planner-start-scripts). The script reads `HERDR_WORKSPACE_ID`. A
-failed start starts no wait. The user closes any tab left by a failed start.
+Start the ticket planning session with this command:
 
-After the start succeeds, `start-tab.js` returns a successful result for the current attempt. Take `paneId` from that
-result. Wait at the prompt without a deadline. Restore newlines before reading a candidate acknowledgment. Accept only
-its fixed first line, a parsed `milestone_slug` equal to the first prompt's slug, and a parsed `sender_pane_id` equal to
-that `paneId`. The same slug from the old pane does not satisfy the wait. On a retry, use the new start result. Only an
-acknowledgment that passes all three checks proves startup. While it is pending, keep this session open and leave End
-pending. If the user says no acknowledgment will arrive, report the failure. Keep `final/` and leave the session open
-for a retry. After the acknowledgment, give the final report in your tab.
+```sh
+tasker ticket-planner start <initial name> --repo <repo key> --report-to "$HERDR_PANE_ID"
+```
+
+Run this command in the top folder of the main checkout, because the session works in the folder of the command. Use the
+values from your first prompt, with the same shell quoting of the initial name as for Approve. `$HERDR_PANE_ID` is your
+own pane, and the acknowledgment goes to it.
+[The command reference](../../../skills/tasker/references/ticket-planner.md) gives the steps and the errors of the
+command.
+
+Take the tab ID and the pane ID from the lines `tab: <tab id>` and `pane: <pane id>` of the output. After a start error,
+the command prints these lines on stderr. A start error is an error of the session start in the new tab. The result of
+the command decides whether you wait for the acknowledgment:
+
+| Result                                                                                    | Wait |
+| ----------------------------------------------------------------------------------------- | ---- |
+| Exit code 0                                                                               | Yes  |
+| Start error `timeout`, `agent_name_not_found` or `unknown`, or a start error with no code | Yes  |
+| Start error `agent_name_taken`                                                            | No   |
+| The tab does not open                                                                     | No   |
+| The command stops before the session start for another reason                             | No   |
+
+After a start error with another code, also wait. Only `agent_name_taken` proves that no session runs. After each error,
+report the error in your tab. If you do not wait, keep `final/` and leave the session open for a retry. The user closes
+any tab that a failed start left open.
+
+After a start error for which you wait, the role database keeps the ticket planner. A retry then stops with the error of
+an open ticket planner. Do not run the command again after such an error.
+
+Wait at the prompt without a deadline. Restore newlines before you read a candidate acknowledgment. Accept it only if it
+has its fixed first line and passes these three checks:
+
+- It has a parsed `milestone_slug` equal to the slug of the first prompt.
+- It has a parsed `sender_pane_id` equal to the pane ID that the command printed.
+- It has a parsed `own_name` equal to `ticket-planner-<milestone slug>`.
+
+A wrong slug does not end the wait. The same slug from an old pane does not end the wait. After a retry, use the pane ID
+that the retry printed. Only an acknowledgment that passes all three checks proves startup. While it is pending, keep
+this session open and leave End pending. If the user says that no acknowledgment will arrive, report the failure. Keep
+`final/` and leave the session open. After the acknowledgment, give the final report in your tab.
 
 For a follow up spec planner, send the final report to `report_pane_id` with `send-pane-message.js`. Use
 `{paneId, text}` and `LINE-BREAK` between lines. If the target is null, explain that it is missing and give the report
@@ -228,10 +253,12 @@ If closure is eligible, run `close-own-tab.js` with `{ownName}` as the last tool
 tab and one-pane conditions. After a successful call, write no more text. If the script fails, report its command and
 output, and keep the session open.
 
-A failed write or Approve keeps `final/` and the session open. A failed configuration read, clone read, start or End
-also keeps them open. A failed report send of a follow up spec planner does the same. Report the command and error in
-the tab. If a required environment value is empty, report it before filling a template or closing. Keep the script
-permission and classifier gates. Use absolute data-root paths without changing the working folder to the data root.
+A failed write or Approve keeps `final/` and the session open. A failed configuration read, clone read or End also keeps
+them open. Each error of `tasker ticket-planner start` does the same, also when you wait for the acknowledgment. A
+failed report send of a follow up spec planner does the same. Report the command and error in the tab. If a required
+environment value is empty, report it before you fill a template, start the ticket planning session or close your tab.
+Keep the script permission and classifier gates. Use absolute data-root paths without changing the working folder to the
+data root.
 
 ## The end of the work
 
@@ -261,4 +288,6 @@ does nothing for such a resume, so the stored tab ID and pane ID can then be wro
 
 ## Milestones
 
-Do not look up, create, or change a milestone.
+Do not look up, create, or change a milestone. There is one exception for spec planner 1: its handoff command
+`tasker ticket-planner start` finds or makes the milestone. Use no other command for this. A follow up spec planner
+starts no ticket planner, so it has no exception.
