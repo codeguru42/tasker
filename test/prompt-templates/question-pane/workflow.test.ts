@@ -1287,10 +1287,18 @@ describe("the start of each session of the ticket planner in the docs", () => {
     "the milestone <slug> has no ticket planner",
     "the ticket planner of the milestone <slug> has no session in pane <pane>",
     "the session in pane <pane> is the newest session of the ticket planner, so its tab stays open",
-    "the role database has no tab for the session in pane <pane>",
   ])("gives this error of close-tab in the command reference: %s", (error) => {
     const text = readDoc("skills/tasker/references/ticket-planner.md");
     expect(flat(markdownSection(text, "`tasker ticket-planner close-tab`"))).toContain(error);
+  });
+
+  it("says in the command reference how close-tab finds the tab", () => {
+    const text = readDoc("skills/tasker/references/ticket-planner.md");
+    const section = flat(markdownSection(text, "`tasker ticket-planner close-tab`"));
+    expect(section).toContain(
+      "It reads the present tab of this pane from herdr, because you can move a pane to another tab.",
+    );
+    expect(section).not.toContain("the role database has no tab for");
   });
 
   it("links from the command index of the skill to close-tab", () => {
