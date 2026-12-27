@@ -248,7 +248,8 @@ says how the next planner subagent uses the value.
 
 An answer of the user can give a milestone for a draft of a new issue, or say that the issue gets no milestone. Then the
 session writes this milestone, or `none`, into the work record. This value replaces the picked value. The session writes
-it before the next planner subagent starts.
+it before the next planner subagent starts. If a later result names the full title, the session replaces the value of
+the user with this title.
 [The milestone of an outside proposal](../planner-subagent/planner-subagent.md#the-milestone-of-an-outside-proposal)
 gives the rule for a value of the user, also for one in the outside proposal file.
 

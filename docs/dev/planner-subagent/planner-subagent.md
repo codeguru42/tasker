@@ -1051,9 +1051,14 @@ The user can name a milestone for such an issue, or say that the issue gets no m
 in an answer or in the outside proposal file. The word of the user for no milestone counts as `none`. The value of the
 user wins over the pick of each planner subagent. If the user gives more than one value, the newest value wins.
 
-The planner subagent gives the value of the user to each issue subagent of the draft. For this draft, it needs no read
-of the open milestones, so a failed read does not stop the post. If the user gives only a part of a title, the planner
-subagent can use the read to find the full title.
+The value `none` of the user needs no read of the open milestones, so a failed read does not stop that post. For each
+other value of the user, the planner subagent reads the open milestones and finds the one full title that matches the
+value. It does this before the next issue subagent of the draft starts, also before an issue-post subagent. The planner
+subagent judges which title matches. This judgment is open on purpose. The planner subagent gives the full title, or
+`none`, to each issue subagent of the draft.
+
+If no title matches, or if more than one title matches, the planner subagent posts no new issue of the draft. It also
+picks no milestone itself. Its result gives the value of the user and asks for the full title.
 
 An earlier planner subagent can already have a pick for a draft of such an issue. Then the item gives this milestone or
 `none`. If the user gives no value, the planner subagent uses this value for the draft and picks no other one. An absent
@@ -1086,9 +1091,11 @@ error, and the item waits for a decision of the user. A comment or a change of a
 failed read does not stop such a post.
 
 The result of the planner subagent names the picked milestone, or `none`, for each draft of a new issue that is not
-posted. If the user gave the value, the result names that value. If a draft has no value, the result says so and does
-not give `none`. [The work on an outside proposal](../shared/pane-proposals.md#the-work-on-an-outside-proposal) says
-where the ticket planning session keeps the value.
+posted. If the user gave the value, the result names the full title that the read found, or `none`. If the read found no
+single full title, the result names the value of the user. Then a later planner subagent does the read again. If a draft
+has no value, the result says so and does not give `none`.
+[The work on an outside proposal](../shared/pane-proposals.md#the-work-on-an-outside-proposal) says where the ticket
+planning session keeps the value.
 
 ## The kept rules
 
