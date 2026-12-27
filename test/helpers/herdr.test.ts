@@ -3,7 +3,15 @@ import { existsSync, rmSync } from "node:fs";
 import { basename, isAbsolute, join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readArgLog } from "./fake-commands.js";
-import { fakeHerdrInTemp, herdrErrorJson, herdrScriptsDir } from "./herdr.js";
+import {
+  fakeHerdrInTemp,
+  herdrErrorJson,
+  herdrScriptsDir,
+  NEW_TAB_ID_LINES,
+  newTabAnswer,
+  sessionStartAnswer,
+  sessionStartFailure,
+} from "./herdr.js";
 
 function expectUnansweredCall(herdr: ReturnType<typeof fakeHerdrInTemp>, args: string[], exitCode: number): void {
   try {
@@ -31,6 +39,57 @@ describe("herdrErrorJson", () => {
     expect(herdrErrorJson("timeout", "the agent did not start")).toBe(
       '{"error":{"code":"timeout","message":"the agent did not start"}}',
     );
+  });
+});
+
+describe("newTabAnswer", () => {
+  it("gives the call for the label and the IDs of NEW_TAB_ID_LINES", () => {
+    const { args, stdout, exitCode } = newTabAnswer("a label");
+
+    expect(args.join(" ")).toBe(`tab create --workspace w1 --cwd ${process.cwd()} --label a label --no-focus`);
+    expect(exitCode).toBeUndefined();
+    const { result } = JSON.parse(stdout ?? "") as {
+      result: { tab: { tab_id: string }; root_pane: { pane_id: string } };
+    };
+    expect(`tab: ${result.tab.tab_id}\npane: ${result.root_pane.pane_id}\n`).toBe(NEW_TAB_ID_LINES);
+  });
+});
+
+describe("sessionStartAnswer", () => {
+  const session = { agentName: "a-name", sessionArgs: ["-n", "a-name-1"], prompt: "one\ntwo\nthree" };
+
+  it("gives a claude start with the prompt on one line", () => {
+    expect(sessionStartAnswer(session)).toEqual({
+      args: [
+        "agent",
+        "start",
+        "a-name",
+        "--kind",
+        "claude",
+        "--pane",
+        "w1:p2",
+        "--",
+        "-n",
+        "a-name-1",
+        "one two three",
+      ],
+    });
+  });
+
+  it("gives the kind and the output", () => {
+    const answer = sessionStartAnswer({ ...session, kind: "pi" }, { stderr: "stopped", exitCode: 1 });
+
+    expect(answer).toMatchObject({ stderr: "stopped", exitCode: 1 });
+    expect(answer.args[4]).toBe("pi");
+  });
+});
+
+describe("sessionStartFailure", () => {
+  it("gives the JSON error with the code and exit code 1", () => {
+    expect(sessionStartFailure("timeout")).toEqual({
+      stderr: '{"error":{"code":"timeout","message":"the start failed"}}',
+      exitCode: 1,
+    });
   });
 });
 

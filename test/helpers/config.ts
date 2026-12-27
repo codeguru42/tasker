@@ -124,6 +124,17 @@ export function useDataRootConfig(raw: Record<string, any> = validConfig()): {
   return useConfigFile((dataRoot) => JSON.stringify({ ...raw, dataRoot }));
 }
 
+// Writes validConfig() with useDataRootConfig(). Its one repo has the key repoKey, and fields go on top of the repo. Call
+// it inside a test.
+export function useOneRepoConfig(
+  repoKey: string,
+  fields: Record<string, unknown> = {},
+): { dir: string; path: string; dataRoot: string } {
+  const raw = validConfig();
+  raw.repos = { [repoKey]: { ...raw.repos.tasker, ...fields } };
+  return useDataRootConfig(raw);
+}
+
 // Writes threeRepoConfig() with useDataRootConfig(). Call it inside a test.
 export function useThreeRepoDataRoot(): { dir: string; path: string; dataRoot: string } {
   return useDataRootConfig(threeRepoConfig());

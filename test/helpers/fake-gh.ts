@@ -27,6 +27,11 @@ export interface FakeGhCall {
   env: Record<string, string | undefined>;
 }
 
+// The failure of the call of answer: the same arguments, stderr and exit code 1.
+export function failedGhAnswer(answer: FakeGhAnswer, stderr: string): FakeGhAnswer {
+  return { args: answer.args, stderr, exitCode: 1 };
+}
+
 // The answer of gh auth token for account.
 export function ghTokenAnswer(account: string, token: string): FakeGhAnswer {
   return {

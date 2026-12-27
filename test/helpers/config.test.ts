@@ -13,6 +13,7 @@ import {
   useConfigFile,
   useDataRootConfig,
   useDefaultConfigHome,
+  useOneRepoConfig,
   useThreeRepoDataRoot,
   validConfig,
   withTrustedExtensions,
@@ -53,6 +54,20 @@ describe("threeRepoConfig", () => {
 
     expect(Object.keys(config.repos).sort()).toEqual(["codeguru42/other", "codeguru42/tasker", "fork"]);
     expect(config.repos.fork.issueTracker.project).toBe("codeguru42/tasker");
+  });
+});
+
+describe("useOneRepoConfig", () => {
+  it("writes only the repo with the key, with the fields on top", () => {
+    const issueTracker = { provider: "jira", project: "TEST" };
+    const { path, dataRoot } = useOneRepoConfig("codeguru42/tasker", { issueTracker });
+
+    expect(process.env.TASKER_CONFIG).toBe(path);
+    expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({
+      ...validConfig(),
+      dataRoot,
+      repos: { "codeguru42/tasker": { ...validConfig().repos.tasker, issueTracker } },
+    });
   });
 });
 

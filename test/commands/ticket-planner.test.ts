@@ -5,47 +5,40 @@ import { commands } from "../../src/commands/index.js";
 import type { Milestone } from "../../src/issues/milestone.js";
 import { roleDatabasePath } from "../../src/store/layout.js";
 import { runCommand } from "../helpers/cli.js";
-import { useDataRootConfig, validConfig } from "../helpers/config.js";
+import { useOneRepoConfig } from "../helpers/config.js";
+import { failedGhAnswer, githubMilestoneCreateAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
 import {
-  fakeGh,
-  type FakeGhAnswer,
-  ghTokenAnswer,
-  githubMilestoneCreateAnswer,
-  githubMilestonesAnswer,
-} from "../helpers/fake-gh.js";
-import { fakeHerdrInTemp, type HerdrAnswer, herdrErrorJson, herdrScriptsDir } from "../helpers/herdr.js";
+  type HerdrAnswer,
+  herdrScriptsDir,
+  NEW_TAB_ID_LINES,
+  newTabAnswer,
+  sessionStartAnswer,
+  sessionStartFailure,
+} from "../helpers/herdr.js";
 import { openPlannerStoreAt, writeApprovedSpec } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { ticketPlannerPrompt } from "../helpers/prompt-templates.js";
 import { EMPTY_STATE_TABLE } from "../helpers/question-files.js";
+import { runStartCommand } from "../helpers/start-commands.js";
 import { makeOldPlannerDatabase, roleDatabaseTables, withRawDatabase } from "../helpers/store.js";
-import { useProcessEnv, useTempDir, writeFileWithParents } from "../helpers/temp.js";
+import { writeFileWithParents } from "../helpers/temp.js";
 
 const REPO_KEY = "codeguru42/tasker";
 const INITIAL_NAME = "M32 — Initial Planner";
 const SLUG = "m32-initial-planner";
 const OWN_NAME = "ticket-planner-m32-initial-planner";
 const AGENT_NAME = "ticket-planner-m32-initial-plann";
-const ID_LINES = "tab: w1:t2\npane: w1:p2\n";
 const STILL_RUNS = "The session can still run in pane w1:p2.\n";
 const OPEN_ERROR = `the milestone ${SLUG} already has an open ticket planner in tab w1:t2\n`;
 
-const token = ghTokenAnswer("codeguru42", "gho_main");
+// The command line of the start. A test adds its other options.
+const START = ["ticket-planner", "start", INITIAL_NAME, "--repo", REPO_KEY];
 const readAnswer = (...milestones: Milestone[]) => githubMilestonesAnswer({ project: REPO_KEY, milestones });
 const createAnswer = githubMilestoneCreateAnswer({ project: REPO_KEY, title: INITIAL_NAME });
-const failed = (answer: FakeGhAnswer, stderr: string): FakeGhAnswer => ({ args: answer.args, stderr, exitCode: 1 });
 // The answers of a tracker that has no milestone and makes one.
 const NEW_MILESTONE = [readAnswer(), createAnswer];
 
-const herdrError = (code: string) => ({
-  stderr: herdrErrorJson(code, "the start failed"),
-  exitCode: 1,
-});
-
-const tabAnswer: HerdrAnswer = {
-  args: ["tab", "create", "--workspace", "w1", "--cwd", process.cwd(), "--label", OWN_NAME, "--no-focus"],
-  stdout: JSON.stringify({ result: { tab: { tab_id: "w1:t2" }, root_pane: { pane_id: "w1:p2" } } }),
-};
+const tabAnswer = newTabAnswer(OWN_NAME);
 
 interface FixtureOptions {
   sessions?: { kind: "claude" | "pi"; models: Record<string, { model: string; effort: string }> };
@@ -54,48 +47,34 @@ interface FixtureOptions {
   spec?: boolean;
 }
 
-function useTicketPlanner(options: FixtureOptions = {}) {
-  const config = validConfig();
-  config.repos[REPO_KEY] = {
-    ...config.repos.tasker,
-    ...(options.sessions && { sessions: options.sessions }),
-    ...(options.issueTracker && { issueTracker: options.issueTracker }),
-  };
-  delete config.repos.tasker;
-  const { dataRoot } = useDataRootConfig(config);
+function useTicketPlanner({ spec = true, ...repoFields }: FixtureOptions = {}) {
+  const { dataRoot } = useOneRepoConfig(REPO_KEY, repoFields);
   const milestone = join(dataRoot, "codeguru42-tasker", SLUG);
   const finalPath = join(milestone, "spec-planners", "final");
-  if (options.spec !== false) writeApprovedSpec(dataRoot, "codeguru42-tasker", SLUG);
+  if (spec) writeApprovedSpec(dataRoot, "codeguru42-tasker", SLUG);
   const dbPath = roleDatabasePath(dataRoot);
 
   // The answer of the session start. fields holds the output of herdr.
   const sessionAnswer = (
     fields: Omit<HerdrAnswer, "args"> = {},
     expected: { title?: string; reportPaneId?: string; kind?: string; sessionArgs?: string[] } = {},
-  ): HerdrAnswer => ({
-    ...fields,
-    args: [
-      "agent",
-      "start",
-      AGENT_NAME,
-      "--kind",
-      expected.kind ?? "claude",
-      "--pane",
-      "w1:p2",
-      "--",
-      "-n",
-      OWN_NAME,
-      ...(expected.sessionArgs ?? []),
-      ticketPlannerPrompt({
-        repoKey: REPO_KEY,
-        initialName: INITIAL_NAME,
-        milestoneSlug: SLUG,
-        milestoneTitle: expected.title ?? INITIAL_NAME,
-        finalPath,
-        reportPaneId: expected.reportPaneId,
-      }).replaceAll("\n", " "),
-    ],
-  });
+  ): HerdrAnswer =>
+    sessionStartAnswer(
+      {
+        agentName: AGENT_NAME,
+        kind: expected.kind,
+        sessionArgs: ["-n", OWN_NAME, ...(expected.sessionArgs ?? [])],
+        prompt: ticketPlannerPrompt({
+          repoKey: REPO_KEY,
+          initialName: INITIAL_NAME,
+          milestoneSlug: SLUG,
+          milestoneTitle: expected.title ?? INITIAL_NAME,
+          finalPath,
+          reportPaneId: expected.reportPaneId,
+        }),
+      },
+      fields,
+    );
 
   return {
     dataRoot,
@@ -122,31 +101,6 @@ function useTicketPlanner(options: FixtureOptions = {}) {
         store.close();
       }
     },
-    // Runs the start one time. The calls are only the calls of this run. The token call of gh runs once for each
-    // process, so ghCalls leaves it out.
-    start: async (
-      answers: { gh?: FakeGhAnswer[]; herdr?: HerdrAnswer[]; env?: NodeJS.ProcessEnv } = {},
-      ...args: string[]
-    ) => {
-      const gh = fakeGh(useTempDir("tasker-ticket-planner-gh-"), {}, [token, ...(answers.gh ?? [])]);
-      const herdr = fakeHerdrInTemp(answers.herdr ?? []);
-      useProcessEnv({
-        HERDR_PANE_ID: "w1:p1",
-        HERDR_TAB_ID: "w1:t1",
-        PATH: herdr.env.PATH,
-        TASKER_GH_BIN: gh.env.TASKER_GH_BIN,
-        ...answers.env,
-      });
-      const result = await runCommand(commands, "ticket-planner", "start", INITIAL_NAME, "--repo", REPO_KEY, ...args);
-      return {
-        result,
-        herdrCalls: herdr.calls(),
-        ghCalls: gh
-          .calls()
-          .map((call) => call.args)
-          .filter(([subcommand]) => subcommand !== "auth"),
-      };
-    },
   };
 }
 
@@ -162,9 +116,12 @@ describe("ticket-planner start", () => {
     const fixture = useTicketPlanner();
     const session = fixture.sessionAnswer();
 
-    const { result, ghCalls, herdrCalls } = await fixture.start({ gh: NEW_MILESTONE, herdr: [tabAnswer, session] });
+    const { result, ghCalls, herdrCalls } = await runStartCommand(
+      { gh: NEW_MILESTONE, herdr: [tabAnswer, session] },
+      ...START,
+    );
 
-    expect(result).toEqual({ code: 0, out: ID_LINES, err: "" });
+    expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
     expect(ghCalls).toEqual(NEW_MILESTONE.map(({ args }) => args));
     expect(herdrCalls).toEqual([tabAnswer.args, session.args]);
     const { roles, roleSessions } = fixture.rows();
@@ -195,8 +152,9 @@ describe("ticket-planner start", () => {
   ])("gives the title, the scripts folder and $name in the prompt", async ({ args, reportPaneId }) => {
     const fixture = useTicketPlanner();
 
-    const { result, herdrCalls } = await fixture.start(
+    const { result, herdrCalls } = await runStartCommand(
       { gh: NEW_MILESTONE, herdr: [tabAnswer, fixture.sessionAnswer({}, { reportPaneId })] },
+      ...START,
       ...args,
     );
 
@@ -228,9 +186,9 @@ describe("ticket-planner start", () => {
     const fixture = useTicketPlanner({ sessions: { kind, models: { planner: model, "spec-planner": other } } });
     const session = fixture.sessionAnswer({}, { kind, sessionArgs });
 
-    const { result, herdrCalls } = await fixture.start({ gh: NEW_MILESTONE, herdr: [tabAnswer, session] });
+    const { result, herdrCalls } = await runStartCommand({ gh: NEW_MILESTONE, herdr: [tabAnswer, session] }, ...START);
 
-    expect(result).toEqual({ code: 0, out: ID_LINES, err: "" });
+    expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
     expect(herdrCalls).toEqual([tabAnswer.args, session.args]);
   });
 
@@ -238,7 +196,7 @@ describe("ticket-planner start", () => {
   it("stops when the milestone has no approved spec", async () => {
     const fixture = useTicketPlanner({ spec: false });
 
-    const { result, ghCalls, herdrCalls } = await fixture.start();
+    const { result, ghCalls, herdrCalls } = await runStartCommand({}, ...START);
 
     expect(result).toEqual({
       code: 1,
@@ -256,7 +214,7 @@ describe("ticket-planner start", () => {
     rmSync(specPath);
     mkdirSync(specPath);
 
-    const { result, ghCalls, herdrCalls } = await fixture.start();
+    const { result, ghCalls, herdrCalls } = await runStartCommand({}, ...START);
 
     expect(result).toEqual({ code: 1, out: "", err: `cannot read the approved spec at ${specPath}: EISDIR\n` });
     expect([ghCalls, herdrCalls]).toEqual([[], []]);
@@ -283,7 +241,7 @@ describe("ticket-planner start", () => {
     if (sql !== undefined) withRawDatabase(fixture.dbPath, (db) => db.exec(sql));
     const before = fixture.rows();
 
-    const { result, ghCalls, herdrCalls } = await fixture.start();
+    const { result, ghCalls, herdrCalls } = await runStartCommand({}, ...START);
 
     expect(result).toEqual({ code: 1, out: "", err });
     expect([ghCalls, herdrCalls]).toEqual([[], []]);
@@ -298,12 +256,15 @@ describe("ticket-planner start", () => {
       const fixture = useTicketPlanner();
       const read = readAnswer({ title: "—", state: "open" }, { title, state: "open" });
 
-      const { result, ghCalls, herdrCalls } = await fixture.start({
-        gh: [read],
-        herdr: [tabAnswer, fixture.sessionAnswer({}, { title })],
-      });
+      const { result, ghCalls, herdrCalls } = await runStartCommand(
+        {
+          gh: [read],
+          herdr: [tabAnswer, fixture.sessionAnswer({}, { title })],
+        },
+        ...START,
+      );
 
-      expect(result).toEqual({ code: 0, out: ID_LINES, err: "" });
+      expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
       expect(ghCalls).toEqual([read.args]);
       expect(readPromptFields(herdrCalls[1].at(-1) ?? "")).toMatchObject({ milestone_title: title });
     },
@@ -321,12 +282,12 @@ describe("ticket-planner start", () => {
       gh: [readAnswer({ title: INITIAL_NAME, state: "open" }, { title: "m32: initial planner", state: "closed" })],
       err: "m32: initial planner",
     },
-    { name: "a failed search", gh: [failed(readAnswer(), "HTTP 500\n")], err: "HTTP 500" },
-    { name: "a failed make", gh: [readAnswer(), failed(createAnswer, "HTTP 422\n")], err: "HTTP 422" },
+    { name: "a failed search", gh: [failedGhAnswer(readAnswer(), "HTTP 500\n")], err: "HTTP 500" },
+    { name: "a failed make", gh: [readAnswer(), failedGhAnswer(createAnswer, "HTTP 422\n")], err: "HTTP 422" },
   ])("stops with no row and no tab for $name", async ({ gh, err }) => {
     const fixture = useTicketPlanner();
 
-    const { result, ghCalls, herdrCalls } = await fixture.start({ gh });
+    const { result, ghCalls, herdrCalls } = await runStartCommand({ gh }, ...START);
 
     expect(result).toMatchObject({ code: 1, out: "" });
     expect(result.err).toContain(err);
@@ -345,7 +306,10 @@ describe("ticket-planner start", () => {
     writeFileWithParents(draft, "draft\n");
     writeFileWithParents(states, statesText);
 
-    const { result } = await fixture.start({ gh: NEW_MILESTONE, herdr: [tabAnswer, fixture.sessionAnswer()] });
+    const { result } = await runStartCommand(
+      { gh: NEW_MILESTONE, herdr: [tabAnswer, fixture.sessionAnswer()] },
+      ...START,
+    );
 
     expect(result.code).toBe(0);
     expect(readFileSync(draft, "utf8")).toBe("draft\n");
@@ -356,10 +320,13 @@ describe("ticket-planner start", () => {
   it("stores no row when the tab does not open, and a second start uses the milestone", async () => {
     const fixture = useTicketPlanner();
 
-    const first = await fixture.start({
-      gh: NEW_MILESTONE,
-      herdr: [{ args: tabAnswer.args, stderr: "no workspace", exitCode: 1 }],
-    });
+    const first = await runStartCommand(
+      {
+        gh: NEW_MILESTONE,
+        herdr: [{ args: tabAnswer.args, stderr: "no workspace", exitCode: 1 }],
+      },
+      ...START,
+    );
 
     expect(first.result).toMatchObject({ code: 1, out: "" });
     expect(first.result.err).toContain("no workspace");
@@ -367,9 +334,9 @@ describe("ticket-planner start", () => {
     expectNoRow(fixture);
 
     const read = readAnswer({ title: INITIAL_NAME, state: "open" });
-    const second = await fixture.start({ gh: [read], herdr: [tabAnswer, fixture.sessionAnswer()] });
+    const second = await runStartCommand({ gh: [read], herdr: [tabAnswer, fixture.sessionAnswer()] }, ...START);
 
-    expect(second.result).toEqual({ code: 0, out: ID_LINES, err: "" });
+    expect(second.result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
     expect(second.ghCalls).toEqual([read.args]);
     expect(fixture.rows().roles).toMatchObject([{ ticket_planner_run: 1 }]);
   });
@@ -381,30 +348,33 @@ describe("ticket-planner start", () => {
       db.exec("CREATE TRIGGER refuse BEFORE INSERT ON role_sessions BEGIN SELECT RAISE(ABORT, 'session refused'); END"),
     );
 
-    const { result, herdrCalls } = await fixture.start({ gh: NEW_MILESTONE, herdr: [tabAnswer] });
+    const { result, herdrCalls } = await runStartCommand({ gh: NEW_MILESTONE, herdr: [tabAnswer] }, ...START);
 
-    expect(result).toEqual({ code: 1, out: "", err: `session refused\n${ID_LINES}` });
+    expect(result).toEqual({ code: 1, out: "", err: `session refused\n${NEW_TAB_ID_LINES}` });
     expect(herdrCalls).toEqual([tabAnswer.args]);
     expectNoRow(fixture);
   });
 
   // Case 13
   it.each([
-    ["the code timeout", herdrError("timeout")],
-    ["the code agent_name_not_found", herdrError("agent_name_not_found")],
+    ["the code timeout", sessionStartFailure("timeout")],
+    ["the code agent_name_not_found", sessionStartFailure("agent_name_not_found")],
     ["no code", { stderr: "herdr stopped", exitCode: 1 }],
   ])("keeps the rows after a start error with %s, and a second start stops", async (_name, answer) => {
     const fixture = useTicketPlanner();
 
-    const first = await fixture.start({ gh: NEW_MILESTONE, herdr: [tabAnswer, fixture.sessionAnswer(answer)] });
+    const first = await runStartCommand(
+      { gh: NEW_MILESTONE, herdr: [tabAnswer, fixture.sessionAnswer(answer)] },
+      ...START,
+    );
 
     expect(first.result).toMatchObject({ code: 1, out: "" });
-    expect(first.result.err.endsWith(`\n${ID_LINES}${STILL_RUNS}`)).toBe(true);
+    expect(first.result.err.endsWith(`\n${NEW_TAB_ID_LINES}${STILL_RUNS}`)).toBe(true);
     const rows = fixture.rows();
     expect(rows.roles).toMatchObject([{ ticket_planner_run: 1, ended: 0 }]);
     expect(rows.roleSessions).toMatchObject([{ tab_id: "w1:t2", pane_id: "w1:p2" }]);
 
-    const second = await fixture.start();
+    const second = await runStartCommand({}, ...START);
 
     expect(second.result).toEqual({ code: 1, out: "", err: OPEN_ERROR });
     expect([second.ghCalls, second.herdrCalls]).toEqual([[], []]);
@@ -415,15 +385,18 @@ describe("ticket-planner start", () => {
   it("removes the rows when herdr refuses the agent name", async () => {
     const fixture = useTicketPlanner();
 
-    const { result } = await fixture.start({
-      gh: NEW_MILESTONE,
-      herdr: [tabAnswer, fixture.sessionAnswer(herdrError("agent_name_taken"))],
-    });
+    const { result } = await runStartCommand(
+      {
+        gh: NEW_MILESTONE,
+        herdr: [tabAnswer, fixture.sessionAnswer(sessionStartFailure("agent_name_taken"))],
+      },
+      ...START,
+    );
 
     expect(result).toEqual({
       code: 1,
       out: "",
-      err: `Herdr start failed: agent_name_taken\nthe start failed\n${ID_LINES}${STILL_RUNS}`,
+      err: `Herdr start failed: agent_name_taken\nthe start failed\n${NEW_TAB_ID_LINES}${STILL_RUNS}`,
     });
     expectNoRow(fixture);
   });
@@ -435,15 +408,18 @@ describe("ticket-planner start", () => {
       db.exec("CREATE TRIGGER refuse BEFORE DELETE ON roles BEGIN SELECT RAISE(ABORT, 'removal refused'); END"),
     );
 
-    const { result } = await fixture.start({
-      gh: NEW_MILESTONE,
-      herdr: [tabAnswer, fixture.sessionAnswer(herdrError("agent_name_taken"))],
-    });
+    const { result } = await runStartCommand(
+      {
+        gh: NEW_MILESTONE,
+        herdr: [tabAnswer, fixture.sessionAnswer(sessionStartFailure("agent_name_taken"))],
+      },
+      ...START,
+    );
 
     expect(result).toEqual({
       code: 1,
       out: "",
-      err: `Herdr start failed: agent_name_taken\nthe start failed\n${ID_LINES}${STILL_RUNS}cannot remove the ticket planner from the role database: removal refused\n`,
+      err: `Herdr start failed: agent_name_taken\nthe start failed\n${NEW_TAB_ID_LINES}${STILL_RUNS}cannot remove the ticket planner from the role database: removal refused\n`,
     });
     expect(fixture.rows().roles).toHaveLength(1);
   });
@@ -451,14 +427,17 @@ describe("ticket-planner start", () => {
   // Case 15
   it.each([
     ["a good start", {}, 0],
-    ["a start error", herdrError("timeout"), 1],
+    ["a start error", sessionStartFailure("timeout"), 1],
   ])("reads no pane after %s", async (_name, answer, code) => {
     const fixture = useTicketPlanner();
 
-    const { result, herdrCalls } = await fixture.start({
-      gh: NEW_MILESTONE,
-      herdr: [tabAnswer, fixture.sessionAnswer(answer), { args: ["pane", "read", "w1:p2"], stdout: "SCREEN-TEXT" }],
-    });
+    const { result, herdrCalls } = await runStartCommand(
+      {
+        gh: NEW_MILESTONE,
+        herdr: [tabAnswer, fixture.sessionAnswer(answer), { args: ["pane", "read", "w1:p2"], stdout: "SCREEN-TEXT" }],
+      },
+      ...START,
+    );
 
     expect(result.code).toBe(code);
     expect(result.err).not.toContain("SCREEN-TEXT");
@@ -471,7 +450,7 @@ describe("ticket-planner start", () => {
   ])("stops for $name before the role database opens", async ({ args, env, err }) => {
     const fixture = useTicketPlanner();
 
-    const { result, ghCalls, herdrCalls } = await fixture.start({ env }, ...args);
+    const { result, ghCalls, herdrCalls } = await runStartCommand({ env }, ...START, ...args);
 
     expect(result).toMatchObject({ code: 1, out: "" });
     expect(result.err).toContain(err);
@@ -485,7 +464,7 @@ describe("ticket-planner start", () => {
       { repoKey: REPO_KEY, slug: "M32-Initial-Planner", initialName: INITIAL_NAME },
     ]);
 
-    const { result } = await fixture.start();
+    const { result } = await runStartCommand({}, ...START);
 
     expect(result).toMatchObject({ code: 1, out: "" });
     expect(result.err).toContain("has no approved spec");
@@ -496,7 +475,7 @@ describe("ticket-planner start", () => {
   it("stops with no row for a Jira repo", async () => {
     const fixture = useTicketPlanner({ issueTracker: { provider: "jira", project: "TEST" } });
 
-    const { result, ghCalls, herdrCalls } = await fixture.start();
+    const { result, ghCalls, herdrCalls } = await runStartCommand({}, ...START);
 
     expect(result).toEqual({ code: 1, out: "", err: "the jira tracker has no milestones\n" });
     expect([ghCalls, herdrCalls]).toEqual([[], []]);

@@ -5,7 +5,14 @@ import { roleDatabasePath } from "../../src/store/layout.js";
 import { runCommand } from "../helpers/cli.js";
 import { useDataRootConfig } from "../helpers/config.js";
 import { fakeGh, ghTokenAnswer, githubMilestoneCreateAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
-import { fakeHerdrInTemp, type HerdrAnswer, herdrErrorJson } from "../helpers/herdr.js";
+import {
+  fakeHerdrInTemp,
+  type HerdrAnswer,
+  herdrErrorJson,
+  NEW_TAB_ID_LINES,
+  newTabAnswer,
+  sessionStartAnswer,
+} from "../helpers/herdr.js";
 import { writeApprovedSpec } from "../helpers/planner-store.js";
 import { firstSpecPlannerPrompt, ticketPlannerPrompt } from "../helpers/prompt-templates.js";
 import { roleDatabaseTables } from "../helpers/store.js";
@@ -75,38 +82,20 @@ const startCommands: StartCommandCase[] = [
   },
 ];
 
-const ID_LINES = "tab: w1:t2\npane: w1:p2\n";
-const ERROR_END = `${ID_LINES}The session can still run in pane w1:p2.\n`;
+const ERROR_END = `${NEW_TAB_ID_LINES}The session can still run in pane w1:p2.\n`;
 
 // Runs the start command with a fake herdr. The start of the session gives startAnswer. The fake also has an answer for
 // a read of the new pane, so a test can show that the command reads no pane.
 async function runStart(row: StartCommandCase, startAnswer: Omit<HerdrAnswer, "args">) {
   const { dataRoot } = useDataRootConfig();
-  const tabArgs = ["tab", "create", "--workspace", "w1", "--cwd", process.cwd(), "--label", row.label, "--no-focus"];
-  const startArgs = [
-    "agent",
-    "start",
-    row.agentName,
-    "--kind",
-    "claude",
-    "--pane",
-    "w1:p2",
-    "--",
-    ...row.sessionArgs,
-    row.prompt(dataRoot).replaceAll("\n", " "),
-  ];
-  const herdr = fakeHerdrInTemp([
-    {
-      args: tabArgs,
-      stdout: JSON.stringify({ result: { tab: { tab_id: "w1:t2" }, root_pane: { pane_id: "w1:p2" } } }),
-    },
-    { ...startAnswer, args: startArgs },
-    { args: ["pane", "read", "w1:p2"], stdout: "SCREEN-TEXT" },
-  ]);
+  const { label, agentName, sessionArgs } = row;
+  const tabAnswer = newTabAnswer(label);
+  const sessionAnswer = sessionStartAnswer({ agentName, sessionArgs, prompt: row.prompt(dataRoot) }, startAnswer);
+  const herdr = fakeHerdrInTemp([tabAnswer, sessionAnswer, { args: ["pane", "read", "w1:p2"], stdout: "SCREEN-TEXT" }]);
   const env = row.setup?.(dataRoot);
   useProcessEnv({ ...env, HERDR_PANE_ID: "w1:p1", HERDR_TAB_ID: "w1:t1", PATH: herdr.env.PATH });
   const result = await runCommand(commands, ...row.argv);
-  return { result, dataRoot, calls: herdr.calls(), startCalls: [tabArgs, startArgs] };
+  return { result, dataRoot, calls: herdr.calls(), startCalls: [tabAnswer.args, sessionAnswer.args] };
 }
 
 function expectNoPaneRead(
@@ -124,7 +113,7 @@ describe.each(startCommands)("$name in a new tab", (row) => {
   it("prints the IDs of the new tab after a good start", async () => {
     const { result, calls, startCalls } = await runStart(row, {});
 
-    expect(result).toEqual({ code: 0, out: ID_LINES, err: "" });
+    expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
     expect(calls).toEqual(startCalls);
   });
 

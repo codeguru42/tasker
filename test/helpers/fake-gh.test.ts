@@ -8,6 +8,7 @@ import {
   boardMoveArgs,
   boardMoveCalls,
   orderedTrackerWriteCalls,
+  failedGhAnswer,
   fakeGh,
   githubDoctorAnswers,
   ghTokenAnswer,
@@ -22,6 +23,16 @@ import {
   writeFakeGh,
 } from "./fake-gh.js";
 import { useTempDir } from "./temp.js";
+
+describe("failedGhAnswer", () => {
+  it("keeps the arguments and gives the error with exit code 1 and no output", () => {
+    expect(failedGhAnswer({ args: ["api", "user"], stdout: "octo" }, "HTTP 500\n")).toEqual({
+      args: ["api", "user"],
+      stderr: "HTTP 500\n",
+      exitCode: 1,
+    });
+  });
+});
 
 describe("githubMilestonesAnswer", () => {
   it("gives the arguments of the read and one JSON object for each milestone", () => {
