@@ -37,7 +37,7 @@ export function endNewestSpecPlanner(
 ): void {
   const newest = store.newestSpecPlanner(repoKey, slug);
   if (newest === undefined) throw new Error(`repo ${repoKey} and slug ${slug} have no spec planner`);
-  store.endSpecPlanner(newest.roleId, kind);
+  store.endRole(newest.roleId, kind);
 }
 
 // Writes the spec of spec planner 1 of the milestone and the relative link to its folder, as an approval does. It gives

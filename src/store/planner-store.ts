@@ -68,21 +68,16 @@ export interface PlannerStore {
   // One more than the highest number of the milestone. The newest start does not always have the highest number.
   nextSpecPlannerNumber(repoKey: string, slug: string): number;
   approveSpec(repoKey: string, slug: string): void;
-  // Marks the open role as ended with this kind. It gives true only if this call wrote the mark. The first end counts.
-  endSpecPlanner(roleId: number, kind: EndKind): boolean;
-  // Removes the mark of the end and its kind.
-  reopenSpecPlanner(roleId: number): void;
+  // Marks an open role as ended and stores the kind. It gives true only if this call wrote them, so the first end counts.
+  endRole(roleId: number, kind: EndKind): boolean;
+  // Removes the end mark and the kind.
+  reopenRole(roleId: number): void;
   // An open ticket planner comes before an ended one, and then the newest one comes first.
   findTicketPlanner(repoKey: string, milestoneSlug: string): TicketPlanner | undefined;
   // Stores the ticket planner and its first session. It gives the ID of the role row.
   insertTicketPlanner(
     input: Omit<TicketPlanner, "roleId" | "ended" | "endKind"> & { tabId: string; paneId: string },
   ): number;
-  // Marks an open ticket planner as ended and stores the kind. It gives true only if this call wrote them, so the first
-  // end counts.
-  endTicketPlanner(roleId: number, kind: EndKind): boolean;
-  // Removes the end mark and the kind.
-  reopenTicketPlanner(roleId: number): void;
   // Removes the role row and its session rows.
   removeTicketPlanner(roleId: number): void;
   // Adds a session to the role and gives the ID of the session row. It changes no other row.
@@ -200,8 +195,6 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
       LEFT JOIN role_sessions s ON s.id = (SELECT max(id) FROM role_sessions WHERE role_id = r.id)
       WHERE r.role_type = 'ticket-planner' AND r.repo_key = ? AND r.milestone_slug = ?
       ORDER BY r.ended ASC, r.id DESC LIMIT 1`),
-    endTicketPlanner: db.prepare("UPDATE roles SET ended = 1, end_kind = ? WHERE id = ? AND ended = 0"),
-    reopenTicketPlanner: db.prepare("UPDATE roles SET ended = 0, end_kind = NULL WHERE id = ?"),
     ticketPlannerSessionInPane: db.prepare("SELECT id FROM role_sessions WHERE role_id = ? AND pane_id = ? LIMIT 1"),
     insertOrchestrator: db.prepare(`INSERT INTO roles
       (role_type, repo_key, milestone_slug, initial_name)
@@ -259,11 +252,13 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
         statements.approve.run(id, approvedAt);
       });
     },
-    endSpecPlanner(roleId, kind) {
-      return Number(statements.end.run(kind, roleId).changes) > 0;
+    endRole(roleId, kind) {
+      return immediateTransaction(db, () => Number(statements.end.run(kind, roleId).changes) > 0);
     },
-    reopenSpecPlanner(roleId) {
-      statements.reopen.run(roleId);
+    reopenRole(roleId) {
+      immediateTransaction(db, () => {
+        statements.reopen.run(roleId);
+      });
     },
     findTicketPlanner(repoKey, milestoneSlug) {
       const row = statements.findTicketPlanner.get(repoKey, milestoneSlug) as TicketPlannerRow | undefined;
@@ -292,14 +287,6 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
         const startedAt = new Date().toISOString();
         statements.insertSession.run(role.id, input.tabId, input.paneId, input.reportPaneId, startedAt);
         return role.id;
-      });
-    },
-    endTicketPlanner(roleId, kind) {
-      return immediateTransaction(db, () => Number(statements.endTicketPlanner.run(kind, roleId).changes) > 0);
-    },
-    reopenTicketPlanner(roleId) {
-      immediateTransaction(db, () => {
-        statements.reopenTicketPlanner.run(roleId);
       });
     },
     removeTicketPlanner(roleId) {

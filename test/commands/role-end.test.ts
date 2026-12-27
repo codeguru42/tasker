@@ -90,7 +90,7 @@ describe("openSpecPlannerProblems", () => {
   it("gives no line when each spec planner ended", async () => {
     const store = await useStore();
     start(store, 1, "M36: Ticket Planner");
-    store.endSpecPlanner(1, "normal");
+    store.endRole(1, "normal");
 
     expect(openSpecPlannerProblemsOf(store)).toEqual([]);
   });
@@ -98,7 +98,7 @@ describe("openSpecPlannerProblems", () => {
   it("gives the number and the quoted initial name of the open spec planner", async () => {
     const store = await useStore();
     start(store, 1, "M36: Ticket Planner");
-    store.endSpecPlanner(1, "normal");
+    store.endRole(1, "normal");
     start(store, 2, 'M36: "Ticket" Planner 2');
 
     expect(openSpecPlannerProblemsOf(store)).toEqual([

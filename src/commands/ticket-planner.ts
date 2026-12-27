@@ -257,8 +257,8 @@ async function endTicketPlanner(
     await orFailAsync(io, () =>
       markAndCloseTab({
         tabId,
-        mark: () => store.endTicketPlanner(roleId, force ? "forced" : "normal"),
-        unmark: () => store.reopenTicketPlanner(roleId),
+        mark: () => store.endRole(roleId, force ? "forced" : "normal"),
+        unmark: () => store.reopenRole(roleId),
       }),
     );
     io.stdout(`Ended ${name}.\n`);

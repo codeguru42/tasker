@@ -83,10 +83,10 @@ export async function endSpec(io: Io, initialName: string, options: EndOptions):
         fail(io, [`spec planner ${number} cannot end:`, ...failures.map((text) => `- ${text}`)].join("\n"));
       }
     }
-    const mark = () => store.endSpecPlanner(roleId, options.force ? "forced" : "normal");
+    const mark = () => store.endRole(roleId, options.force ? "forced" : "normal");
     if (tabId === null) orFail(io, mark);
     else {
-      await orFailAsync(io, () => markAndCloseTab({ tabId, mark, unmark: () => store.reopenSpecPlanner(roleId) }));
+      await orFailAsync(io, () => markAndCloseTab({ tabId, mark, unmark: () => store.reopenRole(roleId) }));
     }
     io.stdout(`Ended spec planner ${number} for ${oneLine(repoKey)} ${JSON.stringify(newest.initialName)}.\n`);
   } finally {
