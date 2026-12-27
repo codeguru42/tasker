@@ -1251,6 +1251,8 @@ describe("the start of each session of the ticket planner in the docs", () => {
     expect(text).toContain("starts the first M32 ticket planning session of a milestone.");
     expect(text).toMatch(/With `--handoff`, (?:it|the command) starts the new session in a handoff\./);
     expect(text).toContain(`(${homeLink})`);
+    expect(text).toContain("gives the start of each other later session, for example after a crash.");
+    expect(text).not.toContain("gives the start of each later session");
   });
 
   it("links from the glossary to the home", () => {
