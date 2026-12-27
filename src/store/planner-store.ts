@@ -47,15 +47,7 @@ export interface PlannerStore {
   // An open ticket planner comes before an ended one, and then the newest one comes first.
   findTicketPlanner(repoKey: string, milestoneSlug: string): TicketPlanner | undefined;
   // Stores the ticket planner and its first session. It gives the ID of the role row.
-  insertTicketPlanner(input: {
-    repoKey: string;
-    milestoneSlug: string;
-    initialName: string;
-    runNumber: number;
-    tabId: string;
-    paneId: string;
-    reportPaneId: string | null;
-  }): number;
+  insertTicketPlanner(input: Omit<TicketPlanner, "ended"> & { tabId: string; paneId: string }): number;
   // Removes the role row and its session rows.
   removeTicketPlanner(roleId: number): void;
   close(): void;
