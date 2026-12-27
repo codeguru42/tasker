@@ -358,6 +358,10 @@ ended one. The command prints the files in `proposals/` of the run folder of thi
 outside proposals, which are the files behind each link in `ticket-planner/outside-spec/`. It skips each folder in these
 places.
 
+The files of a folder come in the order of their numbers, for example `2.md` before `10.md`. Each file with another
+name, for example `notes.txt`, comes after them in plain text order. The outside proposals come in the order of the
+numbers of their links.
+
 The command prints the path, the state and the text of each file on stdout and exits with code 0. For example, it prints
 this text:
 
