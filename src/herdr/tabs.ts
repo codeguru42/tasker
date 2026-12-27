@@ -50,6 +50,15 @@ export async function herdrTabOfPane(paneId: string): Promise<string> {
   return requiredString(pane?.tab_id, "result.pane.tab_id", args, result, "read tab of pane");
 }
 
+export async function renameHerdrTab(input: { tabId: string; label: string }): Promise<void> {
+  await runHerdrCommand(["tab", "rename", input.tabId, input.label], "rename tab");
+}
+
+// Changes the herdr agent name of the session in the pane. The own name of the session stays the same.
+export async function renameHerdrAgent(input: { paneId: string; agentName: string }): Promise<void> {
+  await runHerdrCommand(["agent", "rename", input.paneId, input.agentName], "rename agent");
+}
+
 export interface HerdrStartInput {
   agentName: string;
   kind: string;

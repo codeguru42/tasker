@@ -4,7 +4,8 @@ import { basename, resolve } from "node:path";
 import type { Io, RegisterCommand } from "../cli.js";
 import { hasErrnoCode } from "../errno.js";
 import { errorMessage } from "../error-message.js";
-import { closeHerdrTabWithOnePane, herdrTabOfPane } from "../herdr/tabs.js";
+import { sendHerdrPaneMessage } from "../herdr/question-panes.js";
+import { closeHerdrTabWithOnePane, herdrTabOfPane, renameHerdrAgent, renameHerdrTab } from "../herdr/tabs.js";
 import { milestoneSlug } from "../issue-key/path-slug.js";
 import { projectOf } from "../issue-key/resolve.js";
 import { findOrMakeMilestone, matchingMilestones, milestoneListText } from "../issues/milestone.js";
@@ -25,6 +26,7 @@ import {
 } from "./role-end.js";
 import { registerReport } from "./role-report.js";
 import {
+  herdrAgentName,
   makeRoleFolders,
   resolveRepoStart,
   resolveRoleStart,
@@ -35,7 +37,7 @@ import {
   type RoleStart,
   type RoleStartOptions,
 } from "./role-start.js";
-import { fail, formatFields, orFail, orFailAsync } from "./shared.js";
+import { fail, formatFields, oneLine, orFail, orFailAsync } from "./shared.js";
 import { readApprovedSpecOrFail } from "./spec-planner-files.js";
 import { ticketPlannerName, ticketPlannerOrFail, withTicketPlanner } from "./ticket-planner-lookup.js";
 import { showProposals, showTicketPlanner } from "./ticket-planner-show.js";
@@ -220,7 +222,41 @@ function storeOrRemoveFolder(io: Io, folder: string, store: () => void): void {
   }
 }
 
-// Gives a ticket planner with no milestone its name, makes its run folder and stores it with the session of this pane.
+// The rename of a running session of each kind. tasker does not rename a pi session.
+const SESSION_RENAMES: Record<
+  NewTabStart["kind"],
+  ((session: { paneId: string; finalName: string }) => Promise<void>) | undefined
+> = {
+  claude: ({ paneId, finalName }) => sendHerdrPaneMessage({ paneId, text: `/rename ${finalName}` }),
+  pi: undefined,
+};
+
+// Renames the tab, the herdr agent and the session, one after the other. It gives one line for each failed rename.
+async function renameProblems(session: {
+  kind: NewTabStart["kind"];
+  tabId: string;
+  paneId: string;
+  finalName: string;
+}): Promise<string[]> {
+  const { kind, tabId, paneId, finalName } = session;
+  const renames = [
+    () => renameHerdrTab({ tabId, label: finalName }),
+    () => renameHerdrAgent({ paneId, agentName: herdrAgentName(finalName) }),
+    () => SESSION_RENAMES[kind]?.({ paneId, finalName }),
+  ];
+  const problems: string[] = [];
+  for (const rename of renames) {
+    try {
+      await rename();
+    } catch (error) {
+      problems.push(oneLine(errorMessage(error)));
+    }
+  }
+  return problems;
+}
+
+// Gives a ticket planner with no milestone its name: makes its run folder, stores it with the session of this pane and
+// renames the session.
 async function nameTicketPlanner(io: Io, name: string, { repo }: { repo?: string }): Promise<void> {
   const { tabId, paneId } = nameInputOrFail(io, name);
   const target = await resolveRoleTarget(io, name, { repo });
@@ -259,12 +295,17 @@ async function nameTicketPlanner(io: Io, name: string, { repo }: { repo?: string
     store.close();
   }
 
-  io.stdout(
-    formatFields([
-      ["name", ticketPlannerOwnName(slug)],
-      ["folder", layout.root],
-    ]),
-  );
+  // The renames come after the store closes. A failed rename does not change the stored name.
+  const finalName = ticketPlannerOwnName(slug);
+  const problems = await renameProblems({ kind: target.repo.sessions.kind, tabId, paneId, finalName });
+  const fields = formatFields([
+    ["name", finalName],
+    ["folder", layout.root],
+  ]);
+  if (problems.length > 0) {
+    fail(io, `${problems.join("\n")}\n${fields}The name is stored. Do not run the command again.`);
+  }
+  io.stdout(fields);
 }
 
 // Starts a new session of the open ticket planner. It sends no request to the issue tracker and makes no folder.
