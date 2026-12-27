@@ -31,8 +31,8 @@ GitHub.
   [the close of a dropped ticket](../planner.md#the-close-of-a-dropped-ticket) needs no approval of its own. For a
   planner draft that waits for a decision of the user, [The escape hatch](../planner.md#the-escape-hatch) of planner.md
   says what the answer does. The planner also makes sure of the kinds of GitHub objects to make, as
-  [The order of the work](../planner.md#the-order-of-the-work) of planner.md says. For a ticket planner with no
-  milestone, [the yes to the list](../planner.md#the-yes-and-the-posts) settles these kinds.
+  [The order of the work](../planner.md#the-order-of-the-work) of planner.md says. For a ticket set planner,
+  [the yes to the list](../planner.md#the-yes-and-the-posts) settles these kinds.
 
 - If you post an issue and are not a planner, read another rule in
   [The body of an issue](../issue-subagents.md#the-body-of-an-issue). This is the bullet that starts: "Before the post,

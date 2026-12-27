@@ -19,8 +19,8 @@ planner.md says. For this reason, these rules are in the repo and not in the not
 
 - For an orchestrator, a rule that says "ask the user" means a question in its own
   [question pane](../question-pane/question-pane.md#a-question-pane). A rule that says "tell the user" means a report as
-  text in its own tab. The M32 ticket planning session asks in its own pane and keeps reports in its own tab. A planner
-  subagent sends its questions and results to its starter.
+  text in its own tab. The ticket planner asks in its own pane and keeps reports in its own tab. A planner subagent
+  sends its questions and results to its starter.
 - The report of a session of a [covered role](#a-report-of-a-covered-role) in its own tab is a progress report. A
   progress report gives the user a fact, needs no decision of the user and starts no step of another session.
 
@@ -51,8 +51,7 @@ planner.md says. For this reason, these rules are in the repo and not in the not
 ### A report of a covered role
 
 A covered role is an orchestrator, a spec planner or a ticket planner. This holds for each assistant kind. The ticket
-planner is one role, and its scope is a milestone or a ticket set. Some docs call the ticket planner of a milestone the
-M32 ticket planner or the M32 ticket planning session. No other planner is a covered role.
+planner is one role, and its scope is a milestone or a ticket set. No other planner is a covered role.
 
 These terms have the meanings below:
 
@@ -214,23 +213,21 @@ On 2026-12-07, the user told the M32 planner to save questions in its questions 
 wanted to see the questions only on request. [The list of question ids](#the-list-of-question-ids) gives an exception
 for each report.
 
-### M32 ticket planner questions and reports
+### Ticket planner questions and reports
 
-The M32 ticket planner asks each question in its own pane. It saves each question under
-`<milestone folder>/ticket-planner/<n>/questions/` and records its state in `question-states.md`. It gives reports in
-its own tab. This includes each worker's post or drop report and each report of review rounds. Each of these reports
-follows [A report of a covered role](#a-report-of-a-covered-role).
+The ticket planner asks each question in its own pane. It saves each question under `questions/` in its run folder and
+records its state in `question-states.md`. The run folder of a milestone planner is
+`<milestone folder>/ticket-planner/<n>/`. The ticket planner gives reports in its own tab. This includes each worker's
+post or drop report and each report of review rounds. Each of these reports follows
+[A report of a covered role](#a-report-of-a-covered-role).
 
 The spec planner gives a summary with a waiting decision or a new open question in its question pane. It gives other
 round summaries and the report in its own tab. Its final report goes to the target that
 [the spec planner handoff rules](../spec-planner/spec-planner.md#approval-and-handoff) give.
 
-The M32 ticket planner gives worker questions and review summaries with a waiting decision or new open question in its
-pane. It gives other review summaries and the report of the rounds in its tab. Its role rules give the report and worker
-paths in [planner.md](../planner.md#the-ticket-planner).
-
-A ticket planner with no milestone follows the rules of the M32 ticket planner in this section. It uses `questions/` and
-`question-states.md` in its run folder.
+The ticket planner gives worker questions and review summaries with a waiting decision or new open question in its pane.
+It gives other review summaries and the report of the rounds in its tab. Its role rules give the report and worker paths
+in [planner.md](../planner.md#the-ticket-planner).
 
 ## A decision of the user
 

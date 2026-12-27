@@ -148,37 +148,37 @@ other file of the data root and no worktree of tasker.
 The spec planner writes each decision artifact in its own `decisions/` folder. The spec planner writes its approved
 `spec.md` and handoff note in its own `final/` folder. The spec planner writes and reads its draft `drafts/spec.md`
 directly. It writes its working spec only with `tasker spec-planner write`. It reads its working spec only with
-`tasker spec-planner show-spec --working`. The M32 ticket planner reads the approved spec with
-`tasker spec-planner show-spec` and the handoff note with `tasker spec-planner show-handoff`. It writes question files
-and `question-states.md` under its `ticket-planner/<n>/questions/` folder. The M32 ticket planning session writes each
-decision artifact in `ticket-planner/<n>/decisions/`. The M32 ticket planning session writes work records in
+`tasker spec-planner show-spec --working`. The milestone planner reads the approved spec with
+`tasker spec-planner show-spec` and the handoff note with `tasker spec-planner show-handoff`. The ticket planner writes
+question files and `question-states.md` under its `ticket-planner/<n>/questions/` folder. The ticket planner writes each
+decision artifact in `ticket-planner/<n>/decisions/`. The ticket planner writes work records in
 `ticket-planner/<n>/proposals/` before it starts planner subagents. Planner subagents write drafts and reports in
-`ticket-planner/<n>/drafts/`. The M32 ticket planning session writes accepted pane proposals and approved findings in
+`ticket-planner/<n>/drafts/`. The ticket planner writes accepted pane proposals and approved findings in
 `ticket-planner/<n>/proposals/`, as [pane-proposals.md](pane-proposals.md) says. Only each worker's issue subagents make
 the issue drafts, comments and edits for this work. Existing tool gates still apply to each actor.
 
 A ticket list subagent writes the ticket list `ticket-planner/<n>/ticket-list.md`. In a new run after a forced end, the
-M32 ticket planning session can copy the list from an older run. Apart from this copy, the session and a ticket list
-review subagent only read the list. The session writes the yes of the user into `ticket-planner/<n>/list-yes.md`. Both
-kinds of ticket list subagents read the approved spec and the handoff note with the commands of the M32 ticket planner.
+milestone planner can copy the list from an older run. Apart from this copy, the ticket planner and a ticket list review
+subagent only read the list. The ticket planner writes the yes of the user into `ticket-planner/<n>/list-yes.md`. Both
+kinds of ticket list subagents read the approved spec and the handoff note with the commands of the milestone planner.
 [The ticket list](../planner.md#the-ticket-list) gives the rules.
 
-The M32 ticket planning session writes the points file `ticket-planner/<n>/points-<number>.md` before it starts a follow
-up spec planner. That spec planner can read the file at `points_path` of its start prompt. It does not change the file.
+The milestone planner writes the points file `ticket-planner/<n>/points-<number>.md` before it starts a follow up spec
+planner. That spec planner can read the file at `points_path` of its start prompt. It does not change the file.
 [The hold of the planned tickets](../planner.md#the-hold-of-the-planned-tickets) gives the rules.
 
-The M32 ticket planning session records the states of its work records and pane proposal files in
+The ticket planner records the states of its work records and pane proposal files in
 `ticket-planner/<n>/proposal-states.md`.
 [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) gives the rules.
 
-A ticket planner with no milestone reads and writes its own files only in its run folder. `tasker ticket-planner name`
-prints the path of this folder.
+A ticket set planner reads and writes its own files only in its run folder. `tasker ticket-planner name` prints the path
+of this folder.
 
-Only the ticket planner with no milestone writes its worked-out request `ticket-planner/<n>/request.md`. Both kinds of
-ticket list subagents read this file in place of the approved spec and the handoff note. They never change it. The
-session only reads its ticket list. [The request](../planner.md#the-request) gives the rules.
+Only the ticket set planner writes its worked-out request `ticket-planner/<n>/request.md`. Both kinds of ticket list
+subagents read this file in place of the approved spec and the handoff note. They never change it.
+[The request](../planner.md#the-request) gives the rules.
 
-The M32 ticket planning session lists and reads the files behind each
+The milestone planner lists and reads the files behind each
 [outside link](pane-proposals.md#the-outside-folder-and-the-outside-link). It writes none of these files. It records
 their states in its own `proposal-states.md`. A later run with its own run folder also reads the state file of each
 earlier run. It also reads the other files of these runs, as

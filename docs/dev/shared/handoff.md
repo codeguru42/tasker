@@ -5,14 +5,11 @@ description: Load this document when you prepare or carry out a handoff.
 
 # Handoff
 
-The readers of this page are a long-running orchestrator, the ticket planning session and a ticket planner with no
-milestone. The session of [a topic handoff](#a-topic-handoff), which can be a session of any role, also reads it. A spec
-planner reads only the rules of the handoff recommendation in
-[The suggestion of a handoff](#the-suggestion-of-a-handoff).
-
-The role page of the orchestrator is [The orchestrator](../orchestrator/handoff-orchestrator.md). On this page, the
-ticket planner is the ticket planning session or a ticket planner with no milestone.
-[The handoff of the ticket planner](../planner.md#the-handoff-of-the-ticket-planner) is the role text of both kinds.
+The readers of this page are a long-running orchestrator, the ticket planner and the session of
+[a topic handoff](#a-topic-handoff), which can be a session of any role. A spec planner reads only the rules of the
+handoff recommendation in [The suggestion of a handoff](#the-suggestion-of-a-handoff). The role page of the orchestrator
+is [The orchestrator](../orchestrator/handoff-orchestrator.md). The role text of the ticket planner is
+[The handoff of the ticket planner](../planner.md#the-handoff-of-the-ticket-planner).
 
 ## The suggestion of a handoff
 
@@ -174,12 +171,12 @@ exception to the measured facts, because its entries give the facts of the stopp
   decision leaves the next handoff file. The bullet of a relayed decision in
   [A decision of the user](working-with-the-user.md#a-decision-of-the-user) uses the decisions of this entry and of the
   entry before it.
-- For each kind of ticket planner, one item for its pane proposal files, as
+- For the ticket planner, one item for its pane proposal files, as
   [The wait and the item before a handoff](pane-proposals.md#the-wait-and-the-item-before-a-handoff) says.
-- For a ticket planner with no milestone, the first step of its work on the request that is not done. The numbered steps
-  of its start prompt give these steps. The item names the step by its words and not only by its number. If `request.md`
-  does not hold the words of the user yet, the item also gives these words. The item also gives the key of each posted
-  ticket of the list. The reason: the end of the work needs each key, and these issues have no milestone.
+- For a ticket set planner, the first step of its work on the request that is not done. The numbered steps of its start
+  prompt give these steps. The item names the step by its words and not only by its number. If `request.md` does not
+  hold the words of the user yet, the item also gives these words. The item also gives the key of each posted ticket of
+  the list. The reason: the end of the work needs each key, and these issues have no milestone.
 
 The reason: the old session puts the full text of each open question in the file, because the new session has no other
 source for it. For an orchestrator, this reason does not hold for a question with a
@@ -218,8 +215,8 @@ planner-docs-5" can read as "start at planner-docs-5".
 
 For an orchestrator, the number of the first free item id counts for both forms. For example, the first free item id is
 `orchestrator-m31-162`. Then the next item is the progress report `orchestrator-m31-162` or the question `or-1.162`. For
-each kind of ticket planner, the first free item id is a question id, for example `tp-1.5`. That id also carries the run
-number. The ticket planner gives the id only in the handoff file, because that file holds no prompt.
+the ticket planner, the first free item id is a question id, for example `tp-1.5`. That id also carries the run number.
+The ticket planner gives the id only in the handoff file, because that file holds no prompt.
 
 When an answer names an id of the old session, a new orchestrator first takes a question of that id from its question
 file. [The start of the new orchestrator](../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator)

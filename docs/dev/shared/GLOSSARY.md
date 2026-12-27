@@ -11,19 +11,17 @@ name the sessions of a slug.
 ## Language
 
 **Issue planner**: The planner that receives a pane item and handles it through the issue-planning rules. The
-orchestrator uses its planner subagent. The M32 ticket planning session is the issue planner for the outside proposals
-of a spec planner. It gives milestone tickets and pane proposals to planner subagents. A ticket planner with no
-milestone gives its tickets and its pane proposals to planner subagents.
+orchestrator uses its planner subagent. The milestone planner is the issue planner for the outside proposals of a spec
+planner. The ticket planner gives its tickets and its pane proposals to planner subagents.
 
-**Pane owner**: The session that starts and owns a question pane. It is an orchestrator, the spec planner, the M32
-ticket planning session or a ticket planner with no milestone.
-[Question panes](../question-pane/question-pane.md#a-question-pane) gives the shared rules.
+**Pane owner**: The session that starts and owns a question pane. It is an orchestrator, the spec planner or the ticket
+planner. [Question panes](../question-pane/question-pane.md#a-question-pane) gives the shared rules.
 [The pane owner role index](../../pane-owner.md) gives the shared rules of the pane owners that it names. No part of the
 own name of a session names the pane owner role. A pane owner with a role keeps the role of its own name.
 
 **Pane proposal**: An item of a question pane or of a review that goes to a planner. It is a doc proposal, a request, an
 accepted proposal or recurrence, or an open finding of the final report. An approved review finding of the ticket
-planning session is also a pane proposal. See [Pane proposal files](pane-proposals.md).
+planner is also a pane proposal. See [Pane proposal files](pane-proposals.md).
 
 **Pane proposal file**: The file that a pane owner writes for one pane proposal under the data root. Each new file has
 the field `File kind: pane proposal`. A planner takes the file. See [Pane proposal files](pane-proposals.md).
@@ -32,16 +30,8 @@ the field `File kind: pane proposal`. A planner takes the file. See [Pane propos
 ticket, the file of a lesson and the work record of an outside proposal. Each new file has the field
 `File kind: work record`. See [The kind of a file](pane-proposals.md#the-kind-of-a-file).
 
-**Outside proposal**: A pane proposal of a spec planner that does not belong to its current spec. The ticket planning
-session takes its file. See [The outside proposals](pane-proposals.md#the-outside-proposals).
-
-**Ticket planning session**: The M32 planner session that plans one milestone from an approved spec.
-[`tasker ticket-planner start`](../../../skills/tasker/references/ticket-planner.md) starts the first session of a
-milestone, as [The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) says. After a forced end,
-it starts a new run. With `--handoff`, it starts the new session in a handoff. Without an initial name, it starts a
-ticket planner with no milestone, which is no ticket planning session.
-[The ticket planner with no milestone](../planner.md#the-ticket-planner-with-no-milestone) gives its rules. A ticket
-planning session owns a question pane and delegates tickets, pane proposals and review findings to planner subagents.
+**Outside proposal**: A pane proposal of a spec planner that does not belong to its current spec. The milestone planner
+takes its file. See [The outside proposals](pane-proposals.md#the-outside-proposals).
 
 **Covered role**: A role whose session makes each report in its own tab with a report command of tasker. See
 [A report of a covered role](working-with-the-user.md#a-report-of-a-covered-role).
@@ -61,39 +51,40 @@ It follows [issue-subagents.md](../issue-subagents.md), [issue-draft.md](../issu
 [issue-text.md](../issue-text.md). A [planner subagent](../planner-subagent/planner-subagent.md), a planner session of
 the kind `claude` and the main session of an ad hoc draft start it.
 
-**Issue-post subagent**: A subagent that posts one approved issue or comment on GitHub. The M32 ticket planning session
-does not start it for its work. Its planner subagents start it. The same holds for a ticket planner with no milestone.
-For a recurrence comment, it also applies the priority rule under [A recurrence](issues.md#a-recurrence), as the user
-decided on 2026-11-30. It also closes an issue with a comment in
+**Issue-post subagent**: A subagent that posts one approved issue or comment on GitHub. The ticket planner does not
+start it for its work. Its planner subagents start it. For a recurrence comment, it also applies the priority rule under
+[A recurrence](issues.md#a-recurrence), as the user decided on 2026-11-30. It also closes an issue with a comment in
 [The close of a dropped ticket](../issue-post.md#the-close-of-a-dropped-ticket). It follows
 [issue-subagents.md](../issue-subagents.md) and [issue-post.md](../issue-post.md). A
 [planner subagent](../planner-subagent/planner-subagent.md) or a planner session of the kind `claude` starts it. A
 session with no role uses its separate ad hoc post subagent for a recurrence comment.
 
 **Issue-review subagent**: A subagent that reviews one draft of an issue, or one draft of a comment of a planner
-subagent. The M32 ticket planning session does not start it for its work. The same holds for a ticket planner with no
-milestone. The subagent follows [issue-subagents.md](../issue-subagents.md), [issue-review.md](../issue-review.md) and
-the shared rules in [issue-text.md](../issue-text.md). A [planner subagent](../planner-subagent/planner-subagent.md), a
-planner session of the kind `claude` and the main session of an ad hoc draft start it.
+subagent. The ticket planner does not start it for its work. The subagent follows
+[issue-subagents.md](../issue-subagents.md), [issue-review.md](../issue-review.md) and the shared rules in
+[issue-text.md](../issue-text.md). A [planner subagent](../planner-subagent/planner-subagent.md), a planner session of
+the kind `claude` and the main session of an ad hoc draft start it.
 
 **Item of planning work**: One unit of work for a planner. It is one lesson, one measured fact, one finding, one
 recurrence, or one proposed issue (also a change of the title or the body of an issue). It is also one relay, request,
 open finding or accepted proposal of a question pane, or the answers of
 [A draft that needs the user](../planner-subagent/planner-subagent.md#a-draft-that-needs-the-user). An orchestrator of
 the kind `claude` starts one [planner subagent](../planner-subagent/planner-subagent.md) for each item of planning work.
-The M32 ticket planning session starts a fresh planner subagent for each ticket and each pane item. A ticket planner
-with no milestone does the same.
+The ticket planner starts a fresh planner subagent for each ticket and each pane item.
 
 **Milestone planner**: A kind of the [ticket planner](../planner.md#the-ticket-planner). It plans the tickets of one
-milestone from an approved spec. Its start command is `tasker ticket-planner start <initial name>`.
+milestone from an approved spec. The command
+[`tasker ticket-planner start <initial name>`](../../../skills/tasker/references/ticket-planner.md) starts the first
+session of a milestone planner, as [The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) says.
+After a forced end, it starts a new run. With `--handoff`, it starts the new session in a handoff.
 
 <a id="milestone-slug"></a>
 
 **Milestone slug**: The path slug of the full name of a milestone, in lower case. For example, `M32 — Initial Planner`
 gives `m32-initial-planner`. The source of the name depends on the role. For the spec planner and the ticket planner, it
-is the initial name of the planned work. A ticket planner with no milestone has a name slug in its place, as the entry
-[Slug](#slug) says. For the orchestrator folder of a milestone scope, it is the title of the milestone. The milestone
-slug is not the slug of a milestone, for example `m32`, which the entry [Slug](#slug) gives.
+is the initial name of the planned work. A ticket set planner has a name slug in its place, as the entry [Slug](#slug)
+says. For the orchestrator folder of a milestone scope, it is the title of the milestone. The milestone slug is not the
+slug of a milestone, for example `m32`, which the entry [Slug](#slug) gives.
 
 **Orchestrator**: A top-level session that runs one scope. It picks tickets and starts task subagents.
 
@@ -109,10 +100,10 @@ slug, and identifies the role as `spec-planner`. After a `planner` request, use 
 own name in spec planner role rules, regardless of the current session name. For a launched session whose name starts
 with `spec-planner-`, the role is `spec-planner`, and the rest is the [Milestone slug](#milestone-slug). For a session
 whose name starts with `ticket-planner-`, the role is `ticket-planner`, and the rest is the milestone slug. This
-milestone slug differs from the [Slug](#slug) of an orchestrator or milestone. For a named ticket planner with no
-milestone, the rest is its name slug, as the entry [Slug](#slug) defines it. Before `tasker ticket-planner name`, its
-own name is `ticket-planner-set-<id>`. The rest `set-<id>` is no slug. So this session has no slug before that command.
-For other names, the role is the part before the first `-`, and the rest is the slug. For example,
+milestone slug differs from the [Slug](#slug) of an orchestrator or milestone. For a named ticket set planner, the rest
+is its name slug, as the entry [Slug](#slug) defines it. Before `tasker ticket-planner name`, its own name is
+`ticket-planner-set-<id>`. The rest `set-<id>` is no slug. So this session has no slug before that command. For other
+names, the role is the part before the first `-`, and the rest is the slug. For example,
 `spec-planner-m32-initial-planner` has role `spec-planner` and milestone slug `m32-initial-planner`.
 `ticket-planner-m32-initial-planner` has role `ticket-planner` and the same milestone slug. `orchestrator-docs-fix` has
 role `orchestrator` and slug `docs-fix`.
@@ -129,9 +120,8 @@ it with a value. [prompt-templates.md](../code/prompt-templates.md) gives the fo
 
 **Planner subagent**: A subagent that handles one item of planning work. It starts the issue-draft, issue-review and
 issue-post subagents as its work needs, and it returns one result. Only an orchestrator of the kind `claude` starts it
-with the Agent tool. The M32 ticket planning session uses the configured planner-subagent start path for each ticket and
-each pane proposal. A ticket planner with no milestone does the same.
-[planner-subagent/planner-subagent.md](../planner-subagent/planner-subagent.md) gives its rules.
+with the Agent tool. The ticket planner uses the configured planner-subagent start path for each ticket and each pane
+proposal. [planner-subagent/planner-subagent.md](../planner-subagent/planner-subagent.md) gives its rules.
 
 **Prompt template**: A file `prompt-templates/<family>/<name>.md` with front matter and a body. The body is the words of
 one prompt or of one report of a session. [prompt-templates.md](../code/prompt-templates.md) gives the rules.
@@ -143,12 +133,11 @@ one prompt or of one report of a session. [prompt-templates.md](../code/prompt-t
 with `question-`.
 
 **Role code**: The short form of a role in a name or a number. It is `sp` for the spec planner, `tp` for the ticket
-planning session or `or` for the orchestrator. The [question id](../question-pane/question-pane.md#terms) holds it.
+planner or `or` for the orchestrator. The [question id](../question-pane/question-pane.md#terms) holds it.
 
 **Scope**: The issues that one orchestrator is responsible for, one milestone or a set of issues that the user names.
 [The start of an orchestrator](../../orchestrator.md#the-start-of-an-orchestrator) gives the kinds of a scope. For the
-posted tickets of a ticket planner with no milestone, the yes of the user to the ticket list names the set. _Avoid_:
-Group, batch
+posted tickets of a ticket set planner, the yes of the user to the ticket list names the set. _Avoid_: Group, batch
 
 **Spec planner**: The session that builds a milestone spec with the user. It follows
 [The spec planner's questions](working-with-the-user.md#the-spec-planners-questions). It is not the orchestrator's
@@ -180,7 +169,8 @@ deletes a tasker artifact.
 **Ticket planner**: The role `ticket-planner`. It turns an approved spec or one request of the user into tickets on
 GitHub. It has two kinds, the milestone planner and the ticket set planner. The command
 `tasker ticket-planner start <initial name>` starts a milestone planner. The command `tasker ticket-planner start`
-starts a ticket set planner. The command `tasker ticket-planner end <name>` ends both kinds.
+starts a ticket set planner. The command `tasker ticket-planner end <name>` ends both kinds. The ticket planner owns a
+question pane and gives tickets, pane proposals and review findings to planner subagents.
 [The ticket planner](../planner.md#the-ticket-planner) gives its rules.
 
 **Ticket set planner**: A kind of the [ticket planner](../planner.md#the-ticket-planner). It has no milestone and works

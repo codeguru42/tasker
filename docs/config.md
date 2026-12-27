@@ -335,16 +335,14 @@ The user or an agent starts an orchestrator with
 same holds for the new session of a topic handoff. [The steps of the user](orchestrator.md#the-steps-of-the-user) gives
 both starts. In a handoff, the old orchestrator starts the new orchestrator. The user starts the initial planner by
 hand, as [The start prompts](dev/planner.md#the-start-prompts) says. The command
-[`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md) starts the first M32 ticket planning
-session of a milestone. After a forced end, it starts a new run. With `--handoff`, it starts the new session in a
-handoff. Without an initial name, it starts a ticket planner with no milestone.
-[The start of a herdr session](sessions.md#the-start-of-a-herdr-session) gives the start of each other later session,
-for example after a crash. Each of these sessions uses `sessions.kind` and `sessions.models.planner`. Only an
-orchestrator of the kind `claude` starts each planner subagent with the Claude Code Agent tool for each item of planning
-work. The M32 ticket planning session starts each planner subagent with its configured-kind paths, as
-[The start](dev/planner-subagent/planner-subagent.md#the-start) says. A ticket planner with no milestone starts its
-planner subagents in the same way. A planner subagent is not a session role, so it uses the `planner` model key. Each
-pane owner starts its opener, reuse and write subagents under
+[`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md) starts the first session of a milestone
+planner. After a forced end, it starts a new run. With `--handoff`, it starts the new session in a handoff. Without an
+initial name, it starts a ticket set planner. [The start of a herdr session](sessions.md#the-start-of-a-herdr-session)
+gives the start of each other later session, for example after a crash. Each of these sessions uses `sessions.kind` and
+`sessions.models.planner`. Only an orchestrator of the kind `claude` starts each planner subagent with the Claude Code
+Agent tool for each item of planning work. The ticket planner starts each planner subagent with its configured-kind
+paths, as [The start](dev/planner-subagent/planner-subagent.md#the-start) says. A planner subagent is not a session
+role, so it uses the `planner` model key. Each pane owner starts its opener, reuse and write subagents under
 [The actor of each write action](dev/question-pane/question-pane.md#the-actor-of-each-write-action). The orchestrator
 starts each question session, as [Start](dev/question-pane/question-pane.md#start) says.
 
@@ -362,28 +360,25 @@ program of a session, in the form that herdr names it in `herdr agent start --ki
 
 The `spec-planner` role is for a session that builds the spec for one scope with the user. The initial milestone
 planner, which writes the first issues of a milestone with the user, uses the `planner` role described in
-[`docs/dev/planner.md`](dev/planner.md#the-start-of-the-initial-planner). The M32 ticket planning session has the role
-`ticket-planner` and uses the key `planner`. A ticket planner with no milestone has the same role and uses the same key.
-`models` has no key `ticket-planner`. The `planner` key also sets the model and effort of planner subagents and of
-ticket list subagents.
+[`docs/dev/planner.md`](dev/planner.md#the-start-of-the-initial-planner). The ticket planner has the role
+`ticket-planner` and uses the key `planner`. `models` has no key `ticket-planner`. The `planner` key also sets the model
+and effort of planner subagents and of ticket list subagents.
 
 A subagent is a helper that runs inside the session that starts it. An orchestrator of the kind `claude` starts a
-planner subagent with the Claude Code Agent tool. The M32 ticket planning session uses its configured start path. A
-ticket planner with no milestone also uses its configured start path. A subagent role is one of `issue-draft`,
-`issue-review`, `issue-post`, `write`, `opener`, `reuse` and `task`. Each subagent role sets the model and the effort of
-a subagent, not of a session. The orchestrator starts one planner subagent for each
+planner subagent with the Claude Code Agent tool. The ticket planner uses its configured start path. A subagent role is
+one of `issue-draft`, `issue-review`, `issue-post`, `write`, `opener`, `reuse` and `task`. Each subagent role sets the
+model and the effort of a subagent, not of a session. The orchestrator starts one planner subagent for each
 [item of planning work](dev/planner-subagent/planner-subagent.md#the-start). The key `planner` sets the model and the
-effort of the M32 ticket planning session, of the planner subagent, of a planner session and of a ticket list subagent.
+effort of the ticket planner, of the planner subagent, of a planner session and of a ticket list subagent.
 
-The M32 ticket planning session starts two kinds of subagents for its ticket list, as
-[The ticket list](dev/planner.md#the-ticket-list) says. A ticket planner with no milestone starts the same two kinds. A
-ticket list subagent uses the key `planner`. A ticket list review subagent uses the key `issue-review`. These two kinds
-are no subagent roles, and they add no key.
+The ticket planner starts two kinds of subagents for its ticket list, as
+[The ticket list](dev/planner.md#the-ticket-list) says. A ticket list subagent uses the key `planner`. A ticket list
+review subagent uses the key `issue-review`. These two kinds are no subagent roles, and they add no key.
 
 The planner subagent and a planner session of the kind `claude` start the issue-draft, issue-review and issue-post
 subagents. The main session of an ad hoc draft starts the draft subagent and the review subagent. They draft an issue,
-review a draft and post an approved issue. The M32 ticket planning session starts no issue helper for its work. It sends
-each item to a planner subagent. Each pane owner starts the write subagent for approved write actions, as
+review a draft and post an approved issue. The ticket planner starts no issue helper for its work. It sends each item to
+a planner subagent. Each pane owner starts the write subagent for approved write actions, as
 [the actor table](dev/question-pane/question-pane.md#the-actor-of-each-write-action) says. The write subagent can run an
 approved change of the metadata of an issue or of a user-level file, as
 [the actor table](dev/question-pane/question-pane.md#the-actor-of-each-write-action) says. The keys `issue-draft`,
@@ -421,7 +416,6 @@ count that the orchestrator used before these keys existed. A value of 0, a nega
 fails with an error at the path of the key. A tasker that does not know these keys rejects them with `unrecognized key`.
 Remove them before you use such a tasker.
 
-The ticket planner is the M32 ticket planning session or a ticket planner with no milestone.
 [The count of planner subagents](dev/planner-subagent/planner-subagent.md#the-count-of-planner-subagents) gives the
 rules of the count.
 
@@ -430,19 +424,19 @@ Each entry of `models` is an object with the required keys `model` (non-empty st
 
 Each key of `models` sets the model and the effort of one role:
 
-| Key            | What it sets                                                                                                                                                                                        |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `planner`      | The model and the effort of the M32 ticket planning session, of the planner subagent, of a planner session and of a ticket list subagent. It also sets them for a ticket planner with no milestone. |
-| `orchestrator` | The model and the effort of an orchestrator session.                                                                                                                                                |
-| `question`     | The model and the effort of a question session.                                                                                                                                                     |
-| `spec-planner` | The model and the effort of a spec planner session.                                                                                                                                                 |
-| `issue-draft`  | The model and the effort of a draft subagent.                                                                                                                                                       |
-| `issue-review` | The model and the effort of a review subagent and of a ticket list review subagent.                                                                                                                 |
-| `issue-post`   | The model and the effort of a post subagent.                                                                                                                                                        |
-| `write`        | The model and the effort of a write subagent.                                                                                                                                                       |
-| `opener`       | The model and the effort of an opener subagent.                                                                                                                                                     |
-| `reuse`        | The model and the effort of a reuse subagent.                                                                                                                                                       |
-| `task`         | The model and the effort of a task subagent.                                                                                                                                                        |
+| Key            | What it sets                                                                                                                 |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `planner`      | The model and the effort of the ticket planner, of the planner subagent, of a planner session and of a ticket list subagent. |
+| `orchestrator` | The model and the effort of an orchestrator session.                                                                         |
+| `question`     | The model and the effort of a question session.                                                                              |
+| `spec-planner` | The model and the effort of a spec planner session.                                                                          |
+| `issue-draft`  | The model and the effort of a draft subagent.                                                                                |
+| `issue-review` | The model and the effort of a review subagent and of a ticket list review subagent.                                          |
+| `issue-post`   | The model and the effort of a post subagent.                                                                                 |
+| `write`        | The model and the effort of a write subagent.                                                                                |
+| `opener`       | The model and the effort of an opener subagent.                                                                              |
+| `reuse`        | The model and the effort of a reuse subagent.                                                                                |
+| `task`         | The model and the effort of a task subagent.                                                                                 |
 
 The command `tasker model` also changes `sessions.models.<role>` in the file, with the same rules as the paragraph in
 [`assistant`](#assistant). It adds the keys `sessions` and `models` when the file has none. A role with no entry needs

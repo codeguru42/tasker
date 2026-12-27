@@ -27,11 +27,11 @@ The planner pages are `docs/planner.md` and the pages of this list, "The pages":
 
 - [docs/dev/planner.md](dev/planner.md): the rules of the ticket planner and the rules for ad hoc drafts: the ticket
   planner and its two kinds, the handoff of the ticket planner, the end of the ticket planner, a new run after a forced
-  end, the ticket planner with no milestone and the steps of its work on the request, the ticket list, a gap in the
-  approved spec, the hold of the planned tickets, the final report of a follow up spec planner, the close of a dropped
-  ticket, the reconcile, the start of the initial planner, the read of the milestones, the start prompts, the order of
-  the work, wrong text of an open issue, the issue subagents of a planner, the review loop of a draft, what goes in a
-  ticket and the work with the user.
+  end, the ticket set planner and the steps of its work on the request, the ticket list, a gap in the approved spec, the
+  hold of the planned tickets, the final report of a follow up spec planner, the close of a dropped ticket, the
+  reconcile, the start of the initial planner, the read of the milestones, the start prompts, the order of the work,
+  wrong text of an open issue, the issue subagents of a planner, the review loop of a draft, what goes in a ticket and
+  the work with the user.
 - [docs/dev/orchestrator/milestone-close.md](dev/orchestrator/milestone-close.md): the shared parts of the close of a
   milestone and the own-session closure.
 - [docs/dev/shared/items.md](dev/shared/items.md): the form of a message, the terms of the questions and the answer.

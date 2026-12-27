@@ -12,8 +12,8 @@ blocked session". [The glossary](dev/shared/GLOSSARY.md) gives the other terms t
 
 The sessions of a slug are `planner-<slug>` and `orchestrator-<slug>`. The slug of a set scope names only
 `orchestrator-<slug>`, as [The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator) says. The
-sessions of a milestone slug are `spec-planner-<milestone slug>` and `ticket-planner-<milestone slug>`. A ticket planner
-with no milestone first has the name `ticket-planner-set-<id>`. Then `tasker ticket-planner name` gives it the name
+sessions of a milestone slug are `spec-planner-<milestone slug>` and `ticket-planner-<milestone slug>`. A ticket set
+planner first has the name `ticket-planner-set-<id>`. Then `tasker ticket-planner name` gives it the name
 `ticket-planner-<name slug>`. The [glossary](dev/shared/GLOSSARY.md) defines these slugs.
 
 ## The read of the own name
@@ -60,23 +60,22 @@ first character must be a letter. For example, `spec-planner-m33-spec-planner-re
 name, as the glossary says. To start a spec planner, use
 [`tasker spec-planner start`](../skills/tasker/references/spec-planner.md#tasker-spec-planner).
 
-The M32 ticket planning session uses `ticket-planner-<milestone_slug>` as its own name and has the role
-`ticket-planner`. In a new tab, it uses its own name, cut to 32 characters, as its herdr agent name. In a handoff, its
-herdr agent name ends with the time. That name must match `[a-z][a-z0-9_-]{0,31}`.
+The milestone planner uses `ticket-planner-<milestone_slug>` as its own name and has the role `ticket-planner`. In a new
+tab, it uses its own name, cut to 32 characters, as its herdr agent name. In a handoff, its herdr agent name ends with
+the time. That name must match `[a-z][a-z0-9_-]{0,31}`.
 [`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md) starts the first session of a milestone,
 as [The start of a herdr session](#the-start-of-a-herdr-session) says. A start with a report pane uses the same
 acknowledgment gate for Claude and Pi. The session sends its acknowledgment to the pane of the field `report_pane_id` of
 its start prompt. The command takes this pane from the option `--report-to`. If the field is `null`, the session sends
 no acknowledgment.
 
-A ticket planner with no milestone also has the role `ticket-planner`. After `tasker ticket-planner name`, it takes its
-own name from the line `name:` of the output. For the kind `pi`, tasker does not rename the session, so the session file
-keeps the first name.
+A ticket set planner also has the role `ticket-planner`. After `tasker ticket-planner name`, it takes its own name from
+the line `name:` of the output. For the kind `pi`, tasker does not rename the session, so the session file keeps the
+first name.
 
-In a handoff, the new session of a ticket planner with no milestone starts with the own name
-`ticket-planner-<name slug>`. This holds for each session kind. The new session reads its own name with the steps of
-this section, and not from the output of `tasker ticket-planner name`. It sends its acknowledgment to the pane of the
-field `report_pane_id` of its start prompt.
+In a handoff, the new session of a ticket set planner starts with the own name `ticket-planner-<name slug>`. This holds
+for each session kind. The new session reads its own name with the steps of this section, and not from the output of
+`tasker ticket-planner name`. It sends its acknowledgment to the pane of the field `report_pane_id` of its start prompt.
 
 ## The start of a session by the user
 
@@ -101,21 +100,21 @@ This section gives the steps with which a session starts another session in a ne
 session that runs these steps. For spec planner starts, use
 [`tasker spec-planner start`](../skills/tasker/references/spec-planner.md#tasker-spec-planner).
 
-[`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md) starts the first ticket planning session
-of a milestone. After a forced end, the same command starts a new run with a new session. While the ticket planner is
-open, and after a normal end, the command without `--handoff` stops with an error. In a handoff,
+[`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md) starts the first session of a milestone
+planner. After a forced end, the same command starts a new run with a new session. While the ticket planner is open, and
+after a normal end, the command without `--handoff` stops with an error. In a handoff,
 `tasker ticket-planner start <name> --handoff <file>` starts the new session. For a new session after a crash, the steps
 of this section hold. The prompt of such a session gives the fields of
 [the start prompt](../prompt-templates/start/ticket-planner.md), with `null` in `session_handoff_path`.
 `tasker ticket-planner show` gives the run number for the path in `run_folder`. The field `older_run_folders` gives the
-folders with a lower run number. It leaves out the folder of a ticket planner with no milestone.
+folders with a lower run number. It leaves out the folder of a ticket set planner.
 
-Without an initial name, `tasker ticket-planner start` starts a ticket planner with no milestone. In a handoff,
+Without an initial name, `tasker ticket-planner start` starts a ticket set planner. In a handoff,
 `tasker ticket-planner start <name> --handoff <file>` also starts the new session of this ticket planner.
 [The start prompt after a handoff](../prompt-templates/start/ticket-planner-no-milestone-handoff.md) gives the start
 steps of the new session.
 
-If a session of a ticket planner with no milestone ended, the user resumes it with the agent itself, for example with
+If a session of a ticket set planner ended, the user resumes it with the agent itself, for example with
 `claude --resume`. A resume changes no row of the role database. The stored tab ID and pane ID stay those of the newest
 stored session. Before a handoff, this is the tab where `tasker ticket-planner name` ran. After a handoff, it is the tab
 that the handoff opened. So `tasker ticket-planner end` does not close the tab of a session that the user resumed in

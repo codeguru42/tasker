@@ -5,8 +5,8 @@ description: Load this document before a pane start or for shared pane owner rul
 
 # Pane owner
 
-The spec planner, the ticket planning session and a ticket planner with no milestone are the pane owners that the index
-serves. A later issue that adds a pane owner role adds that role to the index.
+The spec planner and the ticket planner are the pane owners that the index serves. A later issue that adds a pane owner
+role adds that role to the index.
 
 - The section [Terms](dev/question-pane/question-pane.md#terms) defines the pane owner and gives the message headers and
   acknowledgments.
