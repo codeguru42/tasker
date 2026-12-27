@@ -708,7 +708,7 @@ async function useStore() {
   return {
     store,
     path,
-    // No command ends a ticket planner or an orchestrator, so the test writes the value.
+    // No command ends an orchestrator. So the test writes the value, and it does the same for a ticket planner.
     end: (roleId: number) =>
       withRawDatabase(path, (db) => db.prepare("UPDATE roles SET ended = 1 WHERE id = ?").run(roleId)),
   };
@@ -882,7 +882,7 @@ describe("the ticket planners of the store", () => {
     const { store } = await useStore();
     const roleId = insert(store);
 
-    expect(find(store)).toEqual({ ...TICKET_PLANNER, roleId, ended: false });
+    expect(find(store)).toEqual({ ...TICKET_PLANNER, roleId, ended: false, endKind: null });
   });
 
   // Acceptance case 16. Each list gives the ended value of the rows, from the oldest to the newest.
@@ -942,6 +942,7 @@ describe("the ticket planners of the store", () => {
       paneId: null,
       reportPaneId: null,
       ended: false,
+      endKind: null,
     });
   });
 
@@ -1036,6 +1037,97 @@ describe("the ticket planners of the store", () => {
 
     expect(store.hasTicketPlannerSession(roleId, "w1:p8")).toBe(false);
     expect(store.hasTicketPlannerSession(roleId, "w1:p3")).toBe(false);
+  });
+
+  const endPlanner = (store: PlannerStore, roleId: number, kind: "normal" | "forced"): unknown =>
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds endTicketPlanner.
+    store.endTicketPlanner(roleId, kind);
+
+  const reopen = (store: PlannerStore, roleId: number): void => {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds reopenTicketPlanner.
+    store.reopenTicketPlanner(roleId);
+  };
+
+  // A store with a ticket planner between other roles of the same milestone and of another milestone.
+  async function useTicketPlannerWithOthers() {
+    const { store, path } = await useStore();
+    insert(store, { milestoneSlug: "t" });
+    const roleId = insert(store);
+    store.insertSpecPlanner({
+      repoKey: "R",
+      slug: "s",
+      initialName: "Spec Work",
+      number: 1,
+      tabId: "w1:t5",
+      paneId: "w1:p5",
+      parentPaneId: null,
+    });
+    store.insertOrchestratorStart({
+      repoKey: "R",
+      slug: "s",
+      initialName: "Spec Work",
+      tabId: "w1:t6",
+      paneId: "w1:p6",
+      reportPaneId: null,
+    });
+    return { store, path, roleId };
+  }
+
+  it.each(["normal", "forced"] as const)("stores the first end with the kind %s", async (kind) => {
+    const { store, path, roleId } = await useTicketPlannerWithOthers();
+    const before = roleDatabaseTables(path);
+
+    expect(endPlanner(store, roleId, kind)).toBe(true);
+
+    expect(roleDatabaseTables(path)).toEqual({
+      ...before,
+      roles: before.roles.map((role) =>
+        role.id === roleId ? { ...role, ended: 1, ticket_planner_end_kind: kind } : role,
+      ),
+    });
+    expect(find(store)).toMatchObject({ roleId, ended: true, endKind: kind });
+  });
+
+  it.each([
+    ["normal", "forced"],
+    ["forced", "normal"],
+  ] as const)("keeps the first end %s after a second end %s", async (first, second) => {
+    const { store, path, roleId } = await useTicketPlannerWithOthers();
+    endPlanner(store, roleId, first);
+    const before = roleDatabaseTables(path);
+
+    expect(endPlanner(store, roleId, second)).toBe(false);
+
+    expect(roleDatabaseTables(path)).toEqual(before);
+  });
+
+  it("removes the end mark and the kind at a reopen and keeps the other roles", async () => {
+    const { store, path, roleId } = await useTicketPlannerWithOthers();
+    const otherRoleId = store.findTicketPlanner("R", "t")?.roleId ?? 0;
+    endPlanner(store, otherRoleId, "forced");
+    const before = roleDatabaseTables(path);
+    endPlanner(store, roleId, "normal");
+
+    reopen(store, roleId);
+
+    expect(roleDatabaseTables(path)).toEqual(before);
+    expect(find(store)).toMatchObject({ roleId, ended: false, endKind: null });
+  });
+
+  it.each<[string, (store: PlannerStore, roleId: number) => void]>([
+    ["end", (store, roleId) => void endPlanner(store, roleId, "normal")],
+    ["reopen", reopen],
+  ])("changes no row when the database refuses the %s", async (name, write) => {
+    const { store, path, roleId } = await useTicketPlannerWithOthers();
+    if (name === "reopen") endPlanner(store, roleId, "forced");
+    const before = roleDatabaseTables(path);
+    withRawDatabase(path, (db) =>
+      db.exec("CREATE TRIGGER refuse_update AFTER UPDATE ON roles BEGIN SELECT RAISE(ABORT, 'update refused'); END"),
+    );
+
+    expect(errorMessage(thrownBy(() => write(store, roleId)))).toBe("update refused");
+
+    expect(roleDatabaseTables(path)).toEqual(before);
   });
 });
 
