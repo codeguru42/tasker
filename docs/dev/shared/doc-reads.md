@@ -83,9 +83,9 @@ a doc of the orchestrator, the notice goes to the other orchestrators. Each orch
 [The start of an orchestrator](../../orchestrator.md#the-start-of-an-orchestrator) says. For example, `orchestrator-m6`,
 `orchestrator-m7`, `orchestrator-docs` and `orchestrator-docs-fix` are such names. For a milestone scope, the part after
 `orchestrator-` is the first word of the milestone title in lowercase. Examples are `orchestrator-m9` for "M9 — Pauses
-and recovery" and `orchestrator-docs` for "Docs". For a set scope, the part after `orchestrator-` is the slug that the
-user gives. The other orchestrators are all the sessions with such a name except the session of the orchestrator of the
-ticket.
+and recovery" and `orchestrator-docs` for "Docs". For a set scope, the part after `orchestrator-` is the slug of the
+initial name that the user gives. The other orchestrators are all the sessions with such a name except the session of
+the orchestrator of the ticket.
 
 The orchestrator of the ticket does these steps:
 

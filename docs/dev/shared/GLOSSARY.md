@@ -135,9 +135,10 @@ After a handoff of the session, its session ref is stale.
 
 **Slug**: The slug of an orchestrator is the slug of its scope, as
 [The start of an orchestrator](../../orchestrator.md#the-start-of-an-orchestrator) says. The slug of a milestone is the
-first word of the milestone title in lowercase. For example, the slug of the milestone M9 is `m9`. `planner-<slug>` uses
-the slug of a milestone. The slug is not the path slug or the title slug of the code, for example in
-`src/issue-key/path-slug.ts` and `src/vcs/git/worktree.ts`.
+first word of the milestone title in lowercase. For example, the slug of the milestone M9 is `m9`. The slug of a set
+scope is its name slug, for example `docs-fix` for `Docs fix`. The name slug is the initial name by the rule of the
+milestone slug. `planner-<slug>` uses the slug of a milestone. The slug is not the path slug or the title slug of the
+code, for example in `src/issue-key/path-slug.ts` and `src/vcs/git/worktree.ts`.
 
 **Socket address**: The `uds:` value in the `from` field of a message from a session, for example
 `uds:/run/user/30033/cc-socks/2406691.sock`. After a handoff of the session, its socket address is stale.

@@ -29,7 +29,8 @@ Every other pi session gets its own name from `-n <name>` at the start. Before i
 `grep -m1 '"type":"session_info"' "$PI_SESSION_FILE"` and takes the value of `"name"`. Its role and its slug come from
 that name, as [the glossary](dev/shared/GLOSSARY.md) says. The own name and the herdr agent name relate in this way:
 
-- A planner, an orchestrator and a session of a topic handoff have the same text for both.
+- In each other start, a planner, an orchestrator and a session of a topic handoff have the same text for both.
+- An orchestrator of `tasker orchestrator start` has the first 32 characters of its own name as its herdr agent name.
 
 If `PI_SESSION_FILE` is not set, the read fails, or the name is not the expected form, the pi session does no role work.
 It tells the user in its own tab. An orchestrator can have a first prompt that names a handoff file. Then the message
@@ -87,6 +88,10 @@ of a milestone. The command refuses each later session of that milestone. For a 
 a forced end, the steps of this section hold. The prompt of such a session gives the fields of
 [the start prompt](../prompt-templates/start/ticket-planner.md), also in a handoff.
 
+For a start of an orchestrator outside a handoff, use
+[`tasker orchestrator start`](../skills/tasker/references/orchestrator.md). In a handoff, the old orchestrator uses the
+steps of this section.
+
 2. The starting session runs `herdr tab create` in its shell. The folder of `--cwd` is the local clone.
 
    ```sh
@@ -138,8 +143,10 @@ a forced end, the steps of this section hold. The prompt of such a session gives
 ### The planner start scripts
 
 A spec planner and a ticket planner take the folder of the herdr scripts from the field `scripts_dir` of their start
-prompt. Each other planner resolves `command -v tasker` with `realpath`. If the result is `<package>/dist/main.js`, it
-uses `<package>/herdr-scripts/`.
+prompt. An orchestrator takes this folder from the same field for
+[the ack of the start](orchestrator.md#the-ack-of-the-start). It does no lookup with `command -v tasker` for the script
+of the ack. Each other planner resolves `command -v tasker` with `realpath`. If the result is `<package>/dist/main.js`,
+it uses `<package>/herdr-scripts/`.
 
 Run `start-tab.js` once as a background shell tool call with one JSON argument and a private `decisionDir`. The script
 reads `HERDR_WORKSPACE_ID`, creates the tab and starts the session.
@@ -207,8 +214,9 @@ session of the name fails, because the second session still runs.
 
 This gate applies to a pi session started by the regular herdr session flow. It makes sure that the new session runs
 with the expected own name before the starting session goes on. The starting session is the actor of each step and each
-read. This gate does not apply to `tasker ticket-planner start`. It also does not apply to a later session whose start
-waits for the acknowledgment, because the acknowledgment gate takes its place for both kinds.
+read. This gate does not apply to `tasker ticket-planner start`. It does not apply to `tasker orchestrator start`
+either. It also does not apply to a later session whose start waits for the acknowledgment, because the acknowledgment
+gate takes its place for both kinds.
 
 - Pending: the time from `herdr agent start` until the read gives a result, or until the limit ends. The flag `-n` makes
   the name exist right after the start. So the starting session starts to read as soon as `herdr agent start` returns.

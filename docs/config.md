@@ -328,11 +328,14 @@ See [The environment of a pi child](dev/code/assistants.md#the-environment-of-a-
 
 ## `sessions`
 
-The user starts each orchestrator by hand, as
-[The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator) says. In a handoff, the old orchestrator
-starts the new orchestrator. The user starts the initial planner by hand, as
-[The start prompts](dev/planner.md#the-start-prompts) says. The spec planner starts each ticket set planner in a new
-tab, as [The ticket set planner](dev/planner.md#the-ticket-set-planner) says. The command
+The user or an agent starts an orchestrator with
+[`tasker orchestrator start`](../skills/tasker/references/orchestrator.md), as
+[The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator) says. The command uses `sessions.kind` and
+`sessions.models.orchestrator`. The user still starts an orchestrator with the prompt of a handoff file by hand. The
+same holds for the new session of a topic handoff. [The steps of the user](orchestrator.md#the-steps-of-the-user) gives
+both starts. In a handoff, the old orchestrator starts the new orchestrator. The user starts the initial planner by
+hand, as [The start prompts](dev/planner.md#the-start-prompts) says. The spec planner starts each ticket set planner in
+a new tab, as [The ticket set planner](dev/planner.md#the-ticket-set-planner) says. The command
 [`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md) starts the first M32 ticket planning
 session of a milestone. [The start of a herdr session](sessions.md#the-start-of-a-herdr-session) gives the start of each
 later session. Each of these sessions uses `sessions.kind` and `sessions.models.planner`. Only an orchestrator of the
