@@ -67,7 +67,7 @@ describe("prompt-templates/start/ticket-planner-no-milestone-handoff.md", () => 
     // The acknowledgment
     "`prompt-templates/planner/ticket-planner-no-milestone-ack.md` with `own_name` and `sender_pane_id`",
     // The work on the request
-    "Go on at the first of these steps that the handoff file does not give as done.",
+    "The handoff file names the first of these steps that is not done. Go on at that step.",
   ])("contains: %s", (words) => {
     expect(bodyText()).toContain(words);
   });
@@ -112,6 +112,8 @@ describe("prompt-templates/start/ticket-planner-no-milestone-handoff.md", () => 
     "tasker ticket-planner name <name>",
     // The old queue folder
     "pane-proposals/",
+    // The old words for the first step
+    "does not give as done",
   ])("does not contain: %s", (words) => {
     expect(bodyText()).not.toContain(words);
   });
