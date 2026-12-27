@@ -28,6 +28,18 @@ export function openExistingPlannerStoreAt(dataRoot: string): Promise<PlannerSto
   });
 }
 
+// Ends the spec planner with the newest start of the milestone. It throws when the milestone has no spec planner.
+export function endNewestSpecPlanner(
+  store: PlannerStore,
+  repoKey: string,
+  slug: string,
+  kind: "normal" | "forced" = "normal",
+): void {
+  const newest = store.newestSpecPlanner(repoKey, slug);
+  if (newest === undefined) throw new Error(`repo ${repoKey} and slug ${slug} have no spec planner`);
+  store.endSpecPlanner(newest.roleId, kind);
+}
+
 // Writes the spec of spec planner 1 of the milestone and the relative link to its folder, as an approval does. It gives
 // the path of the link.
 export function writeApprovedSpec(dataRoot: string, repoSlug: string, milestoneSlug: string): string {

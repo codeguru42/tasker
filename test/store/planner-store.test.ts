@@ -8,7 +8,7 @@ import { plannerMigrations } from "../../src/store/planner-migrations.js";
 import { openStore } from "../../src/store/store.js";
 import type { EndKind, PlannerStore, SpecPlannerRecord, TicketPlanner } from "../../src/store/planner-store.js";
 import { failureOf, thrownBy } from "../helpers/errors.js";
-import { openPlannerStoreAt } from "../helpers/planner-store.js";
+import { endNewestSpecPlanner, openPlannerStoreAt } from "../helpers/planner-store.js";
 import {
   layoutStepRows,
   makeOldPlannerDatabase,
@@ -22,7 +22,6 @@ import { startWriteLockHolder } from "../helpers/processes.js";
 import { useTempDir } from "../helpers/temp.js";
 
 const approveSpec = (store: PlannerStore, repoKey: string, slug: string) => store.approveSpec(repoKey, slug);
-const endSpecPlanner = (store: PlannerStore, repoKey: string, slug: string) => store.endSpecPlanner(repoKey, slug);
 
 afterEach(() => vi.useRealTimers());
 
@@ -40,7 +39,7 @@ describe("planner store records", () => {
       version: schemaVersion(db),
       mode: db.prepare("PRAGMA journal_mode").get(),
     }));
-    expect(initialState.version).toBe(3);
+    expect(initialState.version).toBe(4);
     expect(initialState.mode).toEqual({ journal_mode: "wal" });
     const input = {
       repoKey: "R",
@@ -56,7 +55,7 @@ describe("planner store records", () => {
     taskStore.close();
 
     const reopened = await openPlannerStoreAt(root);
-    expect(reopened.findSpecPlanner("R", "Spec Work")).toEqual({ ...input, approvals: [], ended: false });
+    expect(reopened.findSpecPlanner("R", "Spec Work")).toEqual({ ...input, roleId: 1, approvals: [], ended: false });
     reopened.close();
     expect(withRawDatabase(taskPath, (db) => ({ tables: tableNames(db), version: schemaVersion(db) }))).toEqual(
       taskState,
@@ -97,9 +96,10 @@ describe("planner store records", () => {
       parentPaneId: null,
     });
     const other = store.newestSpecPlanner("R", "t");
-    expect(first).toEqual({ ...firstInput, approvals: [], ended: false });
-    expect(second).toEqual({ ...secondInput, approvals: [], ended: false });
+    expect(first).toEqual({ ...firstInput, roleId: 1, approvals: [], ended: false });
+    expect(second).toEqual({ ...secondInput, roleId: 2, approvals: [], ended: false });
     expect(other).toEqual({
+      roleId: 3,
       repoKey: "R",
       slug: "t",
       initialName: "Other",
@@ -144,7 +144,13 @@ describe("planner store records", () => {
     };
     store.insertSpecPlanner({ ...input, number: 1 });
     store.insertSpecPlanner({ ...input, number: 2 });
-    expect(store.findSpecPlanner("R", "Spec Work")).toEqual({ ...input, number: 2, approvals: [], ended: false });
+    expect(store.findSpecPlanner("R", "Spec Work")).toEqual({
+      ...input,
+      roleId: 2,
+      number: 2,
+      approvals: [],
+      ended: false,
+    });
     for (const name of ["Spec Works", "Spec-Work", "spec Work"])
       expect(store.findSpecPlanner("R", name)).toBeUndefined();
     expect(store.findSpecPlanner("other", "Spec Work")).toBeUndefined();
@@ -194,16 +200,16 @@ describe("planner store records", () => {
     approveSpec(seeded, "R", "s");
     seeded.close();
     const newerData = roleDatabaseTables(newer);
-    withRawDatabase(newer, (db) => db.exec("PRAGMA user_version = 4"));
+    withRawDatabase(newer, (db) => db.exec("PRAGMA user_version = 5"));
     let unexpectedlyOpened: PlannerStore | undefined;
     try {
       await expect(openPlannerStoreAt(newerRoot).then((store) => (unexpectedlyOpened = store))).rejects.toThrow(
-        "database schema version 4 is newer than this tasker supports",
+        "database schema version 5 is newer than this tasker supports",
       );
     } finally {
       unexpectedlyOpened?.close();
     }
-    expect(withRawDatabase(newer, schemaVersion)).toBe(4);
+    expect(withRawDatabase(newer, schemaVersion)).toBe(5);
     expect(roleDatabaseTables(newer)).toEqual(newerData);
   });
 
@@ -214,7 +220,7 @@ describe("planner store records", () => {
     const store = await openPlannerStoreAt(root);
     expect(
       withRawDatabase(path, (db) => ({ version: schemaVersion(db), mode: db.prepare("PRAGMA journal_mode").get() })),
-    ).toEqual({ version: 3, mode: { journal_mode: "wal" } });
+    ).toEqual({ version: 4, mode: { journal_mode: "wal" } });
     store.close();
   });
 
@@ -316,7 +322,7 @@ describe("schema version 3 of the role database", () => {
       role_type: "spec-planner",
       repo_key: "a/b",
       ticket_planner_run: null,
-      ticket_planner_end_kind: null,
+      end_kind: null,
     };
     const specWork = { ...role, milestone_slug: "spec-work", initial_name: "Spec Work" };
     expect(roleDatabaseTables(path)).toEqual({
@@ -338,7 +344,7 @@ describe("schema version 3 of the role database", () => {
     });
     withRawDatabase(path, (db) => {
       expect(tableNames(db)).not.toContain("spec_planner_records");
-      expect(schemaVersion(db)).toBe(3);
+      expect(schemaVersion(db)).toBe(4);
     });
   });
 
@@ -383,6 +389,27 @@ describe("schema version 3 of the role database", () => {
       roles: [{ id: 1, initial_name: "Spec Work", milestone_slug: "s" }],
       roleSessions: [{ id: 1, role_id: 1 }],
     });
+  });
+});
+
+describe("schema version 4 of the role database", () => {
+  it("gives the column of the end kind its new name and keeps no kind for an ended spec planner", async () => {
+    const root = useTempDir("tasker-planner-version-3-");
+    const path = roleDatabasePath(root);
+    withRawDatabase(path, (db) => {
+      migrate(db, plannerMigrations.slice(0, 3));
+      db.exec(`INSERT INTO roles (role_type, repo_key, milestone_slug, initial_name, spec_planner_number, ended)
+          VALUES ('spec-planner', 'R', 's', 'Spec Work', 1, 1);
+        INSERT INTO role_sessions (role_id) VALUES (1);`);
+    });
+    const before = roleDatabaseTables(path);
+    const { ticket_planner_end_kind: oldKind, ...role } = before.roles[0];
+    expect(oldKind).toBeNull();
+
+    (await openPlannerStoreAt(root)).close();
+
+    expect(withRawDatabase(path, schemaVersion)).toBe(4);
+    expect(roleDatabaseTables(path)).toEqual({ ...before, roles: [{ ...role, end_kind: null }] });
   });
 });
 
@@ -469,7 +496,7 @@ describe("planner store writes", () => {
           initial_name: "Spec Work",
           spec_planner_number: 1,
           ticket_planner_run: null,
-          ticket_planner_end_kind: null,
+          end_kind: null,
           ended: 0,
         },
       ],
@@ -494,7 +521,7 @@ describe("planner store writes", () => {
     onTestFinished(() => store.close());
     start(store);
     approveSpec(store, "R", "s");
-    endSpecPlanner(store, "R", "s");
+    endNewestSpecPlanner(store, "R", "s");
     const before = roleDatabaseTables(path);
 
     expect(() => start(store)).toThrow(/UNIQUE constraint failed/);
@@ -545,7 +572,7 @@ describe("planner store writes", () => {
 
     expect(store.newestSpecPlanner("R", "s")).toMatchObject({ initialName: "Spec Work", number: 1 });
     approveSpec(store, "R", "s");
-    endSpecPlanner(store, "R", "s");
+    endNewestSpecPlanner(store, "R", "s");
 
     store.close();
     const { roles, approvals } = roleDatabaseTables(path);
@@ -590,7 +617,7 @@ describe("planner store writes", () => {
       ["Spec Work", 0],
       ["Other", 0],
     ]);
-    endSpecPlanner(store, "R", "s");
+    endNewestSpecPlanner(store, "R", "s");
     expect(store.findSpecPlanner("R", "Spec Work")).toMatchObject({ ...newest, ended: true });
     expect(store.newestSpecPlanner("R", "s")).toMatchObject({ ...newest, ended: true });
     expect(endedByName()).toEqual([
@@ -605,29 +632,77 @@ describe("planner store writes", () => {
     store.close();
   });
 
-  it("refuses writes for missing and ended records without changing rows", async () => {
+  it.each(["normal", "forced"] as const)("stores the end kind %s and no run of a ticket planner", async (kind) => {
+    const { store, path } = await useStore();
+    start(store);
+    const before = roleDatabaseTables(path);
+
+    // eslint-disable-next-line @typescript-eslint/no-confusing-void-expression
+    expect(store.endSpecPlanner(1, kind)).toBe(true);
+
+    expect(roleDatabaseTables(path)).toEqual({
+      ...before,
+      roles: [{ ...before.roles[0], ended: 1, end_kind: kind, ticket_planner_run: null }],
+    });
+  });
+
+  it.each([
+    ["normal", "forced"],
+    ["forced", "normal"],
+  ] as const)("keeps the end kind %s at a second end with the kind %s", async (first, second) => {
+    const { store, path } = await useStore();
+    start(store);
+    store.endSpecPlanner(1, first);
+    const before = roleDatabaseTables(path);
+    expect(before.roles).toMatchObject([{ ended: 1, end_kind: first }]);
+
+    // eslint-disable-next-line @typescript-eslint/no-confusing-void-expression
+    expect(store.endSpecPlanner(1, second)).toBe(false);
+
+    expect(roleDatabaseTables(path)).toEqual(before);
+  });
+
+  it("changes no row at an end with an unknown role ID", async () => {
+    const { store, path } = await useStore();
+    start(store);
+    const before = roleDatabaseTables(path);
+
+    // eslint-disable-next-line @typescript-eslint/no-confusing-void-expression
+    expect(store.endSpecPlanner(2, "normal")).toBe(false);
+
+    expect(roleDatabaseTables(path)).toEqual(before);
+  });
+
+  it("ends an older spec planner by its role ID and changes no other one of the slug", async () => {
+    const { store, path } = await useStore();
+    start(store, "s", "Spec Work", 1);
+    start(store, "s", "Spec Work", 2);
+    const [older, newer] = roleDatabaseTables(path).roles;
+
+    // eslint-disable-next-line @typescript-eslint/no-confusing-void-expression
+    expect(store.endSpecPlanner(1, "normal")).toBe(true);
+
+    expect(roleDatabaseTables(path).roles).toEqual([{ ...older, ended: 1, end_kind: "normal" }, newer]);
+  });
+
+  it("refuses approvals for missing and ended spec planners without changing rows", async () => {
     const root = useTempDir("tasker-planner-refusal-");
     const store = await openPlannerStoreAt(root);
     const path = roleDatabasePath(root);
     const snapshot = () => roleDatabaseTables(path);
-    const refused = (write: typeof approveSpec | typeof endSpecPlanner, repo: string, slug: string) => {
+    const refused = (repo: string, slug: string) => {
       const before = snapshot();
-      expect(() => write(store, repo, slug)).toThrow(new RegExp(`${repo}.*${slug}.*has no start record`));
+      expect(() => approveSpec(store, repo, slug)).toThrow(new RegExp(`${repo}.*${slug}.*has no start record`));
       expect(snapshot()).toEqual(before);
     };
-    refused(approveSpec, "missing", "missing");
-    refused(endSpecPlanner, "missing", "missing");
+    refused("missing", "missing");
     start(store);
-    refused(approveSpec, "B", "s");
-    refused(endSpecPlanner, "B", "s");
-    refused(approveSpec, "R", "u");
-    refused(endSpecPlanner, "R", "u");
-    endSpecPlanner(store, "R", "s");
-    const beforeEndedRefusals = snapshot();
+    refused("B", "s");
+    refused("R", "u");
+    endNewestSpecPlanner(store, "R", "s");
+    const beforeEndedRefusal = snapshot();
     expect(() => approveSpec(store, "R", "s")).toThrow(/R.*s.*work ended/);
-    expect(snapshot()).toEqual(beforeEndedRefusals);
-    expect(() => endSpecPlanner(store, "R", "s")).toThrow(/R.*s.*work ended/);
-    expect(snapshot()).toEqual(beforeEndedRefusals);
+    expect(snapshot()).toEqual(beforeEndedRefusal);
     store.close();
   });
 
@@ -641,7 +716,7 @@ describe("planner store writes", () => {
     expect(() => store.findSpecPlanner("R", "Spec Work")).toThrow(/no such table/);
     expect(() => store.newestSpecPlanner("R", "s")).toThrow(/no such table/);
     expect(() => approveSpec(store, "R", "s")).toThrow(/no such table/);
-    expect(() => endSpecPlanner(store, "R", "s")).toThrow(/no such table/);
+    expect(() => store.endSpecPlanner(1, "normal")).toThrow(/no such table/);
     withRawDatabase(path, (db) => db.exec("ALTER TABLE renamed_roles RENAME TO roles"));
     expect(roleDatabaseTables(path)).toEqual(before);
 
@@ -654,33 +729,20 @@ describe("planner store writes", () => {
     store.close();
   });
 
-  it("takes a write lock before reading the newest row for approval and end", async () => {
+  it("takes a write lock before reading the newest row for an approval", async () => {
     const root = useTempDir("tasker-planner-write-lock-");
     const path = roleDatabasePath(root);
     let store!: PlannerStore;
-    let approvalCount = 0;
-    let currentWrite: { guardReads: number; lockError: unknown } = { guardReads: 0, lockError: undefined };
+    let guardReads = 0;
+    let lockError: unknown;
     await afterNewestRecordRead(
       async () => {
         store = await openPlannerStoreAt(root);
         start(store);
-        for (const [write, expectedChange] of [
-          [approveSpec, "approval"],
-          [endSpecPlanner, "end"],
-        ] as const) {
-          currentWrite = { guardReads: 0, lockError: undefined };
-          write(store, "R", "s");
-          expect(currentWrite.guardReads).toBe(1);
-          expect((currentWrite.lockError as { errcode?: number } | undefined)?.errcode).toBe(5);
-          if (expectedChange === "approval") approvalCount += 1;
-          const newest = store.newestSpecPlanner("R", "s");
-          expect(newest?.ended).toBe(expectedChange === "end");
-          expect(newest?.approvals).toHaveLength(approvalCount);
-        }
-        return undefined;
+        approveSpec(store, "R", "s");
       },
       () => {
-        currentWrite.guardReads += 1;
+        guardReads += 1;
         withRawDatabase(path, (db) => {
           db.exec("PRAGMA busy_timeout = 0");
           let locked = false;
@@ -688,13 +750,16 @@ describe("planner store writes", () => {
             db.exec("BEGIN IMMEDIATE");
             locked = true;
           } catch (error) {
-            currentWrite.lockError = error;
+            lockError = error;
           } finally {
             if (locked) db.exec("ROLLBACK");
           }
         });
       },
     );
+    expect(guardReads).toBe(1);
+    expect(lockError).toMatchObject({ errcode: 5 });
+    expect(store.newestSpecPlanner("R", "s")).toMatchObject({ ended: false, approvals: [expect.any(String)] });
     store.close();
   });
 });
@@ -735,9 +800,9 @@ describe("the open spec planner of a milestone", () => {
       "only ended spec planners",
       (store) => {
         insert(store, 1);
-        endSpecPlanner(store, "R", "s");
+        endNewestSpecPlanner(store, "R", "s");
         insert(store, 2);
-        endSpecPlanner(store, "R", "s");
+        endNewestSpecPlanner(store, "R", "s");
       },
     ],
     ["an open spec planner of another repo", (store) => insert(store, 1, { repoKey: "other" })],
@@ -768,7 +833,7 @@ describe("the open spec planner of a milestone", () => {
       "the open one after an ended one",
       (store) => {
         insert(store, 1);
-        endSpecPlanner(store, "R", "s");
+        endNewestSpecPlanner(store, "R", "s");
         insert(store, 2);
       },
       2,
@@ -778,7 +843,7 @@ describe("the open spec planner of a milestone", () => {
       (store) => {
         insert(store, 1);
         insert(store, 2);
-        endSpecPlanner(store, "R", "s");
+        endNewestSpecPlanner(store, "R", "s");
       },
       1,
     ],
@@ -787,6 +852,7 @@ describe("the open spec planner of a milestone", () => {
     setup(store);
 
     expect(findOpen(store)).toEqual({
+      roleId: number,
       repoKey: "R",
       slug: "s",
       initialName: "Spec Work",
@@ -847,7 +913,7 @@ describe("the ticket planners of the store", () => {
           initial_name: "Spec Work",
           spec_planner_number: null,
           ticket_planner_run: 1,
-          ticket_planner_end_kind: null,
+          end_kind: null,
           ended: 0,
         },
       ],
@@ -1165,7 +1231,7 @@ describe("the orchestrators of the store", () => {
           initial_name: "M31 — Orchestrator",
           spec_planner_number: null,
           ticket_planner_run: null,
-          ticket_planner_end_kind: null,
+          end_kind: null,
           ended: 0,
         },
       ],

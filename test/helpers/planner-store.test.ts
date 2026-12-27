@@ -5,12 +5,14 @@ import { roleDatabasePath } from "../../src/store/layout.js";
 import type { PlannerStore } from "../../src/store/planner-store.js";
 import {
   configWithDataRoot,
+  endNewestSpecPlanner,
   openExistingPlannerStoreAt,
   openPlannerStoreAt,
   withPlannerStoreAt,
   writeApprovedSpec,
 } from "./planner-store.js";
 import { writeQuestion } from "./question-files.js";
+import { roleDatabaseTables } from "./store.js";
 import { useProcessEnv, useTempDir, writeFileWithParents } from "./temp.js";
 
 describe("configWithDataRoot", () => {
@@ -91,6 +93,45 @@ describe("openExistingPlannerStoreAt", () => {
     expect(await openExistingPlannerStoreAt(root)).toBeUndefined();
 
     expect(readdirSync(root)).toEqual([]);
+  });
+});
+
+describe("endNewestSpecPlanner", () => {
+  const start = (store: PlannerStore, number: number): void =>
+    store.insertSpecPlanner({
+      repoKey: "R",
+      slug: "s",
+      initialName: "Spec Work",
+      number,
+      tabId: null,
+      paneId: null,
+      parentPaneId: null,
+    });
+
+  it.each([
+    { name: "normal by default", kind: undefined, stored: "normal" },
+    { name: "the given kind", kind: "forced" as const, stored: "forced" },
+  ])("ends only the newest start with $name", async ({ kind, stored }) => {
+    const root = useTempDir("tasker-planner-helper-");
+
+    await withPlannerStoreAt(root, (store) => {
+      start(store, 1);
+      start(store, 2);
+      endNewestSpecPlanner(store, "R", "s", kind);
+    });
+
+    expect(roleDatabaseTables(roleDatabasePath(root)).roles).toMatchObject([
+      { spec_planner_number: 1, ended: 0, end_kind: null },
+      { spec_planner_number: 2, ended: 1, end_kind: stored },
+    ]);
+  });
+
+  it("throws when the milestone has no spec planner", async () => {
+    const run = withPlannerStoreAt(useTempDir("tasker-planner-helper-"), (store) =>
+      endNewestSpecPlanner(store, "R", "s"),
+    );
+
+    await expect(run).rejects.toThrow("repo R and slug s have no spec planner");
   });
 });
 

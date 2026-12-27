@@ -28,7 +28,7 @@ import { fakeGh, type FakeGhAnswer, ghTokenAnswer, githubMilestonesAnswer } from
 import { runCommand } from "../helpers/cli.js";
 import { useDataRootConfig, validConfig } from "../helpers/config.js";
 import { herdrScriptsDir } from "../helpers/herdr.js";
-import { openPlannerStoreAt, withPlannerStoreAt } from "../helpers/planner-store.js";
+import { endNewestSpecPlanner, openPlannerStoreAt, withPlannerStoreAt } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { EMPTY_STATE_TABLE, writeQuestion } from "../helpers/question-files.js";
 import {
@@ -314,14 +314,15 @@ describe("spec-planner end", () => {
     expect(startHerdrSession).not.toHaveBeenCalled();
   });
 
-  it("reports a second end and leaves rows unchanged", async () => {
+  it("gives the same line for a second end and leaves the rows unchanged", async () => {
     const fixture = endConfig();
     await seedSpecPlanner(fixture.dataRoot, repoKey, initialName);
     const first = await runSpecPlanner("end", initialName, "--repo", repoKey);
     const rows = plannerRows(fixture.dataRoot);
     const second = await runSpecPlanner("end", initialName, "--repo", repoKey);
-    expect(first.code).toBe(0);
-    expect(second).toEqual({ code: 1, out: "", err: `Repo ${repoKey} slug m32-initial-planner work ended\n` });
+    const line = `Ended spec planner 1 for ${repoKey} ${JSON.stringify(initialName)}.\n`;
+    expect(first).toEqual({ code: 0, out: line, err: "" });
+    expect(second).toEqual({ code: 0, out: line, err: "" });
     expect(plannerRows(fixture.dataRoot)).toEqual(rows);
   });
 
@@ -453,7 +454,7 @@ async function seedSpecPlanner(
       paneId: null,
       parentPaneId: null,
     });
-    if (change.ended) store.endSpecPlanner(repoKey, slug);
+    if (change.ended) endNewestSpecPlanner(store, repoKey, slug);
   });
   return slug;
 }
@@ -2180,10 +2181,9 @@ describe("the roles and the starts of spec planners", () => {
     expect(await run("end", "Spec Work")).toMatchObject({ code: 0, err: "" });
     await start("Spec Work");
 
-    const unused = { ticket_planner_run: null, ticket_planner_end_kind: null };
     expect(tables().roles).toMatchObject([
-      { spec_planner_number: 1, ended: 1, ...unused },
-      { spec_planner_number: 2, ended: 0, ...unused },
+      { spec_planner_number: 1, ended: 1, end_kind: "normal", ticket_planner_run: null },
+      { spec_planner_number: 2, ended: 0, end_kind: null, ticket_planner_run: null },
     ]);
   });
 
@@ -2415,7 +2415,7 @@ describe("the layout migration of a command", () => {
 
   it("calls no step for a database of a newer schema version", async () => {
     const { dbPath, step, state, run } = await useOneStep();
-    withRawDatabase(dbPath, (db) => db.exec("PRAGMA user_version = 4"));
+    withRawDatabase(dbPath, (db) => db.exec("PRAGMA user_version = 5"));
     const before = state();
 
     const result = await run("start");
@@ -2423,7 +2423,7 @@ describe("the layout migration of a command", () => {
     expect(result).toEqual({
       code: 1,
       out: "",
-      err: "database schema version 4 is newer than this tasker supports (3)\n",
+      err: "database schema version 5 is newer than this tasker supports (4)\n",
     });
     expect(step).not.toHaveBeenCalled();
     expect(state()).toEqual(before);

@@ -20,7 +20,12 @@ import {
   sessionStartAnswer,
   sessionStartFailure,
 } from "../helpers/herdr.js";
-import { openPlannerStoreAt, withPlannerStoreAt, writeApprovedSpec } from "../helpers/planner-store.js";
+import {
+  endNewestSpecPlanner,
+  openPlannerStoreAt,
+  withPlannerStoreAt,
+  writeApprovedSpec,
+} from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { ticketPlannerPrompt } from "../helpers/prompt-templates.js";
 import { EMPTY_STATE_TABLE } from "../helpers/question-files.js";
@@ -551,7 +556,7 @@ function useHandoff(repoFields: Pick<FixtureOptions, "sessions"> & { remote?: st
       ),
     // Ends the spec planner with the newest start.
     endSpecPlanner: (): Promise<void> =>
-      withPlannerStoreAt(dataRoot, (store) => store.endSpecPlanner(REPO_KEY, HANDOFF_SLUG)),
+      withPlannerStoreAt(dataRoot, (store) => endNewestSpecPlanner(store, REPO_KEY, HANDOFF_SLUG)),
     // The answer of the start of the new session. fields holds the output of herdr.
     sessionAnswer: (
       fields: Omit<HerdrAnswer, "args"> = {},
