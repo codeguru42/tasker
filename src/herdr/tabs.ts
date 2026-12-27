@@ -77,15 +77,20 @@ function preconditionError(stage: string, command: string, message: string): Her
   });
 }
 
+// Reads the tab once. tab is undefined when the answer holds no tab. args and result are for the error of a bad field.
+async function readHerdrTab(tabId: string, stage: string) {
+  const args = ["tab", "get", tabId];
+  const result = await runHerdrCommand(args, stage);
+  const payload = parseHerdrJson(result, args, stage);
+  const root = isObject(payload.result) ? payload.result : undefined;
+  return { args, result, tab: isObject(root?.tab) ? root.tab : undefined };
+}
+
 // Closes the tab only when it has exactly one pane.
 export async function closeHerdrTabWithOnePane(tabId: string): Promise<void> {
-  const getArgs = ["tab", "get", tabId];
-  const getResult = await runHerdrCommand(getArgs, "check tab pane count");
-  const tabGet = parseHerdrJson(getResult, getArgs, "check tab pane count");
-  const tabRoot = isObject(tabGet.result) ? tabGet.result : undefined;
-  const tab = isObject(tabRoot?.tab) ? tabRoot.tab : undefined;
+  const { args, result, tab } = await readHerdrTab(tabId, "check tab pane count");
   if (typeof tab?.pane_count !== "number" || tab.pane_count !== 1) {
-    throw requiredFieldError(getArgs, getResult, "check tab pane count", "result.tab.pane_count equal to 1");
+    throw requiredFieldError(args, result, "check tab pane count", "result.tab.pane_count equal to 1");
   }
 
   await runHerdrCommand(["tab", "close", tabId], "close own tab");
