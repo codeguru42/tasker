@@ -54,9 +54,9 @@ describe("the home page of the start and handoff rule", () => {
   it("names the place of the ticket planning session in the list at each start", () => {
     const text = flat(section("The list at each start"));
     expect(text).toContain("ticket planning session");
-    expect(text).toContain("right after it sends the acknowledgment");
-    expect(text).toContain("before it waits for the milestone title");
-    expect(text).toContain("does not wait for the title");
+    expect(text).toContain("right after the acknowledgment step, also when it sends no acknowledgment");
+    expect(text).not.toContain("milestone title");
+    expect(text).not.toContain("wait for the title");
     expect(text).toContain("end of its start steps");
   });
 
@@ -259,8 +259,10 @@ describe("the planner docs and the start templates", () => {
 
   it("gives the M32 ticket planner line the same place and order", () => {
     const section = flat(markdownSubsection(readDoc(plannerDoc), "The M32 ticket planner"));
-    expect(section).toContain("before it waits for the milestone title");
-    expect(section).toContain("does not wait for the title");
+    expect(section).toMatch(
+      /Right after the acknowledgment step, also when it sends no acknowledgment, the session lists its pane proposal folder/,
+    );
+    expect(section).not.toMatch(/waits? for the (?:milestone )?title/);
     expect(section).toContain(listLink);
     expect(section).toContain(handoffLink);
     expect(section).not.toContain("At the end of its start steps");

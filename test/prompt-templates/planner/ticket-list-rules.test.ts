@@ -17,7 +17,8 @@ describe("the rules of the ticket list", () => {
     "changes no rule for a post",
     "is no review, and it does not count",
     "These cases are a failed start",
-    "mkdir -p",
+    "`tasker ticket-planner start` makes the folder",
+    "If `report_pane_id` of the start prompt is not `null`, send the acknowledgment.",
     "only the entry of the key of the kind",
     "no fact about the three issue keys",
     "names no change",
@@ -41,6 +42,14 @@ describe("the rules of the ticket list", () => {
 
   it("does not give only the new findings to the ticket list subagent", () => {
     expect(section).not.toContain("with the new findings");
+  });
+
+  it("does not make the folder of the ticket planner", () => {
+    expect(section).not.toContain("mkdir");
+  });
+
+  it("does not wait for the milestone title", () => {
+    expect(section).not.toMatch(/milestone title|wait for the title/);
   });
 
   it("defines no term for a later spec", () => {

@@ -695,11 +695,13 @@ describe("question-pane prompt workflow", () => {
     it("gives the M32 ticket planner its role, scope, and worker prompt", () => {
       const worker = readFileSync(packagePath("prompt-templates/planner/planner-subagent.md"), "utf8").replace(/\s+/g, " ");
 
-      expect(role).toMatch(/M32 ticket planning session.{0,120}role `planner`|role `planner`.{0,120}M32 ticket planning session/i);
+      expect(role).toMatch(/M32 ticket planning session.{0,120}role `ticket-planner`/i);
+      expect(role).not.toContain("role `planner`");
       expect(role).toMatch(/approved `spec\.md`|final_path.{0,120}spec\.md/i);
       expect(role).toMatch(/starter_role: ticket-planner|STARTER_ROLE.{0,80}ticket-planner/i);
       expect(role).toMatch(/one ticket.{0,100}planner subagent/i);
-      expect(role).toMatch(/The user supplies the milestone title/i);
+      expect(role).toMatch(/`milestone_title`.{0,60}start prompt.{0,60}exact milestone title/i);
+      expect(role).not.toMatch(/user supplies the milestone title|title from the ticket planning tab/i);
       expect(role).toMatch(/exact milestone title.{0,100}in `scope`|in `scope`.{0,100}exact milestone title/i);
       expect(role).toMatch(/(?:retain|keep).{0,100}(?:title|it).{0,100}continuations?.{0,100}replacements?|continuations?.{0,100}replacements?.{0,100}(?:title|it)/i);
       expect(worker).toMatch(/ticket-planner.{0,120}starter role|starter role.{0,120}ticket-planner/i);
