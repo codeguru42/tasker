@@ -18,25 +18,16 @@ function scannedPaths(): string[] {
   return ["AGENTS.md", ...found];
 }
 
-/**
- * Give `<path>: <count>` for each file that holds a match. Wrapped lines join, and the case of letters does not count.
- * `keep` gives the part of a file that the search reads.
- */
-function filesWith(pattern: string, keep = (_path: string, text: string) => text): string[] {
-  return scannedPaths().flatMap((path) => {
-    const count = [...flat(keep(path, readDoc(path))).matchAll(new RegExp(pattern, "gi"))].length;
+// The files do not change during the tests, so each search uses the same texts. Wrapped lines join.
+const SCANNED_TEXTS = scannedPaths().map((path) => ({ path, text: flat(readDoc(path)) }));
+
+/** Give `<path>: <count>` for each file that holds a match. The case of letters does not count. */
+function filesWith(pattern: string): string[] {
+  return SCANNED_TEXTS.flatMap(({ path, text }) => {
+    const count = [...text.matchAll(new RegExp(pattern, "gi"))].length;
     return count === 0 ? [] : [`${path}: ${count}`];
   });
 }
-
-/** Give the text with no glossary entry of a kind, because such an entry can use other words to define the kind. */
-const withoutKindEntries = (path: string, text: string) =>
-  path === GLOSSARY
-    ? text
-        .split(/\n\s*\n/)
-        .filter((block) => !/^\*\*(Milestone planner|Ticket set planner)\*\*:/.test(block))
-        .join("\n\n")
-    : text;
 
 // Each old name is built from parts, so that the search does not find this file.
 describe("the old names of the ticket planner", () => {
@@ -45,15 +36,10 @@ describe("the old names of the ticket planner", () => {
     ["ticket", "planning session"],
     ["M32", "session"],
     ["ticket", "session"],
-  ])("are in no file: %s + %s", (...parts) => {
-    expect(filesWith(parts.join(" "))).toEqual([]);
-  });
-
-  it.each([
     ["ticket planner", "with no milestone"],
     ["ticket planner", "of a milestone"],
-  ])("are only in the glossary entry of a kind: %s + %s", (...parts) => {
-    expect(filesWith(parts.join(" "), withoutKindEntries)).toEqual([]);
+  ])("are in no file: %s + %s", (...parts) => {
+    expect(filesWith(parts.join(" "))).toEqual([]);
   });
 
   it("are only in two quotes of the user: ad hoc + planner", () => {
