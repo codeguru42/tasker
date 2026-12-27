@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { packagePath } from "../../../src/package-path.js";
 import { readPromptTemplate, checkPromptTemplate } from "../../../src/prompts/template-file.js";
 import { fillTemplate } from "../../../src/prompts/template.js";
@@ -216,7 +216,6 @@ describe("question-pane prompt workflow", () => {
         'tasker ticket-planner start <initial name> --repo <repo key> --report-to "$HERDR_PANE_ID"',
       );
       expect(handoff).toContain("Run this command in the top folder of the main checkout");
-      expect(handoff).not.toContain("start-tab.js");
       expect(handoff).not.toContain("start/ticket-planner.md");
     });
 
@@ -927,21 +926,17 @@ describe("question-pane prompt workflow", () => {
     expect(bodyWithoutReply).not.toMatch(/\{\{[^{}]+\}\}/);
   });
 
-  it("documents the pi gate and caller cleanup in all four procedures", () => {
+  it("documents the caller cleanup in each question pane procedure", () => {
     const docs = [
-      "docs/sessions.md",
       "docs/dev/question-pane/question-pane.md",
       "prompt-templates/question-pane/opener.md",
       "prompt-templates/question-pane/reuse.md",
     ].map((path) => readFileSync(packagePath(path), "utf8"));
-    const sessions = docs[0];
 
-    expect(sessions).toMatch(/wait-session-name\.js[\s\S]*?only after a successful `pi` start or an accepted `pi` recovery/);
-    expect(sessions).toContain("wait-session-name.js");
     for (const body of docs) expect(body.replace(/\s+/g, " ")).toContain(cleanupSentence);
   });
 
-  it("documents the package-root scripts path and background planner launch", () => {
+  it("documents the package-root scripts path and the background launch", () => {
     const sessions = readFileSync(packagePath("docs/sessions.md"), "utf8").replace(/\s+/g, " ");
     const questionPane = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8").replace(/\s+/g, " ");
     const allowedCommands = readFileSync(packagePath("docs/dev/orchestrator/allowed-commands.md"), "utf8").replace(/\s+/g, " ");
@@ -956,7 +951,6 @@ describe("question-pane prompt workflow", () => {
     expect(allowedCommands).toContain(
       "A spec planner and a ticket planner take `<scripts_dir>` from the field `scripts_dir` of their start prompt. Each other planner resolves",
     );
-    expect(sessions).toMatch(/Run `start-tab\.js` once as a background shell tool call/);
     expect(questionPane).toMatch(/background shell tool call/);
     expect(allowedCommands).toMatch(/background shell tool call/);
   });
@@ -1021,17 +1015,36 @@ describe("question-pane prompt workflow", () => {
     expect(body).toContain("Keep each apostrophe as it is");
   });
 
-  it("names the start observation and atomically renamed decision", () => {
-    const sessions = readFileSync(packagePath("docs/sessions.md"), "utf8").replace(/\s+/g, " ");
-    const plannerStart = sessions.slice(sessions.indexOf("### The planner start scripts"), sessions.indexOf("### The facts of a herdr start"));
+  it.each([
+    "docs/sessions.md",
+    "docs/orchestrator.md",
+    "docs/dev/spec-planner/spec-planner.md",
+    "docs/dev/question-pane/question-pane.md",
+    "docs/dev/orchestrator/allowed-commands.md",
+    "docs/dev/orchestrator/milestone-close.md",
+    "prompt-templates/question-pane/opener.md",
+    "prompt-templates/question-pane/reuse.md",
+    "prompt-templates/start/spec-planner.md",
+    "prompt-templates/start/ticket-planner.md",
+  ])("names only herdr scripts of the package in %s", (path) => {
+    const names = readDoc(path).match(/[a-z]+(?:-[a-z]+)+\.js\b/g) ?? [];
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.filter((name) => !existsSync(packagePath(`herdr-scripts/${name}`)))).toEqual([]);
+  });
 
-    expect(plannerStart).toContain("`start-tab.js` writes `observation-1.json` in `decisionDir`");
-    const readAt = plannerStart.indexOf("The planner reads that file");
-    const writeAt = plannerStart.indexOf("writes JSON `true` or `false` to a temporary file in `decisionDir`", readAt);
-    const renameAt = plannerStart.indexOf("renames the temporary file to `decision-1.json`", writeAt);
-    expect(readAt).toBeGreaterThan(-1);
-    expect(writeAt).toBeGreaterThan(readAt);
-    expect(renameAt).toBeGreaterThan(writeAt);
+  it("runs the name wait only after a successful pi start", () => {
+    const section = markdownSubsection(readDoc("docs/sessions.md"), "The herdr scripts").replace(/\s+/g, " ");
+    expect(section).toContain("Run `wait-session-name.js` only after a successful start of a `pi` session.");
+    expect(section).toContain("a deadline within 300 seconds of the start return");
+    expect(section).toContain("A wrong name or another read error fails.");
+    expect(section).toContain("`tasker ticket-planner start` does not use `wait-session-name.js`.");
+    expect(section).not.toMatch(/recovery/);
+  });
+
+  it.each(["docs/sessions.md", "docs/dev/shared/limits.md"])("names no decision folder of a tab start in %s", (path) => {
+    const text = readDoc(path).replace(/\s+/g, " ");
+    expect(text).not.toMatch(/`decisionDir` of a session start|private `decisionDir`|observation-1\.json|decision-1\.json/);
+    expect(text).not.toContain("planner-start-scripts");
   });
 
   it("places planner closure after the orchestrator state table", () => {
@@ -1162,7 +1175,7 @@ describe("the role of the ticket planner in the docs", () => {
   });
 
   it("takes the scripts folder from the start prompt", () => {
-    const section = markdownSubsection(readDoc("docs/sessions.md"), "The planner start scripts").replace(/\s+/g, " ");
+    const section = markdownSubsection(readDoc("docs/sessions.md"), "The herdr scripts").replace(/\s+/g, " ");
     expect(section).toContain(
       "A spec planner and a ticket planner take the folder of the herdr scripts from the field `scripts_dir` of their start prompt.",
     );
@@ -1232,13 +1245,6 @@ describe("the start of each session of the ticket planner in the docs", () => {
       expect(sessionsSection("The herdr agent name in a handoff")).toContain(words);
     },
   );
-
-  it("keeps start-tab.js for a later session", () => {
-    const section = flat(markdownSubsection(readDoc("docs/sessions.md"), "The planner start scripts"));
-    expect(section).toContain("`tasker ticket-planner start` uses none of these start scripts.");
-    expect(section).toContain("A later session of the milestone can start with `start-tab.js`.");
-    expect(section).not.toContain("does not use these start scripts");
-  });
 
   it("leaves out the pi gate only for a start that waits for the ack", () => {
     const section = sessionsSection("The start gate of a pi session");
