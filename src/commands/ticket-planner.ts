@@ -1,3 +1,4 @@
+import { basename, resolve } from "node:path";
 import type { Io, RegisterCommand } from "../cli.js";
 import { projectOf } from "../issue-key/resolve.js";
 import { findOrMakeMilestone } from "../issues/milestone.js";
@@ -13,12 +14,21 @@ import {
   resolveRoleStart,
   sessionArgs,
   startSessionInNewTab,
+  type NewTabStart,
+  type RoleStart,
   type RoleStartOptions,
 } from "./role-start.js";
 import { fail, orFail, orFailAsync, readFileOrFail } from "./shared.js";
 
 // A milestone has one run of its ticket planner.
 const RUN = 1;
+
+// The name of a handoff file. The group is the time.
+const HANDOFF_FILE_NAME = /^\d{4}-\d{2}-\d{2}-(\d{4})-.+\.md$/;
+
+interface TicketPlannerStartOptions extends RoleStartOptions {
+  handoff?: string;
+}
 
 // Stops the command when the milestone has a ticket planner, also an ended one.
 function noTicketPlannerOrFail(io: Io, store: PlannerStore, repoKey: string, slug: string): void {
@@ -30,12 +40,37 @@ function noTicketPlannerOrFail(io: Io, store: PlannerStore, repoKey: string, slu
   fail(io, `${open} in tab ${found.tabId}`);
 }
 
+// The parts of a session start that a first start and a handoff share. It makes nothing.
+function ticketPlannerSession(
+  io: Io,
+  { config, repoKey, repo, slug, repoFolder, currentPane, reportPaneId }: RoleStart,
+): {
+  session: Pick<NewTabStart, "workspaceId" | "ownName" | "kind" | "args">;
+  prompt: (values: { initialName: string; milestoneTitle: string | null; sessionHandoffPath: string | null }) => string;
+} {
+  const template = orFail(io, () => readPromptTemplate(packagePath("prompt-templates/start/ticket-planner.md")));
+  const ownName = `ticket-planner-${slug}`;
+  const { kind, models } = repo.sessions;
+  const args = orFail(io, () => sessionArgs(ownName, kind, models.planner));
+  return {
+    session: { workspaceId: currentPane.workspaceId, ownName, kind, args },
+    prompt: ({ initialName, milestoneTitle, sessionHandoffPath }) =>
+      fillTemplate("start/ticket-planner", template.body, {
+        REPO_KEY: repoKey,
+        INITIAL_NAME: initialName,
+        MILESTONE_SLUG: slug,
+        MILESTONE_TITLE: milestoneTitle,
+        FINAL_PATH: approvedSpecLinkPath(config.dataRoot, repoFolder, slug),
+        REPORT_PANE_ID: reportPaneId,
+        SCRIPTS_DIR: packagePath("herdr-scripts"),
+        SESSION_HANDOFF_PATH: sessionHandoffPath,
+      }),
+  };
+}
+
 async function startTicketPlanner(io: Io, initialName: string, options: RoleStartOptions): Promise<void> {
-  const { config, repoKey, repo, slug, repoFolder, currentPane, reportPaneId } = await resolveRoleStart(
-    io,
-    initialName,
-    options,
-  );
+  const start = await resolveRoleStart(io, initialName, options);
+  const { config, repoKey, repo, slug, repoFolder, reportPaneId } = start;
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
@@ -46,11 +81,8 @@ async function startTicketPlanner(io: Io, initialName: string, options: RoleStar
     });
     noTicketPlannerOrFail(io, store, repoKey, slug);
 
-    // These steps can fail and make nothing, so they come before the milestone.
-    const template = orFail(io, () => readPromptTemplate(packagePath("prompt-templates/start/ticket-planner.md")));
-    const ownName = `ticket-planner-${slug}`;
-    const { kind, models } = repo.sessions;
-    const args = orFail(io, () => sessionArgs(ownName, kind, models.planner));
+    // This step can fail and makes nothing, so it comes before the milestone.
+    const { session, prompt } = ticketPlannerSession(io, start);
 
     const title = await orFailAsync(io, () =>
       findOrMakeMilestone(
@@ -62,21 +94,9 @@ async function startTicketPlanner(io: Io, initialName: string, options: RoleStar
     );
     orFail(io, () => makeRoleFolders(ticketPlannerRunLayout(config.dataRoot, repoFolder, slug, RUN)));
     await startSessionInNewTab(io, {
-      workspaceId: currentPane.workspaceId,
-      ownName,
-      kind,
-      args,
+      ...session,
       prepare: (tab) => {
-        const prompt = fillTemplate("start/ticket-planner", template.body, {
-          REPO_KEY: repoKey,
-          INITIAL_NAME: initialName,
-          MILESTONE_SLUG: slug,
-          MILESTONE_TITLE: title,
-          FINAL_PATH: approvedSpecLinkPath(config.dataRoot, repoFolder, slug),
-          REPORT_PANE_ID: reportPaneId,
-          SCRIPTS_DIR: packagePath("herdr-scripts"),
-          SESSION_HANDOFF_PATH: null,
-        });
+        const text = prompt({ initialName, milestoneTitle: title, sessionHandoffPath: null });
         const rowId = store.insertTicketPlanner({
           repoKey,
           milestoneSlug: slug,
@@ -86,10 +106,63 @@ async function startTicketPlanner(io: Io, initialName: string, options: RoleStar
           paneId: tab.paneId,
           reportPaneId,
         });
-        return { prompt, rowId };
+        return { prompt: text, rowId };
       },
       removeRows: (roleId) => store.removeTicketPlanner(roleId),
       removalError: "cannot remove the ticket planner from the role database",
+    });
+  } finally {
+    store.close();
+  }
+}
+
+// Starts a new session of the open ticket planner. It sends no request to the issue tracker and makes no folder.
+async function handOffTicketPlanner(
+  io: Io,
+  initialName: string,
+  handoffFile: string,
+  options: RoleStartOptions,
+): Promise<void> {
+  const time = HANDOFF_FILE_NAME.exec(basename(handoffFile))?.[1];
+  if (time === undefined) {
+    fail(
+      io,
+      `--handoff must name a file <date>-<time>-<role>.md, for example 2026-12-25-1530-m36-ticket-planner-ticket-planner.md: ${JSON.stringify(handoffFile)}`,
+    );
+  }
+  const sessionHandoffPath = resolve(handoffFile);
+  const start = await resolveRoleStart(io, initialName, options);
+  const { config, repoKey, slug, reportPaneId } = start;
+
+  const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
+  try {
+    const found = orFail(io, () => store.findTicketPlanner(repoKey, slug));
+    if (found === undefined || found.ended) fail(io, `the milestone ${slug} has no open ticket planner`);
+    const specPlanner = orFail(io, () => store.findOpenSpecPlanner(repoKey, slug));
+    if (specPlanner !== undefined) {
+      fail(
+        io,
+        `the milestone ${slug} has the open spec planner ${specPlanner.number}, so its ticket planner cannot hand off\n` +
+          `initial name: ${JSON.stringify(specPlanner.initialName)}`,
+      );
+    }
+
+    const { session, prompt } = ticketPlannerSession(io, start);
+    await startSessionInNewTab(io, {
+      ...session,
+      agentNameSuffix: `-${time}`,
+      prepare: (tab) => {
+        const text = prompt({ initialName: found.initialName, milestoneTitle: null, sessionHandoffPath });
+        const rowId = store.addTicketPlannerSession({
+          roleId: found.roleId,
+          tabId: tab.tabId,
+          paneId: tab.paneId,
+          reportPaneId,
+        });
+        return { prompt: text, rowId };
+      },
+      removeRows: (sessionId) => store.removeTicketPlannerSession(sessionId),
+      removalError: "cannot remove the new session from the role database",
     });
   } finally {
     store.close();
@@ -106,6 +179,11 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
     .argument("<initial name>", "The initial name of the planned work")
     .option("--repo <key>", "Use the repo with this key")
     .option("--report-to <pane-id>", "Send the ack to this herdr pane")
-    .action(async (initialName: string, options: RoleStartOptions) => startTicketPlanner(io, initialName, options));
+    .option("--handoff <file>", "Start a new session of the open ticket planner from this handoff file")
+    .action(async (initialName: string, { handoff, ...options }: TicketPlannerStartOptions) =>
+      handoff === undefined
+        ? startTicketPlanner(io, initialName, options)
+        : handOffTicketPlanner(io, initialName, handoff, options),
+    );
   registerReport(group, io, { description: "Print the report of a ticket planner", requiredOptions: [] });
 };

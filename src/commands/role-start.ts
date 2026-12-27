@@ -105,9 +105,9 @@ export function sessionArgs(
   return args;
 }
 
-// The herdr agent name of a session: the first 32 characters of its own name.
-export function herdrAgentName(ownName: string): string {
-  return ownName.slice(0, 32);
+// The herdr agent name of a session: the start of its own name and then the suffix, with at most 32 characters.
+export function herdrAgentName(ownName: string, suffix = ""): string {
+  return ownName.slice(0, 32 - suffix.length) + suffix;
 }
 
 // The text of an error of the session start in a new tab.
@@ -126,6 +126,8 @@ export function tabStartErrorText(error: unknown, tab: { tabId: string; paneId: 
 export interface NewTabStart {
   workspaceId: string;
   ownName: string;
+  // The end of the herdr agent name. A handoff needs it, because the old session still has the agent name without it.
+  agentNameSuffix?: string;
   kind: "claude" | "pi";
   args: string[];
   // Gives the prompt and stores the rows of the start. It runs after the tab opens and before the session starts, so that
@@ -151,7 +153,7 @@ function failedStartText(start: NewTabStart, rowId: number, error: unknown, tab:
 
 // Opens a tab, stores the start and starts the session in the tab. It prints the IDs of the tab and the pane.
 export async function startSessionInNewTab(io: Io, start: NewTabStart): Promise<void> {
-  const { workspaceId, ownName, kind, args } = start;
+  const { workspaceId, ownName, agentNameSuffix, kind, args } = start;
   const tab = await orFailAsync(io, () => openHerdrTab({ workspaceId, cwd: process.cwd(), label: ownName }));
   const ids = `tab: ${tab.tabId}\npane: ${tab.paneId}`;
 
@@ -165,7 +167,14 @@ export async function startSessionInNewTab(io: Io, start: NewTabStart): Promise<
   const { prompt, rowId } = prepared;
   await orFailAsync(
     io,
-    () => startHerdrSession({ agentName: herdrAgentName(ownName), kind, paneId: tab.paneId, args, prompt }),
+    () =>
+      startHerdrSession({
+        agentName: herdrAgentName(ownName, agentNameSuffix),
+        kind,
+        paneId: tab.paneId,
+        args,
+        prompt,
+      }),
     (error) => failedStartText(start, rowId, error, tab),
   );
   io.stdout(`${ids}\n`);
