@@ -97,10 +97,13 @@ session that runs these steps. For spec planner starts, use
 [`tasker spec-planner start`](../skills/tasker/references/spec-planner.md#tasker-spec-planner).
 
 [`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md) starts the first ticket planning session
-of a milestone. Without `--handoff`, the command refuses each later session of that milestone. In a handoff,
-`tasker ticket-planner start <name> --handoff <file>` starts the new session. For a new session after a crash or a
-forced end, the steps of this section hold. The prompt of such a session gives the fields of
+of a milestone. After a forced end, the same command starts a new run with a new session. While the ticket planner is
+open, and after a normal end, the command without `--handoff` stops with an error. In a handoff,
+`tasker ticket-planner start <name> --handoff <file>` starts the new session. For a new session after a crash, the steps
+of this section hold. The prompt of such a session gives the fields of
 [the start prompt](../prompt-templates/start/ticket-planner.md), with `null` in `session_handoff_path`.
+`tasker ticket-planner show` gives the run number for the path in `run_folder`. The field `older_run_folders` gives the
+folders with a lower run number. It leaves out the folder of a ticket planner with no milestone.
 
 Without an initial name, `tasker ticket-planner start` starts a ticket planner with no milestone. If this session ended,
 the user resumes it with the agent itself, for example with `claude --resume`. A resume changes no row of the role

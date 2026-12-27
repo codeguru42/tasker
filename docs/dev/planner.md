@@ -252,8 +252,9 @@ end command again. It starts no second orchestrator.
 [The command reference](../../skills/tasker/references/ticket-planner.md#tasker-ticket-planner-end) gives the checks and
 the errors of the command.
 
-The option `--force` is for a ticket planner that posted no ticket, for example after the user stops the work. The
-command then runs no check. For the files of a spec planner that the user gave up, follow
+The option `--force` is for a ticket planner whose session does not continue the work, for example after the user stops
+the work. The command then runs no check. This also holds for a ticket planner that posted tickets, because a new run
+can continue its work. For the files of a spec planner that the user gave up, follow
 [The end of the work of the ticket planner](shared/pane-proposals.md#the-end-of-the-work-of-the-ticket-planner).
 
 ### The ticket planner with no milestone

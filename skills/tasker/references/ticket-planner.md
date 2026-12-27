@@ -8,9 +8,9 @@ description: To start, name, hand off or end a ticket planner, or to print its d
 A ticket planner is the session that plans the tickets of one milestone from its approved spec, or one request with no
 milestone. Use `tasker ticket-planner start` to start it in a new herdr tab. This command needs no issue key and changes
 no task state. With an initial name, the command is for the ticket planner of a milestone. Without `--handoff`, this
-command starts only the first session of a milestone. With `--handoff`, it starts a new session of the open ticket
-planner. Without an initial name, it starts a ticket planner with no milestone, as
-[Start with no initial name](#start-with-no-initial-name) says.
+command starts the first session of a run. [The run of a ticket planner](#the-run-of-a-ticket-planner) gives the
+condition for a new run. With `--handoff`, it starts a new session of the open ticket planner. Without an initial name,
+it starts a ticket planner with no milestone, as [Start with no initial name](#start-with-no-initial-name) says.
 [The start of a herdr session](../../../docs/sessions.md#the-start-of-a-herdr-session) gives the start of each other
 later session, for example after a crash.
 
@@ -45,16 +45,31 @@ other starts. If a step fails, the command stops.
 
 1. It opens the role database. [The change from `planner.db`](spec-planner.md#the-change-from-plannerdb) and
    [the layout migration](spec-planner.md#the-layout-migration) run at this step.
-2. It makes sure that the milestone has an approved spec and has no ticket planner.
+2. It makes sure that the milestone has an approved spec. It also makes sure that the milestone has no ticket planner,
+   or that its last ticket planner had a forced end.
 3. It finds or makes the milestone in the issue tracker.
-4. It makes the missing folders of the ticket planner and its question state file. It keeps each file that exists. See
-   [the data-root folders](../../../docs/dev/code/data-root.md#folders) for the paths.
+4. It makes the missing folders of the run and its question state file. It keeps each file that exists and changes
+   nothing in the folder of another run. See [the data-root folders](../../../docs/dev/code/data-root.md#folders) for
+   the paths.
 5. It opens the new tab.
 6. It stores the ticket planner in the role database, with the tab, the pane and the report pane.
 7. It starts the session in the new pane.
 
 The session name and the label of the tab are `ticket-planner-<milestone slug>`. The session has the kind of
 `sessions.kind`. It uses the model and the effort of `sessions.models.planner` when present.
+
+## The run of a ticket planner
+
+A run is the work of one ticket planner from its start to its end. A handoff continues the run. Only a forced end lets
+the milestone get a new run. [The end with no check](#the-end-with-no-check) gives this end.
+
+Each run has a number and its own folder `ticket-planner/<run number>/`. The number is for one repo and one milestone
+slug. It is 1 more than the highest run number. If there is no run, the number is 1. A ticket planner with no milestone
+also counts. For example, run 1 has a forced end. The next start then makes run 2 with the folder `ticket-planner/2/`.
+
+The start prompt gives the folder of the run and the folder of each older run. The new ticket planner continues the open
+work of the older runs, as [A new run after a forced end](../../../docs/dev/planner.md#a-new-run-after-a-forced-end)
+says.
 
 ## The milestone
 
@@ -98,8 +113,8 @@ These errors stop the command before it makes a milestone, a folder of the ticke
   the work, end the ticket planner with [`tasker ticket-planner end`](#tasker-ticket-planner-end).
 - `the milestone <slug> already has an open ticket planner, but the role database has no tab for it`: the role database
   is damaged.
-- `the ticket planner of the milestone <slug> ended`: `tasker ticket-planner end` ended it, also with `--force`. tasker
-  starts no second ticket planner for a milestone.
+- `the ticket planner of the milestone <slug> ended`: `tasker ticket-planner end` ended it with no `--force`. tasker
+  then starts no new run for the milestone.
 - `the milestone "<title>" is closed`: the only milestone that matches is closed.
 - `more than one milestone has the slug <slug>: "<title>" (<state>), ...`: the list names each milestone that matches.
 - `the jira tracker has no milestones`: the repo has a Jira tracker.
@@ -110,7 +125,7 @@ If tasker cannot make the milestone, it makes no folder and no tab. GitHub can m
 reports an error. The next start then finds this milestone and uses it.
 
 If the tab does not open, the milestone and the folders stay. tasker stores no ticket planner, so you can run the
-command again.
+command again. The next start gets the same run number and uses the same folder.
 
 If tasker cannot store the ticket planner, it prints the error and the IDs of the open tab. No session runs in this tab.
 
@@ -132,7 +147,7 @@ the role database:
 - After each other start error, for example `timeout`, `agent_name_not_found` or an error with no code, a session can
   run. The stored ticket planner stays. A second start then stops with the error of an open ticket planner. If no
   session runs, end this ticket planner with [`tasker ticket-planner end`](#tasker-ticket-planner-end) and `--force`.
-  This also closes the new tab. A later start then stops with the error of an ended ticket planner.
+  This also closes the new tab. You can then run the start again, and it makes a new run.
 
 If the removal fails, tasker also prints `cannot remove the ticket planner from the role database: <error>`. The stored
 ticket planner then stays.
@@ -388,8 +403,13 @@ in the role database, also after a failed close.
 
 ### The end with no check
 
-With `--force`, tasker does no check. Use this option for a ticket planner that posted no ticket, for example after a
-start error or after the user stops the work. The role database keeps the end as a forced end.
+With `--force`, tasker does no check. Use this option for a ticket planner whose session does not continue the work.
+Examples are the time after a start error and the time after the user stops the work. A new run can continue its work.
+This also holds for a ticket planner that posted tickets. The role database keeps the end as a forced end.
+
+A forced end of a ticket planner with no milestone clears its name. A ticket planner of a milestone can then start with
+this name, and it gets the next run number. A normal end does not clear the name. `tasker ticket-planner name` still
+refuses the name, because its folder exists.
 
 CAUTION: Before you use `--force`, look at the panes of the tab. The command closes each pane of the tab, and you lose a
 talk that is open in a pane.
@@ -409,10 +429,8 @@ The errors of `--repo`, the initial name and the role database are the same as i
 
 ### Limits of the end
 
-- The command closes only the tab in the role database. If the user resumed the session in another tab, that tab stays
-  open.
-- After a forced end, `tasker ticket-planner start` for the milestone still stops with the error
-  `the ticket planner of the milestone <slug> ended`.
+The command closes only the tab in the role database. If the user resumed the session in another tab, that tab stays
+open.
 
 ## `tasker ticket-planner show`
 

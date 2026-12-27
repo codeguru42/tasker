@@ -36,11 +36,11 @@ session takes its file. See [The outside proposals](pane-proposals.md#the-outsid
 
 **Ticket planning session**: The M32 planner session that plans one milestone from an approved spec.
 [`tasker ticket-planner start`](../../../skills/tasker/references/ticket-planner.md) starts the first session of a
-milestone, as [The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) says. With `--handoff`, it
-starts the new session in a handoff. Without an initial name, it starts a ticket planner with no milestone, which is no
-ticket planning session. [The ticket planner with no milestone](../planner.md#the-ticket-planner-with-no-milestone)
-gives its rules. A ticket planning session owns a question pane and delegates tickets, pane proposals and review
-findings to planner subagents.
+milestone, as [The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) says. After a forced end,
+it starts a new run. With `--handoff`, it starts the new session in a handoff. Without an initial name, it starts a
+ticket planner with no milestone, which is no ticket planning session.
+[The ticket planner with no milestone](../planner.md#the-ticket-planner-with-no-milestone) gives its rules. A ticket
+planning session owns a question pane and delegates tickets, pane proposals and review findings to planner subagents.
 
 **Covered role**: A role whose session makes each report in its own tab with a report command of tasker. See
 [A report of a covered role](working-with-the-user.md#a-report-of-a-covered-role).
