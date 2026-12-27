@@ -738,11 +738,9 @@ describe("the ticket planners of the store", () => {
   const LATER_SESSION = { tabId: "w1:t2", paneId: "w1:p2", reportPaneId: "w1:p9" as string | null };
 
   const addSession = (store: PlannerStore, roleId: number, fields: Partial<typeof LATER_SESSION> = {}): number =>
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
     store.addTicketPlannerSession({ roleId, ...LATER_SESSION, ...fields });
 
   const removeSession = (store: PlannerStore, sessionId: number): void => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
     store.removeTicketPlannerSession(sessionId);
   };
 
@@ -750,9 +748,7 @@ describe("the ticket planners of the store", () => {
     store: PlannerStore,
     roleId: number,
     paneId: string,
-  ): { tabId: string | null; newest: boolean } | undefined =>
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-    store.findTicketPlannerSession(roleId, paneId);
+  ): { tabId: string | null; newest: boolean } | undefined => store.findTicketPlannerSession(roleId, paneId);
 
   it.each(["w1:p9", null])("stores one role and one session with the report pane %j", async (reportPaneId) => {
     vi.useFakeTimers();
