@@ -1168,3 +1168,49 @@ describe("the follow up spec planner in the docs", () => {
     expect(section).toContain("(../code/data-root.md#the-role-database)");
   });
 });
+
+describe("the role of the ticket planner in the docs", () => {
+  const flatDoc = (path: string) => readDoc(path).replace(/\s+/g, " ");
+
+  it("has its own name, its role and its start command in the sessions doc", () => {
+    const section = (markdownSection(readDoc("docs/sessions.md"), "The read of the own name") ?? "").replace(/\s+/g, " ");
+    expect(section).toContain(
+      "The M32 ticket planning session uses `ticket-planner-<milestone_slug>` as its own name and has the role `ticket-planner`.",
+    );
+    expect(section).toMatch(/`ticket-planner-<milestone_slug>`.{0,240}cut to 32 characters.{0,40}herdr agent name/);
+    expect(section).toContain("`tasker ticket-planner start`");
+    expect(flatDoc("docs/sessions.md")).not.toContain("planner-m32-<milestone_slug>");
+  });
+
+  it("takes the scripts folder from the start prompt", () => {
+    const section = markdownSubsection(readDoc("docs/sessions.md"), "The planner start scripts").replace(/\s+/g, " ");
+    expect(section).toContain(
+      "A spec planner and a ticket planner take the folder of the herdr scripts from the field `scripts_dir` of their start prompt.",
+    );
+  });
+
+  it("comes from the prefix of the own name in the glossary", () => {
+    const entry = readDoc("docs/dev/shared/GLOSSARY.md")
+      .split(/\n\s*\n/)
+      .find((block) => block.startsWith("**Own name**:"));
+    const text = (entry ?? "").replace(/\s+/g, " ");
+    expect(text).toMatch(/starts with `ticket-planner-`, the role is `ticket-planner`, and the rest is the (?:\[Milestone slug\]|milestone slug)/);
+    // The general rule splits at the first `-`, so the rule of this prefix comes before it.
+    const prefixAt = text.indexOf("`ticket-planner-`");
+    expect(prefixAt).toBeGreaterThan(-1);
+    expect(text.indexOf("For other names")).toBeGreaterThan(prefixAt);
+  });
+
+  it("uses the model key of the planner in the configuration doc", () => {
+    const text = flatDoc("docs/config.md");
+    expect(text).toContain("The M32 ticket planning session has the role `ticket-planner` and uses the key `planner`.");
+    expect(readDoc("docs/config.md")).not.toMatch(/^\| `ticket-planner` /m);
+  });
+
+  it("shares the role index of the planner", () => {
+    expect(flatDoc("docs/planner.md")).toContain("This page is the role index of the roles `planner` and `ticket-planner`.");
+    expect(flatDoc("AGENTS.md")).toContain(
+      "[docs/planner.md](docs/planner.md): the role index of the planner and the ticket planner.",
+    );
+  });
+});

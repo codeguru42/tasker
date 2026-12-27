@@ -109,7 +109,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
   it("encodes M32 ticket scope and drop rules for the third starter", () => {
     const fields = {
       ...sample,
-      STARTER_NAME: "planner-m32-say-hi-its",
+      STARTER_NAME: "ticket-planner-say-hi-its",
       STARTER_ROLE: "ticket-planner",
       SCOPE: "one milestone ticket owner/repo#42, blocked by #41",
       DRAFT_FOLDER: "/data/tasker/M32/ticket-planner/drafts/",
