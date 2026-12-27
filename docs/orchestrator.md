@@ -275,8 +275,13 @@ The first prompt of a milestone scope is the template
 `{{MILESTONE}}` is the title of the milestone.
 
 The first prompt of a set scope is the template
-[`prompt-templates/start/orchestrator-set.md`](../prompt-templates/start/orchestrator-set.md). `{{ISSUE_KEYS}}` is a
-list of issue keys in a form of [docs/dev/code/issue-keys.md](dev/code/issue-keys.md).
+[`prompt-templates/start/orchestrator-set.md`](../prompt-templates/start/orchestrator-set.md). `{{ISSUE_KEYS}}` is the
+list of the keys of `--issues`, in the order of the command line. Each key has a form of
+[docs/dev/code/issue-keys.md](dev/code/issue-keys.md).
+
+Each of the two templates also gives three JSON fields. `orchestrator_folder` is the absolute path of the
+[orchestrator folder](dev/shared/limits.md#the-orchestrator-folder). `scripts_dir` is the folder of the herdr scripts.
+`report_pane_id` is the pane for [the ack of the start](#the-ack-of-the-start), or `null`.
 
 For example, the slug is `m31` and the milestone title is `M31 — Orchestrator`. For a set scope, an example value of
 `{{ISSUE_KEYS}}` is `codeguru42/tasker#756, codeguru42/tasker#522 and codeguru42/tasker#748`.
@@ -396,6 +401,32 @@ The way on asks for the close of the failed session for these reasons:
 
 The way on adds no step for the new orchestrator. It does the start checks and the start after a handoff from the prompt
 of the handoff file.
+
+### The ack of the start
+
+The ack of the start is one message to the pane in `report_pane_id` of the first prompt. It says that the orchestrator
+started its role. It is no report of finished work. The ack is one line with this text:
+
+```text
+ORCHESTRATOR: ACK. The orchestrator started. Own name: <own name>. Pane ID: <own pane id>.
+```
+
+If `report_pane_id` is not `null`, the orchestrator sends one ack. It sends the ack after all
+[start checks](#the-start-checks) pass and before the list of `questions/`, the other [start duties](#the-start-duties)
+and [the board watch job](#the-board-watch-job). After a failed start check, it sends no ack. If `report_pane_id` is
+`null`, it also sends no ack. The prompt of a handoff file has no such field, so a new orchestrator after a handoff
+sends no ack.
+
+The orchestrator sends the ack in these steps:
+
+1. Read your own pane ID from `$HERDR_PANE_ID` in your shell.
+2. If the value is empty, send no ack. Report the empty value in your tab.
+3. Put your own name and your own pane ID in the text.
+4. Run `<scripts_dir>/send-pane-message.js` with one JSON argument. Give `report_pane_id` as `paneId` and the text of
+   the ack as `text`.
+5. If the send fails, report the command and the error in your tab.
+
+After an empty value or a failed send, go on with your start steps.
 
 ### The start duties
 

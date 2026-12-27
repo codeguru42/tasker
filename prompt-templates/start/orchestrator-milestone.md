@@ -1,8 +1,21 @@
 ---
 name: orchestrator-milestone
-description: Load this template when the user starts an orchestrator with a milestone scope, or you change that first prompt.
+description: Load this template when tasker orchestrator start fills the first prompt of a milestone scope, or you change that first prompt.
 placeholders:
   SLUG: The slug of the scope, as docs/dev/shared/GLOSSARY.md defines it.
   MILESTONE: The title of the milestone.
+  ORCHESTRATOR_FOLDER: The absolute path of the orchestrator folder, with no separator at its end.
+  SCRIPTS_DIR: The absolute path of the folder herdr-scripts/ of the tasker package.
+  REPORT_PANE_ID: The herdr pane ID from --report-to for the ack, or null.
 ---
 You are orchestrator-{{SLUG}}. Your scope is the milestone {{MILESTONE}}. Run git branch --show-current. If it does not print main, read nothing and tell me. If git status --porcelain --untracked-files=no prints nothing and you have the Read tool, run git pull --ff-only origin main. After a pull that worked, read docs/dev/shared/doc-reads.md with the Read tool, in pieces to the end. Then read AGENTS.md and docs/orchestrator.md as its doc-read rule says. If status printed a line, the pull failed or was denied, or you have no Read tool, run git fetch origin. Then read docs/dev/shared/doc-reads.md, AGENTS.md and docs/orchestrator.md with git show origin/main:<path>. Read each start doc in full before any other work. Then start.
+
+The JSON fields give the start data. `orchestrator_folder` is the absolute path of your orchestrator folder, as "The orchestrator folder" of docs/dev/shared/limits.md says. `scripts_dir` is the folder of the herdr scripts. `report_pane_id` is the herdr pane for your ack, or null. Do "The ack of the start" of docs/orchestrator.md at the time that section gives.
+
+```json
+{
+  "orchestrator_folder": {{ORCHESTRATOR_FOLDER}},
+  "scripts_dir": {{SCRIPTS_DIR}},
+  "report_pane_id": {{REPORT_PANE_ID}}
+}
+```
