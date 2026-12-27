@@ -1,5 +1,6 @@
 import { commands } from "../../src/commands/index.js";
 import { runCommand } from "./cli.js";
+import { writeFakeCommand } from "./fake-commands.js";
 import { fakeGh, type FakeGhAnswer, ghTokenAnswer } from "./fake-gh.js";
 import { fakeHerdrInTemp, type HerdrAnswer } from "./herdr.js";
 import { useProcessEnv, useTempDir } from "./temp.js";
@@ -15,6 +16,8 @@ export async function runStartCommand(
     ...(answers.gh ?? []),
   ]);
   const herdr = fakeHerdrInTemp(answers.herdr ?? []);
+  // A pane message waits with timeout before it sends Enter. The fake takes no time.
+  writeFakeCommand(herdr.env.PATH, "timeout", "exit 0");
   useProcessEnv({
     HERDR_PANE_ID: "w1:p1",
     HERDR_TAB_ID: "w1:t1",

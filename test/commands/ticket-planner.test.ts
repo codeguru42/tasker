@@ -697,6 +697,15 @@ const RENAMES: HerdrAnswer[] = [
   { args: ["pane", "send-keys", "w1:p2", "enter"] },
 ];
 
+// The answer of herdr for a rename of the agent in the first turn of its session, and the error line for it.
+const PENDING = {
+  stderr: herdrErrorJson("agent_launch_pending", "agent name cannot change while startup is pending"),
+  exitCode: 1,
+};
+const PENDING_LINE =
+  "rename agent: herdr agent rename w1:p2 ticket-planner-fix-login failed (agent_launch_pending): agent name cannot change while startup is pending";
+const STORED_LINE = "The name is stored. Do not run the command again.";
+
 const nameArgv = (name: string) => ["ticket-planner", "name", name, "--repo", REPO_KEY];
 
 // Runs ticket-planner name in pane w1:p2. By default, the tracker has no milestone and each rename works.
@@ -893,6 +902,101 @@ describe("ticket-planner name", () => {
     expect(herdr.calls()).toEqual([]);
     expect(existsSync(fixture.nameFolder)).toBe(false);
     expectNoRow(fixture);
+  });
+
+  // Cases 7 to 9
+  it.each([
+    {
+      kind: "claude" as const,
+      name: REQUEST_NAME,
+      finalName: "ticket-planner-fix-login",
+      agentName: "ticket-planner-fix-login",
+    },
+    {
+      kind: "claude" as const,
+      name: "Fix the login page of the docs",
+      finalName: "ticket-planner-fix-the-login-page-of-the-docs",
+      agentName: "ticket-planner-fix-the-login-pag",
+    },
+    // tasker does not rename a pi session.
+    {
+      kind: "pi" as const,
+      name: REQUEST_NAME,
+      finalName: "ticket-planner-fix-login",
+      agentName: "ticket-planner-fix-login",
+    },
+  ])("renames the tab, the agent and the session for the $kind request $name", async (row) => {
+    useRequest({ sessions: { kind: row.kind, models: {} } });
+
+    const { result, herdrCalls } = await runName(row.name);
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(herdrCalls).toEqual([
+      ["tab", "rename", "w1:t2", row.finalName],
+      ["agent", "rename", "w1:p2", row.agentName],
+      ...(row.kind === "claude"
+        ? [
+            ["pane", "send-text", "w1:p2", `/rename ${row.finalName}`],
+            ["pane", "send-keys", "w1:p2", "enter"],
+          ]
+        : []),
+    ]);
+  });
+
+  // Case 14
+  it("does the other renames and keeps the stored name when one rename fails", async () => {
+    const fixture = useRequest();
+    const [tab, agent, ...session] = RENAMES;
+
+    const { result, herdrCalls } = await runName(REQUEST_NAME, { herdr: [tab, { ...agent, ...PENDING }, ...session] });
+
+    expect(result).toEqual({
+      code: 1,
+      out: "",
+      err: `${PENDING_LINE}\nname: ticket-planner-fix-login\nfolder: ${fixture.runFolder}\n${STORED_LINE}\n`,
+    });
+    expect(herdrCalls).toEqual(RENAMES.map(({ args }) => expectedCall(args)));
+    expect(existsSync(join(fixture.runFolder, "questions", "question-states.md"))).toBe(true);
+    expect(fixture.rows().roles).toMatchObject([{ milestone_slug: REQUEST_SLUG, ended: 0 }]);
+    expect(fixture.rows().roleSessions).toMatchObject([{ tab_id: "w1:t2", pane_id: "w1:p2" }]);
+  });
+
+  it("gives one error line for each failed rename", async () => {
+    const fixture = useRequest();
+    const [tab, agent, text] = RENAMES;
+    const failure = (message: string) => ({ stderr: herdrErrorJson("unknown_target", message), exitCode: 1 });
+
+    const { result, herdrCalls } = await runName(REQUEST_NAME, {
+      herdr: [
+        { ...tab, ...failure("no tab") },
+        { ...agent, ...PENDING },
+        { ...text, ...failure("no\npane") },
+      ],
+    });
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    const [tabLine, agentLine, sessionLine, ...rest] = result.err.split("\n");
+    expect(tabLine).toBe("rename tab: herdr tab rename w1:t2 ticket-planner-fix-login failed (unknown_target): no tab");
+    expect(agentLine).toBe(PENDING_LINE);
+    expect(sessionLine).toContain("no\\npane");
+    expect(rest).toEqual(["name: ticket-planner-fix-login", `folder: ${fixture.runFolder}`, STORED_LINE, ""]);
+    expect(herdrCalls).toHaveLength(3);
+  });
+
+  it("changes nothing in a second run after a failed rename", async () => {
+    const fixture = useRequest();
+    const [tab, agent, ...session] = RENAMES;
+    const first = await runName(REQUEST_NAME, { herdr: [tab, { ...agent, ...PENDING }, ...session] });
+    expect(first.result.err).toContain(STORED_LINE);
+    const files = treeSnapshot(fixture.nameFolder);
+    const rows = fixture.rows();
+
+    const { result, herdrCalls } = await runName(REQUEST_NAME);
+
+    expect(result).toEqual({ code: 1, out: "", err: `the folder ${fixture.nameFolder} exists\n` });
+    expect(herdrCalls).toEqual([]);
+    expect(treeSnapshot(fixture.nameFolder)).toEqual(files);
+    expect(fixture.rows()).toEqual(rows);
   });
 
   it("stops for a name that is too long for a folder", async () => {
