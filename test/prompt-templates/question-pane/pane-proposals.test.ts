@@ -15,7 +15,7 @@ describe("the rule doc", () => {
 
   it("names the folder keys, the mkdir step and the number rule", () => {
     const text = readDoc(ruleDocPath);
-    for (const value of ["spec_planner_folder", "final_path", "mkdir -p", "<number>.md"]) {
+    for (const value of ["spec_planner_folder", "run_folder", "mkdir -p", "<number>.md"]) {
       expect(text).toContain(value);
     }
   });
@@ -222,9 +222,16 @@ describe("the data root doc", () => {
   it("names the ticket planning session file and links the rule doc", () => {
     const row = readDoc(dataRootDoc)
       .split("\n")
-      .find((line) => line.includes("ticket-planner/1/proposals/<number>.md"));
+      .find((line) => line.includes("ticket-planner/<n>/proposals/<number>.md"));
     expect(row).toBeDefined();
     expect(row).toContain("../shared/pane-proposals.md");
+  });
+
+  it("names the folder of run 1 in no table row", () => {
+    const rows = readDoc(dataRootDoc)
+      .split("\n")
+      .filter((line) => line.startsWith("|"));
+    expect(rows.filter((row) => row.includes("ticket-planner/1/"))).toEqual([]);
   });
 
   // Case 12
@@ -255,14 +262,17 @@ describe("the paths of the M32 ticket planning session", () => {
     "docs/dev/shared/working-with-the-user.md",
     "docs/dev/shared/pane-proposals.md",
     "docs/dev/question-pane/question-pane.md",
-  ])("are all in the folder of run 1, the folder of a named run or the folder of the outside links in %s", (path) => {
+  ])("are all in the folder of the current run or the folder of the outside links in %s", (path) => {
     const text = readDoc(path);
-    expect(text).toContain("ticket-planner/1/");
-    expect(text).not.toMatch(/ticket-planner\/(?!1\/|outside-spec\/|<run>\/)/);
+    expect(text).toContain("ticket-planner/<n>/");
+    expect(text).not.toContain("ticket-planner/1/");
+    expect(text).not.toMatch(/ticket-planner\/(?!<n>\/|outside-spec\/)/);
   });
 
-  it.each(["docs/dev/question-pane/question-pane.md"])("stay in the folder of run 1 in each run in %s", (path) => {
-    expect(flat(readDoc(path))).toContain("works in `ticket-planner/1/` in each of its runs");
+  it("take the run number of the question ids from the run folder in the question pane doc", () => {
+    const text = flat(readDoc("docs/dev/question-pane/question-pane.md"));
+    expect(text).toContain("The run number is the `<n>` of its run folder");
+    expect(text).not.toContain("does not choose the folder");
   });
 
   it("give each run its own folder in the data root doc", () => {
@@ -285,12 +295,12 @@ describe("the limits doc", () => {
   });
 
   it("keeps the paragraph about what the ticket planning session writes", () => {
-    expect(flat(readDoc(limitsDoc))).toContain("writes work records in `ticket-planner/1/proposals/`");
+    expect(flat(readDoc(limitsDoc))).toContain("writes work records in `ticket-planner/<n>/proposals/`");
   });
 
   it("gives the pane proposals and the approved findings of the ticket planning session the same folder", () => {
     expect(flat(readDoc(limitsDoc))).toContain(
-      "writes accepted pane proposals and approved findings in `ticket-planner/1/proposals/`",
+      "writes accepted pane proposals and approved findings in `ticket-planner/<n>/proposals/`",
     );
   });
 
@@ -363,7 +373,7 @@ describe("the planner subagent doc", () => {
 
   it("gives the ticket planning session one queue folder in the owner table", () => {
     expect(readDoc(plannerSubagentDoc)).toContain(
-      "`proposals/` in `ticket-planner/1/` of the same milestone, and the folder behind each outside link",
+      "`proposals/` in `ticket-planner/<n>/` of the same milestone, and the folder behind each outside link",
     );
   });
 

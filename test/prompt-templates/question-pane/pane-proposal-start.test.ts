@@ -63,7 +63,7 @@ describe("the home page of the start and handoff rule", () => {
   it("gives the steps of the ticket planning session at each start in this order", () => {
     const text = flat(section("The list at each start"));
     const places = [
-      "List `ticket-planner/1/proposals/`.",
+      "List `ticket-planner/<n>/proposals/`.",
       "read the handoff file.",
       "Read the state file.",
       "Change the rows with an old path",
@@ -238,11 +238,11 @@ describe("the planner docs and the start templates", () => {
     expect(section).toContain(handoffLink);
   });
 
-  it("links the list rule from the ticket planner start template and names the final path field there", () => {
+  it("links the list rule from the ticket planner start template and names the run folder field there", () => {
     const text = readDoc(ticketPlannerTemplate);
     expect(text).toContain("docs/dev/shared/pane-proposals.md#the-list-at-each-start");
     const paragraph = text.split(/\n\s*\n/).find((block) => block.includes("docs/dev/shared/pane-proposals.md#the-list-at-each-start"));
-    expect(paragraph).toContain("final_path");
+    expect(paragraph).toContain("run_folder");
   });
 
   it("places the list in the ticket planner start template right after the acknowledgment step", () => {
@@ -254,7 +254,7 @@ describe("the planner docs and the start templates", () => {
     expect(listText).toContain("acknowledgment");
     expect(listText).toContain("Right after the acknowledgment step, also when you send no acknowledgment, list");
     expect(listText).not.toContain("milestone title");
-    expect(listText).toContain("final_path");
+    expect(listText).toContain("run_folder");
     expect(listText).toContain(handoffPath);
     expect(listText).not.toContain("end of your start steps");
     const sendAt = text.indexOf("After the start reads, get");

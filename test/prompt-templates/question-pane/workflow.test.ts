@@ -463,9 +463,9 @@ describe("question-pane prompt workflow", () => {
     expect.soft(ownWorktree).toMatch(/spec planner has a second exception for its queue `proposals\/`/i);
     expect.soft(ownWorktree).not.toMatch(/spec planner can read and write its own request and proposal files/i);
     expect.soft(ownWorktree).not.toMatch(/does not read a request or proposal file back/i);
-    expect.soft(ownWorktree).toMatch(/M32 ticket planning session writes work records in `ticket-planner\/1\/proposals\/` before it starts planner subagents/i);
-    expect.soft(ownWorktree).toMatch(/planner subagents write drafts and reports in `ticket-planner\/1\/drafts\/`/i);
-    expect.soft(ownWorktree).not.toMatch(/planner subagents.{0,100}write work records in `ticket-planner\/1\/proposals\/`/i);
+    expect.soft(ownWorktree).toMatch(/M32 ticket planning session writes work records in `ticket-planner\/<n>\/proposals\/` before it starts planner subagents/i);
+    expect.soft(ownWorktree).toMatch(/planner subagents write drafts and reports in `ticket-planner\/<n>\/drafts\/`/i);
+    expect.soft(ownWorktree).not.toMatch(/planner subagents.{0,100}write work records in `ticket-planner\/<n>\/proposals\/`/i);
     expect.soft(artifacts).toContain("`decisions/<question id>-<decision reference>.md` in your spec planner folder");
     expect.soft(decisions).toContain("<spec planner folder>/decisions/<question id>-<decision reference>.md");
     expect.soft(dataRoot).toContain("spec-planners/<n>/decisions/<question id>-<decision reference>.md");
@@ -473,10 +473,10 @@ describe("question-pane prompt workflow", () => {
     expect.soft(`${artifacts} ${decisions}`).not.toContain("<milestone folder>/decisions/");
     expect.soft(ownWorktree).toContain("own `decisions/` folder");
     expect.soft(ownWorktree).toContain("have an exception to the own-worktree rule for `writer/`");
-    expect.soft(ownWorktree).toMatch(/M32 ticket planning session writes each decision artifact in `ticket-planner\/1\/decisions\/`/i);
+    expect.soft(ownWorktree).toMatch(/M32 ticket planning session writes each decision artifact in `ticket-planner\/<n>\/decisions\/`/i);
     expect
       .soft(decisions)
-      .toContain("<milestone folder>/ticket-planner/1/decisions/<question id>-<decision reference>.md");
+      .toContain("<milestone folder>/ticket-planner/<n>/decisions/<question id>-<decision reference>.md");
     expect.soft(decisions).toContain("A missing `decisions/` folder is a failed write.");
     expect.soft(decisions).toContain("The session reports it in its tab and does not make the folder.");
     expect.soft(decisions).toMatch(/pane-d<n>/);
@@ -610,7 +610,7 @@ describe("question-pane prompt workflow", () => {
     expect.soft(decisions).toMatch(/resend.{0,120}same reference|same reference.{0,120}resend/i);
     expect.soft(decisions).toMatch(/next unused reference|fresh reference/i);
     expect.soft(artifacts).toMatch(/pane-d<n>.*tab-<n>|tab-<n>.*pane-d<n>/i);
-    expect.soft(dataRoot).toMatch(/ticket-planner\/1\/proposals\/.{0,200}pane proposal/i);
+    expect.soft(dataRoot).toMatch(/ticket-planner\/<n>\/proposals\/.{0,200}pane proposal/i);
     expect.soft(messageNumbers).toMatch(/After a reuse, the next question has a new question id\. So the count of the next question starts at `m1` again\./);
     expect.soft(messageNumbers).toMatch(/A returning question keeps its question ID and starts its new session at `m1`\./);
     expect.soft(terms).toContain('<a id="write-input-file"></a>');
@@ -809,7 +809,7 @@ describe("question-pane prompt workflow", () => {
     expect(role).toMatch(/busy-path comparison/i);
     expect(role).toMatch(/failed start.{0,120}ask the user.{0,120}wait.{0,120}starting any more/i);
     expect(role).toMatch(/keep the approved source and pending item/i);
-    expect(dataRoot).toContain("ticket-planner/1/proposals/<number>.md");
+    expect(dataRoot).toContain("ticket-planner/<n>/proposals/<number>.md");
   });
 
   it("routes M32 draft changes and replacement starts through their waits", () => {
@@ -863,7 +863,7 @@ describe("question-pane prompt workflow", () => {
     const issueSubagents = readFileSync(packagePath("docs/dev/issue-subagents.md"), "utf8");
     const blockedByRule = (/Before it starts milestone workers,[\s\S]*?(?=\n\n)/i.exec(issueSubagents)?.[0] ?? "").replace(/\s+/g, " ");
 
-    expect(paneRule).toMatch(/M32 session stores questions.{0,180}ticket-planner\/1\/questions/);
+    expect(paneRule).toMatch(/M32 session stores questions.{0,180}ticket-planner\/<n>\/questions/);
     expect(paneRule).toContain("question-states.md");
     expect(paneRule).toContain("../shared/pane-proposals.md");
     expect(paneRule).toMatch(/\[Pane proposal files\]\(\.\.\/shared\/pane-proposals\.md\)/);

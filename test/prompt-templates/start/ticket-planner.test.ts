@@ -227,6 +227,12 @@ describe("prompt-templates/start/ticket-planner.md", () => {
     expect(body).toContain('"final_path": {{FINAL_PATH}}');
   });
 
+  it("names the field of the run folder and no folder of run 1", () => {
+    const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
+    expect(body).toContain("The `run_folder` field gives the absolute path of your run folder.");
+    expect(body).not.toContain("ticket-planner/1/");
+  });
+
   it("documents the shell quote form and preserves the initial name as one argument", () => {
     const body = familyTemplateBody("start", "ticket-planner");
     expect(body).toContain("'\\''");
@@ -242,7 +248,7 @@ describe("the ticket list in prompt-templates/start/ticket-planner.md", () => {
 
   it("gives the list, the reviews, the yes and the planner subagents in this order", () => {
     const places = [
-      "list the pane proposal files of `ticket-planner/1/proposals/`",
+      "list the pane proposal files of `proposals/` in your run folder",
       "Start a ticket list subagent",
       "Run at most three reviews",
       "Show the list to the user",
@@ -295,7 +301,7 @@ describe("the outside proposals in prompt-templates/start/ticket-planner.md", ()
   const body = familyTemplateBody("start", "ticket-planner").replace(/\s+/g, " ");
 
   it("handles the outside proposals after the pane proposal list and before the ticket list", () => {
-    const list = body.indexOf("list the pane proposal files of `ticket-planner/1/proposals/`");
+    const list = body.indexOf("list the pane proposal files of `proposals/` in your run folder");
     const outside = body.indexOf("After both reads succeed, handle the outside proposals");
     const ticketList = body.indexOf("Start a ticket list subagent");
     expect(list).toBeGreaterThan(-1);

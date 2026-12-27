@@ -4,7 +4,7 @@ import { flat, markdownSection, markdownSubsection, readDoc } from "../../helper
 const planner = readDoc("docs/dev/planner.md");
 const plannerSubagent = readDoc("docs/dev/planner-subagent/planner-subagent.md");
 
-const POINTS_FILE = "ticket-planner/1/points-<number>.md";
+const POINTS_FILE = "ticket-planner/<n>/points-<number>.md";
 
 /** Give the flat text of the section of the doc with two, three or four `#` marks. */
 function sectionOf(path: string, heading: string): string {
