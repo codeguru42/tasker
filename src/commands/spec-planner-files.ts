@@ -1,11 +1,18 @@
 import type { Io } from "../cli.js";
+import { errorMessage } from "../error-message.js";
+import { replaceFile } from "../replace-file.js";
 import { approvedSpecPath, milestonePlannerLayout } from "../store/layout.js";
-import { readFileOrFail } from "./shared.js";
+import { fail, oneLine, readFileOrFail } from "./shared.js";
 import { exactNewestSpecPlannerOrFail } from "./spec-planner-newest.js";
 
 export interface ShowSpecOptions {
   repo?: string;
   working?: boolean;
+}
+
+export interface WriteSpecOptions {
+  repo?: string;
+  file: string;
 }
 
 // The text of the approved spec of the milestone. A missing or unreadable file stops the command with exit code 1.
@@ -35,5 +42,25 @@ export async function showSpec(io: Io, initialName: string, { repo, working }: S
       missing: `spec planner ${number} of the milestone ${slug} has no working spec at ${workingSpec}`,
       unreadable: `cannot read the working spec at ${workingSpec}`,
     }),
+  );
+}
+
+// Replaces the working spec of the newest spec planner with the text of file. After an error, the old working spec stays.
+export async function writeWorkingSpec(io: Io, initialName: string, { repo, file }: WriteSpecOptions): Promise<void> {
+  const { dataRoot, repoFolder, newest } = await exactNewestSpecPlannerOrFail(io, initialName, { repo });
+  const { repoKey, number } = newest;
+  const text = readFileOrFail(io, file, {
+    missing: `the file of --file does not exist: ${file}`,
+    unreadable: `cannot read the file of --file at ${file}`,
+  });
+  const { workingSpec } = milestonePlannerLayout(dataRoot, repoFolder, initialName, number).specPlanner;
+  try {
+    // The working spec can be a link to the approved spec. A write through the link would change the approved spec.
+    replaceFile(workingSpec, text, { followSymlink: false });
+  } catch (error) {
+    fail(io, `cannot write the working spec at ${workingSpec}: ${errorMessage(error)}`);
+  }
+  io.stdout(
+    `Wrote the working spec of spec planner ${number} for ${oneLine(repoKey)} ${JSON.stringify(initialName)}.\n`,
   );
 }
