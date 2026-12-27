@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flat, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 
 const planner = readDoc("docs/dev/planner.md");
 
@@ -33,6 +33,8 @@ describe("the rules of a ticket planner with no milestone", () => {
     "The session starts a planner subagent for a ticket of the list only after the yes of the user to the list.",
     "The yes to the list also answers the question about the kinds of GitHub objects.",
     "The yes changes no other rule for a post.",
+    "Each new issue of the list gets no milestone.",
+    "The session passes no milestone title to the planner subagent.",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);
   });
@@ -67,5 +69,29 @@ describe("the other rules for a ticket planner with no milestone", () => {
   it("names the request file in the own-worktree rule", () => {
     const section = markdownSubsection(readDoc("docs/dev/shared/limits.md"), "The own-worktree rule");
     expect(flat(section)).toContain("request.md");
+  });
+});
+
+describe("the milestone of a ticket with no milestone", () => {
+  const anchor = "#the-milestone-of-a-ticket-with-no-milestone";
+
+  it.each([
+    "`ticket with no milestone`",
+    "This rule wins over each rule that gives such an issue a milestone.",
+    '"Docs"',
+    "The item is a ticket with no milestone, so its issue gets the milestone `none`.",
+  ])("has a section that contains: %s", (words) => {
+    const page = readDoc("docs/dev/planner-subagent/planner-subagent.md");
+    expect(flat(markdownSection(page, "The milestone of a ticket with no milestone"))).toContain(words);
+  });
+
+  it.each([
+    ["docs/dev/planner.md", `(planner-subagent/planner-subagent.md${anchor})`],
+    ["docs/dev/issue-subagents.md", `(planner-subagent/planner-subagent.md${anchor})`],
+    ["docs/dev/issue-review.md", `(planner-subagent/planner-subagent.md${anchor})`],
+    ["docs/dev/issue-post.md", `(planner-subagent/planner-subagent.md${anchor})`],
+    ["docs/dev/shared/issues.md", `(../planner-subagent/planner-subagent.md${anchor})`],
+  ])("has a link in %s", (path, link) => {
+    expect(readDoc(path)).toContain(link);
   });
 });

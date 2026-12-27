@@ -332,6 +332,15 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect(body).toContain("post no new issue");
   });
 
+  it("gives the milestone none for a ticket with no milestone and reads no open milestones", () => {
+    const body = plannerTemplateBody("planner-subagent");
+    const lead = "If `scope` starts with `ticket with no milestone`";
+    const rule = body.split("\n").find((line) => line.startsWith(lead)) ?? "";
+    expect(rule).toContain("give the milestone none to each issue subagent");
+    expect(rule).toContain("Read no open milestones");
+    expect(rule).toContain('"The milestone of a ticket with no milestone"');
+  });
+
   it("documents the milestone of an outside proposal", () => {
     const doc = readDoc("docs/dev/planner-subagent/planner-subagent.md");
     const section = (markdownSection(doc, "The milestone of an outside proposal") ?? "").replace(/\s+/g, " ");
