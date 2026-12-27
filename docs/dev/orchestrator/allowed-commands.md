@@ -435,9 +435,9 @@ Source: the opener prompt in
 
 The prompt also gives the value `writer_folder`. The opener subagent makes no call on this folder.
 
-The planner calls `<scripts_dir>/open-question-pane.js` for its own opener workflow. A spec planner takes
-`<scripts_dir>` from the field `scripts_dir` of its start prompt. Each other planner resolves `command -v tasker` with
-`realpath`. If the result is `<package>/dist/main.js`, the script folder is `<package>/herdr-scripts/`.
+The planner calls `<scripts_dir>/open-question-pane.js` for its own opener workflow. A spec planner and a ticket planner
+take `<scripts_dir>` from the field `scripts_dir` of their start prompt. Each other planner resolves `command -v tasker`
+with `realpath`. If the result is `<package>/dist/main.js`, the script folder is `<package>/herdr-scripts/`.
 
 Run the script once as a background shell tool call through the normal permission flow, with one JSON argument and a
 fresh private decision directory. Read each numbered observation and write the matching decision file atomically. The

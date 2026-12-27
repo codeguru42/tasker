@@ -143,9 +143,9 @@ for body newlines. In an orchestrator pane, the question session sends by the di
 uses that path. A message with no effective Enter stays in the pane and stops the work, and a header with the literal
 text `$HERDR_PANE_ID` names no pane.
 
-A spec planner takes the folder of the herdr scripts from the field `scripts_dir` of its start prompt. Each other
-planner resolves `command -v tasker` with `realpath`. If the result is `<package>/dist/main.js`, it uses
-`<package>/herdr-scripts/`.
+A spec planner and a ticket planner take the folder of the herdr scripts from the field `scripts_dir` of their start
+prompt. Each other planner resolves `command -v tasker` with `realpath`. If the result is `<package>/dist/main.js`, it
+uses `<package>/herdr-scripts/`.
 
 The planner sends one JSON argument to `send-pane-message.js` for a message to its owner. The script sends the text,
 waits one second, then sends Enter. It sends the complete header and body as one line, with `LINE-BREAK` in place of
@@ -640,10 +640,10 @@ every byte. If displayed output is truncated, recover the complete saved output 
 size and digest agree. An incomplete read or malformed table fails. The owner reports the error in its tab and writes
 neither file nor row on that attempt.
 
-A table with its header and no question row is an empty queue. For the spec planner, a missing state file is always a
-failed read, also before its first question. `tasker spec-planner start` makes the file, and the spec planner never
-makes it. For each other planner owner, a missing state file is empty before the first question. After that, the ticket
-set planner treats a missing file as a failed read.
+A table with its header and no question row is an empty queue. For the spec planner and the M32 ticket planning session,
+a missing state file is always a failed read, also before the first question. `tasker spec-planner start` and
+`tasker ticket-planner start` make the file, and the session never makes it. For the ticket set planner, a missing state
+file is empty before its first question. After that, the ticket set planner treats a missing file as a failed read.
 
 The owner chooses a number above the number at the end of each question id in its state rows, question files and orphan
 files. The number is also above every number already issued in the session. The M32 ticket planning session counts only
@@ -840,15 +840,19 @@ it `open`. Do not delete a row or another question file.
 
 If the planner state write fails, the owner reports the error, keeps the accepted outcome for repair, and holds that
 question from automatic reopening in the session until the row reflects the outcome. It repairs the row without
-repeating approved actions. Apply this rule before advancing the affected question. The spec planner saves each exact
-decision and its source at `<spec planner folder>/decisions/<question id>-<decision reference>.md`. A pane decision uses
-a `pane-d<n>` reference. For example, the first pane decision of `sp-2.1` goes in `sp-2.1-pane-d1.md`. For each
-question, assign references in message order, starting at 1 and continuing across pane opens. A tab decision uses the
-existing `tab-<n>` reference. Record the message number or exact unnumbered text, source pane, original header and
-decision position as source details. A resend, known repeat in a final report, or repair keeps the same reference. A new
-decision gets the next unused reference and leaves any existing artifact intact. A failed write keeps the exact decision
-and reference for repair without repeating the action. A missing `decisions/` folder is a failed write. The spec planner
-reports it in its tab and does not make the folder. See
+repeating approved actions. Apply this rule before advancing the affected question.
+
+The spec planner and the M32 ticket planning session save each exact decision and its source in a decision artifact. The
+rules of this paragraph hold for both. The spec planner uses the path
+`<spec planner folder>/decisions/<question id>-<decision reference>.md`. The M32 ticket planning session uses the path
+`<milestone folder>/ticket-planner/1/decisions/<question id>-<decision reference>.md`. A pane decision uses a
+`pane-d<n>` reference. For example, the first pane decision of `sp-2.1` goes in `sp-2.1-pane-d1.md`. For each question,
+assign references in message order, starting at 1 and continuing across pane opens. A tab decision uses the existing
+`tab-<n>` reference. Record the message number or exact unnumbered text, source pane, original header and decision
+position as source details. A resend, known repeat in a final report, or repair keeps the same reference. A new decision
+gets the next unused reference and leaves any existing artifact intact. A failed write keeps the exact decision and
+reference for repair without repeating the action. A missing `decisions/` folder is a failed write. The session reports
+it in its tab and does not make the folder. For the spec planner, see also
 [the spec planner artifact rule](../spec-planner/spec-planner.md#artifacts).
 
 A **No decision** message, a message that does not settle the question and a close of the pane with no decision delete

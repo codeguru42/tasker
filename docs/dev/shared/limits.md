@@ -152,11 +152,11 @@ uses the prompt text and treats the path as a source reference.
 The spec planner writes each decision artifact in its own `decisions/` folder. The spec planner writes its approved
 `spec.md` and handoff note in its own `final/` folder. The M32 ticket planner reads the approved files through
 `final_path`. It writes question files and `question-states.md` under its `ticket-planner/1/questions/` folder. The M32
-ticket planning session writes work records in `ticket-planner/1/proposals/` before it starts planner subagents. Planner
-subagents write drafts and reports in `ticket-planner/1/drafts/`. The M32 ticket planning session writes accepted pane
-proposals and approved findings in `ticket-planner/1/pane-proposals/`, as [pane-proposals.md](pane-proposals.md) says.
-Only each worker's issue subagents make the issue drafts, comments and edits for this work. Existing tool gates still
-apply to each actor.
+ticket planning session writes each decision artifact in `ticket-planner/1/decisions/`. The M32 ticket planning session
+writes work records in `ticket-planner/1/proposals/` before it starts planner subagents. Planner subagents write drafts
+and reports in `ticket-planner/1/drafts/`. The M32 ticket planning session writes accepted pane proposals and approved
+findings in `ticket-planner/1/pane-proposals/`, as [pane-proposals.md](pane-proposals.md) says. Only each worker's issue
+subagents make the issue drafts, comments and edits for this work. Existing tool gates still apply to each actor.
 
 A ticket list subagent writes the ticket list `ticket-planner/1/ticket-list.md`. The M32 ticket planning session and a
 ticket list review subagent only read it. [The ticket list](../planner.md#the-ticket-list) gives the rules.
