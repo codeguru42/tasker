@@ -7,10 +7,15 @@ description: To start, name, hand off or end a ticket planner, or to print its d
 
 A ticket planner is the session that plans the tickets of one milestone from its approved spec, or one request with no
 milestone. Use `tasker ticket-planner start` to start it in a new herdr tab. This command needs no issue key and changes
-no task state. With an initial name, the command is for the ticket planner of a milestone. Without `--handoff`, this
-command starts the first session of a run. [The run of a ticket planner](#the-run-of-a-ticket-planner) gives the
-condition for a new run. With `--handoff`, it starts a new session of the open ticket planner. Without an initial name,
-it starts a ticket planner with no milestone, as [Start with no initial name](#start-with-no-initial-name) says.
+no task state.
+
+Without `--handoff`, this command starts the first session of a run. With an initial name, this start is for the ticket
+planner of a milestone. [The run of a ticket planner](#the-run-of-a-ticket-planner) gives the condition for a new run.
+Without an initial name, it starts a ticket planner with no milestone, as
+[Start with no initial name](#start-with-no-initial-name) says.
+
+With `--handoff`, it starts a new session of the open ticket planner. This option is for an open ticket planner of each
+kind, with or without a milestone.
 [The start of a herdr session](../../../docs/sessions.md#the-start-of-a-herdr-session) gives the start of each other
 later session, for example after a crash.
 
@@ -160,15 +165,25 @@ In a handoff, the old session writes a handoff file. Then it starts the new sess
 tasker ticket-planner start "M36 — Ticket Planner" --repo codeguru42/tasker --handoff <file> --report-to "$HERDR_PANE_ID"
 ```
 
+For a ticket planner with no milestone, use the name that you gave to `tasker ticket-planner name`.
+
 The name of the file must have the form `<date>-<time>-<role>.md`, for example
 `2026-12-25-1530-m36-ticket-planner-ticket-planner.md`. The date has the form `YYYY-MM-DD`, and the time has four
-digits. tasker does not make sure that the file exists. The start prompt gives the absolute path of the file. It gives
-`null` for the title of the milestone, because the handoff file gives this title.
+digits. tasker does not make sure that the file exists.
+
+The start prompt matches the kind of the open ticket planner. tasker reads the kind from the role database. Each prompt
+gives the stored initial name and the absolute paths of the run folder and the handoff file.
+
+- For the ticket planner of a milestone, the prompt gives `null` for the title of the milestone. The handoff file gives
+  this title.
+- For a ticket planner with no milestone, the prompt gives no data of a milestone. The new session waits for no request
+  and does not run `tasker ticket-planner name`.
 
 The start does these steps in this order. If a step fails, the command stops.
 
 1. It opens the role database.
-2. It makes sure that the milestone has an open ticket planner and no open spec planner.
+2. It looks for an open ticket planner and an open spec planner with the slug of the name. It continues only with an
+   open ticket planner and no open spec planner.
 3. It opens the new tab.
 4. It adds the new session to the ticket planner in the role database, with the tab, the pane and the report pane.
 5. It starts the session in the new pane.
@@ -183,13 +198,13 @@ the file name, for example `ticket-planner-m36-ticket-p-1530`.
 [The herdr agent name in a handoff](../../../docs/sessions.md#the-herdr-agent-name-in-a-handoff) gives the reason. The
 kind, the model, the effort and the output are also the same as in the first start.
 
-These errors stop the command before it opens a tab:
+These errors stop the command before it opens a tab. For a ticket planner with no milestone, `<slug>` is the name slug.
 
-- `--handoff needs an initial name`: you gave no initial name. `--handoff` is for the ticket planner of a milestone.
+- `--handoff needs an initial name`: you gave no initial name. Each kind of ticket planner needs it.
 - `--handoff must name a file <date>-<time>-<role>.md, for example 2026-12-25-1530-m36-ticket-planner-ticket-planner.md: <value>`:
   the file name has another form. With an initial name, tasker prints this error before each other error.
-- `the milestone <slug> has no open ticket planner`: the role database has no ticket planner for the milestone, or the
-  ticket planner ended.
+- `the milestone <slug> has no open ticket planner`: the role database has no ticket planner for the slug, or the ticket
+  planner ended.
 - `the milestone <slug> has the open spec planner <number>, so its ticket planner cannot hand off`: a second line gives
   the name of the spec planner as `initial name: <initial name>`. Wait until this spec planner ends.
 
@@ -311,7 +326,8 @@ not know that the session took the name.
 ### A resume of the session
 
 If the session ended, the user resumes it with the agent itself, for example with `claude --resume`. A resume changes no
-row. The stored tab ID and pane ID stay those of the tab where `tasker ticket-planner name` ran.
+row. The stored tab ID and pane ID stay those of the newest stored session. Before a handoff, this is the tab where
+`tasker ticket-planner name` ran. After a handoff, it is the tab that the handoff opened.
 [Limits of the end](#limits-of-the-end) says what this means for a session in another tab.
 
 ## `tasker ticket-planner close-tab`
