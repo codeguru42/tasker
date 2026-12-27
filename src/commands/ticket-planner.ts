@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { basename, resolve } from "node:path";
 import type { Io, RegisterCommand } from "../cli.js";
 import { closeHerdrTabWithOnePane, herdrTabOfPane } from "../herdr/tabs.js";
@@ -20,6 +21,7 @@ import {
 import { registerReport } from "./role-report.js";
 import {
   makeRoleFolders,
+  resolveRepoStart,
   resolveRoleStart,
   sessionArgs,
   startSessionInNewTab,
@@ -126,6 +128,39 @@ async function startTicketPlanner(io: Io, initialName: string, options: RoleStar
   } finally {
     store.close();
   }
+}
+
+const FIRST_NAME_CHARACTERS = "abcdefghijklmnopqrstuvwxyz0123456789";
+
+// A random name with at most 32 characters, so the herdr agent name is the same name.
+function firstName(): string {
+  const id = Array.from({ length: 6 }, () => FIRST_NAME_CHARACTERS[randomInt(FIRST_NAME_CHARACTERS.length)]);
+  return `ticket-planner-set-${id.join("")}`;
+}
+
+// Starts a ticket planner for one request with no milestone. It opens no role database, sends no request to the issue
+// tracker and makes no folder.
+async function startWithNoMilestone(io: Io, options: RoleStartOptions): Promise<void> {
+  const { repoKey, repo, currentPane, reportPaneId } = await resolveRepoStart(io, options);
+  const template = orFail(io, () =>
+    readPromptTemplate(packagePath("prompt-templates/start/ticket-planner-no-milestone.md")),
+  );
+  const ownName = firstName();
+  const { kind, models } = repo.sessions;
+  const args = orFail(io, () => sessionArgs(ownName, kind, models.planner));
+  await startSessionInNewTab(io, {
+    workspaceId: currentPane.workspaceId,
+    ownName,
+    kind,
+    args,
+    prepare: () => ({
+      prompt: fillTemplate("start/ticket-planner-no-milestone", template.body, {
+        REPO_KEY: repoKey,
+        REPORT_PANE_ID: reportPaneId,
+        SCRIPTS_DIR: packagePath("herdr-scripts"),
+      }),
+    }),
+  });
 }
 
 // Starts a new session of the open ticket planner. It sends no request to the issue tracker and makes no folder.
@@ -270,16 +305,22 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
     );
   group
     .command("start")
-    .description("Start the ticket planner of a milestone with an approved spec in a new herdr tab")
-    .argument("<initial name>", "The initial name of the planned work")
+    .description(
+      "Start a ticket planner in a new herdr tab, for a milestone with an approved spec or, with no initial name, for one request",
+    )
+    .argument("[initial name]", "The initial name of the planned work. Without it, the ticket planner has no milestone")
     .option("--repo <key>", "Use the repo with this key")
     .option("--report-to <pane-id>", "Send the ack to this herdr pane")
     .option("--handoff <file>", "Start a new session of the open ticket planner from this handoff file")
-    .action(async (initialName: string, { handoff, ...options }: TicketPlannerStartOptions) =>
-      handoff === undefined
+    .action(async (initialName: string | undefined, { handoff, ...options }: TicketPlannerStartOptions) => {
+      if (initialName === undefined) {
+        if (handoff !== undefined) fail(io, "--handoff needs an initial name");
+        return startWithNoMilestone(io, options);
+      }
+      return handoff === undefined
         ? startTicketPlanner(io, initialName, options)
-        : handOffTicketPlanner(io, initialName, handoff, options),
-    );
+        : handOffTicketPlanner(io, initialName, handoff, options);
+    });
   group
     .command("close-tab")
     .description("Close the tab of the old session of a ticket planner after a handoff")

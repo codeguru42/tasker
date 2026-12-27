@@ -113,6 +113,11 @@ export async function resolveRoleStart(io: Io, initialName: string, options: Rol
   return withStartPanes(io, options, () => resolveRoleTarget(io, initialName, options));
 }
 
+// The first steps of a start command with no initial name.
+export async function resolveRepoStart(io: Io, options: RoleStartOptions): Promise<RepoTarget & StartPanes> {
+  return withStartPanes(io, options, () => resolveRepoTarget(io, options));
+}
+
 function launchArgs(kind: "claude" | "pi", model: string, effort: string): string[] {
   if (kind === "claude") return ["--model", model, "--effort", effort];
   const upstream = upstreamOf(model);
