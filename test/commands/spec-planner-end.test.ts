@@ -13,7 +13,7 @@ import { fakeHerdrInTemp, type HerdrAnswer, herdrErrorJson } from "../helpers/he
 import { endNewestSpecPlanner, withPlannerStoreAt } from "../helpers/planner-store.js";
 import { writeQuestion } from "../helpers/question-files.js";
 import { runStartCommand } from "../helpers/start-commands.js";
-import { roleDatabaseTables } from "../helpers/store.js";
+import { roleDatabaseTables, withRawDatabase } from "../helpers/store.js";
 import { useProcessEnv, useTempDir, writeFileWithParents } from "../helpers/temp.js";
 
 const REPO_KEY = "codeguru42/tasker";
@@ -131,6 +131,21 @@ describe("spec-planner end", () => {
     expect(result.err).toContain("the close was refused");
     expect(result.err).toContain("the read was refused");
     expect(role()).toMatchObject(OPEN);
+  });
+
+  it("gives both errors when it can neither close the tab nor remove the mark", async () => {
+    const { dbPath, role } = await useSpecPlanner();
+    withRawDatabase(dbPath, (db) =>
+      db.exec(`CREATE TRIGGER refuse_reopen BEFORE UPDATE ON roles WHEN NEW.ended = 0
+        BEGIN SELECT RAISE(ABORT, 'reopen refused'); END`),
+    );
+
+    const result = await runEnd([...endAnswers(CLOSE_REFUSED), TAB_FOUND]);
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err).toContain("the close was refused");
+    expect(result.err).toContain("spec planner 1 stays ended, because tasker cannot open it again: reopen refused");
+    expect(role()).toMatchObject(ENDED);
   });
 
   it.each<[string, Omit<HerdrAnswer, "args">]>([

@@ -689,7 +689,6 @@ describe("planner store writes", () => {
     store.endSpecPlanner(2, "forced");
     const before = roleDatabaseTables(path);
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
     store.reopenSpecPlanner(1);
 
     expect(roleDatabaseTables(path)).toEqual({

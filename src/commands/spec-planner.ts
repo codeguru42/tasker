@@ -22,7 +22,8 @@ import {
   tabStartErrorText,
   type RoleStartOptions,
 } from "./role-start.js";
-import { loadConfigOrFail, fail, oneLine, orFail, orFailAsync } from "./shared.js";
+import { endSpec, type EndOptions } from "./spec-planner-end.js";
+import { loadConfigOrFail, fail, orFail, orFailAsync } from "./shared.js";
 import { repoSlug } from "../issue-key/path-slug.js";
 import { errorMessage } from "../error-message.js";
 import { shellQuote } from "../shell-quote.js";
@@ -41,10 +42,6 @@ import {
 interface StartOptions extends RoleStartOptions {
   newTab?: boolean;
   session?: boolean;
-}
-
-interface EndOptions {
-  repo?: string;
 }
 
 interface ApproveOptions {
@@ -116,7 +113,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       MILESTONE_SLUG: slug,
       SPEC_PLANNER_NUMBER: number,
       SPEC_PLANNER_FOLDER: `${layout.specPlanner.root}${sep}`,
-      // This field gives only a tab that the start made, so the spec planner leaves its own tab open.
+      // This field gives only a tab that the start made. The end command closes the stored tab, also when it is null here.
       TAB: tab?.tabId ?? null,
       REPORT_PANE_ID: reportPaneId,
       SCRIPTS_DIR: packagePath("herdr-scripts"),
@@ -233,27 +230,6 @@ async function approveSpec(io: Io, initialName: string, options: ApproveOptions)
   io.stdout(`approved spec: ${approvedLink.linkPath}\n`);
 }
 
-async function endSpec(io: Io, initialName: string, options: EndOptions): Promise<void> {
-  const config = loadConfigOrFail(io);
-  const repoKey = await resolveRoleRepo(io, config, options.repo);
-  const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
-  let record;
-  try {
-    record = orFail(io, () => {
-      const found = store.findSpecPlanner(repoKey, initialName);
-      const newest = found && store.newestSpecPlanner(repoKey, found.slug);
-      if (newest === undefined) {
-        fail(io, `no spec planner exists for repo ${oneLine(repoKey)} and initial name ${JSON.stringify(initialName)}`);
-      }
-      store.endSpecPlanner(newest.roleId, "normal");
-      return newest;
-    });
-  } finally {
-    store.close();
-  }
-  io.stdout(`Ended spec planner ${record.number} for ${oneLine(repoKey)} ${JSON.stringify(record.initialName)}.\n`);
-}
-
 export const specPlanner: RegisterCommand = (program, io) => {
   const group = program
     .command("spec-planner")
@@ -275,7 +251,7 @@ export const specPlanner: RegisterCommand = (program, io) => {
     .action(async (initialName: string, options: ApproveOptions) => approveSpec(io, initialName, options));
   group
     .command("end")
-    .description("Record the end of a spec planner's work")
+    .description("Record the end of a spec planner's work and close its tab")
     .argument("<initial name>", "The initial name of the planned work")
     .option("--repo <key>", "Use the repo with this key")
     .action(async (initialName: string, options: EndOptions) => endSpec(io, initialName, options));

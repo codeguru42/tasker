@@ -65,6 +65,8 @@ export interface PlannerStore {
   approveSpec(repoKey: string, slug: string): void;
   // Marks the open role as ended with this kind. It gives true only if this call wrote the mark. The first end counts.
   endSpecPlanner(roleId: number, kind: EndKind): boolean;
+  // Removes the mark of the end and its kind.
+  reopenSpecPlanner(roleId: number): void;
   // An open ticket planner comes before an ended one, and then the newest one comes first.
   findTicketPlanner(repoKey: string, milestoneSlug: string): TicketPlanner | undefined;
   // Stores the ticket planner and its first session. It gives the ID of the role row.
@@ -182,6 +184,7 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
       ORDER BY s.id DESC LIMIT 1`),
     approve: db.prepare("INSERT INTO spec_planner_approvals (role_id, approved_at) VALUES (?, ?)"),
     end: db.prepare("UPDATE roles SET ended = 1, end_kind = ? WHERE id = ? AND ended = 0"),
+    reopen: db.prepare("UPDATE roles SET ended = 0, end_kind = NULL WHERE id = ?"),
     insertTicketPlanner: db.prepare(`INSERT INTO roles
       (role_type, repo_key, milestone_slug, initial_name, ticket_planner_run)
       VALUES ('ticket-planner', ?, ?, ?, ?)
@@ -253,6 +256,9 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
     },
     endSpecPlanner(roleId, kind) {
       return Number(statements.end.run(kind, roleId).changes) > 0;
+    },
+    reopenSpecPlanner(roleId) {
+      statements.reopen.run(roleId);
     },
     findTicketPlanner(repoKey, milestoneSlug) {
       const row = statements.findTicketPlanner.get(repoKey, milestoneSlug) as TicketPlannerRow | undefined;
