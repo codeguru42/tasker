@@ -946,13 +946,9 @@ describe("the ticket planners of the store", () => {
     expect(roleDatabaseTables(path).roles).toMatchObject([{ ticket_planner_no_milestone: stored }]);
   });
 
-  const nextRun = (store: PlannerStore): number =>
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-    store.nextTicketPlannerRun("R", "s");
+  const nextRun = (store: PlannerStore): number => store.nextTicketPlannerRun("R", "s");
 
-  const runsBefore = (store: PlannerStore, run: number): number[] =>
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-    store.ticketPlannerRunsBefore("R", "s", run);
+  const runsBefore = (store: PlannerStore, run: number): number[] => store.ticketPlannerRunsBefore("R", "s", run);
 
   it("gives run 1 for a milestone with no ticket planner", async () => {
     const { store } = await useStore();

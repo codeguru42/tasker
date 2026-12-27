@@ -82,6 +82,11 @@ export interface PlannerStore {
   reopenRole(roleId: number): void;
   // An open ticket planner comes before an ended one, and then the newest one comes first.
   findTicketPlanner(repoKey: string, milestoneSlug: string): TicketPlanner | undefined;
+  // One more than the highest run number of the milestone. A run with no milestone also counts, because its folder is
+  // run 1.
+  nextTicketPlannerRun(repoKey: string, milestoneSlug: string): number;
+  // The runs of the milestone below run, the highest number first. It leaves out each run with no milestone.
+  ticketPlannerRunsBefore(repoKey: string, milestoneSlug: string, run: number): number[];
   // Stores the ticket planner and its first session. It gives the ID of the role row.
   // noMilestone says that the ticket planner has no milestone.
   insertTicketPlanner(
@@ -210,6 +215,12 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
       LEFT JOIN role_sessions s ON s.id = (SELECT max(id) FROM role_sessions WHERE role_id = r.id)
       WHERE r.role_type = 'ticket-planner' AND r.repo_key = ? AND r.milestone_slug = ?
       ORDER BY r.ended ASC, r.id DESC LIMIT 1`),
+    nextTicketPlannerRun: db.prepare(`SELECT coalesce(max(ticket_planner_run), 0) + 1 AS number FROM roles
+      WHERE role_type = 'ticket-planner' AND repo_key = ? AND milestone_slug = ?`),
+    ticketPlannerRunsBefore: db.prepare(`SELECT DISTINCT ticket_planner_run AS number FROM roles
+      WHERE role_type = 'ticket-planner' AND repo_key = ? AND milestone_slug = ?
+        AND ticket_planner_run < ? AND ticket_planner_no_milestone = 0
+      ORDER BY ticket_planner_run DESC`),
     ticketPlannerSessions: db.prepare(`SELECT tab_id AS tabId, pane_id AS paneId, report_pane_id AS reportPaneId,
         started_at AS startedAt
       FROM role_sessions WHERE role_id = ? ORDER BY id`),
@@ -293,6 +304,13 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
         paneId: row.pane_id,
         reportPaneId: row.report_pane_id,
       };
+    },
+    nextTicketPlannerRun(repoKey, milestoneSlug) {
+      return (statements.nextTicketPlannerRun.get(repoKey, milestoneSlug) as { number: number }).number;
+    },
+    ticketPlannerRunsBefore(repoKey, milestoneSlug, run) {
+      const rows = statements.ticketPlannerRunsBefore.all(repoKey, milestoneSlug, run) as { number: number }[];
+      return rows.map(({ number }) => number);
     },
     insertTicketPlanner(input) {
       return immediateTransaction(db, () => {
