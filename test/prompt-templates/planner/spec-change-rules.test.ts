@@ -196,6 +196,22 @@ describe("the reconcile", () => {
   });
 });
 
+// Acceptance case 13
+describe("the forced stop of a follow up spec planner", () => {
+  const section = sectionOf("docs/dev/planner.md", "The hold of the planned tickets");
+
+  it.each([
+    "tasker spec-planner end --force",
+    "The hold ends, and no reconcile runs.",
+    "No final report arrives.",
+    "The ticket planner learns of the stop from the user.",
+    "A returned draft needs no compare with the spec, so its post can start.",
+    "The next question is then about a planned ticket",
+  ])("contains: %s", (words) => {
+    expect(section).toContain(words);
+  });
+});
+
 describe("the two groups of the questions of the ticket planner", () => {
   const PAGE = "docs/dev/question-pane/question-pane.md";
   const start = sectionOf(PAGE, "Start");
