@@ -13,6 +13,7 @@ const NOT_YET = ["--handoff", "not yet", "--reason", REASON];
 const NOT_YET_LINE = `Handoff recommendation: not yet. ${REASON}\n`;
 const ORCHESTRATOR_ARGS = ["--topic", "Landing", "--id", "orchestrator-m31-57"];
 const COMMON_OPTIONS = ["--action <text>", "--fact <text>", "--question <id>", "--handoff <recommendation>"];
+const REPEATED = "given more than once; give it one time";
 const FULL_REPORT = [
   ...["--action", LANDING, "--action", "The wait for CI started."],
   ...["--fact", "`gh pr view` failed: no network."],
@@ -136,11 +137,42 @@ ${NOT_YET_LINE}`,
     });
   });
 
+  it.each([
+    ["--handoff", "hand off now"],
+    ["--handoff", "not yet"],
+    ["--handoff", "maybe"],
+    ["--reason", "The count of a suggestion is 12."],
+    ["--reason", ""],
+  ])("refuses a second %s with the value %j", async (option, value) => {
+    expect(await report(role, ...extra, "--action", LANDING, ...NOT_YET, option, value)).toEqual({
+      code: 1,
+      out: "",
+      err: `${option} ${REPEATED}\n`,
+    });
+  });
+
+  it("names each repeated option in one run", async () => {
+    const again = ["--reason", REASON, "--handoff", "not yet"];
+
+    expect(await report(role, ...extra, "--action", LANDING, ...NOT_YET, ...again)).toEqual({
+      code: 1,
+      out: "",
+      err: `--handoff ${REPEATED}\n--reason ${REPEATED}\n`,
+    });
+  });
+
   it("names each option in its help", async () => {
     const { code, out } = await report(role, "--help");
 
     expect(code).toBe(0);
     for (const option of [...options, ...COMMON_OPTIONS, "--reason <text>"]) expect(out).toContain(option);
+  });
+
+  it("shows no default in its help", async () => {
+    const { code, out } = await report(role, "--help");
+
+    expect(code).toBe(0);
+    expect(out).not.toContain("(default");
   });
 
   it("stands in the help of its group", async () => {
@@ -172,6 +204,32 @@ describe("the options of one role", () => {
       code: 1,
       out: "",
       err: "--topic needs a value\n--id needs a value\n",
+    });
+  });
+
+  it.each([
+    ["--topic", "Another landing"],
+    ["--topic", ""],
+    ["--id", "orchestrator-m31-58"],
+    ["--id", " "],
+  ])("refuses a second %s of an orchestrator with the value %j", async (option, value) => {
+    const argv = [...ORCHESTRATOR_ARGS, "--action", LANDING, ...NOT_YET, option, value];
+
+    expect(await report("orchestrator", ...argv)).toEqual({ code: 1, out: "", err: `${option} ${REPEATED}\n` });
+  });
+
+  it("names repeated options and other problems in the order of the options", async () => {
+    const common = ["--action", "", "--handoff", "maybe", "--reason", REASON, "--reason", ""];
+
+    expect(await report("orchestrator", ...ORCHESTRATOR_ARGS, ...ORCHESTRATOR_ARGS, ...common)).toEqual({
+      code: 1,
+      out: "",
+      err: `--topic ${REPEATED}
+--id ${REPEATED}
+--action has an empty value
+--handoff must be "hand off now" or "not yet": "maybe"
+--reason ${REPEATED}
+`,
     });
   });
 
