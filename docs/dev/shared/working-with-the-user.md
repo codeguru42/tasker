@@ -464,7 +464,8 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   [the request rule](../../orchestrator.md#the-request-rule) gives it, a
   [tool block](tasker-commands.md#the-tool-block-rule) and a read of a file of the data folder outside the
   [orchestrator folder](limits.md#the-orchestrator-folder) of the orchestrator. A run of `tasker task abort` and the
-  meaning of an unclear answer of the user are also such kinds.
+  meaning of an unclear answer of the user are also such kinds. A change of a planned ticket by
+  [the reconcile](../planner.md#the-reconcile) needs no such decision of the user.
 
   The mode holds for the session that got it, until the user ends it. The mode also passes through a handoff. The old
   session lists the mode as a decision of the user in its [handoff file](handoff.md#the-items-of-a-handoff-file). The

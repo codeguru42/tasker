@@ -58,6 +58,9 @@ cannot supply a missing blocker number or change the approved plan. The session 
 [The count of planner subagents](planner-subagent/planner-subagent.md#the-count-of-planner-subagents) gives the highest
 count of workers that run at the same time.
 
+If [the reconcile](#the-reconcile) drops a ticket, each ticket that depends on it follows the new spec. Such a ticket
+waits for no decision of the user.
+
 The session sends each milestone ticket to a fresh planner subagent with `starter_role: ticket-planner`. It passes the
 ticket identity, source, scope, doc paths, model inputs, match states and absolute draft folder. Workers write drafts in
 `<milestone folder>/ticket-planner/1/drafts/`. They handle issue drafts, comments and edits, and start issue-draft,
@@ -90,6 +93,9 @@ milestone ticket. This includes full cover and a true duplicate, even when a clo
 worker returns a question and posts nothing. The ticket session asks in its pane and follows the usual approval and
 review rules after the answer. For a pane proposal file,
 [No drop with no word of the user](shared/pane-proposals.md#no-drop-with-no-word-of-the-user) wins.
+
+A drop of a milestone ticket by the new approved spec needs no word of the user. [The reconcile](#the-reconcile) gives
+the steps.
 
 The ticket session gives each post or drop report in its tab. It includes the issue link or drop, draft path and report
 parts in The post of a draft section, [The post of a draft](#the-post-of-a-draft). It asks worker questions in its pane.
@@ -470,7 +476,8 @@ These terms hold in this section:
 
 - A planned ticket is a ticket of the milestone that comes from the approved spec, posted or not.
 - An own pane proposal is a pane proposal file that the ticket planner wrote in `ticket-planner/1/proposals/`.
-- The reconcile is the comparison of the planned tickets and the waiting proposal files with the new approved spec.
+- [The reconcile](#the-reconcile) is the comparison of the planned tickets and the waiting proposal files with the new
+  approved spec.
 - The hold is the time in which the planned tickets wait.
 
 The hold has these states:
@@ -501,7 +508,7 @@ If the send fails, the ticket planner tells the user the command and the error.
 The planner subagent returns the draft with no post. A returned draft then takes these steps, also a draft that arrives
 after the hold:
 
-1. After the reconcile, compare the draft with the new spec.
+1. After [the reconcile](#the-reconcile), compare the draft with the new spec.
 2. If the draft fits, start a fresh planner subagent with a new item. The item names the draft file and says that the
    reviewed draft fits the approved spec. That planner subagent starts one issue-post subagent and runs no new review.
 3. If the draft does not fit, start a fresh planner subagent with the change. New reviews follow.
@@ -517,12 +524,13 @@ At the final report of a follow up spec planner, the ticket planner does these s
    send fails, tell the user the command and the error, and go on with the next step.
 2. Read `spec.md` and `handoff.md` at `final_path`. If one read fails, do no reconcile. The
    [hold](#the-hold-of-the-planned-tickets) stays. Tell the user the command and the error.
-3. Do the reconcile.
+3. Do [the reconcile](#the-reconcile).
 
 ### The close of a dropped ticket
 
 This section covers a planned ticket that the new approved spec drops. The issue of the ticket is open, and no task of
-the issue started. The ticket planner then lets an issue-post subagent close the issue with a comment.
+the issue started. [The reconcile](#the-reconcile) finds such a ticket. The ticket planner then lets an issue-post
+subagent close the issue with a comment.
 
 The approval of the new spec by the user covers the comment and the close. No draft, no review and no question follow.
 
@@ -537,6 +545,59 @@ comment. The planner subagent starts one issue-post subagent, which follows
 [the steps of the close](issue-post.md#the-close-of-a-dropped-ticket).
 [The prompt of an issue subagent](planner-subagent/planner-subagent.md#the-prompt-of-an-issue-subagent) gives the facts
 of the prompt.
+
+### The reconcile
+
+The ticket planner does the reconcile at
+[the final report of a follow up spec planner](#the-final-report-of-a-follow-up-spec-planner), after both reads succeed.
+It does these steps in this order:
+
+1. Compare each planned ticket with the new spec.
+2. Do the steps of [The states of the outside proposals](shared/pane-proposals.md#the-states-of-the-outside-proposals).
+   Compare each own pane proposal with the new spec in the same way.
+3. Write the state `in spec` for each waiting proposal file that the new spec covers. The text below says which files
+   wait.
+4. Run `tasker task status`. Read the issue state of each posted ticket that needs a change or a close.
+5. Write a work record in `ticket-planner/1/proposals/` for each ticket to add, change or close. If no planner subagent
+   of the ticket started, write the change into its present work record.
+6. Report each add, change and close in the own tab. Ask no question about them.
+7. End the hold. Start the planner subagents of the planned tickets and of the waiting proposal files at once. Let at
+   most `sessions.maxPlannerSubagents` of them run at the same time.
+
+The start of step 7 needs no go of the user. The other start rules hold, for example
+[The wait for a busy path](planner-subagent/planner-subagent.md#the-wait-for-a-busy-path).
+
+The approval of the new spec by the user covers each add, change and close of a planned ticket. A new ticket goes to a
+fresh planner subagent. For each other ticket, the state of its issue gives the work:
+
+| State of the issue        | The new spec changes the ticket                                 | The new spec drops the ticket                                                   |
+| ------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| No posted issue           | A fresh planner subagent gets the new text.                     | The work record gets the state `ended`, and nothing posts.                      |
+| An open issue, no task    | A planner subagent changes the body after its reviews.          | [The close of a dropped ticket](#the-close-of-a-dropped-ticket) gives the work. |
+| An open issue with a task | The issue stays. A follow-on ticket gets the change.            | The issue stays open. A follow-on ticket removes the work.                      |
+| A closed issue            | [The order of the work](#the-order-of-the-work) gives the work. | The same rule gives the work.                                                   |
+| Not known, a read failed  | Nothing posts. The user gets the command and the error.         | Nothing closes. The user gets the command and the error.                        |
+
+If `tasker task status` lists a task for the full key of an issue, the issue has a task. The ticket planner never
+changes or closes such an issue. The follow-on ticket has a blocked-by link to it.
+
+This rule also covers a task that starts after the reconcile and before the write. The issue-post subagent then skips
+the write, and its result says that the issue is in flight. The ticket planner makes the follow-on ticket with no
+question.
+
+A ticket that depends on a dropped ticket follows the new spec. It waits for no word of the user. A returned draft of a
+dropped ticket gets no post.
+
+For step 3, a waiting proposal file has the state `waiting` or no row. It also has no draft, no issue and no running
+planner subagent. An own pane proposal with the state `in spec` needs no word of the user. No later start gives it a
+planner subagent.
+
+If the read of a proposal file fails, no planner subagent starts for it. The ticket planner tells the user the command
+and the error.
+
+The new spec can also cover or affect a proposal with a draft, an issue or a running planner subagent. The ticket
+planner reviews each such proposal. It then decides what action to take. This judgment is open on purpose. The rules for
+the action stay, for example the word of the user for a drop.
 
 ## The start of the initial planner
 
@@ -659,7 +720,7 @@ The rule gives a different result in each state of the issue:
 - Running: the issue is open, and `tasker task status` lists a task for it, so the issue is in flight. The reads skip
   the write, and the planner tells the user. The rule does not apply. The bullet for an issue in flight of
   [land-the-work.md](orchestrator/land-the-work.md) and the case "A change of scope of an issue in flight" of the escape
-  hatch stay.
+  hatch stay. A change of a planned ticket by [the reconcile](#the-reconcile) needs no such decision of the user.
 - Ended and closed: the reads skip the write, and the planner tells the user. The rule does not apply. The bullet of
   [The order of the work](#the-order-of-the-work) that starts "If a ticket that landed needs a change" applies: a
   comment with the approval of the user, and no change of the body.
@@ -926,7 +987,8 @@ For a late report, the planner uses the first bullet of this list that matches:
   [The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews) follow.
 - If the planner posted the draft and the issue is open, the planner starts a new issue-draft subagent with the report
   file. That subagent turns the findings into a change of the open issue. [The escape hatch](#the-escape-hatch) still
-  applies, for example to a change of scope of an issue in flight.
+  applies, for example to a change of scope of an issue in flight. A change of a planned ticket by
+  [the reconcile](#the-reconcile) needs no such decision of the user.
 - If the planner posted the draft and the issue is closed, the planner starts a new issue-draft subagent with the report
   file. That subagent writes a follow-up issue from the findings, as [The order of the work](#the-order-of-the-work)
   says.
@@ -971,7 +1033,8 @@ cycles defined in its rules. Then post the final result."
 If the duplicate search right before the post finds an open issue that covers the change, each planner starts a new
 issue-draft subagent. That subagent turns the draft into a change of that issue, and its reviews follow. Then the
 planner posts the change with no approval of the user. The escape hatch still applies to the change, for example for a
-change of scope of an issue in flight.
+change of scope of an issue in flight. A change of a planned ticket by [the reconcile](#the-reconcile) needs no such
+decision of the user.
 
 If the match right before the post is a closed issue, each planner compares the draft with what the closed issue landed:
 
@@ -1038,7 +1101,8 @@ When a draft needs one of these decisions, each planner asks the user before the
 
 - A choice between two or more designs, where each one has a real cost. A choice of the place or words of a doc change
   is a choice of the implementation. The ticket plan makes it.
-- A change of scope of an issue in flight.
+- A change of scope of an issue in flight. A change of a planned ticket by [the reconcile](#the-reconcile) needs no such
+  decision of the user.
 - A security gap.
 - A measure that needs a change of [the state of the user](task-subagent/plan-review.md#the-state-of-the-user).
 - A finding of one of these kinds that the reviews leave open.
@@ -1089,7 +1153,8 @@ The post of a draft by each planner with no approval of the user does not cover 
   [The comment kind handoff](planner-subagent/planner-subagent.md#the-comment-kind-handoff) for a missing kind and the
   post handoff. The comment of [the close of a dropped ticket](#the-close-of-a-dropped-ticket) needs no approval of its
   own.
-- A change of scope and a security gap. The escape hatch covers both.
+- A change of scope and a security gap. The escape hatch covers both. A change of a planned ticket by
+  [the reconcile](#the-reconcile) needs no such decision of the user.
 - The approval of a measure that changes [the state of the user](task-subagent/plan-review.md#the-state-of-the-user).
   The escape hatch covers the wait of the draft, but only the user approves the measure.
 

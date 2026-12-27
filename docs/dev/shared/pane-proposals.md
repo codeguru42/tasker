@@ -265,15 +265,17 @@ rounds. The session also does these steps right before it writes its handoff fil
 4. Compare the waiting files of all spec planners. If several files hold the same proposal, keep `waiting` for one file.
    Record `duplicate` for each other file. If a planner subagent already started for one of these files, keep `waiting`
    for that file.
-5. Record `in spec` for each waiting file that the approved spec covers. If its planner subagent runs, do this step
-   after the result.
+5. Record `in spec` for each waiting file that the approved spec covers. This step covers only a file with no draft, no
+   issue and no running planner subagent. For each other covered file, follow
+   [The reconcile](../planner.md#the-reconcile).
 
 The session judges which files hold the same proposal and which files the spec covers. Both judgments are open on
 purpose. The states `duplicate` and `in spec` need no word of the user. For these two states, this rule wins over
 [No drop with no word of the user](#no-drop-with-no-word-of-the-user).
 
 An outside proposal can get the state `in spec`, or `dropped` after a forced end, while a question about it is open.
-Then the session drops the question as moot and tells the user in its tab. It leaves the draft with no post.
+Then the session drops the question as moot and tells the user in its tab. After a forced end, it leaves the draft with
+no post.
 
 A missing folder `ticket-planner/outside-spec/` means that no outside link exists. It is no failure.
 
@@ -398,7 +400,8 @@ after the word of the user at a restart.
 At the result of the planner subagent, the pane owner records the state `ended`, as
 [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) says. The orchestrator
 records the state of its proposal file at the result in the same way. The reason: on 2026-12-11, the user said: "There
-is no special case." No session deletes the file, as [the artifact rule](limits.md#the-artifact-rule) says.
+is no special case." No session deletes the file, as [the artifact rule](limits.md#the-artifact-rule) says. A file with
+the state `in spec` keeps this state and gets no `ended`.
 
 For an outside proposal, the ticket planning session records a state of
 [The states of the outside proposals](#the-states-of-the-outside-proposals) in place of `ended`. No session changes or
@@ -422,6 +425,9 @@ If the planner subagent judges that a pane proposal needs no post, it posts noth
 result. The ticket planning session asks the user in its own question pane. At that result, the pane owner records the
 state `ended`, as at each result. The answer of the user comes as its own item of planning work, as step 4 of
 [The result](../planner-subagent/planner-subagent.md#the-result) says.
+
+An own pane proposal of the ticket planning session with the state `in spec` needs no word of the user.
+[The reconcile](../planner.md#the-reconcile) gives this state.
 
 For a pane proposal file, this rule wins over each rule that lets a planner drop a draft, a lesson or a proposed issue
 with no approval of the user. The reason: on 2026-12-12, the user said: "No drop at all with no word from you, also not
@@ -452,7 +458,7 @@ handoff.
 
 At the end of its start steps, each pane owner lists its folder, as [The folder and the name](#the-folder-and-the-name)
 says. Then it reads its state file. These steps hold at each start. A missing or empty folder is no failure. It gives
-nothing to do. A file with the state `ended` also gives nothing to do.
+nothing to do. A file with the state `ended` also gives nothing to do. The same holds for the state `in spec`.
 
 The list covers the pane proposal files and the files with no field. The session skips each work record in the list.
 
@@ -502,8 +508,9 @@ takes one file. Several planner subagents can run at the same time.
 [The wait for the ticket list](#the-wait-for-the-ticket-list) holds before these starts.
 
 If a file of its own folder that the item names is missing or has the state `ended`, that file is done. The new session
-does nothing for it. The new session handles a pane proposal file with the state `waiting` that the item does not name
-as at a restart. See [A restart with no handoff file](#a-restart-with-no-handoff-file).
+does nothing for it. The same holds for the state `in spec`. The new session handles a pane proposal file with the state
+`waiting` that the item does not name as at a restart. See
+[A restart with no handoff file](#a-restart-with-no-handoff-file).
 
 If the new session cannot read the item, or the item says that the list failed, it does as at a restart. It does this
 for each pane proposal file of its folder with the state `waiting`. See

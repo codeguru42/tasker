@@ -222,7 +222,8 @@ These terms hold for this wait:
   runs at the arrival of an item, after a result and at the end of the start steps. The M32 ticket planning session
   tries its waiting items when an item arrives, when a path becomes free and when its count falls below the limit. It
   also tries them at the yes of the user to [the ticket list](../planner.md#the-ticket-list). If the spec stays, it also
-  tries them at the end of the stop of [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec).
+  tries them at the end of the stop of [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec). It also
+  tries them at the end of [the reconcile](../planner.md#the-reconcile).
 
 A planner subagent that its starter started earlier at the same start list is a running planner subagent too. The wait
 also holds when the draft file path of a new item is a match of the item of a running planner subagent. An example: a
@@ -534,6 +535,9 @@ An outside proposal has the states `waiting`, `posted`, `dropped`, `duplicate` a
 [The states of the outside proposals](../shared/pane-proposals.md#the-states-of-the-outside-proposals) gives them. For
 an outside proposal, that section wins over the rules of this section.
 
+An own pane proposal of the ticket planner can also have the state `in spec`. The new approved spec then covers it.
+[The reconcile](../planner.md#the-reconcile) gives this state.
+
 The owner records the state `ended` and keeps the file at each of these points:
 
 - The result of the planner subagent of the file. This also holds for a work record. The work record of an outside
@@ -543,6 +547,8 @@ The owner records the state `ended` and keeps the file at each of these points:
 - The join of two items, for the file of the other item, after the write of the kept file.
 - The drop of a ticket by the user after the yes to the ticket list, for a work record with no started planner subagent.
   [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec) gives the rule.
+- The drop of a ticket with no posted issue by the new approved spec, for its work record.
+  [The reconcile](../planner.md#the-reconcile) gives the rule.
 
 The state `ended` does not say that a post exists. A result with a question also ends its file. The answer of the user
 comes as its own item with its own file. No session deletes the file, as
@@ -685,6 +691,10 @@ the path of the draft file and says that nothing posted. It also gives each find
 The result gives each issue as its plain key, as
 [the issue-link rule](../shared/working-with-the-user.md#the-issue-link-rule) says for a message between two sessions.
 
+The issue-post subagent can skip a write of a planned ticket because a task of the issue started. The result then says
+that the issue is in flight, and it asks no question about it. [The reconcile](../planner.md#the-reconcile) gives the
+next step of the ticket planner.
+
 The planner subagent runs no round of `/session-review`. The reason: the skill deletes memory notes, as
 [Limits](../shared/limits.md#limits) says for a task subagent. The result gives each lesson of the work of the planner
 subagent.
@@ -784,7 +794,8 @@ These questions are never settled. The orchestrator still asks each of them in i
   the approval of a comment in [Before a post](../shared/issues.md#before-a-post). The comment of
   [the close of a dropped ticket](../planner.md#the-close-of-a-dropped-ticket) needs no approval of its own.
 - A question of a kind of choice that still goes to the user first. The bullet of A decision of the user that starts
-  "The user can let the session decide" lists these kinds, for example a security gap and a change of scope.
+  "The user can let the session decide" lists these kinds, for example a security gap and a change of scope. A change of
+  a planned ticket by [the reconcile](../planner.md#the-reconcile) needs no such decision of the user.
 - The approval of a measure that changes [the state of the user](../task-subagent/plan-review.md#the-state-of-the-user).
 
 A question about a choice between two or more designs is settled if a rule of the docs or a fact of the code picks one
@@ -821,7 +832,8 @@ For a planner subagent, these six kinds take the place of the list of decisions 
    kind.
 3. A choice between two or more designs, where each one has a real cost. A choice of the place or the words of a doc
    change stays a choice of the ticket plan.
-4. A change of scope of an issue in flight.
+4. A change of scope of an issue in flight. A change of a planned ticket by [the reconcile](../planner.md#the-reconcile)
+   needs no such decision of the user.
 5. A comment on an issue. The sources are three places. The first is the term of The review loop of a draft that starts
    "A comment on an issue is not a draft". The second is the bullet of
    [The rules for the user alone](../planner.md#the-rules-for-the-user-alone) that starts "A comment on an issue". The

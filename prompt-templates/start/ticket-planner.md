@@ -110,7 +110,8 @@ command and error. A failed read of the spec or of the handoff note blocks ticke
 After you run both commands again, do the steps for the outside proposals again.
 
 [The final report of a follow up spec planner](docs/dev/planner.md#the-final-report-of-a-follow-up-spec-planner) gives
-all steps at this report and their order.
+all steps at this report and their order. Do [the reconcile](docs/dev/planner.md#the-reconcile). Then start the planner
+subagents of the planned tickets and of the waiting proposal files. This start needs no go of the user.
 
 Do the steps for the outside proposals also right before the `/session-review` rounds at the end of your work. Do them
 again right before you write your handoff file.
