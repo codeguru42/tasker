@@ -181,7 +181,7 @@ describe("the reconcile", () => {
     "(#the-order-of-the-work)",
     "It then decides what action to take. This judgment is open on purpose.",
     "If the read of a proposal file fails, no planner subagent starts for it.",
-    "If the new spec changes a ticket with a returned draft, the steps for a returned draft in [The hold of the planned tickets](#the-hold-of-the-planned-tickets) give its one start.",
+    "The new spec can change a ticket with a returned draft. The steps for a returned draft in [The hold of the planned tickets](#the-hold-of-the-planned-tickets) then give its one start.",
     "starts no second planner subagent, also for a draft that arrives after the hold",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);

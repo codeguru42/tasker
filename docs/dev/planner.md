@@ -210,6 +210,9 @@ The end steps of the ticket planner need these three conditions:
 - No ticket and no proposal file waits for a planner subagent.
 - No question is open.
 
+During [the hold of the planned tickets](#the-hold-of-the-planned-tickets), the planned tickets wait, so the second
+condition is not true.
+
 When the ticket planner meets the three conditions, it starts its end steps at once. It asks the user no question about
 the end and waits for no word of the user about it. A recommendation of a handoff does not hold this start. The reason:
 an idle wait can leave tokens of the quota unused before a reset of the quota. On 2026-12-25, the user said: "you must
@@ -487,7 +490,7 @@ The hold has these states:
 
 - Not started: no follow up spec planner runs, and nothing holds. A failed start of a spec planner starts no hold.
 - Running: a follow up spec planner started, and the reconcile is not done.
-- Ended: the reconcile is done, or the follow up spec planner got a forced end.
+- Ended: the reconcile is done, or the follow up spec planner got a forced end before the approval of its spec.
 
 Each planned ticket holds, not only the affected ticket. The hold covers no outside proposal and no own pane proposal.
 
@@ -515,7 +518,9 @@ after the hold:
 2. If the draft fits, start a fresh planner subagent with a new item. The item gives the facts of
    [The result](planner-subagent/planner-subagent.md#the-result) for the later post. It also says that the reviewed
    draft fits the approved spec. That planner subagent starts one issue-post subagent and runs no new review.
-3. If the draft does not fit, start a fresh planner subagent with the change. New reviews follow.
+3. If the draft does not fit, start a fresh planner subagent with the change. The item also gives the facts of
+   [The result](planner-subagent/planner-subagent.md#the-result). The planner subagent then changes the reviewed draft.
+   New reviews follow.
 
 A returned draft with an open question or a remaining finding is not approved. It follows
 [A draft that needs the user](planner-subagent/planner-subagent.md#a-draft-that-needs-the-user).
@@ -595,6 +600,10 @@ fresh planner subagent. For each other ticket, the state of its issue gives the 
 | An open issue with a task | The issue stays. A follow-on ticket gets the change.            | The issue stays open. A follow-on ticket removes the work.                      |
 | A closed issue            | [The order of the work](#the-order-of-the-work) gives the work. | The same rule gives the work.                                                   |
 | Not known, a read failed  | Nothing posts. The user gets the command and the error.         | Nothing closes. The user gets the command and the error.                        |
+
+The new spec can change a ticket with a returned draft. The steps for a returned draft in
+[The hold of the planned tickets](#the-hold-of-the-planned-tickets) then give its one start. The table gives the kind of
+work but starts no second planner subagent, also for a draft that arrives after the hold.
 
 If `tasker task status` lists a task for the full key of an issue, the issue has a task. The ticket planner never
 changes or closes such an issue. The follow-on ticket has a blocked-by link to it.
