@@ -12,10 +12,12 @@ the cards and sets the landing order.
 A ticket is an issue on the project board. A task subagent, as [GLOSSARY.md](dev/shared/GLOSSARY.md) defines it, runs
 the steps of ["Run one ticket"](dev/task-subagent/run-one-ticket.md#run-one-ticket) for that ticket. A task subagent for
 one task change runs only one `tasker` command of a task. The user is the person who works with the sessions, as
-[GLOSSARY.md](dev/shared/GLOSSARY.md) says. The user starts the orchestrator, as
-[The start of an orchestrator](#the-start-of-an-orchestrator) says. The user can type in the session of the
-orchestrator, but most words of the user reach it through its question pane. No one measured how a session queues a text
-that arrives during a turn. The user answers a permission prompt in the tab of the orchestrator, as
+[GLOSSARY.md](dev/shared/GLOSSARY.md) says. The user or a ticket planner starts the orchestrator, as
+[The start of an orchestrator](#the-start-of-an-orchestrator) says. At the end of its work, the ticket planner starts
+the orchestrator of its milestone, as [The end of the ticket planner](dev/planner.md#the-end-of-the-ticket-planner)
+says. In a handoff, the old orchestrator starts the new one. The user can type in the session of the orchestrator, but
+most words of the user reach it through its question pane. No one measured how a session queues a text that arrives
+during a turn. The user answers a permission prompt in the tab of the orchestrator, as
 [A blocked session](sessions.md#a-blocked-session) says. The orchestrator of the kind `claude` reads its own name and
 its slug from the first line of the output of `ListAgents`, as [sessions.md](sessions.md) says. A pi orchestrator uses
 the read of [sessions.md](sessions.md) that names `PI_SESSION_FILE`. A task is the record that tasker keeps for one
@@ -165,9 +167,13 @@ keeps the slugs apart.
 
 ### The steps of the user
 
-For a start outside a handoff, the user runs [`tasker orchestrator start`](../skills/tasker/references/orchestrator.md)
-in a herdr pane, in the top folder of the local clone. The command opens the new tab and starts the orchestrator with
-[the first prompt](#the-first-prompt).
+For a start outside a handoff, the user or a ticket planner runs
+[`tasker orchestrator start`](../skills/tasker/references/orchestrator.md). The command runs in a herdr pane, in the top
+folder of the local clone. It opens the new tab and starts the orchestrator with [the first prompt](#the-first-prompt).
+
+At the end of its work, the ticket planner starts the orchestrator of its milestone with no word of the user.
+[The end of the ticket planner](dev/planner.md#the-end-of-the-ticket-planner) gives the steps. For each other start
+outside a handoff, the user runs the command.
 
 The command takes no handoff file. So the user starts these sessions by hand, in the steps below:
 
@@ -208,10 +214,11 @@ The prompt of the initial planner is no prompt of a handoff file. The user makes
 4. Replace each `{{NAME}}` with its value.
 5. Type the result in one line as the first prompt.
 
-The user stops an orchestrator that the user starts. The user asks the orchestrator in its pane to run its rounds. The
-user waits for the report of the rounds in the tab, and then closes the tab. If the user closes the tab with no rounds,
-the open findings of the session are lost. [A stop with no handoff](#a-stop-with-no-handoff) gives the other results of
-a stop. In a handoff, the old orchestrator closes its own tab, as
+The user stops an orchestrator that the user started. The user stops an orchestrator that a ticket planner started in
+the same way as one that the user started. For this stop, the user asks the orchestrator in its pane to run its rounds.
+The user waits for the report of the rounds in the tab, and then closes the tab. If the user closes the tab with no
+rounds, the open findings of the session are lost. [A stop with no handoff](#a-stop-with-no-handoff) gives the other
+results of a stop. In a handoff, the old orchestrator closes its own tab, as
 [The start of the new orchestrator](dev/orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator) says.
 
 In a handoff, the old orchestrator starts the new orchestrator, as

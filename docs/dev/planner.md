@@ -490,8 +490,10 @@ description of the milestone.
 
 ## The order of the work
 
-- The user decides when a milestone starts. The planner plans one milestone at a time. If the user asks, the planner
-  writes the issues of the next milestone before the current milestone ends.
+- The user decides when a milestone starts. This rule has one exception. At the end of its work, the ticket planner
+  starts the orchestrator of its milestone with no word of the user.
+  [The end of the ticket planner](#the-end-of-the-ticket-planner) gives the steps. The planner plans one milestone at a
+  time. If the user asks, the planner writes the issues of the next milestone before the current milestone ends.
 - The initial planner first starts an issue-draft subagent for each issue of the milestone. It posts each draft after
   its reviews under [The post of a draft](#the-post-of-a-draft).
 - If the request does not say which kinds of GitHub objects to make (milestones, issues, project items), the planner
@@ -967,7 +969,9 @@ The post of a draft by each planner with no approval of the user does not cover 
   [The start and the authority](orchestrator/milestone-close.md#the-start-and-the-authority) gives the authority for the
   GitHub milestone closure. The escape hatch does not cover it.
 - The start of a milestone and the question about the kinds of GitHub objects, in
-  [The order of the work](#the-order-of-the-work). The escape hatch does not cover them. They stay with the user.
+  [The order of the work](#the-order-of-the-work). The escape hatch does not cover them. They stay with the user. The
+  start of a milestone has one exception. At the end of its work, the ticket planner starts the orchestrator of its
+  milestone, as [The end of the ticket planner](#the-end-of-the-ticket-planner) says.
 - A comment on an issue. It is not a draft of this section, so it still needs the approval of the user. Include the kind
   established from the draft source in the approval question, and carry it with the user's answer. For a recurrence,
   include the shown preview count too, including `none` when unavailable. Follow
