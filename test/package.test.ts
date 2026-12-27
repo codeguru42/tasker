@@ -4,7 +4,7 @@ import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runChild } from "../src/process/run-child.js";
-import { fakeHerdr, type HerdrAnswer, herdrErrorJson } from "./helpers/herdr.js";
+import { fakeHerdr, type HerdrAnswer } from "./helpers/herdr.js";
 import { writeFakeCommand } from "./helpers/fake-commands.js";
 import { savePid, waitUntil } from "./helpers/processes.js";
 import { repoRoot } from "./helpers/processes.js";
@@ -15,7 +15,6 @@ interface PackResult {
 }
 
 const scriptNames = [
-  "start-tab.js",
   "wait-session-name.js",
   "close-own-tab.js",
   "open-question-pane.js",
@@ -154,7 +153,12 @@ describe("npm pack", () => {
 });
 
 describe("installed herdr scripts", () => {
-  it("ships all eight scripts as executable files", () => {
+  it("ships each herdr script and no other script", () => {
+    const shipped = paths.filter((path) => path.startsWith("herdr-scripts/"));
+    expect([...shipped].sort()).toEqual(scriptNames.map((name) => `herdr-scripts/${name}`).sort());
+  });
+
+  it("ships each herdr script as an executable file", () => {
     for (const name of scriptNames) {
       const path = `herdr-scripts/${name}`;
       expect(paths).toContain(path);
@@ -243,209 +247,6 @@ describe("installed herdr scripts", () => {
     expect(JSON.parse(result.stdout)).toMatchObject({ paneId: "p-3" });
     expect(standins.herdr.calls()).toEqual([["agent", "list"]]);
   });
-
-  it("runs start-tab from a packed path with the caller workspace", () => {
-    const standins = prepareStandins(
-      "start-tab",
-      [
-        {
-          args: ["tab", "create", "--workspace", "workspace-1", "--cwd", otherCwd, "--label", "planner", "--no-focus"],
-          stdout: JSON.stringify({ result: { tab: { tab_id: "t-4" }, root_pane: { pane_id: "p-4" } } }),
-        },
-        {
-          args: ["agent", "start", "planner-x", "--kind", "pi", "--pane", "p-4", "--", "--name", "planner-x", "ready"],
-        },
-      ],
-      { HERDR_WORKSPACE_ID: "workspace-1" },
-    );
-    const result = runPackedScript(
-      "start-tab.js",
-      {
-        cwd: otherCwd,
-        label: "planner",
-        agentName: "planner-x",
-        kind: "pi",
-        args: ["--name", "planner-x"],
-        prompt: "ready",
-        decisionDir: join(scratch, "start-unused"),
-      },
-      standins.env,
-    );
-
-    expect(result.status).toBe(0);
-    expect(JSON.parse(result.stdout)).toMatchObject({ tabId: "t-4", paneId: "p-4" });
-  });
-
-  it("reports both IDs and the start error after tab creation", () => {
-    const startError = herdrErrorJson("agent_name_taken", "the agent name is taken");
-    const standins = prepareStandins(
-      "start-error-after-create",
-      [
-        {
-          args: ["tab", "create", "--workspace", "workspace-3", "--cwd", otherCwd, "--label", "planner", "--no-focus"],
-          stdout: JSON.stringify({ result: { tab: { tab_id: "t-8" }, root_pane: { pane_id: "p-8" } } }),
-        },
-        {
-          args: ["agent", "start", "planner-z", "--kind", "pi", "--pane", "p-8", "--", "ready"],
-          stderr: startError,
-          exitCode: 2,
-        },
-      ],
-      { HERDR_WORKSPACE_ID: "workspace-3" },
-    );
-    const result = runPackedScript(
-      "start-tab.js",
-      {
-        cwd: otherCwd,
-        label: "planner",
-        agentName: "planner-z",
-        kind: "pi",
-        args: [],
-        prompt: "ready",
-        decisionDir: join(scratch, "start-error-unused"),
-      },
-      standins.env,
-    );
-
-    expect(result.status).toBe(1);
-    expect(JSON.parse(result.stderr)).toMatchObject({
-      ok: false,
-      error: {
-        code: "agent_name_taken",
-        stage: "start session",
-        command: "agent start planner-z --kind pi --pane p-8 -- <text>",
-        message: expect.stringContaining("the agent name is taken"),
-        paneId: "p-8",
-        tabId: "t-8",
-        stdout: "",
-        stderr: startError,
-        exitCode: 2,
-        signal: null,
-      },
-    });
-    expect(standins.herdr.calls()).toEqual([
-      ["tab", "create", "--workspace", "workspace-3", "--cwd", otherCwd, "--label", "planner", "--no-focus"],
-      ["agent", "start", "planner-z", "--kind", "pi", "--pane", "p-8", "--", "ready"],
-    ]);
-  });
-
-  it("reports both IDs when recovery screen reading fails", () => {
-    const standins = prepareStandins(
-      "start-recovery-read-failure",
-      [
-        {
-          args: ["tab", "create", "--workspace", "workspace-4", "--cwd", otherCwd, "--label", "planner", "--no-focus"],
-          stdout: JSON.stringify({ result: { tab: { tab_id: "t-9" }, root_pane: { pane_id: "p-9" } } }),
-        },
-        {
-          args: ["agent", "start", "planner-r", "--kind", "pi", "--pane", "p-9", "--", "ready"],
-          stderr: JSON.stringify({ code: "timeout", message: "late start" }),
-          exitCode: 2,
-        },
-        { args: ["pane", "read", "p-9"], stderr: "screen read denied", exitCode: 2 },
-      ],
-      { HERDR_WORKSPACE_ID: "workspace-4" },
-    );
-    const result = runPackedScript(
-      "start-tab.js",
-      {
-        cwd: otherCwd,
-        label: "planner",
-        agentName: "planner-r",
-        kind: "pi",
-        args: [],
-        prompt: "ready",
-        decisionDir: join(scratch, "recovery-read-unused"),
-      },
-      standins.env,
-    );
-
-    expect(result.status).toBe(1);
-    expect(JSON.parse(result.stderr)).toMatchObject({
-      ok: false,
-      error: {
-        code: "unknown",
-        stage: "read screen after start error",
-        command: "pane read p-9",
-        message: expect.stringContaining("screen read denied"),
-        paneId: "p-9",
-        tabId: "t-9",
-        stdout: "",
-        stderr: "screen read denied",
-        exitCode: 2,
-        signal: null,
-      },
-    });
-    expect(standins.herdr.calls()).toHaveLength(3);
-  });
-
-  it("reports a rejected recovery with a separate screen and no herdr exit code", async () => {
-    const decisionDir = join(scratch, "start-rejected-decision");
-    mkdirSync(decisionDir, { recursive: true });
-    const startError = JSON.stringify({ code: "timeout", message: "late start" });
-    const standins = prepareStandins(
-      "start-rejected-recovery",
-      [
-        {
-          args: ["tab", "create", "--workspace", "workspace-5", "--cwd", otherCwd, "--label", "reviewer", "--no-focus"],
-          stdout: JSON.stringify({ result: { tab: { tab_id: "t-10" }, root_pane: { pane_id: "p-10" } } }),
-        },
-        {
-          args: [
-            "agent",
-            "start",
-            "reviewer-v",
-            "--kind",
-            "claude",
-            "--pane",
-            "p-10",
-            "--",
-            "--model",
-            "opus 4",
-            "distinct recovery prompt",
-          ],
-          stderr: startError,
-          exitCode: 2,
-        },
-        { args: ["pane", "read", "p-10"], stdout: "recovered screen" },
-      ],
-      { HERDR_WORKSPACE_ID: "workspace-5" },
-    );
-    const child = startPackedScript(
-      "start-tab.js",
-      {
-        cwd: otherCwd,
-        label: "reviewer",
-        agentName: "reviewer-v",
-        kind: "claude",
-        args: ["--model", "opus 4"],
-        prompt: "distinct recovery prompt",
-        decisionDir,
-      },
-      standins.env,
-    );
-
-    await readObservation(decisionDir, 1);
-    await publishDecision(decisionDir, 1, false);
-    expect(await child.exited).toMatchObject({ code: 1 });
-    expect(JSON.parse(child.stderr())).toMatchObject({
-      ok: false,
-      error: {
-        code: "timeout",
-        stage: "judge recovered tab start",
-        command: 'agent start reviewer-v --kind claude --pane p-10 -- --model "opus 4" <text>',
-        message: expect.stringContaining("late start"),
-        paneId: "p-10",
-        tabId: "t-10",
-        exitCode: null,
-        stdout: "",
-        stderr: "late start",
-        screen: "recovered screen",
-      },
-    });
-    expect(JSON.parse(child.stderr()).error.command).not.toContain("distinct recovery prompt");
-    expect(child.stdout()).toBe("");
-  }, 15_000);
 
   it("exchanges numbered screen decisions for an open question pane", async () => {
     const decisionDir = join(scratch, "open-decisions");
@@ -578,60 +379,6 @@ describe("installed herdr scripts", () => {
     expect(invalid.stderr).toContain("the JSON argument has invalid fields: text");
     expect(standins.herdr.calls()).toEqual([]);
   });
-
-  it.each([
-    ["accepts", true, 0],
-    ["rejects", false, 1],
-  ])(
-    "uses one caller judgment after a known start error and %s the new tab",
-    async (_label, decision, code) => {
-      const decisionDir = join(scratch, `start-recovery-${String(decision)}`);
-      mkdirSync(decisionDir, { recursive: true });
-      const standins = prepareStandins(
-        `start-recovery-${String(decision)}`,
-        [
-          {
-            args: [
-              "tab",
-              "create",
-              "--workspace",
-              "workspace-2",
-              "--cwd",
-              otherCwd,
-              "--label",
-              "planner",
-              "--no-focus",
-            ],
-            stdout: JSON.stringify({ result: { tab: { tab_id: "t-7" }, root_pane: { pane_id: "p-7" } } }),
-          },
-          {
-            args: ["agent", "start", "planner-y", "--kind", "pi", "--pane", "p-7", "--", "ready"],
-            stderr: JSON.stringify({ code: "timeout", message: "late start" }),
-            exitCode: 1,
-          },
-          { args: ["pane", "read", "p-7"], stdout: "recovered screen" },
-        ],
-        { HERDR_WORKSPACE_ID: "workspace-2" },
-      );
-      const child = startPackedScript(
-        "start-tab.js",
-        { cwd: otherCwd, label: "planner", agentName: "planner-y", kind: "pi", args: [], prompt: "ready", decisionDir },
-        standins.env,
-      );
-
-      const observation = await readObservation(decisionDir, 1);
-      expect(observation).toMatchObject({
-        attempt: 1,
-        paneId: "p-7",
-        tabId: "t-7",
-        code: "timeout",
-        screen: "recovered screen",
-      });
-      await publishDecision(decisionDir, 1, decision);
-      expect(await child.exited).toMatchObject({ code });
-    },
-    15_000,
-  );
 
   it("stops after an Operation not permitted command failure", () => {
     const standins = prepareStandins("permission-failure", [
