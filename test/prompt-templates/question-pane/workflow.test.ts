@@ -1173,11 +1173,12 @@ describe("the follow up spec planner in the docs", () => {
     expect(section).toContain("(../planner.md#a-gap-in-the-approved-spec)");
   });
 
-  it("states that the user resumes no spec planner with a tasker command on purpose", () => {
+  it("states that a start resumes no spec planner", () => {
     const rules = readDoc("docs/dev/spec-planner/spec-planner.md");
     const section = (markdownSection(rules, "The end of the work") ?? "").replace(/\s+/g, " ");
-    expect(section).toContain("The next start resumes the same planner when no end record exists.");
-    expect(section).toContain("the user never intentionally resumes a spec planner with a tasker command");
+    expect(section).toContain("If you record no end, the next start for the milestone stops with an error.");
+    expect(section).toContain("It does not resume the spec planner.");
+    expect(section).toContain("(../../../skills/tasker/references/spec-planner.md#tasker-spec-planner)");
     expect(section).toContain("After a crash, the user can resume the agent session with the agent itself.");
     expect(section).toContain(
       "tasker does nothing for such a resume, so the stored tab ID and pane ID can then be wrong.",

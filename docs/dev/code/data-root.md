@@ -96,12 +96,12 @@ data root does not make the repo clone folders under `clones/`. Provision makes 
 deletes a file in `prompts/`.
 
 `tasker spec-planner start` creates the milestone folder and the numbered spec-planner folder. In that folder, it makes
-the four common folders of a role folder and `spec/`, `decisions/` and `final/`. A resume of a spec planner keeps the
-number and the folder. The command also makes `questions/question-states.md` with the table header and no question row.
-If the state file or decision artifacts exist, a start keeps them. `tasker spec-planner start` does not create
-`ticket-planner/` or `spec-planners/final`. The pane owners make `ticket-planner/1/pane-proposals/` and each ad hoc
-folder when they are missing, as [pane-proposals.md](../shared/pane-proposals.md#the-folder-and-the-name) says.
-`tasker spec-planner approve` makes `spec-planners/final`. See the
+the four common folders of a role folder and `spec/`, `decisions/` and `final/`. Each start makes the folder of a new
+number. The command also makes `questions/question-states.md` with the table header and no question row. If the state
+file or decision artifacts exist, a start keeps them. `tasker spec-planner start` does not create `ticket-planner/` or
+`spec-planners/final`. The pane owners make `ticket-planner/1/pane-proposals/` and each ad hoc folder when they are
+missing, as [pane-proposals.md](../shared/pane-proposals.md#the-folder-and-the-name) says. `tasker spec-planner approve`
+makes `spec-planners/final`. See the
 [start procedure](../../../skills/tasker/references/spec-planner.md#tasker-spec-planner) and the
 [approval command](../../../skills/tasker/references/spec-planner.md#tasker-spec-planner-approve).
 
@@ -157,9 +157,10 @@ The table `roles` has one row for each role. The column `role_type` holds the ty
 `spec-planner`. The row of a spec planner also has its repo key, its milestone slug, its initial name and its planner
 number. The column `ended` holds the mark that the work of the role ended.
 
-One spec planner is all starts with the same repo key, the same exact initial name and the same planner number. A second
-start of an open spec planner uses its row in `roles` and adds one row to `role_sessions`. A start after the end of its
-work makes a new row in `roles` with the next planner number.
+Each start makes a new spec planner, with one row in `roles` and one row in `role_sessions`. If the newest spec planner
+of the milestone is open, `tasker spec-planner start` stops with an error. It adds no row to the open spec planner and
+does not use its folder again. The number of a new spec planner is 1 more than the highest number for the repo key and
+the milestone slug, or 1 if there is none. A spec planner that an older tasker stored can have more than one start.
 
 The columns `ticket_planner_run` and `ticket_planner_end_kind` are for a ticket planner. The first column holds its run
 number, which counts the ticket planners of one milestone from 1. The second column says whether its end was normal or
@@ -198,12 +199,12 @@ runs the command. This also holds for `--new-tab` together with `--no-session`. 
 the stored tab ID is NULL.
 
 The table `spec_planner_approvals` has one row for each approval, with a link to a row of `roles` and the time of the
-approval. The approvals and the end mark belong to the spec planner, not to one start. So the approvals stay with the
-spec planner after a second start. tasker reads the approvals in the order of their times. For equal times, the approval
-ID sets the order.
+approval. The approvals and the end mark belong to the spec planner, not to one start. tasker reads the approvals in the
+order of their times. For equal times, the approval ID sets the order.
 
 For a repo key and a milestone slug, `approve` and `end` use the spec planner with the newest start. If no such spec
-planner exists or its work ended, they stop with an error.
+planner exists or its work ended, they stop with an error. `start` uses the same spec planner to find out whether an
+open one exists.
 
 The question files and the question state file of a spec planner or of a ticket planner own its question queue. The role
 database stores no question state.
@@ -796,6 +797,10 @@ removal of these rows is also one `BEGIN IMMEDIATE` transaction.
 
 The lookup of a ticket planner is not in the transaction that stores its rows. So two starts for one milestone at the
 same time can both find no ticket planner. Each start then stores its own ticket planner.
+
+The lookup of a spec planner is also not in the transaction that stores its rows. So two starts for one milestone at the
+same time can both find no open spec planner. Both starts then have the same number and the same folder. If both use the
+same initial name, the database refuses the rows of the second start.
 
 One `BEGIN IMMEDIATE` is the guard of a layout step. It holds the write lock from the read of `layout_steps` to the new
 row, so at most one process at a time runs layout steps. Step 3 also holds this lock while it waits for `gh`. This wait

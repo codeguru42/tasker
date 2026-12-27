@@ -278,8 +278,7 @@ The ticket planning session lists its folder right after the acknowledgment step
 These terms have the meanings below in this section:
 
 - A restart is a new session of the same pane owner. The old session ended with no handoff file, for example after a
-  crash. A resume of a spec planner by `tasker spec-planner start` is a restart. A resume that keeps the session
-  context, for example after a `/rename`, is not a restart.
+  crash. A resume that keeps the session context, for example after a `/rename`, is not a restart.
 - A start after a handoff is the start of a new ticket set planner or a new ticket planning session. That session works
   from a handoff file.
 - The word of the user is the answer of the user to a question that the session asks in its own question pane. It is not
@@ -289,8 +288,8 @@ These terms have the meanings below in this section:
 At a first start, a file of an earlier session in the same folder is handled as at a restart. See
 [A restart with no handoff file](#a-restart-with-no-handoff-file).
 
-The spec planner has no start after a handoff, because no issue gives it a handoff file. Each start of a spec planner is
-a first start or a restart.
+The spec planner has no start after a handoff, because no issue gives it a handoff file. It also has no restart, because
+each start makes a new spec planner with its own folder. So each start of a spec planner is a first start.
 
 ## A start after a handoff
 
@@ -358,8 +357,7 @@ At a restart with no handoff file, the session cannot tell a waiting file from a
 session does this for each file of its folder with the state `waiting`.
 
 The session gives a notice about each such file in its own tab. Then it asks for the word of the user in its own
-question pane. It follows the question rules of its own role. A spec planner follows
-[The spec planner's questions](working-with-the-user.md#the-spec-planners-questions).
+question pane. It follows the question rules of its own role.
 
 The session starts no planner from those files until the word of the user. The word of the user decides what the session
 does with each file. For a ticket planning session, a start of a planner subagent also follows
