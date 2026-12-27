@@ -749,8 +749,8 @@ describe("question-pane prompt workflow", () => {
     expect.soft(starter).toMatch(/main session of an ad hoc draft starts the issue-draft.{0,100}issue-review/i);
     expect.soft(starter).toMatch(/The subagent of the main session that posts a reviewed ad hoc draft is the ad hoc post subagent/i);
     expect.soft(bans).toMatch(/Start no subagent.{0,220}main session of an ad hoc draft starts the issue-draft.{0,100}issue-review/i);
-    expect.soft(planner).toContain(
-      "Each initial planner and each ad hoc planner that works on an issue starts an issue-draft subagent, an issue-review subagent and an issue-post subagent for each draft",
+    expect.soft(planner).toMatch(
+      /ticket planner starts no issue subagent.{0,300}planner subagent starts the issue subagents for its item/i,
     );
     expect.soft(issuePost).toMatch(/For a recurrence,.{0,180}initial planner and each planner with a role/i);
     expect.soft(itemOfWork).toMatch(/orchestrator of the kind `claude` starts.{0,160}each item of planning work/i);

@@ -5,6 +5,7 @@ import { packagePath } from "../../../src/package-path.js";
 import { flat, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 
 const GLOSSARY = "docs/dev/shared/GLOSSARY.md";
+const PANE_PROPOSALS = "docs/dev/shared/pane-proposals.md";
 
 /** Give the path of each file that can name the role. */
 function scannedPaths(): string[] {
@@ -53,6 +54,76 @@ describe("the old names of the ticket planner", () => {
     ["ticket planner", "of a milestone"],
   ])("are only in the glossary entry of a kind: %s + %s", (...parts) => {
     expect(filesWith(parts.join(" "), withoutKindEntries)).toEqual([]);
+  });
+
+  it("are only in two quotes of the user: ad hoc + planner", () => {
+    expect(filesWith(["ad[ -]hoc", "planner"].join(" "))).toEqual([`${PANE_PROPOSALS}: 2`]);
+  });
+
+  it.each([
+    ["more precisely an ad hoc", "planner must delegate work the same way a ticket planner or orchestrator does."],
+    [
+      '"one at a time" sounds serialized to me. The ad hoc',
+      "planner (now the ticket set planner) may run multiple subagents in parallel when approprite, just like the milestone ticket planner.",
+    ],
+  ])("stay word for word in the quote that starts: %s", (...parts) => {
+    const quotes = readDoc(PANE_PROPOSALS)
+      .split(/\n\s*\n/)
+      .filter((block) => block.startsWith("> "))
+      .map((block) => flat(block.replace(/^> ?/gm, "")).trim());
+    expect(quotes).toContain(parts.join(" "));
+  });
+});
+
+describe("the rules for a draft in the rules of the ticket planner", () => {
+  const planner = readDoc("docs/dev/planner.md");
+  const part = (heading: string) => flat(markdownSubsection(planner, heading));
+
+  describe("the drafts of a session with no role", () => {
+    const section = part("The drafts of a session with no role");
+
+    it.each([
+      "`adhoc-<number>`",
+      "`adhoc-<word>`",
+      "at most 12 characters",
+      "`/tmp/tasker/<ad hoc name>/drafts/<file>.md`",
+      "a reboot deletes the open drafts",
+      "2026-11-21",
+      "ad hoc post subagent",
+      "(#the-review-loop-of-a-draft)",
+      "(#the-post-of-a-draft)",
+      "(#the-escape-hatch)",
+      "(shared/issues.md#before-a-post)",
+    ])("contains: %s", (words) => {
+      expect(section).toContain(words);
+    });
+
+    it("says that the main session asks the user in its chat", () => {
+      expect(section).toMatch(/main session asks[^.]{0,120} in its chat/i);
+    });
+  });
+
+  it("lets a planner subagent start the poster of each draft of the ticket planner", () => {
+    expect(part("The post of a draft")).toMatch(
+      /planner subagent starts the issue-post subagent for each draft of the ticket planner/i,
+    );
+  });
+
+  it("lets the ticket planner ask a decision about a draft in its question pane", () => {
+    expect(part("The escape hatch")).toMatch(/ticket planner asks[^.]{0,80} in its question pane/i);
+  });
+
+  it("names the ticket planner as the starter of a subagent of the ticket list", () => {
+    expect(part("The wait for a report")).toMatch(
+      /the starter is.{0,400}ticket planner for [^.]{0,80}subagent of the ticket list/i,
+    );
+  });
+});
+
+describe("the record of the first question panes", () => {
+  it.each(["`adhoc-m19`", "2026-11-11", "2026-11-12", "herdr 0.9.3"])("keeps the fact: %s", (fact) => {
+    const facts = markdownSubsection(readDoc("docs/dev/question-pane/question-pane.md"), "Measured facts");
+    expect(flat(facts.split(/\n\s*\n/)[1])).toContain(fact);
   });
 });
 
