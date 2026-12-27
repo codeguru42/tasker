@@ -3,7 +3,7 @@ import { basename, dirname, join, relative } from "node:path";
 import { compareText } from "../compare-text.js";
 import type { Config } from "../config/schema.js";
 import { hasErrnoCode } from "../errno.js";
-import { isPathSlug, milestoneSlug, repoSlug } from "../issue-key/path-slug.js";
+import { isPathSlug, milestoneFirstWord, milestoneSlug, repoSlug } from "../issue-key/path-slug.js";
 import { projectOf } from "../issue-key/resolve.js";
 import { issueProviderFor } from "../issues/provider.js";
 import { isWholeNumberText } from "../whole-number-text.js";
@@ -130,9 +130,7 @@ async function orchestratorFolders(dataRoot: string, { config, env }: LayoutStep
     if (names.length === 0) continue;
     const milestones = await provider.milestones(projectOf(repoKey, repo.issueTracker), env);
     for (const name of names) {
-      const milestone = milestones.find(
-        ({ title }) => title.trim().split(/\s+/)[0].toLowerCase() === name.toLowerCase(),
-      );
+      const milestone = milestones.find(({ title }) => milestoneFirstWord(title) === name.toLowerCase());
       moves.push({
         from: join(oldFolder, name),
         to: orchestratorLayout(dataRoot, slug, milestoneSlug(milestone?.title ?? name)).root,

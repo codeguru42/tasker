@@ -92,7 +92,6 @@ describe("milestoneFirstWord", () => {
     ["M31 — Orchestrator", "m31"],
     ["  Docs  fix", "docs"],
   ])("gives the first word of %j in lower case", (title, expected) => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
     expect(milestoneFirstWord(title)).toBe(expected);
   });
 });

@@ -39,6 +39,11 @@ export function hasMilestoneSlug(title: string, slug: string): boolean {
   return titleSlug !== "" && inMilestoneCase(titleSlug) === slug;
 }
 
+// The first word of a milestone title, in lower case. The own name of the orchestrator of a milestone has it.
+export function milestoneFirstWord(title: string): string {
+  return title.trim().split(/\s+/)[0].toLowerCase();
+}
+
 // A folder name for a repo key: the path slug of the key, at most MAX_SLUG_BYTES long.
 // The slug has only ASCII characters, so one character is one byte.
 export function repoSlug(repoKey: string): string {
