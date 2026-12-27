@@ -452,6 +452,7 @@ terms hold in this section:
 This section also holds for a ticket planner with no milestone, with these differences:
 
 - The worked-out request takes the place of the approved spec and its handoff note.
+- A requirement that the request file or a decision of the user gives is no guess.
 - The group of tickets takes the place of the milestone.
 - The heading `## Requirements of the request` takes the place of `## Requirements of the spec`.
 - The words `out of the group` take the place of `out of the milestone`.
