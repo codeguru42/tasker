@@ -110,6 +110,10 @@ makes its own checks, so the eligibility decision above does not apply. The old 
 accepted acknowledgment of the new session. It asks the user no question about the close.
 [The handoff of the ticket planner](../planner.md#the-handoff-of-the-ticket-planner) gives the steps.
 
+At the end of its work, the ticket planner closes its tab with `tasker ticket-planner end <name>` in place of
+`close-own-tab.js`. This command also makes its own checks, so the eligibility decision above does not apply.
+[The end of the ticket planner](../planner.md#the-end-of-the-ticket-planner) gives the steps.
+
 ## The table of the close
 
 This page gives the row of the GitHub milestone closure.

@@ -183,6 +183,53 @@ closes it.
 The new session takes the exact milestone title and the first free item id from the handoff file.
 [Terms](question-pane/question-pane.md#terms) says how the count of the question ids goes on.
 
+### The end of the ticket planner
+
+The end steps of the ticket planner need these three conditions:
+
+- No planner subagent runs.
+- No ticket and no proposal file waits for a planner subagent.
+- No question is open.
+
+When the ticket planner meets the three conditions, it starts its end steps at once. It asks the user no question about
+the end and waits for no word of the user about it. A recommendation of a handoff does not hold this start. The reason:
+an idle wait can leave tokens of the quota unused before a reset of the quota. On 2026-12-25, the user said: "you must
+automatically start the end process. Don't need to wait for me".
+
+The ticket planner does these steps in this order. It takes the initial name and the repo key from its start prompt, and
+it quotes the initial name as one shell argument.
+
+1. Do the steps of [The states of the outside proposals](shared/pane-proposals.md#the-states-of-the-outside-proposals).
+   [Session-review rounds](shared/session-review-rounds.md) gives the rule for this step.
+2. Run the rounds of `/session-review` until a round finds nothing new. The same page gives the hold rule of the ticket
+   planner.
+3. If the rounds ended and the three conditions hold again, run the start in the top folder of the local clone:
+
+   ```sh
+   tasker orchestrator start <initial name> --repo <repo key> --report-to "$HERDR_PANE_ID"
+   ```
+
+4. Wait for the ack of the orchestrator. [The ack of the start](../orchestrator.md#the-ack-of-the-start) gives its text.
+5. After the accepted ack, give the final report. Then run this command as the last call:
+
+   ```sh
+   tasker ticket-planner end <initial name> --repo <repo key>
+   ```
+
+The ticket planner accepts only an ack with the pane ID that the start printed. After a start error, the ticket planner
+reports the command and the error in its tab. It does not run the start again at once. It accepts a later ack with that
+pane ID. Without an accepted ack, do not run the end command. The ticket planner then stays open, because no ack can
+reach a closed pane.
+
+If the end command fails, the ticket planner reports the command and the error in its tab and stays open. It can run the
+end command again. It starts no second orchestrator.
+[The command reference](../../skills/tasker/references/ticket-planner.md#tasker-ticket-planner-end) gives the checks and
+the errors of the command.
+
+The option `--force` is for a ticket planner that posted no ticket, for example after the user stops the work. The
+command then runs no check. For the files of a spec planner that the user gave up, follow
+[Pane proposal files](shared/pane-proposals.md).
+
 ### The ticket list
 
 This section gives the work of the M32 ticket planning session between its start and its first planner subagent. These

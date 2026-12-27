@@ -34,7 +34,8 @@ of [The stop and the start](#the-stop-and-the-start) follow.
 
 Only the ticket planner starts its own handoff with no word of the user, as
 [The handoff of the ticket planner](../planner.md#the-handoff-of-the-ticket-planner) says. A recommendation of a handoff
-in one of its reports starts no handoff.
+in one of its reports starts no handoff. Such a recommendation also does not hold the start of the end steps, as
+[The end of the ticket planner](../planner.md#the-end-of-the-ticket-planner) says.
 
 The old session can suggest a handoff to the user. The old session counts the events that its role page names:
 [the landing count of the orchestrator](../orchestrator/handoff-orchestrator.md#the-landing-count). Each role page gives

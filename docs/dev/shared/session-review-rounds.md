@@ -17,6 +17,7 @@ round, as [Limits](limits.md#limits) says.
 Right before its rounds, an M32 ticket planning session does the steps of
 [The states of the outside proposals](pane-proposals.md#the-states-of-the-outside-proposals). If a new row then has the
 state `waiting`, that section says what the session does before the rounds.
+[The end of the ticket planner](../planner.md#the-end-of-the-ticket-planner) gives all end steps of this session.
 
 For a question session, [The rounds before the close](../question-pane/question-pane.md#the-rounds-before-the-close)
 gives the target of the report and the steps of a failure. It also gives the first target of each proposal, what an open
