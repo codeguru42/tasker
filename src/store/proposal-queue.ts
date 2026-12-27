@@ -15,6 +15,7 @@ export interface ProposalPaths {
 
 export interface ProposalFile {
   key: string; // the first column of the state file, for example ../outside-spec/2/7.md
+  path: string; // the path to read. For a file behind an outside link, it goes through the link.
   outside: boolean; // true for a file behind an outside link
   states: string[]; // the state of each row with this key, in the order of the rows
 }
@@ -22,6 +23,7 @@ export interface ProposalFile {
 export interface ReadFailure {
   path: string;
   error: string;
+  missing: boolean; // true for ENOENT
 }
 
 // The own proposal files, then the files behind each outside link, and each failed read. Each entry of a folder counts
@@ -30,7 +32,7 @@ export interface ReadFailure {
 export function readProposalQueue(paths: ProposalPaths): { files: ProposalFile[]; failures: ReadFailure[] } {
   const stateFile = readTextFile(paths.proposalStates);
   if (stateFile.text === undefined && !stateFile.missing) {
-    return { files: [], failures: [{ path: paths.proposalStates, error: stateFile.error }] };
+    return { files: [], failures: [{ path: paths.proposalStates, error: stateFile.error, missing: false }] };
   }
   const rows = stateRows(stateFile.text ?? "");
   const files: ProposalFile[] = [];
@@ -38,15 +40,17 @@ export function readProposalQueue(paths: ProposalPaths): { files: ProposalFile[]
 
   const addFiles = (folder: string, keyPrefix: string, outside: boolean) => {
     try {
-      const keys = readdirSync(folder, { withFileTypes: true })
+      const names = readdirSync(folder, { withFileTypes: true })
         .filter((entry) => !entry.isDirectory())
-        .map((entry) => `${keyPrefix}/${entry.name}`)
+        .map((entry) => entry.name)
         .sort(compareText);
-      for (const key of keys) {
-        files.push({ key, outside, states: rows.filter(({ id }) => id === key).map(({ state }) => state) });
+      for (const name of names) {
+        const key = `${keyPrefix}/${name}`;
+        const states = rows.filter(({ id }) => id === key).map(({ state }) => state);
+        files.push({ key, path: join(folder, name), outside, states });
       }
     } catch (error) {
-      failures.push({ path: folder, error: readErrorText(error) });
+      failures.push({ path: folder, error: readErrorText(error), missing: errnoCode(error) === "ENOENT" });
     }
   };
 
@@ -55,7 +59,7 @@ export function readProposalQueue(paths: ProposalPaths): { files: ProposalFile[]
       return readdirSync(paths.outsideSpecLinks).filter(isWholeNumberText).sort(compareText);
     } catch (error) {
       if (errnoCode(error) !== "ENOENT") {
-        failures.push({ path: paths.outsideSpecLinks, error: readErrorText(error) });
+        failures.push({ path: paths.outsideSpecLinks, error: readErrorText(error), missing: false });
       }
       return [];
     }

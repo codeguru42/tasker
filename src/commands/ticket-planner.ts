@@ -30,7 +30,7 @@ import {
 import { fail, orFail, orFailAsync } from "./shared.js";
 import { readApprovedSpecOrFail } from "./spec-planner-files.js";
 import { ticketPlannerName, ticketPlannerOrFail, withTicketPlanner } from "./ticket-planner-lookup.js";
-import { showTicketPlanner } from "./ticket-planner-show.js";
+import { showProposals, showTicketPlanner } from "./ticket-planner-show.js";
 
 // A milestone has one run of its ticket planner.
 const RUN = 1;
@@ -258,7 +258,7 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
   const group = program
     .command("ticket-planner")
     .description(
-      "Start the ticket planner of a milestone, close the old tab after its handoff, end it, or print its data or its report",
+      "Start the ticket planner of a milestone, close the old tab after its handoff, end it, or print its data, its proposal files or its report",
     );
   group
     .command("start")
@@ -293,5 +293,11 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
     .argument("<initial name>", "The initial name of the planned work")
     .option("--repo <key>", "Use the repo with this key")
     .action(async (initialName: string, options: { repo?: string }) => showTicketPlanner(io, initialName, options));
+  group
+    .command("show-proposals")
+    .description("Print the proposal files of the ticket planner of a milestone, each with its state")
+    .argument("<initial name>", "The initial name of the planned work")
+    .option("--repo <key>", "Use the repo with this key")
+    .action(async (initialName: string, options: { repo?: string }) => showProposals(io, initialName, options));
   registerReport(group, io, { description: "Print the report of a ticket planner", requiredOptions: [] });
 };
