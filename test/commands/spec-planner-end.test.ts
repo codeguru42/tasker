@@ -1,4 +1,4 @@
-import { mkdirSync, symlinkSync } from "node:fs";
+import { existsSync, mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { RegisterCommand } from "../../src/cli.js";
@@ -25,6 +25,7 @@ const ENDED_LINE = `Ended spec planner 1 for ${REPO_KEY} "${INITIAL_NAME}".\n`;
 
 const OPEN = { ended: 0, end_kind: null };
 const ENDED = { ended: 1, end_kind: "normal" };
+const FORCED = { ended: 1, end_kind: "forced" };
 
 const TAB_CLOSE = ["tab", "close", "w1:t2"];
 const TAB_GET = ["tab", "get", "w1:t2"];
@@ -39,9 +40,14 @@ const TAB_NOT_FOUND: HerdrAnswer = {
   exitCode: 1,
 };
 
-// The herdr answers of a run that comes to the tab close. close holds the output of the close.
-function endAnswers(close: Omit<HerdrAnswer, "args"> = {}): HerdrAnswer[] {
+// The herdr answers of a run with --force. close holds the output of the close.
+function forceAnswers(close: Omit<HerdrAnswer, "args"> = {}): HerdrAnswer[] {
   return [{ ...close, args: TAB_CLOSE }];
+}
+
+// The herdr answers of a run with no --force that comes to the tab close. close holds the output of the close.
+function endAnswers(close: Omit<HerdrAnswer, "args"> = {}): HerdrAnswer[] {
+  return forceAnswers(close);
 }
 
 // Runs the end command one time in tab w1:t1. herdr must get exactly the calls of the answers.
@@ -51,10 +57,10 @@ async function runEnd(herdr: readonly HerdrAnswer[], ...options: string[]) {
   return result;
 }
 
-// Spec planner 1 with a complete handoff: it is open in tabId and pane w1:p2, and the ticket planner is open.
-async function useSpecPlanner({ tabId = "w1:t2" }: { tabId?: string | null } = {}) {
+// Spec planner 1 with only its row: it is open in tabId and pane w1:p2. It has no approval, no file and no ticket planner.
+async function useStartedSpecPlanner({ tabId = "w1:t2" }: { tabId?: string | null } = {}) {
   const { dataRoot } = useOneRepoConfig(REPO_KEY);
-  await withPlannerStoreAt(dataRoot, (store) => {
+  await withPlannerStoreAt(dataRoot, (store) =>
     store.insertSpecPlanner({
       repoKey: REPO_KEY,
       slug: SLUG,
@@ -63,7 +69,23 @@ async function useSpecPlanner({ tabId = "w1:t2" }: { tabId?: string | null } = {
       tabId,
       paneId: "w1:p2",
       parentPaneId: "w1:p1",
-    });
+    }),
+  );
+  const dbPath = roleDatabasePath(dataRoot);
+  return {
+    dataRoot,
+    dbPath,
+    role: () => roleDatabaseTables(dbPath).roles[0],
+    // Ends the spec planner with the kind normal and closes no tab.
+    endInStore: () => withPlannerStoreAt(dataRoot, (store) => endNewestSpecPlanner(store, REPO_KEY, SLUG)),
+  };
+}
+
+// The spec planner of useStartedSpecPlanner() with a complete handoff. The ticket planner is open.
+async function useSpecPlanner(fields: { tabId?: string | null } = {}) {
+  const fixture = await useStartedSpecPlanner(fields);
+  const { dataRoot } = fixture;
+  await withPlannerStoreAt(dataRoot, (store) => {
     store.approveSpec(REPO_KEY, SLUG);
     store.insertTicketPlanner({
       repoKey: REPO_KEY,
@@ -82,15 +104,67 @@ async function useSpecPlanner({ tabId = "w1:t2" }: { tabId?: string | null } = {
   const link = outsideSpecLinkLayout(dataRoot, REPO_FOLDER, SLUG, 1);
   mkdirSync(link.folder, { recursive: true });
   symlinkSync(link.relativeTarget, link.linkPath, "dir");
-
-  const dbPath = roleDatabasePath(dataRoot);
-  return {
-    dbPath,
-    role: () => roleDatabaseTables(dbPath).roles[0],
-    // Ends the spec planner with the kind normal and closes no tab.
-    endInStore: () => withPlannerStoreAt(dataRoot, (store) => endNewestSpecPlanner(store, REPO_KEY, SLUG)),
-  };
+  return fixture;
 }
+
+describe("spec-planner end --force", () => {
+  it("is in the help of the command", async () => {
+    const { code, out } = await runCommand(specPlanner, "spec-planner", "end", "--help");
+
+    expect(code).toBe(0);
+    expect(out).toContain("--force");
+  });
+
+  it("ends a spec planner with no handoff, closes its tab and makes no file", async () => {
+    const { dataRoot, role } = await useStartedSpecPlanner();
+
+    expect(await runEnd(forceAnswers(), "--force")).toEqual({ code: 0, out: ENDED_LINE, err: "" });
+
+    expect(role()).toMatchObject(FORCED);
+    // This is the folder of the proposal link and of each other file of the milestone.
+    expect(existsSync(join(dataRoot, REPO_FOLDER))).toBe(false);
+  });
+
+  it("reads no pane before the close, so it also closes a tab with two panes", async () => {
+    const { role } = await useSpecPlanner();
+
+    const { result, herdrCalls } = await runStartCommand({ herdr: forceAnswers() }, ...END, "--force");
+
+    expect(result).toEqual({ code: 0, out: ENDED_LINE, err: "" });
+    expect(herdrCalls).toEqual([["tab", "close", "w1:t2"]]);
+    expect(role()).toMatchObject(FORCED);
+  });
+
+  it("closes the open tab of an ended spec planner and keeps the kind of the first end", async () => {
+    const { role, endInStore } = await useStartedSpecPlanner();
+    await endInStore();
+
+    expect(await runEnd(forceAnswers(), "--force")).toEqual({ code: 0, out: ENDED_LINE, err: "" });
+
+    expect(role()).toMatchObject(ENDED);
+  });
+
+  it("keeps the earlier end when the tab of an ended spec planner stays open", async () => {
+    const { role, endInStore } = await useStartedSpecPlanner();
+    await endInStore();
+
+    const result = await runEnd([...forceAnswers(CLOSE_REFUSED), TAB_FOUND], "--force");
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err).toContain("spec planner 1 stays ended");
+    expect(role()).toMatchObject(ENDED);
+  });
+
+  it("opens the spec planner again with no kind when its tab stays open", async () => {
+    const { role } = await useStartedSpecPlanner();
+
+    const result = await runEnd([...forceAnswers(CLOSE_REFUSED), TAB_FOUND], "--force");
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err).toContain("spec planner 1 is open again");
+    expect(role()).toMatchObject(OPEN);
+  });
+});
 
 describe("spec-planner end", () => {
   it("marks the end and then closes the tab from another tab", async () => {
