@@ -16,7 +16,12 @@ import { fillTemplate } from "../prompts/template.js";
 import { readPromptTemplate } from "../prompts/template-file.js";
 import { approvedSpecLinkPath, milestoneDir, outsideSpecLinksDir, ticketPlannerRunLayout } from "../store/layout.js";
 import { proposalProblems, questionProblems } from "../store/open-work.js";
-import { openExistingPlannerStore, openPlannerStore, type PlannerStore } from "../store/planner-store.js";
+import {
+  openExistingPlannerStore,
+  openPlannerStore,
+  ticketPlannerStarted,
+  type PlannerStore,
+} from "../store/planner-store.js";
 import {
   collectProblems,
   markAndCloseTab,
@@ -42,7 +47,7 @@ import { readApprovedSpecOrFail } from "./spec-planner-files.js";
 import { ticketPlannerName, ticketPlannerOrFail, withTicketPlanner } from "./ticket-planner-lookup.js";
 import { showProposals, showTicketPlanner } from "./ticket-planner-show.js";
 
-// A milestone or a request has one run of its ticket planner.
+// The run of a ticket planner with no milestone. It is always 1, because the command stops when the name folder exists.
 const RUN = 1;
 
 // The name of a handoff file. The group is the time.
@@ -52,10 +57,11 @@ interface TicketPlannerStartOptions extends RoleStartOptions {
   handoff?: string;
 }
 
-// Stops the command when the milestone has a ticket planner, also an ended one.
+// Stops the command when the milestone has a ticket planner. One with a forced end does not count, so the start makes a
+// new run.
 function noTicketPlannerOrFail(io: Io, store: PlannerStore, repoKey: string, slug: string): void {
   const found = orFail(io, () => store.findTicketPlanner(repoKey, slug));
-  if (found === undefined) return;
+  if (found === undefined || !ticketPlannerStarted(found)) return;
   if (found.ended) fail(io, `the ticket planner of the milestone ${slug} ended`);
   const open = `the milestone ${slug} already has an open ticket planner`;
   if (found.tabId === null) fail(io, `${open}, but the role database has no tab for it`);
@@ -110,8 +116,9 @@ async function startTicketPlanner(io: Io, initialName: string, options: RoleStar
     readApprovedSpecOrFail(io, { dataRoot: config.dataRoot, repoFolder, slug });
     noTicketPlannerOrFail(io, store, repoKey, slug);
 
-    // This step can fail and makes nothing, so it comes before the milestone.
-    const { session, prompt } = ticketPlannerSession(io, store, start, RUN);
+    // These steps can fail and make nothing, so they come before the milestone.
+    const run = orFail(io, () => store.nextTicketPlannerRun(repoKey, slug));
+    const { session, prompt } = ticketPlannerSession(io, store, start, run);
 
     const title = await orFailAsync(io, () =>
       findOrMakeMilestone(
@@ -121,7 +128,7 @@ async function startTicketPlanner(io: Io, initialName: string, options: RoleStar
         process.env,
       ),
     );
-    orFail(io, () => makeRoleFolders(ticketPlannerRunLayout(config.dataRoot, repoFolder, slug, RUN)));
+    orFail(io, () => makeRoleFolders(ticketPlannerRunLayout(config.dataRoot, repoFolder, slug, run)));
     await startSessionInNewTab(io, {
       ...session,
       prepare: (tab) => {
@@ -130,7 +137,7 @@ async function startTicketPlanner(io: Io, initialName: string, options: RoleStar
           repoKey,
           milestoneSlug: slug,
           initialName,
-          runNumber: RUN,
+          runNumber: run,
           noMilestone: false,
           tabId: tab.tabId,
           paneId: tab.paneId,
