@@ -1063,6 +1063,15 @@ The planner subagent judges whether one of these milestones fits the issue. This
 milestone fits, the planner subagent gives its title to each issue subagent of the draft. If no milestone fits, the
 planner subagent gives them the milestone `none`.
 
+The source in each issue-draft prompt and each issue-review prompt of such an issue starts with this line:
+
+```text
+The item is an outside proposal, and a planner subagent picked the milestone.
+```
+
+For this line, this rule wins over the rule that a prompt gives the source word for word. The prompt of an issue-post
+subagent has no source, so it gets no such line.
+
 If the read fails, the planner subagent posts no new issue. Its result gives the command and the error, and the item
 waits for a decision of the user. A comment or a change of an open issue needs no milestone. So a failed read does not
 stop such a post.
@@ -1547,7 +1556,8 @@ The prompt of an issue-draft subagent also gives these facts:
   record file, and the issue-draft subagent does not judge whether a finding is new.
 - The simple-english skill, for the self-check of the document of its kind.
 
-The prompt of an issue-review subagent also gives the source of the draft word for word. It gives the list of
+The prompt of an issue-review subagent also gives the source of the draft word for word. It gives the milestone of the
+draft, or `none`, in the placeholder `MILESTONE`. It gives the list of
 [The bans of an issue-review subagent](../issue-review.md#the-bans-of-an-issue-review-subagent), word for word, as keep
 1 says. For a comment, it also gives the repo key, the issue key and the kind of the draft, in the placeholders
 `DRAFT_KIND`, `REPO_KEY` and `ISSUE_KEY`. It gives no opinion of the planner subagent about the draft, no earlier

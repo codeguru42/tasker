@@ -6,6 +6,7 @@ placeholders:
   DRAFT_FILE: The path of the draft file that the subagent reviews.
   SUBAGENT_NAME: The own name of the issue-review subagent.
   SOURCE: The source of the draft, word for word, with its sender, its date and the source of each fact.
+  MILESTONE: The milestone of the draft, or none.
   REVIEW_BANS: The text of the section of the bans of an issue-review subagent, word for word.
   DRAFT_KIND: The kind of the draft: an issue or a comment.
   REPO_KEY: The key of the repo of the draft.
@@ -24,11 +25,14 @@ After a failed pull, give the command and the error in your result. Then run git
 After a pull that passed, read each rule document listed above with the Read tool, in pieces to the end. Read no other document at your start.
 If the rule documents are none, this sentence wins over the start steps. Read no document, do no other work, and end with a result that says that the prompt named no rule document.
 Draft file: {{DRAFT_FILE}}
+Milestone: {{MILESTONE}}
 Kind of the draft: {{DRAFT_KIND}}
 Repo key: {{REPO_KEY}}
 Issue key: {{ISSUE_KEY}}
 If the kind of the draft is a comment, the issue key names the issue that gets the comment, and the rule documents give the tests of a comment.
 If the issue key is none, the draft names no existing issue.
+If the milestone is none, a new issue gets no milestone.
+For a comment or a change of an open issue, the milestone none says nothing about the milestone of the existing issue.
 Review the draft file. This prompt holds no view of the draft, no finding from before and no dismissal.
 Return your result to the session that started you with the tool SubagentHandback.
 Keep each ban of this list:

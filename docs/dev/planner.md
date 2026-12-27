@@ -55,7 +55,7 @@ issue post itself.
 
 The session passes the exact milestone title from `milestone_title` in `scope`, the existing field, for every worker. It
 keeps that title on continuations and replacements. The planner subagent uses the title for the `MILESTONE` input to the
-issue-draft prompt, even when the approved `spec.md` omits it.
+issue-draft prompt and the issue-review prompt, even when the approved `spec.md` omits it.
 
 When the user approves a reviewed draft as written, send it to a fresh planner subagent for the post. Pass the same
 draft path, work item, exact approval and source. The planner subagent follows

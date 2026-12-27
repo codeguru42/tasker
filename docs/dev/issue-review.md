@@ -58,6 +58,11 @@ link that another bullet of The blocked-by links requires, for example the form 
 For each finding, the issue-review subagent gives the place in the draft, the rule or the fact behind it, and a
 recommendation.
 
+The source in the prompt can say that the item is an outside proposal. Then, for a new issue,
+[The milestone of an outside proposal](planner-subagent/planner-subagent.md#the-milestone-of-an-outside-proposal) wins
+over [The milestone of an issue](issue-subagents.md#the-milestone-of-an-issue). The issue-review subagent gives no
+finding about the picked milestone or about `none`.
+
 ## The tests of a comment draft
 
 The prompt gives the kind of the draft. If the kind is a comment, the issue-review subagent tests the draft against
