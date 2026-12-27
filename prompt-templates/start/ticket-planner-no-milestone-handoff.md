@@ -48,8 +48,9 @@ If `decisions/` or `questions/question-states.md` is missing in your run folder,
 not make it.
 
 Then go on with the work on the request.
-[The ticket planner with no milestone](docs/dev/planner.md#the-ticket-planner-with-no-milestone) gives the rules. Go on
-at the first of these steps that the handoff file does not give as done. Before each step, read the linked part.
+[The ticket planner with no milestone](docs/dev/planner.md#the-ticket-planner-with-no-milestone) gives the rules. The
+handoff file names the first of these steps that is not done. Go on at that step. Before each step, read the linked
+part.
 
 1. [The request](docs/dev/planner.md#the-request)
 2. [The number of the tickets](docs/dev/planner.md#the-number-of-the-tickets)
