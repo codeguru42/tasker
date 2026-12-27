@@ -196,7 +196,7 @@ function settledTexts({ questions, decisions }: PlannerFolder): { text: string; 
 }
 
 // The value of an option that gives a command its input file.
-const INPUT_FILE_OPTION = /(?:^|\s)(?:--body-file|-F|--input)(?:=|[\s\\]+)(["']?)([^\s"'`]+)\1(?=$|[\s`;&|)])/gm;
+const INPUT_FILE_OPTION = /(?:^|\s)(?:--body-file|-F|--input)(?:=|[\s\\]+)(["']?)([^\s"'`;&|)]+)\1(?=$|[\s`;&|)])/gm;
 
 // The paths of the text that can be old input files of the role folder.
 function oldInputPaths(text: string, tempRoot: string, oldSlugs: readonly string[]): string[] {
