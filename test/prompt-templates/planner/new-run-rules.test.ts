@@ -19,6 +19,8 @@ describe("a new run after a forced end", () => {
     "It starts no work that needs this read.",
     "The answers of the user from the older runs stay valid.",
     "change nothing in the folder of an older run",
+    "After a restart in the same run, the session does the steps of this section again.",
+    "It makes no second copy of an item.",
     // The ticket list
     "from the newest older run that has this file",
     "only from the same run folder",
@@ -118,6 +120,9 @@ describe("the proposals of an older run", () => {
     "Older item: run 1, proposals/4.md",
     "the new file keeps them",
     "The state of the newest file is the state of the item.",
+    "A file of the own run folder can already name the old file. Then the session writes no second file for it.",
+    "A line that the file kept from an older file also counts.",
+    "each older item gets at most one new file in a run",
     "gives nothing to do",
     "It asks for no new word of the user about them.",
     "This also holds for the work record of an outside proposal.",
@@ -151,11 +156,18 @@ describe("a question of an older run", () => {
     "Older question: run 1, tp-1.4",
     "the new file keeps them",
     "If the newest question has another state than `open`, no later run asks it again.",
-    "The session does not ask such a question again as an open question.",
-    "the new question for the yes takes its place",
-    "the old question needs no new question",
+    "A question file of the own run folder can already name the old question. Then the session writes no second file for it.",
+    "A line that the file kept from an older file also counts.",
+    "each older question gets at most one new file in a run",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);
+  });
+
+  it("leaves the rule for the yes to the ticket list to the planner doc", () => {
+    expect(section).toContain(
+      "An open question that asks for the yes to the ticket list is an exception, as [The yes in a new run](../planner.md#the-yes-in-a-new-run) says.",
+    );
+    expect(section).not.toContain("takes its place");
   });
 });
 
