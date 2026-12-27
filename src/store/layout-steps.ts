@@ -23,6 +23,7 @@ import {
   repoFolderPath,
   ticketPlannerRunLayout,
 } from "./layout.js";
+import { questionIdsWithState } from "./question-states.js";
 
 // One move of a file, a link or a folder with all files in it. Both paths are absolute. linkTarget is only for a move
 // whose from is a link: the link at to gets this text as its target text.
@@ -184,11 +185,7 @@ function textAt(path: string): { text: string; mtimeNs: bigint } | undefined {
 
 // The question files and the decision artifacts of the settled questions of the role folder.
 function settledTexts({ questions, decisions }: PlannerFolder): { text: string; mtimeNs: bigint }[] {
-  const rows = textAt(questionStatesPath(questions))?.text.split("\n") ?? [];
-  const ids = rows.flatMap((row) => {
-    const [, id, state] = row.split("|").map((cell) => cell.trim());
-    return state === "settled" ? [id] : [];
-  });
+  const ids = questionIdsWithState(textAt(questionStatesPath(questions))?.text ?? "", "settled");
   const artifacts = ids.length === 0 ? [] : entriesOf(decisions).map(({ name }) => name);
   return ids
     .flatMap((id) => [
