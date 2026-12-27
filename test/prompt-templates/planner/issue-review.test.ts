@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
-import { docPaths, markdownSection } from "../../helpers/doc-text.js";
+import { docPaths, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 import {
   fillPlannerTemplate,
   ISSUE_RESULT_ASK,
@@ -24,6 +24,7 @@ const sample = {
   DRAFT_FILE: "/tmp/drafts/planner-1-draft.md",
   SUBAGENT_NAME: "issue-review-1",
   SOURCE: "Add a retry to the sync.\nSender: user\nDate: 2026-11-23",
+  MILESTONE: "M31 — Orchestrator",
   REVIEW_BANS: BANS_FIXTURE,
   DRAFT_KIND: "an issue",
   REPO_KEY: "codeguru42/tasker",
@@ -41,6 +42,7 @@ describe("prompt-templates/planner/issue-review.md", () => {
       "DRAFT_FILE",
       "SUBAGENT_NAME",
       "SOURCE",
+      "MILESTONE",
       "REVIEW_BANS",
       "DRAFT_KIND",
       "REPO_KEY",
@@ -131,5 +133,50 @@ describe("prompt-templates/planner/issue-review.md", () => {
     expect(filled).toContain(BANS_FIXTURE);
     expect(filled).not.toContain("{{");
     expect(plannerTemplateBody("issue-review").trimEnd().endsWith(`${SOURCE_LEAD}\n{{SOURCE}}`)).toBe(true);
+  });
+
+  it("permits none for the milestone", () => {
+    expect(readPromptTemplate(path).placeholders.MILESTONE).toBe("The milestone of the draft, or none.");
+  });
+
+  it("gives the milestone of the draft", () => {
+    expect(fillPlannerTemplate("issue-review", sample)).toContain("Milestone: M31 — Orchestrator");
+  });
+
+  it("says what the milestone none means", () => {
+    const filled = fillPlannerTemplate("issue-review", { ...sample, MILESTONE: "none" });
+    expect(filled).toContain("Milestone: none");
+    expect(filled).toContain("If the milestone is none, a new issue gets no milestone.");
+    expect(filled).toContain(
+      "For a comment or a change of an open issue, the milestone none says nothing about the milestone of the existing issue.",
+    );
+  });
+
+  it("lets the pick for an outside proposal win in the tests of a draft", () => {
+    const section = (markdownSection(readDoc("docs/dev/issue-review.md"), "The tests of a draft") ?? "").replace(
+      /\s+/g,
+      " ",
+    );
+    expect(section).toContain(
+      "[The milestone of an outside proposal](planner-subagent/planner-subagent.md#the-milestone-of-an-outside-proposal) wins over [The milestone of an issue](issue-subagents.md#the-milestone-of-an-issue)",
+    );
+    expect(section).toContain("gives no finding about the picked milestone or about `none`");
+  });
+
+  it("marks the source of an outside proposal", () => {
+    const doc = readDoc("docs/dev/planner-subagent/planner-subagent.md");
+    expect(markdownSection(doc, "The milestone of an outside proposal")).toContain(
+      "The item is an outside proposal, and a planner subagent picked the milestone.",
+    );
+  });
+
+  it("has the milestone in the documented values of the prompt", () => {
+    const doc = readDoc("docs/dev/planner-subagent/planner-subagent.md");
+    expect(markdownSubsection(doc, "The prompt of an issue subagent").replace(/\s+/g, " ")).toContain(
+      "It gives the milestone of the draft, or `none`, in the placeholder `MILESTONE`.",
+    );
+    expect(markdownSubsection(readDoc("docs/dev/planner.md"), "The M32 ticket planner").replace(/\s+/g, " ")).toContain(
+      "`MILESTONE` input to the issue-draft prompt and the issue-review prompt",
+    );
   });
 });
