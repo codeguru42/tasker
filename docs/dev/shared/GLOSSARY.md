@@ -137,7 +137,8 @@ with `question-`.
 planning session or `or` for the orchestrator. The [question id](../question-pane/question-pane.md#terms) holds it.
 
 **Scope**: The issues that one orchestrator is responsible for, one milestone or a set of issues that the user names.
-[The start of an orchestrator](../../orchestrator.md#the-start-of-an-orchestrator) gives the kinds of a scope. _Avoid_:
+[The start of an orchestrator](../../orchestrator.md#the-start-of-an-orchestrator) gives the kinds of a scope. For the
+posted tickets of a ticket planner with no milestone, the yes of the user to the ticket list names the set. _Avoid_:
 Group, batch
 
 **Spec planner**: The session that builds a milestone spec with the user. It follows

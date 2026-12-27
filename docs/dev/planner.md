@@ -259,6 +259,9 @@ the work. The command then runs no check. This also holds for a ticket planner t
 can continue its work. For the files of a spec planner that the user gave up, follow
 [The end of the work of the ticket planner](shared/pane-proposals.md#the-end-of-the-work-of-the-ticket-planner).
 
+For a ticket planner with no milestone, [The end of the work](#the-end-of-the-work) gives the changed start of the
+orchestrator. [The abort of the work](#the-abort-of-the-work) gives its last call after an abort of the user.
+
 ### A new run after a forced end
 
 This section is for an M32 ticket planning session that has an older run. Here, a forced end is a
@@ -398,6 +401,43 @@ post. [The escape hatch](#the-escape-hatch) stays. The approval of a comment als
 Each new issue of the list gets no milestone. The session passes no milestone title to the planner subagent.
 [The milestone of a ticket with no milestone](planner-subagent/planner-subagent.md#the-milestone-of-a-ticket-with-no-milestone)
 gives the `scope` of such a ticket and the rule for its issue.
+
+#### The end of the work
+
+The steps of [The end of the ticket planner](#the-end-of-the-ticket-planner) hold, with one change in step 3. As
+[The rules that hold](#the-rules-that-hold) says, step 1 does not hold, because it needs a spec planner. In step 3, the
+session runs this command:
+
+```sh
+tasker orchestrator start <name> --issues <key> <key> --repo <repo key> --report-to "$HERDR_PANE_ID"
+```
+
+`<name>` is the name that the session gave to `tasker ticket-planner name`, as one quoted shell argument. `--issues`
+gets the key of each posted ticket. `<name>` stands before `--issues`, because `--issues` takes each word after it up to
+the next option. For example:
+
+```sh
+tasker orchestrator start "Fix Login" --issues codeguru42/tasker#2001 codeguru42/tasker#2002 --repo codeguru42/tasker --report-to "$HERDR_PANE_ID"
+```
+
+The yes to the list is also the word of the user for this set of issues.
+
+In step 5, the last call has the same `<name>`:
+
+```sh
+tasker ticket-planner end <name> --repo <repo key>
+```
+
+#### The abort of the work
+
+If the user aborts the work and no ticket is posted, the session starts no orchestrator. It runs this command as its
+last call:
+
+```sh
+tasker ticket-planner end <name> --repo <repo key> --force
+```
+
+The user can also run this command from another terminal.
 
 ### The ticket list
 
@@ -877,8 +917,10 @@ description of the milestone.
 
 - The user decides when a milestone starts. This rule has one exception. At the end of its work, the ticket planner
   starts the orchestrator of its milestone with no word of the user.
-  [The end of the ticket planner](#the-end-of-the-ticket-planner) gives the steps. The planner plans one milestone at a
-  time. If the user asks, the planner writes the issues of the next milestone before the current milestone ends.
+  [The end of the ticket planner](#the-end-of-the-ticket-planner) gives the steps. A ticket planner with no milestone
+  starts the orchestrator of its posted tickets, as [The end of the work](#the-end-of-the-work) says. The planner plans
+  one milestone at a time. If the user asks, the planner writes the issues of the next milestone before the current
+  milestone ends.
 - The initial planner first starts an issue-draft subagent for each issue of the milestone. It posts each draft after
   its reviews under [The post of a draft](#the-post-of-a-draft).
 - If the request does not say which kinds of GitHub objects to make (milestones, issues, project items), the planner

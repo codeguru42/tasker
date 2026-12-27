@@ -14,10 +14,14 @@ of a milestone. The orchestrator runs its rounds first. This page covers an orch
 M32 ticket planner and a [question session](../question-pane/question-pane.md#a-question-pane). A task subagent runs no
 round, as [Limits](limits.md#limits) says.
 
+This page also covers a [ticket planner with no milestone](../planner.md#the-end-of-the-work). It runs its rounds before
+it ends, without a separate request.
+
 Right before its rounds, an M32 ticket planning session does the steps of
 [The states of the outside proposals](pane-proposals.md#the-states-of-the-outside-proposals). If a new row then has the
 state `waiting`, that section says what the session does before the rounds.
-[The end of the ticket planner](../planner.md#the-end-of-the-ticket-planner) gives all end steps of this session.
+[The end of the ticket planner](../planner.md#the-end-of-the-ticket-planner) gives all end steps of this session. A
+ticket planner with no milestone has no spec planner, so it does not do the steps for the outside proposals.
 
 For a question session, [The rounds before the close](../question-pane/question-pane.md#the-rounds-before-the-close)
 gives the target of the report and the steps of a failure. It also gives the first target of each proposal, what an open
@@ -97,7 +101,8 @@ The summary of a round goes on the path that the docs of the session give for th
   and its final report go in its own tab, as
   [the spec planner handoff rules](../spec-planner/spec-planner.md#approval-and-handoff) say.
 - For the M32 ticket planner, a summary with a waiting decision or new open question goes to its question pane. Other
-  summaries and the final report go in its tab, as [the planner rules](../planner.md#the-m32-ticket-planner) say.
+  summaries and the final report go in its tab, as [the planner rules](../planner.md#the-m32-ticket-planner) say. The
+  same split holds for a ticket planner with no milestone.
 
 This split is a choice of issue #1053, and the user can change the split. For an orchestrator, the rule of
 [Terms](../question-pane/question-pane.md#terms) for the waiting decisions and the open questions of the rounds wins
@@ -149,7 +154,7 @@ that finds nothing new does not end them. A word of the user ends such rounds on
   a worker or replacement runs, wait for its result under existing rules. Wait before the final report and before the
   session ends. If recovery ends without a report, keep the finding pending and follow the existing authorized-attempt
   path. Release the hold only when no approved finding remains pending. A round with no new finding does not release
-  this hold.
+  this hold. The same hold rule holds for a ticket planner with no milestone.
 
 A finding is handled when it is posted as an issue or added to an open issue. It is also handled when the user decided
 to drop it, or when a [planner subagent](../planner-subagent/planner-subagent.md) dropped it, as

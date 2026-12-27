@@ -15,13 +15,15 @@ one task change runs only one `tasker` command of a task. The user is the person
 [GLOSSARY.md](dev/shared/GLOSSARY.md) says. The user or a ticket planner starts the orchestrator, as
 [The start of an orchestrator](#the-start-of-an-orchestrator) says. At the end of its work, the ticket planner starts
 the orchestrator of its milestone, as [The end of the ticket planner](dev/planner.md#the-end-of-the-ticket-planner)
-says. In a handoff, the old orchestrator starts the new one. The user can type in the session of the orchestrator, but
-most words of the user reach it through its question pane. No one measured how a session queues a text that arrives
-during a turn. The user answers a permission prompt in the tab of the orchestrator, as
-[A blocked session](sessions.md#a-blocked-session) says. The orchestrator of the kind `claude` reads its own name and
-its slug from the first line of the output of `ListAgents`, as [sessions.md](sessions.md) says. A pi orchestrator uses
-the read of [sessions.md](sessions.md) that names `PI_SESSION_FILE`. A task is the record that tasker keeps for one
-ticket. tasker moves the task from state to state, for example from `awaiting_plan_review` to `approved`.
+says. A ticket planner with no milestone starts the orchestrator of its posted tickets, as
+[The end of the work](dev/planner.md#the-end-of-the-work) says. In a handoff, the old orchestrator starts the new one.
+The user can type in the session of the orchestrator, but most words of the user reach it through its question pane. No
+one measured how a session queues a text that arrives during a turn. The user answers a permission prompt in the tab of
+the orchestrator, as [A blocked session](sessions.md#a-blocked-session) says. The orchestrator of the kind `claude`
+reads its own name and its slug from the first line of the output of `ListAgents`, as [sessions.md](sessions.md) says. A
+pi orchestrator uses the read of [sessions.md](sessions.md) that names `PI_SESSION_FILE`. A task is the record that
+tasker keeps for one ticket. tasker moves the task from state to state, for example from `awaiting_plan_review` to
+`approved`.
 
 Memory is the files where an assistant keeps notes between sessions. Memory is not in the repo. The files of the
 [orchestrator folder](dev/shared/limits.md#the-orchestrator-folder) are not memory. The docs define these files, and
@@ -133,9 +135,9 @@ This section gives the scope, the slug, the start of an orchestrator, [the start
 ### The scope
 
 Each orchestrator works on one scope. A milestone scope is one milestone of the repo, and it holds the issues of that
-milestone. A set scope is a set of issues that the first prompt names. The issues of a set scope can belong to any
-milestone or to no milestone. The kind of the scope of an orchestrator does not change in its session, and no step of
-the docs changes it.
+milestone. A set scope is a set of issues that the first prompt names. The posted tickets of a ticket planner with no
+milestone are such a set. The issues of a set scope can belong to any milestone or to no milestone. The kind of the
+scope of an orchestrator does not change in its session, and no step of the docs changes it.
 
 The approved ticket list is the list of the issues that the orchestrator runs. For a milestone scope, it is the set of
 the open issues of the milestone on GitHub, and no file holds it. For a set scope, it is the keys that the first prompt
@@ -172,8 +174,13 @@ For a start outside a handoff, the user or a ticket planner runs
 folder of the local clone. It opens the new tab and starts the orchestrator with [the first prompt](#the-first-prompt).
 
 At the end of its work, the ticket planner starts the orchestrator of its milestone with no word of the user.
-[The end of the ticket planner](dev/planner.md#the-end-of-the-ticket-planner) gives the steps. For each other start
-outside a handoff, the user runs the command.
+[The end of the ticket planner](dev/planner.md#the-end-of-the-ticket-planner) gives the steps.
+
+At the end of its work, a ticket planner with no milestone starts the orchestrator of its posted tickets. These tickets
+are a [set scope](#the-scope). The yes of the user to the ticket list is the word of the user for this set.
+[The end of the work](dev/planner.md#the-end-of-the-work) gives the steps.
+
+For each other start outside a handoff, the user runs the command.
 
 The command takes no handoff file. So the user starts these sessions by hand, in the steps below:
 

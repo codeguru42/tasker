@@ -114,6 +114,11 @@ At the end of its work, the ticket planner closes its tab with `tasker ticket-pl
 `close-own-tab.js`. This command also makes its own checks, so the eligibility decision above does not apply.
 [The end of the ticket planner](../planner.md#the-end-of-the-ticket-planner) gives the steps.
 
+A ticket planner with no milestone also closes its tab with `tasker ticket-planner end <name>`, as
+[The end of the work](../planner.md#the-end-of-the-work) says. After an abort with no posted ticket, it uses
+`tasker ticket-planner end <name> --force`, as [The abort of the work](../planner.md#the-abort-of-the-work) says. In
+both cases, it does not use `close-own-tab.js`.
+
 A spec planner uses `tasker spec-planner end` in place of `close-own-tab.js`, as
 [Approval and handoff](../spec-planner/spec-planner.md#approval-and-handoff) says.
 
