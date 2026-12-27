@@ -78,6 +78,19 @@ export function ticketPlannerPrompt(values: {
   });
 }
 
+/** Give the filled start prompt of a ticket planner with no milestone. */
+export function ticketPlannerNoMilestonePrompt(values: {
+  repoKey: string;
+  // Without a report pane, the field is null.
+  reportPaneId?: string;
+}): string {
+  return fillFamilyTemplate("start", "ticket-planner-no-milestone", {
+    REPO_KEY: values.repoKey,
+    REPORT_PANE_ID: values.reportPaneId ?? null,
+    SCRIPTS_DIR: herdrScriptsDir,
+  });
+}
+
 interface OrchestratorPromptValues {
   slug: string;
   // The orchestrator folder, with no separator at its end.

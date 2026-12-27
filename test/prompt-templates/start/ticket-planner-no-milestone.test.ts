@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
+import { words as wordsOf } from "../../helpers/doc-text.js";
+import { readPromptFields } from "../../helpers/prompt-blocks.js";
+import { familyTemplateBody, familyTemplatePath, fillFamilyTemplate } from "../../helpers/prompt-templates.js";
+
+const NAME = "ticket-planner-no-milestone";
+const path = familyTemplatePath("start", NAME);
+const placeholders = ["REPO_KEY", "REPORT_PANE_ID", "SCRIPTS_DIR"];
+const values = {
+  REPO_KEY: "codeguru42/tasker",
+  REPORT_PANE_ID: "w11:pG",
+  SCRIPTS_DIR: "/opt/tasker/herdr-scripts",
+};
+const expected = {
+  repo_key: "codeguru42/tasker",
+  report_pane_id: "w11:pG",
+  scripts_dir: "/opt/tasker/herdr-scripts",
+};
+
+// The body on one line, so that a line break does not matter.
+const bodyText = () => wordsOf(familyTemplateBody("start", NAME)).join(" ");
+
+describe("prompt-templates/start/ticket-planner-no-milestone.md", () => {
+  it("has valid front matter and declares each placeholder", () => {
+    expect(checkPromptTemplate(path)).toEqual([]);
+    const { description, placeholders: declared } = readPromptTemplate(path);
+    expect(Object.keys(declared)).toEqual(placeholders);
+    expect(description).toBe("Load this template when you start a ticket planner with no milestone.");
+  });
+
+  it("fills the exact JSON object before and after the prompt lines join", () => {
+    const body = familyTemplateBody("start", NAME);
+    expect([...body.matchAll(/```json\n[\s\S]*?\n```/g)]).toHaveLength(1);
+    const filled = fillFamilyTemplate("start", NAME, values);
+    expect(readPromptFields(filled)).toEqual(expected);
+    expect(readPromptFields(filled.split("\n").join(" "))).toEqual(expected);
+  });
+
+  it("fills null for a start with no report pane", () => {
+    const filled = fillFamilyTemplate("start", NAME, { ...values, REPORT_PANE_ID: null });
+    expect(readPromptFields(filled)).toEqual({ ...expected, report_pane_id: null });
+  });
+
+  it.each([
+    // The acknowledgment
+    "report the empty value in this tab, send no acknowledgment, and still wait for the request of the user",
+    "If `report_pane_id` is `null`, send no acknowledgment.",
+    "`prompt-templates/planner/ticket-planner-no-milestone-ack.md` with `own_name` and `sender_pane_id`",
+    // The time before the name
+    "you have no folder for your files",
+    "list no queue folder and write no question file",
+    // The command
+    "tasker ticket-planner name <name> --repo <repo_key>",
+    "Write each inner single quote as `'\\''`.",
+    // The three outcomes
+    "If the command exits with 0, stdout gives your final name after `name:` and your run folder after `folder:`.",
+    "If the command exits with 1 and says that the name is stored, stderr gives the same two values.",
+    "Report each failed rename in this tab. Do not run the command again.",
+    "If the command exits with 1 and does not say that the name is stored, you have no final name.",
+    // A taken name
+    "Ask the user for another name and wait. Pick no other name yourself.",
+    "If a milestone or a folder already has a name that you picked yourself, pick another name",
+    // The run folder
+    "If `decisions/` or `questions/question-states.md` is missing there, report the missing path in this tab. Do not make it.",
+    "says that the run folder holds your files. It gives no rule for the later work on the request.",
+  ])("contains: %s", (words) => {
+    expect(bodyText()).toContain(words);
+  });
+
+  it("names no part of a milestone and no old queue folder", () => {
+    const body = bodyText();
+    for (const words of ["show-spec", "show-handoff", "final_path", "milestone_title", "pane-proposals/"]) {
+      expect(body).not.toContain(words);
+    }
+  });
+});
