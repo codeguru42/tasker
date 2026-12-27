@@ -175,7 +175,8 @@ exception to the measured facts, because its entries give the facts of the stopp
 - For each kind of ticket planner, one item for its pane proposal files, as
   [The wait and the item before a handoff](pane-proposals.md#the-wait-and-the-item-before-a-handoff) says.
 - For a ticket planner with no milestone, the first step of its work on the request that is not done. If `request.md`
-  does not hold the words of the user yet, the item also gives these words.
+  does not hold the words of the user yet, the item also gives these words. The item also gives the key of each posted
+  ticket of the list. The reason: the end of the work needs each key, and these issues have no milestone.
 
 The reason: the old session puts the full text of each open question in the file, because the new session has no other
 source for it. For an orchestrator, this reason does not hold for a question with a
