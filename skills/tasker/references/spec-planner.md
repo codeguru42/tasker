@@ -31,7 +31,7 @@ session. tasker prints this error on stderr and exits with code 1:
 ```text
 the milestone spec-work already has an open spec planner in tab w1:t2
 initial name: "Spec Work"
-If no session continues its work, end it before a new start: tasker spec-planner end --repo 'codeguru42/tasker' -- 'Spec Work'
+If no session continues its work, end it before a new start: tasker spec-planner end --force --repo 'codeguru42/tasker' -- 'Spec Work'
 ```
 
 If tasker stored no tab ID for the open spec planner, the first line is different:
@@ -53,24 +53,78 @@ tab. A start keeps the question state file and the decision files that exist. Se
 Use this command when no session will continue any part of the spec planner's work:
 
 ```text
-tasker spec-planner end <initial name> [--repo <key>]
+tasker spec-planner end <initial name> [--repo <key>] [--force]
 ```
 
-End finds the spec planner with this exact initial name. It then marks the spec planner with the newest start for the
-repo and the milestone slug as ended. It prints one line with the repo key, initial name, and planner number. It needs
-no herdr pane, starts no session, closes no tab, and changes no task state. A name miss can create an empty role
-database.
+You can run the command from any terminal. It finds the milestone of the spec planner with this exact initial name. It
+then uses the spec planner with the newest start of the milestone. It starts no session and changes no task state. A
+name miss can create an empty role database.
 
 Choose the repo as described in [Choose the repo](#choose-the-repo). See [the start behavior](#tasker-spec-planner) for
 what the next start does after End.
+
+### The checks of the handoff
+
+Without `--force`, End first makes sure that the handoff of the spec planner is complete. It does these checks in this
+order:
+
+1. The question state file has no question with the state `open`.
+2. The stored tab has no pane other than the stored pane of the spec planner. If tasker stored no tab ID or the tab is
+   gone, this check passes.
+3. The spec has an approval.
+4. The file `final/spec.md` of the spec planner exists.
+5. The file `final/handoff.md` of the spec planner exists.
+6. The outside link `ticket-planner/outside-spec/<n>` of the milestone exists. `<n>` is the number of the spec planner.
+   End does not follow the link.
+7. A ticket planner started for the milestone. A ticket planner with a forced end does not count.
+
+A failed read is a failed check. One failed check does not stop the next check. If one or more checks fail, End prints
+one list on stderr and exits with code 1. It then changes no row and closes no tab. For example:
+
+```text
+spec planner 1 cannot end:
+- question sp-2.1 is open in /data/codeguru42-tasker/spec-work/spec-planners/1/questions/question-states.md
+- tab w1:t2 has 1 other pane
+- the spec has no approval
+- /data/codeguru42-tasker/spec-work/spec-planners/1/final/spec.md does not exist
+- /data/codeguru42-tasker/spec-work/spec-planners/1/final/handoff.md does not exist
+- /data/codeguru42-tasker/spec-work/ticket-planner/outside-spec/1 does not exist
+- no ticket planner started for the milestone
+```
+
+### The mark and the tab
+
+After the checks, End marks the spec planner as ended and then closes the stored tab. On success, it prints one line
+with the repo key, the initial name and the number of the spec planner.
+
+If the command closes its own tab, this line can be missing. The mark stays, because End writes it before the close.
+
+If the tab is gone, End still passes. If tasker stored no tab ID, End closes no tab and calls no herdr command.
+
+If herdr cannot close the tab, End removes its mark, prints the error and exits with code 1. The last line of the error
+gives the state of the spec planner, for example `spec planner 1 is open again`.
+
+You can run End again for an ended spec planner. Without `--force`, the second run does the checks again. It keeps the
+first mark. If the stored tab still exists, the second run closes it. If this close fails, the spec planner stays ended.
+
+### A forced end
+
+CAUTION: Before you use `--force`, make sure that you need no pane of the stored tab. The command closes the tab with
+each pane in it. After a start in the current terminal or with `--no-session`, this is the tab of your shell.
+
+Use `--force` only for a spec planner that the user gave up. It skips all checks of the handoff. It makes no outside
+link for the proposals of the spec planner.
+
+### Errors of the end
 
 End exits with code 1 in these cases:
 
 - `--repo <key>` names no configured repo. The error is `repo key not found: <key>`.
 - Without `--repo`, tasker cannot read the Git origin or find exactly one matching configured repo.
 - No planner exists for the exact repo and initial name.
-- The newest planner is already ended.
-- The role database cannot be read.
+- [A check of the handoff](#the-checks-of-the-handoff) fails.
+- herdr cannot close the stored tab. The error starts with `cannot close the tab <tab id> of spec planner <n>:`.
+- The role database cannot be read or written.
 - [The change from `planner.db`](#the-change-from-plannerdb) fails.
 - [The layout migration](#the-layout-migration) fails.
 
@@ -161,7 +215,8 @@ tasker spec-planner start "M32 — Initial Planner" --repo codeguru42/tasker
 
 tasker starts the configured session kind. It uses `sessions.models.spec-planner` when present. tasker waits for the
 session to end and returns its exit code. It reports session errors and signals on stderr. If the session cannot start,
-the spec planner is still open. Then [end the spec planner](#end-a-spec-planner) before you run the start again.
+the spec planner is still open. Before you run the start again, end the spec planner with [a forced end](#a-forced-end),
+because its handoff is not complete.
 
 The terminal sends SIGINT to tasker and its child. tasker waits while the child handles SIGINT. If tasker receives
 SIGTERM, it sends SIGTERM to the child and waits for it to end.
@@ -185,15 +240,17 @@ Before a retry, the agent that ran the start runs `herdr agent get <pane id>` wi
 decides the next step:
 
 - If the command exits with 0, a session runs in the pane. The agent does not run the start again.
-- If the command exits with 1 and the error code `agent_not_found`, the user first runs `tasker spec-planner end` for
-  the open spec planner. The agent then runs the start again. This start makes a spec planner with the next number.
+- If the command exits with 1 and the error code `agent_not_found`, the user first runs
+  `tasker spec-planner end --force` for the open spec planner. The end needs [`--force`](#a-forced-end), because the
+  handoff is not complete. The agent then runs the start again. This start makes a spec planner with the next number.
 - After each other result, the agent does not retry. It reports the error.
 
 This command can miss a session that still starts.
 
 The option `--report-to <workspace:pane>` names the pane that gets the ack and the reports. The ack is one message that
 says that the spec planner started. A [follow up spec planner](../../../docs/dev/shared/GLOSSARY.md) also sends its
-final report to this pane. Spec planner 1 gives its final report in its own tab.
+final report to this pane. Each other spec planner gives its final report in its own tab. The field
+`follow_up_spec_planner` of the start prompt says whether a spec planner is a follow up spec planner.
 
 An agent that starts a spec planner in a new tab passes its own `$HERDR_PANE_ID` with this option. A user who runs the
 command from a shell leaves the option out. Then the session sends no ack. With `--no-session`, the current session

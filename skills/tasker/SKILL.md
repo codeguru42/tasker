@@ -271,8 +271,9 @@ Copies the skills of the installed tasker into each folder of `skillsDirs`, and 
 
 ### `tasker spec-planner`
 
-Start a new spec planner with `tasker spec-planner start`. Record the end of its work with `tasker spec-planner end`.
-See [the reference](references/spec-planner.md#tasker-spec-planner).
+Start a new spec planner with `tasker spec-planner start`. End its work with `tasker spec-planner end`. The end makes
+sure that the handoff is complete, records the end and closes the tab. For a spec planner that the user gave up,
+`--force` skips the checks. See [the reference](references/spec-planner.md#tasker-spec-planner).
 
 ### `tasker spec-planner approve`
 
