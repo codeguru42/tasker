@@ -11,7 +11,7 @@ import {
   showHerdrQuestionNotification,
   type JudgeFirstReply,
 } from "./question-panes.js";
-import { closeOwnHerdrTab, waitForHerdrSessionName } from "./tabs.js";
+import { waitForHerdrSessionName } from "./tabs.js";
 
 const text = z.string();
 const nonempty = z.string().min(1);
@@ -159,15 +159,6 @@ async function run(name: string, args: readonly string[]): Promise<void> {
       const input = readInput(args, z.object({ paneId: nonempty, expectedName: nonempty, deadlineAt: z.number() }));
       await waitForHerdrSessionName(input);
       output({ paneId: input.paneId, expectedName: input.expectedName, matched: true });
-      return;
-    }
-    case "close-own-tab.js": {
-      const input = readInput(args, z.object({ ownName: nonempty }));
-      const tabId = process.env.HERDR_TAB_ID;
-      const paneId = process.env.HERDR_PANE_ID;
-      if (!tabId?.trim() || !paneId?.trim())
-        throw new Error("HERDR_TAB_ID and HERDR_PANE_ID are required before closing a tab");
-      await closeOwnHerdrTab({ ownName: input.ownName, tabId, paneId });
       return;
     }
     default:

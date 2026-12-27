@@ -139,39 +139,6 @@ export async function closeHerdrTabWithOnePane(tabId: string): Promise<void> {
   await runHerdrCommand(["tab", "close", tabId], "close own tab");
 }
 
-export async function closeOwnHerdrTab(input: {
-  ownName: string;
-  tabId: string | undefined;
-  paneId: string | undefined;
-}): Promise<void> {
-  if (!input.ownName.trim() || !input.tabId?.trim() || !input.paneId?.trim()) {
-    throw preconditionError("close own tab", "herdr agent list", "own name, tab ID, and pane ID are required");
-  }
-  const listArgs = ["agent", "list"];
-  const listResult = await runHerdrCommand(listArgs, "check own session identity");
-  const list = parseHerdrJson(listResult, listArgs, "check own session identity");
-  const agents = isObject(list.result) ? list.result.agents : undefined;
-  if (!Array.isArray(agents)) {
-    throw requiredFieldError(listArgs, listResult, "check own session identity", "result.agents");
-  }
-  const agentRows = agents as unknown[];
-  const matches = agentRows.filter((item) => isObject(item) && item.terminal_title_stripped === input.ownName);
-  if (matches.length !== 1)
-    throw requiredFieldError(
-      listArgs,
-      listResult,
-      "check own session identity",
-      "one matching terminal_title_stripped row",
-    );
-  const row = matches[0];
-  if (!isObject(row)) throw requiredFieldError(listArgs, listResult, "check own session identity", "agent row");
-  if (row.tab_id !== input.tabId || row.pane_id !== input.paneId) {
-    throw requiredFieldError(listArgs, listResult, "check own session identity", "matching tab_id and pane_id");
-  }
-
-  await closeHerdrTabWithOnePane(input.tabId);
-}
-
 type NameRead = { status: "done" } | { status: "pending" };
 
 async function readName(input: { paneId: string; expectedName: string }): Promise<NameRead> {
