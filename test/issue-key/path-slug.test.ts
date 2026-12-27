@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { hasMilestoneSlug, isPathSlug, milestoneSlug, pathSlug } from "../../src/issue-key/path-slug.js";
+import {
+  hasMilestoneSlug,
+  isPathSlug,
+  milestoneFirstWord,
+  milestoneSlug,
+  pathSlug,
+} from "../../src/issue-key/path-slug.js";
 
 function slugOfMilestone(fullName: string): string {
   return milestoneSlug(fullName);
@@ -78,6 +84,16 @@ describe("hasMilestoneSlug", () => {
     ["—", ""],
   ])("is false for the title %j and the slug %j", (title, slug) => {
     expect(matchesSlug(title, slug)).toBe(false);
+  });
+});
+
+describe("milestoneFirstWord", () => {
+  it.each([
+    ["M31 — Orchestrator", "m31"],
+    ["  Docs  fix", "docs"],
+  ])("gives the first word of %j in lower case", (title, expected) => {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    expect(milestoneFirstWord(title)).toBe(expected);
   });
 });
 
