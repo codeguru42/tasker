@@ -71,12 +71,14 @@ describe("prompt-templates/planner/ticket-list.md", () => {
     expect(readPromptFields(filled)).toMatchObject({ milestone: null, request_path: requestPath });
   });
 
-  it.each(["## Requirements of the request", "out of the group", "Never edit the request file."])(
-    "gives this rule for a worked-out request: %s",
-    (words) => {
-      expect(plannerTemplateBody("ticket-list")).toContain(words);
-    },
-  );
+  it.each([
+    "## Requirements of the request",
+    "out of the group",
+    "Never edit the request file.",
+    "This also holds for a requirement that a decision below gives.",
+  ])("gives this rule for a worked-out request: %s", (words) => {
+    expect(plannerTemplateBody("ticket-list")).toContain(words);
+  });
 
   it("reads the approved spec and the handoff note with the commands", () => {
     const body = plannerTemplateBody("ticket-list");
