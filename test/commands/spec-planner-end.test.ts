@@ -9,7 +9,7 @@ import { runCommand } from "../helpers/cli.js";
 import { useOneRepoConfig } from "../helpers/config.js";
 import { failureOf } from "../helpers/errors.js";
 import { realCommandPath } from "../helpers/fake-commands.js";
-import { fakeHerdrInTemp, type HerdrAnswer, herdrErrorJson } from "../helpers/herdr.js";
+import { fakeHerdrInTemp, type HerdrAnswer, herdrErrorJson, paneInTab, tabWithPanes } from "../helpers/herdr.js";
 import { endNewestSpecPlanner, withPlannerStoreAt } from "../helpers/planner-store.js";
 import { writeQuestion } from "../helpers/question-files.js";
 import { runStartCommand } from "../helpers/start-commands.js";
@@ -32,18 +32,10 @@ const TAB_GET = ["tab", "get", "w1:t2"];
 const CLOSE_REFUSED = { stderr: herdrErrorJson("close_refused", "the close was refused"), exitCode: 1 };
 // The stderr text after a refused close: one line, with no state of the spec planner.
 const CLOSE_ERROR = /^cannot close the tab w1:t2: .*the close was refused\n$/;
-const tabWithPanes = (count: number): HerdrAnswer => ({
-  args: TAB_GET,
-  stdout: JSON.stringify({ result: { tab: { tab_id: "w1:t2", pane_count: count } } }),
-});
 const TAB_FOUND = tabWithPanes(1);
 const PANE_GET = ["pane", "get", "w1:p2"];
-const paneInTab = (tabId: string): HerdrAnswer => ({
-  args: PANE_GET,
-  stdout: JSON.stringify({ result: { pane: { pane_id: "w1:p2", tab_id: tabId } } }),
-});
 // The answers of the pane check when the tab holds only the stored pane.
-const PANE_READS = [TAB_FOUND, paneInTab("w1:t2")];
+const PANE_READS = [TAB_FOUND, paneInTab("w1:p2", "w1:t2")];
 const TAB_NOT_FOUND: HerdrAnswer = {
   args: TAB_GET,
   stdout: herdrErrorJson("tab_not_found", "tab w1:t2 not found"),
@@ -302,7 +294,7 @@ describe("the checks of spec-planner end", () => {
   it("lists the other pane of a tab with two panes", async () => {
     const { role } = await useSpecPlanner();
 
-    const result = await runEnd([tabWithPanes(2), paneInTab("w1:t2")]);
+    const result = await runEnd([tabWithPanes(2), paneInTab("w1:p2", "w1:t2")]);
 
     expect(result).toEqual({ code: 1, out: "", err: failedChecks("the tab w1:t2 has 1 other pane") });
     expect(role()).toMatchObject(OPEN);
@@ -311,7 +303,7 @@ describe("the checks of spec-planner end", () => {
   it("lists the number of the other panes", async () => {
     await useSpecPlanner();
 
-    const result = await runEnd([tabWithPanes(3), paneInTab("w1:t2")]);
+    const result = await runEnd([tabWithPanes(3), paneInTab("w1:p2", "w1:t2")]);
 
     expect(result.err).toBe(failedChecks("the tab w1:t2 has 2 other panes"));
   });
@@ -327,7 +319,7 @@ describe("the checks of spec-planner end", () => {
 
   it.each<[string, HerdrAnswer]>([
     ["is gone", { args: PANE_GET, stdout: herdrErrorJson("pane_not_found", "pane w1:p2 not found"), exitCode: 1 }],
-    ["is in another tab", paneInTab("w1:t8")],
+    ["is in another tab", paneInTab("w1:p2", "w1:t8")],
   ])("counts each pane of the tab when the stored pane %s", async (_name, paneRead) => {
     const { role } = await useSpecPlanner();
 

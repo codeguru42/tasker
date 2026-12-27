@@ -73,6 +73,22 @@ export function newTabAnswer(label: string, tab = { tabId: "w1:t2", paneId: "w1:
   };
 }
 
+// The answer of the read of the tab w1:t2 when the tab has this number of panes.
+export function tabWithPanes(paneCount: number): HerdrAnswer {
+  return {
+    args: ["tab", "get", "w1:t2"],
+    stdout: JSON.stringify({ result: { tab: { tab_id: "w1:t2", pane_count: paneCount } } }),
+  };
+}
+
+// The answer of the read of a pane that is in the tab.
+export function paneInTab(paneId: string, tabId: string): HerdrAnswer {
+  return {
+    args: ["pane", "get", paneId],
+    stdout: JSON.stringify({ result: { pane: { pane_id: paneId, tab_id: tabId } } }),
+  };
+}
+
 // The answer of the call that starts a session in paneId, by default the pane of newTabAnswer(). sessionArgs are the
 // arguments before the prompt. fields holds the output of herdr.
 export function sessionStartAnswer(

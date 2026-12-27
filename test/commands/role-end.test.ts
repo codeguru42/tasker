@@ -8,7 +8,7 @@ import {
 } from "../../src/commands/role-end.js";
 import type { PlannerStore } from "../../src/store/planner-store.js";
 import { failureOf } from "../helpers/errors.js";
-import { fakeHerdrInTemp, type HerdrAnswer, herdrErrorJson } from "../helpers/herdr.js";
+import { fakeHerdrInTemp, type HerdrAnswer, herdrErrorJson, paneInTab, tabWithPanes } from "../helpers/herdr.js";
 import { openPlannerStoreAt } from "../helpers/planner-store.js";
 import { useProcessEnv, useTempDir } from "../helpers/temp.js";
 
@@ -35,14 +35,6 @@ function useHerdr(answers: HerdrAnswer[]) {
   return herdr;
 }
 
-const tabWithPanes = (paneCount: number): HerdrAnswer => ({
-  args: GET_TAB,
-  stdout: JSON.stringify({ result: { tab: { tab_id: "w1:t2", pane_count: paneCount } } }),
-});
-const paneInTab = (tabId: string): HerdrAnswer => ({
-  args: GET_PANE,
-  stdout: JSON.stringify({ result: { pane: { pane_id: "w1:p3", tab_id: tabId } } }),
-});
 const failed = (args: string[], code: string, message: string): HerdrAnswer => ({
   args,
   stderr: herdrErrorJson(code, message),
@@ -109,7 +101,7 @@ describe("openSpecPlannerProblems", () => {
 
 describe("otherPaneProblems", () => {
   it("gives no line when the own pane is the only pane of the tab", async () => {
-    const herdr = useHerdr([tabWithPanes(1), paneInTab("w1:t2")]);
+    const herdr = useHerdr([tabWithPanes(1), paneInTab("w1:p3", "w1:t2")]);
 
     expect(await otherPaneProblemsOf("w1:p3")).toEqual([]);
     expect(herdr.calls()).toEqual([GET_TAB, GET_PANE]);
@@ -119,7 +111,7 @@ describe("otherPaneProblems", () => {
     [2, "the tab w1:t2 has 1 other pane"],
     [3, "the tab w1:t2 has 2 other panes"],
   ])("counts the other panes of a tab with %i panes", async (paneCount, line) => {
-    useHerdr([tabWithPanes(paneCount), paneInTab("w1:t2")]);
+    useHerdr([tabWithPanes(paneCount), paneInTab("w1:p3", "w1:t2")]);
 
     expect(await otherPaneProblemsOf("w1:p3")).toEqual([line]);
   });
@@ -132,7 +124,7 @@ describe("otherPaneProblems", () => {
   });
 
   it.each<[string, HerdrAnswer]>([
-    ["is in another tab", paneInTab("w1:t8")],
+    ["is in another tab", paneInTab("w1:p3", "w1:t8")],
     ["is gone", failed(GET_PANE, "pane_not_found", "no such pane")],
   ])("counts each pane of the tab when the own pane %s", async (_name, answer) => {
     useHerdr([tabWithPanes(1), answer]);
