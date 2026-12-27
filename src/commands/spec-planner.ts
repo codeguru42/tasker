@@ -69,8 +69,8 @@ function approvedFilesOrFail(io: Io, path: string): { name: string; bytes: Buffe
   }
 }
 
-// Fails when the newest spec planner of the milestone is open. The error gives the stored initial name, because the end
-// command takes only this exact name.
+// If the newest spec planner of the milestone is open, this function fails. The error gives its stored initial name.
+// The user can give another spelling that no spec planner has. The end command does not find such a name.
 function noOpenSpecPlannerOrFail(io: Io, newest: SpecPlannerRecord | undefined): void {
   if (newest === undefined || newest.ended) return;
   const { repoKey, slug, initialName, tabId } = newest;
