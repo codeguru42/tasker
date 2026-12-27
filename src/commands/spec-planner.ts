@@ -241,16 +241,17 @@ async function endSpec(io: Io, initialName: string, options: EndOptions): Promis
   try {
     record = orFail(io, () => {
       const found = store.findSpecPlanner(repoKey, initialName);
-      if (found === undefined) {
+      const newest = found && store.newestSpecPlanner(repoKey, found.slug);
+      if (newest === undefined) {
         fail(io, `no spec planner exists for repo ${oneLine(repoKey)} and initial name ${JSON.stringify(initialName)}`);
       }
-      store.endSpecPlanner(repoKey, found.slug);
-      return found;
+      store.endSpecPlanner(newest.roleId, "normal");
+      return newest;
     });
   } finally {
     store.close();
   }
-  io.stdout(`Ended spec planner ${record.number} for ${oneLine(repoKey)} ${JSON.stringify(initialName)}.\n`);
+  io.stdout(`Ended spec planner ${record.number} for ${oneLine(repoKey)} ${JSON.stringify(record.initialName)}.\n`);
 }
 
 export const specPlanner: RegisterCommand = (program, io) => {

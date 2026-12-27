@@ -637,7 +637,6 @@ describe("planner store writes", () => {
     start(store);
     const before = roleDatabaseTables(path);
 
-    // eslint-disable-next-line @typescript-eslint/no-confusing-void-expression
     expect(store.endSpecPlanner(1, kind)).toBe(true);
 
     expect(roleDatabaseTables(path)).toEqual({
@@ -656,7 +655,6 @@ describe("planner store writes", () => {
     const before = roleDatabaseTables(path);
     expect(before.roles).toMatchObject([{ ended: 1, end_kind: first }]);
 
-    // eslint-disable-next-line @typescript-eslint/no-confusing-void-expression
     expect(store.endSpecPlanner(1, second)).toBe(false);
 
     expect(roleDatabaseTables(path)).toEqual(before);
@@ -667,7 +665,6 @@ describe("planner store writes", () => {
     start(store);
     const before = roleDatabaseTables(path);
 
-    // eslint-disable-next-line @typescript-eslint/no-confusing-void-expression
     expect(store.endSpecPlanner(2, "normal")).toBe(false);
 
     expect(roleDatabaseTables(path)).toEqual(before);
@@ -679,7 +676,6 @@ describe("planner store writes", () => {
     start(store, "s", "Spec Work", 2);
     const [older, newer] = roleDatabaseTables(path).roles;
 
-    // eslint-disable-next-line @typescript-eslint/no-confusing-void-expression
     expect(store.endSpecPlanner(1, "normal")).toBe(true);
 
     expect(roleDatabaseTables(path).roles).toEqual([{ ...older, ended: 1, end_kind: "normal" }, newer]);
@@ -1145,9 +1141,7 @@ describe("the ticket planners of the store", () => {
 
     expect(roleDatabaseTables(path)).toEqual({
       ...before,
-      roles: before.roles.map((role) =>
-        role.id === roleId ? { ...role, ended: 1, ticket_planner_end_kind: kind } : role,
-      ),
+      roles: before.roles.map((role) => (role.id === roleId ? { ...role, ended: 1, end_kind: kind } : role)),
     });
     expect(find(store)).toMatchObject({ roleId, ended: true, endKind: kind });
   });

@@ -71,4 +71,5 @@ DROP TABLE spec_planner_approvals;
 DROP TABLE spec_planner_records;
 ALTER TABLE moved_approvals RENAME TO spec_planner_approvals;
 CREATE INDEX spec_planner_approvals_role_time_id ON spec_planner_approvals (role_id, approved_at, id);`,
+  "ALTER TABLE roles RENAME COLUMN ticket_planner_end_kind TO end_kind;",
 ];

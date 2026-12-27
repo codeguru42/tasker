@@ -1190,7 +1190,7 @@ describe("ticket-planner end", () => {
   const endedRows = (before: ReturnType<typeof roleDatabaseTables>, kind: "normal" | "forced") => ({
     ...before,
     roles: before.roles.map((role) =>
-      role.role_type === "ticket-planner" ? { ...role, ended: 1, ticket_planner_end_kind: kind } : role,
+      role.role_type === "ticket-planner" ? { ...role, ended: 1, end_kind: kind } : role,
     ),
   });
 
@@ -1200,7 +1200,7 @@ describe("ticket-planner end", () => {
     const before = fixture.rows();
     const seen = join(useTempDir("tasker-end-"), "row.json");
     const script = `const db = new (require("node:sqlite").DatabaseSync)(process.argv[1], { readOnly: true });
-      const sql = "SELECT ended, ticket_planner_end_kind AS kind FROM roles WHERE role_type = 'ticket-planner'";
+      const sql = "SELECT ended, end_kind AS kind FROM roles WHERE role_type = 'ticket-planner'";
       require("node:fs").writeFileSync(process.argv[2], JSON.stringify(db.prepare(sql).all()));`.replaceAll("\n", " ");
     const runFirst = [process.execPath, "-e", script, fixture.dbPath, seen].map(shellQuote).join(" ");
 
@@ -1413,7 +1413,7 @@ describe("ticket-planner end", () => {
     const fixture = await useEnd();
     await runStartCommand({ herdr: [...CHECKS, tabClose] }, ...END);
     const before = fixture.rows();
-    expect(before.roles[0]).toMatchObject({ ended: 1, ticket_planner_end_kind: "normal" });
+    expect(before.roles[0]).toMatchObject({ ended: 1, end_kind: "normal" });
 
     const failed = await runStartCommand({ herdr: [closeRefused, tabGet] }, ...END, "--force");
     const rowsAfterFailed = fixture.rows();

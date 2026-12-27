@@ -21,13 +21,14 @@ export interface NewSpecPlannerRecord {
   parentPaneId: string | null;
 }
 
+// A forced end is for a planner that the user gave up.
+export type EndKind = "normal" | "forced";
+
 export interface SpecPlannerRecord extends NewSpecPlannerRecord {
+  roleId: number;
   approvals: string[];
   ended: boolean;
 }
-
-// How a role ended: after its checks, or with no check.
-export type EndKind = "normal" | "forced";
 
 // A ticket planner of a milestone. tabId, paneId and reportPaneId are from its current session, which is the newest one.
 export interface TicketPlanner {
@@ -62,7 +63,8 @@ export interface PlannerStore {
   // One more than the highest number of the milestone. The newest start does not always have the highest number.
   nextSpecPlannerNumber(repoKey: string, slug: string): number;
   approveSpec(repoKey: string, slug: string): void;
-  endSpecPlanner(repoKey: string, slug: string): void;
+  // Marks the open role as ended with this kind. It gives true only if this call wrote the mark. The first end counts.
+  endSpecPlanner(roleId: number, kind: EndKind): boolean;
   // An open ticket planner comes before an ended one, and then the newest one comes first.
   findTicketPlanner(repoKey: string, milestoneSlug: string): TicketPlanner | undefined;
   // Stores the ticket planner and its first session. It gives the ID of the role row.
@@ -98,6 +100,7 @@ export interface PlannerStore {
 }
 
 interface PlannerRow {
+  role_id: number;
   repo_key: string;
   milestone_slug: string;
   initial_name: string;
@@ -115,7 +118,7 @@ interface TicketPlannerRow {
   milestone_slug: string;
   initial_name: string;
   ticket_planner_run: number;
-  ticket_planner_end_kind: EndKind | null;
+  end_kind: EndKind | null;
   ended: number;
   tab_id: string | null;
   pane_id: string | null;
@@ -126,6 +129,7 @@ function rowsToRecord(rows: PlannerRow[]): SpecPlannerRecord | undefined {
   const first = rows[0];
   if (first === undefined) return undefined;
   return {
+    roleId: first.role_id,
     repoKey: first.repo_key,
     slug: first.milestone_slug,
     initialName: first.initial_name,
@@ -177,19 +181,19 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
       WHERE r.role_type = 'spec-planner' AND r.repo_key = ? AND r.milestone_slug = ?
       ORDER BY s.id DESC LIMIT 1`),
     approve: db.prepare("INSERT INTO spec_planner_approvals (role_id, approved_at) VALUES (?, ?)"),
-    end: db.prepare("UPDATE roles SET ended = 1 WHERE id = ?"),
+    end: db.prepare("UPDATE roles SET ended = 1, end_kind = ? WHERE id = ? AND ended = 0"),
     insertTicketPlanner: db.prepare(`INSERT INTO roles
       (role_type, repo_key, milestone_slug, initial_name, ticket_planner_run)
       VALUES ('ticket-planner', ?, ?, ?, ?)
       RETURNING id`),
     findTicketPlanner: db.prepare(`SELECT r.id, r.repo_key, r.milestone_slug, r.initial_name, r.ticket_planner_run,
-        r.ticket_planner_end_kind, r.ended, s.tab_id, s.pane_id, s.report_pane_id
+        r.end_kind, r.ended, s.tab_id, s.pane_id, s.report_pane_id
       FROM roles r
       LEFT JOIN role_sessions s ON s.id = (SELECT max(id) FROM role_sessions WHERE role_id = r.id)
       WHERE r.role_type = 'ticket-planner' AND r.repo_key = ? AND r.milestone_slug = ?
       ORDER BY r.ended ASC, r.id DESC LIMIT 1`),
-    endTicketPlanner: db.prepare("UPDATE roles SET ended = 1, ticket_planner_end_kind = ? WHERE id = ? AND ended = 0"),
-    reopenTicketPlanner: db.prepare("UPDATE roles SET ended = 0, ticket_planner_end_kind = NULL WHERE id = ?"),
+    endTicketPlanner: db.prepare("UPDATE roles SET ended = 1, end_kind = ? WHERE id = ? AND ended = 0"),
+    reopenTicketPlanner: db.prepare("UPDATE roles SET ended = 0, end_kind = NULL WHERE id = ?"),
     ticketPlannerSessionInPane: db.prepare("SELECT id FROM role_sessions WHERE role_id = ? AND pane_id = ? LIMIT 1"),
     insertOrchestrator: db.prepare(`INSERT INTO roles
       (role_type, repo_key, milestone_slug, initial_name)
@@ -247,11 +251,8 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
         statements.approve.run(id, approvedAt);
       });
     },
-    endSpecPlanner(repoKey, slug) {
-      immediateTransaction(db, () => {
-        const id = requireRunningSpecPlannerId(statements.guard, repoKey, slug);
-        statements.end.run(id);
-      });
+    endSpecPlanner(roleId, kind) {
+      return Number(statements.end.run(kind, roleId).changes) > 0;
     },
     findTicketPlanner(repoKey, milestoneSlug) {
       const row = statements.findTicketPlanner.get(repoKey, milestoneSlug) as TicketPlannerRow | undefined;
@@ -263,7 +264,7 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
         initialName: row.initial_name,
         runNumber: row.ticket_planner_run,
         ended: row.ended !== 0,
-        endKind: row.ticket_planner_end_kind,
+        endKind: row.end_kind,
         tabId: row.tab_id,
         paneId: row.pane_id,
         reportPaneId: row.report_pane_id,
