@@ -425,6 +425,12 @@ describe("question-pane prompt workflow", () => {
     expect.soft(`${artifacts} ${decisions}`).not.toContain("<milestone folder>/decisions/");
     expect.soft(ownWorktree).toContain("own `decisions/` folder");
     expect.soft(ownWorktree).toContain("have an exception to the own-worktree rule for `writer/`");
+    expect.soft(ownWorktree).toMatch(/M32 ticket planning session writes each decision artifact in `ticket-planner\/1\/decisions\/`/i);
+    expect
+      .soft(decisions)
+      .toContain("<milestone folder>/ticket-planner/1/decisions/<question id>-<decision reference>.md");
+    expect.soft(decisions).toContain("A missing `decisions/` folder is a failed write.");
+    expect.soft(decisions).toContain("The session reports it in its tab and does not make the folder.");
     expect.soft(decisions).toMatch(/pane-d<n>/);
     expect.soft(decisions).toMatch(/tab-<n>/);
     expect.soft(decisions).toMatch(/message order.{0,100}starting at 1/i);
@@ -453,17 +459,22 @@ describe("question-pane prompt workflow", () => {
     expect.soft(itemRule).toMatch(/Pane proposal files.{0,120}pane-proposals\.md/i);
   });
 
-  it("treats a missing state file or decisions folder as an error of the spec planner", () => {
+  it("treats a missing state file or decisions folder as an error of the spec planner and the ticket planner", () => {
     const pane = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8");
     const specPlanner = readFileSync(packagePath("docs/dev/spec-planner/spec-planner.md"), "utf8");
     const working = readFileSync(packagePath("docs/dev/shared/working-with-the-user.md"), "utf8").replace(/\s+/g, " ");
     const questionFile = markdownSubsection(pane, "The question file").replace(/\s+/g, " ");
     const artifacts = markdownSection(specPlanner, "Artifacts")?.replace(/\s+/g, " ");
 
-    expect.soft(questionFile).toContain("For the spec planner, a missing state file is always a failed read");
+    expect.soft(questionFile).toContain(
+      "For the spec planner and the M32 ticket planning session, a missing state file is always a failed read",
+    );
+    expect.soft(questionFile).toContain("`tasker spec-planner start` and `tasker ticket-planner start` make the file");
+    expect.soft(questionFile).toContain("the session never makes it");
     expect
       .soft(questionFile)
-      .toContain("For each other planner owner, a missing state file is empty before the first question");
+      .toContain("For the ticket set planner, a missing state file is empty before its first question");
+    expect.soft(questionFile).not.toContain("For each other planner owner, a missing state file");
     expect.soft(questionFile).toContain("A table with its header and no question row is an empty queue");
     expect
       .soft(artifacts)
@@ -978,6 +989,12 @@ describe("question-pane prompt workflow", () => {
       expect(doc).toContain("<package>/dist/main.js");
       expect(doc).toContain("<package>/herdr-scripts/");
     }
+    expect(questionPane).toContain(
+      "A spec planner and a ticket planner take the folder of the herdr scripts from the field `scripts_dir` of their start prompt. Each other planner resolves",
+    );
+    expect(allowedCommands).toContain(
+      "A spec planner and a ticket planner take `<scripts_dir>` from the field `scripts_dir` of their start prompt. Each other planner resolves",
+    );
     expect(sessions).toMatch(/Run `start-tab\.js` once as a background shell tool call/);
     expect(questionPane).toMatch(/background shell tool call/);
     expect(allowedCommands).toMatch(/background shell tool call/);
