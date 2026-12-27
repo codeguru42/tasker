@@ -39,8 +39,8 @@ rule for when one function serves several cases.
   run. See [assistants.md](assistants.md).
 - `src/review/` holds the findings answer of a review run (its shape and its checks) and the text form of a list of
   findings. See [assistants.md](assistants.md).
-- `src/prompts/` holds the code that fills, versions and archives the prompts. The template files live in
-  `prompt-templates/` at the root of the repo. See [assistants.md](assistants.md) and
+- `src/prompts/` holds the code that fills, versions and archives the prompts, and the code that fills a report. The
+  template files live in `prompt-templates/` at the root of the repo. See [assistants.md](assistants.md) and
   [prompt-templates.md](prompt-templates.md).
 - `AGENTS.md` is an index that links to the docs. [The section "AGENTS.md" of rules.md](../shared/rules.md#agentsmd)
   says which rule text it holds. Each assistant session reads it first.

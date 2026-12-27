@@ -5,14 +5,14 @@ description: Load this document when you add, change, read or check a prompt tem
 
 # The prompt templates
 
-A prompt template is a file that holds the words of one prompt. This page gives the rules of these files and the code
-that reads and checks them.
+A prompt template is a file that holds the words of one prompt or of one report of a session. This page gives the rules
+of these files and the code that reads and checks them.
 
 ## The folder and the path form
 
 The template files live in `prompt-templates/` at the root of the repo. Each file has the path
 `prompt-templates/<family>/<name>.md`. The `<family>` and the `<name>` use lowercase letters, digits and `-` only. A
-family groups the prompts of one part of tasker. No file lives at another depth.
+family groups the templates of one part of tasker. No file lives at another depth.
 
 The `files` list of `package.json` holds `prompt-templates`, so the package ships the folder.
 
@@ -77,6 +77,11 @@ inputs, after it joins the prompt lines.
 The `placeholders` list names each placeholder of the body and no other. A placeholder in the list that the body does
 not use is a problem. A placeholder in the body that the list lacks is a problem too. One list is the one home of this
 fact, so the code needs no second list.
+
+A report template has optional parts. Put a blank line between two parts. `fillReport` in `src/prompts/report.ts` leaves
+out each part whose placeholders have no value.
+[A report of a covered role](../shared/working-with-the-user.md#a-report-of-a-covered-role) gives the rules for the
+content of a report.
 
 ## Line ends and the formatter
 

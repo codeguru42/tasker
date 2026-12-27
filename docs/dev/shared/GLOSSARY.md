@@ -109,7 +109,7 @@ with the Agent tool. The M32 ticket planning session uses the configured planner
 each pane proposal. [planner-subagent/planner-subagent.md](../planner-subagent/planner-subagent.md) gives its rules.
 
 **Prompt template**: A file `prompt-templates/<family>/<name>.md` with front matter and a body. The body is the words of
-one prompt. [prompt-templates.md](../code/prompt-templates.md) gives the rules.
+one prompt or of one report of a session. [prompt-templates.md](../code/prompt-templates.md) gives the rules.
 
 **Question queue**: The ordered set of planner questions that wait for the user.
 
