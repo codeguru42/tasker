@@ -7,6 +7,7 @@ placeholders:
   MILESTONE_SLUG: The milestone slug.
   SPEC_PLANNER_NUMBER: The spec planner number as a JSON number.
   SPEC_PLANNER_FOLDER: The absolute path of the spec planner folder.
+  FOLLOW_UP_SPEC_PLANNER: true for the last steps of a follow up spec planner, or false for those of spec planner 1.
   TAB: The herdr tab ID from --new-tab, or null.
   REPORT_PANE_ID: The herdr pane ID from --report-to for the ack and the reports, or null.
   SCRIPTS_DIR: The absolute path of the folder herdr-scripts/ of the tasker package.
@@ -23,6 +24,9 @@ grill the user to determine the spec until you both come to a mutual understandi
 
 Use `repo_key` and `initial_name` to identify the work.
 Use `milestone_slug`, `spec_planner_number`, and `spec_planner_folder` to identify your workspace.
+The `follow_up_spec_planner` field says which last steps you do.
+`true` means the steps of a follow up spec planner.
+`false` means the steps of spec planner 1, also when your number is above 1.
 The `tab` field gives the herdr tab that the start made, or `null`.
 The `report_pane_id` field gives the herdr pane for your ack and your reports, or `null`.
 The `scripts_dir` field gives the folder of the herdr scripts.
@@ -35,6 +39,7 @@ Take the path of each herdr script from `scripts_dir`, for example `<scripts_dir
   "milestone_slug": {{MILESTONE_SLUG}},
   "spec_planner_number": {{SPEC_PLANNER_NUMBER}},
   "spec_planner_folder": {{SPEC_PLANNER_FOLDER}},
+  "follow_up_spec_planner": {{FOLLOW_UP_SPEC_PLANNER}},
   "tab": {{TAB}},
   "report_pane_id": {{REPORT_PANE_ID}},
   "scripts_dir": {{SCRIPTS_DIR}}

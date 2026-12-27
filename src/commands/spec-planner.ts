@@ -37,6 +37,7 @@ import {
   openPlannerStore,
   type PlannerStore,
   type SpecPlannerRecord,
+  ticketPlannerStarted,
 } from "../store/planner-store.js";
 
 interface StartOptions extends RoleStartOptions {
@@ -94,6 +95,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     const newest = store.newestSpecPlanner(repoKey, slug);
     noOpenSpecPlannerOrFail(io, newest);
     const number = store.nextSpecPlannerNumber(repoKey, slug);
+    const followUp = ticketPlannerStarted(store.findTicketPlanner(repoKey, slug));
     const layout = milestonePlannerLayout(config.dataRoot, repoFolder, initialName, number);
     const fullName = `spec-planner-${slug}`;
     const approvedFiles = newest !== undefined ? approvedFilesOrFail(io, layout.specPlanners.approvedSpecLink) : [];
@@ -113,6 +115,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       MILESTONE_SLUG: slug,
       SPEC_PLANNER_NUMBER: number,
       SPEC_PLANNER_FOLDER: `${layout.specPlanner.root}${sep}`,
+      FOLLOW_UP_SPEC_PLANNER: followUp,
       // This field gives only a tab that the start made. The end command closes the stored tab, also when it is null here.
       TAB: tab?.tabId ?? null,
       REPORT_PANE_ID: reportPaneId,
