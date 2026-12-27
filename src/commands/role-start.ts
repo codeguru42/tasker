@@ -57,34 +57,41 @@ export interface RoleStartOptions {
   reportTo?: string;
 }
 
-export interface RoleStart {
+// The repo and the milestone of a role.
+export interface RoleTarget {
   config: Config;
   repoKey: string;
   repo: Config["repos"][string];
   slug: string;
   repoFolder: string;
+}
+
+export interface RoleStart extends RoleTarget {
   currentPane: ReportPane;
   reportPaneId: string | null;
 }
 
-// The first steps of each start command and of ticket-planner close-tab, which has no --report-to. Only this function
-// reads the configuration, HERDR_PANE_ID and --report-to for these commands.
-export async function resolveRoleStart(io: Io, initialName: string, options: RoleStartOptions): Promise<RoleStart> {
-  if (options.reportTo !== undefined) paneIdOrFail(io, "--report-to", options.reportTo);
+// Reads the configuration and finds the repo and the milestone of the role. It reads no HERDR_PANE_ID, so a command
+// that calls only this function works from any terminal.
+export async function resolveRoleTarget(
+  io: Io,
+  initialName: string,
+  { repo }: Pick<RoleStartOptions, "repo">,
+): Promise<RoleTarget> {
   const config = loadConfigOrFail(io);
-  const repoKey = await resolveRoleRepo(io, config, options.repo);
+  const repoKey = await resolveRoleRepo(io, config, repo);
   const slug = orFail(io, () => milestoneSlug(initialName));
   const repoFolder = orFail(io, () => repoSlug(repoKey));
+  return { config, repoKey, repo: config.repos[repoKey], slug, repoFolder };
+}
+
+// The first steps of each start command and of ticket-planner close-tab, which has no --report-to. Only this function
+// reads HERDR_PANE_ID and --report-to for these commands. It gets the configuration from resolveRoleTarget().
+export async function resolveRoleStart(io: Io, initialName: string, options: RoleStartOptions): Promise<RoleStart> {
+  if (options.reportTo !== undefined) paneIdOrFail(io, "--report-to", options.reportTo);
+  const target = await resolveRoleTarget(io, initialName, options);
   const currentPane = paneIdOrFail(io, "HERDR_PANE_ID", process.env.HERDR_PANE_ID);
-  return {
-    config,
-    repoKey,
-    repo: config.repos[repoKey],
-    slug,
-    repoFolder,
-    currentPane,
-    reportPaneId: options.reportTo ?? null,
-  };
+  return { ...target, currentPane, reportPaneId: options.reportTo ?? null };
 }
 
 function launchArgs(kind: "claude" | "pi", model: string, effort: string): string[] {
