@@ -168,8 +168,7 @@ does not use its folder again. The number of a new spec planner is 1 more than t
 the milestone slug, or 1 if there is none. A spec planner that an older tasker stored can have more than one start.
 
 The column `ticket_planner_run` is for a ticket planner. It holds its run number, which counts the ticket planners of
-one milestone from 1. The column `end_kind` holds `normal` or `forced` for an ended spec planner or ticket planner. A
-normal end of a ticket planner blocks a new ticket planner of the milestone, and a forced end does not.
+one milestone from 1. The column `end_kind` holds `normal` or `forced` for an ended spec planner or ticket planner.
 
 `tasker ticket-planner start` stores the run number 1. It is the only command that writes a value to
 `ticket_planner_run`. This column is NULL in each row of a spec planner. One milestone can have several ticket planner
