@@ -16,8 +16,18 @@ Read AGENTS.md and docs/planner.md as a planner.
 Read the planner rules for pane and worker work in docs/dev/question-pane/question-pane.md and
 docs/dev/planner-subagent/planner-subagent.md.
 
-Use the repo-only configuration output for `remote` and `sessions`. Read `spec.md` and `handoff.md` at `final_path`
-after the acknowledgment step below. Keep the link path for each read. A later approval can change its target.
+Use the repo-only configuration output for `remote` and `sessions`. After the acknowledgment step below, read the
+approved spec and the handoff note with these two commands:
+
+```sh
+tasker spec-planner show-spec <initial_name> --repo <repo_key>
+tasker spec-planner show-handoff <initial_name> --repo <repo_key>
+```
+
+Quote `initial_name` as one shell argument. Write each inner single quote as `'\''`. An exit code other than 0 is a
+failed read. If a tool call cuts an output, read the rest in parts. A later approval can change what the commands print.
+`final_path` gives the milestone folder. Do not read `spec.md` and `handoff.md` there.
+
 The `milestone_title` field gives the exact title of the milestone. After both reads succeed, do the steps of the
 ticket list below with `milestone_title`.
 
@@ -25,9 +35,9 @@ The `scripts_dir` field gives the folder of the herdr scripts. Take the path of 
 for example `<scripts_dir>/send-pane-message.js`.
 
 The `session_handoff_path` field gives the absolute path of the handoff file that the old session of this ticket planner
-wrote, or `null`. If it is not `null`, this start is a start after a handoff. Work from this file. `handoff.md` at
-`final_path` is another file, the handoff note of the spec. Right after the start reads and before the acknowledgment
-step, do [The check of the handoff folder](docs/dev/shared/handoff.md#the-check-of-the-handoff-folder). This file is the
+wrote, or `null`. If it is not `null`, this start is a start after a handoff. Work from this file. The handoff note
+of the spec is another file. Right after the start reads and before the acknowledgment step, do
+[The check of the handoff folder](docs/dev/shared/handoff.md#the-check-of-the-handoff-folder). This file is the
 file of the first message. Read the file right after the list of the pane proposal files. `milestone_title` is then
 `null`. Take the exact title of the milestone and the first free item id from this file. Use this title in each place
 that names `milestone_title`. Do no step again that the file gives as done.
@@ -87,14 +97,14 @@ After a start error, do not run the command again at once. First do the check be
 
 The follow up spec planner sends one ack to this session. The ack starts with `SPEC-PLANNER: ACK.` and gives the own
 name and the pane ID of the spec planner. The ack proves the start, also after a start error of the command. It is not
-the final report, so do not read the files at `final_path` again for it.
+the final report, so do not read the spec and the handoff note again for it.
 
 When you recognize a follow up spec planner's report, restore newlines from ` LINE-BREAK `. Then send the
 ack of the report, as [The ack of a final report](docs/dev/planner.md#the-ack-of-a-final-report) says. If the send
-fails, report the command and error in this tab and go on. Read both files at `final_path` again. Report a failed read
-with its command and error. A failed read of either file blocks ticket delegation from that read.
+fails, report the command and error in this tab and go on. Run both commands again. Report a failed read with its
+command and error. A failed read of the spec or of the handoff note blocks ticket delegation from that read.
 
-After you read both files again, do the steps for the outside proposals again.
+After you run both commands again, do the steps for the outside proposals again.
 
 Do these steps also right before the `/session-review` rounds at the end of your work. Do them again right before
 you write your handoff file.

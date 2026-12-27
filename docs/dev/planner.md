@@ -36,7 +36,8 @@ The M32 ticket planning session is a planner with role `ticket-planner`. It plan
 `spec.md` and its handoff note. The field `milestone_title` of the start prompt gives the exact milestone title. After a
 handoff, this field is `null`, and the handoff file gives the title, as
 [The handoff of the ticket planner](#the-handoff-of-the-ticket-planner) says. The session reads `AGENTS.md` and
-`docs/planner.md` as a planner, then reads the spec and handoff from its `final_path`.
+`docs/planner.md` as a planner. Then it reads the approved spec with `tasker spec-planner show-spec` and the handoff
+note with `tasker spec-planner show-handoff`. It takes only the milestone folder from `final_path`.
 
 The session gets three things from a spec planner: the spec, the handoff note and the outside link to the proposals. It
 uses no separate gaps file. The folder `decisions/` of the spec planner is a background record.
@@ -255,7 +256,8 @@ For the first spec, the session does these steps in this order:
 
 1. If `report_pane_id` of the start prompt is not `null`, send the acknowledgment. Then list the pane proposal files of
    the queue folder, as [The list at each start](shared/pane-proposals.md#the-list-at-each-start) says.
-2. Read the spec and the handoff note.
+2. Read the approved spec with `tasker spec-planner show-spec` and the handoff note with
+   `tasker spec-planner show-handoff`.
 3. Start a ticket list subagent. It makes the ticket list.
 4. Run the reviews of [The reviews of the list](#the-reviews-of-the-list).
 5. Show the list to the user in the own question pane, as [The yes to the list](#the-yes-to-the-list) says.

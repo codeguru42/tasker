@@ -148,11 +148,12 @@ other file of the data root and no worktree of tasker.
 The spec planner writes each decision artifact in its own `decisions/` folder. The spec planner writes its approved
 `spec.md` and handoff note in its own `final/` folder. The spec planner writes and reads its draft `drafts/spec.md`
 directly. It writes its working spec only with `tasker spec-planner write`. It reads its working spec only with
-`tasker spec-planner show-spec --working`. The M32 ticket planner reads the approved files through `final_path`. It
-writes question files and `question-states.md` under its `ticket-planner/1/questions/` folder. The M32 ticket planning
-session writes each decision artifact in `ticket-planner/1/decisions/`. The M32 ticket planning session writes work
-records in `ticket-planner/1/proposals/` before it starts planner subagents. Planner subagents write drafts and reports
-in `ticket-planner/1/drafts/`. The M32 ticket planning session writes accepted pane proposals and approved findings in
+`tasker spec-planner show-spec --working`. The M32 ticket planner reads the approved spec with
+`tasker spec-planner show-spec` and the handoff note with `tasker spec-planner show-handoff`. It writes question files
+and `question-states.md` under its `ticket-planner/1/questions/` folder. The M32 ticket planning session writes each
+decision artifact in `ticket-planner/1/decisions/`. The M32 ticket planning session writes work records in
+`ticket-planner/1/proposals/` before it starts planner subagents. Planner subagents write drafts and reports in
+`ticket-planner/1/drafts/`. The M32 ticket planning session writes accepted pane proposals and approved findings in
 `ticket-planner/1/proposals/`, as [pane-proposals.md](pane-proposals.md) says. Only each worker's issue subagents make
 the issue drafts, comments and edits for this work. Existing tool gates still apply to each actor.
 
