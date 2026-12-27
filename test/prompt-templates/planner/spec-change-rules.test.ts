@@ -44,6 +44,23 @@ describe("the hold of the planned tickets", () => {
     expect(handoff).toContain("(#the-hold-of-the-planned-tickets)");
   });
 
+  it("keeps the ticket planner from its end steps", () => {
+    const end = sectionOf("docs/dev/planner.md", "The end of the ticket planner");
+    const lastCondition = end.indexOf("No question is open.");
+    expect(lastCondition).toBeGreaterThan(-1);
+    const limit = end.indexOf(
+      "During [the hold of the planned tickets](#the-hold-of-the-planned-tickets), the planned tickets wait, so the second condition is not true.",
+    );
+    expect(limit).toBeGreaterThan(lastCondition);
+    expect(limit).toBeLessThan(end.indexOf("When the ticket planner meets the three conditions"));
+  });
+
+  it("gives the reviewed draft to the planner subagent of a change", () => {
+    const step = /If the draft does not fit.*?New reviews follow\./.exec(section)?.[0];
+    expect(step).toContain("(planner-subagent/planner-subagent.md#the-result)");
+    expect(step).toContain("The planner subagent then changes the reviewed draft.");
+  });
+
   it("keeps the approval of a returned draft", () => {
     expect(flat(markdownSubsection(plannerSubagent, "The count of reviews"))).toContain(
       "The approval of a draft that a hold returned stays, so its later post needs no new review.",
@@ -164,6 +181,8 @@ describe("the reconcile", () => {
     "(#the-order-of-the-work)",
     "It then decides what action to take. This judgment is open on purpose.",
     "If the read of a proposal file fails, no planner subagent starts for it.",
+    "If the new spec changes a ticket with a returned draft, the steps for a returned draft in [The hold of the planned tickets](#the-hold-of-the-planned-tickets) give its one start.",
+    "starts no second planner subagent, also for a draft that arrives after the hold",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);
   });
@@ -233,6 +252,7 @@ describe("the forced end of a follow up spec planner", () => {
     "A returned draft of such a ticket also waits.",
     "Each other planned ticket starts again with its present text.",
     "posts as step 2 says, with no compare.",
+    "the follow up spec planner got a forced end before the approval of its spec.",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);
   });
