@@ -474,12 +474,13 @@ start.
 Before the spec planner runs `tasker spec-planner end`, it runs `readlink` on its
 [outside link](#the-outside-folder-and-the-outside-link). Then one of these cases applies:
 
-- The link leads to the outside folder. Then each file of the outside folder counts as not waiting. The spec planner
-  runs the command, also while the ticket planning session still works on these files.
+- A [hold](#the-hold-after-a-failed-write) keeps a pane proposal with no file. Then the spec planner does not run the
+  command. This case wins over the case of a correct link.
+- No hold keeps such a pane proposal, and the link leads to the outside folder. Then each file of the outside folder
+  counts as not waiting. The spec planner runs the command, also while the ticket planning session still works on these
+  files.
 - The link is missing, or its write failed. Then the spec planner does not run the command. After a failed write, it
   tells the user the command and the error.
-- A [hold](#the-hold-after-a-failed-write) keeps a pane proposal with no file. Then the spec planner does not run the
-  command.
 
 The reason: after the end, the next start makes spec planner `<n + 1>` with a new folder. So no spec planner reads the
 old folder again. With no outside link, a file of the old folder is lost work.
