@@ -590,9 +590,11 @@ behind an outside link also blocks the command.
 [The checks of the end](../../../skills/tasker/references/ticket-planner.md#the-checks-of-the-end) gives the exact
 checks. [The end of the ticket planner](../planner.md#the-end-of-the-ticket-planner) gives the end steps.
 
-The outside link of a spec planner that the user gave up stays. So its waiting files still block the command. The ticket
-planner asks the user for the drop of these files in its question pane. After the user agrees, it records the state
-`dropped` for each file.
+The outside link of a spec planner that the user gave up stays. So its waiting files still block the command. After a
+forced end of that spec planner, the steps of
+[The states of the outside proposals](#the-states-of-the-outside-proposals) record the state `dropped` for each file
+with no question. In each other case, the ticket planner asks the user for the drop of these files in its question pane.
+After the user agrees, it records the state `dropped` for each file.
 
 ## The failures at a start or a handoff
 
