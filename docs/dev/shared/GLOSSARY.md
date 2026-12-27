@@ -31,8 +31,9 @@ file. See [Pane proposal files](pane-proposals.md).
 pane. It asks the user in its own pane and gives each pane proposal file to a planner subagent. The older docs also call
 it an ad hoc planner.
 
-**Ticket planning session**: The M32 planner session that plans one milestone from an approved spec. It owns a question
-pane and delegates tickets, pane proposals and review findings to planner subagents.
+**Ticket planning session**: The M32 planner session that plans one milestone from an approved spec.
+[`tasker ticket-planner start`](../../../skills/tasker/references/ticket-planner.md) starts it. It owns a question pane
+and delegates tickets, pane proposals and review findings to planner subagents.
 
 **Decision artifact**: A saved record of a decision of the user on a planner question.
 
@@ -84,10 +85,12 @@ their issue-draft and issue-post subagents write only in `drafts/`.
 **Own name**: The name of a session. For every spec planner start, the start prompt gives the repo key and milestone
 slug, and identifies the role as `spec-planner`. After a `planner` request, use `spec-planner-<milestone_slug>` as the
 own name in spec planner role rules, regardless of the current session name. For a launched session whose name starts
-with `spec-planner-`, the role is `spec-planner`, and the rest is the [Milestone slug](#milestone-slug). This milestone
-slug differs from the [Slug](#slug) of an orchestrator or milestone. For other names, the role is the part before the
-first `-`, and the rest is the slug. For example, `spec-planner-m32-initial-planner` has role `spec-planner` and
-milestone slug `m32-initial-planner`. `orchestrator-docs-fix` has role `orchestrator` and slug `docs-fix`.
+with `spec-planner-`, the role is `spec-planner`, and the rest is the [Milestone slug](#milestone-slug). For a session
+whose name starts with `ticket-planner-`, the role is `ticket-planner`, and the rest is the milestone slug. This
+milestone slug differs from the [Slug](#slug) of an orchestrator or milestone. For other names, the role is the part
+before the first `-`, and the rest is the slug. For example, `spec-planner-m32-initial-planner` has role `spec-planner`
+and milestone slug `m32-initial-planner`. `ticket-planner-m32-initial-planner` has role `ticket-planner` and the same
+milestone slug. `orchestrator-docs-fix` has role `orchestrator` and slug `docs-fix`.
 
 **Peer**: Each other orchestrator of an orchestrator: each session whose name starts with `orchestrator-`, except the
 own session.

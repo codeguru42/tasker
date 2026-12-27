@@ -11,7 +11,9 @@ start", "The herdr agent name in a handoff", "The start gate of a pi session", "
 blocked session". [The glossary](dev/shared/GLOSSARY.md) gives the other terms that the sessions use.
 
 The sessions of a slug are `planner-<slug>` and `orchestrator-<slug>`. The slug of a set scope names only
-`orchestrator-<slug>`, as [The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator) says.
+`orchestrator-<slug>`, as [The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator) says. The
+sessions of a milestone slug are `spec-planner-<milestone slug>` and `ticket-planner-<milestone slug>`. The
+[glossary](dev/shared/GLOSSARY.md) defines both slugs.
 
 ## The read of the own name
 
@@ -49,20 +51,24 @@ first character must be a letter. For example, `spec-planner-m33-spec-planner-re
 name, as the glossary says. To start a spec planner, use
 [`tasker spec-planner start`](../skills/tasker/references/spec-planner.md#tasker-spec-planner).
 
-The M32 ticket planning session uses `planner-m32-<milestone_slug>` as its own name and has the role `planner`. In a new
-tab, it uses its own name, cut to 32 characters, as its herdr agent name. That name must match `[a-z][a-z0-9_-]{0,31}`.
-Its start uses the same acknowledgment gate for Claude and Pi.
+The M32 ticket planning session uses `ticket-planner-<milestone_slug>` as its own name and has the role
+`ticket-planner`. In a new tab, it uses its own name, cut to 32 characters, as its herdr agent name. That name must
+match `[a-z][a-z0-9_-]{0,31}`. To start this session, use
+[`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md). Its start uses the same acknowledgment
+gate for Claude and Pi. The session sends its acknowledgment to the pane of the option `--report-to`. A start with no
+`--report-to` gets no acknowledgment.
 
 ## The start of a session by the user
 
 This section gives the step with which the user opens a session.
 
-2. The user runs `tasker show-config --repo <key>` and reads the entry of the role in `sessions.models`. `<key>` is the
-   repo key of the repo of the local clone, for example `codeguru42/tasker`. If the command fails, the user does not
-   open the session. Then the user opens the session in `claude` and names it `<role>-<slug>`. The user passes the model
-   and the effort of the entry with the flags of [the seam of an agent kind](config.md#the-seam-of-an-agent-kind), for
-   example `claude -n orchestrator-m9 --model opus --effort high`. If `sessions.models` has no entry for the role, the
-   user passes neither flag.
+2. The user runs `tasker show-config --repo <key>` and reads the entry of the role in `sessions.models`. The role
+   `ticket-planner` uses the entry `planner`. `<key>` is the repo key of the repo of the local clone, for example
+   `codeguru42/tasker`. If the command fails, the user does not open the session. Then the user opens the session in
+   `claude` and names it `<role>-<slug>`. The user passes the model and the effort of the entry with the flags of
+   [the seam of an agent kind](config.md#the-seam-of-an-agent-kind), for example
+   `claude -n orchestrator-m9 --model opus --effort high`. If `sessions.models` has no entry for the role, the user
+   passes neither flag.
 
    If `sessions.kind` is `pi`, the user opens the session with
    `pi -n <role>-<slug> --provider <upstream> --model <model> --thinking <effort>`. If `sessions.models` has no entry
@@ -73,7 +79,8 @@ This section gives the step with which the user opens a session.
 
 This section gives the steps with which a session starts another session in a new herdr tab. The starting session is the
 session that runs these steps. For spec planner starts, use
-[`tasker spec-planner start`](../skills/tasker/references/spec-planner.md#tasker-spec-planner).
+[`tasker spec-planner start`](../skills/tasker/references/spec-planner.md#tasker-spec-planner). For the start of the M32
+ticket planning session, use [`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md).
 
 2. The starting session runs `herdr tab create` in its shell. The folder of `--cwd` is the local clone.
 
@@ -125,9 +132,9 @@ session that runs these steps. For spec planner starts, use
 
 ### The planner start scripts
 
-A spec planner takes the folder of the herdr scripts from the field `scripts_dir` of its start prompt. Each other
-planner resolves `command -v tasker` with `realpath`. If the result is `<package>/dist/main.js`, it uses
-`<package>/herdr-scripts/`.
+A spec planner and a ticket planner take the folder of the herdr scripts from the field `scripts_dir` of their start
+prompt. Each other planner resolves `command -v tasker` with `realpath`. If the result is `<package>/dist/main.js`, it
+uses `<package>/herdr-scripts/`.
 
 Run `start-tab.js` once as a background shell tool call with one JSON argument and a private `decisionDir`. The script
 reads `HERDR_WORKSPACE_ID`, creates the tab and starts the session.
@@ -143,7 +150,8 @@ script reads `herdr agent list` and the session record in the file named by the 
 or record stays pending until the deadline. A wrong name or another read error fails. The planner keeps the tab open on
 failure.
 
-The M32 ticket planner uses its acknowledgment gate for both kinds. It does not use `wait-session-name.js`.
+The start of the M32 ticket planner does not use these start scripts. It uses the acknowledgment gate for both kinds, as
+[Approval and handoff](dev/spec-planner/spec-planner.md#approval-and-handoff) says.
 
 After the script creates a tab, each later failure report includes both the tab id and pane id. The script leaves the
 tab open. If the caller ends the operation before it writes a decision, it stops its own background job by its task ID
@@ -191,7 +199,7 @@ session of the name fails, because the second session still runs.
 
 This gate applies to a pi session started by the regular herdr session flow. It makes sure that the new session runs
 with the expected own name before the starting session goes on. The starting session is the actor of each step and each
-read. The M32 ticket planner uses its acknowledgment gate for both kinds.
+read. This gate does not apply to the M32 ticket planner, which uses the acknowledgment gate for both kinds.
 
 - Pending: the time from `herdr agent start` until the read gives a result, or until the limit ends. The flag `-n` makes
   the name exist right after the start. So the starting session starts to read as soon as `herdr agent start` returns.

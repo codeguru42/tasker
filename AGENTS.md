@@ -18,7 +18,7 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/shared/doc-rea
 ## docs/
 
 - [docs/orchestrator.md](docs/orchestrator.md): the role index of the orchestrator.
-- [docs/planner.md](docs/planner.md): the role index of the planner.
+- [docs/planner.md](docs/planner.md): the role index of the planner and the ticket planner.
 - [docs/spec-planner.md](docs/spec-planner.md): the role index of the spec planner.
 - [docs/planner-subagent.md](docs/planner-subagent.md): the role index of the planner subagent.
 - [docs/pane-owner.md](docs/pane-owner.md): the role index of the pane owner, for the pane owners that the index names.

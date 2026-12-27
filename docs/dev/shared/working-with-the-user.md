@@ -599,7 +599,8 @@ The user can put a whole milestone on hold. The terms of this section:
   [A ticket on hold](../orchestrator/pick-the-tickets.md#a-ticket-on-hold).
 - A held milestone is a milestone with a milestone hold.
 - The held sessions are the sessions of the slug of a held milestone, as [sessions.md](../../sessions.md) defines them:
-  `planner-<slug>` and `orchestrator-<slug>`.
+  `planner-<slug>` and `orchestrator-<slug>`. The session `ticket-planner-<milestone slug>` of a held milestone is also
+  a held session.
 - The hold record is the text on GitHub that says that a milestone is held.
 - A skipped message is a message that item 4 of this section stops.
 

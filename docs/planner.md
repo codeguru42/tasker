@@ -1,11 +1,12 @@
 ---
 name: planner-index
-description: Load this document when you start as a planner.
+description: Load this document when you start as a planner or as a ticket planner.
 ---
 
 # Planner
 
-This page is the index of the planner. The rules of the planner are in [docs/dev/planner.md](dev/planner.md).
+This page is the role index of the roles `planner` and `ticket-planner`. Each text about the planner on this page holds
+for both roles. The rules of both roles are in [docs/dev/planner.md](dev/planner.md).
 
 The start docs of the planner are `docs/planner.md`, the pages of the list "The pages" below,
 [docs/dev/shared/rules.md](dev/shared/rules.md), [docs/sessions.md](sessions.md), with its sections on the start of a
