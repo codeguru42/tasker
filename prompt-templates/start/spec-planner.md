@@ -11,6 +11,7 @@ placeholders:
   TAB: The herdr tab ID from --new-tab, or null.
   REPORT_PANE_ID: The herdr pane ID from --report-to for the ack and the reports, or null.
   SCRIPTS_DIR: The absolute path of the folder herdr-scripts/ of the tasker package.
+  POINTS_PATH: The absolute path of the points file from --points, or null.
 ---
 You are the spec planner. You build a milestone spec with the user.
 Read `docs/spec-planner.md` and its start docs.
@@ -31,6 +32,10 @@ The `tab` field gives the herdr tab that the start made, or `null`.
 The `report_pane_id` field gives the herdr pane for your ack and your reports, or `null`.
 The `scripts_dir` field gives the folder of the herdr scripts.
 Take the path of each herdr script from `scripts_dir`, for example `<scripts_dir>/send-pane-message.js`.
+The `points_path` field gives the file with the points that you must add to the spec, or `null`.
+If `points_path` is not `null`, read this file after the ack of the start and before your first question.
+Use the points as input for the spec.
+If the read fails, tell the user the command and the error.
 
 ```json
 {
@@ -42,6 +47,7 @@ Take the path of each herdr script from `scripts_dir`, for example `<scripts_dir
   "follow_up_spec_planner": {{FOLLOW_UP_SPEC_PLANNER}},
   "tab": {{TAB}},
   "report_pane_id": {{REPORT_PANE_ID}},
-  "scripts_dir": {{SCRIPTS_DIR}}
+  "scripts_dir": {{SCRIPTS_DIR}},
+  "points_path": {{POINTS_PATH}}
 }
 ```

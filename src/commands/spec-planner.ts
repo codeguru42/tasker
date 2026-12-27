@@ -8,7 +8,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { sep, join } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { CommanderError } from "commander";
 import type { Io, RegisterCommand } from "../cli.js";
 import { openHerdrTab, startHerdrSession } from "../herdr/tabs.js";
@@ -49,6 +49,7 @@ import {
 interface StartOptions extends RoleStartOptions {
   newTab?: boolean;
   session?: boolean;
+  points?: string;
 }
 
 interface ApproveOptions {
@@ -127,6 +128,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       TAB: tab?.tabId ?? null,
       REPORT_PANE_ID: reportPaneId,
       SCRIPTS_DIR: packagePath("herdr-scripts"),
+      POINTS_PATH: options.points === undefined ? null : resolve(options.points),
     });
 
     let launch: { kind: typeof repo.sessions.kind; args: string[] } | undefined;
@@ -224,6 +226,7 @@ export const specPlanner: RegisterCommand = (program, io) => {
     .argument("<initial name>", "The initial name of the planned work")
     .option("--repo <key>", "Use the repo with this key")
     .option("--report-to <pane-id>", "Send the ack and the reports to this herdr pane")
+    .option("--points <file>", "Give the spec planner this file with the points to add to the spec")
     .option("--new-tab", "Start the spec planner in a new herdr tab")
     .option("--no-session", "Print the start prompt without starting a session")
     .action(async (initialName: string, options: StartOptions) => startSpec(io, initialName, options));

@@ -49,6 +49,7 @@ export function firstSpecPlannerPrompt(values: {
     TAB: values.tab ?? null,
     REPORT_PANE_ID: values.reportPaneId ?? null,
     SCRIPTS_DIR: herdrScriptsDir,
+    POINTS_PATH: null,
   });
 }
 

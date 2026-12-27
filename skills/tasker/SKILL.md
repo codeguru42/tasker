@@ -56,7 +56,7 @@ Build the command from the words after `planner`:
    empty, leave out the name argument.
 2. Split the remaining text into whitespace-delimited words. Keep their order. This includes `--`, unknown flags,
    repeated flags and flags with missing values. Supported options include `--repo <key>`, `--repo=<key>`,
-   `--report-to <pane id>` and `--report-to=<pane id>`.
+   `--report-to <pane id>`, `--report-to=<pane id>`, `--points <file>` and `--points=<file>`.
 3. Run one shell command. Start it with `tasker spec-planner start --no-session`. Add the initial name as one argument
    when it is present. Then add each remaining word as one argument.
 4. Quote every argument as literal shell text. Do not use shell substitution, variables or extra tasker flags. For a

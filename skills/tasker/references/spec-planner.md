@@ -12,7 +12,7 @@ You can also print its start prompt for the current session with `--no-session`.
 A spec planner prints its report with [`tasker spec-planner report`](report.md#tasker-spec-planner-report).
 
 ```text
-tasker spec-planner start <initial name> [--repo <key>] [--new-tab] [--no-session] [--report-to <workspace:pane>]
+tasker spec-planner start <initial name> [--repo <key>] [--new-tab] [--no-session] [--report-to <workspace:pane>] [--points <file>]
 ```
 
 Each start makes a new spec planner. tasker finds the earlier spec planners of a milestone by the repo key and the
@@ -214,6 +214,11 @@ start with `--no-session`, this field is null.
 
 The field `scripts_dir` of the start prompt gives the absolute path of the folder `herdr-scripts/` of the tasker package
 that runs the command. Each form of the start gives this field.
+
+The option `--points <file>` names a file with the points that the spec planner must add to the spec. Each form of the
+start takes this option. The field `points_path` of the start prompt gives the absolute path of the file. If the path is
+relative, tasker resolves it from the current folder. tasker does not make sure that the file exists. Without the
+option, the field is `null`.
 
 ## Start in the current terminal
 

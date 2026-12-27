@@ -849,6 +849,7 @@ describe("spec-planner start", () => {
       tab: null,
       report_pane_id: null,
       scripts_dir: herdrScriptsDir,
+      points_path: null,
     });
     const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
     for (const folder of startFolders(layout)) {
@@ -1479,6 +1480,7 @@ describe("spec-planner start", () => {
         tab: "t9",
         report_pane_id: "w11:p20",
         scripts_dir: herdrScriptsDir,
+        points_path: null,
       });
     });
 

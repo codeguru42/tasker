@@ -269,6 +269,7 @@ describe("firstSpecPlannerPrompt", () => {
       tab: null,
       report_pane_id: null,
       scripts_dir: herdrScriptsDir,
+      points_path: null,
     });
   });
 

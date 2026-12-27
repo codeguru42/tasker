@@ -23,6 +23,11 @@ The field `follow_up_spec_planner` of your start prompt says which last steps yo
 of this page for spec planner 1 holds for you, also with a number above 1. If no ticket planner started for the
 milestone, the user starts the next spec planner after a [forced end](#the-end-of-the-work).
 
+The points file holds the points that you must add to the spec. The field `points_path` of the start prompt gives its
+absolute path, or `null`. If the field is not `null`, read the file after [the ack of the start](#the-ack-of-the-start)
+and before your first question. Use the points as input for the spec. If the read fails, tell the user the command and
+the error.
+
 ## The herdr scripts
 
 The herdr scripts are the files in the folder `herdr-scripts/` of the tasker package. The field `scripts_dir` of the
