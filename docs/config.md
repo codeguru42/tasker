@@ -333,14 +333,15 @@ The user starts each orchestrator by hand, as
 starts the new orchestrator. The user starts the initial planner by hand, as
 [The start prompts](dev/planner.md#the-start-prompts) says. The spec planner starts each ticket set planner in a new
 tab, as [The ticket set planner](dev/planner.md#the-ticket-set-planner) says. The command
-[`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md) starts the M32 ticket planning session.
-It uses `sessions.kind` and `sessions.models.planner`. Only an orchestrator of the kind `claude` starts each planner
-subagent with the Claude Code Agent tool for each item of planning work. The ticket set planner starts each planner
-subagent for a pane item with its configured-kind paths. The M32 ticket planning session uses the same configured-kind
-paths, as [The start](dev/planner-subagent/planner-subagent.md#the-start) says. A planner subagent is not a session
-role, so it uses the `planner` model key. Each pane owner starts its opener, reuse and write subagents under
-[The actor of each write action](dev/question-pane/question-pane.md#the-actor-of-each-write-action). The orchestrator
-starts each question session, as [Start](dev/question-pane/question-pane.md#start) says.
+[`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md) starts the first M32 ticket planning
+session of a milestone. [The start of a herdr session](sessions.md#the-start-of-a-herdr-session) gives the start of each
+later session. Each of these sessions uses `sessions.kind` and `sessions.models.planner`. Only an orchestrator of the
+kind `claude` starts each planner subagent with the Claude Code Agent tool for each item of planning work. The ticket
+set planner starts each planner subagent for a pane item with its configured-kind paths. The M32 ticket planning session
+uses the same configured-kind paths, as [The start](dev/planner-subagent/planner-subagent.md#the-start) says. A planner
+subagent is not a session role, so it uses the `planner` model key. Each pane owner starts its opener, reuse and write
+subagents under [The actor of each write action](dev/question-pane/question-pane.md#the-actor-of-each-write-action). The
+orchestrator starts each question session, as [Start](dev/question-pane/question-pane.md#start) says.
 
 The key `sessions` gives the agent kind of these sessions, the model and the effort of each role, and the highest counts
 of planner subagents and task subagents that run at the same time. It is separate from `assistant`, because `assistant`

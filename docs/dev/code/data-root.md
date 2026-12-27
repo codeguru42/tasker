@@ -179,9 +179,13 @@ open row before an ended row, and then the row with the highest ID. If it finds 
 holds for an ended row.
 
 The command stores both rows after it opens the tab and before it starts the session. If tasker stops during the session
-start, the rows already name the tab. So no session runs without a row. If the session start fails with the code
-`agent_name_taken`, no session runs, and the command removes both rows. After each other start error, a session can run,
-so the rows stay.
+start, the rows already name the tab. So no session of this command runs without a row. If the session start fails with
+the code `agent_name_taken`, no session runs, and the command removes both rows. After each other start error, a session
+can run, so the rows stay.
+
+A later session of a ticket planner gets no row, because it starts without the command.
+[The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) gives that start. The rows then still
+name the tab and the pane of the first session.
 
 The table `role_sessions` has one row for each start of a role, with a link to the row of the role. The row has the tab
 ID, the pane ID, the report pane and the start time. The report pane is the value of `--report-to`, or NULL without this

@@ -281,8 +281,8 @@ Records approval for a running spec planner. See
 
 ### `tasker ticket-planner`
 
-Start the ticket planner of a milestone with `tasker ticket-planner start`. The milestone needs an approved spec. See
-[the reference](references/ticket-planner.md#tasker-ticket-planner).
+Start the first ticket planning session of a milestone with `tasker ticket-planner start`. The milestone needs an
+approved spec. See [the reference](references/ticket-planner.md#tasker-ticket-planner).
 
 ### `tasker model`
 

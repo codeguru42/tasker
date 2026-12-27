@@ -7,6 +7,9 @@ description: Load this reference when you start the ticket planner of a mileston
 
 A ticket planner is the session that plans the tickets of one milestone from its approved spec. Use
 `tasker ticket-planner start` to start it in a new herdr tab. This command needs no issue key and changes no task state.
+This command starts only the first session of a milestone.
+[The start of a herdr session](../../../docs/sessions.md#the-start-of-a-herdr-session) gives the start of each later
+session.
 
 ```text
 tasker ticket-planner start <initial name> [--repo <key>] [--report-to <workspace:pane>]
@@ -81,7 +84,9 @@ These errors stop the command before it makes a milestone, a folder of the ticke
 - `the milestone <slug> has no approved spec at <path>`: approve the spec first with
   [`tasker spec-planner approve`](spec-planner.md#tasker-spec-planner-approve).
 - `cannot read the approved spec at <path>: <error>`: the file of the approved spec exists, but tasker cannot read it.
-- `the milestone <slug> already has an open ticket planner in tab <tab id>`: use the session in this tab.
+- `the milestone <slug> already has an open ticket planner in tab <tab id>`: use the session in this tab. If that
+  session ended, start a later session with the steps of
+  [The start of a herdr session](../../../docs/sessions.md#the-start-of-a-herdr-session).
 - `the milestone <slug> already has an open ticket planner, but the role database has no tab for it`: the role database
   is damaged.
 - `the ticket planner of the milestone <slug> ended`: tasker starts no second ticket planner for a milestone.

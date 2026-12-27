@@ -32,8 +32,9 @@ pane. It asks the user in its own pane and gives each pane proposal file to a pl
 it an ad hoc planner.
 
 **Ticket planning session**: The M32 planner session that plans one milestone from an approved spec.
-[`tasker ticket-planner start`](../../../skills/tasker/references/ticket-planner.md) starts it. It owns a question pane
-and delegates tickets, pane proposals and review findings to planner subagents.
+[`tasker ticket-planner start`](../../../skills/tasker/references/ticket-planner.md) starts the first session of a
+milestone, as [The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) says. A ticket planning
+session owns a question pane and delegates tickets, pane proposals and review findings to planner subagents.
 
 **Decision artifact**: A saved record of a decision of the user on a planner question.
 
