@@ -110,17 +110,17 @@ function milestonePrompt(
     });
 }
 
-// Gives the fill function of the start prompt for no milestone after a handoff. It reads the template at once.
+// Gives the start prompt for no milestone after a handoff.
 function noMilestoneHandoffPrompt(
   io: Io,
   { config, repoKey, slug, repoFolder, reportPaneId }: RoleStart,
   found: TicketPlanner,
   sessionHandoffPath: string,
-): () => string {
+): string {
   const template = orFail(io, () =>
     readPromptTemplate(packagePath("prompt-templates/start/ticket-planner-no-milestone-handoff.md")),
   );
-  return () =>
+  return orFail(io, () =>
     fillTemplate("start/ticket-planner-no-milestone-handoff", template.body, {
       REPO_KEY: repoKey,
       INITIAL_NAME: found.initialName,
@@ -128,20 +128,21 @@ function noMilestoneHandoffPrompt(
       REPORT_PANE_ID: reportPaneId,
       SCRIPTS_DIR: packagePath("herdr-scripts"),
       SESSION_HANDOFF_PATH: sessionHandoffPath,
-    });
+    }),
+  );
 }
 
-// Gives the fill function of the start prompt for the kind of the open ticket planner.
+// Gives the start prompt of a handoff for the kind of the open ticket planner.
 function handoffPrompt(
   io: Io,
   store: PlannerStore,
   start: RoleStart,
   found: TicketPlanner,
   sessionHandoffPath: string,
-): () => string {
+): string {
   if (found.noMilestone) return noMilestoneHandoffPrompt(io, start, found, sessionHandoffPath);
   const fill = milestonePrompt(io, store, start, found.runNumber);
-  return () => fill({ initialName: found.initialName, milestoneTitle: null, sessionHandoffPath });
+  return orFail(io, () => fill({ initialName: found.initialName, milestoneTitle: null, sessionHandoffPath }));
 }
 
 async function startTicketPlanner(io: Io, initialName: string, options: RoleStartOptions): Promise<void> {
@@ -398,7 +399,6 @@ async function handOffTicketPlanner(
       ...session,
       agentNameSuffix: `-${time}`,
       prepare: (tab) => {
-        const text = prompt();
         const sessionId = store.addTicketPlannerSession({
           roleId: found.roleId,
           tabId: tab.tabId,
@@ -406,7 +406,7 @@ async function handOffTicketPlanner(
           reportPaneId,
         });
         return {
-          prompt: text,
+          prompt,
           rows: {
             remove: () => store.removeTicketPlannerSession(sessionId),
             removalError: "cannot remove the new session from the role database",
