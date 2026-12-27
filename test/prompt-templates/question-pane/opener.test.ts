@@ -16,6 +16,7 @@ const sample = {
   REPO_KEY: "value-REPO_KEY",
   QUESTION_ID: "value-QUESTION_ID",
   SCRIPTS_DIR: null,
+  WRITER_FOLDER: "value-WRITER_FOLDER",
   FIRST_REPLY: "Issue: x\nSecond line",
 };
 

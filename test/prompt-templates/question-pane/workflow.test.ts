@@ -74,6 +74,9 @@ function orchestratorSteps(body: string): string {
   return body.slice(start + marker.length);
 }
 
+const writerFolder = "/data/octo-app/m36-a/spec-planners/1/writer/";
+
+// Without a scripts folder, the values are those of an orchestrator, which has no writer folder.
 function values(name: "opener" | "reuse", scriptsDir: JsonValue): Record<string, JsonValue> {
   return {
     NAME: 'question "name" \\ one',
@@ -83,6 +86,7 @@ function values(name: "opener" | "reuse", scriptsDir: JsonValue): Record<string,
     QUESTION_ID: "question-9",
     ...(name === "opener" ? { REPO_KEY: "codeguru42/tasker" } : { PANE_ID: "question-pane-1" }),
     SCRIPTS_DIR: scriptsDir,
+    WRITER_FOLDER: scriptsDir === null ? "none" : writerFolder,
     FIRST_REPLY: "Issue: #99\nThe text {{NAME}} stays.\\last line",
   };
 }
@@ -107,6 +111,7 @@ function fillSessionPrompt(fields: Record<string, unknown>, firstReply: string):
     OWNER_NAME: String(fields.owner_name),
     OWNER_PANE_ID: String(fields.owner_pane_id),
     QUESTION_ID: String(fields.question_id),
+    WRITER_FOLDER: String(fields.writer_folder),
     LOCAL_CLONE: String(fields.local_clone),
     FIRST_REPLY: firstReply.replace(/\r\n|\r|\n/g, " LINE-BREAK "),
   });
@@ -827,6 +832,7 @@ describe("question-pane prompt workflow", () => {
       local_clone: 'repo "quoted" \\ path',
       question_id: "question-9",
       scripts_dir: "/installed/tasker/herdr-scripts",
+      writer_folder: writerFolder,
     };
     if (name === "opener") expected.repo_key = "codeguru42/tasker";
     else expected.pane_id = "question-pane-1";
@@ -846,6 +852,17 @@ describe("question-pane prompt workflow", () => {
     expect(prompt).toContain("FIRST-REPLY Issue: #99 LINE-BREAK Plain first reply");
     const filledClonePath = /repo "quoted" (\\+) path/.exec(prompt);
     expect(filledClonePath?.[1]).toBe("\\");
+  });
+
+  it.each([
+    ["opener", "a planner", "/installed/tasker/herdr-scripts", writerFolder],
+    ["opener", "an orchestrator", null, "none"],
+    ["reuse", "a planner", "/installed/tasker/herdr-scripts", writerFolder],
+    ["reuse", "an orchestrator", null, "none"],
+  ] as const)("gives the %s session prompt of %s its writer folder", (name, _owner, scriptsDir, folder) => {
+    const { fields } = filledAndJoined(name, scriptsDir);
+
+    expect(fillSessionPrompt(fields, "Issue: #99")).toContain(`The writer folder is ${folder}.`);
   });
 
   it.each(["opener", "reuse"] as const)("encodes a null planner script directory in %s as JSON null", (name) => {

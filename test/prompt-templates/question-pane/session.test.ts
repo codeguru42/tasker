@@ -19,6 +19,7 @@ const sample = {
   OWNER_NAME: "orchestrator",
   OWNER_PANE_ID: "p_1",
   QUESTION_ID: "q1",
+  WRITER_FOLDER: "/data/spec-planners/1/writer/",
   LOCAL_CLONE: "/tmp/clone",
   FIRST_REPLY: "Issue: x LINE-BREAK Second line",
 };
