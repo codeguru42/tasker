@@ -194,6 +194,7 @@ describe("the work on an outside proposal", () => {
     "An answer of the user can give a milestone for a draft of a new issue",
     "This value replaces the picked value.",
     "The session writes it before the next planner subagent starts.",
+    "If a later result names the full title, the session replaces the value of the user with this title.",
   ])("gives the rule: %s", (words) => {
     expect(subsection(ruleDoc, "The work on an outside proposal")).toContain(words);
   });

@@ -351,10 +351,17 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     "The word of the user for no milestone counts as `none`.",
     "The value of the user wins over the pick of each planner subagent.",
     "the newest value wins",
-    "needs no read of the open milestones, so a failed read does not stop the post",
+    "The value `none` of the user needs no read of the open milestones, so a failed read does not stop that post.",
     "If the user gives no value, the planner subagent uses this value",
     "posts no new issue that needs the read",
-    "If the user gave the value, the result names that value.",
+    "If the user gave the value, the result names the full title that the read found, or `none`.",
+    "finds the one full title that matches the value",
+    "starts, also before an issue-post subagent",
+    "gives the full title, or `none`, to each issue subagent of the draft",
+    "If no title matches, or if more than one title matches, the planner subagent posts no new issue of the draft.",
+    "It also picks no milestone itself.",
+    "gives the value of the user and asks for the full title",
+    "If the read found no single full title, the result names the value of the user.",
   ])("documents that a milestone of the user wins: %s", (words) => {
     const doc = readDoc("docs/dev/planner-subagent/planner-subagent.md");
     const section = (markdownSection(doc, "The milestone of an outside proposal") ?? "").replace(/\s+/g, " ");
@@ -365,6 +372,12 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     "first look for a milestone in the user's words",
     "These words win over every pick",
     "post no new issue that needs it",
+    "If these words mean none, skip the read of the milestones for this draft.",
+    "find the one whole title that matches",
+    "If no title matches, or more than one matches, post no new issue for the draft. Pick no title yourself.",
+    "Return the user's words and ask for the whole title.",
+    "If a read of the open milestones fails, post no new issue that needs it.",
+    "If you found no single title, give the user's words.",
   ])("lets a milestone of the user win in the prompt: %s", (words) => {
     expect(plannerTemplateBody("planner-subagent")).toContain(words);
   });
