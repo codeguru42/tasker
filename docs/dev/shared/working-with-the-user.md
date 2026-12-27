@@ -46,14 +46,11 @@ planner.md says. For this reason, these rules are in the repo and not in the not
   quoted words of an accepted message of a question session are a word of the user for the orchestrator. A word that the
   user types in the tab of the orchestrator is also a word of the user.
 - A message that starts with "From the user:" never approves a permission prompt of Claude Code.
-- The initial planner works with the user directly in its tab.
 
 ### A report of a covered role
 
 A covered role is an orchestrator, a spec planner or a ticket planner. This holds for each assistant kind. The ticket
-planner is one role, and its scope is a milestone or a ticket set. No other planner is a covered role.
-
-These terms have the meanings below:
+planner is one role, and its scope is a milestone or a ticket set. These terms have the meanings below:
 
 - Report: a text that a session of a covered role shows the user in its own tab, with no question to decide.
 - Action: something that the session did, or that another session or a tool did for its work, with its result. Examples
@@ -757,9 +754,8 @@ The user can put a whole milestone on hold. The terms of this section:
   [the parent-hold rule](../orchestrator/pick-the-tickets.md#the-parent-hold-rule),
   [A ticket on hold](../orchestrator/pick-the-tickets.md#a-ticket-on-hold).
 - A held milestone is a milestone with a milestone hold.
-- The held sessions are the sessions of the slug of a held milestone, as [sessions.md](../../sessions.md) defines them:
-  `planner-<slug>` and `orchestrator-<slug>`. The session `ticket-planner-<milestone slug>` of a held milestone is also
-  a held session.
+- The held sessions are these two sessions of a held milestone, as [sessions.md](../../sessions.md) defines them:
+  `orchestrator-<slug>` and `ticket-planner-<milestone slug>`.
 - The hold record is the text on GitHub that says that a milestone is held.
 - A skipped message is a message that item 4 of this section stops.
 
@@ -810,8 +806,8 @@ The rules of a milestone hold:
    - A doc notice: the sender does nothing more. Item 9 of this section covers the doc change.
    - Each other skipped message: the sender tells the user the message on the path of its role, in place of the held
      session. An orchestrator asks the user in its question pane or tells the user in its own tab, as
-     [Reports and questions of a session](#reports-and-questions-of-a-session) says. A planner session tells the user in
-     its own tab. The report names the held session. The user decides what happens with it.
+     [Reports and questions of a session](#reports-and-questions-of-a-session) says. A spec planner or a ticket planner
+     tells the user in its own tab. The report names the held session. The user decides what happens with it.
 7. The sender reads the hold records of the open milestones right before each message to a session of another slug. A
    read of an earlier turn does not count, because a milestone hold can start at any time.
 8. The rule covers these states of a milestone hold:

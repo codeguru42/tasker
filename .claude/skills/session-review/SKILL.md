@@ -86,19 +86,11 @@ A question session runs this skill in the rounds of [The rounds before the close
 
    A waiting decision is a decision of the list in [The form of a reply](../../../docs/dev/shared/working-with-the-user.md#the-form-of-a-reply), and that section gives the form of the list. A summary never says that the session found no open work, or that nothing is open, while a decision waits.
 
-   The first line of each summary says whether decisions wait for the user, and how many. The line gives the number also when it is zero. It comes before each other part of the summary, also before the line of the initial planner that this step puts above the proposals.
+   The first line of each summary says whether decisions wait for the user, and how many. The line gives the number also when it is zero. It comes before each other part of the summary.
 
    The wait of a decision ends in one of two cases. In the first case, the words of the user settle the decision in full. Each kind of answer ends the wait: an accept, a change, a reject or a drop. Whether the words settle the decision in full is open on purpose, and the session judges it. In the second case, the session drops the decision as moot work by step 7 (c), and the summary names the drop.
 
    The session lists each waiting decision in a numbered list. The reason: later rounds of `/session-review` once called waiting decisions repeats and reported no open work. The decisions still waited for the user.
-
-   In the rounds of [the initial planner](../../../docs/dev/planner.md#the-start-of-the-initial-planner) after the initial planning, give one line above the proposals of the summary. The line names `/session-review` as the source of the proposals. It says that they are a look back at the process, apart from the milestone. It also says that no ticket of the milestone waits for them.
-
-   The line covers only the proposals that change no issue of the milestone and add no issue to it. Give each other proposal after the proposals of the line, as work of the milestone. If no proposal of the summary fits the line, give no line.
-
-   The reason: a planner gave rules for the planner right after the planning of the Codex milestone.
-
-   On 2026-10-31, the user asked: "why are we visiting rules for the planner while implementing codex?" Then the user said: "so we are reevaluating the process here after finishing the codex planning."
 
 ## Rules
 

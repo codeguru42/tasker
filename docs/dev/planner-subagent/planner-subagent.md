@@ -6,7 +6,7 @@ description: Load this document when you start, prompt, or work as a planner sub
 # Planner subagent
 
 This page gives the rules for a [planner subagent](../shared/GLOSSARY.md). The readers are the orchestrator, the ticket
-planner and each planner subagent. Each planner session and the main session of an ad hoc draft also read
+planner and each planner subagent. The main session of an ad hoc draft also reads
 [The issue subagents](#the-issue-subagents).
 
 A planner subagent turns one item of planning work into issues. For this work, it starts an
@@ -675,8 +675,8 @@ milestone of the draft, as
 [The work on an outside proposal](../shared/pane-proposals.md#the-work-on-an-outside-proposal) says.
 
 The reason for the folder: the rule holds for the orchestrator's data-root folder. A file of the orchestrator folder
-stays through a reboot, and a reboot clears `/tmp`. A draft that waits for the user is then not lost. No planner session
-writes in `drafts/`, so a draft of a planner session never has the file name of a draft there. The reason of
+stays through a reboot, and a reboot clears `/tmp`. A draft that waits for the user is then not lost. No session with no
+role writes in `drafts/`, so an ad hoc draft never has the file name of a draft there. The reason of
 [planner.md](../planner.md) for `/tmp` holds only for a draft in the old folder.
 
 ## The result
@@ -1286,13 +1286,13 @@ The planner subagent changes these rules:
    the answer", and its bullet that starts "The user can say". The paragraph of The issue subagents of a planner that
    starts "A change of the draft after a report" also gives such a step. The post of a comment after the approval of the
    user is such a step too, and change 9 gives its actor.
-7. The folder of the draft files is the folder of [The prompt](#the-prompt). The bullet that starts "The issue-draft
-   subagent of each planner session writes each draft" gives the folder of the slug. That folder does not hold for the
-   planner subagent. A draft keeps its folder. The draft file, the report file and the record file stand next to each
-   other, in `drafts/` or in the old folder, also for an answer of the user while the bar holds. The folder of the
-   prompt holds only the new drafts of the planner subagent. A draft from before this change, or from a time of the bar,
-   stays in the old folder with its files. A reboot can still delete such a draft. Then
-   [A missing draft file](#a-missing-draft-file) holds.
+7. The folder of the draft files is the folder of [The prompt](#the-prompt). The paragraph that starts "The issue-draft
+   subagent writes each draft to" gives the folder of a session with no role. That folder does not hold for the planner
+   subagent. A draft keeps its folder. The draft file, the report file and the record file stand next to each other, in
+   `drafts/` or in the old folder, also for an answer of the user while the bar holds. The folder of the prompt holds
+   only the new drafts of the planner subagent. A draft from before this change, or from a time of the bar, stays in the
+   old folder with its files. A reboot can still delete such a draft. Then [A missing draft file](#a-missing-draft-file)
+   holds.
 8. The actors of the work on a draft. The planner subagent starts the issue-draft subagent, the issue-review subagent
    and the issue-post subagent with the Agent tool, as the work needs. Each start of an agent and each wait for a report
    in the kept rules is a step of the planner subagent. [The issue subagents](#the-issue-subagents) gives the start
@@ -1324,8 +1324,8 @@ exact command, the folder and the exact text of a denial. The planner subagent g
 The planner subagent drops these rules:
 
 1. [Milestones](../shared/issues.md#milestones).
-2. The name `planner-<slug>` and the start by the user. The bullet of Working with the user that starts "The user names
-   the initial planner" gives them. The first two paragraphs of The start of the initial planner also give them.
+2. The rule for the name of a session. The bullet of Working with the user that starts "The name of a session is a noun"
+   gives it.
 3. The table of milestones of Working with the user. In The order of the work, the bullet that starts "The user decides
    when a milestone starts" also goes.
 4. The question about the kinds of GitHub objects. The bullet of The order of the work that starts "If the request does
@@ -1334,10 +1334,10 @@ The planner subagent drops these rules:
 5. The rounds of `/session-review`, as The result says.
 6. The denial records of [planner.md](../../planner.md) and
    [The denial records](../shared/tasker-commands.md#the-denial-records). They need a word of the user.
-7. Each rule only for the initial planner or a session with no role. Examples are
-   [The initial planner](../planner.md#the-initial-planner), the bullet that starts "A milestone can need manual steps"
-   and [The drafts of a session with no role](../planner.md#the-drafts-of-a-session-with-no-role). The paragraph of keep
-   10 is the one part of that subsection that stays.
+7. The bullet that starts "A milestone can need manual steps", because the ticket planner makes that judgment. Also each
+   rule only for a session with no role, as
+   [The drafts of a session with no role](../planner.md#the-drafts-of-a-session-with-no-role) gives them. The paragraph
+   of keep 10 is the one part of that subsection that stays.
 8. Each change of metadata, as No metadata says.
 9. The start docs of [planner.md](../../planner.md). The prompt names the reads, as The prompt says.
 10. A wait for an answer of the user. The planner subagent ends with its result. Change 6 gives the steps with the
@@ -1354,10 +1354,10 @@ the draft as it is for one finding, with a one-line reason. The record file is t
 
 ### The starter of an issue subagent
 
-A planner subagent and a planner session that works on an issue start a subagent of the three kinds. The ticket planner
-starts no issue helper. It sends each ticket and each pane proposal to a fresh planner subagent. The main session of an
-ad hoc draft starts the issue-draft subagent and the issue-review subagent. The orchestrator, a task subagent, a
-question session and a write subagent start none.
+A planner subagent starts a subagent of the three kinds. The ticket planner starts no issue subagent. It sends each
+ticket and each pane proposal to a fresh planner subagent. The main session of an ad hoc draft starts the issue-draft
+subagent and the issue-review subagent. The orchestrator, a task subagent, a question session and a write subagent start
+none.
 
 The subagent of the main session that posts a reviewed ad hoc draft is the ad hoc post subagent. It is not an issue-post
 subagent. Its start in the bullet of [working-with-the-user.md](../shared/working-with-the-user.md) that starts "A
@@ -1777,9 +1777,9 @@ issue-subagent kind. The planner subagent handles an orchestrator's late report 
 An orchestrator of a kind other than `claude` starts no planner subagent, as "The kind of the orchestrator" says. So a
 Codex orchestrator and a pi orchestrator start no subagent of the three kinds.
 
-A planner session that works on an issue and the main session of an ad hoc draft start issue subagents, as
-[The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner) says. The ticket planner sends each
-item to a planner subagent and starts no issue subagent.
+The main session of an ad hoc draft starts issue subagents, as
+[The drafts of a session with no role](../planner.md#the-drafts-of-a-session-with-no-role) says. The ticket planner
+sends each item to a planner subagent and starts no issue subagent.
 
 ## The life of a planner subagent
 

@@ -875,62 +875,6 @@ The new spec can also cover or affect a proposal with a draft, an issue or a run
 planner reviews each such proposal. It then decides what action to take. This judgment is open on purpose. The rules for
 the action stay, for example the word of the user for a drop.
 
-## The start of the initial planner
-
-The planner is one role. The user starts the initial planner by hand, as [The start prompts](#the-start-prompts) says.
-
-The initial planner is the planner that writes the first issues of a milestone with the user, in its own tab.
-
-- The initial planner works with the user directly, as
-  [Reports and questions of a session](shared/working-with-the-user.md#reports-and-questions-of-a-session) of
-  working-with-the-user.md says. It tells and asks the user in its own tab.
-- After its start reads, the initial planner reads the title and the description of its milestone, with the read command
-  of [The read of the milestones](#the-read-of-the-milestones). Then it starts the drafts of the issues at once. The
-  prompt names no kinds of GitHub objects to make, so the initial planner still asks the user before a post, as
-  [The order of the work](#the-order-of-the-work) says.
-- When the user says that the initial planning is done, the initial planner waits for the report of each issue subagent
-  that still runs. It posts each such draft after its reviews, under [The post of a draft](#the-post-of-a-draft). Then
-  it runs the rounds of [Session-review rounds](shared/session-review-rounds.md).
-
-  It posts each draft of a finding of its rounds after that draft's reviews. Only then does it give the report of the
-  rounds to the user in its own tab. Then it ends its work. After its eligibility judgment, the planner closes its own
-  tab under [Planner closure](orchestrator/milestone-close.md#planner-closure). In the other cases, the user closes the
-  tab.
-
-  For the initial planner, a finding of a round that the user wants posted is a draft of
-  [The initial planner](#the-initial-planner).
-
-- The user stops the initial planner in three steps:
-  - (a) The user asks the initial planner in its tab to run its rounds of
-    [Session-review rounds](shared/session-review-rounds.md).
-  - (b) The user waits for the report of the rounds in its tab.
-  - (c) After its eligibility judgment, the planner closes its own tab under
-    [Planner closure](orchestrator/milestone-close.md#planner-closure). In the other cases, the user closes the tab.
-- The issue-draft subagent of each planner session writes each draft to `/tmp/tasker/<slug>/drafts/<file>.md`.
-- For a draft that waits for a decision of the user, [The escape hatch](#the-escape-hatch) says what the answer of the
-  user does.
-
-### The read of the milestones
-
-To read the milestones, the planner runs
-`gh api --paginate 'repos/codeguru42/tasker/milestones?state=all&per_page=100'`.
-
-### The start prompts
-
-This subsection gives the start of the initial planner by the user and its first prompt. The user starts the initial
-planner in the steps of [The steps of the user](../orchestrator.md#the-steps-of-the-user) of orchestrator.md, with the
-role `planner` in place of the role `orchestrator`. The user reads the entry `sessions.models.planner` and gives the own
-name `planner-<slug>`. [GLOSSARY.md](shared/GLOSSARY.md) defines the slug.
-
-The first prompt is the template
-[`prompt-templates/start/planner-initial.md`](../../prompt-templates/start/planner-initial.md). The user makes the
-prompt from this file in the steps of [The steps of the user](../orchestrator.md#the-steps-of-the-user). The user puts
-the milestone title in place of `{{MILESTONE}}`.
-
-The prompt asks for the start reads of `AGENTS.md` and `docs/planner.md`. It says that this is the initial planning, in
-which the user works with the planner in this tab. After the start reads, it asks for the read of the title and the
-description of the milestone.
-
 ## The order of the work
 
 - The user decides when a milestone starts. This rule has one exception. At the end of its work, the ticket planner
@@ -939,8 +883,6 @@ description of the milestone.
   orchestrator of its posted tickets, as [The end of the work](#the-end-of-the-work) says. The planner plans one
   milestone at a time. If the user asks, the planner writes the issues of the next milestone before the current
   milestone ends.
-- The initial planner first starts an issue-draft subagent for each issue of the milestone. It posts each draft after
-  its reviews under [The post of a draft](#the-post-of-a-draft).
 - If the request does not say which kinds of GitHub objects to make (milestones, issues, project items), the planner
   asks the user before a post. The reason: a request such as "post everything" can mean milestones only. For a ticket
   set planner, the yes to the list answers this question, as [The yes and the posts](#the-yes-and-the-posts) says.
@@ -972,8 +914,8 @@ correction does not reach the plan of a later task.
 The rule adds no read and no command. Its test is the `tasker task status` read and the read of the issue state of
 [The reads before the write](shared/issues.md#the-reads-before-the-write). Each change of a body already runs these
 reads right before its write. The actor of the reads is the actor of the write. The issue-post subagent of the post runs
-the reads, in step 3 of [The steps of a post](issue-post.md#the-steps-of-a-post), for a planner session and for a
-planner subagent. For a session with no role, the ad hoc post subagent runs them.
+the reads, in step 3 of [The steps of a post](issue-post.md#the-steps-of-a-post), for a planner subagent. For a session
+with no role, the ad hoc post subagent runs them.
 
 The change passes each gate of a change of the body of an open issue:
 
@@ -1043,6 +985,11 @@ stay guesses:
 - Guess 1: the words give a general rule for each open issue, not a choice for #1023 only.
 - Guess 2: the condition is "no task exists for the issue", and "it is currently blocked" gives a reason for the case of
   #1023, not a second condition.
+
+### The read of the milestones
+
+To read the milestones, the planner runs
+`gh api --paginate 'repos/codeguru42/tasker/milestones?state=all&per_page=100'`.
 
 ## The issue subagents of a planner
 
@@ -1449,19 +1396,11 @@ The post of a draft by each planner with no approval of the user does not cover 
 - The approval of a measure that changes [the state of the user](task-subagent/plan-review.md#the-state-of-the-user).
   The escape hatch covers the wait of the draft, but only the user approves the measure.
 
-### The initial planner
-
-The initial planner starts the issue subagents of each draft, as
-[The issue subagents of a planner](#the-issue-subagents-of-a-planner) says. It posts each draft after its reviews under
-[The post of a draft](#the-post-of-a-draft). Then it reports the post in its chat under that subsection. For the work on
-a draft, it follows [The drafts of a session with no role](#the-drafts-of-a-session-with-no-role), with its own name in
-place of the ad hoc name. An issue-post subagent makes each of its posts, with the entry `sessions.models.issue-post`.
-
 ## What goes in a ticket
 
-- A milestone can need manual steps of the user before its work, for example an install or a login. Then the initial
-  planner files a manual-steps issue for them. Whether a step needs this issue is a judgment. The judgment is open on
-  purpose, and the initial planner makes it.
+- A milestone can need manual steps of the user before its work, for example an install or a login. Then the ticket
+  planner plans a manual-steps issue for them. Whether a step needs this issue is a judgment. The judgment is open on
+  purpose, and the ticket planner makes it. A planner subagent drafts and posts the issue, as for each other ticket.
 
   The body of a manual-steps issue says that the user does it and that no assistant session runs it. It gives each step
   and the test of each step. A root issue is an issue with no open blocker in its milestone. The manual-steps issue is a
@@ -1484,10 +1423,7 @@ place of the ad hoc name. An issue-post subagent makes each of its posts, with t
 - If the planner shows the list of milestones, it uses one table with the columns `#`, `Milestone` and `Description`,
   one row for each milestone, and "Future" last. The description in each row is the description of the milestone on
   GitHub. Notes go below the table.
-- The user names the initial planner `planner-<slug>` with the flag `-n` of `claude`, for example `planner-m7`. This is
-  the form of `claude`. A pi planner gets its name as
-  [The read of the own name](../sessions.md#the-read-of-the-own-name) says. [GLOSSARY.md](shared/GLOSSARY.md) defines
-  the slug. The name of a session is a noun for its role, not a verb. Examples are `orchestrator-<slug>` and
-  `planner-<slug>`. The name tells the user which session is the planner and which session is an orchestrator. For
-  example, on 2026-10-15, the user confused a planner with the orchestrator.
+- The name of a session is a noun for its role, not a verb. Examples are `orchestrator-<slug>` and
+  `ticket-planner-<milestone slug>`. The name tells the user which session is the planner and which session is an
+  orchestrator. For example, on 2026-10-15, the user confused a planner with the orchestrator.
   [The notice rule](shared/doc-reads.md#the-notice-rule) says which sessions get a notice.

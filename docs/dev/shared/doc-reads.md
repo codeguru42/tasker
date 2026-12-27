@@ -5,9 +5,9 @@ description: Load this document when you need to decide which tracked documents 
 
 # Doc reads
 
-The readers of this page are the orchestrator, the task subagents, each planner, each question session, the issue
-subagents and each session with no role. Each planner, each question session, each issue subagent and each session with
-no role read the doc-read rule.
+The readers of this page are the orchestrator, the task subagents, the spec planner, each ticket planner, each question
+session, the issue subagents and each session with no role. The spec planner, each ticket planner, each question
+session, each issue subagent and each session with no role read the doc-read rule.
 
 ## The re-read rule
 
@@ -93,8 +93,8 @@ The orchestrator of the ticket does these steps:
 2. If no file of the report is a doc of the orchestrator of the ticket, send no notice.
 3. Read your own name from the first line of the output of `ListAgents`, as [sessions.md](../../sessions.md) says. If a
    doc of the orchestrator changed, each session whose name starts with `orchestrator-`, except your own session, is
-   another orchestrator. A session with another name, for example `planner-m7`, gets no notice. A milestone hold can
-   stop this notice, as [A milestone hold](working-with-the-user.md#a-milestone-hold) says.
+   another orchestrator. A session with another name, for example `spec-planner-m40-search`, gets no notice. A milestone
+   hold can stop this notice, as [A milestone hold](working-with-the-user.md#a-milestone-hold) says.
 4. Send one notice to each session of step 3 with `SendMessage`. Take the landed commit and the sections that changed
    from the same report. The notice names them in one or two lines.
 
@@ -110,8 +110,8 @@ The notice is information. When the other orchestrator gets a notice, the other 
 re-read rule before its next step. The other orchestrator takes the rule from the doc, not from the notice. The other
 orchestrator also sends a task subagent notice to its own task subagents in flight, as
 [the task subagent notice](#the-task-subagent-notice) says. A covered session that gets a notice does step 1 again
-before its read. If the branch check fails, a planner session reads no doc and tells the user. It repeats the check at
-its next notice, or when the user says that `main` is back.
+before its read. If the branch check fails, a spec planner or a ticket planner reads no doc and tells the user. It
+repeats the check at its next notice, or when the user says that `main` is back.
 
 Each orchestrator has its own docs of the orchestrator, because each prompt names its own docs. `AGENTS.md`,
 `docs/orchestrator.md`, the pages of its list "The pages", `docs/sessions.md`, `docs/dev/shared/GLOSSARY.md`,
@@ -238,7 +238,8 @@ lists of [the allowed commands](../orchestrator/allowed-commands.md).
 
 Only a session of the kind `claude` is covered. The covered sessions are:
 
-- The orchestrator, each planner session and the [question session](../question-pane/question-pane.md#a-question-pane).
+- The orchestrator, the spec planner, each ticket planner and the
+  [question session](../question-pane/question-pane.md#a-question-pane).
 - Each session that works with the user and has no role.
 - A session that runs `/session-review`.
 - The issue subagents (issue-draft, issue-review and issue-post), whatever session starts them.
@@ -723,16 +724,16 @@ the session starts in the local clone. The session prompt in
 [`prompt-templates/question-pane/session.md`](../../../prompt-templates/question-pane/session.md) keeps
 `{{LOCAL_CLONE}}`. The session has no other way to learn these commands before its first read.
 
-The start prompts are the first prompts of the orchestrator, the start prompts of the planner and the prompt read of a
-handoff. The session prompt of a question pane is also a start prompt. These four kinds of start prompt read this doc at
-their start. The prompt of an issue subagent and of the ad hoc post subagent is also a start prompt. The ad hoc post
-subagent is the subagent of the main session that posts a reviewed ad hoc draft, including a recurrence comment. These
-two prompts do not read this doc at their start. This recurrence path follows the user's decision on 2026-11-30 and
+The start prompts are the first prompts of the orchestrator and the prompt read of a handoff. The session prompt of a
+question pane is also a start prompt. These three kinds of start prompt read this doc at their start. The prompt of an
+issue subagent and of the ad hoc post subagent is also a start prompt. The ad hoc post subagent is the subagent of the
+main session that posts a reviewed ad hoc draft, including a recurrence comment. These two prompts do not read this doc
+at their start. This recurrence path follows the user's decision on 2026-11-30 and
 [A recurrence](issues.md#a-recurrence). An issue subagent keeps [the read rule](../issue-subagents.md#the-read-rule).
 The ad hoc post subagent follows each rule of [docs/dev/issue-post.md](../issue-post.md), so it keeps the same read
 rule.
 
-After the pull, a session of one of the four kinds reads this doc first, with the Read tool. This read is a complete
+After the pull, a session of one of the three kinds reads this doc first, with the Read tool. This read is a complete
 read of this doc, as item 2 of step 2 says. The first paragraph of this doc names the rules that each reader follows. It
 does not give the part of this doc that a reader reads at its start. Then the session reads `<head>` and `<origin>` and
 runs the clean-tree check, as step 1 item 4 says. Then it does step 2 item 4 for this doc. If a check fails, the session

@@ -10,11 +10,11 @@ also gives the sections "The start of a session by the user", "The start of a he
 start", "The herdr agent name in a handoff", "The start gate of a pi session", "Two sessions with one name" and "A
 blocked session". [The glossary](dev/shared/GLOSSARY.md) gives the other terms that the sessions use.
 
-The sessions of a slug are `planner-<slug>` and `orchestrator-<slug>`. The slug of a set scope names only
-`orchestrator-<slug>`, as [The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator) says. The
-sessions of a milestone slug are `spec-planner-<milestone slug>` and `ticket-planner-<milestone slug>`. A ticket set
-planner first has the name `ticket-planner-set-<id>`. Then `tasker ticket-planner name` gives it the name
-`ticket-planner-<name slug>`. The [glossary](dev/shared/GLOSSARY.md) defines these slugs.
+The session of a slug is `orchestrator-<slug>`. The slug is the slug of a milestone or of a set scope, as
+[The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator) says. The sessions of a milestone slug are
+`spec-planner-<milestone slug>` and `ticket-planner-<milestone slug>`. A ticket set planner first has the name
+`ticket-planner-set-<id>`. Then `tasker ticket-planner name` gives it the name `ticket-planner-<name slug>`. The
+[glossary](dev/shared/GLOSSARY.md) defines these slugs.
 
 ## The read of the own name
 
@@ -30,7 +30,8 @@ Every other pi session gets its own name from `-n <name>` at the start. Before i
 `grep -m1 '"type":"session_info"' "$PI_SESSION_FILE"` and takes the value of `"name"`. Its role and its slug come from
 that name, as [the glossary](dev/shared/GLOSSARY.md) says. The own name and the herdr agent name relate in this way:
 
-- In each other start, a planner, an orchestrator and a session of a topic handoff have the same text for both.
+- In each other start, a spec planner, a ticket planner, an orchestrator and a session of a topic handoff have the same
+  text for both.
 - An orchestrator of `tasker orchestrator start` has the first 32 characters of its own name as its herdr agent name.
 - A ticket planner of `tasker ticket-planner start` without `--handoff` has the first 32 characters of its own name as
   its herdr agent name.
@@ -177,8 +178,7 @@ steps of this section.
 A spec planner and a ticket planner take the folder of the herdr scripts from the field `scripts_dir` of their start
 prompt. An orchestrator takes this folder from the same field for
 [the ack of the start](orchestrator.md#the-ack-of-the-start). It does no lookup with `command -v tasker` for the script
-of the ack. Each other planner resolves `command -v tasker` with `realpath`. If the result is `<package>/dist/main.js`,
-it uses `<package>/herdr-scripts/`.
+of the ack.
 
 Run `wait-session-name.js` only after a successful start of a `pi` session. Pass the pane id, expected session name and
 a deadline within 300 seconds of the start return. The script reads `herdr agent list` and the session record in the

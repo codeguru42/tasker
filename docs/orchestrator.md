@@ -185,9 +185,9 @@ For each other start outside a handoff, the user runs the command.
 The command takes no handoff file. So the user starts these sessions by hand, in the steps below:
 
 - An orchestrator with the prompt of a handoff file, for example after a failed start check
-- The new session of [a topic handoff](dev/shared/handoff.md#a-topic-handoff), with the prompt of its file
+- The new session of [a topic handoff](dev/shared/handoff.md#a-topic-handoff), with the prompt of its file. A new ticket
+  planner is the exception.
 
-The user also starts the initial planner in these steps, as [The start prompts](dev/planner.md#the-start-prompts) says.
 The steps take the form of step 2 of
 [The start of a session by the user](sessions.md#the-start-of-a-session-by-the-user).
 
@@ -212,14 +212,6 @@ pi -n orchestrator-<slug> --provider <upstream> --model <model> --thinking <effo
 The row of the kind in [the seam of an agent kind](config.md#the-seam-of-an-agent-kind) gives each flag and the place of
 the first prompt. If `sessions.models.orchestrator` has no entry, the user leaves out the model flags and the effort
 flag. An example is `claude -n orchestrator-m31 "<first prompt>"`.
-
-The prompt of the initial planner is no prompt of a handoff file. The user makes that prompt in these steps:
-
-1. Pick the template file that [The start prompts](dev/planner.md#the-start-prompts) names.
-2. Read the file from `origin/main` with [the old read](dev/shared/doc-reads.md#the-old-read).
-3. Take the text after the second `---` line.
-4. Replace each `{{NAME}}` with its value.
-5. Type the result in one line as the first prompt.
 
 The user stops an orchestrator that the user started. The user stops an orchestrator that a ticket planner started in
 the same way as one that the user started. For this stop, the user asks the orchestrator in its pane to run its rounds.

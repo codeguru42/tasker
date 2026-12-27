@@ -295,8 +295,8 @@ message of the new session is the filled start prompt, and it names the path of 
 ## A topic handoff
 
 A topic handoff moves one topic of a session to a new session, for example the planning of an npm publish to a new
-planner. The old session keeps its other work. A request of the user for a handoff of one topic to a new session is a
-topic handoff.
+ticket planner. The old session keeps its other work. A request of the user for a handoff of one topic to a new session
+is a topic handoff.
 
 Only the user starts a topic handoff. The old session does not suggest one, and the counts of
 [The suggestion of a handoff](#the-suggestion-of-a-handoff) do not start one.
@@ -319,27 +319,33 @@ section of a role page.
 The file goes in the shared handoff folder of [The handoff file](#the-handoff-file), with the name form of that section.
 This also holds for a topic handoff of an orchestrator. The reason: the new session of a topic handoff can have another
 role, and only an orchestrator has its own handoff folder. The role part is the role of the new session with the topic
-as its slug, for example `2026-10-25-1430-npm-planner.md`. The new session does
+as its slug, for example `2026-10-25-1430-npm-ticket-planner.md`. The new session does
 [The check of the handoff folder](#the-check-of-the-handoff-folder).
 
-The new session has the name `<role>-<topic>`, for example `planner-npm`. The topic is the topic of the file name. Under
-`pi`, the new session gets this name from `-n`, as
+A new ticket planner starts in two steps:
+
+1. The user starts it with `tasker ticket-planner start` and no name.
+2. In its tab, the user types the prompt of the file as the request.
+
+A new session of another role has the name `<role>-<topic>`, for example `orchestrator-npm`. The topic is the topic of
+the file name. Under `pi`, the new session gets this name from `-n`, as
 [The read of the own name](../../sessions.md#the-read-of-the-own-name) says. [docs/dev/shared/GLOSSARY.md](GLOSSARY.md)
-gives the form of the own name of a session. The old session puts this name in the prompt of the handoff file.
+gives the form of the own name of a session. The old session puts this name in the prompt of the handoff file. For a new
+ticket planner, the prompt holds no name, because tasker names that session.
 
 When the old session is an orchestrator, it gives the path of the file and the prompt to the user as a progress report
 of [Reports and questions of a session](working-with-the-user.md#reports-and-questions-of-a-session), in its own tab.
-The user starts the new session in a new tab, with the prompt of the file as its first message. The old orchestrator
-keeps running. The steps of the role page, [The end of a handoff](#the-end-of-a-handoff) and
-[The stop and the start](#the-stop-and-the-start) do not apply.
+The user starts a new ticket planner in the two steps above. The user starts each other new session in a new tab, with
+the prompt of the file as its first message. The old orchestrator keeps running. The steps of the role page,
+[The end of a handoff](#the-end-of-a-handoff) and [The stop and the start](#the-stop-and-the-start) do not apply.
 
-When the old session is the initial planner, it gives the path of the file and the prompt to the user in its own tab.
-The user starts the new session with the start steps of the role of the new session. The user takes the name of the new
-session from the handoff file, and the prompt of the file is the first prompt. For a planner, the steps are
-[The start prompts](../planner.md#the-start-prompts). For an orchestrator, they are
-[The steps of the user](../../orchestrator.md#the-steps-of-the-user). The old initial planner keeps running. The steps
-of the role page, [The end of a handoff](#the-end-of-a-handoff) and [The stop and the start](#the-stop-and-the-start) do
-not apply.
+The old session can also be no orchestrator, for example a spec planner or a ticket planner. Then it gives the path of
+the file and the prompt to the user in its own tab. The user starts a new ticket planner in the two steps above. The
+user starts each other new session with the start steps of its role. The user takes the name of that session from the
+handoff file, and the prompt of the file is the first prompt. For an orchestrator, the start steps are
+[The steps of the user](../../orchestrator.md#the-steps-of-the-user). The old session keeps running. The steps of the
+role page, [The end of a handoff](#the-end-of-a-handoff) and [The stop and the start](#the-stop-and-the-start) do not
+apply.
 
 On 2026-10-25, the user asked orchestrator-m21 for "a handoff for a new session to plan publishing to NPM". The session
 first wrote the full orchestrator handoff. The user said: "we don't need to handoff this entire session. Just include

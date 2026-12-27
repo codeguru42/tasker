@@ -167,9 +167,9 @@ For a spec planner, this rule wins over the rule that a finding stays open until
 A question session first gives each proposal to the user, as
 [The rounds before the close](../question-pane/question-pane.md#the-rounds-before-the-close) says.
 
-After the rounds, the initial planner gives the report of the rounds to the user in its own tab. An orchestrator gives
-its report of the rounds in the report that the milestone is done, a progress report in its own tab. The report gives
-how many rounds ran, as the rule of a round that ran says, what each round found, and the state of each finding.
+After the rounds, an orchestrator gives its report of the rounds in the report that the milestone is done, a progress
+report in its own tab. The report gives how many rounds ran, as the rule of a round that ran says, what each round
+found, and the state of each finding.
 
 The report of the rounds of an orchestrator of a set scope is a progress report in its own tab, as
 [The end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) says for its last report.

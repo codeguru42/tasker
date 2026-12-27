@@ -1,24 +1,24 @@
 ---
 name: issue-post
-description: Load this document when an issue-post subagent starts, when a planner starts one, or when a subagent posts a reviewed ad hoc draft.
+description: Load this document when an issue-post subagent starts, when a planner subagent starts one, or when a subagent posts a reviewed ad hoc draft.
 ---
 
 # The issue-post subagent
 
 This page gives the rules that each [issue-post subagent](shared/GLOSSARY.md) follows for its post of one approved issue
 or one approved comment. An issue post is a new issue, or a change of the title or the body of an open issue. A comment
-post is the post of an approved comment. For a recurrence, the issue-post subagent posts for the initial planner and
-each planner with a role. A planner subagent handles pane items and the tickets of a ticket planner, then starts its
-issue-post subagent. The ad hoc post subagent posts for a session with no role. [A comment post](#a-comment-post) gives
-its rules. The ticket planner routes every issue post and comment through its planner workers. Each rule outside that
-section is for an issue post, except a rule that names a comment post or a close. An issue-post subagent can also close
-an issue, only as [The close of a dropped ticket](#the-close-of-a-dropped-ticket) says. A comment post also follows
+post is the post of an approved comment. For a recurrence, the issue-post subagent posts for a planner subagent. A
+planner subagent handles pane items and the tickets of a ticket planner, then starts its issue-post subagent. The ad hoc
+post subagent posts for a session with no role. [A comment post](#a-comment-post) gives its rules. The ticket planner
+routes every issue post and comment through its planner workers. Each rule outside that section is for an issue post,
+except a rule that names a comment post or a close. An issue-post subagent can also close an issue, only as
+[The close of a dropped ticket](#the-close-of-a-dropped-ticket) says. A comment post also follows
 [The count of the body](#the-count-of-the-body),
 [The writes of an issue-post subagent](#the-writes-of-an-issue-post-subagent) and
 [The result of an issue-post subagent](#the-result-of-an-issue-post-subagent). The readers of this page are these:
 
 - Each issue-post subagent, as [the read rule](issue-subagents.md#the-read-rule) says.
-- Each planner session that starts an issue-post subagent and each planner subagent, because each reads its result. The
+- Each planner subagent, because it starts an issue-post subagent and reads its result. The
   [starter rule](planner-subagent/planner-subagent.md#the-starter-of-an-issue-subagent) scopes direct starts.
 - For recurrence comments, the ticket planner sends the item to its planner subagent. The planner subagent starts an
   issue-post subagent and gives it the comment post and priority step. A session with no role uses its ad hoc post
@@ -190,7 +190,7 @@ first-line mark test, count, state and priority reads, accepted values, targets,
 
 Report the confirmed comment separately from the priority outcome. Give the actual count, old priority and new priority
 when known. Name each skip reason. For a failed read or write, give the command and error, and name unknown values. The
-planner subagent relays both facts. The initial planner gives both facts to the user.
+planner subagent relays both facts. The ticket planner gives both facts to the user.
 
 ## The close of a dropped ticket
 
@@ -336,15 +336,15 @@ An issue-post subagent makes only these writes:
   prompt, with `.body.md` in place of the `.md` at its end. For example, the draft file
   `/home/u/.local/share/tasker/codeguru42-tasker/m31-orchestrator/orchestrator/drafts/plan-3-links.md` gets the body
   file `/home/u/.local/share/tasker/codeguru42-tasker/m31-orchestrator/orchestrator/drafts/plan-3-links.body.md`. The
-  draft file `/tmp/tasker/docs/drafts/links.md` gets the body file `/tmp/tasker/docs/drafts/links.body.md`. The subagent
-  writes no other file. The pull of step 1 of [the doc-read rule](shared/doc-reads.md#the-doc-read-rule) is no write, as
-  [The bans of a subagent](issue-subagents.md#the-bans-of-a-subagent) says.
+  draft file `/tmp/tasker/adhoc-docs/drafts/links.md` gets the body file `/tmp/tasker/adhoc-docs/drafts/links.body.md`.
+  The subagent writes no other file. The pull of step 1 of [the doc-read rule](shared/doc-reads.md#the-doc-read-rule) is
+  no write, as [The bans of a subagent](issue-subagents.md#the-bans-of-a-subagent) says.
 
 The reasons for this path:
 
-- The draft folder of an orchestrator holds the repo slug and the folder name. The old folder holds the own name. Each
-  other draft folder holds the slug of the planner or the ad hoc name. So a body file collides only where its draft file
-  collides.
+- The draft folder of an orchestrator holds the repo slug and the folder name. The old folder holds the own name. The
+  draft folder of a ticket planner is in the folder of its run. The draft folder of a session with no role holds the ad
+  hoc name. So a body file collides only where its draft file collides.
 - Two planner subagents of one orchestrator share a draft folder. The count read and the counts of the session keep
   their names apart, as [The name](planner-subagent/planner-subagent.md#the-name) says. After a compaction, two planner
   subagents of one session can have one name, and their files can clash, as the known limits of

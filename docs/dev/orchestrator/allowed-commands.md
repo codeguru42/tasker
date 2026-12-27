@@ -6,12 +6,12 @@ description: Load this document when you decide which commands an orchestration 
 # The allowed commands
 
 The reader of this page is each pane owner when it needs an actor list, and the plan session of a task that changes a
-list. A planner session and the main session of an ad hoc draft read the lists of the issue subagents they start. The
-ticket planner reads the planner subagent list before it starts one. An actor does not read this page.
+list. The main session of an ad hoc draft reads the lists of the issue subagents that it starts. The ticket planner
+reads the planner subagent list before it starts one. An actor does not read this page.
 
 For each actor of [the table](permissions.md#the-table), this page lists the commands. The orchestrator looks up and
-passes the list when it starts an actor. A starter passes the list on to its helper. Examples are the planner subagent
-and a planner session, which start an issue subagent.
+passes the list when it starts an actor. A starter passes the list on to its helper. An example is the planner subagent,
+which starts an issue subagent.
 
 The ticket planner passes the planner subagent list only to its planner subagents. Its ticket list subagent and its
 ticket list review subagent are no actors of the table. They receive no command list. The main session of an ad hoc
@@ -412,8 +412,8 @@ The main session's ad hoc post subagent uses the recurrence count, state and pri
 priority write in K7 under [A recurrence](../shared/issues.md#marked-comment-count-and-priority). The write can apply an
 automatic raise or the priority the user approved for this issue and post round. The subagent uses these rules only for
 a confirmed recurrence comment on an issue in `codeguru42/tasker`, after the same approval and confirmation gates. The
-session with no role uses this path. Each planner with a role uses its issue-post subagent for the same work. This
-follows the user's decision on 2026-11-30.
+session with no role uses this path. A planner subagent uses its issue-post subagent for the same work. This follows the
+user's decision on 2026-11-30.
 
 ## The write subagent of the orchestrator
 
@@ -449,8 +449,7 @@ Source: the opener prompt in
 The prompt also gives the value `writer_folder`. The opener subagent makes no call on this folder.
 
 The planner calls `<scripts_dir>/open-question-pane.js` for its own opener workflow. A spec planner and a ticket planner
-take `<scripts_dir>` from the field `scripts_dir` of their start prompt. Each other planner resolves `command -v tasker`
-with `realpath`. If the result is `<package>/dist/main.js`, the script folder is `<package>/herdr-scripts/`.
+take `<scripts_dir>` from the field `scripts_dir` of their start prompt.
 
 Run the script once as a background shell tool call through the normal permission flow, with one JSON argument and a
 fresh private decision directory. Read each numbered observation and write the matching decision file atomically. The

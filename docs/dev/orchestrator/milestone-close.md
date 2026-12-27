@@ -48,7 +48,7 @@ state table of that section has the rows "A handoff or a close of the milestone 
 handoff or a close of the milestone is due while a write subagent runs". These rows win over the rule that the steps of
 the close need no other word of the user.
 
-Use this order only for the close of a milestone. A handoff, the end of the initial planning and each other stop of a
+Use this order only for the close of a milestone. A handoff, the end of a ticket planner and each other stop of a
 session keep their own procedures. During the close, no session starts a new session of a role or a next milestone on
 its own. A word of the user can still start one.
 
@@ -96,30 +96,19 @@ The own-session closure has these states.
 
 ## Planner closure
 
-After its final report, the planner first decides that it can close its own tab. A planner that was resumed, restarted,
-opened in a pane, or cannot establish its own pane, tab and one-pane tab stays open and reports why. Only after this
-eligibility decision, it makes `<scripts_dir>/close-own-tab.js` its last tool call, with one JSON argument containing
-its own name. The script reads `HERDR_TAB_ID` and `HERDR_PANE_ID`, checks the matching agent row and one-pane count,
-then runs `herdr tab close` last. On failure, the planner stays open and reports the command and captured output. On
-success, the tab can close before any success message. The closure can work in a one-pane tab that herdr started. No one
-measured the closure of a resumed or restarted session, of a session opened by hand, or of a tab with more panes.
+At the end of its work, the ticket planner closes its tab with `tasker ticket-planner end <name>`. The command makes its
+own checks. [The end of the ticket planner](../planner.md#the-end-of-the-ticket-planner) gives the steps of a milestone
+planner. [The end of the work](../planner.md#the-end-of-the-work) gives the steps of a ticket set planner.
 
-After a handoff, the old ticket planner uses `tasker ticket-planner close-tab <name>` in place of `close-own-tab.js`.
-The reason: two sessions have the same own name, and the script needs exactly one agent row with that name. The command
-makes its own checks, so the eligibility decision above does not apply. The old ticket planner runs it only after the
-accepted acknowledgment of the new session. It asks the user no question about the close.
-[The handoff of the ticket planner](../planner.md#the-handoff-of-the-ticket-planner) gives the steps.
+After an abort with no posted ticket, a ticket set planner uses `tasker ticket-planner end <name> --force`, as
+[The abort of the work](../planner.md#the-abort-of-the-work) says.
 
-At the end of its work, the ticket planner closes its tab with `tasker ticket-planner end <name>` in place of
-`close-own-tab.js`. This command also makes its own checks, so the eligibility decision above does not apply.
-[The end of the ticket planner](../planner.md#the-end-of-the-ticket-planner) gives the steps.
+After a handoff, the old ticket planner uses `tasker ticket-planner close-tab <name>`. This command also makes its own
+checks. The old ticket planner runs it only after the accepted acknowledgment of the new session. It asks the user no
+question about the close. [The handoff of the ticket planner](../planner.md#the-handoff-of-the-ticket-planner) gives the
+steps.
 
-A ticket set planner also closes its tab with `tasker ticket-planner end <name>`, as
-[The end of the work](../planner.md#the-end-of-the-work) says. After an abort with no posted ticket, it uses
-`tasker ticket-planner end <name> --force`, as [The abort of the work](../planner.md#the-abort-of-the-work) says. In
-both cases, it does not use `close-own-tab.js`.
-
-A spec planner uses `tasker spec-planner end` in place of `close-own-tab.js`, as
+A spec planner uses `tasker spec-planner end`, as
 [Approval and handoff](../spec-planner/spec-planner.md#approval-and-handoff) says.
 
 ## The table of the close

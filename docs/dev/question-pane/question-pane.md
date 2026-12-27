@@ -146,8 +146,7 @@ uses that path. A message with no effective Enter stays in the pane and stops th
 text `$HERDR_PANE_ID` names no pane.
 
 A spec planner and a ticket planner take the folder of the herdr scripts from the field `scripts_dir` of their start
-prompt. Each other planner resolves `command -v tasker` with `realpath`. If the result is `<package>/dist/main.js`, it
-uses `<package>/herdr-scripts/`.
+prompt.
 
 The planner sends one JSON argument to `send-pane-message.js` for a message to its owner. The script sends the text,
 waits one second, then sends Enter. It sends the complete header and body as one line, with `LINE-BREAK` in place of

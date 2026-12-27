@@ -48,22 +48,22 @@ planner 1. A ticket planner with a forced end does not count as started.
 
 **Issue-draft subagent**: A subagent that writes one draft of an issue, or one draft of a comment of a planner subagent.
 It follows [issue-subagents.md](../issue-subagents.md), [issue-draft.md](../issue-draft.md) and the shared rules in
-[issue-text.md](../issue-text.md). A [planner subagent](../planner-subagent/planner-subagent.md), a planner session of
-the kind `claude` and the main session of an ad hoc draft start it.
+[issue-text.md](../issue-text.md). A [planner subagent](../planner-subagent/planner-subagent.md) and the main session of
+an ad hoc draft start it.
 
 **Issue-post subagent**: A subagent that posts one approved issue or comment on GitHub. The ticket planner does not
 start it for its work. Its planner subagents start it. For a recurrence comment, it also applies the priority rule under
 [A recurrence](issues.md#a-recurrence), as the user decided on 2026-11-30. It also closes an issue with a comment in
 [The close of a dropped ticket](../issue-post.md#the-close-of-a-dropped-ticket). It follows
 [issue-subagents.md](../issue-subagents.md) and [issue-post.md](../issue-post.md). A
-[planner subagent](../planner-subagent/planner-subagent.md) or a planner session of the kind `claude` starts it. A
-session with no role uses its separate ad hoc post subagent for a recurrence comment.
+[planner subagent](../planner-subagent/planner-subagent.md) starts it. A session with no role uses its separate ad hoc
+post subagent for a recurrence comment.
 
 **Issue-review subagent**: A subagent that reviews one draft of an issue, or one draft of a comment of a planner
 subagent. The ticket planner does not start it for its work. The subagent follows
 [issue-subagents.md](../issue-subagents.md), [issue-review.md](../issue-review.md) and the shared rules in
-[issue-text.md](../issue-text.md). A [planner subagent](../planner-subagent/planner-subagent.md), a planner session of
-the kind `claude` and the main session of an ad hoc draft start it.
+[issue-text.md](../issue-text.md). A [planner subagent](../planner-subagent/planner-subagent.md) and the main session of
+an ad hoc draft start it.
 
 **Item of planning work**: One unit of work for a planner. It is one lesson, one measured fact, one finding, one
 recurrence, or one proposed issue (also a change of the title or the body of an issue). It is also one relay, request,
@@ -152,8 +152,8 @@ After a handoff of the session, its session ref is stale.
 [The start of an orchestrator](../../orchestrator.md#the-start-of-an-orchestrator) says. The slug of a milestone is the
 first word of the milestone title in lowercase. For example, the slug of the milestone M9 is `m9`. The slug of a set
 scope is its name slug, for example `docs-fix` for `Docs fix`. The name slug is the initial name by the rule of the
-milestone slug. `planner-<slug>` uses the slug of a milestone. The slug is not the path slug or the title slug of the
-code, for example in `src/issue-key/path-slug.ts` and `src/vcs/git/worktree.ts`.
+milestone slug. The slug is not the path slug or the title slug of the code, for example in `src/issue-key/path-slug.ts`
+and `src/vcs/git/worktree.ts`.
 
 **Socket address**: The `uds:` value in the `from` field of a message from a session, for example
 `uds:/run/user/30033/cc-socks/2406691.sock`. After a handoff of the session, its socket address is stale.

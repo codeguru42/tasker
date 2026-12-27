@@ -1,6 +1,6 @@
 ---
 name: issue-draft
-description: Load this template when a planner subagent, a planner session or the main session of an ad hoc draft fills the prompt of an issue-draft subagent, or you change that prompt.
+description: Load this template when a planner subagent or the main session of an ad hoc draft fills the prompt of an issue-draft subagent, or you change that prompt.
 placeholders:
   RULE_DOCS: The rule documents listed in The read rule, one path on each line, or none.
   DRAFT_FILE: The path of the draft file that the subagent writes.

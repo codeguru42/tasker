@@ -9,9 +9,8 @@ This page gives the rules that each [issue-review subagent](shared/GLOSSARY.md) 
 readers of this page are these:
 
 - Each issue-review subagent, as [the read rule](issue-subagents.md#the-read-rule) says.
-- Each starter that fills the bans of this page into a prompt: a planner subagent, a planner session of the kind
-  `claude` and the main session of an ad hoc draft. The ticket planner starts no issue-review subagent. Its planner
-  subagents start them and read their results.
+- Each starter that fills the bans of this page into a prompt: a planner subagent and the main session of an ad hoc
+  draft. The ticket planner starts no issue-review subagent. Its planner subagents start them and read their results.
 
 When a step of its work needs a doc that a link of this page names, a reader reads that doc. A reader does not read it
 at its start unless the prompt lists it as a start read, as [The read rule](issue-subagents.md#the-read-rule) says.
