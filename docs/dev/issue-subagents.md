@@ -308,13 +308,17 @@ planner links two issues when one issue needs", which names the planner.
   involving operators belong in M22, not docs. They can be planned here, but they go to that milestone." In the plan and
   in the landing, the tickets of "Docs" have no order with the numbered milestones. The start order of the tickets that
   can start comes from [the priority rule](orchestrator/pick-the-tickets.md#pick-the-tickets), and a milestone does not
-  change it.
+  change it. A ticket of a ticket planner with no milestone is an exception. Its issue never goes in "Docs", as the last
+  bullet of this list says.
 - GitHub holds the state of each issue and each piece of pending work. If the planner defers a fix, it writes the fix as
   an issue in its later milestone at once.
 - An issue can have the milestone `none` only if a rule permits it.
   [The milestone of an outside proposal](planner-subagent/planner-subagent.md#the-milestone-of-an-outside-proposal) is
-  such a rule. The create call of such an issue names no milestone. The issue has no earlier and no later milestone. No
-  `gh issue list --milestone` read runs with `none`. The read for the milestone of a linked issue still runs.
+  such a rule.
+  [The milestone of a ticket with no milestone](planner-subagent/planner-subagent.md#the-milestone-of-a-ticket-with-no-milestone)
+  is the second such rule. The create call of such an issue names no milestone. The issue has no earlier and no later
+  milestone. No `gh issue list --milestone` read runs with `none`. The read for the milestone of a linked issue still
+  runs.
 
 ## The scope of a ticket
 

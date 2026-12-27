@@ -63,6 +63,10 @@ The source in the prompt can say that the item is an outside proposal. Then, for
 over [The milestone of an issue](issue-subagents.md#the-milestone-of-an-issue). The issue-review subagent gives no
 finding about a picked milestone, a milestone of the user or `none`.
 
+The source in the prompt can also say that the item is a ticket with no milestone. Then, for a new issue,
+[The milestone of a ticket with no milestone](planner-subagent/planner-subagent.md#the-milestone-of-a-ticket-with-no-milestone)
+wins in the same way. The issue-review subagent gives no finding about `none`.
+
 ## The tests of a comment draft
 
 The prompt gives the kind of the draft. If the kind is a comment, the issue-review subagent tests the draft against

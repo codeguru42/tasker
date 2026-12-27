@@ -395,6 +395,10 @@ The yes to the list also answers the question about the kinds of GitHub objects.
 post. [The escape hatch](#the-escape-hatch) stays. The approval of a comment also stays, as
 [The rules for the user alone](#the-rules-for-the-user-alone) says.
 
+Each new issue of the list gets no milestone. The session passes no milestone title to the planner subagent.
+[The milestone of a ticket with no milestone](planner-subagent/planner-subagent.md#the-milestone-of-a-ticket-with-no-milestone)
+gives the `scope` of such a ticket and the rule for its issue.
+
 ### The ticket list
 
 This section gives the work of the M32 ticket planning session between its start and its first planner subagent. These

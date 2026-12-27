@@ -1160,6 +1160,30 @@ has no value, the result says so and does not give `none`.
 [The work on an outside proposal](../shared/pane-proposals.md#the-work-on-an-outside-proposal) says where the ticket
 planning session keeps the value.
 
+## The milestone of a ticket with no milestone
+
+A [ticket planner with no milestone](../planner.md#the-yes-and-the-posts) plans the tickets of its ticket list. For each
+item about such a ticket, its `scope` starts with `ticket with no milestone`. The `scope` holds no milestone title.
+
+Each new issue of such an item gets the milestone `none`. This rule wins over each rule that gives such an issue a
+milestone. An example is the rule for the milestone "Docs" in
+[The milestone of an issue](../issue-subagents.md#the-milestone-of-an-issue).
+
+The planner subagent gives `none` to each issue subagent of the draft. It reads no open milestones for the draft and
+picks no milestone.
+
+The source in each issue-draft prompt and each issue-review prompt of such an issue starts with this line:
+
+```text
+The item is a ticket with no milestone, so its issue gets the milestone `none`.
+```
+
+For this line, this rule wins over the rule that a prompt gives the source word for word. The prompt of an issue-post
+subagent has no source, so it gets no such line.
+
+The rule holds only for a new issue of the ticket list. A pane proposal of the same session gets another `scope`, and
+its new issue follows [The milestone of an issue](../issue-subagents.md#the-milestone-of-an-issue).
+
 ## The kept rules
 
 In each kept rule, "the planner" and "each planner" also name the planner subagent. The lists of this section, of The

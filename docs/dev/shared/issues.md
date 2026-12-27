@@ -31,7 +31,8 @@ GitHub.
   [the close of a dropped ticket](../planner.md#the-close-of-a-dropped-ticket) needs no approval of its own. For a
   planner draft that waits for a decision of the user, [The escape hatch](../planner.md#the-escape-hatch) of planner.md
   says what the answer does. The planner also makes sure of the kinds of GitHub objects to make, as
-  [The order of the work](../planner.md#the-order-of-the-work) of planner.md says.
+  [The order of the work](../planner.md#the-order-of-the-work) of planner.md says. For a ticket planner with no
+  milestone, [the yes to the list](../planner.md#the-yes-and-the-posts) settles these kinds.
 
 - If you post an issue and are not a planner, read another rule in
   [The body of an issue](../issue-subagents.md#the-body-of-an-issue). This is the bullet that starts: "Before the post,
@@ -63,7 +64,8 @@ GitHub.
   Auto mode can deny a compound `gh issue create` call. A compound call needs an allow rule for each part, and a
   redirect gets its own check.
 
-  If the milestone of the draft is `none`, the session leaves `--milestone '<milestone>'` out of the call.
+  If the milestone of the draft is `none`, the session leaves `--milestone '<milestone>'` out of the call. An example is
+  [a ticket with no milestone](../planner-subagent/planner-subagent.md#the-milestone-of-a-ticket-with-no-milestone).
 
 - If an issue already covers the change, the session that posts the issue offers the user an extension of that issue
   (its body or its links) instead of a new issue. That session tells the user what each draft has that the other one

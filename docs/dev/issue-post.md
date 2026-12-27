@@ -49,7 +49,8 @@ For an issue post, an issue-post subagent does these steps in this order:
    `gh issue create` alone in a plain call. The bullet of Before a post that starts "The session makes the body file"
    gives the body file and the create. The milestone of the call is the milestone of the draft, under
    [The milestone of an issue](issue-subagents.md#the-milestone-of-an-issue). If the milestone of the draft is `none`,
-   the issue-post subagent leaves `--milestone` out of the call.
+   the issue-post subagent leaves `--milestone` out of the call. An example is
+   [a ticket with no milestone](planner-subagent/planner-subagent.md#the-milestone-of-a-ticket-with-no-milestone).
 3. For a change of an open issue, write the body file of the same bullet. For a change of the body, run the count of The
    count of the body. Then do the reads and the write of
    [The reads before the write](shared/issues.md#the-reads-before-the-write), with the start hash of the prompt.
