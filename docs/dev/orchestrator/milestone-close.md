@@ -114,6 +114,9 @@ At the end of its work, the ticket planner closes its tab with `tasker ticket-pl
 `close-own-tab.js`. This command also makes its own checks, so the eligibility decision above does not apply.
 [The end of the ticket planner](../planner.md#the-end-of-the-ticket-planner) gives the steps.
 
+A spec planner uses `tasker spec-planner end` in place of `close-own-tab.js`, as
+[Approval and handoff](../spec-planner/spec-planner.md#approval-and-handoff) says.
+
 ## The table of the close
 
 This page gives the row of the GitHub milestone closure.
