@@ -254,6 +254,14 @@ describe("skills/tasker/SKILL.md", () => {
     },
   );
 
+  it.each(["show", "show-proposals"])(
+    "links tasker ticket-planner %s to its heading in a reference file",
+    async (name) => {
+      const missing = await missingReferences(readSkill(), readReferenceFile, undefined, ["ticket-planner"]);
+      expect(missing).not.toContain(name);
+    },
+  );
+
   it("states the Codex quoting rule", () => {
     expect(quoteText()).toContain(
       "put single quotes around the full GitHub issue key in each `tasker` shell command that you build",

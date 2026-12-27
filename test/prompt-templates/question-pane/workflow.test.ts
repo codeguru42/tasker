@@ -1469,11 +1469,28 @@ describe("the start of each session of the ticket planner in the docs", () => {
       expect(section).toContain("`tasker ticket-planner start`");
       expect(section).toContain("`tasker ticket-planner close-tab`");
       expect(section).toContain("`tasker ticket-planner end`");
+      expect(section).toContain("`tasker ticket-planner show`");
+      expect(section).toContain("`tasker ticket-planner show-proposals`");
       expect(section).toContain("`tasker orchestrator start`");
     },
   );
 
   const ticketPlannerReference = () => readDoc("skills/tasker/references/ticket-planner.md");
+
+  it("says in the command reference that a proposal file with no recorded state is normal output", () => {
+    const section = flat(markdownSection(ticketPlannerReference(), "`tasker ticket-planner show-proposals`"));
+    expect(section).toContain("`state: no recorded state`");
+    expect(section).toContain("A file with no recorded state is normal output");
+  });
+
+  it("says which ticket planner commands only read and which ones change the state", () => {
+    const section = flat(markdownSection(readDoc("docs/dev/code/data-root.md"), "The role database"));
+    expect(section).toContain("`tasker ticket-planner show`");
+    expect(section).toContain("`tasker ticket-planner show-proposals`");
+    expect(section).toContain(
+      "Only `tasker ticket-planner start` and `tasker ticket-planner end` change the state of a ticket planner",
+    );
+  });
 
   it.each([
     ["The checks of the end", 'cannot end ticket planner 1 for codeguru42/tasker "M36 — Ticket Planner":'],
