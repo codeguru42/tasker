@@ -455,9 +455,11 @@ It does these steps in this order:
 1. List `ticket-planner/1/proposals/`.
 2. If this start is a start after a handoff, read the handoff file.
 3. Read the state file.
-4. Handle the files with no field, as [A file with no field](#a-file-with-no-field) says.
-5. Give a notice in the own tab about each file that waits for the word of the user.
-6. Ask for the word of the user in the own question pane.
+4. Change the rows with an old path, as
+   [A row with an old path](../planner-subagent/planner-subagent.md#a-row-with-an-old-path) says.
+5. Handle the files with no field, as [A file with no field](#a-file-with-no-field) says.
+6. Give a notice in the own tab about each file that waits for the word of the user.
+7. Ask for the word of the user in the own question pane.
 
 If no file waits for the word of the user, the session gives no notice and asks no question. After a handoff, the
 planner subagents of the files that the handoff file names start only after the files with no field.

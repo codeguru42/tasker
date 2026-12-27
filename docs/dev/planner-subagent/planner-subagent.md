@@ -557,6 +557,29 @@ Before the first row, a missing state file is an empty table and no failure. The
 After that, a missing state file is a failed read. The owner judges which case applies, and this judgment is open on
 purpose.
 
+#### A row with an old path
+
+A layout step of tasker can move a proposal file to a new path. [The steps](../code/data-root.md#the-steps) gives the
+step for the old pane proposal files. The step changes no row of a state file, so a row can name an old path.
+
+At each start, the ticket planning session looks for such rows right after it reads its state file. It does this before
+it uses a state. If the session is sure which file the row names, it changes the path in the row to the new path. The
+row keeps its state. If the session is not sure, the row stays as it is. The judgment is open on purpose.
+
+The reason: a wrong change marks another file as `ended`, and the work of that file is lost. If the row stays, the moved
+file has the state `waiting`. The cost is a question about an item that can be finished.
+
+Two examples show the rule:
+
+- A row names the old path of `5.md` with the state `ended`. The session is sure that the file is now `proposals/5.md`.
+  Then the row gets the path `proposals/5.md` and keeps the state `ended`.
+- A row names the old path of `2.md` with the state `ended`. The queue had its own `2.md`, so the step gave the moved
+  file the name `6.md`. The session is not sure which file the row names. Then the row stays, and `proposals/6.md` has
+  the state `waiting`.
+
+The rows of the outside proposals keep their paths, because the step does not move these files. If the write of the
+changed rows fails, the session tells the user the path and the error. The old rows then stay.
+
 #### The failures of the state file
 
 A failed or partial read of the state file follows the rule for a failed list of the folder of the proposal files. It is

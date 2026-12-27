@@ -812,9 +812,10 @@ stops with a conflict. The reason of the conflict is that two sources have this 
 role database stops with this conflict. The user removes one of the two old files by hand.
 
 Step 5 changes no text of a file and no row of a state file. A moved file has no field for its kind, and
-[A file with no field](../shared/pane-proposals.md#a-file-with-no-field) gives its handling. A session that runs during
-the step can still write a file to the old folder. That file stays there. The user moves it by hand to a free number in
-the queue.
+[A file with no field](../shared/pane-proposals.md#a-file-with-no-field) gives its handling.
+[A row with an old path](../planner-subagent/planner-subagent.md#a-row-with-an-old-path) gives the rule for a row that
+names an old path. A session that runs during the step can still write a file to the old folder. That file stays there.
+The user moves it by hand to a free number in the queue.
 
 ## Writes from more than one process
 
