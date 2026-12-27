@@ -40,7 +40,6 @@ describe("findMilestone", () => {
   it("gives undefined when no milestone matches", async () => {
     const provider = fakeProvider({ existing: [{ title: "M32 — Initial Planner 2", state: "open" }] });
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
     expect(await findMilestone(provider, PROJECT, INITIAL_NAME, ENV)).toBeUndefined();
 
     expect(provider.calls).toEqual([READ]);
