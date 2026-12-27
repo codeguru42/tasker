@@ -118,6 +118,39 @@ describe("the spec planner and its outside proposals", () => {
   });
 });
 
+describe("the end of the work of the ticket planner", () => {
+  const heading = "The end of the work of the ticket planner";
+  const text = () => (markdownSection(readDoc(ruleDoc), heading) ?? "").replace(/\s+/g, " ");
+
+  it.each([
+    "A waiting file in the folder `proposals/` of the ticket planner blocks `tasker ticket-planner end`.",
+    "A waiting file behind an outside link also blocks the command.",
+    "a spec planner that the user gave up",
+    "(../../../skills/tasker/references/ticket-planner.md#the-checks-of-the-end)",
+  ])("says which files block the end command: %s", (words) => {
+    expect(text()).toContain(words);
+  });
+
+  it("asks the user for the drop before it records the state", () => {
+    const question = text().indexOf("asks the user for the drop");
+    expect(question).toBeGreaterThan(-1);
+    expect(text().indexOf("records the state `dropped`")).toBeGreaterThan(question);
+  });
+
+  it("names no flag of the end command", () => {
+    expect(text()).not.toBe("");
+    expect(text()).not.toMatch(/--[a-z]/);
+  });
+
+  it("comes right after the end of the work of the spec planner", () => {
+    const headings = readDoc(ruleDoc)
+      .split("\n")
+      .filter((line) => line.startsWith("## "));
+    const before = headings.indexOf("## The end of the work of the spec planner");
+    expect(headings[before + 1]).toBe(`## ${heading}`);
+  });
+});
+
 describe("the states of the outside proposals", () => {
   it.each([
     "../outside-spec/2/4.md",
