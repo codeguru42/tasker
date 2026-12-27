@@ -23,6 +23,7 @@ import {
   oldTicketPlannerLayout,
   orchestratorLayout,
   outsideSpecLinkLayout,
+  outsideSpecLinksDir,
   planRevisionPath,
   plannerRunParents,
   planTranscriptPath,
@@ -66,6 +67,11 @@ function makeRunLayout(dataRoot: string, repoSlug: string, milestoneSlug: string
 
 function makeOutsideLink(dataRoot: string, repoSlug: string, milestoneSlug: string, number: number): unknown {
   return outsideSpecLinkLayout(dataRoot, repoSlug, milestoneSlug, number);
+}
+
+function makeOutsideLinksDir(dataRoot: string, repoSlug: string, milestoneSlug: string): unknown {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds outsideSpecLinksDir.
+  return outsideSpecLinksDir(dataRoot, repoSlug, milestoneSlug);
 }
 
 function makeOldTicketPlanner(dataRoot: string, repoSlug: string, milestoneSlug: string): unknown {
@@ -114,6 +120,7 @@ const currentSlugHelpers: [string, Helper][] = [
   ["approvedSpecLinkLayout", (dataRoot, repo, milestone) => approvedSpecLinkLayout(dataRoot, repo, milestone, 1)],
   ["ticketPlannerRunLayout", (dataRoot, repo, milestone) => makeRunLayout(dataRoot, repo, milestone, 1)],
   ["outsideSpecLinkLayout", (dataRoot, repo, milestone) => makeOutsideLink(dataRoot, repo, milestone, 1)],
+  ["outsideSpecLinksDir", makeOutsideLinksDir],
   ["orchestratorLayout", makeOrchestratorLayout],
 ];
 const slugHelpers: [string, Helper][] = [
@@ -189,9 +196,14 @@ describe("the milestone paths", () => {
       questions: `${root}/questions`,
       questionStates: `${root}/questions/question-states.md`,
       proposals: `${root}/proposals`,
+      proposalStates: `${root}/proposal-states.md`,
       writer: `${root}/writer`,
       decisions: `${root}/decisions`,
     });
+  });
+
+  it("gives the folder of the outside links next to the run folders", () => {
+    expect(makeOutsideLinksDir("/data", REPO_SLUG, MILESTONE_SLUG)).toBe(`${M}/ticket-planner/outside-spec`);
   });
 
   // Case 3, the outside link
