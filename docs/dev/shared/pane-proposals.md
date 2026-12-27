@@ -500,7 +500,7 @@ At a first start, a file of an earlier session in the same folder is handled as 
 [The proposals of an older run](#the-proposals-of-an-older-run) gives their steps.
 
 This section does not hold for the spec planner. The milestone planner takes its files. At its first start, a ticket set
-planner has no queue, so it lists nothing. After a handoff, it lists its folder with the steps above.
+planner has no queue, so it lists nothing. After a handoff, it lists its folder with the steps of the milestone planner.
 
 ## A start after a handoff
 
