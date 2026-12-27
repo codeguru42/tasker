@@ -95,6 +95,25 @@ export function ticketPlannerNoMilestonePrompt(values: {
   });
 }
 
+/** Give the filled start prompt of a ticket planner with no milestone after a handoff. */
+export function ticketPlannerNoMilestoneHandoffPrompt(values: {
+  repoKey: string;
+  initialName: string;
+  runFolder: string;
+  // Without a report pane, the field is null.
+  reportPaneId?: string;
+  sessionHandoffPath: string;
+}): string {
+  return fillFamilyTemplate("start", "ticket-planner-no-milestone-handoff", {
+    REPO_KEY: values.repoKey,
+    INITIAL_NAME: values.initialName,
+    RUN_FOLDER: values.runFolder,
+    REPORT_PANE_ID: values.reportPaneId ?? null,
+    SCRIPTS_DIR: herdrScriptsDir,
+    SESSION_HANDOFF_PATH: values.sessionHandoffPath,
+  });
+}
+
 interface OrchestratorPromptValues {
   slug: string;
   // The orchestrator folder, with no separator at its end.
