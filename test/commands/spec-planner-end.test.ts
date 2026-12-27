@@ -30,6 +30,8 @@ const FORCED = { ended: 1, end_kind: "forced" };
 const TAB_CLOSE = ["tab", "close", "w1:t2"];
 const TAB_GET = ["tab", "get", "w1:t2"];
 const CLOSE_REFUSED = { stderr: herdrErrorJson("close_refused", "the close was refused"), exitCode: 1 };
+// The stderr text after a refused close: one line, with no state of the spec planner.
+const CLOSE_ERROR = /^cannot close the tab w1:t2: .*the close was refused\n$/;
 const tabWithPanes = (count: number): HerdrAnswer => ({
   args: TAB_GET,
   stdout: JSON.stringify({ result: { tab: { tab_id: "w1:t2", pane_count: count } } }),
@@ -190,7 +192,7 @@ describe("spec-planner end --force", () => {
     const result = await runEnd([...forceAnswers(CLOSE_REFUSED), TAB_FOUND], "--force");
 
     expect(result).toMatchObject({ code: 1, out: "" });
-    expect(result.err).toContain("spec planner 1 stays ended");
+    expect(result.err).toMatch(CLOSE_ERROR);
     expect(role()).toMatchObject(ENDED);
   });
 
@@ -200,7 +202,7 @@ describe("spec-planner end --force", () => {
     const result = await runEnd([...forceAnswers(CLOSE_REFUSED), TAB_FOUND], "--force");
 
     expect(result).toMatchObject({ code: 1, out: "" });
-    expect(result.err).toContain("spec planner 1 is open again");
+    expect(result.err).toMatch(CLOSE_ERROR);
     expect(role()).toMatchObject(OPEN);
   });
 });
@@ -450,9 +452,7 @@ describe("spec-planner end", () => {
     const failed = await runEnd([...endAnswers(CLOSE_REFUSED), TAB_FOUND]);
 
     expect(failed).toMatchObject({ code: 1, out: "" });
-    expect(failed.err).toContain("cannot close the tab w1:t2 of spec planner 1: ");
-    expect(failed.err).toContain("the close was refused");
-    expect(failed.err).toContain("spec planner 1 is open again");
+    expect(failed.err).toMatch(CLOSE_ERROR);
     expect(role()).toMatchObject(OPEN);
 
     expect(await runEnd(endAnswers())).toEqual({ code: 0, out: ENDED_LINE, err: "" });
@@ -466,8 +466,7 @@ describe("spec-planner end", () => {
     const result = await runEnd([...endAnswers(CLOSE_REFUSED), readRefused]);
 
     expect(result).toMatchObject({ code: 1, out: "" });
-    expect(result.err).toContain("the close was refused");
-    expect(result.err).toContain("the read was refused");
+    expect(result.err).toMatch(/^cannot close the tab w1:t2: .*the close was refused.*the read was refused\n$/);
     expect(role()).toMatchObject(OPEN);
   });
 
@@ -481,8 +480,11 @@ describe("spec-planner end", () => {
     const result = await runEnd([...endAnswers(CLOSE_REFUSED), TAB_FOUND]);
 
     expect(result).toMatchObject({ code: 1, out: "" });
-    expect(result.err).toContain("the close was refused");
-    expect(result.err).toContain("spec planner 1 stays ended, because tasker cannot open it again: reopen refused");
+    expect(result.err.split("\n")).toEqual([
+      expect.stringMatching(/^cannot close the tab w1:t2: .*the close was refused$/),
+      "cannot remove the end mark from the role database: reopen refused",
+      "",
+    ]);
     expect(role()).toMatchObject(ENDED);
   });
 
@@ -522,8 +524,7 @@ describe("spec-planner end", () => {
     const result = await runEnd([...endAnswers(CLOSE_REFUSED), TAB_FOUND]);
 
     expect(result).toMatchObject({ code: 1, out: "" });
-    expect(result.err).toContain("cannot close the tab w1:t2 of spec planner 1: ");
-    expect(result.err).toContain("spec planner 1 stays ended");
+    expect(result.err).toMatch(CLOSE_ERROR);
     expect(role()).toMatchObject(ENDED);
   });
 
