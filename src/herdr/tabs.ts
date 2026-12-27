@@ -2,6 +2,7 @@ import { createReadStream } from "node:fs";
 import { createInterface } from "node:readline";
 import { isObject } from "../object.js";
 import { errnoCode } from "../errno.js";
+import { errorMessage } from "../error-message.js";
 import {
   buildHerdrAgentStartArgs,
   HerdrCommandError,
@@ -84,6 +85,39 @@ async function readHerdrTab(tabId: string, stage: string) {
   const payload = parseHerdrJson(result, args, stage);
   const root = isObject(payload.result) ? payload.result : undefined;
   return { args, result, tab: isObject(root?.tab) ? root.tab : undefined };
+}
+
+const isTabNotFound = (error: unknown) => error instanceof HerdrCommandError && error.code === "tab_not_found";
+
+// The number of panes of the tab, or undefined when the tab is gone.
+export async function herdrTabPaneCount(tabId: string): Promise<number | undefined> {
+  const stage = "count tab panes";
+  let read: Awaited<ReturnType<typeof readHerdrTab>>;
+  try {
+    read = await readHerdrTab(tabId, stage);
+  } catch (error) {
+    if (isTabNotFound(error)) return undefined;
+    throw error;
+  }
+  const count = read.tab?.pane_count;
+  if (typeof count !== "number") throw requiredFieldError(read.args, read.result, stage, "result.tab.pane_count");
+  return count;
+}
+
+// Closes the tab with all its panes. A close can fail after herdr closed the tab, for example when a signal stops
+// herdr. So after a failed close it reads the tab once, and a tab that is gone counts as closed.
+export async function closeHerdrTab(tabId: string): Promise<void> {
+  try {
+    await runHerdrCommand(["tab", "close", tabId], "close tab");
+  } catch (closeError) {
+    try {
+      await readHerdrTab(tabId, "read tab after failed close");
+    } catch (readError) {
+      if (isTabNotFound(readError)) return;
+      throw new Error(`${errorMessage(closeError)}\n${errorMessage(readError)}`, { cause: readError });
+    }
+    throw closeError;
+  }
 }
 
 // Closes the tab only when it has exactly one pane.

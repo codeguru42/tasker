@@ -62,10 +62,7 @@ const tabWith = (fields: Record<string, unknown>) =>
 const tabNotFound = command(GET_TAB, "", herdrErrorJson("tab_not_found", "no such tab"), 1);
 
 describe("herdrTabPaneCount", () => {
-  function paneCount(): Promise<unknown> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds herdrTabPaneCount.
-    return herdrTabPaneCount("w1:t2") as Promise<unknown>;
-  }
+  const paneCount = () => herdrTabPaneCount("w1:t2");
 
   it("gives the number of panes with one call", async () => {
     const herdr = setup([tabWith({ pane_count: 2 })]);
@@ -83,7 +80,7 @@ describe("herdrTabPaneCount", () => {
   it.each([{}, { pane_count: "2" }])("rejects a tab with the fields %j", async (fields) => {
     setup([tabWith(fields)]);
 
-    await expect(async () => paneCount()).rejects.toMatchObject({
+    await expect(paneCount()).rejects.toMatchObject({
       code: "invalid_field",
       command: "tab get w1:t2",
       message: expect.stringContaining("result.tab.pane_count") as string,
@@ -93,17 +90,14 @@ describe("herdrTabPaneCount", () => {
   it("rejects with each other herdr error", async () => {
     setup([command(GET_TAB, "", herdrErrorJson("server_stopped", "no server"), 1)]);
 
-    await expect(async () => paneCount()).rejects.toMatchObject({ code: "server_stopped" });
+    await expect(paneCount()).rejects.toMatchObject({ code: "server_stopped" });
   });
 });
 
 describe("closeHerdrTab", () => {
   const closeFailed = command(CLOSE_TAB, "", herdrErrorJson("close_failed", "cannot close it"), 1);
 
-  async function close(): Promise<void> {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds closeHerdrTab.
-    await closeHerdrTab("w1:t2");
-  }
+  const close = () => closeHerdrTab("w1:t2");
 
   it("makes one call for a good close", async () => {
     const herdr = setup([command(CLOSE_TAB)]);
