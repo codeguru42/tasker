@@ -1231,3 +1231,73 @@ describe("the role of the ticket planner in the docs", () => {
     );
   });
 });
+
+describe("the start of each session of the ticket planner in the docs", () => {
+  const flat = (text: string | undefined) => (text ?? "").replace(/\s+/g, " ");
+  const sessionsSection = (heading: string) => flat(markdownSection(readDoc("docs/sessions.md"), heading));
+  const homeLink = "sessions.md#the-start-of-a-herdr-session";
+
+  it.each([
+    "starts the first ticket planning session of a milestone.",
+    "The command refuses each later session of that milestone.",
+    "For a new session after a handoff, a crash or a forced end, the steps of this section hold.",
+    "(../prompt-templates/start/ticket-planner.md)",
+    "The role `ticket-planner` uses the entry `planner`.",
+  ])("has its home in the start of a herdr session: %s", (words) => {
+    expect(sessionsSection("The start of a herdr session")).toContain(words);
+  });
+
+  it("links from the own name to the home", () => {
+    const section = sessionsSection("The read of the own name");
+    expect(section).toContain("starts the first session of a milestone");
+    expect(section).toContain("(#the-start-of-a-herdr-session)");
+    expect(section).not.toContain("To start this session, use");
+  });
+
+  it("keeps start-tab.js for a later session", () => {
+    const section = flat(markdownSubsection(readDoc("docs/sessions.md"), "The planner start scripts"));
+    expect(section).toContain("`tasker ticket-planner start` uses none of these start scripts.");
+    expect(section).toContain("A later session of the milestone can start with `start-tab.js`.");
+    expect(section).not.toContain("does not use these start scripts");
+  });
+
+  it("leaves out the pi gate only for a start that waits for the ack", () => {
+    const section = sessionsSection("The start gate of a pi session");
+    expect(section).toContain("It also does not apply to a later session whose start waits for the acknowledgment");
+    expect(section).not.toContain("This gate does not apply to the M32 ticket planner");
+  });
+
+  it("links from the configuration doc to the home", () => {
+    const text = flat(readDoc("docs/config.md"));
+    expect(text).toContain("starts the first M32 ticket planning session of a milestone.");
+    expect(text).toContain(`(${homeLink})`);
+  });
+
+  it("links from the glossary to the home", () => {
+    const entry = readDoc("docs/dev/shared/GLOSSARY.md")
+      .split(/\n\s*\n/)
+      .find((block) => block.startsWith("**Ticket planning session**:"));
+    expect(flat(entry)).toContain("starts the first session of a milestone");
+    expect(flat(entry)).toContain(`(../../${homeLink})`);
+  });
+
+  it("says in the command reference that the command starts only the first session", () => {
+    const text = readDoc("skills/tasker/references/ticket-planner.md");
+    const intro = flat(markdownSection(text, "`tasker ticket-planner`"));
+    expect(intro).toContain("This command starts only the first session of a milestone.");
+    expect(intro).toContain(`(../../../docs/${homeLink})`);
+    expect(flat(markdownSection(text, "Errors"))).toContain("If that session ended, start a later session");
+  });
+
+  it("names the first session in the command index of the skill", () => {
+    expect(flat(readDoc("skills/tasker/SKILL.md"))).toContain(
+      "Start the first ticket planning session of a milestone with `tasker ticket-planner start`.",
+    );
+  });
+
+  it("says in the data root doc that a later session gets no row", () => {
+    const text = flat(readDoc("docs/dev/code/data-root.md"));
+    expect(text).toContain("A later session of a ticket planner gets no row");
+    expect(text).not.toContain("So no session runs without a row.");
+  });
+});
