@@ -1313,3 +1313,31 @@ describe("the ack of an orchestrator in the docs", () => {
     expect(section).toContain("After a failed start check, it sends no ack.");
   });
 });
+
+describe("the question state file of an orchestrator in the docs", () => {
+  it("reports a missing item, starts no bar and goes on", () => {
+    const section = markdownSubsection(readDoc("docs/dev/shared/limits.md"), "The orchestrator folder").replace(
+      /\s+/g,
+      " ",
+    );
+    expect.soft(section).toContain("If `decisions/` or the question state file is missing, this is an error.");
+    expect.soft(section).toContain("It makes neither of them, and it goes on with its other work.");
+    expect
+      .soft(section)
+      .toContain("a missing `decisions/` or question state file at the end of the start steps");
+    expect.soft(section).toContain("a `questions/` with only the question state file");
+  });
+
+  it("counts the question state file as no open question", () => {
+    const section = markdownSubsection(readDoc("docs/dev/question-pane/question-pane.md"), "The question file").replace(
+      /\s+/g,
+      " ",
+    );
+    expect.soft(section).toContain("the orchestrator counts it as no open question");
+    expect
+      .soft(section)
+      .toContain(
+        "For an orchestrator whose prompt gives the path of its folder, a missing question state file is an error",
+      );
+  });
+});
