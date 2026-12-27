@@ -354,6 +354,7 @@ Sources: [The bans of an issue-review subagent](../issue-review.md#the-bans-of-a
 
 Sources: [The writes of an issue-post subagent](../issue-post.md#the-writes-of-an-issue-post-subagent),
 [The count of the body](../issue-post.md#the-count-of-the-body), [A comment post](../issue-post.md#a-comment-post),
+[The close of a dropped ticket](../issue-post.md#the-close-of-a-dropped-ticket),
 [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule),
 [The steps of a post](../issue-post.md#the-steps-of-a-post), [Before a post](../shared/issues.md#before-a-post),
 [The reads before the write](../shared/issues.md#the-reads-before-the-write),
@@ -372,6 +373,8 @@ Sources: [The writes of an issue-post subagent](../issue-post.md#the-writes-of-a
 - K5: the `gh` reads of [Before a post](../shared/issues.md#before-a-post), and
   `gh issue view <number> -R <repo> --json comments`, the read of the comments of the target issue for the search and
   the compare of a comment post. It also has these reads, each named by its source:
+  - For the close of a dropped ticket, the same read of the comments and the state read
+    `gh issue view <number> -R <repo> --json state -q .state`
   - The duplicate search `gh issue list --state all --search "<words> in:title,body" --limit 1000`
   - The state read `gh issue view <number> --json state -q .state`
   - The hash read `gh issue view <number> --json title,body`
@@ -388,13 +391,15 @@ Sources: [The writes of an issue-post subagent](../issue-post.md#the-writes-of-a
     `gh issue view <number> -R codeguru42/tasker --json state -q .state` and the full-URL priority read of
     [A recurrence](../shared/issues.md#marked-comment-count-and-priority)
 - K6: `gh issue create` and `gh issue edit` of the title and the body, and
-  `gh issue comment <number> -R <repo> --body-file <absolute path of the body file>`, which asks the user.
+  `gh issue comment <number> -R <repo> --body-file <absolute path of the body file>`, which asks the user. For the close
+  of a dropped ticket only, `gh issue comment <number> -R <repo> --body '<comment>'`, which asks no user.
 - K7: the `gh issue edit` calls that add or remove a blocked-by link, with the labels of the draft, and with its
   milestone if it has one, in `gh issue create`. For a confirmed recurrence comment on an issue in `codeguru42/tasker`
   only,
   `gh project item-edit 3 --owner codeguru42 --url https://github.com/codeguru42/tasker/issues/<number> --field Priority --value <option>`
   under [A recurrence](../shared/issues.md#marked-comment-count-and-priority). This is an automatic raise or the
-  priority the user approved for this issue and post round, as that section says.
+  priority the user approved for this issue and post round, as that section says. For the close of a dropped ticket
+  only, `gh issue close <number> -R <repo> --reason 'not planned'`.
 - K12: the body file of the post, next to its draft file, in `drafts/` or in the old folder: the absolute path of the
   draft file, with `.body.md` in place of the `.md` at its end.
 - Named other commands: a Read call on a file of the local clone, a Read call on the body file of a comment post,

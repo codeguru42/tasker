@@ -3,10 +3,10 @@ name: issue-post
 description: Load this template when a planner subagent or a planner session fills the prompt of an issue-post subagent, or you change that prompt.
 placeholders:
   RULE_DOCS: The two rule documents of the subagent, one path on each line, or none.
-  DRAFT_FILE: The path of the draft file that the subagent posts.
+  DRAFT_FILE: The path of the draft file that the subagent posts, or none for the close of a dropped ticket.
   SUBAGENT_NAME: The own name of the issue-post subagent.
   REPO_KEY: The key of the repo that gets the post.
-  POST_KIND: The kind of the post, one of four values: a new issue, a change of an open issue, the end of the post of an issue that exists, or a comment.
+  POST_KIND: The kind of the post, one of five values: a new issue, a change of an open issue, the end of the post of an issue that exists, or a comment. The fifth value is the close of a dropped ticket.
   MILESTONE: The milestone of the draft, or none.
   LABELS: The labels of the draft, one on each line, or none.
   ISSUE_KEY: The key of an existing issue, or none.
@@ -16,7 +16,7 @@ placeholders:
   COMMENT_KIND: The comment rule, a recurrence comment, or none. Non-comment posts use none.
   RECURRENCE_PREVIEW_COUNT: The exact count shown to the user with a recurrence draft at approval, or none when no count was available. Ordinary comments and non-comment posts use none.
   SAME_ROUND_PRIORITY: For a recurrence comment, the priority approved by the user for this post round, with the user's words and source, or none. Ordinary comments and non-comment posts use none.
-  APPROVED_TEXT: For a comment, the text of the comment that the user approved, word for word, or none.
+  APPROVED_TEXT: For a comment, the text of the comment that the user approved, word for word, or none. For the close of a dropped ticket, the exact text of its comment. For each other kind, none.
 ---
 You are the issue-post subagent {{SUBAGENT_NAME}}.
 At your start, read only these rule documents, one path on each line:
@@ -33,7 +33,8 @@ Post the draft file as the rule documents say.
 Draft file: {{DRAFT_FILE}}
 Repo key: {{REPO_KEY}}
 Kind of the post: {{POST_KIND}}
-The kind has four values. The first value is a new issue. The second value is a change of the title or the body of an open issue. The third value is the end of the post of an issue that exists. The fourth value is a comment on the issue of the issue key.
+The kind has five values. The first value is a new issue. The second value is a change of the title or the body of an open issue. The third value is the end of the post of an issue that exists. The fourth value is a comment on the issue of the issue key. The fifth value is the close of a dropped ticket, with a comment on the issue of the issue key.
+A post of the fifth kind has no draft file. Its draft file is none, and its comment is the approved text.
 Milestone: {{MILESTONE}}
 Labels: {{LABELS}}
 Issue key: {{ISSUE_KEY}}
@@ -49,6 +50,7 @@ If the start hash is none, the prompt gives no start hash.
 Approval of the user, word for word, with its date and its source:
 {{APPROVAL}}
 If the kind of the post is a comment and the approval of the user or the approved text is none, post nothing. End with a result that names the missing fact and says that the post is not complete.
+The fifth kind is not a comment post. For the fifth kind, the approval of the user is none, and this does not stop the post. If the approved text is none for the fifth kind, write nothing and name the missing text in your result.
 For a comment, the approval of the session that started you never takes the place of the approval of the user.
 Check approved recurrence text before any comment work.
 For a recurrence comment, require the entire first line of APPROVED_TEXT to be exactly `<!-- tasker:recurrence -->`.

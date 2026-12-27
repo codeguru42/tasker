@@ -235,8 +235,9 @@ task.
   that the session shows to the user, for example for a task subagent that posts a comment. A session that shows a draft
   to the user also runs the self-check before it shows the draft. An
   [issue-post subagent](../issue-post.md#the-issue-post-subagent) posts a draft file or an approved comment text word
-  for word. The self-check of the session that wrote that text covers the post. A session that writes only a part of a
-  text runs the self-check over that part, and the rest stays as it was.
+  for word. It also posts the comment of [the close of a dropped ticket](../planner.md#the-close-of-a-dropped-ticket)
+  word for word. The self-check of the session that wrote that text covers the post. A session that writes only a part
+  of a text runs the self-check over that part, and the rest stays as it was.
 
   The reason: GitHub keeps the history of each edit of a comment, so a fix after the post leaves the flagged text in
   that history.

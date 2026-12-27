@@ -781,7 +781,8 @@ draft. A draft never records a settled answer as a decision or as a word of the 
 These questions are never settled. The orchestrator still asks each of them in its question pane:
 
 - A question for an approval that a rule keeps for the user, for example the question about the remaining findings and
-  the approval of a comment in [Before a post](../shared/issues.md#before-a-post).
+  the approval of a comment in [Before a post](../shared/issues.md#before-a-post). The comment of
+  [the close of a dropped ticket](../planner.md#the-close-of-a-dropped-ticket) needs no approval of its own.
 - A question of a kind of choice that still goes to the user first. The bullet of A decision of the user that starts
   "The user can let the session decide" lists these kinds, for example a security gap and a change of scope.
 - The approval of a measure that changes [the state of the user](../task-subagent/plan-review.md#the-state-of-the-user).
@@ -826,7 +827,8 @@ For a planner subagent, these six kinds take the place of the list of decisions 
    [The rules for the user alone](../planner.md#the-rules-for-the-user-alone) that starts "A comment on an issue". The
    third is the first bullet of [Before a post](../shared/issues.md#before-a-post). Change 9 gives its actors.
    [A comment post](../issue-post.md#a-comment-post) of [issue-post.md](../issue-post.md) gives the post of the approved
-   comment.
+   comment. The comment of [the close of a dropped ticket](../planner.md#the-close-of-a-dropped-ticket) needs no
+   approval of its own.
 6. A measure that needs a change of [the state of the user](../task-subagent/plan-review.md#the-state-of-the-user). The
    source is the item of The escape hatch that starts "A measure that needs a change". Keep 3 keeps the measure as an
    open question of the report. Change 2 puts it in the result. Keep 6 leaves its approval to the user. The question
@@ -1068,7 +1070,10 @@ the user's decision on 2026-11-30.
 The issue-post subagent makes each write of a post, as
 [The writes of an issue-post subagent](../issue-post.md#the-writes-of-an-issue-post-subagent) says. Its create call of a
 new issue gives each label and, if the issue has one, the milestone. [Before a post](../shared/issues.md#before-a-post)
-gives the call. This create call is the one exception to the rule before this one.
+gives the call. This create call is an exception to the rule before this one.
+
+[The close of a dropped ticket](../planner.md#the-close-of-a-dropped-ticket) is the other exception. The issue-post
+subagent posts its comment and closes the issue. The planner subagent runs no `gh` write for it.
 
 The planner subagent gives each issue-post subagent each blocked-by link of the report of the issue-draft subagent, with
 its reason. It also gives each link to an issue that it posted before for another draft, with its reason. The issue-post
@@ -1257,13 +1262,16 @@ The planner subagent changes these rules:
    comment of A recurrence. An issue-draft subagent drafts the comment, and an issue-review subagent reviews it. An
    issue-post subagent posts it after the review passes and the user approves it. For a recurrence, that same issue-post
    subagent confirms the comment and applies the automatic raise or the explicit same-round priority choice. The planner
-   subagent posts no comment and makes no priority write itself.
+   subagent posts no comment and makes no priority write itself. This change does not cover the comment of
+   [the close of a dropped ticket](../planner.md#the-close-of-a-dropped-ticket). That comment gets no draft and no
+   review, and it needs no approval of its own.
 10. An item with a match follows [An item with a match](#an-item-with-a-match). That section wins over each kept rule
     that makes a new draft for the change.
 
 For a planner subagent, change 9 wins over two sentences. They are in keep 1 and keep 6. Each says that a comment on an
 issue is not a draft of The review loop of a draft. For a planner subagent, these sentences mean only that a comment
-needs the approval of the user.
+needs the approval of the user. The comment of
+[the close of a dropped ticket](../planner.md#the-close-of-a-dropped-ticket) needs no approval of its own.
 
 After a tool block, the planner subagent follows
 [the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule). The result of an issue-post subagent gives the
@@ -1311,10 +1319,11 @@ subagent. Its start in the bullet of [working-with-the-user.md](../shared/workin
 subagent of the main session posts a reviewed ad hoc draft" stays.
 
 The planner subagent runs no write to GitHub. An issue-post subagent runs each write of a post. These are a new issue, a
-new title or body of an open issue, each add or removal of a blocked-by link, and each approved comment. The planner
-subagent posts no comment itself. For pane work, the M32 ticket planning session sends each item to a planner subagent.
-That planner subagent follows this rule. For every approved recurrence comment, the planner subagent starts one
-issue-post subagent for the comment, in any repo. That poster applies recurrence priority work only for
+new title or body of an open issue, each add or removal of a blocked-by link, and each approved comment. The two writes
+of [the close of a dropped ticket](../planner.md#the-close-of-a-dropped-ticket) are also writes of a post. The planner
+subagent posts no comment and closes no issue itself. For pane work, the M32 ticket planning session sends each item to
+a planner subagent. That planner subagent follows this rule. For every approved recurrence comment, the planner subagent
+starts one issue-post subagent for the comment, in any repo. That poster applies recurrence priority work only for
 `codeguru42/tasker`. For another repo, it posts through the usual comment path and omits the recurrence priority
 actions. A session with no role uses one ad hoc post subagent for the comment in any repo. No metadata already gives
 each write of a post to the issue-post subagent. The row of the planner subagent in
@@ -1350,7 +1359,8 @@ For one draft, the planner subagent does these steps:
    approved text and recurrence values, as [The prompt of an issue subagent](#the-prompt-of-an-issue-subagent) gives
    them. It fills `APPROVAL` and `APPROVED_TEXT`. It starts this poster for a recurrence in any repo. For another repo,
    the poster uses the ordinary comment path and omits only recurrence priority work. Use `none` for an unavailable
-   preview.
+   preview. The comment of [the close of a dropped ticket](../planner.md#the-close-of-a-dropped-ticket) needs no
+   approval of its own. For an item with this close, start one issue-post subagent and do no other step of this list.
 
 For one draft, at most one subagent of the three kinds runs at a time. The reason: each step reads the draft file that
 the step before it wrote.
@@ -1386,7 +1396,8 @@ A review with no new finding approves the draft. An answer of the user that acce
 approves it, as the bullet of [the escape hatch](../planner.md#the-escape-hatch) that starts "If the answer accepts the
 draft with no change" says. A draft of a comment also needs the approval of the user. No other event approves a draft. A
 settled answer never approves a draft. A settled answer that leaves the draft unchanged only removes that reason for the
-wait.
+wait. The comment of [the close of a dropped ticket](../planner.md#the-close-of-a-dropped-ticket) has no draft and needs
+no approval of its own.
 
 The approval of a draft that a hold returned stays, so its later post needs no new review.
 [The hold of the planned tickets](../planner.md#the-hold-of-the-planned-tickets) gives the steps to that post.
@@ -1631,7 +1642,7 @@ finding and no dismissal.
 The prompt of an issue-post subagent also gives these facts:
 
 - The repo key and the kind of the post. The kind is a new issue, a new title or body of an open issue, the end of the
-  post of an existing issue, or a comment.
+  post of an existing issue, a comment, or the close of a dropped ticket.
 - For a new issue, its milestone and each label.
 - For a change of an open issue, the issue key and the start hash.
 - Each blocked-by link of the draft, with the blocked issue, the blocker and the reason.
@@ -1642,6 +1653,9 @@ The prompt of an issue-post subagent also gives these facts:
   `the comment rule`, `none` and `none`. A recurrence comment gets `a recurrence comment`, the exact count shown with
   the draft at approval, or `none` if no count was available, and the explicit same-round priority decision with the
   user's words and source, or `none`. A non-comment post gets `none` for all three.
+- For [the close of a dropped ticket](../planner.md#the-close-of-a-dropped-ticket), `REPO_KEY` and `ISSUE_KEY` give the
+  ticket, and `APPROVED_TEXT` gives the exact comment. `RULE_DOCS` and `SUBAGENT_NAME` stay as for each post. Each other
+  fact is `none`, also the draft file and the approval.
 
 The words of these prompts stand in three files: [`issue-draft.md`](../../../prompt-templates/planner/issue-draft.md),
 [`issue-review.md`](../../../prompt-templates/planner/issue-review.md) and

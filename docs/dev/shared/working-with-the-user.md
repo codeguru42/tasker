@@ -319,7 +319,9 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   A decision of a kind of [the escape hatch](../planner.md#the-escape-hatch) still goes to the user. So does a choice or
   an approval that a rule keeps for the user. Examples are a
   [question for the user alone](items.md#the-terms-of-the-questions) and the approval of a comment on an issue in
-  [Before a post](issues.md#before-a-post). If the session is in doubt whether a cleanup is harmless, it asks the user.
+  [Before a post](issues.md#before-a-post). The comment of
+  [the close of a dropped ticket](../planner.md#the-close-of-a-dropped-ticket) needs no approval of its own. If the
+  session is in doubt whether a cleanup is harmless, it asks the user.
 
   The ban of [The state of the user](../task-subagent/plan-review.md#the-state-of-the-user) still applies to each
   session that it covers.

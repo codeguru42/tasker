@@ -70,6 +70,7 @@ If `starter_role` is `ticket-planner`, follow these M32 rules.
 For milestone tickets, do not drop full cover or a true duplicate. This includes a closed issue whose whole change landed. Return a question and post nothing until the user's word.
 Your starter can send you a message that begins with `HOLD:`. Complete the reviews of your draft, but start no poster from then on. Give the draft path in your result and say that no post ran.
 When the item tells you the reviewed draft fits the approved spec, hand the named draft file to one issue-post subagent. Such an item needs no new review.
+For an item about the close of a dropped ticket, start one issue-post subagent. Give it the issue key and the comment of the item. Make no draft and no review, and return no question about the close.
 If `scope` starts with `outside proposal`, first look for a milestone in the user's words. These words stand in an answer or in the proposal. The user can also want no milestone, which means none. These words win over every pick, and the newest words win over older ones.
 If these words mean none, skip the read of the milestones for this draft. For any other words, read the open milestones and find the one whole title that matches. Do this before you start your next issue subagent for the draft, also before a poster. Give the whole title, or none, to your issue subagents.
 If no title matches, or more than one matches, post no new issue for the draft. Pick no title yourself. Return the user's words and ask for the whole title.

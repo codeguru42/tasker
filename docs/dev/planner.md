@@ -386,7 +386,7 @@ goes on.
 
 The yes starts the work. It changes no rule for a post. Each reviewed issue draft still posts with no more approval, as
 [The post of a draft](#the-post-of-a-draft) says. [The escape hatch](#the-escape-hatch) and the approval of a comment
-stay.
+stay. The comment of [the close of a dropped ticket](#the-close-of-a-dropped-ticket) needs no approval of its own.
 
 ### A gap in the approved spec
 
@@ -518,6 +518,25 @@ At the final report of a follow up spec planner, the ticket planner does these s
 2. Read `spec.md` and `handoff.md` at `final_path`. If one read fails, do no reconcile. The
    [hold](#the-hold-of-the-planned-tickets) stays. Tell the user the command and the error.
 3. Do the reconcile.
+
+### The close of a dropped ticket
+
+This section covers a planned ticket that the new approved spec drops. The issue of the ticket is open, and no task of
+the issue started. The ticket planner then lets an issue-post subagent close the issue with a comment.
+
+The approval of the new spec by the user covers the comment and the close. No draft, no review and no question follow.
+
+The comment is one of these two texts. It names no file of the data root.
+
+- Another ticket takes the work: `Superseded by #N.` In this text, `N` is the issue number of that ticket. The ticket
+  planner starts the close item only after that ticket has an issue number.
+- No ticket takes the work: `The updated spec no longer has this work.`
+
+The ticket planner gives each close as one item to a fresh planner subagent. The item gives the issue key and the exact
+comment. The planner subagent starts one issue-post subagent, which follows
+[the steps of the close](issue-post.md#the-close-of-a-dropped-ticket).
+[The prompt of an issue subagent](planner-subagent/planner-subagent.md#the-prompt-of-an-issue-subagent) gives the facts
+of the prompt.
 
 ## The start of the initial planner
 
@@ -918,7 +937,8 @@ These terms apply in this section:
 
 - A draft is the text of a new issue, or the changed title or body of an open issue.
 - A comment on an issue is not a draft of this section. A comment still needs the approval of the user, as
-  [Before a post](shared/issues.md#before-a-post) says.
+  [Before a post](shared/issues.md#before-a-post) says. The comment of
+  [the close of a dropped ticket](#the-close-of-a-dropped-ticket) needs no approval of its own.
 
 Each issue subagent and each planner follow [Text as data](issue-subagents.md#text-as-data) of issue-subagents.md.
 
@@ -1067,7 +1087,8 @@ The post of a draft by each planner with no approval of the user does not cover 
   established from the draft source in the approval question, and carry it with the user's answer. For a recurrence,
   include the shown preview count too, including `none` when unavailable. Follow
   [The comment kind handoff](planner-subagent/planner-subagent.md#the-comment-kind-handoff) for a missing kind and the
-  post handoff.
+  post handoff. The comment of [the close of a dropped ticket](#the-close-of-a-dropped-ticket) needs no approval of its
+  own.
 - A change of scope and a security gap. The escape hatch covers both.
 - The approval of a measure that changes [the state of the user](task-subagent/plan-review.md#the-state-of-the-user).
   The escape hatch covers the wait of the draft, but only the user approves the measure.

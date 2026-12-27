@@ -59,7 +59,8 @@ the kind `claude` and the main session of an ad hoc draft start it.
 
 **Issue-post subagent**: A subagent that posts one approved issue or comment on GitHub. The M32 ticket planning session
 does not start it for its work. Its planner subagents start it. For a recurrence comment, it also applies the priority
-rule under [A recurrence](issues.md#a-recurrence), as the user decided on 2026-11-30. It follows
+rule under [A recurrence](issues.md#a-recurrence), as the user decided on 2026-11-30. It also closes an issue with a
+comment in [The close of a dropped ticket](../issue-post.md#the-close-of-a-dropped-ticket). It follows
 [issue-subagents.md](../issue-subagents.md) and [issue-post.md](../issue-post.md). A
 [planner subagent](../planner-subagent/planner-subagent.md) or a planner session of the kind `claude` starts it. A
 session with no role uses its separate ad hoc post subagent for a recurrence comment.

@@ -47,7 +47,7 @@ A read at a gap is in no list and changes no cell. At a gap of a read-only comma
   here too.
 - K5: a `gh` read.
 - K6: a write of the text of an issue or a comment.
-- K7: a write of the metadata of an issue.
+- K7: a write of the metadata of an issue. The close of an issue counts here.
 - K8: a `herdr` read.
 - K9: a `herdr` command that acts on another pane.
 - K10: a message to another session.
@@ -95,6 +95,9 @@ are docs only.
 
 The planner subagent runs K12 because it keeps the record of the findings of each draft in the
 [record file](../planner-subagent/planner-subagent.md#the-record-file).
+
+The issue-post subagent closes an issue only in
+[The close of a dropped ticket](../issue-post.md#the-close-of-a-dropped-ticket). The comment of this close asks no user.
 
 Notes on the three session rows. Each cell comes from a statement of `assistants.md`, or from the rule of the cell
 definitions where the doc has no statement.

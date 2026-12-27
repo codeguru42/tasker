@@ -27,10 +27,11 @@ GitHub.
 
   Each planner posts a reviewed draft with no approval of the user, as
   [The review loop of a draft](../planner.md#the-review-loop-of-a-draft) of planner.md says. Approval still covers a
-  comment and a draft that runs no review loop of that section. For a planner draft that waits for a decision of the
-  user, [The escape hatch](../planner.md#the-escape-hatch) of planner.md says what the answer does. The planner also
-  makes sure of the kinds of GitHub objects to make, as [The order of the work](../planner.md#the-order-of-the-work) of
-  planner.md says.
+  comment and a draft that runs no review loop of that section. The comment of
+  [the close of a dropped ticket](../planner.md#the-close-of-a-dropped-ticket) needs no approval of its own. For a
+  planner draft that waits for a decision of the user, [The escape hatch](../planner.md#the-escape-hatch) of planner.md
+  says what the answer does. The planner also makes sure of the kinds of GitHub objects to make, as
+  [The order of the work](../planner.md#the-order-of-the-work) of planner.md says.
 
 - If you post an issue and are not a planner, read another rule in
   [The body of an issue](../issue-subagents.md#the-body-of-an-issue). This is the bullet that starts: "Before the post,
@@ -102,6 +103,9 @@ GitHub.
 This rule covers each session that adds a blocked-by link to an issue, or changes the title or the body of an issue. The
 session runs each read in its own Bash call before the write. The session reads each output itself. No shell test, `if`
 or `$(...)` decides the write.
+
+This rule also covers the two writes of [The close of a dropped ticket](../issue-post.md#the-close-of-a-dropped-ticket):
+the comment and the close. The reads run before each of these two writes, with no hash read.
 
 1. Run `tasker task status` in its own call.
 2. Read the issue state in its own call, for example with `gh issue view <number> --json state -q .state`.

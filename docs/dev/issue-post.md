@@ -11,7 +11,8 @@ post is the post of an approved comment. For a recurrence, the issue-post subage
 each planner with a role. A planner subagent handles pane items and M32 ticket work, then starts its issue-post
 subagent. The ad hoc post subagent posts for a session with no role. [A comment post](#a-comment-post) gives its rules.
 The M32 ticket planning session routes every issue post and comment through its planner workers. Each rule outside that
-section is for an issue post, except a rule that names a comment post. A comment post also follows
+section is for an issue post, except a rule that names a comment post or a close. An issue-post subagent can also close
+an issue, only as [The close of a dropped ticket](#the-close-of-a-dropped-ticket) says. A comment post also follows
 [The count of the body](#the-count-of-the-body),
 [The writes of an issue-post subagent](#the-writes-of-an-issue-post-subagent) and
 [The result of an issue-post subagent](#the-result-of-an-issue-post-subagent). The readers of this page are these:
@@ -86,6 +87,8 @@ A comment post is the post of one approved comment on an issue. For a recurrence
 planner with a role start an issue-post subagent. For pane work, the M32 ticket planning session routes the item to its
 planner subagent, which starts the issue-post subagent. A session with no role uses its ad hoc post subagent, as
 [The starter of an issue subagent](planner-subagent/planner-subagent.md#the-starter-of-an-issue-subagent) says.
+
+[The close of a dropped ticket](#the-close-of-a-dropped-ticket) also writes a comment, but it is no comment post.
 
 ### The prompt of a comment post
 
@@ -189,6 +192,32 @@ Report the confirmed comment separately from the priority outcome. Give the actu
 when known. Name each skip reason. For a failed read or write, give the command and error, and name unknown values. The
 planner subagent relays both facts. The initial planner gives both facts to the user.
 
+## The close of a dropped ticket
+
+[The close of a dropped ticket](planner.md#the-close-of-a-dropped-ticket) of planner.md gives the case and the two texts
+of the comment. The approved text of the prompt is the comment. The comment needs no approval of its own.
+
+The close has no draft file and no body file. So [A missing draft file](#a-missing-draft-file) and
+[The count of the body](#the-count-of-the-body) do not cover it.
+
+The issue-post subagent does these steps in this order. Each read and each write runs in its own call.
+
+1. Run `gh issue view <number> -R <repo> --json comments`. If a comment with the exact text exists, go to step 5.
+2. Run `tasker task status`.
+3. Run `gh issue view <number> -R <repo> --json state -q .state`.
+4. Run `gh issue comment <number> -R <repo> --body '<comment>'` alone in a
+   [plain call](shared/issues.md#the-reads-before-the-write).
+5. Run `tasker task status` again.
+6. Run the state read of step 3 again.
+7. Run `gh issue close <number> -R <repo> --reason 'not planned'` alone in a plain call.
+
+If the issue is in flight or closed, or if a read fails, the next write does not run and the issue does not close.
+[The reads before the write](shared/issues.md#the-reads-before-the-write) defines an issue in flight. If the comment
+fails, the close does not run.
+
+The result gives the URL of the comment and the result of the close. It also gives the reason of each skipped write, and
+each failed command with its error.
+
 ## The count of the body
 
 GitHub refuses an issue body of more than 65536 characters. Nobody measured the limit of GitHub for a comment body. The
@@ -231,7 +260,8 @@ cases:
 - "Each session that posts an issue": for an issue post, the approval of the starter takes the place of the approval of
   the user. The sentence of that bullet that starts "Each planner posts a reviewed draft" gives the same post with no
   approval of the user. This bullet holds for an issue post only. A comment post needs the approval of the user in its
-  prompt.
+  prompt. The comment of [the close of a dropped ticket](planner.md#the-close-of-a-dropped-ticket) needs no approval of
+  its own.
 - "For a change of the title or the body": this is a step of the draft. The prompt gives the start hash.
 - "Each session that posts an issue and is not a planner decides the blocked-by links": the issue-post subagent decides
   no link. Each link comes from its prompt, with its reason.
@@ -294,6 +324,8 @@ An issue-post subagent makes only these writes:
 - The `gh issue edit` call of the title and the body, also the second post after a failed compare.
 - The `gh issue comment` call of a comment post, one call for each approved comment. The body file of a comment post
   follows the path rule of the body file below.
+- The `gh issue comment` call and the `gh issue close` call of
+  [The close of a dropped ticket](#the-close-of-a-dropped-ticket).
 - For a recurrence comment only, one `gh project item-edit` priority set under
   [Marked comment count and priority](shared/issues.md#marked-comment-count-and-priority). It sets the automatic target
   or the explicit same-round priority approved by the user. It makes no second set or fallback.
@@ -334,6 +366,7 @@ The subagent changes no other metadata. It moves no card. It runs no `gh project
 of [The project board](shared/issues.md#the-project-board) that starts "A workflow of the board". Except for the
 recurrence priority step above, it sets no priority, as the bullet of
 [The body of an issue](issue-subagents.md#the-body-of-an-issue) that starts "When the planner plans an issue" says. It
-posts a comment only in a comment post. It edits and deletes no comment, and it closes and reopens no issue.
+posts a comment only in a comment post or in a close of a dropped ticket. It edits and deletes no comment. It closes an
+issue only in a close of a dropped ticket, and it reopens no issue.
 
 The row of the issue-post subagent in [the table](orchestrator/permissions.md#the-table) gives its kinds of command.
