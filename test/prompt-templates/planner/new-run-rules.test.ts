@@ -24,8 +24,9 @@ describe("a new run after a forced end", () => {
     // The ticket list
     "from the newest older run that has this file",
     "only from the same run folder",
-    "If no older run has a ticket list, the session makes a new list",
+    "If the own run folder and each older run have no ticket list, the session makes a new list and asks for the yes.",
     // The yes
+    "In these rules, the list is the file `ticket-list.md` in the own run folder.",
     "These rules hold until the first planner subagent of the new run starts",
     "If the list has a valid yes, the session asks for no yes.",
     "If the list has a valid yes, the session writes a work record for each ticket that has none in any run.",
@@ -109,6 +110,24 @@ describe("the older runs in prompt-templates/start/ticket-planner.md", () => {
 
   it("says that null means no run before", () => {
     expect(body).toContain("If it is `null`, no run before exists.");
+  });
+
+  it.each([
+    "Your run folder has a ticket list with a valid yes: write a work record for each ticket that has none in any run. Then go on with step 5.",
+    "Your run folder has a ticket list with no valid yes: go on with step 2.",
+    "Your run folder has no ticket list: start with step 1.",
+  ])("has this start case: %s", (words) => {
+    expect(body).toContain(words);
+  });
+
+  it("says right before the start cases that they hold after the reads of a new run", () => {
+    expect(body).toContain(
+      "They hold after the steps of [The reads of a new run](docs/dev/planner.md#the-reads-of-a-new-run). [The yes in a new run](docs/dev/planner.md#the-yes-in-a-new-run) gives the rules for these cases: - Your run folder has a ticket list with a valid yes",
+    );
+  });
+
+  it("chooses no start step from the list of an older run", () => {
+    expect(body).not.toMatch(/The list of an older run has|No older run has a ticket list/);
   });
 });
 
