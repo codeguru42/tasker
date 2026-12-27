@@ -1576,6 +1576,43 @@ describe("the end of the ticket planner in the docs", () => {
   });
 });
 
+describe("the start of an orchestrator by the ticket planner in the docs", () => {
+  const flat = (text: string | undefined) => (text ?? "").replace(/\s+/g, " ");
+  const exception = "the ticket planner starts the orchestrator of its milestone";
+  const anchor = "#the-end-of-the-ticket-planner";
+  const planner = () => readDoc("docs/dev/planner.md");
+  const orchestrator = () => readDoc("docs/orchestrator.md");
+  const userSteps = () => flat(markdownSubsection(orchestrator(), "The steps of the user"));
+
+  it.each([
+    {
+      place: "the order of the work",
+      text: () => markdownSection(planner(), "The order of the work"),
+      link: `(${anchor})`,
+    },
+    {
+      place: "the rules for the user alone",
+      text: () => markdownSubsection(planner(), "The rules for the user alone"),
+      link: `(${anchor})`,
+    },
+    {
+      place: "the introduction of the orchestrator",
+      text: () => orchestrator().split("\n## ")[0],
+      link: `(dev/planner.md${anchor})`,
+    },
+    { place: "the steps of the user", text: userSteps, link: `(dev/planner.md${anchor})` },
+  ])("gives the exception with a link to the end steps in $place", ({ text, link }) => {
+    expect(flat(text())).toContain(exception);
+    expect(flat(text())).toContain(link);
+  });
+
+  it("gives one way to stop an orchestrator of the user and of a ticket planner", () => {
+    expect(userSteps()).toContain(
+      "The user stops an orchestrator that a ticket planner started in the same way as one that the user started.",
+    );
+  });
+});
+
 describe("the ack of an orchestrator in the docs", () => {
   it("gives the text, the time and the failed start check", () => {
     const section = markdownSubsection(readDoc("docs/orchestrator.md"), "The ack of the start").replace(/\s+/g, " ");
