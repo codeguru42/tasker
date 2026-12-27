@@ -388,6 +388,7 @@ describe("question-pane prompt workflow", () => {
     expect.soft(dataRoot).not.toContain("<milestone slug>/decisions/");
     expect.soft(`${artifacts} ${decisions}`).not.toContain("<milestone folder>/decisions/");
     expect.soft(ownWorktree).toContain("own `decisions/` folder");
+    expect.soft(ownWorktree).toContain("have an exception to the own-worktree rule for `writer/`");
     expect.soft(decisions).toMatch(/pane-d<n>/);
     expect.soft(decisions).toMatch(/tab-<n>/);
     expect.soft(decisions).toMatch(/message order.{0,100}starting at 1/i);
@@ -503,6 +504,7 @@ describe("question-pane prompt workflow", () => {
     const pane = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8").replace(/\s+/g, " ");
     const commands = readFileSync(packagePath("docs/dev/orchestrator/allowed-commands.md"), "utf8").replace(/\s+/g, " ");
     const artifacts = readFileSync(packagePath("docs/dev/spec-planner/spec-planner.md"), "utf8").replace(/\s+/g, " ");
+    const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8").replace(/\s+/g, " ");
     const dataRoot = readFileSync(packagePath("docs/dev/code/data-root.md"), "utf8").replace(/\s+/g, " ");
     const terms = pane.slice(pane.indexOf("### Terms"), pane.indexOf("### ", pane.indexOf("### Terms") + 5));
     const sendDecision = pane.slice(pane.indexOf("### Send a decision"), pane.indexOf("### ", pane.indexOf("### Send a decision") + 5));
@@ -523,17 +525,30 @@ describe("question-pane prompt workflow", () => {
     expect.soft(decisions).toMatch(/next unused reference|fresh reference/i);
     expect.soft(artifacts).toMatch(/pane-d<n>.*tab-<n>|tab-<n>.*pane-d<n>/i);
     expect.soft(dataRoot).toMatch(/pane-proposals\/.{0,120}proposal/i);
-    expect.soft(terms).toMatch(/planner pane owner.{0,160}`\/tmp\/tasker\/<slug>\/drafts\/`/i);
     expect.soft(terms).toContain("ticket-set-0123456789ab` uses `/tmp/tasker/set-0123456789ab/drafts/`");
     expect.soft(messageNumbers).toMatch(/After a reuse, the next question has a new question id\. So the count of the next question starts at `m1` again\./);
     expect.soft(messageNumbers).toMatch(/A returning question keeps its question ID and starts its new session at `m1`\./);
     expect.soft(terms).toContain('<a id="write-input-file"></a>');
-    expect.soft(terms).toMatch(/input file for a planner pane owner is under `\/tmp\/tasker\/<slug>\/drafts\/`/);
+    expect.soft(terms).toContain("An input file for a ticket set planner is under `/tmp/tasker/<slug>/drafts/`");
+    expect.soft(terms).toContain("An input file for a spec planner is in `writer/`");
+    expect.soft(terms).toContain("An input file for a ticket planner is in `writer/`");
+    expect.soft(pane).toContain("If the value is `none`, the question session takes the folder");
     expect.soft(terms).toContain("ticket-set-0123456789ab` uses `/tmp/tasker/set-0123456789ab/drafts/`");
     expect.soft(linkRemoval).toContain('[the input-file definition](#write-input-file)');
     expect.soft(sendDecision).toContain('[the input-file definition](#write-input-file)');
     expect.soft(writeProcedure).toMatch(/exact path supplied with the approved command and file text/i);
     expect.soft(writeProcedure).toMatch(/retry.{0,80}same approved path and text/i);
+    expect.soft(writeProcedure).toContain("These rules hold for an input file in `writer/`");
+    expect.soft(writeProcedure).toContain("`mkdir -p`");
+    expect.soft(writeProcedure).toContain("Other text is a failed command");
+    expect.soft(commands).toContain("The opener subagent makes no call on this folder.");
+    expect.soft(commands).toContain("The reuse subagent makes no call on this folder.");
+    expect.soft(commands).toContain("The question session makes no call on this folder.");
+    for (const doc of [artifacts, planner]) {
+      expect.soft(doc).toContain("`writer/`");
+      expect.soft(doc).toContain("#write-input-file");
+      expect.soft(doc).toContain("#the-artifact-rule");
+    }
   });
 
   it("keeps one ticket set planner name count", () => {
