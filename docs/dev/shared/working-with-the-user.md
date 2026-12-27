@@ -21,25 +21,174 @@ planner.md says. For this reason, these rules are in the repo and not in the not
   [question pane](../question-pane/question-pane.md#a-question-pane). A rule that says "tell the user" means a report as
   text in its own tab. The M32 ticket planning session asks in its own pane and keeps reports in its own tab. A planner
   subagent sends its questions and results to its starter.
-- The report of an orchestrator in its own tab is a progress report. A progress report gives the user a fact, needs no
-  decision of the user and starts no step of another session. The first line starts with `Report:` and names the topic.
-  Then the id follows, in the form `<own name>-<n>`, for example `orchestrator-m31-7`. The id takes the next number of
-  the same counter that gives the question ids of [Terms](../question-pane/question-pane.md#terms). A progress report
-  follows [The form of a reply](#the-form-of-a-reply) and [the issue-link rule](#the-issue-link-rule). The orchestrator
+- The report of a session of a [covered role](#a-report-of-a-covered-role) in its own tab is a progress report. A
+  progress report gives the user a fact, needs no decision of the user and starts no step of another session.
+
+  Only the progress report of an orchestrator has the mark `Report:` and an id. Its first line starts with `Report:` and
+  names the topic. Then the id follows, in the form `<own name>-<n>`, for example `orchestrator-m31-7`. The id takes the
+  next number of the same counter that gives the question ids of [Terms](../question-pane/question-pane.md#terms).
+
+  A progress report follows [The form of a reply](#the-form-of-a-reply) and [the issue-link rule](#the-issue-link-rule).
+  [The list of question ids](#the-list-of-question-ids) gives the exceptions for one part of a report. The session
   writes each link itself. It shows the progress report at the step that the rule of the report gives. A progress report
-  starts no wait. It gets no question pane and no `herdr notification show`. A text that waits for a word of the user is
-  not a progress report. It is an open question, and it goes to the question pane. During a handoff of the orchestrator,
-  each such text of [the stopping-point case](../orchestrator/handoff-orchestrator.md#the-stopping-point-case) goes in
-  the tab, as that section says. This rule holds for each kind of orchestrator, `claude` and `pi`. The reports of the
-  close in [The start and the authority](../orchestrator/milestone-close.md#the-start-and-the-authority) and
+  starts no wait. It gets no question pane and no `herdr notification show`.
+
+  A text that waits for a word of the user is not a progress report. It is an open question, and it goes to the question
+  pane. During a handoff of the orchestrator, each such text of
+  [the stopping-point case](../orchestrator/handoff-orchestrator.md#the-stopping-point-case) goes in the tab, as that
+  section says. This rule holds for each assistant kind. The reports of the close in
+  [The start and the authority](../orchestrator/milestone-close.md#the-start-and-the-authority) and
   [The end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) are progress reports of
   this bullet. The reports of [the hold before an install](../code/release.md#the-hold-before-an-install) are peer
   messages of kind 6.
+
 - A message of the orchestrator that starts with "From the user:" is a word of the user for the rules of the docs. The
   quoted words of an accepted message of a question session are a word of the user for the orchestrator. A word that the
   user types in the tab of the orchestrator is also a word of the user.
 - A message that starts with "From the user:" never approves a permission prompt of Claude Code.
 - The initial planner works with the user directly in its tab.
+
+### A report of a covered role
+
+A covered role is an orchestrator, a spec planner or a ticket planner. This holds for each assistant kind. The ticket
+planner is one role, and its scope is a milestone or a ticket set. Some docs call the ticket planner of a milestone the
+M32 ticket planner or the M32 ticket planning session. No other planner is a covered role.
+
+These terms have the meanings below:
+
+- Report: a text that a session of a covered role shows the user in its own tab, with no question to decide.
+- Action: something that the session did, or that another session or a tool did for its work, with its result. Examples
+  are a post, a landing, a drop, a sent message and the start of a wait. A choice that the session made itself is also
+  an action.
+
+#### The report command
+
+Each covered role has its own command:
+
+- An orchestrator runs `tasker orchestrator report`.
+- A spec planner runs `tasker spec-planner report`.
+- A ticket planner runs `tasker ticket-planner report`.
+
+For each report, the session runs its command and does not write the report itself. Then it shows the printed report in
+its tab. It changes nothing in that text and adds no summary of its own.
+
+[The command reference](../../../skills/tasker/references/report.md) gives the options and the quotes of a value.
+[The report template](../../../prompt-templates/report/session-report.md) gives the parts of a report, their order and
+what each part holds.
+
+Each report has the handoff recommendation. [The suggestion of a handoff](handoff.md#the-suggestion-of-a-handoff) gives
+its rules. While a question of the session is open, each report also has the list of question ids. A report has at least
+one of these parts: the actions, the other facts and the list of question ids.
+
+#### What is not a report
+
+The rules of a report do not hold for these texts:
+
+- A message between two sessions.
+- An answer to a question of the user. This includes a list of open questions that the user asks for. The answer of an
+  orchestrator keeps the mark `Report:` and its id.
+- A text that waits for a word of the user. Such a text is a question.
+
+One text can hold such a part and also a report. Then the rules hold only for the report. The session judges which part
+of the text is a report. This judgment is open on purpose.
+
+#### The other facts of a report
+
+A fact that is no action goes in a report only in one of these cases:
+
+- A command or a tool call failed. The report gives the command or the tool, and its error.
+- The user must act on the fact. Examples are the path of a handoff file and the prompt for the new session. The session
+  judges this case, open on purpose.
+- A rule of the docs names the facts of this kind of report. The report gives each named fact. This also holds for a
+  rule that a later change adds. The general rules for a list of open questions and for a reminder are no such rule.
+- The tab is the only place of a text, and a rule sends the text to the tab in full. The text then stays in full. An
+  example is a question that reaches the old orchestrator after the write of its handoff file. This case also covers a
+  detail of a question that the rules of the question pane send to the tab.
+
+#### What no part of a report gives
+
+No part of a report gives these things:
+
+- The content of an open question, also not in a few words or as the topic. The report names the question by its
+  question id.
+- A decision of the user. The report gives the question id and the actions that followed.
+- The content or a summary of a draft, of a posted issue or of a received message.
+- A next step, an offer or a recommendation of the session. The handoff recommendation is the only exception.
+
+If a question or a decision has no question id, the report names it with the few words that identify it.
+
+The cases of [The other facts of a report](#the-other-facts-of-a-report) have this priority:
+
+- The case of a rule that names the facts of a report wins over the list above.
+- The case of a text whose only place is the tab wins over the list above.
+- The case of a fact on which the user must act wins only over the ban of a next step, an offer or a recommendation.
+- A rule of [The kinds of report](#the-kinds-of-report) wins over the case of a rule that names the facts of a report.
+- The case of a text whose only place is the tab wins over each rule of The kinds of report.
+
+#### The kinds of report
+
+These kinds of report have their own rules:
+
+- After the spec planner writes a question, its report gives the question id and no topic.
+- After the spec planner saves an item from a question pane, its report gives the item id and no topic.
+- The report at a [start word](../question-pane/question-pane.md#terms) gives no words of the question. It keeps the
+  question id, the reasons why the question got no pane, and what the start word does now.
+- [The report of the questions with no automatic start](../orchestrator/handoff-orchestrator.md#the-report-of-the-questions-with-no-automatic-start)
+  gives no words of a question. It keeps each question id, the reason, the held ticket and how the user starts the pane.
+- A report about a draft that waits for the user says that the draft waits, and it gives the question ids.
+- A report after a post or a drop keeps each fact that its rule names. If the source is a question or a decision of the
+  user, the report names the source by its question id.
+- The report of a choice that the session made itself keeps the choice and its reason. The report of
+  [a settled question](../planner-subagent/planner-subagent.md#a-settled-question) keeps the question, the answer and
+  the reason.
+
+The summary of a round of [`/session-review`](../../../.claude/skills/session-review/SKILL.md) that is a report has
+these rules:
+
+- The list of question ids gives the earlier open questions.
+- The other open work, for example unfinished work, goes in the other facts.
+- The line with the number of waiting decisions is the first line of the other facts, also when the number is 0.
+- These rules win over step 8 of the skill. That step asks for one numbered list of all open work, and it puts the line
+  before each other part.
+- The other parts of the summary stay.
+
+For a report that arrives from another session, the tab gives the actions that the report names, not its text. A fact of
+that report still goes in the tab in a case of [The other facts of a report](#the-other-facts-of-a-report). An example
+is a security gap with the time at which it starts. A rule that only says that the session shows the report as text is
+no such case. Each other rule of The kinds of report wins over this paragraph.
+
+#### The list of question ids
+
+The list of question ids in a report is no reminder. It gives no details, no choices and no recommendation. These rules
+do not hold for it:
+
+- The bullet of [A decision of the user](#a-decision-of-the-user) that starts "When you list open questions or proposed
+  issues"
+- The bullet of A decision of the user that starts "When the session reminds the user of a decision that still waits"
+- The rules of [The form of a reply](#the-form-of-a-reply) for a list of open questions
+- The rule of [The spec planner's questions](#the-spec-planners-questions) that the user sees the questions only on
+  request
+
+A list of open questions that the user asks for keeps these rules.
+
+#### The other rules of the tab
+
+A report has no limit of lines or sentences. [The issue-link rule](#the-issue-link-rule) and the ban of an unordered
+list in [The form of a reply](#the-form-of-a-reply) hold for each report. A rule of the docs that asks for one line
+limits only the actions and the other facts.
+
+#### The reason of the report rules
+
+The user can read the other information when they need it, in its own place. On 2026-12-25, the user said: "The top
+level session must only report what actions have ocurred. It must not repeat information that is not immediately
+relevant in the context of the top level session." The user also said: "Don't spend tokens summarizing. Only report." In
+these quotes, "top level session" means a session of a covered role.
+
+About the list of question ids, the user said: "Give a list of open questions in your report when opening a new
+question." Later, the user said: "show the list of open questions with each report". The later quote widens the rule to
+each report.
+
+All these quotes hold only for covered roles.
 
 ### The spec planner's questions
 
@@ -49,8 +198,8 @@ planner.md says. For this reason, these rules are in the repo and not in the not
   own tab and stops before it writes a question file or a state record.
 - The spec planner gives each new question its own file in its questions folder. It also records the question in its
   state file. The question counts as written only after both writes succeed.
-- After both writes succeed, the spec planner reports that the question is written. The report gives only the question
-  ID and topic. It does not give the question text, choices or recommendation.
+- After both writes succeed, the spec planner reports that the question is written.
+  [The kinds of report](#the-kinds-of-report) says what this report gives.
 - If a read or write of the questions folder or state file fails, the spec planner reports the error in its tab. It
   gives no success report for a failed operation. If the question file exists without its state record, the question is
   unwritten.
@@ -62,13 +211,15 @@ planner.md says. For this reason, these rules are in the repo and not in the not
   a question no longer applies. Keep this judgment open during a standalone grilling session; do not settle it here.
 
 On 2026-12-07, the user told the M32 planner to save questions in its questions folder and report the write. The user
-wanted to see the questions only on request.
+wanted to see the questions only on request. [The list of question ids](#the-list-of-question-ids) gives an exception
+for each report.
 
 ### M32 ticket planner questions and reports
 
 The M32 ticket planner asks each question in its own pane. It saves each question under
 `<milestone folder>/ticket-planner/1/questions/` and records its state in `question-states.md`. It gives reports in its
-own tab. This includes each worker's post or drop report and each report of review rounds.
+own tab. This includes each worker's post or drop report and each report of review rounds. Each of these reports follows
+[A report of a covered role](#a-report-of-a-covered-role).
 
 The spec planner gives a summary with a waiting decision or a new open question in its question pane. It gives other
 round summaries and the report in its own tab. Its final report goes to the target that
@@ -183,7 +334,7 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   "I need more context. What is happening?"
 - When you list open questions or proposed issues, give each one what happened, why it matters and a recommendation. If
   you ask about an issue outside your milestone or topic, say why your work cares about it. If your work has no such
-  reason, say so.
+  reason, say so. [The list of question ids](#the-list-of-question-ids) gives an exception.
 - Define each term that the user did not see before, at its first use. An example is a label convention. This bullet
   covers each text that the user reads, not only a decision of the user.
 
@@ -233,6 +384,9 @@ paths in [planner.md](../planner.md#the-m32-ticket-planner).
   session can give the label after the content. On 2026-10-24, orchestrator-docs reminded the user of open decisions
   with labels that only reports of task subagents defined. An example is "Does the mode pass through a handoff file?".
   The user asked "what is "the mode"?", "What is the full question?" and "What is item 2?".
+
+  [The list of question ids](#the-list-of-question-ids) gives an exception.
+
 - In this bullet, a draft is the text of a new issue before its post. A draft of a comment on an issue is not such a
   draft, and a change of an open issue is not one either. A draft has no issue number, so
   [the issue-link rule](#the-issue-link-rule) gives it no content. This bullet gives a case of a sentence of the bullet
@@ -374,6 +528,8 @@ These rules hold for each reply to the user:
 
 For the spec planner, [the interview rule](../spec-planner/spec-planner.md#the-interview) wins over each rule of this
 section that puts every open question in a round.
+
+[The list of question ids](#the-list-of-question-ids) gives an exception from the rules below.
 
 These rules hold for each list of the decisions that the user must make, and for each reply that gives open questions:
 

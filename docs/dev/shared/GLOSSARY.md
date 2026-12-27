@@ -33,6 +33,9 @@ session takes its file. See [The outside proposals](pane-proposals.md#the-outsid
 milestone, as [The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) says. A ticket planning
 session owns a question pane and delegates tickets, pane proposals and review findings to planner subagents.
 
+**Covered role**: A role whose session makes each report in its own tab with a report command of tasker. See
+[A report of a covered role](working-with-the-user.md#a-report-of-a-covered-role).
+
 **Decision artifact**: A saved record of a decision of the user on a planner question.
 
 **Follow up spec planner**: Each spec planner of a milestone after spec planner 1.
