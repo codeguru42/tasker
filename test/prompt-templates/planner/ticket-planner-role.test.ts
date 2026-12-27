@@ -18,8 +18,12 @@ function scannedPaths(): string[] {
   return ["AGENTS.md", ...found];
 }
 
-// The files do not change during the tests, so each search uses the same texts. Wrapped lines join.
-const SCANNED_TEXTS = scannedPaths().map((path) => ({ path, text: flat(readDoc(path)) }));
+// The mark at the start of a line of a comment.
+const COMMENT_MARK = /^[ \t]*(?:\/\/|\*)/gm;
+
+// The files do not change during the tests, so each search uses the same texts. Each line loses its comment mark, and
+// then the wrapped lines join. As a result, a search also finds a name that wraps in a comment.
+const SCANNED_TEXTS = scannedPaths().map((path) => ({ path, text: flat(readDoc(path).replace(COMMENT_MARK, "")) }));
 
 /** Give `<path>: <count>` for each file that holds a match. The case of letters does not count. */
 function filesWith(pattern: string): string[] {
