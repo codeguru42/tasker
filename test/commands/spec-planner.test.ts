@@ -2383,7 +2383,7 @@ describe("the layout migration of a command", () => {
   }
 
   // Case 46
-  it.each(["start", "approve", "end"])("stops %s before its own work at a conflict", async (command) => {
+  it.each(["start", "approve", "end", "show-spec"])("stops %s before its own work at a conflict", async (command) => {
     const { dbPath, from, to, state, run } = await useOneStep();
     writeFileSync(to, "other\n");
     const before = state();
@@ -3454,11 +3454,28 @@ describe("the layout steps of the planner files", () => {
 });
 
 describe("spec-planner group", () => {
-  it("lists its four commands in help", async () => {
+  it("lists its commands in help", async () => {
     const result = await runSpecPlanner("--help");
     expect(result).toMatchObject({ code: 0, err: "" });
     expect(result.out).toContain("Usage: tasker spec-planner");
-    expect(commandsInHelp(result.out, ["spec-planner"])).toEqual(["start", "approve", "end", "report"]);
+    expect(commandsInHelp(result.out, ["spec-planner"])).toEqual(["start", "approve", "end", "show-spec", "report"]);
+  });
+});
+
+describe("the file commands of a spec planner with no --repo", () => {
+  const initialName = "M32 — Initial Planner";
+
+  it("prints the approved spec of the repo that matches the origin", async () => {
+    const origin = await makeGitOrigin();
+    await withGitOriginFolder(origin, async (originPath) => {
+      const { dataRoot } = planConfig(originPath);
+      await seedSpecPlanner(dataRoot, "tasker", initialName);
+      const { specPlanner: folders, specPlanners } = milestonePlannerLayout(dataRoot, "tasker", initialName, 1);
+      writeFileWithParents(folders.finalSpec, "# Spec\n");
+      symlinkSync("1/final", specPlanners.approvedSpecLink, "dir");
+
+      expect(await runSpecPlanner("show-spec", initialName)).toEqual({ code: 0, out: "# Spec\n", err: "" });
+    });
   });
 });
 

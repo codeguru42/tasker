@@ -167,6 +167,7 @@ describe("the milestone paths", () => {
         proposals: `${root}/proposals`,
         writer: `${root}/writer`,
         spec: `${root}/spec`,
+        workingSpec: `${root}/spec/spec.md`,
         questionStates: `${root}/questions/question-states.md`,
         decisions: `${root}/decisions`,
         final: `${root}/final`,
