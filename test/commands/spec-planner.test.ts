@@ -223,6 +223,24 @@ function useSayHiFixture(options: Pick<NonNullable<Parameters<typeof useTerminal
   };
 }
 
+// The milestone folder of "Spec Work", with a fake assistant and a fake herdr.
+function useSpecWork() {
+  setHerdrStubs();
+  vi.mocked(openHerdrTab).mockResolvedValue({ tabId: "w1:t9", paneId: "w1:p9" });
+  vi.mocked(startHerdrSession).mockResolvedValue(undefined);
+  const { dataRoot, repoKey, argLog } = useTerminalFixture({ repoKey: "codeguru42/tasker" });
+  const specPlanners = join(dataRoot, "codeguru42-tasker", "spec-work", "spec-planners");
+  return {
+    dataRoot,
+    repoKey,
+    argLog,
+    specPlanners,
+    tables: () => roleDatabaseTables(roleDatabasePath(dataRoot)),
+    start: (name: string, ...options: string[]) => runSpecPlanner("start", name, "--repo", repoKey, ...options),
+    run: (command: "approve" | "end", name: string) => runSpecPlanner(command, name, "--repo", repoKey),
+  };
+}
+
 // Each subfolder that a start makes in the numbered folder.
 function startFolders(layout: ReturnType<typeof milestonePlannerLayout>): string[] {
   return ["spec", "drafts", "proposals", "questions", "decisions", "writer", "final"].map((name) =>
@@ -982,19 +1000,66 @@ describe("spec-planner start", () => {
     ]);
   });
 
-  it("fails to resume an ended planner when its approved spec is missing", async () => {
-    const fixture = useTerminalFixture();
-    const initialName = "M33 — Missing Approval";
-    await seedSpecPlanner(fixture.dataRoot, fixture.repoKey, initialName, { ended: true });
-    const next = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 2);
+  it("starts spec planner 2 with an empty spec folder after an end with no approval", async () => {
+    const { specPlanners, tables, start, run } = useSpecWork();
+    expect(await start("Spec Work", "--no-session")).toMatchObject({ code: 0, err: "" });
+    const first = join(specPlanners, "1");
+    writeFileSync(join(first, "spec", "spec.md"), "spec with no approval");
+    expect(await run("end", "Spec Work")).toMatchObject({ code: 0, err: "" });
+    const filesBefore = treeSnapshot(first);
+    const before = tables();
+    expect(before.roles).toMatchObject([{ spec_planner_number: 1, ended: 1 }]);
 
-    const result = await runSpecPlanner("start", initialName, "--repo", fixture.repoKey);
+    const result = await start("Spec Work", "--no-session");
 
-    expect(result.code).toBe(1);
-    expect(result.err).toContain(next.specPlanners.approvedSpecLink);
-    expect(existsSync(next.specPlanner.root)).toBe(false);
-    expect(plannerRows(fixture.dataRoot)).toHaveLength(1);
-    expect(readArgLog(fixture.argLog)).toEqual([]);
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(readPromptFields(result.out)).toMatchObject({ spec_planner_number: 2 });
+    expect(fs.readdirSync(join(specPlanners, "2", "spec"))).toEqual([]);
+    expect(treeSnapshot(first)).toEqual(filesBefore);
+    const { roles, roleSessions } = tables();
+    expect(roles).toHaveLength(2);
+    expect(roles[0]).toEqual(before.roles[0]);
+    expect(roles[1]).toMatchObject({ spec_planner_number: 2, ended: 0 });
+    expect(roleSessions).toHaveLength(2);
+    expect(roleSessions[0]).toEqual(before.roleSessions[0]);
+    expect(roleSessions[1]).toMatchObject({ role_id: roles[1].id });
+  });
+
+  it("copies the newest approved files after a later end with no approval", async () => {
+    const { specPlanners, start, run } = useSpecWork();
+    expect(await start("Spec Work", "--no-session")).toMatchObject({ code: 0, err: "" });
+    const approved = Buffer.from("approved spec\r\n\0bytes");
+    writeFileSync(join(specPlanners, "1", "final", "spec.md"), approved);
+    expect(await run("approve", "Spec Work")).toMatchObject({ code: 0, err: "" });
+    expect(await run("end", "Spec Work")).toMatchObject({ code: 0, err: "" });
+    expect(await start("Spec Work", "--no-session")).toMatchObject({ code: 0, err: "" });
+    writeFileSync(join(specPlanners, "2", "spec", "spec.md"), "spec with no approval");
+    expect(await run("end", "Spec Work")).toMatchObject({ code: 0, err: "" });
+
+    expect(await start("Spec Work", "--no-session")).toMatchObject({ code: 0, err: "" });
+
+    expect(readFileSync(join(specPlanners, "3", "spec", "spec.md"))).toEqual(approved);
+  });
+
+  it.each([
+    ["the current terminal", []],
+    ["--new-tab", ["--new-tab"]],
+  ])("fails when the approved-spec link leads to a missing folder, for %s", async (_form, options) => {
+    const { argLog, specPlanners, tables, start, run } = useSpecWork();
+    expect(await start("Spec Work", "--no-session")).toMatchObject({ code: 0, err: "" });
+    expect(await run("end", "Spec Work")).toMatchObject({ code: 0, err: "" });
+    const link = join(specPlanners, "final");
+    symlinkSync("gone", link, "dir");
+    const before = tables();
+
+    const result = await start("Spec Work", ...options);
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err).toContain(`cannot read approved spec at ${link}: `);
+    expect(existsSync(join(specPlanners, "2"))).toBe(false);
+    expect(tables()).toEqual(before);
+    expect(readArgLog(argLog)).toEqual([]);
+    expect(openHerdrTab).not.toHaveBeenCalled();
   });
 
   it("starts a new exact-name miss at number 1", async () => {
