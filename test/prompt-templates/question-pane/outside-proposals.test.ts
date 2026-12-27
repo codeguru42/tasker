@@ -191,6 +191,9 @@ describe("the work on an outside proposal", () => {
     "never writes `none` in place of an absent value",
     "This `scope` holds no milestone title.",
     "the draft path, the milestone of the draft, each question and each answer",
+    "An answer of the user can give a milestone for a draft of a new issue",
+    "This value replaces the picked value.",
+    "The session writes it before the next planner subagent starts.",
   ])("gives the rule: %s", (words) => {
     expect(subsection(ruleDoc, "The work on an outside proposal")).toContain(words);
   });

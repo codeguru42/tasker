@@ -338,11 +338,34 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
   });
 
   it.each([
-    "Use this value and pick no other one.",
+    "Without words of the user, use this value and pick no other one.",
     "An absent value is not the milestone none.",
     "before you start your next issue subagent for the draft, also before a poster",
     "your result gives the milestone or none of each new issue that you did not post",
   ])("keeps the picked milestone in the prompt: %s", (words) => {
+    expect(plannerTemplateBody("planner-subagent")).toContain(words);
+  });
+
+  it.each([
+    "stand in an answer or in the outside proposal file",
+    "The word of the user for no milestone counts as `none`.",
+    "The value of the user wins over the pick of each planner subagent.",
+    "the newest value wins",
+    "needs no read of the open milestones, so a failed read does not stop the post",
+    "If the user gives no value, the planner subagent uses this value",
+    "posts no new issue that needs the read",
+    "If the user gave the value, the result names that value.",
+  ])("documents that a milestone of the user wins: %s", (words) => {
+    const doc = readDoc("docs/dev/planner-subagent/planner-subagent.md");
+    const section = (markdownSection(doc, "The milestone of an outside proposal") ?? "").replace(/\s+/g, " ");
+    expect(section).toContain(words);
+  });
+
+  it.each([
+    "first look for a milestone in the user's words",
+    "These words win over every pick",
+    "post no new issue that needs it",
+  ])("lets a milestone of the user win in the prompt: %s", (words) => {
     expect(plannerTemplateBody("planner-subagent")).toContain(words);
   });
 

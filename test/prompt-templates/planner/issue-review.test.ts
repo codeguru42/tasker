@@ -160,13 +160,13 @@ describe("prompt-templates/planner/issue-review.md", () => {
     expect(section).toContain(
       "[The milestone of an outside proposal](planner-subagent/planner-subagent.md#the-milestone-of-an-outside-proposal) wins over [The milestone of an issue](issue-subagents.md#the-milestone-of-an-issue)",
     );
-    expect(section).toContain("gives no finding about the picked milestone or about `none`");
+    expect(section).toContain("gives no finding about a picked milestone, a milestone of the user or `none`");
   });
 
   it("marks the source of an outside proposal", () => {
     const doc = readDoc("docs/dev/planner-subagent/planner-subagent.md");
     expect(markdownSection(doc, "The milestone of an outside proposal")).toContain(
-      "The item is an outside proposal, and a planner subagent picked the milestone.",
+      "The item is an outside proposal, and its milestone follows the rule for outside proposals.",
     );
   });
 
