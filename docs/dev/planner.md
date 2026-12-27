@@ -259,6 +259,73 @@ the work. The command then runs no check. This also holds for a ticket planner t
 can continue its work. For the files of a spec planner that the user gave up, follow
 [The end of the work of the ticket planner](shared/pane-proposals.md#the-end-of-the-work-of-the-ticket-planner).
 
+### A new run after a forced end
+
+This section is for an M32 ticket planning session that has an older run. Here, a forced end is a
+`tasker ticket-planner end` with `--force`. After it, `tasker ticket-planner start` makes a new run, as
+[The run of a ticket planner](../../skills/tasker/references/ticket-planner.md#the-run-of-a-ticket-planner) says. An
+older run is a run of the same milestone with a lower number. A run with no milestone is no older run.
+
+The field `older_run_folders` of the start prompt gives the folder of each older run, one on each line and the newest
+first. The first one is the folder of the run before. If the field is `null`, no older run exists, and this section does
+not hold.
+
+The answers of the user from the older runs stay valid. The session and its planner subagents work only in the own run
+folder. They change nothing in the folder of an older run.
+
+#### The reads of a new run
+
+The session does these reads before it starts a planner subagent. It first reads these files in the folder of the run
+before:
+
+- The ticket list `ticket-list.md` and the record of the yes `list-yes.md`
+- The question states and the question files in `questions/`, and the decisions in `decisions/`
+- The file `proposal-states.md` and the files in `proposals/`
+
+Then it reads the same files of each other older run, down to the oldest one. If several runs give the state of one
+item, the newest run wins. A line `Older item:` or `Older question:` says that a file is about an older item.
+
+A missing file is no failed read. If another read fails, the session tells the user the command and the error in its
+tab. It starts no work that needs this read. After a handoff, the handoff file says which steps of this section are
+done.
+
+After the reads, the session does these steps:
+
+1. Take the ticket list, as [The list of a new run](#the-list-of-a-new-run) says.
+2. Write a file for each own proposal that waits, as
+   [The proposals of an older run](shared/pane-proposals.md#the-proposals-of-an-older-run) says.
+3. Ask each open question again, as
+   [A question of an older run](question-pane/question-pane.md#a-question-of-an-older-run) says.
+
+#### The list of a new run
+
+If the own run folder has no `ticket-list.md`, the session copies the file from the newest older run that has this file.
+It copies `list-yes.md` only from the same run folder. If no older run has a ticket list, the session makes a new list
+and asks for the yes. [The ticket list](#the-ticket-list) gives the steps.
+
+#### The yes in a new run
+
+These rules hold until the first planner subagent of the new run starts. [The record of the yes](#the-record-of-the-yes)
+gives the rule for a valid yes.
+
+- If the list has a valid yes, the session asks for no yes.
+- If the list has no valid yes, the session goes on from the reviews. The count of the reviews starts at 1 in the new
+  run. Then the session asks for the yes.
+- If the new run changes the content of the list, the session asks the user for the yes again.
+- For a change by [the reconcile](#the-reconcile), the approval of the new spec counts as the yes. This also holds for a
+  list that an older run changed in this way.
+
+The first planner subagent starts only after each yes that these rules ask for.
+
+If the list has a valid yes, the session writes a work record for each ticket that has none in any run. It does this
+before it starts a planner subagent. An older run can hold a work record with the state `ended` for a posted ticket. The
+session writes no second work record for that ticket. If the list changed such a ticket, the change goes where
+[A gap in the approved spec](#a-gap-in-the-approved-spec) puts an answer that changes a ticket.
+
+An older run can hold an open question that asks for the yes to the list. The session does not ask such a question again
+as an open question. If these rules ask for a yes, the new question for the yes takes its place. It has a line
+`Older question:` for the old question. If these rules ask for no yes, the old question needs no new question.
+
 ### The ticket planner with no milestone
 
 A ticket planner with no milestone works on one request of the user. The request has no approved spec and no milestone.
@@ -278,6 +345,8 @@ the user for another name and waits. Only a name that the session picked itself 
 
 The run folder that `tasker ticket-planner name` prints takes the place of `<milestone folder>/ticket-planner/<n>/` for
 the files of the session. This page gives no rule for the later work on the request.
+[The end with no check](../../skills/tasker/references/ticket-planner.md#the-end-with-no-check) gives the rule for a
+later use of the name by a ticket planner of a milestone.
 
 ### The ticket list
 
@@ -301,8 +370,8 @@ For the first spec, the session does these steps in this order:
 
 While a [follow up spec planner](shared/GLOSSARY.md) that the session started runs, this order does not hold. After the
 user approves the spec of that spec planner, the order does not hold either. This page gives no rule for the ticket list
-at these times. It also gives no rule for a list that an earlier session left after a forced end.
-[The hold of the planned tickets](#the-hold-of-the-planned-tickets) gives the rule for the start of the planner
+at these times. [A new run after a forced end](#a-new-run-after-a-forced-end) gives the rules for the list of an older
+run. [The hold of the planned tickets](#the-hold-of-the-planned-tickets) gives the rule for the start of the planner
 subagents at these times.
 
 #### The file of the list
@@ -310,7 +379,7 @@ subagents at these times.
 The ticket list is the file `ticket-list.md` in the folder of the ticket planner,
 `<milestone folder>/ticket-planner/<n>/`. Its sources are the approved spec with its handoff note, `origin/main` and the
 open issues of the repo. The command `tasker ticket-planner start` makes the folder. Only a ticket list subagent writes
-the file.
+the file. A new run can copy the file, as [The list of a new run](#the-list-of-a-new-run) says.
 
 The file is Markdown with these sections:
 
@@ -387,7 +456,8 @@ is each finding of the last review, also a finding that an earlier review gave. 
 The user gets the remaining findings with the list. A dismissed finding that the last review gives again is also a
 remaining finding, and the question gives it with the reason of the dismissal.
 
-The count never starts again, also not after a change that the user asks for. So no fourth review starts.
+The count never starts again, also not after a change that the user asks for. So no fourth review starts. Only a new run
+after a forced end has its own count.
 
 #### The yes to the list
 
@@ -398,8 +468,10 @@ The wait for the yes has these states:
 
 - Not started: the user did not see the list. The session starts no planner subagent.
 - Running: the question is open. The session starts no planner subagent.
-- Ended: the user said yes. The session writes the work record of each ticket in `proposals/` of its folder. Then it
-  starts the planner subagents under their own start rules.
+- Ended: the user said yes. The session records the yes, as [The record of the yes](#the-record-of-the-yes) says. The
+  session writes the work record of each ticket in `proposals/` of its folder. In a new run,
+  [The yes in a new run](#the-yes-in-a-new-run) limits these work records. Then it starts the planner subagents under
+  their own start rules.
 
 The wait covers each planner subagent, whatever its item is.
 [The wait for the ticket list](shared/pane-proposals.md#the-wait-for-the-ticket-list) gives the rule for a pane proposal
@@ -422,6 +494,22 @@ goes on.
 The yes starts the work. It changes no rule for a post. Each reviewed issue draft still posts with no more approval, as
 [The post of a draft](#the-post-of-a-draft) says. [The escape hatch](#the-escape-hatch) and the approval of a comment
 stay. The comment of [the close of a dropped ticket](#the-close-of-a-dropped-ticket) needs no approval of its own.
+
+#### The record of the yes
+
+The file `list-yes.md` stands next to `ticket-list.md` in the run folder. The session writes it right after the yes of
+the user. It has two lines:
+
+```text
+List hash: <sha256>
+Yes: run 2, tp-2.1
+```
+
+`<sha256>` is the hash that `sha256sum` gives for `ticket-list.md`. The second line names the run and the question id of
+the yes. If the reconcile changed the list, the second line names the approval, for example
+`Yes: the approval of spec planner 2`. The session writes the file again after each change of the list that needs no new
+yes. For an answer of the user, the second line then names the question of this answer. If the file is missing or gives
+another hash, the list has no valid yes.
 
 ### A gap in the approved spec
 
@@ -479,7 +567,9 @@ drop with the link of each posted issue.
 
 The drop of a ticket makes no new item. If the ticket has more than one work record, these rules hold for each of them.
 
-After the yes, a change of the list from such an answer needs no new review and no new yes.
+After the yes, a change of the list from such an answer needs no new review and no new yes. In a new run after a forced
+end, this rule holds only after the first planner subagent of the run started. Before that,
+[The yes in a new run](#the-yes-in-a-new-run) holds.
 
 ### The ack of a final report
 
@@ -614,6 +704,8 @@ It does these steps in this order:
 6. Report each add, change and close in the own tab. Ask no question about them.
 7. End the hold. Start the planner subagents of the planned tickets and of the waiting proposal files at once. Let at
    most `sessions.maxPlannerSubagents` of them run at the same time.
+
+If the reconcile changes the ticket list, the session writes [the record of the yes](#the-record-of-the-yes) again.
 
 The start of step 7 needs no go of the user. The other start rules hold, for example
 [The wait for a busy path](planner-subagent/planner-subagent.md#the-wait-for-a-busy-path).

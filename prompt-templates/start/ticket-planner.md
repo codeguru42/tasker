@@ -61,14 +61,27 @@ first. Then follow [A start after a handoff](docs/dev/shared/pane-proposals.md#a
 `tasker ticket-planner start` made your run folder for your files. If `decisions/` or `questions/question-states.md` is
 missing there, report the missing path in this tab. Do not make it.
 
+The `older_run_folders` field gives the absolute paths of the folders of the older runs, one on each line and the newest
+first, or `null`. If it is `null`, no run before exists. If it is not `null`, the first path is the folder of the run
+before. Then do the reads and the steps of [The reads of a new run](docs/dev/planner.md#the-reads-of-a-new-run) before
+you start a planner subagent. Change nothing in these folders.
+
 After both reads succeed, handle the outside proposals with the steps of
-[The states of the outside proposals](docs/dev/shared/pane-proposals.md#the-states-of-the-outside-proposals). If the
-number of your run folder is above 1, first copy the rows of the earlier runs. Do these steps before the ticket list
-steps below. [The work on an outside proposal](docs/dev/shared/pane-proposals.md#the-work-on-an-outside-proposal) says
-when you start a planner subagent for one.
+[The states of the outside proposals](docs/dev/shared/pane-proposals.md#the-states-of-the-outside-proposals). If
+`older_run_folders` is not `null`, first copy the rows of the older runs. Do these steps before the ticket list steps
+below. [The work on an outside proposal](docs/dev/shared/pane-proposals.md#the-work-on-an-outside-proposal) says when
+you start a planner subagent for one.
 
 Never edit the spec. Do these steps in this order for the first spec of the milestone.
 [The ticket list](docs/dev/planner.md#the-ticket-list) gives the rules.
+
+If `older_run_folders` is not `null`, [The yes in a new run](docs/dev/planner.md#the-yes-in-a-new-run) says where you
+start:
+
+- The list of an older run has a valid yes: write a work record for each ticket that has none in any run. Then go on
+  with step 5.
+- The list of an older run has no valid yes: go on with step 2.
+- No older run has a ticket list: start with step 1.
 
 1. Start a ticket list subagent with the prompt `prompt-templates/planner/ticket-list.md`. It makes the ticket list.
 2. For each review, start a ticket list review subagent with the prompt
