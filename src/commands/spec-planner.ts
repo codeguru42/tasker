@@ -79,6 +79,7 @@ function noOpenSpecPlannerOrFail(io: Io, newest: SpecPlannerRecord | undefined):
     [
       `the milestone ${slug} already has an open spec planner${tab}`,
       `initial name: ${JSON.stringify(initialName)}`,
+      "The command below closes the stored tab and abandons the spec. If the handoff is complete, run it without --force.",
       `If no session continues its work, end it before a new start: ${endCommand}`,
     ].join("\n"),
   );
