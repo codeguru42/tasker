@@ -927,7 +927,7 @@ describe("ticket-planner close-tab", () => {
     expect(fixture.rows()).toEqual(before);
   });
 
-  // Cases 12 and 13, and an old session with no stored tab.
+  // Cases 14 and 12, and an old session with no stored tab.
   it.each([
     {
       name: "a pane with no session",
@@ -958,7 +958,7 @@ describe("ticket-planner close-tab", () => {
     expect(fixture.rows()).toEqual(before);
   });
 
-  // Case 14, and a failed or unreadable count.
+  // Case 13, and a failed or unreadable count.
   it.each<[string, Omit<HerdrAnswer, "args">, string]>([
     [
       "has two panes",
