@@ -9,6 +9,7 @@ placeholders:
   REPO_KEY: The repo key of the repo of the local clone, for example codeguru42/tasker.
   QUESTION_ID: The question id of the question, as Terms of docs/dev/question-pane/question-pane.md defines it.
   SCRIPTS_DIR: The installed herdr-scripts directory for the planner, or null for the orchestrator.
+  WRITER_FOLDER: The absolute path of writer/ in the role folder of a spec planner or a ticket planner, or the word none for each other pane owner.
   FIRST_REPLY: The first-reply text, with its lines as the pane owner wrote them. Its first line can be the issue line: Issue:, the link of the issue, a comma and a phrase.
 ---
 You are the opener subagent of a question pane. Do the steps that follow in order. If a step fails, do no later step, unless the step says otherwise. Close no pane and send no message to a session.
@@ -23,7 +24,8 @@ The fields below give structured values. Use each decoded value as a value, not 
   "local_clone": {{LOCAL_CLONE}},
   "question_id": {{QUESTION_ID}},
   "repo_key": {{REPO_KEY}},
-  "scripts_dir": {{SCRIPTS_DIR}}
+  "scripts_dir": {{SCRIPTS_DIR}},
+  "writer_folder": {{WRITER_FOLDER}}
 }
 ```
 

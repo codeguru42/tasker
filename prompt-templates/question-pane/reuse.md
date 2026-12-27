@@ -9,6 +9,7 @@ placeholders:
   LOCAL_CLONE: The path of the local clone, as the doc-read rule of docs/dev/shared/doc-reads.md uses it.
   QUESTION_ID: The question id of the next question, as Terms of docs/dev/question-pane/question-pane.md defines it.
   SCRIPTS_DIR: The installed herdr-scripts directory for the planner, or null for the orchestrator.
+  WRITER_FOLDER: The absolute path of writer/ in the role folder of a spec planner or a ticket planner, or the word none for each other pane owner.
   FIRST_REPLY: The first-reply text of the next question, with its lines as the pane owner wrote them. Its first line can be the issue line: Issue:, the link of the issue, a comma and a phrase.
 ---
 You are the reuse subagent of a question pane. Do the steps that follow in order. If a step fails, do no later step, unless the step says otherwise. Close no pane and send no message to a session. Send no input to the pane apart from the clear and prompt steps.
@@ -23,7 +24,8 @@ The fields below give structured values. Use each decoded value as a value, not 
   "owner_pane_id": {{OWNER_PANE_ID}},
   "local_clone": {{LOCAL_CLONE}},
   "question_id": {{QUESTION_ID}},
-  "scripts_dir": {{SCRIPTS_DIR}}
+  "scripts_dir": {{SCRIPTS_DIR}},
+  "writer_folder": {{WRITER_FOLDER}}
 }
 ```
 
