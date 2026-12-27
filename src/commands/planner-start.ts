@@ -5,7 +5,7 @@ import type { Config } from "../config/schema.js";
 import { createMissingFile } from "../create-missing-file.js";
 import { errorMessage } from "../error-message.js";
 import { HerdrCommandError } from "../herdr/command.js";
-import type { PlannerFolders } from "../store/layout.js";
+import type { RoleFolders } from "../store/layout.js";
 import { createVcsProvider } from "../vcs/provider.js";
 import { fail, orFailAsync, repoKeyOrFail } from "./shared.js";
 
@@ -87,7 +87,7 @@ export function tabStartErrorText(error: unknown, tab: { tabId: string; paneId: 
 }
 
 // Makes the missing folders of a planner and its missing state file. Each file that exists keeps its bytes.
-export function makePlannerFolders(folders: PlannerFolders): void {
+export function makePlannerFolders(folders: RoleFolders): void {
   for (const folder of [folders.drafts, folders.questions, folders.proposals, folders.writer, folders.decisions]) {
     mkdirSync(folder, { recursive: true });
   }

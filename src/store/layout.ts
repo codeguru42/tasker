@@ -12,23 +12,19 @@ export interface DataRootLayout {
   database: string;
 }
 
-// The folder of a role and the four subfolders that each role has.
+// The folder of a role, the five subfolders that each role has and the state file of its questions.
 export interface RoleFolders {
   root: string;
   drafts: string;
   questions: string;
   proposals: string;
   writer: string;
-}
-
-// The folder of a planner. It also has the state file of the questions and the folder of the decision artifacts.
-export interface PlannerFolders extends RoleFolders {
   questionStates: string;
   decisions: string;
 }
 
 // The folder of one run of the ticket planner.
-export type TicketPlannerRunLayout = PlannerFolders;
+export type TicketPlannerRunLayout = RoleFolders;
 
 // The orchestrator folder of a milestone or of a set scope.
 export interface OrchestratorLayout extends RoleFolders {
@@ -41,7 +37,7 @@ export interface MilestonePlannerLayout {
     root: string;
     approvedSpecLink: string;
   };
-  specPlanner: PlannerFolders & {
+  specPlanner: RoleFolders & {
     spec: string;
     final: string;
   };
@@ -63,20 +59,14 @@ export function milestoneDir(dataRoot: string, repoSlug: string, milestoneSlug: 
 }
 
 function roleFolders(root: string): RoleFolders {
+  const questions = join(root, "questions");
   return {
     root,
     drafts: join(root, "drafts"),
-    questions: join(root, "questions"),
+    questions,
     proposals: join(root, "proposals"),
     writer: join(root, "writer"),
-  };
-}
-
-function plannerFolders(root: string): PlannerFolders {
-  const folders = roleFolders(root);
-  return {
-    ...folders,
-    questionStates: questionStatesPath(folders.questions),
+    questionStates: questionStatesPath(questions),
     decisions: join(root, "decisions"),
   };
 }
@@ -147,7 +137,7 @@ export function milestonePlannerLayout(
   const milestoneSlug = milestoneSlugOf(initialName);
   const root = milestoneDir(dataRoot, repoSlug, milestoneSlug);
   const specPlannersRoot = specPlannersDir(root);
-  const folders = plannerFolders(numberedSpecPlannerDir(specPlannersRoot, specPlannerNumber));
+  const folders = roleFolders(numberedSpecPlannerDir(specPlannersRoot, specPlannerNumber));
 
   return {
     root,
@@ -170,7 +160,7 @@ export function ticketPlannerRunLayout(
   milestoneSlug: string,
   run: number,
 ): TicketPlannerRunLayout {
-  return plannerFolders(join(ticketPlannerDir(milestoneDir(dataRoot, repoSlug, milestoneSlug)), String(run)));
+  return roleFolders(join(ticketPlannerDir(milestoneDir(dataRoot, repoSlug, milestoneSlug)), String(run)));
 }
 
 // The outside link of the spec planner with the number. The link is next to the run folders of the ticket planner.
