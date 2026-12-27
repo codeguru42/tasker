@@ -735,6 +735,25 @@ describe("the ticket planners of the store", () => {
     store.removeTicketPlanner(roleId);
   };
 
+  const LATER_SESSION = { tabId: "w1:t2", paneId: "w1:p2", reportPaneId: "w1:p9" as string | null };
+
+  const addSession = (store: PlannerStore, roleId: number, fields: Partial<typeof LATER_SESSION> = {}): number =>
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    store.addTicketPlannerSession({ roleId, ...LATER_SESSION, ...fields });
+
+  const removeSession = (store: PlannerStore, sessionId: number): void => {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    store.removeTicketPlannerSession(sessionId);
+  };
+
+  const findSession = (
+    store: PlannerStore,
+    roleId: number,
+    paneId: string,
+  ): { tabId: string | null; newest: boolean } | undefined =>
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    store.findTicketPlannerSession(roleId, paneId);
+
   it.each(["w1:p9", null])("stores one role and one session with the report pane %j", async (reportPaneId) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-01-01T00:00:01.123Z"));
@@ -785,9 +804,9 @@ describe("the ticket planners of the store", () => {
 
   it("gives each field of a stored ticket planner", async () => {
     const { store } = await useStore();
-    insert(store);
+    const roleId = insert(store);
 
-    expect(find(store)).toEqual({ ...TICKET_PLANNER, ended: false });
+    expect(find(store)).toEqual({ ...TICKET_PLANNER, roleId, ended: false });
   });
 
   // Acceptance case 16. Each list gives the ended value of the rows, from the oldest to the newest.
@@ -837,10 +856,17 @@ describe("the ticket planners of the store", () => {
 
   it("gives null for each ID of a ticket planner with no session", async () => {
     const { store, path } = await useStore();
-    insert(store);
+    const roleId = insert(store);
     withRawDatabase(path, (db) => db.exec("DELETE FROM role_sessions"));
 
-    expect(find(store)).toEqual({ ...TICKET_PLANNER, tabId: null, paneId: null, reportPaneId: null, ended: false });
+    expect(find(store)).toEqual({
+      ...TICKET_PLANNER,
+      roleId,
+      tabId: null,
+      paneId: null,
+      reportPaneId: null,
+      ended: false,
+    });
   });
 
   it("removes only the rows of the role ID", async () => {
@@ -865,6 +891,83 @@ describe("the ticket planners of the store", () => {
     expect(errorMessage(thrownBy(() => remove(store, roleId)))).toBe("removal refused");
 
     expect(roleDatabaseTables(path)).toEqual(before);
+  });
+
+  it.each(["w1:p9", null])("adds one later session with the report pane %j", async (reportPaneId) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:01.123Z"));
+    const { store, path } = await useStore();
+    const roleId = insert(store);
+    const before = roleDatabaseTables(path);
+    vi.setSystemTime(new Date("2026-01-02T00:00:02.456Z"));
+
+    const sessionId = addSession(store, roleId, { reportPaneId });
+
+    expect(roleDatabaseTables(path)).toEqual({
+      ...before,
+      roleSessions: [
+        ...before.roleSessions,
+        {
+          id: sessionId,
+          role_id: roleId,
+          tab_id: "w1:t2",
+          pane_id: "w1:p2",
+          report_pane_id: reportPaneId,
+          started_at: "2026-01-02T00:00:02.456Z",
+        },
+      ],
+    });
+  });
+
+  it("removes only the row of the later session", async () => {
+    const { store, path } = await useStore();
+    const roleId = insert(store);
+    const before = roleDatabaseTables(path);
+    const sessionId = addSession(store, roleId);
+
+    removeSession(store, sessionId);
+
+    expect(roleDatabaseTables(path)).toEqual(before);
+  });
+
+  it("keeps the role when it removes the only session", async () => {
+    const { store, path } = await useStore();
+    const roleId = insert(store);
+    const before = roleDatabaseTables(path);
+    withRawDatabase(path, (db) => db.exec("DELETE FROM role_sessions"));
+    const sessionId = addSession(store, roleId);
+
+    removeSession(store, sessionId);
+
+    expect(roleDatabaseTables(path)).toEqual({ ...before, roleSessions: [] });
+  });
+
+  it("finds a session by its pane and tells if it is the newest one of its role", async () => {
+    const { store } = await useStore();
+    const roleId = insert(store);
+    addSession(store, roleId);
+    const otherRoleId = insert(store, { milestoneSlug: "t", tabId: "w1:t3", paneId: "w1:p3" });
+
+    expect(findSession(store, roleId, "w1:p1")).toEqual({ tabId: "w1:t1", newest: false });
+    expect(findSession(store, roleId, "w1:p2")).toEqual({ tabId: "w1:t2", newest: true });
+    expect(findSession(store, otherRoleId, "w1:p3")).toEqual({ tabId: "w1:t3", newest: true });
+  });
+
+  it("finds no session for an unknown pane or for a pane of another role", async () => {
+    const { store } = await useStore();
+    const roleId = insert(store);
+    insert(store, { milestoneSlug: "t", tabId: "w1:t3", paneId: "w1:p3" });
+
+    expect(findSession(store, roleId, "w1:p8")).toBeUndefined();
+    expect(findSession(store, roleId, "w1:p3")).toBeUndefined();
+  });
+
+  it("finds the newer of two sessions with one pane", async () => {
+    const { store } = await useStore();
+    const roleId = insert(store);
+    addSession(store, roleId, { paneId: "w1:p1" });
+
+    expect(findSession(store, roleId, "w1:p1")).toEqual({ tabId: "w1:t2", newest: true });
   });
 });
 
