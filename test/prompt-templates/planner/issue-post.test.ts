@@ -381,6 +381,13 @@ describe("prompt-templates/planner/issue-post.md", () => {
     expect(filled).toContain("For a comment, the approval of the session that started you never takes the place of the approval of the user.");
   });
 
+  it("posts the close of a dropped ticket with no approval of the user in the prompt", () => {
+    const body = plannerTemplateBody("issue-post");
+    expect(body).toContain("The kind has five values.");
+    expect(body).toContain("The fifth value is the close of a dropped ticket");
+    expect(body).toMatch(/fifth kind[^\n]{0,120}approval of the user is none[^\n]{0,60}does not stop the post/);
+  });
+
   it("ends with the approved-text lead and the approved text", () => {
     const body = plannerTemplateBody("issue-post").trimEnd();
     expect(

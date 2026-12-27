@@ -145,6 +145,11 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect(body).toMatch(/reviewed draft fits the approved spec.{0,160}one issue-post subagent.{0,160}no new review/);
   });
 
+  it("starts only a poster for the close of a dropped ticket", () => {
+    const body = plannerTemplateBody("planner-subagent").replace(/\s+/g, " ");
+    expect(body).toMatch(/close of a dropped ticket.{0,100}one issue-post subagent.{0,100}no draft and no review/);
+  });
+
   it("keeps an M32 late result on the existing safe result path", () => {
     const template = plannerTemplateBody("planner-subagent").replace(/\s+/g, " ");
     const doc = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
