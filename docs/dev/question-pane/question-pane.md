@@ -19,6 +19,9 @@ start prompt gives the absolute path of the folder with the run number `<n>`. A 
 the same places in its run folder. Each planner pane owner writes each pane proposal as a file, as
 [Pane proposal files](../shared/pane-proposals.md) says.
 
+[The rules that hold](../planner.md#the-rules-that-hold) says which rules of this page hold for a ticket planner with no
+milestone.
+
 ## A question pane
 
 ### Terms
@@ -317,8 +320,8 @@ An input file for an orchestrator is under `drafts/` of its
 
 An input file for a spec planner is in `writer/` of its [role folder](../code/data-root.md#folders)
 `spec-planners/<n>/`. An input file for a ticket planner is in `writer/` of its role folder `<n>/` in the folder
-`ticket-planner`. Each planner uses the folder with its own number `<n>`. The command names the absolute path of the
-file.
+`ticket-planner`. Each planner uses the folder with its own number `<n>`. A ticket planner with no milestone uses
+`writer/` in its run folder. The command names the absolute path of the file.
 
 The start hash of a user-level file is the output of `sha256sum <path>`, or the words "no file" for a file that does not
 exist.
@@ -483,7 +486,8 @@ comes from the other group.
 
 The ticket planner judges the group of each question. This judgment is open on purpose. It judges the group from the
 text of the question file each time it picks the next question. The groups only decide which question gets the next
-pane. This rule holds only for the ticket planner.
+pane. This rule holds only for the ticket planner. A ticket planner with no milestone picks its next question in queue
+order.
 
 An example: question 4 is about an outside proposal, and question 5 is about a planned ticket. With no hold, question 5
 comes next. During the hold, question 4 comes next.
@@ -868,14 +872,15 @@ repeating approved actions. Apply this rule before advancing the affected questi
 The spec planner and the M32 ticket planning session save each exact decision and its source in a decision artifact. The
 rules of this paragraph hold for both. The spec planner uses the path
 `<spec planner folder>/decisions/<question id>-<decision reference>.md`. The M32 ticket planning session uses the path
-`<milestone folder>/ticket-planner/<n>/decisions/<question id>-<decision reference>.md`. A pane decision uses a
-`pane-d<n>` reference. For example, the first pane decision of `sp-2.1` goes in `sp-2.1-pane-d1.md`. For each question,
-assign references in message order, starting at 1 and continuing across pane opens. A tab decision uses the existing
-`tab-<n>` reference. Record the message number or exact unnumbered text, source pane, original header and decision
-position as source details. A resend, known repeat in a final report, or repair keeps the same reference. A new decision
-gets the next unused reference and leaves any existing artifact intact. A failed write keeps the exact decision and
-reference for repair without repeating the action. A missing `decisions/` folder is a failed write. The session reports
-it in its tab and does not make the folder. For the spec planner, see also
+`<milestone folder>/ticket-planner/<n>/decisions/<question id>-<decision reference>.md`. The rules also hold for a
+ticket planner with no milestone. It uses the path `decisions/<question id>-<decision reference>.md` in its run folder.
+A pane decision uses a `pane-d<n>` reference. For example, the first pane decision of `sp-2.1` goes in
+`sp-2.1-pane-d1.md`. For each question, assign references in message order, starting at 1 and continuing across pane
+opens. A tab decision uses the existing `tab-<n>` reference. Record the message number or exact unnumbered text, source
+pane, original header and decision position as source details. A resend, known repeat in a final report, or repair keeps
+the same reference. A new decision gets the next unused reference and leaves any existing artifact intact. A failed
+write keeps the exact decision and reference for repair without repeating the action. A missing `decisions/` folder is a
+failed write. The session reports it in its tab and does not make the folder. For the spec planner, see also
 [the spec planner artifact rule](../spec-planner/spec-planner.md#artifacts).
 
 A **No decision** message, a message that does not settle the question and a close of the pane with no decision delete

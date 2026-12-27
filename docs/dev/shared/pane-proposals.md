@@ -16,6 +16,9 @@ The [spec planner](GLOSSARY.md), the [ticket planning session](GLOSSARY.md) and 
 follow this page. [The role index of the pane owner](../../pane-owner.md) links this page. This page names no closed
 list of pane owners. A later issue that adds a pane owner role gives the folder and the planner of that role.
 
+[The rules that hold](../planner.md#the-rules-that-hold) says which rules of this page hold for a ticket planner with no
+milestone.
+
 The rule binds each pane owner that this page names. The reason: on 2026-12-11, the user said of the pane owners: "this
 applies to all pane owners".
 
@@ -371,7 +374,7 @@ The ticket planning session starts one new planner subagent for each pane propos
 [The wait for the ticket list](#the-wait-for-the-ticket-list) comes first. Each planner subagent takes only one file.
 The planner subagent drafts the new issue, the comment or the body edit, with the review loop and the post rules of a
 planner. The starter rules of [the planner subagent page](../planner-subagent/planner-subagent.md#the-start) hold for
-each start.
+each start. This section also holds for a ticket planner with no milestone.
 
 The key `maxPlannerSubagents` gives the highest count of planner subagents that run at the same time.
 [The count of planner subagents](../planner-subagent/planner-subagent.md#the-count-of-planner-subagents) gives the
@@ -388,7 +391,8 @@ outside proposal. The planner subagents of these files start during the hold und
 
 For the first spec of a milestone, a ticket planning session waits for the yes of the user to the ticket list. Before
 that yes, it starts no planner subagent of a pane proposal file. [The ticket list](../planner.md#the-ticket-list) gives
-the terms, the yes and the times at which this order does not hold. The wait has these states:
+the terms, the yes and the times at which this order does not hold. The wait also holds for the pane proposal files of a
+ticket planner with no milestone. The wait has these states:
 
 - Not started or running: the user gave no yes. The session still writes and lists its files. Each file keeps the state
   `waiting`.
@@ -428,9 +432,9 @@ drop of full cover of a match, as step 3 of
 true duplicate, a draft whose change already landed in a closed issue.
 
 If the planner subagent judges that a pane proposal needs no post, it posts nothing. It gives the question in its
-result. The ticket planning session asks the user in its own question pane. At that result, the pane owner records the
-state `ended`, as at each result. The answer of the user comes as its own item of planning work, as step 4 of
-[The result](../planner-subagent/planner-subagent.md#the-result) says.
+result. The ticket planning session asks the user in its own question pane. A ticket planner with no milestone does the
+same. At that result, the pane owner records the state `ended`, as at each result. The answer of the user comes as its
+own item of planning work, as step 4 of [The result](../planner-subagent/planner-subagent.md#the-result) says.
 
 An own pane proposal of the ticket planning session with the state `in spec` needs no word of the user.
 [The reconcile](../planner.md#the-reconcile) gives this state.
@@ -645,6 +649,9 @@ A waiting file in the folder `proposals/` of the ticket planner blocks `tasker t
 behind an outside link also blocks the command.
 [The checks of the end](../../../skills/tasker/references/ticket-planner.md#the-checks-of-the-end) gives the exact
 checks. [The end of the ticket planner](../planner.md#the-end-of-the-ticket-planner) gives the end steps.
+
+A waiting file in `proposals/` of the run folder also blocks the command of a ticket planner with no milestone. This
+session has no outside link.
 
 The outside link of a spec planner that the user gave up stays. So its waiting files still block the command. After a
 forced end of that spec planner, the steps of

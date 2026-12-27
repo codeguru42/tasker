@@ -229,6 +229,9 @@ The M32 ticket planner gives worker questions and review summaries with a waitin
 pane. It gives other review summaries and the report of the rounds in its tab. Its role rules give the report and worker
 paths in [planner.md](../planner.md#the-m32-ticket-planner).
 
+A ticket planner with no milestone follows the rules of the M32 ticket planner in this section. It uses `questions/` and
+`question-states.md` in its run folder.
+
 ## A decision of the user
 
 - When the user must decide something, first explain in the reply what happened, what the problem is, and what each
