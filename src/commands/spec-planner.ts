@@ -72,7 +72,7 @@ function noOpenSpecPlannerOrFail(io: Io, newest: SpecPlannerRecord | undefined):
   if (newest === undefined || newest.ended) return;
   const { repoKey, slug, initialName, tabId } = newest;
   const tab = tabId === null ? ", but its tab is not known" : ` in tab ${tabId}`;
-  const endCommand = `tasker spec-planner end --repo ${shellQuote(repoKey)} -- ${shellQuote(initialName)}`;
+  const endCommand = `tasker spec-planner end --force --repo ${shellQuote(repoKey)} -- ${shellQuote(initialName)}`;
   fail(
     io,
     [
