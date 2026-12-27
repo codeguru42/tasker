@@ -3471,6 +3471,7 @@ describe("spec-planner group", () => {
       "end",
       "show-spec",
       "write",
+      "show-handoff",
       "report",
     ]);
   });
@@ -3489,6 +3490,19 @@ describe("the file commands of a spec planner with no --repo", () => {
       symlinkSync("1/final", specPlanners.approvedSpecLink, "dir");
 
       expect(await runSpecPlanner("show-spec", initialName)).toEqual({ code: 0, out: "# Spec\n", err: "" });
+    });
+  });
+
+  it("prints the handoff note of the repo that matches the origin", async () => {
+    const origin = await makeGitOrigin();
+    await withGitOriginFolder(origin, async (originPath) => {
+      const { dataRoot } = planConfig(originPath);
+      await seedSpecPlanner(dataRoot, "tasker", initialName);
+      const { specPlanner: folders, specPlanners } = milestonePlannerLayout(dataRoot, "tasker", initialName, 1);
+      writeFileWithParents(folders.finalHandoff, "# Handoff\n");
+      symlinkSync("1/final", specPlanners.approvedSpecLink, "dir");
+
+      expect(await runSpecPlanner("show-handoff", initialName)).toEqual({ code: 0, out: "# Handoff\n", err: "" });
     });
   });
 

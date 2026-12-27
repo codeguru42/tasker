@@ -49,8 +49,9 @@ function useMilestone() {
     workingSpec,
     finalHandoff: (number: number) => join(specPlanners, String(number), "final", "handoff.md"),
     approvedLink: join(specPlanners, "final"),
-    // The path of the approved spec behind the link.
+    // The paths of the approved spec and of its handoff note behind the link.
     approvedSpec: join(specPlanners, "final", "spec.md"),
+    approvedHandoff: join(specPlanners, "final", "handoff.md"),
     start,
     end,
     approve,
@@ -268,5 +269,75 @@ describe("spec-planner write", () => {
 
     expect(readFileSync(workingSpec(1), "utf8")).toBe("working 1\n");
     expect(readFileSync(workingSpec(2), "utf8")).toBe("working 2\n");
+  });
+
+  it("does not change the output of show-handoff", async () => {
+    const { start, approveText, finalHandoff, run } = useMilestone();
+    await start();
+    await approveText(1, "approved\n");
+    writeFileWithParents(finalHandoff(1), "handoff\n");
+    expect(await run("show-handoff")).toEqual(printed("handoff\n"));
+
+    expect(await run("write", "--file", useInput("new\n"))).toEqual(wrote(1));
+
+    expect(await run("show-handoff")).toEqual(printed("handoff\n"));
+  });
+});
+
+describe("spec-planner show-handoff", () => {
+  const noHandoff = (path: string) => failed(`the milestone m32-initial-planner has no handoff note at ${path}\n`);
+
+  it("prints the exact text of the handoff note", async () => {
+    const { start, approveText, finalHandoff, run } = useMilestone();
+    await start();
+    await approveText(1, "approved\n");
+    writeFileWithParents(finalHandoff(1), oddText("Handoff"));
+
+    expect(await run("show-handoff")).toEqual(printed(oddText("Handoff")));
+  });
+
+  it("fails when the approved spec has no handoff note", async () => {
+    const { start, approveText, approvedHandoff, run } = useMilestone();
+    await start();
+    await approveText(1, "approved\n");
+
+    expect(await run("show-handoff")).toEqual(noHandoff(approvedHandoff));
+  });
+
+  it("fails when the milestone has no approval", async () => {
+    const { start, finalHandoff, approvedHandoff, run } = useMilestone();
+    await start();
+    writeFileWithParents(finalHandoff(1), "handoff\n");
+
+    expect(await run("show-handoff")).toEqual(noHandoff(approvedHandoff));
+  });
+
+  it("prints the earlier note only until the approval of the next spec planner", async () => {
+    const { start, end, approveText, finalHandoff, approvedHandoff, run } = useMilestone();
+    await start();
+    await approveText(1, "approved 1\n");
+    writeFileWithParents(finalHandoff(1), "handoff 1\n");
+    await end();
+    await start();
+    expect(await run("show-handoff")).toEqual(printed("handoff 1\n"));
+
+    await approveText(2, "approved 2\n");
+    expect(await run("show-handoff")).toEqual(noHandoff(approvedHandoff));
+  });
+
+  it("fails with the error code when the path of the handoff note is a folder", async () => {
+    const { start, approveText, finalHandoff, approvedHandoff, run } = useMilestone();
+    await start();
+    await approveText(1, "approved\n");
+    mkdirSync(finalHandoff(1));
+
+    expect(await run("show-handoff")).toEqual(failed(`cannot read the handoff note at ${approvedHandoff}: EISDIR\n`));
+  });
+
+  it("fails with no spec planner and makes no data root", async () => {
+    const { dataRoot, run } = useMilestone();
+
+    expect(await run("show-handoff")).toEqual(failed(NO_SPEC_PLANNER));
+    expect(existsSync(dataRoot)).toBe(false);
   });
 });
