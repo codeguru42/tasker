@@ -170,6 +170,8 @@ describe("the milestone paths", () => {
         questionStates: `${root}/questions/question-states.md`,
         decisions: `${root}/decisions`,
         final: `${root}/final`,
+        finalSpec: `${root}/final/spec.md`,
+        finalHandoff: `${root}/final/handoff.md`,
       },
     });
   });
