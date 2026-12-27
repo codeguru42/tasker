@@ -5,11 +5,14 @@ description: Load this document when you prepare or carry out a handoff.
 
 # Handoff
 
-The readers of this page are a long-running orchestrator, the ticket planning session and the session of
-[a topic handoff](#a-topic-handoff), which can be a session of any role. A spec planner reads only the rules of the
-handoff recommendation in [The suggestion of a handoff](#the-suggestion-of-a-handoff). The role page of the orchestrator
-is [The orchestrator](../orchestrator/handoff-orchestrator.md). The role text of the ticket planning session, also named
-the ticket planner, is [The handoff of the ticket planner](../planner.md#the-handoff-of-the-ticket-planner).
+The readers of this page are a long-running orchestrator, the ticket planning session and a ticket planner with no
+milestone. The session of [a topic handoff](#a-topic-handoff), which can be a session of any role, also reads it. A spec
+planner reads only the rules of the handoff recommendation in
+[The suggestion of a handoff](#the-suggestion-of-a-handoff).
+
+The role page of the orchestrator is [The orchestrator](../orchestrator/handoff-orchestrator.md). On this page, the
+ticket planner is the ticket planning session or a ticket planner with no milestone.
+[The handoff of the ticket planner](../planner.md#the-handoff-of-the-ticket-planner) is the role text of both kinds.
 
 ## The suggestion of a handoff
 
@@ -169,8 +172,10 @@ exception to the measured facts, because its entries give the facts of the stopp
   decision leaves the next handoff file. The bullet of a relayed decision in
   [A decision of the user](working-with-the-user.md#a-decision-of-the-user) uses the decisions of this entry and of the
   entry before it.
-- For the ticket planning session, one item for its pane proposal files, as
+- For each kind of ticket planner, one item for its pane proposal files, as
   [The wait and the item before a handoff](pane-proposals.md#the-wait-and-the-item-before-a-handoff) says.
+- For a ticket planner with no milestone, the first step of its work on the request that is not done. If `request.md`
+  does not hold the words of the user yet, the item also gives these words.
 
 The reason: the old session puts the full text of each open question in the file, because the new session has no other
 source for it. For an orchestrator, this reason does not hold for a question with a
@@ -209,8 +214,8 @@ planner-docs-5" can read as "start at planner-docs-5".
 
 For an orchestrator, the number of the first free item id counts for both forms. For example, the first free item id is
 `orchestrator-m31-162`. Then the next item is the progress report `orchestrator-m31-162` or the question `or-1.162`. For
-the M32 ticket planning session, the first free item id is a question id, for example `tp-1.5`. That id also carries the
-run number. The ticket planner gives the id only in the handoff file, because that file holds no prompt.
+each kind of ticket planner, the first free item id is a question id, for example `tp-1.5`. That id also carries the run
+number. The ticket planner gives the id only in the handoff file, because that file holds no prompt.
 
 When an answer names an id of the old session, a new orchestrator first takes a question of that id from its question
 file. [The start of the new orchestrator](../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator)
@@ -219,11 +224,12 @@ gives the steps.
 ## The check of the handoff folder
 
 The new session does this check right after the prompt read, before each other step of the prompt. Two sessions are
-exceptions. A new ticket planner does this check right after its start reads and before the acknowledgment, as
-[the start prompt](../../../prompt-templates/start/ticket-planner.md) says. A new orchestrator after a handoff does this
-check after all its [start checks](../../orchestrator.md#the-start-checks) pass, as
-[The start of the new orchestrator](../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator) says. The
-new session of a topic handoff is not a new orchestrator after a handoff, also for the role orchestrator. The new
+exceptions. A new ticket planner does this check right after its start reads and before the acknowledgment, as its start
+prompt says. The start prompt is [the prompt for a milestone](../../../prompt-templates/start/ticket-planner.md) or
+[the prompt for no milestone](../../../prompt-templates/start/ticket-planner-no-milestone-handoff.md). A new
+orchestrator after a handoff does this check after all its [start checks](../../orchestrator.md#the-start-checks) pass,
+as [The start of the new orchestrator](../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator) says.
+The new session of a topic handoff is not a new orchestrator after a handoff, also for the role orchestrator. The new
 session lists the shared handoff folder `$HOME/Documents/tasker/handoff/` with `ls`. A new orchestrator lists its own
 handoff folder in its place, as [The handoff file](#the-handoff-file) says. Before that list, it runs `mkdir -p` on the
 folder. If its prompt gives no path of its orchestrator folder, it reads the data root first.

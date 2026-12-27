@@ -137,8 +137,9 @@ The pane owner finds the path of its folder from its start data. It reads no fil
   [start prompt](../../../prompt-templates/start/spec-planner.md).
 - The ticket planning session takes the field `run_folder` of its
   [start prompt](../../../prompt-templates/start/ticket-planner.md). Its queue is `proposals/` in this folder.
-- A ticket planner with no milestone has no path in its start data. It takes the run folder from the line `folder:` of
-  the output of `tasker ticket-planner name`.
+- A ticket planner with no milestone takes the run folder from the line `folder:` of the output of
+  `tasker ticket-planner name`. After a handoff, it takes the field `run_folder` of its
+  [start prompt](../../../prompt-templates/start/ticket-planner-no-milestone-handoff.md).
 
 Before its first write, a pane owner makes its folder with `mkdir -p` when the folder is missing.
 
@@ -491,7 +492,8 @@ These terms have the meanings below in this section:
 
 - A restart is a new session of the same pane owner. The old session ended with no handoff file, for example after a
   crash. A resume that keeps the session context, for example after a `/rename`, is not a restart.
-- A start after a handoff is the start of a new ticket planning session that works from a handoff file.
+- A start after a handoff is the start of a new session that works from a handoff file. The session is a ticket planning
+  session or a ticket planner with no milestone.
 - The word of the user is the answer of the user to a question that the session asks in its own question pane. It is not
   an answer in the chat of the session.
 - A notice is a text in the own tab of the session that asks nothing.
@@ -501,7 +503,8 @@ At a first start, a file of an earlier session in the same folder is handled as 
 [The proposals of an older run](#the-proposals-of-an-older-run) gives their steps.
 
 This section does not hold for the spec planner. The ticket planning session takes its files. At its first start, a
-ticket planner with no milestone has no queue, so it lists nothing.
+ticket planner with no milestone has no queue, so it lists nothing. After a handoff, it lists its folder with the steps
+of the ticket planning session.
 
 ## A start after a handoff
 
@@ -509,8 +512,9 @@ The new session lists its folder first. Right after the list, it reads its hando
 [The list at each start](#the-list-at-each-start) gives the order of all steps. Then the session does the steps of this
 section.
 
-Only a ticket planning session has this start. The new session reads the item of the pane proposal files in its handoff
-file. See [The wait and the item before a handoff](#the-wait-and-the-item-before-a-handoff).
+Only a ticket planning session and a ticket planner with no milestone have this start. The new session reads the item of
+the pane proposal files in its handoff file. See
+[The wait and the item before a handoff](#the-wait-and-the-item-before-a-handoff).
 
 For each file with the field that the item names as waiting, the session starts a planner subagent, as
 [The queue and the planner](#the-queue-and-the-planner) says. It starts them lowest number first. Each planner subagent
@@ -532,9 +536,10 @@ for each pane proposal file of its folder with the state `waiting`. See
 
 ## The wait and the item before a handoff
 
-This section applies to a ticket planning session. A planner subagent ends with its session. So the session waits before
-it writes its handoff file. The wait covers only the planner subagents of pane proposal files. It does not cover other
-planner subagents, for example a planner subagent for a ticket of the milestone.
+This section applies to a ticket planning session and to a ticket planner with no milestone. A planner subagent ends
+with its session. So the session waits before it writes its handoff file. The wait covers only the planner subagents of
+pane proposal files. It does not cover other planner subagents, for example a planner subagent for a ticket of the
+milestone.
 
 The spec planner does no such wait, because it starts no planner.
 
