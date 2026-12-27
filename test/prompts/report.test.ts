@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fillReport } from "../../src/prompts/report.js";
 
-function fill(template: string, values: Record<string, string | undefined>): string {
+function fill(template: string, values: Record<string, string>): string {
   return fillReport({ name: "sample", template, values });
 }
 
@@ -11,7 +11,6 @@ describe("fillReport", () => {
   });
 
   it.each([
-    ["undefined", undefined],
     ["an empty string", ""],
     ["white space", " \t\n "],
   ])("drops a block with its heading line when its only value is %s", (_label, value) => {
@@ -21,16 +20,16 @@ describe("fillReport", () => {
   });
 
   it("keeps a block with no placeholder", () => {
-    expect(fill("Fixed text\n\nB {{TWO}}\n", { TWO: undefined })).toBe("Fixed text\n");
+    expect(fill("Fixed text\n\nB {{TWO}}\n", { TWO: "" })).toBe("Fixed text\n");
   });
 
   it("rejects a block that has only some of its values", () => {
-    expect(() => fill("{{ONE}} and {{TWO}}\n", { ONE: "x", TWO: undefined })).toThrow("needs a value for {{TWO}}");
+    expect(() => fill("{{ONE}} and {{TWO}}\n", { ONE: "x", TWO: "" })).toThrow("needs a value for {{TWO}}");
   });
 
   it.each([
     ["a text", "z"],
-    ["undefined", undefined],
+    ["an empty string", ""],
   ])("rejects a value name that the template does not use when the value is %s", (_label, value) => {
     expect(() => fill("A {{ONE}}\n", { ONE: "x", THREE: value })).toThrow("report sample has no {{THREE}} to fill");
   });
@@ -50,6 +49,6 @@ describe("fillReport", () => {
   });
 
   it("gives an empty string when no block stays", () => {
-    expect(fill("A {{ONE}}\n\nB {{TWO}}\n", { ONE: undefined, TWO: "" })).toBe("");
+    expect(fill("A {{ONE}}\n\nB {{TWO}}\n", { ONE: "", TWO: "" })).toBe("");
   });
 });
