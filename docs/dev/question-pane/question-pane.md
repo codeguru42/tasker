@@ -70,10 +70,10 @@ A question that already has an id keeps it, and each existing file keeps its nam
 old form. For example, the last id of an orchestrator is the question `orchestrator-m31-161`. The next item is the
 progress report `orchestrator-m31-162`. The question after it is `or-1.163`.
 
-The orchestrator gives each question the next free number of its own counter. Each progress report of
-[Reports and questions of a session](../shared/working-with-the-user.md#reports-and-questions-of-a-session) also takes
-the next number of that counter. The first free item id of the handoff file carries that counter through a handoff, as
-[The last item id](../shared/handoff.md#the-last-item-id) says.
+The orchestrator gives each question the next free number of its own counter. Each progress report of an orchestrator,
+as [Reports and questions of a session](../shared/working-with-the-user.md#reports-and-questions-of-a-session) defines
+it, also takes the next number of that counter. The first free item id of the handoff file carries that counter through
+a handoff, as [The last item id](../shared/handoff.md#the-last-item-id) says.
 
 At a start with no handoff file, the orchestrator reads the highest number at the end of a question id in `questions/`
 of its [orchestrator folder](../shared/limits.md#the-orchestrator-folder). The first free item id is 1 more than that
@@ -203,8 +203,9 @@ prompt for the ack. The wait has no time limit. If no ack comes, the user can as
 one measured this wait.
 
 A report is a message that needs no answer from the user. Each report follows the sender, recipient and transport rules
-in [Terms](#terms). An orchestrator shows each report as text in its tab. A planner pane owner keeps its reports in its
-own tab. No pane starts for a report.
+in [Terms](#terms). For a report that arrives in a session of a covered role,
+[The kinds of report](../shared/working-with-the-user.md#the-kinds-of-report) says what the tab gives. No pane starts
+for a report.
 
 A stop of a run is a case of [A question pane](#a-question-pane) that stops a run or makes it wait for the user. Two of
 these stops are the end of a run and a request for the chat of the orchestrator. These two stops hold until a new open
@@ -479,9 +480,10 @@ question with no file in its session. If no open question holds the start, the r
 apply.
 
 If an open question holds that start, the orchestrator tells the user at once in its tab. This text comes before any
-pane start, any read of the board and any start of a ticket for that start word. The text gives the question id and the
-question in a few words. Then it says why the question got no pane so far and what the start word does now. The text
-names each of these reasons that holds:
+pane start, any read of the board and any start of a ticket for that start word. The text gives the question id and no
+words of the question, as [The kinds of report](../shared/working-with-the-user.md#the-kinds-of-report) says. Then it
+says why the question got no pane so far and what the start word does now. The text names each of these reasons that
+holds:
 
 - The question is a question with no automatic start. The text names the rule of that reason.
 - The question waits in the list order behind another open question.
@@ -650,9 +652,9 @@ run number comes first.
 
 The owner writes the question file first, then adds the `open` row. It writes the table to a sibling temporary file and
 renames it only after the write succeeds. It preserves all other rows in their original order. The planner owner keeps
-its question files at every stopping point. After both writes succeed, the spec planner reports only the id and topic in
-its tab. It reads the full queue on request; if its reads cannot support a complete list, it reports the error in its
-tab.
+its question files at every stopping point. After both writes succeed, the spec planner reports the write in its tab, as
+[The kinds of report](../shared/working-with-the-user.md#the-kinds-of-report) says. It reads the full queue on request;
+if its reads cannot support a complete list, it reports the error in its tab.
 
 Each of these kinds of open question gets a question file:
 
@@ -1947,8 +1949,9 @@ labels, and the full request. It includes an issue key, exact text, start hash, 
 the message supplies that field. It preserves the request and the user's words when any of those fields are absent. A
 title or body request can have no start hash and no exact replacement text. The issue-draft subagent reads the issue and
 makes the start hash under [its existing rule](../issue-draft.md#a-change-of-an-open-issue). After the write of an
-outside proposal succeeds, the spec planner tells the user its id and topic. The M32 ticket planning session handles
-questions in its own pane and sends one item to a fresh planner subagent.
+outside proposal succeeds, the spec planner reports the save in its tab, as
+[The kinds of report](../shared/working-with-the-user.md#the-kinds-of-report) says. The M32 ticket planning session
+handles questions in its own pane and sends one item to a fresh planner subagent.
 
 A planner subagent gives its report of the post or the drop and each question in its result instead, as
 [The result](../planner-subagent/planner-subagent.md#the-result) says.
@@ -2730,7 +2733,7 @@ The user holds no state of its own in this table. The column "Who tells whom" gi
 | `tasker show-config` exits with code 1 after a write of the configuration file of tasker                                                                 | Any                                     | Opens no pane. Tells the user in its tab the errors and the old text of the file. After the word of the user, runs `tasker show-config` again. Each `tasker` command fails until then                                                                                                                                                                                                                                                             |                      | The pane owner tells the user. The user tells the pane owner     |
 | A `herdr` command of a settled message fails                                                                                                             | Any                                     | The failure rule applies. Each later action does not run                                                                                                                                                                                                                                                                                                                                                                                          |                      | The pane owner tells the user                                    |
 | A handoff or [the rounds of the end of an orchestrator](#the-gate-of-the-rounds-of-an-orchestrator) is due while a pane is open or a write subagent runs | Any                                     | Starts neither while the pane is open or the write subagent runs. In the stopping-point case, the pane handoff or the usual close comes first, as The pane handoff says                                                                                                                                                                                                                                                                           |                      | The pane owner tells the user                                    |
-| A report arrives from the orchestrator                                                                                                                   | Not started                             | Shows it as text in its tab. No pane starts                                                                                                                                                                                                                                                                                                                                                                                                       |                      | The pane owner tells the user                                    |
+| A report arrives from the orchestrator                                                                                                                   | Not started                             | Gives it in its tab, as [Terms](#terms) says. No pane starts                                                                                                                                                                                                                                                                                                                                                                                      |                      | The pane owner tells the user                                    |
 | The question session gets the close request                                                                                                              | Runs rounds. Sends the final report     | Waits for the final report. The pane stays open                                                                                                                                                                                                                                                                                                                                                                                                   |                      | The pane owner tells the question session                        |
 | A round of the question session finds a finding that needs a word of the user                                                                            | Holds the next round                    | Waits for the report. The pane stays open                                                                                                                                                                                                                                                                                                                                                                                                         |                      | The question session tells the user                              |
 | A round finds something new and no finding needs a word of the user                                                                                      | Sends the report of the round           | Waits for the report. The pane stays open                                                                                                                                                                                                                                                                                                                                                                                                         |                      | The question session tells the pane owner                        |
