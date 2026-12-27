@@ -1336,6 +1336,62 @@ describe("the start of each session of the ticket planner in the docs", () => {
   });
 });
 
+describe("the handoff of the ticket planner in the docs", () => {
+  const flat = (text: string | undefined) => (text ?? "").replace(/\s+/g, " ");
+  const heading = "The handoff of the ticket planner";
+  const anchor = "#the-handoff-of-the-ticket-planner";
+  const steps = () => flat(markdownSubsection(readDoc("docs/dev/planner.md"), heading));
+
+  it.each([
+    "it starts the handoff at once",
+    "It asks the user no question about the handoff and waits for no word of the user about it.",
+    "an idle wait can leave tokens of the quota unused",
+    "only while no spec planner of its milestone is open",
+    "The wait has no time limit.",
+    "Without an accepted ack, do not run `close-tab`.",
+    "(shared/pane-proposals.md#the-wait-and-the-item-before-a-handoff)",
+    "(question-pane/question-pane.md#terms)",
+    "(spec-planner/spec-planner.md#approval-and-handoff)",
+  ])("gives this part of the handoff: %s", (words) => {
+    expect(steps()).toContain(words);
+  });
+
+  it("gives the file, the start, the wait for the ack and the close in this order", () => {
+    assertOrder(steps(), [
+      "1. Write the handoff file",
+      "2. ",
+      'tasker ticket-planner start <initial name> --handoff <file> --repo <repo key> --report-to "$HERDR_PANE_ID"',
+      "3. Wait for the ack",
+      "4. ",
+      "tasker ticket-planner close-tab <initial name> --repo <repo key>",
+    ]);
+  });
+
+  it.each([
+    "The handoff file of the ticket planner holds no prompt",
+    "exact milestone title",
+    `(../planner.md${anchor})`,
+  ])("gives this part in the shared handoff doc: %s", (words) => {
+    expect(flat(readDoc("docs/dev/shared/handoff.md"))).toContain(words);
+  });
+
+  it.each([
+    "`tasker ticket-planner close-tab <name>`",
+    "two sessions have the same own name",
+    "It asks the user no question about the close.",
+  ])("gives this part in the planner closure: %s", (words) => {
+    const section = markdownSection(readDoc("docs/dev/orchestrator/milestone-close.md"), "Planner closure");
+    expect(flat(section)).toContain(words);
+  });
+
+  it("names the handoff in the topics of the role index", () => {
+    const topics = readDoc("docs/planner.md")
+      .split(/\n(?=- )/)
+      .find((item) => item.startsWith("- [docs/dev/planner.md]"));
+    expect(flat(topics)).toContain("the handoff of the ticket planner");
+  });
+});
+
 describe("the ack of an orchestrator in the docs", () => {
   it("gives the text, the time and the failed start check", () => {
     const section = markdownSubsection(readDoc("docs/orchestrator.md"), "The ack of the start").replace(/\s+/g, " ");
