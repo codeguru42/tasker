@@ -286,18 +286,30 @@ describe("ticketPlannerPrompt", () => {
     milestoneSlug: "m32-initial-planner",
     milestoneTitle: "m32: initial planner",
     finalPath: join(sep, "data", "spec-planners", "final"),
+    runFolder: join(sep, "data", "ticket-planner", "3"),
   };
 
-  it("gives all fields, with null for a missing report pane and a missing handoff file", () => {
+  it("gives all fields, with null for no older run, a missing report pane and a missing handoff file", () => {
     expect(readPromptFields(ticketPlannerPrompt(values))).toEqual({
       repo_key: "tasker",
       initial_name: "M32 — Initial Planner",
       milestone_slug: "m32-initial-planner",
       milestone_title: "m32: initial planner",
       final_path: values.finalPath,
+      run_folder: values.runFolder,
+      older_run_folders: null,
       report_pane_id: null,
       scripts_dir: herdrScriptsDir,
       session_handoff_path: null,
+    });
+  });
+
+  it("gives the folders of the older runs, one on each line", () => {
+    const olderRunFolders = ["2", "1"].map((run) => join(sep, "data", "ticket-planner", run));
+    const prompt = ticketPlannerPrompt({ ...values, olderRunFolders });
+    expect(readPromptFields(prompt)).toMatchObject({
+      run_folder: values.runFolder,
+      older_run_folders: `${olderRunFolders[0]}\n${olderRunFolders[1]}`,
     });
   });
 

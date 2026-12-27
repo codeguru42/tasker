@@ -7,6 +7,8 @@ placeholders:
   MILESTONE_SLUG: The milestone slug.
   MILESTONE_TITLE: The exact title of the milestone in the issue tracker, or null after a handoff.
   FINAL_PATH: The absolute path of spec-planners/final.
+  RUN_FOLDER: The absolute path of the run folder of this ticket planner.
+  OLDER_RUN_FOLDERS: The absolute paths of the run folders of the older runs, one on each line and the newest first, or null.
   REPORT_PANE_ID: The herdr pane ID from --report-to for the ack, or null.
   SCRIPTS_DIR: The absolute path of the folder herdr-scripts/ of the tasker package.
   SESSION_HANDOFF_PATH: The absolute path of the handoff file of the old session, or null.
@@ -127,6 +129,8 @@ The JSON fields give the start data:
   "milestone_slug": {{MILESTONE_SLUG}},
   "milestone_title": {{MILESTONE_TITLE}},
   "final_path": {{FINAL_PATH}},
+  "run_folder": {{RUN_FOLDER}},
+  "older_run_folders": {{OLDER_RUN_FOLDERS}},
   "report_pane_id": {{REPORT_PANE_ID}},
   "scripts_dir": {{SCRIPTS_DIR}},
   "session_handoff_path": {{SESSION_HANDOFF_PATH}}

@@ -93,6 +93,7 @@ const startCommands: StartCommandCase[] = [
         milestoneSlug: "m32-initial-planner",
         milestoneTitle: "M32 — Initial Planner",
         finalPath: join(dataRoot, "tasker", "m32-initial-planner", "spec-planners", "final"),
+        runFolder: join(dataRoot, "tasker", "m32-initial-planner", "ticket-planner", "1"),
         reportPaneId: "w11:p20",
       }),
     setup: (dataRoot) => {
@@ -121,6 +122,7 @@ const startCommands: StartCommandCase[] = [
         milestoneSlug: "m32-initial-planner",
         milestoneTitle: null,
         finalPath: join(dataRoot, "tasker", "m32-initial-planner", "spec-planners", "final"),
+        runFolder: join(dataRoot, "tasker", "m32-initial-planner", "ticket-planner", "1"),
         reportPaneId: "w11:p20",
         sessionHandoffPath: HANDOFF_PATH,
       }),

@@ -62,7 +62,9 @@ export function ticketPlannerPrompt(values: {
   milestoneTitle: string | null;
   // The path of the link to the approved spec.
   finalPath: string;
-  // Without a report pane or a handoff file, the field is null.
+  runFolder: string;
+  // Without an older run, a report pane or a handoff file, the field is null. The newest older run comes first.
+  olderRunFolders?: string[];
   reportPaneId?: string;
   sessionHandoffPath?: string;
 }): string {
@@ -72,6 +74,8 @@ export function ticketPlannerPrompt(values: {
     MILESTONE_SLUG: values.milestoneSlug,
     MILESTONE_TITLE: values.milestoneTitle,
     FINAL_PATH: values.finalPath,
+    RUN_FOLDER: values.runFolder,
+    OLDER_RUN_FOLDERS: values.olderRunFolders?.join("\n") ?? null,
     REPORT_PANE_ID: values.reportPaneId ?? null,
     SCRIPTS_DIR: herdrScriptsDir,
     SESSION_HANDOFF_PATH: values.sessionHandoffPath ?? null,

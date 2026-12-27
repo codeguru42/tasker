@@ -67,6 +67,18 @@ interface FixtureOptions {
   spec?: boolean;
 }
 
+// The runs in an expected start prompt. The default is run 1 with no older run.
+interface ExpectedRuns {
+  run?: number;
+  olderRuns?: number[];
+}
+
+// The run folders in an expected start prompt.
+function runFolders(milestone: string, { run = 1, olderRuns }: ExpectedRuns = {}) {
+  const folder = (number: number) => join(milestone, "ticket-planner", String(number));
+  return { runFolder: folder(run), olderRunFolders: olderRuns?.map(folder) };
+}
+
 function useTicketPlanner({ spec = true, ...repoFields }: FixtureOptions = {}) {
   const { dataRoot } = useOneRepoConfig(REPO_KEY, repoFields);
   const milestone = join(dataRoot, "codeguru42-tasker", SLUG);
@@ -77,7 +89,7 @@ function useTicketPlanner({ spec = true, ...repoFields }: FixtureOptions = {}) {
   // The answer of the session start. fields holds the output of herdr.
   const sessionAnswer = (
     fields: Omit<HerdrAnswer, "args"> = {},
-    expected: { title?: string; reportPaneId?: string; kind?: string; sessionArgs?: string[] } = {},
+    expected: ExpectedRuns & { title?: string; reportPaneId?: string; kind?: string; sessionArgs?: string[] } = {},
   ): HerdrAnswer =>
     sessionStartAnswer(
       {
@@ -90,6 +102,7 @@ function useTicketPlanner({ spec = true, ...repoFields }: FixtureOptions = {}) {
           milestoneSlug: SLUG,
           milestoneTitle: expected.title ?? INITIAL_NAME,
           finalPath,
+          ...runFolders(milestone, expected),
           reportPaneId: expected.reportPaneId,
         }),
       },
@@ -1168,7 +1181,12 @@ function useHandoff(repoFields: Pick<FixtureOptions, "sessions"> & { remote?: st
     // The answer of the start of the new session. fields holds the output of herdr.
     sessionAnswer: (
       fields: Omit<HerdrAnswer, "args"> = {},
-      expected: { reportPaneId?: string; handoffPath?: string; kind?: string; sessionArgs?: string[] } = {},
+      expected: ExpectedRuns & {
+        reportPaneId?: string;
+        handoffPath?: string;
+        kind?: string;
+        sessionArgs?: string[];
+      } = {},
     ): HerdrAnswer =>
       sessionStartAnswer(
         {
@@ -1182,6 +1200,7 @@ function useHandoff(repoFields: Pick<FixtureOptions, "sessions"> & { remote?: st
             milestoneSlug: HANDOFF_SLUG,
             milestoneTitle: null,
             finalPath: join(milestone, "spec-planners", "final"),
+            ...runFolders(milestone, expected),
             reportPaneId: expected.reportPaneId,
             sessionHandoffPath: expected.handoffPath ?? HANDOFF_PATH,
           }),
@@ -1446,6 +1465,7 @@ describe("ticket-planner start --handoff", () => {
         milestoneSlug: "m1",
         milestoneTitle: null,
         finalPath: join(fixture.dataRoot, "codeguru42-tasker", "m1", "spec-planners", "final"),
+        ...runFolders(join(fixture.dataRoot, "codeguru42-tasker", "m1")),
         sessionHandoffPath: join(sep, "handoffs", "2026-12-25-1530-m1-ticket-planner.md"),
       }),
     });

@@ -70,7 +70,9 @@ function ticketPlannerOwnName(slug: string): string {
 // The parts of a session start that a first start and a handoff share. It makes nothing.
 function ticketPlannerSession(
   io: Io,
+  store: PlannerStore,
   { config, repoKey, repo, slug, repoFolder, currentPane, reportPaneId }: RoleStart,
+  run: number,
 ): {
   session: Pick<NewTabStart, "workspaceId" | "ownName" | "kind" | "args">;
   prompt: (values: { initialName: string; milestoneTitle: string | null; sessionHandoffPath: string | null }) => string;
@@ -79,6 +81,8 @@ function ticketPlannerSession(
   const ownName = ticketPlannerOwnName(slug);
   const { kind, models } = repo.sessions;
   const args = orFail(io, () => sessionArgs(ownName, kind, models.planner));
+  const runFolder = (number: number) => ticketPlannerRunLayout(config.dataRoot, repoFolder, slug, number).root;
+  const olderRunFolders = orFail(io, () => store.ticketPlannerRunsBefore(repoKey, slug, run)).map(runFolder);
   return {
     session: { workspaceId: currentPane.workspaceId, ownName, kind, args },
     prompt: ({ initialName, milestoneTitle, sessionHandoffPath }) =>
@@ -88,6 +92,8 @@ function ticketPlannerSession(
         MILESTONE_SLUG: slug,
         MILESTONE_TITLE: milestoneTitle,
         FINAL_PATH: approvedSpecLinkPath(config.dataRoot, repoFolder, slug),
+        RUN_FOLDER: runFolder(run),
+        OLDER_RUN_FOLDERS: olderRunFolders.length === 0 ? null : olderRunFolders.join("\n"),
         REPORT_PANE_ID: reportPaneId,
         SCRIPTS_DIR: packagePath("herdr-scripts"),
         SESSION_HANDOFF_PATH: sessionHandoffPath,
@@ -105,7 +111,7 @@ async function startTicketPlanner(io: Io, initialName: string, options: RoleStar
     noTicketPlannerOrFail(io, store, repoKey, slug);
 
     // This step can fail and makes nothing, so it comes before the milestone.
-    const { session, prompt } = ticketPlannerSession(io, start);
+    const { session, prompt } = ticketPlannerSession(io, store, start, RUN);
 
     const title = await orFailAsync(io, () =>
       findOrMakeMilestone(
@@ -341,7 +347,7 @@ async function handOffTicketPlanner(
       );
     }
 
-    const { session, prompt } = ticketPlannerSession(io, start);
+    const { session, prompt } = ticketPlannerSession(io, store, start, found.runNumber);
     await startSessionInNewTab(io, {
       ...session,
       agentNameSuffix: `-${time}`,
