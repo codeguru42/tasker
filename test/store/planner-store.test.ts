@@ -830,11 +830,8 @@ describe("the ticket planners of the store", () => {
     store.removeTicketPlannerSession(sessionId);
   };
 
-  const findSession = (
-    store: PlannerStore,
-    roleId: number,
-    paneId: string,
-  ): { tabId: string | null; newest: boolean } | undefined => store.findTicketPlannerSession(roleId, paneId);
+  const findSession = (store: PlannerStore, roleId: number, paneId: string): { newest: boolean } | undefined =>
+    store.findTicketPlannerSession(roleId, paneId);
 
   it.each(["w1:p9", null])("stores one role and one session with the report pane %j", async (reportPaneId) => {
     vi.useFakeTimers();
@@ -1030,9 +1027,9 @@ describe("the ticket planners of the store", () => {
     addSession(store, roleId);
     const otherRoleId = insert(store, { milestoneSlug: "t", tabId: "w1:t3", paneId: "w1:p3" });
 
-    expect(findSession(store, roleId, "w1:p1")).toEqual({ tabId: "w1:t1", newest: false });
-    expect(findSession(store, roleId, "w1:p2")).toEqual({ tabId: "w1:t2", newest: true });
-    expect(findSession(store, otherRoleId, "w1:p3")).toEqual({ tabId: "w1:t3", newest: true });
+    expect(findSession(store, roleId, "w1:p1")).toEqual({ newest: false });
+    expect(findSession(store, roleId, "w1:p2")).toEqual({ newest: true });
+    expect(findSession(store, otherRoleId, "w1:p3")).toEqual({ newest: true });
   });
 
   it("finds no session for an unknown pane or for a pane of another role", async () => {
@@ -1049,7 +1046,7 @@ describe("the ticket planners of the store", () => {
     const roleId = insert(store);
     addSession(store, roleId, { paneId: "w1:p1" });
 
-    expect(findSession(store, roleId, "w1:p1")).toEqual({ tabId: "w1:t2", newest: true });
+    expect(findSession(store, roleId, "w1:p1")).toEqual({ newest: true });
   });
 });
 

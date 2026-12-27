@@ -890,6 +890,10 @@ describe("ticket-planner start --handoff", () => {
 
 describe("ticket-planner close-tab", () => {
   const CLOSE_TAB = ["ticket-planner", "close-tab", HANDOFF_NAME, "--repo", REPO_KEY];
+  const paneGet: HerdrAnswer = {
+    args: ["pane", "get", OLD_SESSION.paneId],
+    stdout: JSON.stringify({ result: { pane: { pane_id: OLD_SESSION.paneId, tab_id: OLD_SESSION.tabId } } }),
+  };
   const tabGet: HerdrAnswer = {
     args: ["tab", "get", OLD_SESSION.tabId],
     stdout: JSON.stringify({ result: { tab: { pane_count: 1 } } }),
@@ -908,47 +912,87 @@ describe("ticket-planner close-tab", () => {
     return fixture;
   }
 
-  // Cases 11 and 15
+  // Cases 11 and 15, and an old session with no stored tab.
   it.each([
     { name: "an open ticket planner", sql: undefined },
     { name: "an ended ticket planner", sql: "UPDATE roles SET ended = 1" },
+    {
+      name: "a ticket planner with no stored tab for it",
+      sql: "UPDATE role_sessions SET tab_id = NULL WHERE pane_id = 'w1:p3'",
+    },
   ])("closes the tab of the old session of $name and prints nothing", async ({ sql }) => {
     const fixture = await useHandedOff(sql);
     const before = fixture.rows();
 
     const { result, ghCalls, herdrCalls } = await runStartCommand(
-      { herdr: [tabGet, tabClose], env: OLD_PANE },
+      { herdr: [paneGet, tabGet, tabClose], env: OLD_PANE },
       ...CLOSE_TAB,
     );
 
     expect(result).toEqual({ code: 0, out: "", err: "" });
-    expect(herdrCalls).toEqual([tabGet.args, tabClose.args]);
+    expect(herdrCalls).toEqual([paneGet.args, tabGet.args, tabClose.args]);
     expect(ghCalls).toEqual([]);
     expect(fixture.rows()).toEqual(before);
   });
 
-  // Cases 14 and 12, and an old session with no stored tab.
+  it("closes the present tab of a pane that moved to another tab", async () => {
+    const fixture = await useHandedOff();
+    const before = fixture.rows();
+    const movedPane = JSON.stringify({ result: { pane: { pane_id: OLD_SESSION.paneId, tab_id: "w1:t8" } } });
+
+    const { result, herdrCalls } = await runStartCommand(
+      {
+        herdr: [
+          { ...paneGet, stdout: movedPane },
+          { ...tabGet, args: ["tab", "get", "w1:t8"] },
+          { args: ["tab", "close", "w1:t8"] },
+        ],
+        env: OLD_PANE,
+      },
+      ...CLOSE_TAB,
+    );
+
+    expect(result).toEqual({ code: 0, out: "", err: "" });
+    expect(herdrCalls).toEqual([paneGet.args, ["tab", "get", "w1:t8"], ["tab", "close", "w1:t8"]]);
+    expect(fixture.rows()).toEqual(before);
+  });
+
+  it.each<[string, Omit<HerdrAnswer, "args">, string]>([
+    ["cannot read the pane", { stderr: "no such pane", exitCode: 1 }, "no such pane"],
+    [
+      "gives no tab for the pane",
+      { stdout: JSON.stringify({ result: { pane: { pane_id: OLD_SESSION.paneId } } }) },
+      "result.pane.tab_id",
+    ],
+  ])("closes no tab when herdr %s", async (_name, answer, err) => {
+    const fixture = await useHandedOff();
+    const before = fixture.rows();
+
+    const { result, herdrCalls } = await runStartCommand(
+      { herdr: [{ ...answer, args: paneGet.args }], env: OLD_PANE },
+      ...CLOSE_TAB,
+    );
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err).toContain(err);
+    expect(herdrCalls).toEqual([paneGet.args]);
+    expect(fixture.rows()).toEqual(before);
+  });
+
+  // Cases 14 and 12
   it.each([
     {
       name: "a pane with no session",
       paneId: "w1:p9",
-      sql: undefined,
       err: `the ticket planner of the milestone ${HANDOFF_SLUG} has no session in pane w1:p9\n`,
     },
     {
       name: "the pane of the newest session",
       paneId: NEW_SESSION.paneId,
-      sql: undefined,
       err: "the session in pane w1:p6 is the newest session of the ticket planner, so its tab stays open\n",
     },
-    {
-      name: "an old session with no stored tab",
-      paneId: OLD_SESSION.paneId,
-      sql: "UPDATE role_sessions SET tab_id = NULL WHERE pane_id = 'w1:p3'",
-      err: "the role database has no tab for the session in pane w1:p3\n",
-    },
-  ])("stops with no herdr call for $name", async ({ paneId, sql, err }) => {
-    const fixture = await useHandedOff(sql);
+  ])("stops with no herdr call for $name", async ({ paneId, err }) => {
+    const fixture = await useHandedOff();
     const before = fixture.rows();
 
     const { result, herdrCalls } = await runStartCommand({ env: { HERDR_PANE_ID: paneId } }, ...CLOSE_TAB);
@@ -972,13 +1016,13 @@ describe("ticket-planner close-tab", () => {
     const before = fixture.rows();
 
     const { result, herdrCalls } = await runStartCommand(
-      { herdr: [{ ...answer, args: tabGet.args }], env: OLD_PANE },
+      { herdr: [paneGet, { ...answer, args: tabGet.args }], env: OLD_PANE },
       ...CLOSE_TAB,
     );
 
     expect(result).toMatchObject({ code: 1, out: "" });
     expect(result.err).toContain(err);
-    expect(herdrCalls).toEqual([tabGet.args]);
+    expect(herdrCalls).toEqual([paneGet.args, tabGet.args]);
     expect(fixture.rows()).toEqual(before);
   });
 
@@ -987,13 +1031,13 @@ describe("ticket-planner close-tab", () => {
     const before = fixture.rows();
 
     const { result, herdrCalls } = await runStartCommand(
-      { herdr: [tabGet, { ...tabClose, stderr: "close refused", exitCode: 1 }], env: OLD_PANE },
+      { herdr: [paneGet, tabGet, { ...tabClose, stderr: "close refused", exitCode: 1 }], env: OLD_PANE },
       ...CLOSE_TAB,
     );
 
     expect(result).toMatchObject({ code: 1, out: "" });
     expect(result.err).toContain("close refused");
-    expect(herdrCalls).toEqual([tabGet.args, tabClose.args]);
+    expect(herdrCalls).toEqual([paneGet.args, tabGet.args, tabClose.args]);
     expect(fixture.rows()).toEqual(before);
   });
 

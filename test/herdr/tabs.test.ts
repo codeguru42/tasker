@@ -4,6 +4,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { buildHerdrAgentStartArgs } from "../../src/herdr/command.js";
 import {
   closeOwnHerdrTab,
+  herdrTabOfPane,
   openHerdrTab,
   startHerdrSession,
   startHerdrSessionWithScreen,
@@ -224,6 +225,44 @@ describe("shared herdr tab operations", () => {
       startHerdrSessionWithScreen({ agentName: "a", kind: "pi", paneId: "p", args: [], prompt: "hello" }),
     ).resolves.toMatchObject({ status: "known-error", code: "timeout", screen: "screen" });
     expect(herdr.calls()).toHaveLength(2);
+  });
+
+  it("gives the tab that holds the pane", async () => {
+    const herdr = setup([
+      command(
+        ["pane", "get", "w1:p3"],
+        JSON.stringify({
+          id: "cli:pane:get",
+          result: { pane: { pane_id: "w1:p3", tab_id: "w1:t8", workspace_id: "w1" }, type: "pane_info" },
+        }),
+      ),
+    ]);
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds herdrTabOfPane.
+    await expect(herdrTabOfPane("w1:p3")).resolves.toBe("w1:t8");
+    expect(herdr.calls()).toEqual([["pane", "get", "w1:p3"]]);
+  });
+
+  it("rejects a pane answer with no tab ID", async () => {
+    setup([command(["pane", "get", "w1:p3"], JSON.stringify({ result: { pane: { pane_id: "w1:p3" } } }))]);
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds herdrTabOfPane.
+    await expect(herdrTabOfPane("w1:p3")).rejects.toMatchObject({
+      code: "invalid_field",
+      command: "pane get w1:p3",
+      stage: "read tab of pane",
+      message: expect.stringContaining("result.pane.tab_id") as string,
+    });
+  });
+
+  it("gives the herdr error when it cannot read the pane", async () => {
+    setup([command(["pane", "get", "w1:p3"], "", herdrErrorJson("pane_not_found", "no such pane"), 1)]);
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds herdrTabOfPane.
+    await expect(herdrTabOfPane("w1:p3")).rejects.toMatchObject({
+      code: "pane_not_found",
+      stage: "read tab of pane",
+    });
   });
 
   it("closes only after identity and single-pane checks", async () => {
