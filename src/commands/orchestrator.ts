@@ -80,12 +80,16 @@ async function startOrchestrator(io: Io, initialName: string, options: StartOpti
       ownName,
       kind,
       args,
-      prepare: ({ tabId, paneId }) => ({
-        prompt,
-        rowId: store.insertOrchestratorStart({ repoKey, slug, initialName, tabId, paneId, reportPaneId }),
-      }),
-      removeRows: (sessionId) => store.removeOrchestratorStart(sessionId),
-      removalError: "cannot remove the start of the orchestrator from the role database",
+      prepare: ({ tabId, paneId }) => {
+        const sessionId = store.insertOrchestratorStart({ repoKey, slug, initialName, tabId, paneId, reportPaneId });
+        return {
+          prompt,
+          rows: {
+            remove: () => store.removeOrchestratorStart(sessionId),
+            removalError: "cannot remove the start of the orchestrator from the role database",
+          },
+        };
+      },
     });
   } finally {
     store.close();

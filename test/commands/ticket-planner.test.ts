@@ -465,6 +465,26 @@ describe("ticket-planner start", () => {
     expect(existsSync(fixture.dbPath)).toBe(false);
   });
 
+  // Each row has its own problem and all later problems.
+  it.each([
+    { first: "--report-to must be", name: "—", repo: "nope", reportTo: "p20" },
+    { first: "repo key not found", name: "—", repo: "nope", reportTo: "w11:p20" },
+    { first: "cannot make a path slug", name: "—", repo: REPO_KEY, reportTo: "w11:p20" },
+    { first: "HERDR_PANE_ID must be", name: INITIAL_NAME, repo: REPO_KEY, reportTo: "w11:p20" },
+  ])("gives only the first error: $first", async ({ first, name, repo, reportTo }) => {
+    useTicketPlanner({ spec: false });
+
+    const { result, ghCalls, herdrCalls } = await runStartCommand(
+      { env: { HERDR_PANE_ID: undefined } },
+      ...["ticket-planner", "start", name, "--repo", repo, "--report-to", reportTo],
+    );
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    const errors = ["--report-to must be", "repo key not found", "cannot make a path slug", "HERDR_PANE_ID must be"];
+    expect(errors.filter((error) => result.err.includes(error))).toEqual([first]);
+    expect([ghCalls, herdrCalls]).toEqual([[], []]);
+  });
+
   it("changes an old planner.db to roles.db before the check of the spec", async () => {
     const fixture = useTicketPlanner({ spec: false });
     const oldPath = makeOldPlannerDatabase(fixture.dataRoot, 1, [

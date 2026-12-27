@@ -57,18 +57,29 @@ export interface RoleStartOptions {
   reportTo?: string;
 }
 
-// The repo and the milestone of a role.
-export interface RoleTarget {
+export interface RepoTarget {
   config: Config;
   repoKey: string;
   repo: Config["repos"][string];
+}
+
+// The repo and the milestone of a role.
+export interface RoleTarget extends RepoTarget {
   slug: string;
   repoFolder: string;
 }
 
-export interface RoleStart extends RoleTarget {
+export interface StartPanes {
   currentPane: ReportPane;
   reportPaneId: string | null;
+}
+
+export interface RoleStart extends RoleTarget, StartPanes {}
+
+async function resolveRepoTarget(io: Io, { repo }: Pick<RoleStartOptions, "repo">): Promise<RepoTarget> {
+  const config = loadConfigOrFail(io);
+  const repoKey = await resolveRoleRepo(io, config, repo);
+  return { config, repoKey, repo: config.repos[repoKey] };
 }
 
 // Reads the configuration and finds the repo and the milestone of the role. It reads no HERDR_PANE_ID, so a command
@@ -76,22 +87,30 @@ export interface RoleStart extends RoleTarget {
 export async function resolveRoleTarget(
   io: Io,
   initialName: string,
-  { repo }: Pick<RoleStartOptions, "repo">,
+  options: Pick<RoleStartOptions, "repo">,
 ): Promise<RoleTarget> {
-  const config = loadConfigOrFail(io);
-  const repoKey = await resolveRoleRepo(io, config, repo);
+  const target = await resolveRepoTarget(io, options);
   const slug = orFail(io, () => milestoneSlug(initialName));
-  const repoFolder = orFail(io, () => repoSlug(repoKey));
-  return { config, repoKey, repo: config.repos[repoKey], slug, repoFolder };
+  const repoFolder = orFail(io, () => repoSlug(target.repoKey));
+  return { ...target, slug, repoFolder };
 }
 
-// The first steps of each start command and of ticket-planner close-tab, which has no --report-to. Only this function
-// reads HERDR_PANE_ID and --report-to for these commands. It gets the configuration from resolveRoleTarget().
-export async function resolveRoleStart(io: Io, initialName: string, options: RoleStartOptions): Promise<RoleStart> {
-  if (options.reportTo !== undefined) paneIdOrFail(io, "--report-to", options.reportTo);
-  const target = await resolveRoleTarget(io, initialName, options);
+// Only this function reads HERDR_PANE_ID and --report-to for the start commands and for ticket-planner close-tab. The
+// errors of resolveTarget come after a bad --report-to and before a bad HERDR_PANE_ID.
+async function withStartPanes<T>(
+  io: Io,
+  { reportTo }: Pick<RoleStartOptions, "reportTo">,
+  resolveTarget: () => Promise<T>,
+): Promise<T & StartPanes> {
+  if (reportTo !== undefined) paneIdOrFail(io, "--report-to", reportTo);
+  const target = await resolveTarget();
   const currentPane = paneIdOrFail(io, "HERDR_PANE_ID", process.env.HERDR_PANE_ID);
-  return { ...target, currentPane, reportPaneId: options.reportTo ?? null };
+  return { ...target, currentPane, reportPaneId: reportTo ?? null };
+}
+
+// The first steps of each start command with an initial name and of ticket-planner close-tab, which has no --report-to.
+export async function resolveRoleStart(io: Io, initialName: string, options: RoleStartOptions): Promise<RoleStart> {
+  return withStartPanes(io, options, () => resolveRoleTarget(io, initialName, options));
 }
 
 function launchArgs(kind: "claude" | "pi", model: string, effort: string): string[] {
@@ -130,6 +149,13 @@ export function tabStartErrorText(error: unknown, tab: { tabId: string; paneId: 
   return `${startErrorText(error)}\ntab: ${tab.tabId}\npane: ${tab.paneId}\nThe session can still run in pane ${tab.paneId}.`;
 }
 
+// The rows that a start stored.
+interface StartRows {
+  remove: () => void;
+  // The start of the error line for a failed removal.
+  removalError: string;
+}
+
 export interface NewTabStart {
   workspaceId: string;
   ownName: string;
@@ -137,28 +163,25 @@ export interface NewTabStart {
   agentNameSuffix?: string;
   kind: "claude" | "pi";
   args: string[];
-  // Gives the prompt and stores the rows of the start. It runs after the tab opens and before the session starts, so that
-  // a stop of tasker leaves no session that no row names.
-  prepare: (tab: HerdrTab) => { prompt: string; rowId: number };
-  removeRows: (rowId: number) => void;
-  // The start of the error line for a failed removal.
-  removalError: string;
+  // Gives the prompt and stores the rows of the start, if it has rows. It runs after the tab opens and before the session
+  // starts, so that a stop of tasker leaves no session whose row is missing.
+  prepare: (tab: HerdrTab) => { prompt: string; rows?: StartRows };
 }
 
 // The text of a failed session start. It first removes the rows of the start when no session runs. After each other
 // error a session can run, so the rows stay.
-function failedStartText(start: NewTabStart, rowId: number, error: unknown, tab: HerdrTab): string {
+function failedStartText(rows: StartRows | undefined, error: unknown, tab: HerdrTab): string {
   const text = tabStartErrorText(error, tab);
-  if (!provesNoSession(error)) return text;
+  if (rows === undefined || !provesNoSession(error)) return text;
   try {
-    start.removeRows(rowId);
+    rows.remove();
     return text;
   } catch (removalError) {
-    return `${text}\n${start.removalError}: ${errorMessage(removalError)}`;
+    return `${text}\n${rows.removalError}: ${errorMessage(removalError)}`;
   }
 }
 
-// Opens a tab, stores the start and starts the session in the tab. It prints the IDs of the tab and the pane.
+// Opens a tab, prepares the start and starts the session in the tab. It prints the IDs of the tab and the pane.
 export async function startSessionInNewTab(io: Io, start: NewTabStart): Promise<void> {
   const { workspaceId, ownName, agentNameSuffix, kind, args } = start;
   const tab = await orFailAsync(io, () => openHerdrTab({ workspaceId, cwd: process.cwd(), label: ownName }));
@@ -171,7 +194,7 @@ export async function startSessionInNewTab(io: Io, start: NewTabStart): Promise<
     fail(io, `${errorMessage(error)}\n${ids}`);
   }
 
-  const { prompt, rowId } = prepared;
+  const { prompt, rows } = prepared;
   await orFailAsync(
     io,
     () =>
@@ -182,7 +205,7 @@ export async function startSessionInNewTab(io: Io, start: NewTabStart): Promise<
         args,
         prompt,
       }),
-    (error) => failedStartText(start, rowId, error, tab),
+    (error) => failedStartText(rows, error, tab),
   );
   io.stdout(`${ids}\n`);
 }

@@ -105,7 +105,7 @@ async function startTicketPlanner(io: Io, initialName: string, options: RoleStar
       ...session,
       prepare: (tab) => {
         const text = prompt({ initialName, milestoneTitle: title, sessionHandoffPath: null });
-        const rowId = store.insertTicketPlanner({
+        const roleId = store.insertTicketPlanner({
           repoKey,
           milestoneSlug: slug,
           initialName,
@@ -114,10 +114,14 @@ async function startTicketPlanner(io: Io, initialName: string, options: RoleStar
           paneId: tab.paneId,
           reportPaneId,
         });
-        return { prompt: text, rowId };
+        return {
+          prompt: text,
+          rows: {
+            remove: () => store.removeTicketPlanner(roleId),
+            removalError: "cannot remove the ticket planner from the role database",
+          },
+        };
       },
-      removeRows: (roleId) => store.removeTicketPlanner(roleId),
-      removalError: "cannot remove the ticket planner from the role database",
     });
   } finally {
     store.close();
@@ -161,16 +165,20 @@ async function handOffTicketPlanner(
       agentNameSuffix: `-${time}`,
       prepare: (tab) => {
         const text = prompt({ initialName: found.initialName, milestoneTitle: null, sessionHandoffPath });
-        const rowId = store.addTicketPlannerSession({
+        const sessionId = store.addTicketPlannerSession({
           roleId: found.roleId,
           tabId: tab.tabId,
           paneId: tab.paneId,
           reportPaneId,
         });
-        return { prompt: text, rowId };
+        return {
+          prompt: text,
+          rows: {
+            remove: () => store.removeTicketPlannerSession(sessionId),
+            removalError: "cannot remove the new session from the role database",
+          },
+        };
       },
-      removeRows: (sessionId) => store.removeTicketPlannerSession(sessionId),
-      removalError: "cannot remove the new session from the role database",
     });
   } finally {
     store.close();
