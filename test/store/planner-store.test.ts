@@ -681,6 +681,23 @@ describe("planner store writes", () => {
     expect(roleDatabaseTables(path).roles).toEqual([{ ...older, ended: 1, end_kind: "normal" }, newer]);
   });
 
+  it("removes the end and its kind from one spec planner and changes no other row", async () => {
+    const { store, path } = await useStore();
+    start(store, "s", "Spec Work", 1);
+    start(store, "s", "Spec Work", 2);
+    store.endSpecPlanner(1, "normal");
+    store.endSpecPlanner(2, "forced");
+    const before = roleDatabaseTables(path);
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    store.reopenSpecPlanner(1);
+
+    expect(roleDatabaseTables(path)).toEqual({
+      ...before,
+      roles: [{ ...before.roles[0], ended: 0, end_kind: null }, before.roles[1]],
+    });
+  });
+
   it("refuses approvals for missing and ended spec planners without changing rows", async () => {
     const root = useTempDir("tasker-planner-refusal-");
     const store = await openPlannerStoreAt(root);

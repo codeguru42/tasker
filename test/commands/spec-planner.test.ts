@@ -78,6 +78,7 @@ vi.mock("../../src/store/layout-steps.js", async (importOriginal) => {
 });
 
 vi.mock("../../src/herdr/tabs.js", () => ({
+  closeHerdrTab: vi.fn(),
   openHerdrTab: vi.fn(),
   startHerdrSession: vi.fn(),
 }));
