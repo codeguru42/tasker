@@ -551,6 +551,24 @@ describe("question-pane prompt workflow", () => {
     }
   });
 
+  it("describes the layout step of the input files", () => {
+    const dataRoot = readDoc("docs/dev/code/data-root.md").replace(/\s+/g, " ");
+    const skill = readDoc("skills/tasker/references/spec-planner.md").replace(/\s+/g, " ");
+    const steps = dataRoot.slice(dataRoot.indexOf("### The steps"));
+
+    for (const folder of ["spec-planners", "ticket-planner"]) {
+      const [, afterPath] = dataRoot.split(`/${folder}/<n>/writer/\` |`);
+      const purpose = afterPath?.split("|")[0];
+      expect.soft(purpose).toContain("#write-input-file");
+      expect.soft(purpose).not.toContain("reserved path");
+    }
+    for (const text of ["Step 4 moves", "/tmp/tasker/", "approval, so", "TASKER_OLD_TEMP_DIR"]) {
+      expect.soft(steps).toContain(text);
+    }
+    expect.soft(skill).toContain("One layout step moves the input files");
+    expect.soft(skill).toContain("/tmp/tasker/");
+  });
+
   it("keeps one ticket set planner name count", () => {
     const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8");
     const ticketSetStart = planner.indexOf("### The ticket set planner");
