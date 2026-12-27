@@ -24,7 +24,9 @@ export interface RoleFolders {
 }
 
 // The folder of one run of the ticket planner.
-export type TicketPlannerRunLayout = RoleFolders;
+export interface TicketPlannerRunLayout extends RoleFolders {
+  proposalStates: string;
+}
 
 // The orchestrator folder of a milestone or of a set scope.
 export interface OrchestratorLayout extends RoleFolders {
@@ -160,10 +162,16 @@ export function ticketPlannerRunLayout(
   milestoneSlug: string,
   run: number,
 ): TicketPlannerRunLayout {
-  return roleFolders(join(ticketPlannerDir(milestoneDir(dataRoot, repoSlug, milestoneSlug)), String(run)));
+  const folders = roleFolders(join(ticketPlannerDir(milestoneDir(dataRoot, repoSlug, milestoneSlug)), String(run)));
+  return { ...folders, proposalStates: join(folders.root, "proposal-states.md") };
 }
 
-// The outside link of the spec planner with the number. The link is next to the run folders of the ticket planner.
+// The folder of the outside links. It is next to the run folders of the ticket planner.
+export function outsideSpecLinksDir(dataRoot: string, repoSlug: string, milestoneSlug: string): string {
+  return join(ticketPlannerDir(milestoneDir(dataRoot, repoSlug, milestoneSlug)), "outside-spec");
+}
+
+// The outside link of the spec planner with the number, in the folder of outsideSpecLinksDir().
 // Its target is relative, because an absolute target breaks when the milestone folder gets a new name.
 export function outsideSpecLinkLayout(
   dataRoot: string,
@@ -172,7 +180,7 @@ export function outsideSpecLinkLayout(
   number: number,
 ): { folder: string; linkPath: string; relativeTarget: string } {
   const milestoneRoot = milestoneDir(dataRoot, repoSlug, milestoneSlug);
-  const folder = join(ticketPlannerDir(milestoneRoot), "outside-spec");
+  const folder = outsideSpecLinksDir(dataRoot, repoSlug, milestoneSlug);
   const { proposals } = roleFolders(numberedSpecPlannerDir(specPlannersDir(milestoneRoot), number));
   return {
     folder,

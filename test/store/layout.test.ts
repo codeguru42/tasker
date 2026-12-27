@@ -69,8 +69,7 @@ function makeOutsideLink(dataRoot: string, repoSlug: string, milestoneSlug: stri
   return outsideSpecLinkLayout(dataRoot, repoSlug, milestoneSlug, number);
 }
 
-function makeOutsideLinksDir(dataRoot: string, repoSlug: string, milestoneSlug: string): unknown {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds outsideSpecLinksDir.
+function makeOutsideLinksDir(dataRoot: string, repoSlug: string, milestoneSlug: string): string {
   return outsideSpecLinksDir(dataRoot, repoSlug, milestoneSlug);
 }
 
