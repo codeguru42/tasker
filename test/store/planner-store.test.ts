@@ -699,6 +699,21 @@ describe("planner store writes", () => {
   });
 });
 
+// A store in a new data root.
+async function useStore() {
+  const root = useTempDir("tasker-role-store-");
+  const store = await openPlannerStoreAt(root);
+  onTestFinished(() => store.close());
+  const path = roleDatabasePath(root);
+  return {
+    store,
+    path,
+    // No command ends a ticket planner or an orchestrator, so the test writes the value.
+    end: (roleId: number) =>
+      withRawDatabase(path, (db) => db.prepare("UPDATE roles SET ended = 1 WHERE id = ?").run(roleId)),
+  };
+}
+
 describe("the ticket planners of the store", () => {
   const TICKET_PLANNER = {
     repoKey: "R",
@@ -719,20 +734,6 @@ describe("the ticket planners of the store", () => {
   const remove = (store: PlannerStore, roleId: number): void => {
     store.removeTicketPlanner(roleId);
   };
-
-  async function useStore() {
-    const root = useTempDir("tasker-ticket-planner-");
-    const store = await openPlannerStoreAt(root);
-    onTestFinished(() => store.close());
-    const path = roleDatabasePath(root);
-    return {
-      store,
-      path,
-      // No command ends a ticket planner, so the test writes the value.
-      end: (roleId: number) =>
-        withRawDatabase(path, (db) => db.prepare("UPDATE roles SET ended = 1 WHERE id = ?").run(roleId)),
-    };
-  }
 
   it.each(["w1:p9", null])("stores one role and one session with the report pane %j", async (reportPaneId) => {
     vi.useFakeTimers();
@@ -864,5 +865,164 @@ describe("the ticket planners of the store", () => {
     expect(errorMessage(thrownBy(() => remove(store, roleId)))).toBe("removal refused");
 
     expect(roleDatabaseTables(path)).toEqual(before);
+  });
+});
+
+describe("the orchestrators of the store", () => {
+  const START = {
+    repoKey: "R",
+    slug: "m31-orchestrator",
+    initialName: "M31 — Orchestrator",
+    tabId: "w1:t1",
+    paneId: "w1:p1",
+    reportPaneId: "w1:p9" as string | null,
+  };
+  const SECOND_START = { ...START, tabId: "w1:t2", paneId: "w1:p2", reportPaneId: null };
+
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  const insert = (store: PlannerStore, start: typeof START = START): number => store.insertOrchestratorStart(start);
+
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  const find = (store: PlannerStore) => store.findOrchestrator(START.repoKey, START.slug);
+
+  const remove = (store: PlannerStore, sessionId: number): void => {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    store.removeOrchestratorStart(sessionId);
+  };
+
+  it("stores one role and one session, and gives the ID of the session", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:01.123Z"));
+    const { store, path } = await useStore();
+
+    const sessionId = insert(store);
+
+    expect(roleDatabaseTables(path)).toEqual({
+      roles: [
+        {
+          id: 1,
+          role_type: "orchestrator",
+          repo_key: "R",
+          milestone_slug: "m31-orchestrator",
+          initial_name: "M31 — Orchestrator",
+          spec_planner_number: null,
+          ticket_planner_run: null,
+          ticket_planner_end_kind: null,
+          ended: 0,
+        },
+      ],
+      roleSessions: [
+        {
+          id: sessionId,
+          role_id: 1,
+          tab_id: "w1:t1",
+          pane_id: "w1:p1",
+          report_pane_id: "w1:p9",
+          started_at: "2026-01-01T00:00:01.123Z",
+        },
+      ],
+      approvals: [],
+    });
+  });
+
+  it("uses the open role for a second start and keeps its first initial name", async () => {
+    const { store, path } = await useStore();
+    const firstId = insert(store);
+
+    const secondId = insert(store, { ...SECOND_START, initialName: "m31: orchestrator" });
+
+    const { roles, roleSessions } = roleDatabaseTables(path);
+    expect(roles).toHaveLength(1);
+    expect(roleSessions).toMatchObject([
+      { id: firstId, role_id: 1 },
+      { id: secondId, role_id: 1 },
+    ]);
+    expect(find(store)).toEqual(SECOND_START);
+  });
+
+  it("makes a new role when the only role ended", async () => {
+    const { store, path, end } = await useStore();
+    insert(store);
+    end(1);
+    expect(find(store)).toBeUndefined();
+
+    insert(store, SECOND_START);
+
+    expect(roleDatabaseTables(path).roles).toMatchObject([
+      { id: 1, ended: 1 },
+      { id: 2, ended: 0 },
+    ]);
+    expect(find(store)).toEqual(SECOND_START);
+  });
+
+  it.each<[string, (store: PlannerStore) => void]>([
+    ["another repo key", (store) => insert(store, { ...START, repoKey: "other" })],
+    ["another slug", (store) => insert(store, { ...START, slug: "m32-orchestrator" })],
+    [
+      "a ticket planner with the same repo key and slug",
+      (store) => {
+        const { slug: milestoneSlug, ...start } = START;
+        store.insertTicketPlanner({ ...start, milestoneSlug, runNumber: 1 });
+      },
+    ],
+  ])("finds no orchestrator for %s", async (_name, insertOther) => {
+    const { store } = await useStore();
+    insertOther(store);
+
+    expect(find(store)).toBeUndefined();
+  });
+
+  it("removes the only start with its role", async () => {
+    const { store, path } = await useStore();
+    const sessionId = insert(store);
+
+    remove(store, sessionId);
+
+    expect(roleDatabaseTables(path)).toEqual({ roles: [], roleSessions: [], approvals: [] });
+  });
+
+  it("removes only the newest start when the role has an older one", async () => {
+    const { store, path } = await useStore();
+    insert(store);
+    const before = roleDatabaseTables(path);
+    const sessionId = insert(store, SECOND_START);
+
+    remove(store, sessionId);
+
+    expect(roleDatabaseTables(path)).toEqual(before);
+    expect(find(store)).toEqual(START);
+  });
+
+  it("stores no role when it cannot store the session", async () => {
+    const { store, path } = await useStore();
+    withRawDatabase(path, (db) =>
+      db.exec(
+        "CREATE TRIGGER refuse_session BEFORE INSERT ON role_sessions BEGIN SELECT RAISE(ABORT, 'session refused'); END",
+      ),
+    );
+
+    expect(errorMessage(thrownBy(() => insert(store)))).toBe("session refused");
+
+    expect(roleDatabaseTables(path).roles).toEqual([]);
+  });
+
+  it("keeps the session when it cannot remove the role", async () => {
+    const { store, path } = await useStore();
+    const sessionId = insert(store);
+    const before = roleDatabaseTables(path);
+    withRawDatabase(path, (db) =>
+      db.exec("CREATE TRIGGER refuse_removal BEFORE DELETE ON roles BEGIN SELECT RAISE(ABORT, 'removal refused'); END"),
+    );
+
+    expect(errorMessage(thrownBy(() => remove(store, sessionId)))).toBe("removal refused");
+
+    expect(roleDatabaseTables(path)).toEqual(before);
+  });
+
+  it("gives the error of a failed lookup", async () => {
+    const { store, path } = await useStore();
+    withRawDatabase(path, (db) => db.exec("ALTER TABLE roles RENAME TO renamed_roles"));
+
+    expect(() => find(store)).toThrow(/no such table/);
   });
 });
