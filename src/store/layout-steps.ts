@@ -6,7 +6,7 @@ import { hasErrnoCode } from "../errno.js";
 import { isPathSlug, milestoneFirstWord, milestoneSlug, repoSlug } from "../issue-key/path-slug.js";
 import { projectOf } from "../issue-key/resolve.js";
 import { issueProviderFor } from "../issues/provider.js";
-import { isWholeNumberText } from "../whole-number-text.js";
+import { fileNumberText, isWholeNumberText } from "../whole-number-text.js";
 import { entryAt } from "./layout-check.js";
 import {
   milestonePlannerLayout,
@@ -251,8 +251,8 @@ function proposalEntries(folder: string): ProposalEntry[] {
   if (!isFolder(folder)) return [];
   return entriesOf(folder)
     .flatMap((entry) => {
-      const text = basename(entry.name, ".md");
-      if (text === entry.name || !isWholeNumberText(text)) return [];
+      const text = fileNumberText(entry.name);
+      if (text === undefined) return [];
       return [{ name: entry.name, number: BigInt(text), isFile: entry.isFile() }];
     })
     .sort((a, b) => (a.number < b.number ? -1 : a.number > b.number ? 1 : 0));
