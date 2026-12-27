@@ -22,6 +22,15 @@ describe("the outside folder and the outside link", () => {
     },
   );
 
+  it.each([
+    "The spec planner makes the outside link before each end of its work.",
+    "If its spec is approved, it makes the link after the approval and before it writes its handoff note.",
+    "If its spec is not approved, it makes the link before it runs `tasker spec-planner end`.",
+    "Until the outside link exists, it writes no handoff note and does not run `tasker spec-planner end`.",
+  ])("makes the outside link before each end: %s", (words) => {
+    expect(text()).toContain(words);
+  });
+
   it("gives the link command the target of the layout code", () => {
     const { relativeTarget } = outsideSpecLinkLayout("/data", "codeguru42-tasker", "m32-initial-planner", 2);
     expect(text()).toContain(`ln -sn ${relativeTarget.replace("/2/", "/<n>/")}`);
@@ -98,6 +107,14 @@ describe("the spec planner and its outside proposals", () => {
     expect(text.indexOf("link leads to the outside folder")).toBeGreaterThan(hold);
     expect(text).toContain("This case wins over the case of a correct link.");
     expect(text).toContain("No hold keeps such a pane proposal, and the link leads to the outside folder.");
+  });
+
+  it.each([
+    "The link is missing. If no write of it failed, the spec planner makes it with the steps of",
+    "Then it runs `readlink` again.",
+    "If a write of the link fails, the spec planner does not run the command.",
+  ])("makes a missing outside link before the end command: %s", (words) => {
+    expect(section("The end of the work of the spec planner")).toContain(words);
   });
 });
 
