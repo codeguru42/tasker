@@ -1,8 +1,114 @@
 /** Tests of the doc rules for a new run of a ticket planner after a forced end. */
 import { describe, expect, it } from "vitest";
 import { flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { familyTemplateBody } from "../../helpers/prompt-templates.js";
 
+const planner = readDoc("docs/dev/planner.md");
 const paneProposals = readDoc("docs/dev/shared/pane-proposals.md");
+
+describe("a new run after a forced end", () => {
+  const section = flat(markdownSubsection(planner, "A new run after a forced end"));
+
+  it.each([
+    // The older runs and the reads
+    "A run with no milestone is no older run.",
+    "before it starts a planner subagent",
+    "Then it reads the same files of each other older run, down to the oldest one.",
+    "If several runs give the state of one item, the newest run wins.",
+    "A missing file is no failed read.",
+    "It starts no work that needs this read.",
+    "The answers of the user from the older runs stay valid.",
+    "change nothing in the folder of an older run",
+    // The ticket list
+    "from the newest older run that has this file",
+    "only from the same run folder",
+    "If no older run has a ticket list, the session makes a new list",
+    // The yes
+    "These rules hold until the first planner subagent of the new run starts",
+    "If the list has a valid yes, the session asks for no yes.",
+    "If the list has a valid yes, the session writes a work record for each ticket that has none in any run.",
+    "The session writes no second work record for that ticket.",
+    "If the list has no valid yes, the session goes on from the reviews.",
+    "If the new run changes the content of the list, the session asks the user for the yes again.",
+    "the approval of the new spec counts as the yes",
+    "The first planner subagent starts only after each yes that these rules ask for.",
+    // The open question for the yes
+    "The session does not ask such a question again as an open question.",
+    "the new question for the yes takes its place",
+    "the old question needs no new question",
+    // The rules for the other items
+    "(question-pane/question-pane.md#a-question-of-an-older-run)",
+    "(shared/pane-proposals.md#the-proposals-of-an-older-run)",
+  ])("contains: %s", (words) => {
+    expect(section).toContain(words);
+  });
+
+  it("is a topic of the entry in the planner index", () => {
+    const entry = /^- \[docs\/dev\/planner\.md\][\s\S]*?(?=\n- |\n\n)/m.exec(readDoc("docs/planner.md"))?.[0];
+    expect(flat(entry)).toContain("a new run after a forced end");
+  });
+
+  it("limits the rule for a gap in the approved spec", () => {
+    expect(flat(markdownSubsection(planner, "A gap in the approved spec"))).toContain(
+      "In a new run after a forced end, this rule holds only after the first planner subagent of the run started.",
+    );
+  });
+
+  it("has the link to the end with no check in the rules for a session with no milestone", () => {
+    expect(flat(markdownSubsection(planner, "The ticket planner with no milestone"))).toContain(
+      "ticket-planner.md#the-end-with-no-check",
+    );
+  });
+});
+
+describe("the record of the yes to the ticket list", () => {
+  const section = flat(markdownSubsection(planner, "The ticket list"));
+
+  it.each([
+    "List hash: <sha256>",
+    "Yes: run 2, tp-2.1",
+    "Yes: the approval of spec planner 2",
+    "If the file is missing or gives another hash, the list has no valid yes.",
+  ])("contains: %s", (words) => {
+    expect(section).toContain(words);
+  });
+
+  it("leaves no gap for a list of an older run", () => {
+    expect(section).not.toBe("");
+    expect(section).not.toContain(
+      "It also gives no rule for a list that an earlier session left after a forced end.",
+    );
+  });
+
+  it("has one row in the table of the data root", () => {
+    const rows = readDoc("docs/dev/code/data-root.md")
+      .split("\n")
+      .filter((line) => line.startsWith("|") && line.includes("ticket-planner/<n>/list-yes.md"));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain("planner.md#the-record-of-the-yes");
+  });
+});
+
+describe("the older runs in prompt-templates/start/ticket-planner.md", () => {
+  const body = flat(familyTemplateBody("start", "ticket-planner"));
+
+  it("gives the reads and the yes of a new run before the ticket list", () => {
+    const places = [
+      "The `older_run_folders` field gives the absolute paths",
+      "docs/dev/planner.md#the-reads-of-a-new-run",
+      "docs/dev/planner.md#the-yes-in-a-new-run",
+      "write a work record for each ticket that has none in any run",
+      "go on with step 5",
+      "Start a ticket list subagent",
+    ].map((words) => body.indexOf(words));
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+  });
+
+  it("says that null means no run before", () => {
+    expect(body).toContain("If it is `null`, no run before exists.");
+  });
+});
 
 describe("the proposals of an older run", () => {
   const section = flat(markdownSection(paneProposals, "The proposals of an older run"));

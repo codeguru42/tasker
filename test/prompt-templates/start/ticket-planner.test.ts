@@ -311,7 +311,7 @@ describe("the outside proposals in prompt-templates/start/ticket-planner.md", ()
 
   it.each([
     "docs/dev/shared/pane-proposals.md#the-states-of-the-outside-proposals",
-    "first copy the rows of the earlier runs",
+    "first copy the rows of the older runs",
     "do the steps for the outside proposals again",
   ])("contains: %s", (words) => {
     expect(body).toContain(words);
