@@ -71,6 +71,7 @@ describe("the home page of the start and handoff rule", () => {
       "List `ticket-planner/1/proposals/`.",
       "read the handoff file.",
       "Read the state file.",
+      "Change the rows with an old path",
       "Handle the files with no field",
       "Give a notice in the own tab",
       "Ask for the word of the user in the own question pane.",

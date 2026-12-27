@@ -197,6 +197,12 @@ describe("the ticket list in prompt-templates/start/ticket-planner.md", () => {
     expect(places).toEqual([...places].sort((a, b) => a - b));
   });
 
+  it("names the steps for the queue that the linked section puts in order", () => {
+    expect(body).toContain(
+      "It gives the order of the state file, the rows with an old path, the files with no field, the notice and the question.",
+    );
+  });
+
   it("gives no ticket to a planner subagent right after the milestone title", () => {
     expect(body).not.toContain("Then give milestone tickets to planner subagents.");
   });

@@ -174,6 +174,39 @@ describe("the queue of the spec planner in the docs", () => {
   });
 });
 
+describe("a row with an old path in the docs", () => {
+  /** Give the text from the heading of the part to the next heading, or an empty text if the part is missing. */
+  const oldPathPart = () => {
+    const text = readDoc("docs/dev/planner-subagent/planner-subagent.md");
+    return flat(/^#### A row with an old path\n[\s\S]*?(?=^#{1,6} |$(?![\s\S]))/m.exec(text)?.[0]);
+  };
+
+  it.each([
+    "right after it reads its state file",
+    "The judgment is open on purpose.",
+    "a wrong change marks another file as `ended`",
+    "The rows of the outside proposals keep their paths",
+  ])("has this rule: %s", (words) => {
+    expect(oldPathPart()).toContain(words);
+  });
+
+  // Case 11
+  it("gets the new path and keeps its state if the session is sure of the file", () => {
+    expect(oldPathPart()).toContain("Then the row gets the path `proposals/5.md` and keeps the state `ended`.");
+  });
+
+  // Case 12
+  it("stays as it is if the session is not sure of the file", () => {
+    expect(oldPathPart()).toContain("Then the row stays, and `proposals/6.md` has the state `waiting`.");
+  });
+
+  it("has a link in the data root doc", () => {
+    expect(readDoc("docs/dev/code/data-root.md")).toContain(
+      "../planner-subagent/planner-subagent.md#a-row-with-an-old-path",
+    );
+  });
+});
+
 describe("the data root doc", () => {
   const dataRootDoc = "docs/dev/code/data-root.md";
 
