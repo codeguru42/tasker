@@ -137,7 +137,7 @@ describe("the number of a new file in the docs", () => {
 describe("the queue of the spec planner in the docs", () => {
   it("has an exception for both kinds of file in the own-worktree rule", () => {
     expect(flat(markdownSubsection(readDoc("docs/dev/shared/limits.md"), "The own-worktree rule"))).toContain(
-      "pane proposal files and work records of the queue",
+      "It can list, read and write the pane proposal files and work records of the queue.",
     );
   });
 
@@ -155,9 +155,23 @@ describe("the queue of the spec planner in the docs", () => {
     expect(flat(markdownSection(readDoc(ruleDocPath), "The folder and the name"))).toContain(words);
   });
 
+  it("gives only the place of a work record of the spec planner", () => {
+    const text = flat(markdownSection(readDoc(ruleDocPath), "The folder and the name"));
+    expect(text).toContain(
+      "A work record of the spec planner goes directly in `proposals/`. No rule of the docs tells the spec planner to write a work record today.",
+    );
+    expect(text).not.toContain("The spec planner writes its work records");
+  });
+
   it("holds both kinds of file in the spec planner artifacts", () => {
     expect(flat(markdownSection(readDoc("docs/dev/spec-planner/spec-planner.md"), "Artifacts"))).toContain(
-      "The queue `proposals/` holds your pane proposal files and your work records.",
+      "The queue `proposals/` is the place for your pane proposal files and your work records.",
+    );
+  });
+
+  it("tells the spec planner in its artifacts that no rule asks for a work record", () => {
+    expect(flat(markdownSection(readDoc("docs/dev/spec-planner/spec-planner.md"), "Artifacts"))).toContain(
+      "No rule tells you to write a work record today",
     );
   });
 
