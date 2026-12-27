@@ -83,6 +83,12 @@ For accepted pane proposals and approved review findings, it writes one pane pro
 a failed start, ask the user in its pane. Wait before starting any more workers. Include the error and keep the approved
 source and pending item.
 
+The folder `writer/` of the ticket planner holds the input files of the write actions that the user approved.
+[The input-file definition](question-pane/question-pane.md#write-input-file) gives the place of each file. In the opener
+prompt and the reuse prompt, the session gives the writer folder as
+[The prompts](question-pane/question-pane.md#the-prompts) says. [The artifact rule](shared/limits.md#the-artifact-rule)
+covers each file in the folder.
+
 At the result of the planner subagent of a pane proposal file or a work record, the session records the state `ended`.
 The user can also drop a ticket before a planner subagent of its work record starts. Then the session records the state
 `ended` at the drop, as [A gap in the approved spec](#a-gap-in-the-approved-spec) says.

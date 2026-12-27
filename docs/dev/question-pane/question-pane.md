@@ -312,9 +312,14 @@ planner pane owner does not draft pane items itself.
 <a id="write-input-file"></a>
 
 An input file for an orchestrator is under `drafts/` of its
-[orchestrator folder](../shared/limits.md#the-orchestrator-folder). An input file for a planner pane owner is under
-`/tmp/tasker/<slug>/drafts/`, with the slug from the own name of the pane owner that starts the write. For example, own
-name `ticket-set-0123456789ab` uses `/tmp/tasker/set-0123456789ab/drafts/`.
+[orchestrator folder](../shared/limits.md#the-orchestrator-folder). An input file for a ticket set planner is under
+`/tmp/tasker/<slug>/drafts/`, with the slug from the own name of the pane owner. For example, own name
+`ticket-set-0123456789ab` uses `/tmp/tasker/set-0123456789ab/drafts/`.
+
+An input file for a spec planner is in `writer/` of its [role folder](../code/data-root.md#folders)
+`spec-planners/<n>/`. An input file for a ticket planner is in `writer/` of its role folder. Each planner uses the
+folder with its own number `<n>`. The M32 ticket planning session uses `ticket-planner/1/`, as
+[Folders](../code/data-root.md#folders) says. The command names the absolute path of the file.
 
 The start hash of a user-level file is the output of `sha256sum <path>`, or the words "no file" for a file that does not
 exist.
@@ -934,8 +939,8 @@ The pane owner gives each part of this paragraph through the opener prompt or th
 [The prompts](#the-prompts). This also holds for the paragraphs that start "The pane owner gives all offered choices",
 "The pane owner gives relevant earlier decisions" and "The pane owner prepares first-reply text". Before the start, it
 gives the question session its own name, the name of the pane owner, the pane id of the pane owner and the question id.
-It also gives the full question. For a question of a task subagent, the first reply names the ticket and the session
-that asks.
+It also gives the writer folder, as [The prompts](#the-prompts) says. It also gives the full question. For a question of
+a task subagent, the first reply names the ticket and the session that asks.
 
 The row of a question session in [the table](../orchestrator/permissions.md#the-table) gives its kinds of command.
 
@@ -1320,7 +1325,13 @@ The values of the prompts have these homes:
 - The own name: [docs/dev/shared/GLOSSARY.md](../shared/GLOSSARY.md).
 - The local clone: [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule).
 - The question id: [Terms](#terms).
+- The writer folder: [the input-file definition](#write-input-file).
 - The issue line of the first reply: [The question session](#the-question-session).
+
+The writer folder is the absolute path of the folder that [the input-file definition](#write-input-file) gives for a
+spec planner or a ticket planner. The question session names each new input file in this folder. Each other pane owner
+gives the word `none` as the value. If the value is `none`, the question session takes the folder of a new input file
+from [the input-file definition](#write-input-file).
 
 Both paths decode the start values, fill the session prompt, encode first-reply line breaks as `LINE-BREAK`, and join
 the prompt lines with one space. Only a planner pane owner runs `open-question-pane.js` or `reuse-question-pane.js` once
@@ -1763,6 +1774,11 @@ The write subagent first writes each input file at the exact path supplied with 
 After a retry, it uses the same approved path and text. Then it does its actions in order. The pane owner that started
 the write subagent receives its exit code and output, tells the user the result in one line, and uses the report to
 advance the existing write order.
+
+These rules hold for an input file in `writer/` of a spec planner or a ticket planner. If the folder is missing, the
+write subagent makes it with `mkdir -p` before the write. If a file is already at the approved path, the write subagent
+compares its text with the approved text. The same text counts as written, for example after a retry. Other text is a
+failed command, and the write subagent writes nothing. The reason: a write over the file loses a file of the data root.
 
 Right before each start of a write subagent, the orchestrator runs `tasker show-config --repo <repo key>` and reads
 `.sessions.models.write`. With an entry, the `Agent` call gives the `effort` of the entry. It gives the `model` that

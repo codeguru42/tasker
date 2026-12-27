@@ -122,6 +122,12 @@ repair. In the spec, cite each decision by its question id, for example `sp-2.1`
 your spec planner folder under `dataRoot`. If the user gives you a resource outside `dataRoot`, read it only as input.
 Write nothing to that resource.
 
+Your folder `writer/` holds the input files of the write actions that the user approved.
+[The input-file definition](../question-pane/question-pane.md#write-input-file) gives the place of each file. If you
+fill the opener prompt or the reuse prompt, give the writer folder as
+[The prompts](../question-pane/question-pane.md#the-prompts) says.
+[The artifact rule](../shared/limits.md#the-artifact-rule) covers each file in the folder.
+
 Keep your state file `proposal-states.md` next to `proposals/`, as
 [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) says.
 

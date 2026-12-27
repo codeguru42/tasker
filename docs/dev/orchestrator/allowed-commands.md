@@ -433,6 +433,8 @@ Source: the opener prompt in
 - Named other commands: `timeout 20 bash -c 'sleep 10'`.
 - Each other kind: no list.
 
+The prompt also gives the value `writer_folder`. The opener subagent makes no call on this folder.
+
 The planner calls `<scripts_dir>/open-question-pane.js` for its own opener workflow. A spec planner takes
 `<scripts_dir>` from the field `scripts_dir` of its start prompt. Each other planner resolves `command -v tasker` with
 `realpath`. If the result is `<package>/dist/main.js`, the script folder is `<package>/herdr-scripts/`.
@@ -454,6 +456,8 @@ Source: the reuse prompt in
 - K9: `herdr pane send-text` and `herdr pane send-keys`.
 - Named other commands: `timeout 20 bash -c 'sleep 10'` and `timeout 20 bash -c 'sleep 1'`.
 - Each other kind: no list.
+
+The prompt also gives the value `writer_folder`. The reuse subagent makes no call on this folder.
 
 The planner calls `<scripts_dir>/reuse-question-pane.js` for its own reuse workflow. It finds the script folder in the
 same way as for the opener workflow. It runs the script once as a background shell tool call through the normal
@@ -489,3 +493,5 @@ Sources: [The question session](../question-pane/question-pane.md#the-question-s
   - The start read of [Before a post](../shared/issues.md#before-a-post),
     `json=$(gh issue view <number> --json title,body) && printf '%s\n' "$json" | sha256sum && printf '%s\n' "$json" | jq -r '.title, .body'`
 - Each other kind: no list. It sends each write action back to its pane owner.
+
+The session prompt also gives the writer folder. The question session makes no call on this folder.
