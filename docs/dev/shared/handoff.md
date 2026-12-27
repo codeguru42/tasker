@@ -120,7 +120,9 @@ ends, the steps of the old session of the handoff no longer hold.
 The old session writes the handoff file `$HOME/Documents/tasker/handoff/<date>-<time>-<role>.md`, for example
 `2026-10-17-1505-docs-orchestrator.md`. The time is the local time of the machine, to the minute. The command
 `date +%Y-%m-%d-%H%M` prints the date and the time. Take the date and the time when you write the file, not at the start
-of the handoff. An example for the ticket planner is `2026-12-25-1530-m36-ticket-planner-ticket-planner.md`.
+of the handoff. For each kind of ticket planner, `<role>` is `<slug>-ticket-planner`. The slug is the milestone slug or,
+with no milestone, the name slug. The examples are `2026-12-25-1530-m36-ticket-planner-ticket-planner.md` and
+`2026-12-25-1530-fix-login-ticket-planner.md`.
 
 This folder is the shared handoff folder. An orchestrator writes its handoff file in its own handoff folder, `handoffs/`
 of its [orchestrator folder](limits.md#the-orchestrator-folder), with the same name form. An example is
