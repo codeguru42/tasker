@@ -106,11 +106,13 @@ report in your own tab with your report command, as
 ## Artifacts
 
 Keep the working spec in `spec/` next to `drafts/` and `proposals/` in your spec planner folder. The queue `proposals/`
-holds your pane proposal files and your work records. Your pane proposal files go into its outside folder
+is the place for your pane proposal files and your work records. Your pane proposal files go into its outside folder
 `proposals/outside-spec/`, as
-[The outside folder and the outside link](../shared/pane-proposals.md#the-outside-folder-and-the-outside-link) says.
-Save each exact user decision and its source in `decisions/<question id>-<decision reference>.md` in your spec planner
-folder. Pane decisions use `pane-d<n>` references, and tab decisions use `tab-<n>` references. Follow
+[The outside folder and the outside link](../shared/pane-proposals.md#the-outside-folder-and-the-outside-link) says. No
+rule tells you to write a work record today, as
+[The folder and the name](../shared/pane-proposals.md#the-folder-and-the-name) says. Save each exact user decision and
+its source in `decisions/<question id>-<decision reference>.md` in your spec planner folder. Pane decisions use
+`pane-d<n>` references, and tab decisions use `tab-<n>` references. Follow
 [the question file rule](../question-pane/question-pane.md#the-question-file) to assign each reference. If `decisions/`
 is missing, report the error in your tab and do not make the folder. Keep the exact decision and its reference for
 repair. In the spec, cite each decision by its question id, for example `sp-2.1`. Keep all other artifacts you make in

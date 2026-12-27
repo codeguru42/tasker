@@ -142,9 +142,9 @@ folder. A number that the pane owner gave for this folder in its session also co
 If there is no number, `<number>` is 1. This is the number rule of
 [The proposal file](../planner-subagent/planner-subagent.md#the-proposal-file).
 
-The number comes from the folder where the new file goes. The spec planner writes its work records directly in
-`proposals/`. So `proposals/` and `proposals/outside-spec/` have separate numbers. The reason: the outside link leads
-only to `outside-spec/`.
+The number comes from the folder where the new file goes. A work record of the spec planner goes directly in
+`proposals/`. No rule of the docs tells the spec planner to write a work record today. The folders `proposals/` and
+`proposals/outside-spec/` have separate numbers. The reason: the outside link leads only to `outside-spec/`.
 
 For example, `1.md` and `2.md` have the state `ended`, and `3.md` has no row in the state file. Then the next file is
 `4.md`.

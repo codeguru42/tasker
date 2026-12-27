@@ -141,7 +141,7 @@ the question session.
 
 The spec planner has a second exception for its queue `proposals/`, with the outside folder `proposals/outside-spec/`,
 and for its outside link `ticket-planner/outside-spec/<n>`. It makes the folders, the link and their missing parent
-folders. It lists, reads and writes the pane proposal files and work records of the queue. It also reads the link.
+folders. It can list, read and write the pane proposal files and work records of the queue. It also reads the link.
 [The gate of the data folder](pane-proposals.md#the-gate-of-the-data-folder) gives the rule. The exception covers no
 other file of the data root and no worktree of tasker.
 
