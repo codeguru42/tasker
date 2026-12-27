@@ -56,11 +56,13 @@ export function ticketPlannerPrompt(values: {
   repoKey: string;
   initialName: string;
   milestoneSlug: string;
-  milestoneTitle: string;
+  // Null after a handoff.
+  milestoneTitle: string | null;
   // The path of the link to the approved spec.
   finalPath: string;
-  // Without a report pane, the field is null.
+  // Without a report pane or a handoff file, the field is null.
   reportPaneId?: string;
+  sessionHandoffPath?: string;
 }): string {
   return fillFamilyTemplate("start", "ticket-planner", {
     REPO_KEY: values.repoKey,
@@ -70,6 +72,7 @@ export function ticketPlannerPrompt(values: {
     FINAL_PATH: values.finalPath,
     REPORT_PANE_ID: values.reportPaneId ?? null,
     SCRIPTS_DIR: herdrScriptsDir,
+    SESSION_HANDOFF_PATH: values.sessionHandoffPath ?? null,
   });
 }
 

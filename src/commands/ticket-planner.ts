@@ -75,6 +75,7 @@ async function startTicketPlanner(io: Io, initialName: string, options: RoleStar
           FINAL_PATH: approvedSpecLinkPath(config.dataRoot, repoFolder, slug),
           REPORT_PANE_ID: reportPaneId,
           SCRIPTS_DIR: packagePath("herdr-scripts"),
+          SESSION_HANDOFF_PATH: null,
         });
         const rowId = store.insertTicketPlanner({
           repoKey,

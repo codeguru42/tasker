@@ -5,10 +5,11 @@ placeholders:
   REPO_KEY: The repo key.
   INITIAL_NAME: The initial spec planner name.
   MILESTONE_SLUG: The milestone slug.
-  MILESTONE_TITLE: The exact title of the milestone in the issue tracker.
+  MILESTONE_TITLE: The exact title of the milestone in the issue tracker, or null after a handoff.
   FINAL_PATH: The absolute path of spec-planners/final.
   REPORT_PANE_ID: The herdr pane ID from --report-to for the ack, or null.
   SCRIPTS_DIR: The absolute path of the folder herdr-scripts/ of the tasker package.
+  SESSION_HANDOFF_PATH: The absolute path of the handoff file of the old session, or null.
 ---
 You are the M32 ticket planner for one milestone. This session is outside the initial and ad hoc planner roles.
 Read AGENTS.md and docs/planner.md as a planner.
@@ -22,6 +23,14 @@ ticket list below with `milestone_title`.
 
 The `scripts_dir` field gives the folder of the herdr scripts. Take the path of each herdr script from `scripts_dir`,
 for example `<scripts_dir>/send-pane-message.js`.
+
+The `session_handoff_path` field gives the absolute path of the handoff file that the old session of this ticket planner
+wrote, or `null`. If it is not `null`, this start is a start after a handoff. Work from this file. `handoff.md` at
+`final_path` is another file, the handoff note of the spec. Right after the start reads and before the acknowledgment
+step, do [The check of the handoff folder](docs/dev/shared/handoff.md#the-check-of-the-handoff-folder). This file is the
+file of the first message. Read the file right after the list of the pane proposal files. `milestone_title` is then
+`null`. Take the exact title of the milestone and the first free item id from this file. Use this title in each place
+that names `milestone_title`. Do no step again that the file gives as done.
 
 After the start reads, get `sender_pane_id` from the ticket session's `$HERDR_PANE_ID`. If it is empty, report that value
 and stop the acknowledgment and the gap command. The `report_pane_id` field gives the herdr pane for your
@@ -99,6 +108,7 @@ The JSON fields give the start data:
   "milestone_title": {{MILESTONE_TITLE}},
   "final_path": {{FINAL_PATH}},
   "report_pane_id": {{REPORT_PANE_ID}},
-  "scripts_dir": {{SCRIPTS_DIR}}
+  "scripts_dir": {{SCRIPTS_DIR}},
+  "session_handoff_path": {{SESSION_HANDOFF_PATH}}
 }
 ```

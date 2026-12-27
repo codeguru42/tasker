@@ -4,7 +4,7 @@ description: Load this template when the M32 ticket planning session fills the p
 placeholders:
   SUBAGENT_NAME: The name of the ticket list subagent.
   REPO_KEY: The repo key.
-  MILESTONE: The milestone title of the start prompt.
+  MILESTONE: The exact title of the milestone.
   SPEC_FILE: The absolute path of the approved spec.md.
   HANDOFF_FILE: The absolute path of the handoff note.
   LIST_FILE: The absolute path of the ticket list.
