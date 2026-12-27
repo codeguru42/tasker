@@ -268,7 +268,8 @@ End after the accepted ack of the final report. Run `tasker spec-planner end <in
 first prompt values and the same shell quoting. It is your last tool call, because it closes the stored tab.
 
 If End fails, report the error and keep the session open. Remove each cause that the error gives, then run End again. Do
-not start or send again.
+not close another pane that is not a question pane, because it is a pane of the user. If such a pane stops End, ask the
+user to close it or move it to another tab. Then run End again. Do not start or send again.
 
 A failed write, Approve or outside link keeps `final/` and the session open. A failed configuration read, clone read or
 End also keeps them open. Each error of `tasker ticket-planner start` does the same, also when you wait for the
