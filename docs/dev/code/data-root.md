@@ -215,6 +215,14 @@ planner.
 of the tab fails, the command removes the mark and the kind that it stored. If the ticket planner already ended, the
 first end stays. This also holds after a failed close. The command makes no role database.
 
+`tasker ticket-planner show` reads the rows of a ticket planner in `roles` and `role_sessions`.
+`tasker ticket-planner show-proposals` reads the row of a ticket planner in `roles` and its queue `proposals/`. It also
+reads the outside proposals behind each outside link and the file `proposal-states.md` of the run folder. The two
+commands change none of them and make no role database.
+
+Only `tasker ticket-planner start` and `tasker ticket-planner end` change the state of a ticket planner in the role
+database.
+
 The row of an orchestrator in `roles` has the type `orchestrator`, its repo key, its name slug and its initial name. The
 name slug is the initial name by the rule of the milestone slug. The column `milestone_slug` holds it, also for a ticket
 set. The planner number, the run number and the kind of end are NULL. No command ends an orchestrator, so its row stays

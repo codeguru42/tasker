@@ -139,9 +139,10 @@ End exits with code 1 in these cases:
 The role database is the file `roles.db` in the data root. It holds the spec planners, the ticket planners, the
 orchestrators and their starts. An older tasker named this file `planner.db`. These commands use the role database:
 `start`, `approve`, `end`, `show-spec`, `write`, `show-handoff`, `tasker ticket-planner start`,
-`tasker ticket-planner close-tab`, `tasker ticket-planner end` and `tasker orchestrator start`. If only `planner.db`
-exists, each of them renames it to `roles.db` before its first read or write. All its rows stay. If this passes, tasker
-prints nothing about it.
+`tasker ticket-planner close-tab`, `tasker ticket-planner end`, `tasker ticket-planner show`,
+`tasker ticket-planner show-proposals` and `tasker orchestrator start`. If only `planner.db` exists, each of them
+renames it to `roles.db` before its first read or write. All its rows stay. If this passes, tasker prints nothing about
+it.
 
 If tasker cannot open or rename `planner.db`, the command prints the error on stderr and exits with code 1. The rows
 then stay in `planner.db`, and tasker makes no `roles.db`.
@@ -149,11 +150,12 @@ then stay in `planner.db`, and tasker makes no `roles.db`.
 ## The layout migration
 
 These commands open the role database: `start`, `approve`, `end`, `show-spec`, `write`, `show-handoff`,
-`tasker ticket-planner start`, `tasker ticket-planner close-tab`, `tasker ticket-planner end` and
-`tasker orchestrator start`. Each of them then runs the missing layout steps. A layout step moves old planner files and
-old orchestrator files to their new paths. If a GitHub repo has an old orchestrator folder, a step reads the milestones
-of the repo with `gh`. If the layout migration passes, tasker prints nothing about it. If a step cannot finish, tasker
-prints the error on stderr and exits with code 1. The command then does no work of its own.
+`tasker ticket-planner start`, `tasker ticket-planner close-tab`, `tasker ticket-planner end`,
+`tasker ticket-planner show`, `tasker ticket-planner show-proposals` and `tasker orchestrator start`. Each of them then
+runs the missing layout steps. A layout step moves old planner files and old orchestrator files to their new paths. If a
+GitHub repo has an old orchestrator folder, a step reads the milestones of the repo with `gh`. If the layout migration
+passes, tasker prints nothing about it. If a step cannot finish, tasker prints the error on stderr and exits with
+code 1. The command then does no work of its own.
 
 One layout step moves the input files of the approved write actions of the planners from `/tmp/tasker/` into the data
 root.

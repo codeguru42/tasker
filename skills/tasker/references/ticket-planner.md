@@ -1,6 +1,6 @@
 ---
 name: ticket-planner
-description: Load this reference when you start, hand off or end the ticket planner of a milestone with tasker.
+description: To start, hand off or end a ticket planner, or to print its data or its proposal files with tasker, load this reference.
 ---
 
 ## `tasker ticket-planner`
@@ -299,3 +299,104 @@ The errors of `--repo`, the initial name and the role database are the same as i
   open.
 - After a forced end, `tasker ticket-planner start` for the milestone still stops with the error
   `the ticket planner of the milestone <slug> ended`.
+
+## `tasker ticket-planner show`
+
+This command prints the data of a ticket planner and of all its sessions. It only reads. You can run it in any terminal,
+also outside herdr:
+
+```text
+tasker ticket-planner show <initial name> [--repo <key>]
+```
+
+tasker finds the ticket planner by the repo and the milestone slug. It takes the open ticket planner, or else the newest
+ended one. The command prints the data on stdout and exits with code 0. For example, it prints this text:
+
+```text
+repo: codeguru42/tasker
+milestone slug: m36-ticket-planner
+initial name: M36 — Ticket Planner
+run number: 1
+state: open
+session 1:
+  tab: w1:t2
+  pane: w1:p3
+  report pane: none
+  started: 2026-12-25T15:30:00.000Z
+session 2 (current):
+  tab: w1:t5
+  pane: w1:p6
+  report pane: w1:p3
+  started: 2026-12-26T09:00:00.000Z
+```
+
+The oldest session comes first. The text `(current)` marks the newest session, which is the current one. For an ended
+ticket planner, the state is `ended`. The next line then gives the kind of the end, for example `kind of end: forced`.
+
+The value `none` means that the role database has no value for this item. If the ticket planner has no session, the line
+`sessions: none` replaces the sessions. Both are normal output.
+
+On these errors, tasker prints the error on stderr, prints nothing on stdout and exits with code 1:
+
+- `the milestone <slug> has no ticket planner`: the role database has no ticket planner for the milestone, or the role
+  database is missing. The command does not make it.
+- `error: missing required argument 'initial name'`: you ran the command with no initial name.
+
+The errors of `--repo`, the initial name and the role database are the same as in [Errors](#errors).
+
+## `tasker ticket-planner show-proposals`
+
+This command prints the proposal files of a ticket planner. It only reads. You can run it in any terminal, also outside
+herdr:
+
+```text
+tasker ticket-planner show-proposals <initial name> [--repo <key>]
+```
+
+tasker finds the ticket planner by the repo and the milestone slug. It takes the open ticket planner, or else the newest
+ended one. The command prints the files in `proposals/` of the run folder of this ticket planner. Then it prints the
+outside proposals, which are the files behind each link in `ticket-planner/outside-spec/`. It skips each folder in these
+places.
+
+The command prints the path, the state and the text of each file on stdout and exits with code 0. For example, it prints
+this text:
+
+```text
+proposal file 1 of 2: <data root>/codeguru42-tasker/m36-ticket-planner/ticket-planner/1/proposals/1.md
+state: no recorded state
+
+<the text of the file>
+
+proposal file 2 of 2: <data root>/codeguru42-tasker/m36-ticket-planner/ticket-planner/outside-spec/1/4.md
+state: posted
+
+<the text of the file>
+```
+
+The path of an outside proposal goes through the link, so it shows the number of the spec planner. The text of a file
+does not change. If the text has no final line end, tasker adds one.
+
+The state is the text that `proposal-states.md` of the run folder gives for the file. The command does not work out a
+state itself.
+
+- If the file has no row, the line is `state: no recorded state`. A file with no recorded state is normal output.
+- If the file has more than one row, the line gives the state of each row, for example `state: waiting, ended`.
+- If the state in a row is empty, the line gives `(empty)` for it.
+
+A missing `proposals/`, a missing `outside-spec/` and a missing `proposal-states.md` are no errors. If no proposal file
+exists, the command prints this line and exits with code 0:
+
+```text
+ticket planner 1 for codeguru42/tasker "M36 — Ticket Planner" has no proposal file
+```
+
+On these errors, tasker prints the error on stderr, prints nothing on stdout and exits with code 1:
+
+- `the milestone <slug> has no ticket planner`: the role database has no ticket planner for the milestone, or the role
+  database is missing. The command does not make it.
+- `error: missing required argument 'initial name'`: you ran the command with no initial name.
+- `cannot read <path>: <error>`: tasker cannot read this file or folder. It prints one line for each failed read. A link
+  in `outside-spec/` to a missing folder also gives this error. If tasker cannot read `proposal-states.md`, it prints
+  only the line of this file.
+
+The errors of `--repo`, the initial name and the role database are the same as in [Errors](#errors).

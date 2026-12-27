@@ -316,6 +316,17 @@ Closes the tab of the old session of a ticket planner after a handoff. See
 Makes sure that a ticket planner has no open work, marks it as ended and closes its tab. With `--force`, it skips the
 first of these steps. See [the reference](references/ticket-planner.md#tasker-ticket-planner-end).
 
+### `tasker ticket-planner show`
+
+Prints the data of the ticket planner of a milestone and of each of its sessions. It only reads. If the milestone has no
+ticket planner, it stops with an error. See [the reference](references/ticket-planner.md#tasker-ticket-planner-show).
+
+### `tasker ticket-planner show-proposals`
+
+Prints each proposal file of the ticket planner of a milestone with its path, its state and its text. It only reads. If
+the milestone has no ticket planner, it stops with an error. See
+[the reference](references/ticket-planner.md#tasker-ticket-planner-show-proposals).
+
 ### `tasker ticket-planner report`
 
 Prints the report of a ticket planner from the values in its options, and needs no task. See
