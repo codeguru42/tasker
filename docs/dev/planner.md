@@ -256,6 +256,26 @@ The option `--force` is for a ticket planner that posted no ticket, for example 
 command then runs no check. For the files of a spec planner that the user gave up, follow
 [The end of the work of the ticket planner](shared/pane-proposals.md#the-end-of-the-work-of-the-ticket-planner).
 
+### The ticket planner with no milestone
+
+A ticket planner with no milestone works on one request of the user. The request has no approved spec and no milestone.
+The user starts the session with `tasker ticket-planner start` and no initial name.
+[The start prompt](../../prompt-templates/start/ticket-planner-no-milestone.md) gives its start steps.
+
+After the first prompt of the user, the session chooses the name of the request. If the user gives a name, the session
+uses it. If the user gives no name, the session picks a short name. Then it runs `tasker ticket-planner name` in its own
+pane. [The command reference](../../skills/tasker/references/ticket-planner.md#tasker-ticket-planner-name) gives the
+steps and the errors.
+
+A milestone or a folder can already have a name that the user gave. Then the session shows the error in its tab, asks
+the user for another name and waits. Only a name that the session picked itself changes without a question.
+
+[The handoff of the ticket planner](#the-handoff-of-the-ticket-planner) and
+[The end of the ticket planner](#the-end-of-the-ticket-planner) are for the ticket planner of a milestone.
+
+The run folder takes the place of `<milestone folder>/ticket-planner/1/` for the files of the session. This page gives
+no rule for the later work on the request.
+
 ### The ticket list
 
 This section gives the work of the M32 ticket planning session between its start and its first planner subagent. These

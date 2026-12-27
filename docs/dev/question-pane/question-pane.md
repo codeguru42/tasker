@@ -11,12 +11,13 @@ For a step that needs a rule of this page, the orchestrator reads it as a read o
 [The question session](#the-question-session) says. The reason for this page: on 2026-11-13, the user said "pull out the
 rules for the question pane from the rules for the operator into its own doc".
 
-The orchestrator, the spec planner and the M32 ticket planning session are pane owners. Each reads this page for its
-pane rules. The orchestrator uses its own question path. Each planner pane owner uses its question queue and state file.
-The M32 session stores questions in `<milestone folder>/ticket-planner/1/questions/` and state in `question-states.md`.
-It works in `ticket-planner/1/` in each of its runs, as [Folders](../code/data-root.md#folders) says. The run number of
-its question ids does not choose the folder. Each planner pane owner writes each pane proposal as a file, as
-[Pane proposal files](../shared/pane-proposals.md) says.
+The orchestrator, the spec planner, the M32 ticket planning session and a ticket planner with no milestone are pane
+owners. Each reads this page for its pane rules. The orchestrator uses its own question path. Each planner pane owner
+uses its question queue and state file. The M32 session stores questions in
+`<milestone folder>/ticket-planner/1/questions/` and state in `question-states.md`. It works in `ticket-planner/1/` in
+each of its runs, as [Folders](../code/data-root.md#folders) says. The run number of its question ids does not choose
+the folder. A ticket planner with no milestone uses the same places in its run folder. Each planner pane owner writes
+each pane proposal as a file, as [Pane proposal files](../shared/pane-proposals.md) says.
 
 ## A question pane
 
@@ -31,8 +32,8 @@ The rows of the opener subagent, the reuse subagent and the write subagent in
 gap follows [the rules for the lists](../orchestrator/allowed-commands.md#the-rules-for-the-lists).
 
 The pane owner (short form: owner) is the session that starts a question pane. An orchestrator of each kind, the spec
-planner and the M32 ticket planning session are pane owners. Each pane owner has at most one open pane. Each pane has
-one current question.
+planner, the M32 ticket planning session and a ticket planner with no milestone are pane owners. Each pane owner has at
+most one open pane. Each pane has one current question.
 
 An open question of the orchestrator is a question for the user that the orchestrator or one of its sessions asks. The
 sessions are, for example, a task subagent. The orchestrator asks it in its own question pane. A planner owner's open
@@ -43,10 +44,9 @@ orchestrator. An example is a finding of
 [the end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) that needs a decision of
 the user.
 
-The question id is the name of one open question. For the orchestrator, the spec planner and the M32 ticket planning
-session, it has the form `<role code>-<run number>.<number>`, for example `sp-2.1`.
-[The glossary](../shared/GLOSSARY.md) gives the role codes. `<number>` is the number of the question in its run of the
-role.
+The question id is the name of one open question. For the orchestrator, the spec planner and each ticket planner, it has
+the form `<role code>-<run number>.<number>`, for example `sp-2.1`. [The glossary](../shared/GLOSSARY.md) gives the role
+codes. `<number>` is the number of the question in its run of the role.
 
 A run of a role is the work of the role under one run number. It includes its handoffs. It is not a
 [question run](#a-question-pane). Each of the three roles gets its run number in its own way:
@@ -54,6 +54,7 @@ A run of a role is the work of the role under one run number. It includes its ha
 - The spec planner: The run number is the spec planner number, which is the `<n>` of its folder `spec-planners/<n>/`.
 - The M32 ticket planning session: The first session of a milestone has the run number 1. After a forced end, the new
   session of that milestone gets the next run number. A forced end is an end with no handoff file.
+- A ticket planner with no milestone: The run number is 1.
 - The orchestrator: The run number is 1.
 
 The count starts at 1 in each run of a role. A handoff continues the run, so the run number and the count go on. For
@@ -658,9 +659,11 @@ neither file nor row on that attempt.
 
 A table with its header and no question row is an empty queue. For the spec planner and the M32 ticket planning session,
 a missing state file is always a failed read, also before the first question. `tasker spec-planner start` and
-`tasker ticket-planner start` make the file, and the session never makes it. For an orchestrator whose prompt gives the
-path of its folder, a missing question state file is an error at the end of its start steps. `tasker orchestrator start`
-makes this file. The error stops no other work, as
+`tasker ticket-planner start` make the file, and the session never makes it. Before `tasker ticket-planner name`, a
+ticket planner with no milestone has no folder for question files. After this command, a missing `decisions/` or a
+missing state file is an error. The session reports the missing path in its tab and makes neither. For an orchestrator
+whose prompt gives the path of its folder, a missing question state file is an error at the end of its start steps.
+`tasker orchestrator start` makes this file. The error stops no other work, as
 [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) says.
 
 The owner chooses a number above the number at the end of each question id in its state rows, question files and orphan

@@ -12,9 +12,9 @@ This page gives the rule for each [pane proposal](#the-pane-proposals) of a
 
 ## The pane owners
 
-The [spec planner](GLOSSARY.md) and the [ticket planning session](GLOSSARY.md) follow this page.
-[The role index of the pane owner](../../pane-owner.md) links this page. This page names no closed list of pane owners.
-A later issue that adds a pane owner role gives the folder and the planner of that role.
+The [spec planner](GLOSSARY.md), the [ticket planning session](GLOSSARY.md) and a ticket planner with no milestone
+follow this page. [The role index of the pane owner](../../pane-owner.md) links this page. This page names no closed
+list of pane owners. A later issue that adds a pane owner role gives the folder and the planner of that role.
 
 The rule binds each pane owner that this page names. The reason: on 2026-12-11, the user said of the pane owners: "this
 applies to all pane owners".
@@ -124,6 +124,8 @@ Each pane owner has one folder for its pane proposal files:
   is a part of its queue `proposals/`.
 - The ticket planning session: its queue `ticket-planner/1/proposals/` in its
   [milestone folder](../code/data-root.md#folders). This folder also holds its work records.
+- A ticket planner with no milestone: its queue `proposals/` in its run folder. Before `tasker ticket-planner name`, it
+  has no queue.
 
 The pane owner finds the path of its folder from its start data. It reads no file of the data folder to find the path.
 
@@ -132,6 +134,8 @@ The pane owner finds the path of its folder from its start data. It reads no fil
 - The ticket planning session takes the text of the field `final_path` of its
   [start prompt](../../../prompt-templates/start/ticket-planner.md). It removes the last two parts of that text. The
   result is the milestone folder. It does not resolve the link `final`.
+- A ticket planner with no milestone has no path in its start data. It takes the run folder from the line `folder:` of
+  the output of `tasker ticket-planner name`.
 
 Before its first write, a pane owner makes its folder with `mkdir -p` when the folder is missing.
 
@@ -489,7 +493,8 @@ These terms have the meanings below in this section:
 At a first start, a file of an earlier session in the same folder is handled as at a restart. See
 [A restart with no handoff file](#a-restart-with-no-handoff-file).
 
-This section does not hold for the spec planner. The ticket planning session takes its files.
+This section does not hold for the spec planner. The ticket planning session takes its files. At its first start, a
+ticket planner with no milestone has no queue, so it lists nothing.
 
 ## A start after a handoff
 
