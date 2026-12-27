@@ -92,7 +92,7 @@ describe("the other rules for a ticket planner with no milestone", () => {
   it("has one row for the request file in the table of the data root", () => {
     const rows = readDoc("docs/dev/code/data-root.md")
       .split("\n")
-      .filter((line) => line.startsWith("|") && line.includes("ticket-planner/1/request.md`"));
+      .filter((line) => line.startsWith("|") && line.includes("ticket-planner/<n>/request.md`"));
     expect(rows).toHaveLength(1);
   });
 
