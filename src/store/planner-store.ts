@@ -26,6 +26,9 @@ export interface SpecPlannerRecord extends NewSpecPlannerRecord {
   ended: boolean;
 }
 
+// How a role ended: after its checks, or with no check.
+export type EndKind = "normal" | "forced";
+
 // A ticket planner of a milestone. tabId, paneId and reportPaneId are from its current session, which is the newest one.
 export interface TicketPlanner {
   roleId: number;
@@ -34,6 +37,7 @@ export interface TicketPlanner {
   initialName: string;
   runNumber: number;
   ended: boolean;
+  endKind: EndKind | null; // null for an open ticket planner
   tabId: string | null;
   paneId: string | null;
   reportPaneId: string | null;
@@ -62,7 +66,14 @@ export interface PlannerStore {
   // An open ticket planner comes before an ended one, and then the newest one comes first.
   findTicketPlanner(repoKey: string, milestoneSlug: string): TicketPlanner | undefined;
   // Stores the ticket planner and its first session. It gives the ID of the role row.
-  insertTicketPlanner(input: Omit<TicketPlanner, "roleId" | "ended"> & { tabId: string; paneId: string }): number;
+  insertTicketPlanner(
+    input: Omit<TicketPlanner, "roleId" | "ended" | "endKind"> & { tabId: string; paneId: string },
+  ): number;
+  // Marks an open ticket planner as ended and stores the kind. It gives true only if this call wrote them, so the first
+  // end counts.
+  endTicketPlanner(roleId: number, kind: EndKind): boolean;
+  // Removes the end mark and the kind.
+  reopenTicketPlanner(roleId: number): void;
   // Removes the role row and its session rows.
   removeTicketPlanner(roleId: number): void;
   // Adds a session to the role and gives the ID of the session row. It changes no other row.
@@ -104,6 +115,7 @@ interface TicketPlannerRow {
   milestone_slug: string;
   initial_name: string;
   ticket_planner_run: number;
+  ticket_planner_end_kind: EndKind | null;
   ended: number;
   tab_id: string | null;
   pane_id: string | null;
@@ -171,11 +183,13 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
       VALUES ('ticket-planner', ?, ?, ?, ?)
       RETURNING id`),
     findTicketPlanner: db.prepare(`SELECT r.id, r.repo_key, r.milestone_slug, r.initial_name, r.ticket_planner_run,
-        r.ended, s.tab_id, s.pane_id, s.report_pane_id
+        r.ticket_planner_end_kind, r.ended, s.tab_id, s.pane_id, s.report_pane_id
       FROM roles r
       LEFT JOIN role_sessions s ON s.id = (SELECT max(id) FROM role_sessions WHERE role_id = r.id)
       WHERE r.role_type = 'ticket-planner' AND r.repo_key = ? AND r.milestone_slug = ?
       ORDER BY r.ended ASC, r.id DESC LIMIT 1`),
+    endTicketPlanner: db.prepare("UPDATE roles SET ended = 1, ticket_planner_end_kind = ? WHERE id = ? AND ended = 0"),
+    reopenTicketPlanner: db.prepare("UPDATE roles SET ended = 0, ticket_planner_end_kind = NULL WHERE id = ?"),
     ticketPlannerSessionInPane: db.prepare("SELECT id FROM role_sessions WHERE role_id = ? AND pane_id = ? LIMIT 1"),
     insertOrchestrator: db.prepare(`INSERT INTO roles
       (role_type, repo_key, milestone_slug, initial_name)
@@ -249,6 +263,7 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
         initialName: row.initial_name,
         runNumber: row.ticket_planner_run,
         ended: row.ended !== 0,
+        endKind: row.ticket_planner_end_kind,
         tabId: row.tab_id,
         paneId: row.pane_id,
         reportPaneId: row.report_pane_id,
@@ -265,6 +280,14 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
         const startedAt = new Date().toISOString();
         statements.insertSession.run(role.id, input.tabId, input.paneId, input.reportPaneId, startedAt);
         return role.id;
+      });
+    },
+    endTicketPlanner(roleId, kind) {
+      return immediateTransaction(db, () => Number(statements.endTicketPlanner.run(kind, roleId).changes) > 0);
+    },
+    reopenTicketPlanner(roleId) {
+      immediateTransaction(db, () => {
+        statements.reopenTicketPlanner.run(roleId);
       });
     },
     removeTicketPlanner(roleId) {

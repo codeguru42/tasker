@@ -6,7 +6,7 @@ import { migrate, schemaVersion } from "../../src/store/migrate.js";
 import { createDataRoot, roleDatabasePath } from "../../src/store/layout.js";
 import { plannerMigrations } from "../../src/store/planner-migrations.js";
 import { openStore } from "../../src/store/store.js";
-import type { PlannerStore, SpecPlannerRecord, TicketPlanner } from "../../src/store/planner-store.js";
+import type { EndKind, PlannerStore, SpecPlannerRecord, TicketPlanner } from "../../src/store/planner-store.js";
 import { failureOf, thrownBy } from "../helpers/errors.js";
 import { openPlannerStoreAt } from "../helpers/planner-store.js";
 import {
@@ -1039,12 +1039,10 @@ describe("the ticket planners of the store", () => {
     expect(store.hasTicketPlannerSession(roleId, "w1:p3")).toBe(false);
   });
 
-  const endPlanner = (store: PlannerStore, roleId: number, kind: "normal" | "forced"): unknown =>
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds endTicketPlanner.
+  const endPlanner = (store: PlannerStore, roleId: number, kind: EndKind): boolean =>
     store.endTicketPlanner(roleId, kind);
 
   const reopen = (store: PlannerStore, roleId: number): void => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds reopenTicketPlanner.
     store.reopenTicketPlanner(roleId);
   };
 
