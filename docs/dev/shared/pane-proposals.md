@@ -273,8 +273,7 @@ At the end of its start steps, each pane owner lists its folder, as [The folder 
 says. Right after the list, it reads its state file. These steps hold at each start. A missing or empty folder is no
 failure. It gives nothing to do. A file with the state `ended` also gives nothing to do.
 
-The ticket planning session lists its folder right after it sends the acknowledgment. It does this before it waits for
-the milestone title, and the list does not wait for the title.
+The ticket planning session lists its folder right after the acknowledgment step, also when it sends no acknowledgment.
 
 These terms have the meanings below in this section:
 

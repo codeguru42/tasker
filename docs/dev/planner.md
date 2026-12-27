@@ -33,9 +33,9 @@ the result.
 
 ### The M32 ticket planner
 
-The M32 ticket planning session is a planner with role `planner`. It plans one milestone from the approved `spec.md` and
-its handoff note. The user supplies the milestone title in the ticket tab. The session reads `AGENTS.md` and
-`docs/planner.md` as a planner, then reads the spec and handoff from its `final_path`.
+The M32 ticket planning session is a planner with role `ticket-planner`. It plans one milestone from the approved
+`spec.md` and its handoff note. The field `milestone_title` of the start prompt gives the exact milestone title. The
+session reads `AGENTS.md` and `docs/planner.md` as a planner, then reads the spec and handoff from its `final_path`.
 
 Before its first planner subagent, the session follows [The ticket list](#the-ticket-list). The blockers and the file
 map of the list are the needs and likely-files table of [The blocked-by links](issue-subagents.md#the-blocked-by-links).
@@ -54,9 +54,9 @@ ticket identity, source, scope, doc paths, model inputs, match states and absolu
 issue-review and issue-post subagents as needed. The ticket session starts none of those issue subagents and makes no
 issue post itself.
 
-The session passes the exact milestone title from the ticket planning tab in `scope`, the existing field, for every
-worker. It keeps that title on continuations and replacements. The planner subagent uses the title for the `MILESTONE`
-input to the issue-draft prompt, even when the approved `spec.md` omits it.
+The session passes the exact milestone title from `milestone_title` in `scope`, the existing field, for every worker. It
+keeps that title on continuations and replacements. The planner subagent uses the title for the `MILESTONE` input to the
+issue-draft prompt, even when the approved `spec.md` omits it.
 
 When the user approves a reviewed draft as written, send it to a fresh planner subagent for the post. Pass the same
 draft path, work item, exact approval and source. The planner subagent follows
@@ -94,10 +94,9 @@ The user can also drop a ticket before a planner subagent of its work record sta
 `ended` at the drop, as [A gap in the approved spec](#a-gap-in-the-approved-spec) says.
 [The proposal state file](planner-subagent/planner-subagent.md#the-proposal-state-file) gives the rule.
 
-Right after it sends the acknowledgment, the session lists its pane proposal folder. It does this before it waits for
-the milestone title, as [The list at each start](shared/pane-proposals.md#the-list-at-each-start) says. The list does
-not wait for the title. After a handoff, the list comes first. Then it follows
-[A start after a handoff](shared/pane-proposals.md#a-start-after-a-handoff).
+Right after the acknowledgment step, also when it sends no acknowledgment, the session lists its pane proposal folder.
+[The list at each start](shared/pane-proposals.md#the-list-at-each-start) gives the rule. After a handoff, the list
+comes first. Then it follows [A start after a handoff](shared/pane-proposals.md#a-start-after-a-handoff).
 
 Issue-subagent denials return through the actor that received them: an issue subagent tells its planner subagent, then
 the ticket planning session; a planner subagent reports its denial to the ticket planning session. A subagent of the
@@ -118,14 +117,13 @@ terms hold in this section:
 
 For the first spec, the session does these steps in this order:
 
-1. If the start prompt asks for an acknowledgment, send it. Then list the folder of the pane proposal files, as
-   [The list at each start](shared/pane-proposals.md#the-list-at-each-start) says.
+1. If `report_pane_id` of the start prompt is not `null`, send the acknowledgment. Then list the folder of the pane
+   proposal files, as [The list at each start](shared/pane-proposals.md#the-list-at-each-start) says.
 2. Read the spec and the handoff note.
-3. If the start prompt waits for the milestone title, wait for the title.
-4. Start a ticket list subagent. It makes the ticket list.
-5. Run the reviews of [The reviews of the list](#the-reviews-of-the-list).
-6. Show the list to the user in the own question pane, as [The yes to the list](#the-yes-to-the-list) says.
-7. Start the planner subagents only after the yes of the user to the list.
+3. Start a ticket list subagent. It makes the ticket list.
+4. Run the reviews of [The reviews of the list](#the-reviews-of-the-list).
+5. Show the list to the user in the own question pane, as [The yes to the list](#the-yes-to-the-list) says.
+6. Start the planner subagents only after the yes of the user to the list.
 
 While a [follow up spec planner](shared/GLOSSARY.md) that the session started runs, this order does not hold. After the
 user approves the spec of that spec planner, the order does not hold either. This page gives no rule for the ticket list
@@ -136,8 +134,8 @@ after a forced end.
 
 The ticket list is the file `ticket-list.md` in the folder of the ticket planner,
 `<milestone folder>/ticket-planner/1/`. Its sources are the approved spec with its handoff note, `origin/main` and the
-open issues of the repo. Before the first start, the session makes the folder with `mkdir -p`. Only a ticket list
-subagent writes the file.
+open issues of the repo. The command `tasker ticket-planner start` makes the folder. Only a ticket list subagent writes
+the file.
 
 The file is Markdown with these sections:
 
@@ -192,7 +190,6 @@ These cases are a failed start:
 - The start call fails.
 - The second subagent for one step also ends with no report.
 - The result gives a failed read or a failed write.
-- The `mkdir -p` of the folder fails.
 
 After a failed start, the session asks the user in its own question pane and gives the error. It starts no other
 subagent before the answer.
