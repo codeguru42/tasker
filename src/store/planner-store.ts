@@ -38,6 +38,7 @@ export interface TicketPlanner {
   milestoneSlug: string;
   initialName: string;
   runNumber: number;
+  noMilestone: boolean; // true for a ticket planner with no milestone
   ended: boolean;
   endKind: EndKind | null; // null for an open ticket planner
   tabId: string | null;
@@ -88,13 +89,8 @@ export interface PlannerStore {
   // The runs of the milestone below run, the highest number first. It leaves out each run with no milestone.
   ticketPlannerRunsBefore(repoKey: string, milestoneSlug: string, run: number): number[];
   // Stores the ticket planner and its first session. It gives the ID of the role row.
-  // noMilestone says that the ticket planner has no milestone.
   insertTicketPlanner(
-    input: Omit<TicketPlanner, "roleId" | "ended" | "endKind"> & {
-      tabId: string;
-      paneId: string;
-      noMilestone: boolean;
-    },
+    input: Omit<TicketPlanner, "roleId" | "ended" | "endKind"> & { tabId: string; paneId: string },
   ): number;
   // Removes the role row and its session rows.
   removeTicketPlanner(roleId: number): void;
@@ -140,6 +136,7 @@ interface TicketPlannerRow {
   milestone_slug: string;
   initial_name: string;
   ticket_planner_run: number;
+  ticket_planner_no_milestone: number;
   end_kind: EndKind | null;
   ended: number;
   tab_id: string | null;
@@ -210,7 +207,7 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
       VALUES ('ticket-planner', ?, ?, ?, ?, ?)
       RETURNING id`),
     findTicketPlanner: db.prepare(`SELECT r.id, r.repo_key, r.milestone_slug, r.initial_name, r.ticket_planner_run,
-        r.end_kind, r.ended, s.tab_id, s.pane_id, s.report_pane_id
+        r.ticket_planner_no_milestone, r.end_kind, r.ended, s.tab_id, s.pane_id, s.report_pane_id
       FROM roles r
       LEFT JOIN role_sessions s ON s.id = (SELECT max(id) FROM role_sessions WHERE role_id = r.id)
       WHERE r.role_type = 'ticket-planner' AND r.repo_key = ? AND r.milestone_slug = ?
@@ -298,6 +295,7 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
         milestoneSlug: row.milestone_slug,
         initialName: row.initial_name,
         runNumber: row.ticket_planner_run,
+        noMilestone: row.ticket_planner_no_milestone !== 0,
         ended: row.ended !== 0,
         endKind: row.end_kind,
         tabId: row.tab_id,
