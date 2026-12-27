@@ -12,6 +12,7 @@ const body = (): string => familyTemplateBody("handoff", "orchestrator");
 const VALUES = {
   SCOPE: "the milestone M31 — Orchestrator",
   HANDOFF_PATH: "/home/u/.local/share/tasker/handoff/2026-11-25-1200-m31-orchestrator.md",
+  ORCHESTRATOR_FOLDER: "/home/u/.local/share/tasker/codeguru42-tasker/m31-orchestrator/orchestrator",
   SESSION_NAME: "orchestrator-m31",
   FIRST_FREE_ITEM_ID: "42",
   EXTRA_DOCS: "",
@@ -38,6 +39,7 @@ describe("prompt-templates/handoff/orchestrator.md", () => {
     expect(Object.keys(readPromptTemplate(path).placeholders)).toEqual([
       "SCOPE",
       "HANDOFF_PATH",
+      "ORCHESTRATOR_FOLDER",
       "SESSION_NAME",
       "FIRST_FREE_ITEM_ID",
       "EXTRA_DOCS",
@@ -80,6 +82,7 @@ describe("prompt-templates/handoff/orchestrator.md", () => {
     const joined = joinPrompt(fillFamilyTemplate("handoff", "orchestrator", VALUES));
     expect(joined).toContain(handoffPromptRead("docs/orchestrator.md"));
     expect(joined).toContain(VALUES.HANDOFF_PATH);
+    expect(joined).toContain(`Your orchestrator folder is ${VALUES.ORCHESTRATOR_FOLDER}.`);
     expect(joined).toContain(VALUES.SESSION_NAME);
     expect(joined).toContain("42");
     expect(joined).toContain("The start of the new orchestrator");
