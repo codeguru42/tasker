@@ -72,14 +72,13 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
   const repoFolder = orFail(io, () => repoSlug(repoKey));
   const currentPane = paneIdOrFail(io, "HERDR_PANE_ID", process.env.HERDR_PANE_ID);
   let store: PlannerStore | undefined = await orFailAsync(io, () => openPlannerStore(config, process.env));
-  let record;
   try {
-    record = store.findSpecPlanner(repoKey, initialName);
-    const number = record === undefined ? 1 : record.ended ? record.number + 1 : record.number;
+    const newest = store.newestSpecPlanner(repoKey, slug);
+    const number = newest?.ended === false ? newest.number : store.nextSpecPlannerNumber(repoKey, slug);
     const layout = milestonePlannerLayout(config.dataRoot, repoFolder, initialName, number);
     const repo = config.repos[repoKey];
     const fullName = `spec-planner-${slug}`;
-    const approvedFiles = record?.ended === true ? approvedFilesOrFail(io, layout.specPlanners.approvedSpecLink) : [];
+    const approvedFiles = newest?.ended === true ? approvedFilesOrFail(io, layout.specPlanners.approvedSpecLink) : [];
     const templatePath = packagePath("prompt-templates/start/spec-planner.md");
     const template = readPromptTemplate(templatePath);
     makePlannerFolders(layout.specPlanner);

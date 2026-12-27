@@ -152,8 +152,7 @@ describe("planner store records", () => {
   });
 
   it("gives the next number of a spec planner by repo and slug", async () => {
-    const opened = await openPlannerStoreAt(useTempDir("tasker-planner-"));
-    const store = opened as PlannerStore & { nextSpecPlannerNumber(repoKey: string, slug: string): number };
+    const store = await openPlannerStoreAt(useTempDir("tasker-planner-"));
     onTestFinished(() => store.close());
     expect(store.nextSpecPlannerNumber("R", "s")).toBe(1);
 
