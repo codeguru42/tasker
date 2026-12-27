@@ -195,3 +195,43 @@ describe("the reconcile", () => {
     expect(bullet).toContain("#the-reconcile)");
   });
 });
+
+describe("the two groups of the questions of the ticket planner", () => {
+  const PAGE = "docs/dev/question-pane/question-pane.md";
+  const start = sectionOf(PAGE, "Start");
+
+  it.each([
+    "If no hold runs, group 1 comes first.",
+    "During the hold, group 2 comes first.",
+    "Inside a group, the queue order and the skip rules stay.",
+    "The ticket planner judges the group of each question. This judgment is open on purpose.",
+    "from the text of the question file",
+  ])("contains: %s", (words) => {
+    expect(start).toContain(words);
+  });
+
+  // Acceptance case 11
+  it("gives an example in which the hold changes the next question", () => {
+    const during = start.indexOf("question 5 comes next");
+    expect(during).toBeGreaterThan(-1);
+    expect(start.indexOf("question 4 comes next")).toBeGreaterThan(during);
+  });
+
+  it.each(["The question file", "Close and continue"])("names the groups in the section %s", (heading) => {
+    const section = sectionOf(PAGE, heading);
+    expect(section).toContain("two groups");
+    expect(section).toContain("(#start)");
+  });
+
+  it("names the groups in the row of the state table for an automatic start", () => {
+    const row = readDoc(PAGE)
+      .split("\n")
+      .find((line) => line.startsWith("|") && line.includes("The conditions of an automatic start hold"));
+    expect(row).toContain("two groups");
+    expect(row).toContain("(#start)");
+  });
+
+  it("links the order of the questions in the section of the ticket planner", () => {
+    expect(sectionOf("docs/dev/planner.md", "The M32 ticket planner")).toContain("(question-pane/question-pane.md#start)");
+  });
+});
