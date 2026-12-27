@@ -151,6 +151,30 @@ describe("planner store records", () => {
     store.close();
   });
 
+  it("gives the next number of a spec planner by repo and slug", async () => {
+    const opened = await openPlannerStoreAt(useTempDir("tasker-planner-"));
+    const store = opened as PlannerStore & { nextSpecPlannerNumber(repoKey: string, slug: string): number };
+    onTestFinished(() => store.close());
+    expect(store.nextSpecPlannerNumber("R", "s")).toBe(1);
+
+    const ids = { tabId: null, paneId: null, parentPaneId: null };
+    store.insertSpecPlanner({ repoKey: "R", slug: "s", initialName: "Spec Work", number: 2, ...ids });
+    store.insertSpecPlanner({ repoKey: "R", slug: "s", initialName: "Spec-Work", number: 1, ...ids });
+    store.insertTicketPlanner({
+      repoKey: "R",
+      milestoneSlug: "s",
+      initialName: "Spec Work",
+      runNumber: 7,
+      tabId: "w1:t1",
+      paneId: "w1:p1",
+      reportPaneId: null,
+    });
+
+    expect(store.nextSpecPlannerNumber("R", "s")).toBe(3);
+    expect(store.nextSpecPlannerNumber("other", "s")).toBe(1);
+    expect(store.nextSpecPlannerNumber("R", "t")).toBe(1);
+  });
+
   it("refuses invalid and newer role databases without changing newer data", async () => {
     const invalidRoot = useTempDir("tasker-planner-invalid-");
     writeFileSync(roleDatabasePath(invalidRoot), "not sqlite");

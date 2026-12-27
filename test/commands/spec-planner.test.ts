@@ -1062,6 +1062,55 @@ describe("spec-planner start", () => {
     expect(openHerdrTab).not.toHaveBeenCalled();
   });
 
+  it("gives number 2 to another name of the same slug after an end", async () => {
+    const { specPlanners, start, run } = useSpecWork();
+    expect(await start("Spec Work", "--no-session")).toMatchObject({ code: 0, err: "" });
+    expect(await run("end", "Spec Work")).toMatchObject({ code: 0, err: "" });
+
+    const result = await start("Spec-Work", "--no-session");
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(readPromptFields(result.out)).toMatchObject({ spec_planner_number: 2 });
+    expect(existsSync(join(specPlanners, "2"))).toBe(true);
+  });
+
+  it("copies the approved files for another name of the same slug", async () => {
+    const { specPlanners, start, run } = useSpecWork();
+    expect(await start("Spec Work", "--no-session")).toMatchObject({ code: 0, err: "" });
+    const approved = Buffer.from("approved spec\r\n");
+    writeFileSync(join(specPlanners, "1", "final", "spec.md"), approved);
+    expect(await run("approve", "Spec Work")).toMatchObject({ code: 0, err: "" });
+    expect(await run("end", "Spec Work")).toMatchObject({ code: 0, err: "" });
+
+    const result = await start("Spec-Work", "--no-session");
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(readPromptFields(result.out)).toMatchObject({ spec_planner_number: 2 });
+    expect(readFileSync(join(specPlanners, "2", "spec", "spec.md"))).toEqual(approved);
+  });
+
+  it("counts from the highest number when the newest start has a lower number", async () => {
+    const { dataRoot, repoKey, start } = useSpecWork();
+    await seedSpecPlanner(dataRoot, repoKey, "Spec Work", { number: 1, ended: true });
+    await seedSpecPlanner(dataRoot, repoKey, "Spec Work", { number: 2, ended: true });
+    await seedSpecPlanner(dataRoot, repoKey, "Spec-Work", { number: 1, ended: true });
+
+    const result = await start("Spec-Work", "--no-session");
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(readPromptFields(result.out)).toMatchObject({ spec_planner_number: 3 });
+  });
+
+  it("keeps the numbers of another repo apart", async () => {
+    const { dataRoot, start } = useSpecWork();
+    await seedSpecPlanner(dataRoot, "other/repo", "Spec Work");
+
+    const result = await start("Spec Work", "--no-session");
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(readPromptFields(result.out)).toMatchObject({ spec_planner_number: 1 });
+  });
+
   it("starts a new exact-name miss at number 1", async () => {
     const fixture = useTerminalFixture();
     await seedSpecPlanner(fixture.dataRoot, fixture.repoKey, "Spec Work");
