@@ -887,3 +887,159 @@ describe("ticket-planner start --handoff", () => {
     expect(fixture.rows()).toEqual(withNewSession(before, roleId));
   });
 });
+
+describe("ticket-planner close-tab", () => {
+  const CLOSE_TAB = ["ticket-planner", "close-tab", HANDOFF_NAME, "--repo", REPO_KEY];
+  const tabGet: HerdrAnswer = {
+    args: ["tab", "get", OLD_SESSION.tabId],
+    stdout: JSON.stringify({ result: { tab: { pane_count: 1 } } }),
+  };
+  const tabClose: HerdrAnswer = { args: ["tab", "close", OLD_SESSION.tabId] };
+  const NO_TICKET_PLANNER = `the milestone ${HANDOFF_SLUG} has no ticket planner\n`;
+
+  // The data root after a handoff: the ticket planner has its old and its new session. sql changes the rows.
+  async function useHandedOff(sql?: string) {
+    const fixture = useHandoff();
+    const roleId = await fixture.seedTicketPlanner();
+    await withPlannerStoreAt(fixture.dataRoot, (store) =>
+      store.addTicketPlannerSession({ roleId, ...NEW_SESSION, reportPaneId: OLD_SESSION.paneId }),
+    );
+    if (sql !== undefined) withRawDatabase(fixture.dbPath, (db) => db.exec(sql));
+    return fixture;
+  }
+
+  // Cases 11 and 15
+  it.each([
+    { name: "an open ticket planner", sql: undefined },
+    { name: "an ended ticket planner", sql: "UPDATE roles SET ended = 1" },
+  ])("closes the tab of the old session of $name and prints nothing", async ({ sql }) => {
+    const fixture = await useHandedOff(sql);
+    const before = fixture.rows();
+
+    const { result, ghCalls, herdrCalls } = await runStartCommand(
+      { herdr: [tabGet, tabClose], env: OLD_PANE },
+      ...CLOSE_TAB,
+    );
+
+    expect(result).toEqual({ code: 0, out: "", err: "" });
+    expect(herdrCalls).toEqual([tabGet.args, tabClose.args]);
+    expect(ghCalls).toEqual([]);
+    expect(fixture.rows()).toEqual(before);
+  });
+
+  // Cases 12 and 13, and an old session with no stored tab.
+  it.each([
+    {
+      name: "a pane with no session",
+      paneId: "w1:p9",
+      sql: undefined,
+      err: `the ticket planner of the milestone ${HANDOFF_SLUG} has no session in pane w1:p9\n`,
+    },
+    {
+      name: "the pane of the newest session",
+      paneId: NEW_SESSION.paneId,
+      sql: undefined,
+      err: "the session in pane w1:p6 is the newest session of the ticket planner, so its tab stays open\n",
+    },
+    {
+      name: "an old session with no stored tab",
+      paneId: OLD_SESSION.paneId,
+      sql: "UPDATE role_sessions SET tab_id = NULL WHERE pane_id = 'w1:p3'",
+      err: "the role database has no tab for the session in pane w1:p3\n",
+    },
+  ])("stops with no herdr call for $name", async ({ paneId, sql, err }) => {
+    const fixture = await useHandedOff(sql);
+    const before = fixture.rows();
+
+    const { result, herdrCalls } = await runStartCommand({ env: { HERDR_PANE_ID: paneId } }, ...CLOSE_TAB);
+
+    expect(result).toEqual({ code: 1, out: "", err });
+    expect(herdrCalls).toEqual([]);
+    expect(fixture.rows()).toEqual(before);
+  });
+
+  // Case 14, and a failed or unreadable count.
+  it.each<[string, Omit<HerdrAnswer, "args">, string]>([
+    [
+      "has two panes",
+      { stdout: JSON.stringify({ result: { tab: { pane_count: 2 } } }) },
+      "result.tab.pane_count equal to 1",
+    ],
+    ["has no readable pane count", { stdout: "[]" }, "check tab pane count"],
+    ["is unknown to herdr", { stderr: "no such tab", exitCode: 1 }, "no such tab"],
+  ])("does not close a tab that %s", async (_name, answer, err) => {
+    const fixture = await useHandedOff();
+    const before = fixture.rows();
+
+    const { result, herdrCalls } = await runStartCommand(
+      { herdr: [{ ...answer, args: tabGet.args }], env: OLD_PANE },
+      ...CLOSE_TAB,
+    );
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err).toContain(err);
+    expect(herdrCalls).toEqual([tabGet.args]);
+    expect(fixture.rows()).toEqual(before);
+  });
+
+  it("gives the herdr error when the tab does not close", async () => {
+    const fixture = await useHandedOff();
+    const before = fixture.rows();
+
+    const { result, herdrCalls } = await runStartCommand(
+      { herdr: [tabGet, { ...tabClose, stderr: "close refused", exitCode: 1 }], env: OLD_PANE },
+      ...CLOSE_TAB,
+    );
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err).toContain("close refused");
+    expect(herdrCalls).toEqual([tabGet.args, tabClose.args]);
+    expect(fixture.rows()).toEqual(before);
+  });
+
+  it("stops for a missing role database and does not make it", async () => {
+    const fixture = useHandoff();
+
+    const { result, herdrCalls } = await runStartCommand({ env: OLD_PANE }, ...CLOSE_TAB);
+
+    expect(result).toEqual({ code: 1, out: "", err: NO_TICKET_PLANNER });
+    expect(herdrCalls).toEqual([]);
+    expect(existsSync(fixture.dbPath)).toBe(false);
+  });
+
+  it("stops for a milestone with no ticket planner", async () => {
+    const fixture = useHandoff();
+    await fixture.seedTicketPlanner({ milestoneSlug: "m1", initialName: "M1" });
+    const before = fixture.rows();
+
+    const { result, herdrCalls } = await runStartCommand({ env: OLD_PANE }, ...CLOSE_TAB);
+
+    expect(result).toEqual({ code: 1, out: "", err: NO_TICKET_PLANNER });
+    expect(herdrCalls).toEqual([]);
+    expect(fixture.rows()).toEqual(before);
+  });
+
+  it("stops when the role database is no SQLite file", async () => {
+    const fixture = useHandoff();
+    writeFileWithParents(fixture.dbPath, "not sqlite");
+
+    const { result, herdrCalls } = await runStartCommand({ env: OLD_PANE }, ...CLOSE_TAB);
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err).toContain("file is not a database");
+    expect(herdrCalls).toEqual([]);
+    expect(readFileSync(fixture.dbPath, "utf8")).toBe("not sqlite");
+  });
+
+  it("stops with no HERDR_PANE_ID", async () => {
+    const fixture = await useHandedOff();
+    const before = fixture.rows();
+
+    const { result, herdrCalls } = await runStartCommand({ env: { HERDR_PANE_ID: undefined } }, ...CLOSE_TAB);
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err).toContain("HERDR_PANE_ID must be");
+    expect(herdrCalls).toEqual([]);
+    expect(fixture.rows()).toEqual(before);
+  });
+});
