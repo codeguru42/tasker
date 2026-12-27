@@ -563,7 +563,8 @@ The approval of the new spec by the user covers the comment and the close. No dr
 The comment is one of these two texts. It names no file of the data root.
 
 - Another ticket takes the work: `Superseded by #N.` In this text, `N` is the issue number of that ticket. The ticket
-  planner starts the close item only after that ticket has an issue number.
+  planner starts the close item only after that ticket has an issue number. Each other open planned ticket with a
+  blocked-by link to the dropped ticket must then also have a blocked-by link to `#N`.
 - No ticket takes the work: `The updated spec no longer has this work.`
 
 The ticket planner gives each close as one item to a fresh planner subagent. The item gives the issue key and the exact
@@ -578,7 +579,8 @@ The ticket planner does the reconcile at
 [the final report of a follow up spec planner](#the-final-report-of-a-follow-up-spec-planner), after both reads succeed.
 It does these steps in this order:
 
-1. Compare each planned ticket with the new spec.
+1. Compare each planned ticket and its blocked-by links with the new spec. A new or changed link is a change of the
+   ticket, also with the same text.
 2. Do the steps of [The states of the outside proposals](shared/pane-proposals.md#the-states-of-the-outside-proposals).
    Compare each own pane proposal with the new spec in the same way.
 3. Write the state `in spec` for each waiting proposal file that the new spec covers. The text below says which files
@@ -609,7 +611,9 @@ The new spec can change a ticket with a returned draft. The steps for a returned
 work but starts no second planner subagent, also for a draft that arrives after the hold.
 
 If `tasker task status` lists a task for the full key of an issue, the issue has a task. The ticket planner never
-changes or closes such an issue. The follow-on ticket has a blocked-by link to it.
+changes the title or the body of such an issue, and it never closes the issue. The follow-on ticket has a blocked-by
+link to it. Such an issue can still get a new blocked-by link itself, as
+[The reads before the write](shared/issues.md#the-reads-before-the-write) says.
 
 This rule also covers a task that starts after the reconcile and before the write. The issue-post subagent then skips
 the write, and its result says that the issue is in flight. The ticket planner makes the follow-on ticket with no
