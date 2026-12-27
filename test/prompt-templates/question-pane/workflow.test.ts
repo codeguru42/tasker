@@ -1361,9 +1361,10 @@ describe("the start of each session of the ticket planner in the docs", () => {
 
   it.each([
     "starts the first ticket planning session of a milestone.",
-    "Without `--handoff`, the command refuses each later session of that milestone.",
+    "After a forced end, the same command starts a new run with a new session.",
+    "While the ticket planner is open, and after a normal end, the command without `--handoff` stops with an error.",
     "In a handoff, `tasker ticket-planner start <name> --handoff <file>` starts the new session.",
-    "For a new session after a crash or a forced end, the steps of this section hold.",
+    "For a new session after a crash, the steps of this section hold.",
     "(../prompt-templates/start/ticket-planner.md)",
     "The role `ticket-planner` uses the entry `planner`.",
   ])("has its home in the start of a herdr session: %s", (words) => {
@@ -1402,6 +1403,7 @@ describe("the start of each session of the ticket planner in the docs", () => {
   it("links from the configuration doc to the home", () => {
     const text = flat(readDoc("docs/config.md"));
     expect(text).toContain("starts the first M32 ticket planning session of a milestone.");
+    expect(text).toContain("After a forced end, it starts a new run.");
     expect(text).toMatch(/With `--handoff`, (?:it|the command) starts the new session in a handoff\./);
     expect(text).toContain(`(${homeLink})`);
     expect(text).toContain("gives the start of each other later session, for example after a crash.");
@@ -1413,6 +1415,7 @@ describe("the start of each session of the ticket planner in the docs", () => {
       .split(/\n\s*\n/)
       .find((block) => block.startsWith("**Ticket planning session**:"));
     expect(flat(entry)).toContain("starts the first session of a milestone");
+    expect(flat(entry)).toContain("After a forced end, it starts a new run.");
     expect(flat(entry)).toMatch(/With `--handoff`, (?:it|the command) starts the new session in a handoff\./);
     expect(flat(entry)).toContain(`(../../${homeLink})`);
   });
@@ -1420,7 +1423,7 @@ describe("the start of each session of the ticket planner in the docs", () => {
   it("says in the command reference which session the command starts", () => {
     const text = readDoc("skills/tasker/references/ticket-planner.md");
     const intro = flat(markdownSection(text, "`tasker ticket-planner`"));
-    expect(intro).toContain("Without `--handoff`, this command starts only the first session of a milestone.");
+    expect(intro).toContain("Without `--handoff`, this command starts the first session of a run.");
     expect(intro).toContain("With `--handoff`, it starts a new session of the open ticket planner.");
     expect(intro).toContain("[--handoff <file>]");
     expect(intro).toContain(`(../../../docs/${homeLink})`);
@@ -1551,11 +1554,29 @@ describe("the start of each session of the ticket planner in the docs", () => {
     expect(flat(markdownSubsection(ticketPlannerReference(), heading))).toContain(message);
   });
 
+  it("gives the limit of the end command in the command reference", () => {
+    const section = flat(markdownSubsection(ticketPlannerReference(), "Limits of the end"));
+    expect(section).toContain("If the user resumed the session in another tab, that tab stays open.");
+    expect(section).not.toContain("still stops with the error");
+  });
+
   it.each([
-    "If the user resumed the session in another tab, that tab stays open.",
-    "After a forced end, `tasker ticket-planner start` for the milestone still stops with the error `the ticket planner of the milestone <slug> ended`.",
-  ])("gives this limit of the end command in the command reference: %s", (limit) => {
-    expect(flat(markdownSubsection(ticketPlannerReference(), "Limits of the end"))).toContain(limit);
+    "It is 1 more than the highest run number",
+    "A ticket planner with no milestone also counts.",
+    "`ticket-planner/2/`",
+  ])("gives the number and the folder of a run in the command reference: %s", (words) => {
+    expect(flat(markdownSection(ticketPlannerReference(), "The run of a ticket planner"))).toContain(words);
+  });
+
+  it("says in the command reference which end clears the name of a ticket planner with no milestone", () => {
+    const section = flat(markdownSubsection(ticketPlannerReference(), "The end with no check"));
+    expect(section).toContain("A forced end of a ticket planner with no milestone clears its name.");
+    expect(section).toContain("A normal end does not clear the name.");
+    expect(section).not.toContain("posted no ticket");
+  });
+
+  it("no longer says in the command reference that a milestone gets no second ticket planner", () => {
+    expect(flat(ticketPlannerReference())).not.toContain("starts no second ticket planner for a milestone");
   });
 
   it("says in the command reference how to end the rows of a failed start", () => {
@@ -1587,10 +1608,12 @@ describe("the start of each session of the ticket planner in the docs", () => {
     },
   );
 
-  it("names the first session in the command index of the skill", () => {
-    expect(flat(readDoc("skills/tasker/SKILL.md"))).toContain(
-      "Start the first ticket planning session of a milestone with `tasker ticket-planner start`.",
-    );
+  it.each([
+    "Start a ticket planner of a milestone with `tasker ticket-planner start`.",
+    "After a forced end, the start makes a new run.",
+    "After a normal end, it stops with an error.",
+  ])("says in the command index of the skill when the start works: %s", (words) => {
+    expect(flat(readDoc("skills/tasker/SKILL.md"))).toContain(words);
   });
 
   it("says in the data root doc which later session gets a row", () => {
@@ -1755,9 +1778,11 @@ describe("the end of the ticket planner in the docs", () => {
     expect(steps()).toContain(words);
   });
 
-  it("keeps `--force` for a ticket planner that posted no ticket", () => {
-    expect(steps()).toMatch(/`--force`[^.]*posted no ticket/);
+  it("keeps `--force` for a ticket planner whose session does not continue the work", () => {
+    expect(steps()).toMatch(/`--force`[^.]*does not continue the work/);
     expect(steps()).toContain("after the user stops the work");
+    expect(steps()).toContain("a new run can continue its work");
+    expect(steps()).not.toContain("posted no ticket");
   });
 
   it("says in the shared handoff doc that a recommendation does not hold the end steps", () => {
