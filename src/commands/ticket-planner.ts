@@ -1,5 +1,6 @@
 import { basename, resolve } from "node:path";
 import type { Io, RegisterCommand } from "../cli.js";
+import { closeHerdrTabWithOnePane } from "../herdr/tabs.js";
 import { projectOf } from "../issue-key/resolve.js";
 import { findOrMakeMilestone } from "../issues/milestone.js";
 import { issueProviderFor } from "../issues/provider.js";
@@ -7,7 +8,7 @@ import { packagePath } from "../package-path.js";
 import { fillTemplate } from "../prompts/template.js";
 import { readPromptTemplate } from "../prompts/template-file.js";
 import { approvedSpecLinkPath, approvedSpecPath, ticketPlannerRunLayout } from "../store/layout.js";
-import { openPlannerStore, type PlannerStore } from "../store/planner-store.js";
+import { openExistingPlannerStore, openPlannerStore, type PlannerStore } from "../store/planner-store.js";
 import { registerReport } from "./role-report.js";
 import {
   makeRoleFolders,
@@ -169,10 +170,43 @@ async function handOffTicketPlanner(
   }
 }
 
+// Gives the tab of the old session that runs in the pane. It stops for a session that is not an old one.
+function oldSessionTabOrFail(
+  io: Io,
+  store: PlannerStore | undefined,
+  { repoKey, slug, currentPane: { paneId } }: RoleStart,
+): string {
+  const found = orFail(io, () => store?.findTicketPlanner(repoKey, slug));
+  if (store === undefined || found === undefined) fail(io, `the milestone ${slug} has no ticket planner`);
+  const session = orFail(io, () => store.findTicketPlannerSession(found.roleId, paneId));
+  if (session === undefined) {
+    fail(io, `the ticket planner of the milestone ${slug} has no session in pane ${paneId}`);
+  }
+  if (session.newest) {
+    fail(io, `the session in pane ${paneId} is the newest session of the ticket planner, so its tab stays open`);
+  }
+  if (session.tabId === null) fail(io, `the role database has no tab for the session in pane ${paneId}`);
+  return session.tabId;
+}
+
+// Closes the tab of the old session in the present pane. It changes no row.
+async function closeOldTab(io: Io, initialName: string, { repo }: { repo?: string }): Promise<void> {
+  const start = await resolveRoleStart(io, initialName, { repo });
+  const store = await orFailAsync(io, () => openExistingPlannerStore(start.config, process.env));
+  let tabId: string;
+  try {
+    tabId = oldSessionTabOrFail(io, store, start);
+  } finally {
+    // herdr ends this command when the tab closes, so the store closes first.
+    store?.close();
+  }
+  await orFailAsync(io, () => closeHerdrTabWithOnePane(tabId));
+}
+
 export const ticketPlanner: RegisterCommand = (program, io) => {
   const group = program
     .command("ticket-planner")
-    .description("Start the ticket planner of a milestone, or print its report");
+    .description("Start the ticket planner of a milestone, close the old tab after its handoff, or print its report");
   group
     .command("start")
     .description("Start the ticket planner of a milestone with an approved spec in a new herdr tab")
@@ -185,5 +219,11 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
         ? startTicketPlanner(io, initialName, options)
         : handOffTicketPlanner(io, initialName, handoff, options),
     );
+  group
+    .command("close-tab")
+    .description("Close the tab of the old session of a ticket planner after a handoff")
+    .argument("<initial name>", "The initial name of the planned work")
+    .option("--repo <key>", "Use the repo with this key")
+    .action(async (initialName: string, options: { repo?: string }) => closeOldTab(io, initialName, options));
   registerReport(group, io, { description: "Print the report of a ticket planner", requiredOptions: [] });
 };

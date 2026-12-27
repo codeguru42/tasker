@@ -67,8 +67,8 @@ export interface RoleStart {
   reportPaneId: string | null;
 }
 
-// The first steps of each start command. Only this function reads the configuration, HERDR_PANE_ID and --report-to for a
-// start.
+// The first steps of each start command and of ticket-planner close-tab, which has no --report-to. Only this function
+// reads the configuration, HERDR_PANE_ID and --report-to for these commands.
 export async function resolveRoleStart(io: Io, initialName: string, options: RoleStartOptions): Promise<RoleStart> {
   if (options.reportTo !== undefined) paneIdOrFail(io, "--report-to", options.reportTo);
   const config = loadConfigOrFail(io);
