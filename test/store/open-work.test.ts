@@ -2,10 +2,9 @@ import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { proposalProblems, questionProblems } from "../../src/store/open-work.js";
+import { EMPTY_PROPOSAL_STATES } from "../helpers/proposal-files.js";
 import { EMPTY_STATE_TABLE } from "../helpers/question-files.js";
 import { useTempDir, writeFileWithParents } from "../helpers/temp.js";
-
-const EMPTY_PROPOSAL_STATES = "| Proposal file | State |\n| --- | --- |\n";
 
 describe("questionProblems", () => {
   function useStateFile(rows: string): string {

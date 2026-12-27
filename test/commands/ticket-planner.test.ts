@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { commands } from "../../src/commands/index.js";
@@ -27,6 +27,7 @@ import {
   writeApprovedSpec,
 } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
+import { writeOutsideProposals, writeProposalStates } from "../helpers/proposal-files.js";
 import { ticketPlannerPrompt } from "../helpers/prompt-templates.js";
 import { EMPTY_STATE_TABLE } from "../helpers/question-files.js";
 import { runStartCommand } from "../helpers/start-commands.js";
@@ -1171,18 +1172,9 @@ describe("ticket-planner end", () => {
         for (const name of names) writeFileSync(join(runFolder, "proposals", name), "text");
       },
       // Writes the files of the spec planner and the outside link to their folder.
-      addOutsideProposals: (number: number, ...names: string[]) => {
-        const target = join(fixture.milestone, "spec-planners", String(number), "proposals", "outside-spec");
-        for (const name of names) writeFileWithParents(join(target, name), "text");
-        const links = join(fixture.milestone, "ticket-planner", "outside-spec");
-        mkdirSync(links, { recursive: true });
-        symlinkSync(target, join(links, String(number)));
-      },
-      writeProposalStates: (...rows: [file: string, state: string][]) =>
-        writeFileSync(
-          proposalStates,
-          `| Proposal file | State |\n| --- | --- |\n${rows.map(([file, state]) => `| ${file} | ${state} |\n`).join("")}`,
-        ),
+      addOutsideProposals: (number: number, ...names: string[]) =>
+        writeOutsideProposals(fixture.milestone, number, Object.fromEntries(names.map((name) => [name, "text"]))),
+      writeProposalStates: (...rows: [file: string, state: string][]) => writeProposalStates(runFolder, ...rows),
     };
   }
 
