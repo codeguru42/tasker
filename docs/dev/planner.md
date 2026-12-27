@@ -151,8 +151,9 @@ A blocked-by link is the GitHub link that says that one issue waits for another 
 
 ### The handoff of the ticket planner
 
-The ticket planner is the M32 ticket planning session. In a handoff, the old session gives its work to a new session
-with the same own name.
+In this section, the ticket planner is the M32 ticket planning session or
+[a ticket planner with no milestone](#the-ticket-planner-with-no-milestone). In a handoff, the old session gives its
+work to a new session with the same own name.
 
 When the ticket planner judges that a handoff is due, it starts the handoff at once. The judgment is open on purpose.
 The ticket planner does not only recommend the handoff. It asks the user no question about the handoff and waits for no
@@ -170,8 +171,11 @@ These limits hold:
   [The wait and the item before a handoff](shared/pane-proposals.md#the-wait-and-the-item-before-a-handoff) gives the
   wait for the pane proposal files.
 
-The old session does these steps in this order. It takes the initial name and the repo key from its start prompt, and it
-quotes the initial name as one shell argument.
+The old session takes the repo key from its start prompt. The ticket planner of a milestone also takes the initial name
+from its start prompt. For a ticket planner with no milestone, the initial name is the argument of
+`tasker ticket-planner name`. After a handoff, the field `initial_name` of the start prompt gives it.
+
+The old session does these steps in this order. It quotes the initial name as one shell argument.
 
 1. Write the handoff file, as [The handoff file](shared/handoff.md#the-handoff-file) and
    [The items of a handoff file](shared/handoff.md#the-items-of-a-handoff-file) say.
@@ -193,16 +197,18 @@ commands. The old session waits for the ack after a good start. It also waits af
 session in the role database, for example `timeout`. Then it does not run the start again. The wait has no time limit.
 After each other error, the old session reports the command and the error in its tab and waits for no ack.
 
-The old session accepts only an ack with the milestone slug, the own name and the pane ID that the start printed.
-[Approval and handoff](spec-planner/spec-planner.md#approval-and-handoff) gives these checks. Without an accepted ack,
-do not run `close-tab`. After the start error `timeout`, the command itself still permits the close. So only this rule
-keeps the tab open.
+The old session accepts only an ack with the milestone slug, the own name and the pane ID that the start printed. The
+ack of a ticket planner with no milestone has no milestone slug. The old session accepts this ack by the own name and
+the pane ID. [Approval and handoff](spec-planner/spec-planner.md#approval-and-handoff) gives these checks. Without an
+accepted ack, do not run `close-tab`. After the start error `timeout`, the command itself still permits the close. So
+only this rule keeps the tab open.
 
 If `close-tab` fails, the old session reports the command and the error in its tab. The tab stays open, and the user
 closes it.
 
-The new session takes the exact milestone title and the first free item id from the handoff file.
-[Terms](question-pane/question-pane.md#terms) says how the count of the question ids goes on.
+The new session takes the first free item id from the handoff file. Only the ticket planner of a milestone also takes
+the exact milestone title from this file. [Terms](question-pane/question-pane.md#terms) says how the count of the
+question ids goes on.
 
 ### The end of the ticket planner
 
@@ -344,10 +350,12 @@ steps and the errors.
 A milestone or a folder can already have a name that the user gave. Then the session shows the error in its tab, asks
 the user for another name and waits. Only a name that the session picked itself changes without a question.
 
-[The handoff of the ticket planner](#the-handoff-of-the-ticket-planner) is for the ticket planner of a milestone.
+[The handoff of the ticket planner](#the-handoff-of-the-ticket-planner) also holds for this session.
+[The start prompt after a handoff](../../prompt-templates/start/ticket-planner-no-milestone-handoff.md) gives the start
+steps of the new session.
 
-The run folder that `tasker ticket-planner name` prints takes the place of `<milestone folder>/ticket-planner/<n>/` for
-the files of the session.
+The output of `tasker ticket-planner name` gives the run folder. After a handoff, the field `run_folder` of the start
+prompt gives it. This folder takes the place of `<milestone folder>/ticket-planner/<n>/` for the files of the session.
 
 #### The rules that hold
 
@@ -413,9 +421,9 @@ session runs this command:
 tasker orchestrator start <name> --issues <key> <key> --repo <repo key> --report-to "$HERDR_PANE_ID"
 ```
 
-`<name>` is the name that the session gave to `tasker ticket-planner name`, as one quoted shell argument. `--issues`
-gets the key of each posted ticket. `<name>` stands before `--issues`, because `--issues` takes each word after it up to
-the next option. For example:
+`<name>` is the name that the session gave to `tasker ticket-planner name`, as one quoted shell argument. After a
+handoff, the field `initial_name` of the start prompt gives this name. `--issues` gets the key of each posted ticket.
+`<name>` stands before `--issues`, because `--issues` takes each word after it up to the next option. For example:
 
 ```sh
 tasker orchestrator start "Fix Login" --issues codeguru42/tasker#2001 codeguru42/tasker#2002 --repo codeguru42/tasker --report-to "$HERDR_PANE_ID"
