@@ -303,8 +303,14 @@ Prints the report of a spec planner from the values in its options, and needs no
 ### `tasker ticket-planner`
 
 Start the first ticket planning session of a milestone with `tasker ticket-planner start`. The milestone needs an
-approved spec. In a handoff, start the new session with `--handoff <file>`. See
+approved spec. In a handoff, start the new session with `--handoff <file>`. Without an initial name, the command starts
+a ticket planner for one request with no milestone. See
 [the reference](references/ticket-planner.md#tasker-ticket-planner).
+
+### `tasker ticket-planner name`
+
+Gives a ticket planner with no milestone its name and its run folder. The session runs the command in its own pane. See
+[the reference](references/ticket-planner.md#tasker-ticket-planner-name).
 
 ### `tasker ticket-planner close-tab`
 

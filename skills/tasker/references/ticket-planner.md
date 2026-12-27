@@ -1,21 +1,23 @@
 ---
 name: ticket-planner
-description: To start, hand off or end a ticket planner, or to print its data or its proposal files with tasker, load this reference.
+description: To start, name, hand off or end a ticket planner, or to print its data or its proposal files with tasker, load this reference.
 ---
 
 ## `tasker ticket-planner`
 
-A ticket planner is the session that plans the tickets of one milestone from its approved spec. Use
-`tasker ticket-planner start` to start it in a new herdr tab. This command needs no issue key and changes no task state.
-Without `--handoff`, this command starts only the first session of a milestone. With `--handoff`, it starts a new
-session of the open ticket planner.
+A ticket planner is the session that plans the tickets of one milestone from its approved spec, or one request with no
+milestone. Use `tasker ticket-planner start` to start it in a new herdr tab. This command needs no issue key and changes
+no task state. With an initial name, the command is for the ticket planner of a milestone. Without `--handoff`, this
+command starts only the first session of a milestone. With `--handoff`, it starts a new session of the open ticket
+planner. Without an initial name, it starts a ticket planner with no milestone, as
+[Start with no initial name](#start-with-no-initial-name) says.
 [The start of a herdr session](../../../docs/sessions.md#the-start-of-a-herdr-session) gives the start of each other
 later session, for example after a crash.
 
 A ticket planner prints its report with [`tasker ticket-planner report`](report.md#tasker-ticket-planner-report).
 
 ```text
-tasker ticket-planner start <initial name> [--repo <key>] [--report-to <workspace:pane>] [--handoff <file>]
+tasker ticket-planner start [initial name] [--repo <key>] [--report-to <workspace:pane>] [--handoff <file>]
 ```
 
 The initial name is the name that you gave to the spec planner, for example `M32 — Initial Planner`. The milestone slug
@@ -37,8 +39,9 @@ planner started. Without this option, the session sends no ack.
 
 ## What a start does
 
-A start without `--handoff` does these steps in this order. [Start after a handoff](#start-after-a-handoff) gives the
-other start. If a step fails, the command stops.
+A start with an initial name and without `--handoff` does these steps in this order.
+[Start after a handoff](#start-after-a-handoff) and [Start with no initial name](#start-with-no-initial-name) give the
+other starts. If a step fails, the command stops.
 
 1. It opens the role database. [The change from `planner.db`](spec-planner.md#the-change-from-plannerdb) and
    [the layout migration](spec-planner.md#the-layout-migration) run at this step.
@@ -77,7 +80,8 @@ pane: <pane id>
 
 ## Errors
 
-On failure, tasker prints the error on stderr and exits with code 1. This section is about a start without `--handoff`.
+On failure, tasker prints the error on stderr and exits with code 1. This section is about a start with an initial name
+and without `--handoff`.
 
 These errors stop the command before it makes a milestone, a folder of the ticket planner or a tab:
 
@@ -119,7 +123,8 @@ stderr:
 - The tab ID and the pane ID
 - The sentence `The session can still run in pane <pane id>.`
 
-The new tab stays open. For a start without `--handoff`, the error code decides what stays in the role database:
+The new tab stays open. For a start with an initial name and without `--handoff`, the error code decides what stays in
+the role database:
 
 - If the code is `agent_name_taken`, no session runs. tasker removes the stored ticket planner, and you can run the
   command again. The herdr agent name is the first 32 characters of the session name. Two milestones with the same first
@@ -165,8 +170,9 @@ kind, the model, the effort and the output are also the same as in the first sta
 
 These errors stop the command before it opens a tab:
 
+- `--handoff needs an initial name`: you gave no initial name. `--handoff` is for the ticket planner of a milestone.
 - `--handoff must name a file <date>-<time>-<role>.md, for example 2026-12-25-1530-m36-ticket-planner-ticket-planner.md: <value>`:
-  the file name has another form. tasker prints this error before each other error.
+  the file name has another form. With an initial name, tasker prints this error before each other error.
 - `the milestone <slug> has no open ticket planner`: the role database has no ticket planner for the milestone, or the
   ticket planner ended.
 - `the milestone <slug> has the open spec planner <number>, so its ticket planner cannot hand off`: a second line gives
@@ -184,6 +190,114 @@ code. After each other start error, a session can run, so the new session stays 
 
 If the removal fails, tasker also prints `cannot remove the new session from the role database: <error>`. The new
 session then stays in the role database.
+
+## Start with no initial name
+
+This start is for one request of the user that has no approved spec and no milestone:
+
+```sh
+tasker ticket-planner start --repo codeguru42/tasker
+```
+
+tasker opens the new tab and starts the session in it. It does not open the role database, sends no request to the issue
+tracker and makes no folder.
+
+The session name and the label of the tab are `ticket-planner-set-<id>`. The `<id>` is six random characters from `a-z`
+and `0-9`. The kind, the model, the effort and the output are the same as with an initial name. After the first prompt
+of the user, the session runs [`tasker ticket-planner name`](#tasker-ticket-planner-name) itself. This command gives the
+session its final name and its run folder.
+
+The errors of `--report-to`, `HERDR_PANE_ID` and `--repo` are the same as in [Errors](#errors). A start error prints the
+same parts as in [Start errors](#start-errors). tasker stored no row, so it removes nothing.
+
+## `tasker ticket-planner name`
+
+This command gives a ticket planner with no milestone its name and its run folder. The session runs it in its own pane:
+
+```text
+tasker ticket-planner name <name> [--repo <key>]
+```
+
+The name is the name of the request, for example `Fix Login`. The name slug follows the same rule as the milestone slug,
+so `Fix Login` gives `fix-login`. [Choose the repo](spec-planner.md#choose-the-repo) gives the rules for `--repo`.
+
+### The steps of the name
+
+The command does these steps in this order. If one of the steps 1 to 7 fails, the command stops.
+
+1. It makes sure that the name gives a name slug, and that `HERDR_TAB_ID` and `HERDR_PANE_ID` have a value.
+2. It reads the configuration and finds the repo.
+3. It opens the role database. [The change from `planner.db`](spec-planner.md#the-change-from-plannerdb) and
+   [the layout migration](spec-planner.md#the-layout-migration) run at this step.
+4. It makes sure that no open or closed milestone has the name slug.
+5. It makes the folder of the name slug. An entry at this path is an error.
+6. It makes the run folder `ticket-planner/1/` in this folder, with its folders and its question state file. See
+   [the data-root folders](../../../docs/dev/code/data-root.md#folders) for the paths.
+7. It stores the ticket planner in the role database, with the tab and the pane of the session and no report pane.
+8. It renames the tab, the herdr agent and the session.
+
+The session name and the label of the tab are then `ticket-planner-<name slug>`. The herdr agent name has at most 32
+characters, so it is the first 32 characters of the session name. For the kind `claude`, tasker sends
+`/rename <session name>` to the pane. For the kind `pi`, tasker does not rename the session.
+
+### The output of the name
+
+After a good end, tasker prints the session name and the absolute path of the run folder on stdout. It exits with code
+0:
+
+```text
+name: ticket-planner-fix-login
+folder: <run folder>
+```
+
+### Errors of the name
+
+On failure, tasker prints the error on stderr and exits with code 1. After each error of this section, the role database
+has no new row.
+
+tasker prints all problems of step 1 together, one line each:
+
+- `cannot make a path slug from "<name>"`: the name has no ASCII letter and no digit.
+- `HERDR_TAB_ID is missing or blank`: you ran the command outside a herdr pane.
+- `HERDR_PANE_ID is missing or blank`: you ran the command outside a herdr pane.
+
+These errors come from the later steps:
+
+- `a milestone already has the slug <slug>: "<title>" (<state>)`: use another name. If more than one milestone matches,
+  the list names each of them.
+- `the folder <path> exists`: a milestone, another request or an orchestrator already uses the name slug. A second run
+  with the same name also gives this error. tasker does not change the folder.
+- `cannot make the folder <path>: <error>`: for example, the name is too long for a folder.
+- `cannot remove the folder <path>: <error>`: step 6 or step 7 failed, and tasker cannot remove the folder that it made.
+  This line comes after the error of the step. Remove the folder before you use the name again.
+- `the jira tracker has no milestones`: the repo has a Jira tracker. The command does not work for such a repo.
+
+If step 6 or step 7 fails, tasker removes the folder that it made. You can then run the command again with the same
+name.
+
+The errors of `--repo` and the role database are the same as in [Errors](#errors). An error of the read of the
+milestones also stops the command.
+
+### A failed rename
+
+If a rename fails, tasker still does the other renames. It then prints one line for each failed rename, the two lines of
+the output and one more sentence on stderr. It prints nothing on stdout and exits with code 1. For example:
+
+```text
+rename agent: herdr agent rename w1:p2 ticket-planner-fix-login failed (agent_launch_pending): agent name cannot change while startup is pending
+name: ticket-planner-fix-login
+folder: <run folder>
+The name is stored. Do not run the command again.
+```
+
+The folder and the stored ticket planner stay. For `/rename`, tasker knows only that herdr accepted the text. It does
+not know that the session took the name.
+
+### A resume of the session
+
+If the session ended, the user resumes it with the agent itself, for example with `claude --resume`. A resume changes no
+row. The stored tab ID and pane ID stay those of the tab where `tasker ticket-planner name` ran.
+[Limits of the end](#limits-of-the-end) says what this means for a session in another tab.
 
 ## `tasker ticket-planner close-tab`
 
