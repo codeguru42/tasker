@@ -240,6 +240,39 @@ describe("question-pane prompt workflow", () => {
       expect(sectionOf("Approval and handoff")).toContain("stops with the error of an open ticket planner");
     });
 
+    it("ends the ticket planner with no session and starts it again", () => {
+      assertOrder(sectionOf("Approval and handoff"), [
+        "If the user says that no session of the ticket planner runs, do these steps",
+        "tasker ticket-planner end <initial name> --repo <repo key> --force",
+        "Run the start command again.",
+        "Wait for the acknowledgment of the new start.",
+      ]);
+    });
+
+    it("covers a good start and a start error that keeps the ticket planner", () => {
+      expect(sectionOf("Approval and handoff")).toContain(
+        "They hold after exit code 0 and after each start error for which you wait.",
+      );
+    });
+
+    it("runs no end command when the start stored no ticket planner", () => {
+      const handoff = sectionOf("Approval and handoff");
+      expect(handoff).toContain("Then there is no new ticket planner to end.");
+      expect(handoff).toContain("You can run the start command again with no end command.");
+    });
+
+    it("accepts only the acknowledgment of the new start", () => {
+      expect(sectionOf("Approval and handoff")).toContain(
+        "Accept only an acknowledgment with the pane ID that the new start printed.",
+      );
+    });
+
+    it("gives the user no report of a failure in place of the new start", () => {
+      const handoff = sectionOf("Approval and handoff");
+      expect(handoff).not.toBe("");
+      expect(handoff).not.toContain("If the user says that no acknowledgment will arrive");
+    });
+
     it("leaves the milestone to the start command", () => {
       const milestones = sectionOf("Milestones");
       expect(milestones).toContain("Do not look up, create, or change a milestone");
