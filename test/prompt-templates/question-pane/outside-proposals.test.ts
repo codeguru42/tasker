@@ -72,6 +72,12 @@ describe("the spec planner and its outside proposals", () => {
     );
   });
 
+  it("counts a finding with a change in the spec as handled", () => {
+    expect(readDoc("docs/dev/shared/session-review-rounds.md").replace(/\s+/g, " ")).toContain(
+      "a finding is also handled when its change is in the spec. It is also handled when its file is in the outside folder.",
+    );
+  });
+
   it("keeps no proposal state file", () => {
     expect(readDoc("docs/dev/planner-subagent/planner-subagent.md").replace(/\s+/g, " ")).toContain(
       "The spec planner keeps no proposal state file.",
