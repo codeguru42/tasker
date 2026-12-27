@@ -104,6 +104,12 @@ then runs `herdr tab close` last. On failure, the planner stays open and reports
 success, the tab can close before any success message. The closure can work in a one-pane tab that herdr started. No one
 measured the closure of a resumed or restarted session, of a session opened by hand, or of a tab with more panes.
 
+After a handoff, the old ticket planner uses `tasker ticket-planner close-tab <name>` in place of `close-own-tab.js`.
+The reason: two sessions have the same own name, and the script needs exactly one agent row with that name. The command
+makes its own checks, so the eligibility decision above does not apply. The old ticket planner runs it only after the
+accepted acknowledgment of the new session. It asks the user no question about the close.
+[The handoff of the ticket planner](../planner.md#the-handoff-of-the-ticket-planner) gives the steps.
+
 ## The table of the close
 
 This page gives the row of the GitHub milestone closure.

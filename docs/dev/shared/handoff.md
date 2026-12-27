@@ -8,7 +8,8 @@ description: Load this document when you prepare or carry out a handoff.
 The readers of this page are a long-running orchestrator, the ticket planning session and the session of
 [a topic handoff](#a-topic-handoff), which can be a session of any role. A spec planner reads only the rules of the
 handoff recommendation in [The suggestion of a handoff](#the-suggestion-of-a-handoff). The role page of the orchestrator
-is [The orchestrator](../orchestrator/handoff-orchestrator.md).
+is [The orchestrator](../orchestrator/handoff-orchestrator.md). The role text of the ticket planning session, also named
+the ticket planner, is [The handoff of the ticket planner](../planner.md#the-handoff-of-the-ticket-planner).
 
 ## The suggestion of a handoff
 
@@ -30,6 +31,10 @@ After the go, the old orchestrator does
 steps hold the finish of its current tasks, or their stopping point in
 [the stopping-point case](../orchestrator/handoff-orchestrator.md#the-stopping-point-case). Then the stop and the start
 of [The stop and the start](#the-stop-and-the-start) follow.
+
+Only the ticket planner starts its own handoff with no word of the user, as
+[The handoff of the ticket planner](../planner.md#the-handoff-of-the-ticket-planner) says. A recommendation of a handoff
+in one of its reports starts no handoff.
 
 The old session can suggest a handoff to the user. The old session counts the events that its role page names:
 [the landing count of the orchestrator](../orchestrator/handoff-orchestrator.md#the-landing-count). Each role page gives
@@ -111,7 +116,7 @@ ends, the steps of the old session of the handoff no longer hold.
 The old session writes the handoff file `$HOME/Documents/tasker/handoff/<date>-<time>-<role>.md`, for example
 `2026-10-17-1505-docs-orchestrator.md`. The time is the local time of the machine, to the minute. The command
 `date +%Y-%m-%d-%H%M` prints the date and the time. Take the date and the time when you write the file, not at the start
-of the handoff.
+of the handoff. An example for the ticket planner is `2026-12-25-1530-m36-ticket-planner-ticket-planner.md`.
 
 This folder is the shared handoff folder. An orchestrator writes its handoff file in its own handoff folder, `handoffs/`
 of its [orchestrator folder](limits.md#the-orchestrator-folder), with the same name form. An example is
@@ -143,6 +148,10 @@ exception to the measured facts, because its entries give the facts of the stopp
     [`prompt-templates/handoff/orchestrator.md`](../../../prompt-templates/handoff/orchestrator.md), as
     [The handoff file of the orchestrator](../orchestrator/handoff-orchestrator.md#the-handoff-file-of-the-orchestrator)
     says. The template holds the prompt read with `docs/orchestrator.md` as the role index.
+  - The handoff file of the ticket planner holds no prompt, because `tasker ticket-planner start --handoff` fills the
+    start prompt.
+- For the ticket planner, the first free item id and, for a milestone, the exact milestone title. The reason: the role
+  database has only the initial name, and the title on GitHub can differ from it.
 - Each open question with its id, as [The form of a message](items.md#the-form-of-a-message) gives the id.
 - Each question to the user that has no answer yet, with its full text and its choices, as
   [A decision of the user](working-with-the-user.md#a-decision-of-the-user) says. For an orchestrator, this bullet
@@ -200,7 +209,7 @@ planner-docs-5" can read as "start at planner-docs-5".
 For an orchestrator, the number of the first free item id counts for both forms. For example, the first free item id is
 `orchestrator-m31-162`. Then the next item is the progress report `orchestrator-m31-162` or the question `or-1.162`. For
 the M32 ticket planning session, the first free item id is a question id, for example `tp-1.5`. That id also carries the
-run number.
+run number. The ticket planner gives the id only in the handoff file, because that file holds no prompt.
 
 When an answer names an id of the old session, a new orchestrator first takes a question of that id from its question
 file. [The start of the new orchestrator](../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator)
@@ -208,9 +217,10 @@ gives the steps.
 
 ## The check of the handoff folder
 
-The new session does this check right after the prompt read, before each other step of the prompt. A new orchestrator
-after a handoff is the one exception. It does this check after all its
-[start checks](../../orchestrator.md#the-start-checks) pass, as
+The new session does this check right after the prompt read, before each other step of the prompt. Two sessions are
+exceptions. A new ticket planner does this check right after its start reads and before the acknowledgment, as
+[the start prompt](../../../prompt-templates/start/ticket-planner.md) says. A new orchestrator after a handoff does this
+check after all its [start checks](../../orchestrator.md#the-start-checks) pass, as
 [The start of the new orchestrator](../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator) says. The
 new session of a topic handoff is not a new orchestrator after a handoff, also for the role orchestrator. The new
 session lists the shared handoff folder `$HOME/Documents/tasker/handoff/` with `ls`. A new orchestrator lists its own
@@ -260,11 +270,19 @@ new one."
 Until the end, the old session starts no new work. The role page names that work:
 [the steps of the old orchestrator](../orchestrator/handoff-orchestrator.md#the-steps-of-the-old-orchestrator).
 
+A handoff of the ticket planner ends when the tab of the old session closes, as
+[The handoff of the ticket planner](../planner.md#the-handoff-of-the-ticket-planner) says. If the old session cannot
+close its tab, the handoff ends with its report of the error.
+
 ## The stop and the start
 
 In a handoff of an orchestrator, the old orchestrator starts the new orchestrator and closes its own tab, as
 [The start of the new orchestrator](../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator) says. The
 first message of the new orchestrator is the prompt of the handoff file, and it names the path of the handoff file.
+
+In a handoff of the ticket planner, the old session starts the new session and closes its own tab with commands of
+tasker. [The handoff of the ticket planner](../planner.md#the-handoff-of-the-ticket-planner) gives the steps. The first
+message of the new session is the filled start prompt, and it names the path of the handoff file.
 
 ## A topic handoff
 

@@ -33,8 +33,10 @@ questions and relays the result.
 ### The M32 ticket planner
 
 The M32 ticket planning session is a planner with role `ticket-planner`. It plans one milestone from the approved
-`spec.md` and its handoff note. The field `milestone_title` of the start prompt gives the exact milestone title. The
-session reads `AGENTS.md` and `docs/planner.md` as a planner, then reads the spec and handoff from its `final_path`.
+`spec.md` and its handoff note. The field `milestone_title` of the start prompt gives the exact milestone title. After a
+handoff, this field is `null`, and the handoff file gives the title, as
+[The handoff of the ticket planner](#the-handoff-of-the-ticket-planner) says. The session reads `AGENTS.md` and
+`docs/planner.md` as a planner, then reads the spec and handoff from its `final_path`.
 
 Before its first planner subagent, the session follows [The ticket list](#the-ticket-list). The blockers and the file
 map of the list are the needs and likely-files table of [The blocked-by links](issue-subagents.md#the-blocked-by-links).
@@ -53,9 +55,10 @@ ticket identity, source, scope, doc paths, model inputs, match states and absolu
 issue-review and issue-post subagents as needed. The ticket session starts none of those issue subagents and makes no
 issue post itself.
 
-The session passes the exact milestone title from `milestone_title` in `scope`, the existing field, for every worker. It
-keeps that title on continuations and replacements. The planner subagent uses the title for the `MILESTONE` input to the
-issue-draft prompt and the issue-review prompt, even when the approved `spec.md` omits it.
+The session passes the exact milestone title from `milestone_title` in `scope`, the existing field, for every worker.
+After a handoff, it passes the title of the handoff file. It keeps that title on continuations and replacements. The
+planner subagent uses the title for the `MILESTONE` input to the issue-draft prompt and the issue-review prompt, even
+when the approved `spec.md` omits it.
 
 When the user approves a reviewed draft as written, send it to a fresh planner subagent for the post. Pass the same
 draft path, work item, exact approval and source. The planner subagent follows
@@ -124,6 +127,60 @@ its pane and relays the user's word through the same chain. Only the actor that 
 form once. The session reads the existing planner subagent command list and passes it only to its planner subagents.
 
 A blocked-by link is the GitHub link that says that one issue waits for another issue.
+
+### The handoff of the ticket planner
+
+The ticket planner is the M32 ticket planning session. In a handoff, the old session gives its work to a new session
+with the same own name.
+
+When the ticket planner judges that a handoff is due, it starts the handoff at once. The judgment is open on purpose.
+The ticket planner does not only recommend the handoff. It asks the user no question about the handoff and waits for no
+word of the user about it. The reason: an idle wait can leave tokens of the quota unused.
+
+These limits hold:
+
+- The ticket planner hands off only while no spec planner of its milestone is open. It can hand off before it starts a
+  follow up spec planner.
+- A word of the user that says no handoff wins.
+  [The suggestion of a handoff](shared/handoff.md#the-suggestion-of-a-handoff) gives this rule and the rule for the
+  close of a milestone.
+- The present waits stay, for example the wait for an open question pane.
+  [The wait and the item before a handoff](shared/pane-proposals.md#the-wait-and-the-item-before-a-handoff) gives the
+  wait for the pane proposal files.
+
+The old session does these steps in this order. It takes the initial name and the repo key from its start prompt, and it
+quotes the initial name as one shell argument.
+
+1. Write the handoff file, as [The handoff file](shared/handoff.md#the-handoff-file) and
+   [The items of a handoff file](shared/handoff.md#the-items-of-a-handoff-file) say.
+2. Run the start in the folder where the session must work:
+
+   ```sh
+   tasker ticket-planner start <initial name> --handoff <file> --repo <repo key> --report-to "$HERDR_PANE_ID"
+   ```
+
+3. Wait for the ack of the new session.
+4. Right after the accepted ack, run this command as the last step. Ask the user no question about it.
+
+   ```sh
+   tasker ticket-planner close-tab <initial name> --repo <repo key>
+   ```
+
+[The command reference](../../skills/tasker/references/ticket-planner.md#start-after-a-handoff) gives the errors of both
+commands. The old session waits for the ack after a good start. It also waits after each start error that keeps the new
+session in the role database, for example `timeout`. Then it does not run the start again. The wait has no time limit.
+After each other error, the old session reports the command and the error in its tab and waits for no ack.
+
+The old session accepts only an ack with the milestone slug, the own name and the pane ID that the start printed.
+[Approval and handoff](spec-planner/spec-planner.md#approval-and-handoff) gives these checks. Without an accepted ack,
+do not run `close-tab`. After the start error `timeout`, the command itself still permits the close. So only this rule
+keeps the tab open.
+
+If `close-tab` fails, the old session reports the command and the error in its tab. The tab stays open, and the user
+closes it.
+
+The new session takes the exact milestone title and the first free item id from the handoff file.
+[Terms](question-pane/question-pane.md#terms) says how the count of the question ids goes on.
 
 ### The ticket list
 
