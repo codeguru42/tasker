@@ -108,7 +108,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     });
   });
 
-  it("encodes M32 ticket scope and drop rules for the ticket-planner starter", () => {
+  it("encodes ticket scope and drop rules for the ticket-planner starter", () => {
     const fields = {
       ...sample,
       STARTER_NAME: "ticket-planner-say-hi-its",
@@ -136,7 +136,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect(body).toMatch(/ticket-planner.{0,180}full cover.{0,180}(?:user's word|ask the user)/i);
     expect(body).toMatch(/closed issue.{0,160}whole change landed/i);
     expect(body).toMatch(/return a question.{0,120}post nothing|ask the starter.{0,120}post no issue/i);
-    expect(plannerRules).toMatch(/only the ticket planning session.{0,160}drop a milestone ticket/i);
+    expect(plannerRules).toMatch(/only the ticket planner.{0,160}drop a milestone ticket/i);
   });
 
   it("returns the draft after a hold message and posts it later with no new review", () => {
@@ -166,7 +166,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     );
   });
 
-  it("keeps an M32 late result on the existing safe result path", () => {
+  it("keeps a late result on the existing safe result path", () => {
     const template = plannerTemplateBody("planner-subagent").replace(/\s+/g, " ");
     const doc = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
     const late = markdownSubsection(doc, "The wait for an issue subagent").replace(/\s+/g, " ");
@@ -431,7 +431,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect.soft(proposalText).toContain("blocks that item at that decision");
     expect.soft(proposal).toMatch(/busy path/);
     const startText = start.replace(/\s+/g, " ");
-    expect.soft(startText).toMatch(/the orchestrator and the M32 ticket planning session start planner subagents under their own rules/i);
+    expect.soft(startText).toMatch(/the orchestrator and the ticket planner start planner subagents under their own rules/i);
     expect.soft(startText).toMatch(/both starters do these steps.{0,180}tasker show-config --repo/i);
     expect.soft(start).toMatch(/sessions\.models\.planner[\s\S]{0,120}sessions\.models\.issue-draft[\s\S]{0,120}sessions\.models\.issue-review[\s\S]{0,120}sessions\.models\.issue-post/i);
     expect.soft(promptRules).toMatch(/model_issue_draft.{0,100}model_issue_review.{0,100}model_issue_post/);
@@ -459,7 +459,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     const life = markdownSection(doc, "The life of a planner subagent") ?? "";
     const orchestratorRecovery = life.slice(
       life.indexOf("For an orchestrator,"),
-      life.indexOf("For the M32 ticket planning session,"),
+      life.indexOf("For the ticket planner,"),
     );
     const orchestratorRecoveryText = orchestratorRecovery.replace(/\s+/g, " ");
     const issueWait = markdownSubsection(doc, "The wait for an issue subagent");
@@ -509,7 +509,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     }
   });
 
-  it("scopes late issue reports by starter role and covers ended workers of the ticket planning session", () => {
+  it("scopes late issue reports by starter role and covers ended workers of the ticket planner", () => {
     const doc = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
     const issueWait = markdownSubsection(doc, "The wait for an issue subagent").replace(/\s+/g, " ");
     const template = plannerTemplateBody("planner-subagent");

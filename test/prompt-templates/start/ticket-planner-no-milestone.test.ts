@@ -26,7 +26,7 @@ describe("prompt-templates/start/ticket-planner-no-milestone.md", () => {
     expect(checkPromptTemplate(path)).toEqual([]);
     const { description, placeholders: declared } = readPromptTemplate(path);
     expect(Object.keys(declared)).toEqual(placeholders);
-    expect(description).toBe("Load this template when you start a ticket planner with no milestone.");
+    expect(description).toBe("Load this template when you start a ticket set planner.");
   });
 
   it("fills the exact JSON object before and after the prompt lines join", () => {

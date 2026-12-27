@@ -17,7 +17,7 @@ describe("prompt-templates/planner/ticket-planner-ack.md", () => {
 
   it("goes to the pane of --report-to, which is the pane of the old ticket planner in a handoff", () => {
     expect(readPromptTemplate(path).description).toBe(
-      "Load this template when the M32 ticket planner acknowledges its start to the pane of --report-to. In a handoff, this is the pane of the old ticket planner.",
+      "Load this template when a milestone planner acknowledges its start to the pane of --report-to. In a handoff, this is the pane of the old ticket planner.",
     );
   });
 

@@ -18,7 +18,7 @@ describe("prompt-templates/planner/ticket-planner-no-milestone-ack.md", () => {
 
   it("says when to load it", () => {
     expect(readPromptTemplate(path).description).toBe(
-      "Load this template when a ticket planner with no milestone acknowledges its start to the report pane.",
+      "Load this template when a ticket set planner acknowledges its start to the report pane.",
     );
   });
 

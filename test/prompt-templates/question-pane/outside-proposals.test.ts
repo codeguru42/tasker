@@ -225,9 +225,9 @@ describe("the states of the outside proposals", () => {
     expect(text).toContain("starts no planner subagent for a new row");
   });
 
-  it("are found again before the rounds of the ticket planning session", () => {
+  it("are found again before the rounds of the milestone planner", () => {
     expect(readDoc("docs/dev/shared/session-review-rounds.md").replace(/\s+/g, " ")).toContain(
-      "Right before its rounds, an M32 ticket planning session does the steps of [The states of the outside proposals](pane-proposals.md#the-states-of-the-outside-proposals)",
+      "Right before its rounds, a milestone planner does the steps of [The states of the outside proposals](pane-proposals.md#the-states-of-the-outside-proposals)",
     );
   });
 
@@ -274,7 +274,7 @@ describe("the work on an outside proposal", () => {
     ).toContain("never writes them into the outside proposal file");
   });
 
-  it("belongs to the M32 ticket planner and has its own scope", () => {
+  it("belongs to the milestone planner and has its own scope", () => {
     const section = subsection("docs/dev/planner.md", "The ticket planner");
     expect(section).toContain("shared/pane-proposals.md#the-outside-proposals");
     expect(section).toContain("does not hold for an outside proposal");

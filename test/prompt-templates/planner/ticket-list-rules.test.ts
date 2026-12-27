@@ -115,16 +115,16 @@ describe("the rules of a gap in the approved spec", () => {
 });
 
 describe("the links to the ticket list", () => {
-  it("gives one table and the denial rule in the M32 ticket planner section", () => {
+  it("gives one table and the denial rule in the ticket planner section", () => {
     const section = markdownSubsection(planner, "The ticket planner").replace(/\s+/g, " ");
     expect(section).toContain("(#the-ticket-list)");
     expect(section).toContain("makes no second table");
-    expect(section).toContain("A subagent of the ticket list reports its denial to the ticket planning session.");
+    expect(section).toContain("A subagent of the ticket list reports its denial to the ticket planner.");
     expect(section).not.toContain("it makes a needs and likely-files table");
   });
 
   it.each(["Then the session records the state `ended` at the drop", "(#a-gap-in-the-approved-spec)"])(
-    "gives the end of a work record at a drop in the M32 ticket planner section: %s",
+    "gives the end of a work record at a drop in the ticket planner section: %s",
     (words) => {
       const section = markdownSubsection(planner, "The ticket planner").replace(/\s+/g, " ");
       expect(section).toContain(words);
@@ -189,7 +189,7 @@ describe("the file, the models and the reads of the ticket list", () => {
   it("lets the subagents of the list read the spec with the commands of the ticket planner", () => {
     const section = markdownSubsection(readDoc("docs/dev/shared/limits.md"), "The own-worktree rule");
     expect(section.replace(/\s+/g, " ")).toContain(
-      "Both kinds of ticket list subagents read the approved spec and the handoff note with the commands of the M32 ticket planner.",
+      "Both kinds of ticket list subagents read the approved spec and the handoff note with the commands of the milestone planner.",
     );
   });
 
@@ -225,11 +225,10 @@ describe("the file, the models and the reads of the ticket list", () => {
     expect(readDoc("docs/config.md").replace(/\s+/g, " ")).toContain(words);
   });
 
-  it("passes the planner subagent list of the M32 session only to its planner subagents", () => {
+  it("passes the planner subagent list of the ticket planner only to its planner subagents", () => {
     const text = readDoc("docs/dev/orchestrator/allowed-commands.md").replace(/\s+/g, " ");
     expect(text).toContain("only to its planner subagents");
     expect(text).toContain("ticket list review subagent");
-    expect(text).not.toContain("The ticket set planner and M32 ticket planning session pass the");
   });
 
   it("names the subagents of the list in the covered sessions", () => {

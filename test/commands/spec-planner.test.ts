@@ -3140,7 +3140,7 @@ describe("the layout steps of the planner files", () => {
       expect(readFileSync(report, "utf8")).toBe("report\n");
     });
 
-    it("moves an input file of the M32 ticket planning session into the folder of run 1", async () => {
+    it("moves an input file of the milestone planner into the folder of run 1", async () => {
       const { start, ticketPlanner, writeOld } = useOldTemp();
       const input = writeOld(`m32-${SLUG}`);
       writeQuestion(ticketPlanner(1), "q-1", naming(input));
@@ -3247,7 +3247,7 @@ describe("the layout steps of the planner files", () => {
     });
 
     // Review Focus 3
-    it("keeps a file of the M32 ticket planning session that a spec planner names", async () => {
+    it("keeps a file of the milestone planner that a spec planner names", async () => {
       const fixture = useOldTemp();
       writeQuestion(fixture.specPlanner(1), "sp-1.1", naming(fixture.writeOld(`m32-${SLUG}`)));
 

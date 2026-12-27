@@ -46,9 +46,9 @@ describe("the home page of the start and handoff rule", () => {
     expect(text).toContain("#the-folder-and-the-name");
   });
 
-  it("names the place of the ticket planning session in the list at each start", () => {
+  it("names the place of the ticket planner in the list at each start", () => {
     const text = flat(section("The list at each start"));
-    expect(text).toContain("ticket planning session");
+    expect(text).toContain("ticket planner");
     expect(text).toContain("right after the acknowledgment step, also when it sends no acknowledgment");
     expect(text).not.toContain("milestone title");
     expect(text).not.toContain("wait for the title");
@@ -60,7 +60,7 @@ describe("the home page of the start and handoff rule", () => {
     expect(flat(section("The list at each start"))).toContain("The session skips each work record in the list.");
   });
 
-  it("gives the steps of the ticket planning session at each start in this order", () => {
+  it("gives the steps of the ticket planner at each start in this order", () => {
     const text = flat(section("The list at each start"));
     const places = [
       "List `ticket-planner/<n>/proposals/`.",
@@ -163,10 +163,10 @@ describe("the handoff page and the indexes", () => {
     return joined;
   }
 
-  it("names the ticket planning session in the first sentence", () => {
+  it("names the ticket planner in the first sentence", () => {
     const body = flat(readDoc(handoffDoc));
     const firstSentence = /The readers of this page.*?\.(?=\s|$)/.exec(body)?.[0] ?? "";
-    expect(firstSentence).toContain("ticket planning session");
+    expect(firstSentence).toContain("ticket planner");
   });
 
   it("links the pane proposal item bullet from the items of a handoff file", () => {
@@ -232,7 +232,7 @@ describe("the planner docs and the start templates", () => {
   const listLink = "shared/pane-proposals.md#the-list-at-each-start";
   const handoffLink = "shared/pane-proposals.md#a-start-after-a-handoff";
 
-  it("links the list rule and the handoff rule from the M32 ticket planner section", () => {
+  it("links the list rule and the handoff rule from the ticket planner section", () => {
     const section = flat(markdownSubsection(readDoc(plannerDoc), "The ticket planner"));
     expect(section).toContain(listLink);
     expect(section).toContain(handoffLink);
@@ -266,7 +266,7 @@ describe("the planner docs and the start templates", () => {
     expect(text).toContain("After the start reads, get `sender_pane_id`");
   });
 
-  it("gives the M32 ticket planner line the same place and order", () => {
+  it("gives the ticket planner line the same place and order", () => {
     const section = flat(markdownSubsection(readDoc(plannerDoc), "The ticket planner"));
     expect(section).toMatch(
       /Right after the acknowledgment step, also when it sends no acknowledgment, the session lists the pane proposal files of its queue folder/,

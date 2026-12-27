@@ -3,16 +3,19 @@ import { flat, markdownSection, markdownSubsection, readDoc } from "../../helper
 
 const planner = readDoc("docs/dev/planner.md");
 
+// The name for a rule of both kinds, and the name for a rule of the kind with no milestone.
+const ROLE = "ticket planner";
+const TICKET_SET = "ticket set planner";
+
 /** Give the paragraph or the list item that starts with the words, on one line. */
 const blockOf = (page: string, start: string) =>
   flat(page.split(/\n\n|\n(?=- )/).find((block) => flat(block).startsWith(start)));
 
-describe("the rules of a ticket planner with no milestone", () => {
-  const subsection = markdownSubsection(planner, "The ticket planner with no milestone");
+describe("the rules of a ticket set planner", () => {
+  const subsection = markdownSubsection(planner, "The ticket set planner");
   const section = flat(subsection);
 
   it.each([
-    "#### The rules that hold",
     "#### The request",
     "#### The number of the tickets",
     "#### The yes and the posts",
@@ -22,10 +25,11 @@ describe("the rules of a ticket planner with no milestone", () => {
     expect(subsection.split("\n")).toContain(heading);
   });
 
+  it("leaves the rules of both kinds to the section of the ticket planner", () => {
+    expect(planner.split("\n")).not.toContain("#### The rules that hold");
+  });
+
   it.each([
-    "For its planner subagents, its question pane and its reports, the session follows the rules of the ticket planner of a milestone.",
-    "A rule that needs a spec, a spec planner or a milestone does not hold for it.",
-    "The rules for a pane proposal file stay as they are.",
     "The session works out the request with the user in its question pane.",
     "The session writes the worked-out request to `request.md` in its run folder.",
     "If the list has 1 to 3 tickets, the session goes on.",
@@ -35,7 +39,7 @@ describe("the rules of a ticket planner with no milestone", () => {
     "If the list changes before the yes, the new number of tickets decides.",
     "At the stop, the session posts nothing.",
     "It tells the user to start a spec planner with another name.",
-    "The row of the session keeps the old name, so a ticket planner of a milestone cannot start with that name.",
+    "The row of the session keeps the old name, so a milestone planner cannot start with that name.",
     "The session starts a planner subagent for a ticket of the list only after the yes of the user to the list.",
     "The yes to the list also answers the question about the kinds of GitHub objects.",
     "The yes changes no other rule for a post.",
@@ -78,9 +82,9 @@ describe("the rules of a ticket planner with no milestone", () => {
   });
 });
 
-describe("the other rules for a ticket planner with no milestone", () => {
+describe("the other rules for a ticket set planner", () => {
   it.each(["The ticket list", "A gap in the approved spec"])("names the session in the section: %s", (heading) => {
-    expect(flat(markdownSubsection(planner, heading))).toContain("ticket planner with no milestone");
+    expect(flat(markdownSubsection(planner, heading))).toContain(TICKET_SET);
   });
 
   it("says which requirements of a request are no guess", () => {
@@ -126,39 +130,36 @@ describe("the milestone of a ticket with no milestone", () => {
   });
 });
 
-describe("the end of a ticket planner with no milestone in the other pages", () => {
-  const name = "ticket planner with no milestone";
-
+describe("the end of a ticket planner in the other pages", () => {
   it.each([
-    "docs/orchestrator.md",
-    "docs/dev/shared/session-review-rounds.md",
-    ".claude/skills/session-review/SKILL.md",
-  ])("names the session in %s", (path) => {
+    { path: "docs/orchestrator.md", name: TICKET_SET },
+    { path: "docs/dev/shared/session-review-rounds.md", name: ROLE },
+    { path: ".claude/skills/session-review/SKILL.md", name: ROLE },
+  ])("names the $name in $path", ({ path, name }) => {
     expect(flat(readDoc(path))).toContain(name);
   });
 
-  it("gives its start of the orchestrator before the other starts of the user", () => {
+  it("gives the start of the orchestrator by a ticket set planner before the other starts of the user", () => {
     const section = flat(markdownSubsection(readDoc("docs/orchestrator.md"), "The steps of the user"));
     const [before, after] = section.split("For each other start outside a handoff, the user runs the command.");
     expect(after).toBeDefined();
-    expect(before).toContain(name);
+    expect(before).toContain(TICKET_SET);
   });
 
-  it.each([name, "`tasker ticket-planner end <name> --force`"])("has in the planner closure: %s", (words) => {
+  it.each([TICKET_SET, "`tasker ticket-planner end <name> --force`"])("has in the planner closure: %s", (words) => {
     const page = readDoc("docs/dev/orchestrator/milestone-close.md");
     expect(flat(markdownSection(page, "Planner closure"))).toContain(words);
   });
 
-  it("names the session in the glossary entry of the scope", () => {
+  it("names the ticket set planner in the glossary entry of the scope", () => {
     const entry = readDoc("docs/dev/shared/GLOSSARY.md")
       .split("\n\n")
       .find((paragraph) => paragraph.startsWith("**Scope**"));
-    expect(flat(entry)).toContain(name);
+    expect(flat(entry)).toContain(TICKET_SET);
   });
 });
 
-describe("the ticket planner with no milestone in the pane rules", () => {
-  const name = "ticket planner with no milestone";
+describe("the ticket planner in the pane rules", () => {
   const questionPane = readDoc("docs/dev/question-pane/question-pane.md");
   const paneProposals = readDoc("docs/dev/shared/pane-proposals.md");
   const userRules = readDoc("docs/dev/shared/working-with-the-user.md");
@@ -167,31 +168,47 @@ describe("the ticket planner with no milestone in the pane rules", () => {
   it.each([
     { page: "question-pane.md", text: questionPane },
     { page: "pane-proposals.md", text: paneProposals },
-  ])("has a link to the rules that hold in $page", ({ text }) => {
-    expect(text).toContain("(../planner.md#the-rules-that-hold)");
+  ])("has a link to the section of the role in $page", ({ text }) => {
+    expect(text).toContain("(../planner.md#the-ticket-planner)");
   });
 
   it.each([
     {
       place: "the input files in writer/",
+      name: TICKET_SET,
       text: () => blockOf(questionPane, "An input file for a spec planner is in `writer/`"),
     },
     {
       place: "the decision artifacts",
-      text: () => blockOf(questionPane, "The spec planner and the M32 ticket planning session save each exact decision"),
+      name: TICKET_SET,
+      text: () => blockOf(questionPane, "The spec planner and the ticket planner save each exact decision"),
     },
-    { place: "the ticket planning session", text: () => markdownSubsection(paneProposals, "The ticket planning session") },
-    { place: "the wait for the list", text: () => markdownSubsection(paneProposals, "The wait for the ticket list") },
+    {
+      place: "the start of a planner subagent for a pane proposal file",
+      name: "The ticket planner starts one new planner subagent for each pane proposal file.",
+      text: () => markdownSubsection(paneProposals, "The ticket planner"),
+    },
+    {
+      place: "the wait for the list",
+      name: TICKET_SET,
+      text: () => markdownSubsection(paneProposals, "The wait for the ticket list"),
+    },
     {
       place: "the end of the work",
+      name: TICKET_SET,
       text: () => markdownSection(paneProposals, "The end of the work of the ticket planner"),
     },
     {
       place: "the questions and the reports",
-      text: () => markdownSubsection(userRules, "M32 ticket planner questions and reports"),
+      name: "The ticket planner asks each question in its own pane.",
+      text: () => markdownSubsection(userRules, "Ticket planner questions and reports"),
     },
-    { place: "the path of a draft", text: () => blockOf(items, "- A message about a draft gives a summary") },
-  ])("names the session in $place", ({ text }) => {
+    {
+      place: "the path of a draft",
+      name: TICKET_SET,
+      text: () => blockOf(items, "- A message about a draft gives a summary"),
+    },
+  ])("names the session in $place", ({ name, text }) => {
     expect(flat(text())).toContain(name);
   });
 
@@ -201,65 +218,98 @@ describe("the ticket planner with no milestone in the pane rules", () => {
 
   it("gives the order of the questions", () => {
     const section = flat(markdownSubsection(questionPane, "Start"));
-    expect(section).toContain("A ticket planner with no milestone picks its next question in queue order.");
+    expect(section).toContain("A ticket set planner picks its next question in queue order.");
   });
 });
 
-describe("the ticket planner with no milestone in the subagent rules", () => {
-  const name = "ticket planner with no milestone";
+describe("the ticket planner in the subagent rules", () => {
   const plannerSubagent = readDoc("docs/dev/planner-subagent/planner-subagent.md");
 
   /** Give the first table row that starts with the cell. */
   const rowOf = (page: string, cell: string) => page.split("\n").find((line) => line.startsWith(`| ${cell} `));
 
-  it("links to the rules that hold in planner-subagent.md", () => {
-    expect(plannerSubagent).toContain("(../planner.md#the-rules-that-hold)");
+  it("has a link to the section of the role in planner-subagent.md", () => {
+    expect(plannerSubagent).toContain("(../planner.md#the-ticket-planner)");
   });
 
   it("is a counted starter", () => {
     const section = flat(markdownSubsection(plannerSubagent, "The count of planner subagents"));
-    expect(section).toContain("A ticket planner with no milestone is also a counted starter.");
+    expect(section).toContain("A counted starter is an orchestrator or a ticket planner.");
   });
 
-  it("has a row in the owner table of the proposal state file", () => {
-    const rows = markdownSubsection(plannerSubagent, "The proposal state file")
-      .split("\n")
-      .filter((line) => line.startsWith("|") && line.includes(name));
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toContain("`proposal-states.md`");
-    expect(rows[0]).toContain("`proposals/`");
-  });
+  it.each(["The milestone planner", "The ticket set planner"])(
+    "has one row for the kind in the owner table of the proposal state file: %s",
+    (cell) => {
+      const rows = markdownSubsection(plannerSubagent, "The proposal state file")
+        .split("\n")
+        .filter((line) => line.startsWith(`| ${cell} `));
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toContain("proposal-states.md`");
+      expect(rows[0]).toContain("`proposals/`");
+    },
+  );
 
   it.each([
-    { path: "docs/dev/planner-subagent/planner-subagent.md", start: "A proposal file holds one item of planning work." },
-    { path: "docs/dev/planner-subagent/planner-subagent.md", start: "- `draft_folder` gives the absolute draft folder." },
+    {
+      path: "docs/dev/planner-subagent/planner-subagent.md",
+      start: "A proposal file holds one item of planning work.",
+      name: TICKET_SET,
+    },
+    {
+      path: "docs/dev/planner-subagent/planner-subagent.md",
+      start: "- `draft_folder` gives the absolute draft folder.",
+      name: TICKET_SET,
+    },
     {
       path: "docs/dev/planner-subagent/planner-subagent.md",
       start: "A planner subagent and a planner session that works on an issue start a subagent of the three kinds.",
+      name: ROLE,
     },
-    { path: "docs/dev/issue-subagents.md", start: "- Start no subagent." },
-    { path: "docs/dev/issue-post.md", start: "A comment post is the post of one approved comment on an issue." },
-    { path: "docs/dev/issue-review.md", start: "- Each starter that fills the bans of this page into a prompt" },
-    { path: "docs/config.md", start: "A subagent is a helper that runs inside the session that starts it." },
-    { path: "docs/config.md", start: "The M32 ticket planning session starts two kinds of subagents for its ticket list" },
+    { path: "docs/dev/issue-subagents.md", start: "- Start no subagent.", name: ROLE },
+    {
+      path: "docs/dev/issue-post.md",
+      start: "A comment post is the post of one approved comment on an issue.",
+      name: ROLE,
+    },
+    {
+      path: "docs/dev/issue-review.md",
+      start: "- Each starter that fills the bans of this page into a prompt",
+      name: ROLE,
+    },
+    { path: "docs/config.md", start: "A subagent is a helper that runs inside the session that starts it.", name: ROLE },
+    { path: "docs/config.md", start: "The ticket planner starts two kinds of subagents for its ticket list", name: ROLE },
     {
       path: "docs/dev/orchestrator/allowed-commands.md",
       start: "The reader of this page is each pane owner when it needs an actor list",
+      name: ROLE,
     },
     {
       path: "docs/dev/orchestrator/allowed-commands.md",
-      start: "The M32 ticket planning session passes the planner subagent list only to its planner subagents.",
+      start: "The ticket planner passes the planner subagent list only to its planner subagents.",
+      name: ROLE,
     },
-    { path: "docs/dev/orchestrator/permissions.md", start: "Each actor reports a denial to its starter." },
-    { path: "docs/dev/shared/doc-reads.md", start: "- A planner subagent started by an orchestrator" },
-    { path: "docs/dev/shared/doc-reads.md", start: "- A ticket list subagent and a ticket list review subagent" },
-    { path: "docs/dev/shared/tasker-commands.md", start: "- The ticket planning session offers the existing choices" },
-    { path: "docs/dev/shared/GLOSSARY.md", start: "**Issue planner**" },
-    { path: "docs/dev/shared/GLOSSARY.md", start: "**Issue-post subagent**" },
-    { path: "docs/dev/shared/GLOSSARY.md", start: "**Issue-review subagent**" },
-    { path: "docs/dev/shared/GLOSSARY.md", start: "**Item of planning work**" },
-    { path: "docs/dev/shared/GLOSSARY.md", start: "**Planner subagent**" },
-  ])("names the session in $path: $start", ({ path, start }) => {
+    {
+      path: "docs/dev/orchestrator/permissions.md",
+      start: "Each actor reports a denial to its starter.",
+      name: ROLE,
+    },
+    { path: "docs/dev/shared/doc-reads.md", start: "- A planner subagent started by an orchestrator", name: ROLE },
+    {
+      path: "docs/dev/shared/doc-reads.md",
+      start: "- A ticket list subagent and a ticket list review subagent",
+      name: ROLE,
+    },
+    {
+      path: "docs/dev/shared/tasker-commands.md",
+      start: "- The ticket planner offers the existing choices",
+      name: ROLE,
+    },
+    { path: "docs/dev/shared/GLOSSARY.md", start: "**Issue planner**", name: ROLE },
+    { path: "docs/dev/shared/GLOSSARY.md", start: "**Issue-post subagent**", name: ROLE },
+    { path: "docs/dev/shared/GLOSSARY.md", start: "**Issue-review subagent**", name: ROLE },
+    { path: "docs/dev/shared/GLOSSARY.md", start: "**Item of planning work**", name: ROLE },
+    { path: "docs/dev/shared/GLOSSARY.md", start: "**Planner subagent**", name: ROLE },
+  ])("names the $name in $path: $start", ({ path, start, name }) => {
     const block = blockOf(readDoc(path), start);
     expect(block).not.toBe("");
     expect(block).toContain(name);
@@ -268,9 +318,9 @@ describe("the ticket planner with no milestone in the subagent rules", () => {
   it.each([
     { path: "docs/config.md", cell: "`planner`" },
     { path: "docs/dev/orchestrator/permissions.md", cell: "The planner subagent" },
-  ])("names the session in the table row of $path: $cell", ({ path, cell }) => {
+  ])("names the role in the table row of $path: $cell", ({ path, cell }) => {
     const row = rowOf(readDoc(path), cell);
     expect(row).toBeDefined();
-    expect(row).toContain(name);
+    expect(row).toContain(ROLE);
   });
 });

@@ -760,7 +760,7 @@ function runName(
   return runStartCommand({ gh, herdr, env: { ...NAME_ENV, ...env } }, ...nameArgv(name));
 }
 
-// A data root for a ticket planner with no milestone.
+// A data root for a ticket set planner.
 function useRequest(repoFields: Pick<FixtureOptions, "sessions" | "issueTracker"> = {}) {
   const fixture = useTicketPlanner({ spec: false, ...repoFields });
   const nameFolder = join(fixture.dataRoot, "codeguru42-tasker", REQUEST_SLUG);
@@ -1243,7 +1243,7 @@ describe("ticket-planner start after a forced end", () => {
 
   const REQUEST_START = ["ticket-planner", "start", REQUEST_NAME, "--repo", REPO_KEY];
 
-  // Names a ticket planner with no milestone and writes a draft into its run folder.
+  // Names a ticket set planner and writes a draft into its run folder.
   const useNamedRequest = async () => {
     const fixture = useRequest();
     const { result } = await runName(REQUEST_NAME);
@@ -1252,7 +1252,7 @@ describe("ticket-planner start after a forced end", () => {
     return fixture;
   };
 
-  it("makes run 2 after the forced end of a ticket planner with no milestone", async () => {
+  it("makes run 2 after the forced end of a ticket set planner", async () => {
     const fixture = await useNamedRequest();
     const run1 = folderState(fixture.runFolder);
     const end = await runStartCommand(
@@ -1283,7 +1283,7 @@ describe("ticket-planner start after a forced end", () => {
     expect(folderState(fixture.runFolder)).toEqual(run1);
   });
 
-  it("stops after the normal end of a ticket planner with no milestone", async () => {
+  it("stops after the normal end of a ticket set planner", async () => {
     const fixture = await useNamedRequest();
     const roleId = Number(fixture.rows().roles[0].id);
     await withPlannerStoreAt(fixture.dataRoot, (store) => store.endRole(roleId, "normal"));

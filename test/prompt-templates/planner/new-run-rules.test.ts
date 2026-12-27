@@ -58,7 +58,7 @@ describe("a new run after a forced end", () => {
   });
 
   it("has the link to the end with no check in the rules for a session with no milestone", () => {
-    expect(flat(markdownSubsection(planner, "The ticket planner with no milestone"))).toContain(
+    expect(flat(markdownSubsection(planner, "The ticket set planner"))).toContain(
       "ticket-planner.md#the-end-with-no-check",
     );
   });

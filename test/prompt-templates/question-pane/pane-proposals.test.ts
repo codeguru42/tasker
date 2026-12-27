@@ -75,7 +75,7 @@ describe("the kind of a file in the docs", () => {
   });
 
   // Case 9
-  it("gives the steps of the ticket planning session for a file with no field", () => {
+  it("gives the steps of the ticket planner for a file with no field", () => {
     const text = noFieldSection();
     expect.soft(text).toContain(
       "If the text shows a work record, for example for a milestone ticket, the session adds the field `File kind: work record`.",
@@ -84,9 +84,9 @@ describe("the kind of a file in the docs", () => {
     expect.soft(text).toContain("If the word of the user gives the kind, the session adds the field.");
   });
 
-  it("makes an approved review finding of the ticket planning session a pane proposal", () => {
+  it("makes an approved review finding of the ticket planner a pane proposal", () => {
     expect(flat(markdownSection(readDoc(ruleDocPath), "The pane proposals"))).toContain(
-      "Each approved review finding of the ticket planning session.",
+      "Each approved review finding of the ticket planner.",
     );
   });
 
@@ -104,7 +104,7 @@ describe("the kind of a file in the docs", () => {
 
   it.each([
     "**Work record**:",
-    "An approved review finding of the ticket planning session is also a pane proposal.",
+    "An approved review finding of the ticket planner is also a pane proposal.",
     "the field `File kind: pane proposal`",
     "the field `File kind: work record`",
   ])("is in the glossary: %s", (words) => {
@@ -219,7 +219,7 @@ describe("a row with an old path in the docs", () => {
 describe("the data root doc", () => {
   const dataRootDoc = "docs/dev/code/data-root.md";
 
-  it("names the ticket planning session file and links the rule doc", () => {
+  it("names the ticket planner file and links the rule doc", () => {
     const row = readDoc(dataRootDoc)
       .split("\n")
       .find((line) => line.includes("ticket-planner/<n>/proposals/<number>.md"));
@@ -253,7 +253,7 @@ describe("the data root doc", () => {
   });
 });
 
-describe("the paths of the M32 ticket planning session", () => {
+describe("the paths of the ticket planner", () => {
   it.each([
     "docs/dev/planner.md",
     "docs/dev/planner-subagent/planner-subagent.md",
@@ -278,7 +278,7 @@ describe("the paths of the M32 ticket planning session", () => {
   it("give each run its own folder in the data root doc", () => {
     const text = flat(readDoc("docs/dev/code/data-root.md"));
     expect(text).toContain("A start after a forced end makes a new run with the next number.");
-    expect(text).toContain("The run number of the question ids of the ticket planning session is the same number.");
+    expect(text).toContain("The run number of the question ids of the ticket planner is the same number.");
     expect(text).not.toContain("works in `ticket-planner/1/` in each of its runs");
     expect(text).toContain("question-pane.md#terms");
   });
@@ -294,19 +294,19 @@ describe("the limits doc", () => {
     expect(section).toContain("pane-proposals.md#the-gate-of-the-data-folder");
   });
 
-  it("keeps the paragraph about what the ticket planning session writes", () => {
+  it("keeps the paragraph about what the ticket planner writes", () => {
     expect(flat(readDoc(limitsDoc))).toContain("writes work records in `ticket-planner/<n>/proposals/`");
   });
 
-  it("gives the pane proposals and the approved findings of the ticket planning session the same folder", () => {
+  it("gives the pane proposals and the approved findings of the ticket planner the same folder", () => {
     expect(flat(readDoc(limitsDoc))).toContain(
       "writes accepted pane proposals and approved findings in `ticket-planner/<n>/proposals/`",
     );
   });
 
-  it("adds no gate for the ticket planning session in the rule doc", () => {
+  it("adds no gate for the ticket planner in the rule doc", () => {
     const section = markdownSection(readDoc(ruleDocPath), "The gate of the data folder");
-    expect(section?.replace(/\s+/g, " ")).toContain("adds no gate for the ticket planning session. Its other files");
+    expect(section?.replace(/\s+/g, " ")).toContain("adds no gate for the ticket planner. Its other files");
   });
 });
 
@@ -363,15 +363,15 @@ describe("the planner subagent doc", () => {
     );
   });
 
-  it("gives the number rule to the ticket planning session with a link to its home", () => {
+  it("gives the number rule to the ticket planner with a link to its home", () => {
     const section = flat(markdownSubsection(readDoc(plannerSubagentDoc), "The proposal file"));
     expect(section).toContain(
-      "The same number rule holds for the pane proposal files and the work records of the M32 ticket planning session. The files of both kinds count.",
+      "The same number rule holds for the pane proposal files and the work records of the ticket planner. The files of both kinds count.",
     );
     expect(section).toContain("(../shared/pane-proposals.md#the-folder-and-the-name)");
   });
 
-  it("gives the ticket planning session one queue folder in the owner table", () => {
+  it("gives the ticket planner one queue folder in the owner table", () => {
     expect(readDoc(plannerSubagentDoc)).toContain(
       "`proposals/` in `ticket-planner/<n>/` of the same milestone, and the folder behind each outside link",
     );
@@ -409,7 +409,7 @@ describe("the planner docs", () => {
     expect(text).not.toContain("/tmp/tasker/<own name>/proposals");
   });
 
-  it("links the drop rule from the M32 planner, the post of a draft and the issue subagent paragraphs", () => {
+  it("links the drop rule from the ticket planner, the post of a draft and the issue subagent paragraphs", () => {
     const text = readDoc(plannerDoc);
     expect(flat(markdownSubsection(text, "The ticket planner"))).toContain(dropLink);
     expect(flat(markdownSubsection(text, "The post of a draft"))).toContain(dropLink);

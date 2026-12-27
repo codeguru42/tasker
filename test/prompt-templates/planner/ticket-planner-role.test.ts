@@ -1,12 +1,67 @@
+import { readdirSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { packagePath } from "../../../src/package-path.js";
 import { flat, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+
+const GLOSSARY = "docs/dev/shared/GLOSSARY.md";
+
+/** Give the path of each file that can name the role. */
+function scannedPaths(): string[] {
+  const folders = ["docs", "prompt-templates", "skills", ".claude/skills/session-review", "test"];
+  const found = folders.flatMap((folder) =>
+    readdirSync(packagePath(folder), { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => relative(packagePath("."), join(entry.parentPath, entry.name))),
+  );
+  return ["AGENTS.md", ...found];
+}
+
+/**
+ * Give `<path>: <count>` for each file that holds a match. Wrapped lines join, and the case of letters does not count.
+ * `keep` gives the part of a file that the search reads.
+ */
+function filesWith(pattern: string, keep = (_path: string, text: string) => text): string[] {
+  return scannedPaths().flatMap((path) => {
+    const count = [...flat(keep(path, readDoc(path))).matchAll(new RegExp(pattern, "gi"))].length;
+    return count === 0 ? [] : [`${path}: ${count}`];
+  });
+}
+
+/** Give the text with no glossary entry of a kind, because such an entry can use other words to define the kind. */
+const withoutKindEntries = (path: string, text: string) =>
+  path === GLOSSARY
+    ? text
+        .split(/\n\s*\n/)
+        .filter((block) => !/^\*\*(Milestone planner|Ticket set planner)\*\*:/.test(block))
+        .join("\n\n")
+    : text;
+
+// Each old name is built from parts, so that the search does not find this file.
+describe("the old names of the ticket planner", () => {
+  it.each([
+    ["M32", "ticket planner"],
+    ["ticket", "planning session"],
+    ["M32", "session"],
+    ["ticket", "session"],
+  ])("are in no file: %s + %s", (...parts) => {
+    expect(filesWith(parts.join(" "))).toEqual([]);
+  });
+
+  it.each([
+    ["ticket planner", "with no milestone"],
+    ["ticket planner", "of a milestone"],
+  ])("are only in the glossary entry of a kind: %s + %s", (...parts) => {
+    expect(filesWith(parts.join(" "), withoutKindEntries)).toEqual([]);
+  });
+});
 
 const START_MILESTONE = "`tasker ticket-planner start <initial name>`";
 const START_TICKET_SET = "`tasker ticket-planner start`";
 const END = "`tasker ticket-planner end <name>`";
 
 describe("the ticket planner in the glossary", () => {
-  const glossary = readDoc("docs/dev/shared/GLOSSARY.md");
+  const glossary = readDoc(GLOSSARY);
   const blocks = glossary.split(/\n\s*\n/);
   const entry = (term: string) => flat(blocks.find((block) => block.startsWith(`**${term}**:`)));
 

@@ -41,13 +41,13 @@ describe("prompt-templates/planner/ticket-list.md", () => {
 
   it("takes the exact milestone title or null", () => {
     expect(readPromptTemplate(path).placeholders.MILESTONE).toBe(
-      "The exact title of the milestone, or null for a ticket planner with no milestone.",
+      "The exact title of the milestone, or null for a ticket set planner.",
     );
   });
 
   it("takes the path of the worked-out request or null", () => {
     expect(readPromptTemplate(path).placeholders.REQUEST_PATH).toBe(
-      "The absolute path of the worked-out request of a ticket planner with no milestone, or null.",
+      "The absolute path of the worked-out request of a ticket set planner, or null.",
     );
   });
 
@@ -64,7 +64,7 @@ describe("prompt-templates/planner/ticket-list.md", () => {
     });
   });
 
-  it("gives the path of the request and no milestone for a ticket planner with no milestone", () => {
+  it("gives the path of the request and no milestone for a ticket set planner", () => {
     const requestPath = "/tmp/fix-login/ticket-planner/1/request.md";
     const filled = fillPlannerTemplate("ticket-list", { ...sample, MILESTONE: null, REQUEST_PATH: requestPath });
     expect(filled).not.toContain("{{");

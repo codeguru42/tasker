@@ -293,11 +293,11 @@ describe("question-pane prompt workflow", () => {
     expect(specPlanner).toMatch(/failed send.{0,120}End pending|send fails.{0,120}End pending/i);
     expect(specPlanner).toContain("A [follow up spec planner](../shared/GLOSSARY.md) can read the earlier handoff note");
     expect(specPlanner).toContain("For a follow up spec planner, send the final report to `report_pane_id`");
-    expect(specPlanner).toContain("A follow up spec planner starts no ticket session.");
+    expect(specPlanner).toContain("A follow up spec planner starts no ticket planner.");
     expect(specPlanner).toContain("For a follow up spec planner, run End after the accepted ack of the final report.");
     expect(specPlanner).toContain("A failed report send of a follow up spec planner does the same.");
     assertOrder(specPlanner, ["successful round", "no new finding", "no open finding", "write `final/handoff.md`"]);
-    expect(specPlanner).toMatch(/start the ticket planning session.{0,120}write.{0,100}succeeds/i);
+    expect(specPlanner).toMatch(/start the milestone planner.{0,120}write.{0,100}succeeds/i);
     });
 
     it("closes the tab only with the end command, which is the last tool call", () => {
@@ -362,18 +362,18 @@ describe("question-pane prompt workflow", () => {
     const rounds = readFileSync(packagePath("docs/dev/shared/session-review-rounds.md"), "utf8").replace(/\s+/g, " ");
     const userRules = readFileSync(packagePath("docs/dev/shared/working-with-the-user.md"), "utf8").replace(/\s+/g, " ");
     expect(rounds).toMatch(/spec planner.{0,180}no new finding.{0,160}each finding is resolved/i);
-    expect(rounds).toMatch(/ticket planner.{0,160}question pane|M32 ticket planner.{0,160}question pane/i);
+    expect(rounds).toMatch(/ticket planner.{0,160}question pane/i);
     expect(rounds).toMatch(/failed round.{0,140}handoff.{0,100}pending|handoff.{0,100}pending.{0,140}failed round/i);
     expect(rounds).toMatch(/failed send.{0,140}question pane.{0,120}handoff.{0,100}pending|failed send.{0,140}handoff.{0,100}pending/i);
-    expect(rounds).toMatch(/M32 ticket planning session.{0,140}before it ends.{0,100}without a separate request|M32 ticket planner.{0,140}before it ends.{0,100}without a separate request/i);
+    expect(rounds).toMatch(/ticket planner.{0,140}before it ends.{0,100}without a separate request/i);
     expect(rounds).toMatch(/waiting decision.{0,120}question pane|open question.{0,120}question pane/i);
     expect(userRules).toMatch(/spec planner.{0,160}question pane.{0,160}report in its own tab/i);
     expect(userRules).toMatch(/ticket planner.{0,160}questions.{0,120}pane|ticket planner.{0,160}reports.{0,120}tab/i);
 
     const reviewSkill = readFileSync(packagePath(".claude/skills/session-review/SKILL.md"), "utf8").replace(/\s+/g, " ");
-    expect(reviewSkill).toMatch(/description: Load this skill when.{0,160}M32 ticket planner.{0,120}without a separate request/i);
-    expect(reviewSkill).toMatch(/When to use.{0,220}M32 ticket planning session.{0,120}without another request/i);
-    expect(reviewSkill).toMatch(/Common mistakes.{0,1200}M32 ticket planner.{0,160}without a separate request/i);
+    expect(reviewSkill).toMatch(/description: Load this skill when.{0,160}for rounds of a ticket planner.{0,120}without a separate request/i);
+    expect(reviewSkill).toMatch(/When to use.{0,220}ticket planner.{0,120}without another request/i);
+    expect(reviewSkill).toMatch(/Common mistakes.{0,1200}ticket planner.{0,160}without a separate request/i);
   });
 
   it("puts the spec planner rounds before the approval question in the shared review docs", () => {
@@ -409,7 +409,7 @@ describe("question-pane prompt workflow", () => {
     expect(bullet).toContain("roman numerals (i, ii, iii)");
   });
 
-  it("keeps one issue-post index entry and one home for M32 worker naming", () => {
+  it("keeps one issue-post index entry and one home for the names of the workers", () => {
     const plannerIndex = readFileSync(packagePath("docs/planner.md"), "utf8");
     const issuePostEntries = plannerIndex.match(/^- \[docs\/dev\/issue-post\.md\]/gm) ?? [];
     expect.soft(issuePostEntries).toHaveLength(1);
@@ -420,27 +420,27 @@ describe("question-pane prompt workflow", () => {
 
     expect(count).toMatch(/At most `maxPlannerSubagents` planner subagents.{0,100}same time/i);
     expect(count).toContain("[The name](#the-name)");
-    expect.soft(count).not.toMatch(/M32 ticket planning session.{0,120}chooses each `plan-<count>`/i);
-    expect(name).toMatch(/M32 ticket planning session.{0,160}next count above existing draft names and names already issued/i);
+    expect.soft(count).not.toMatch(/ticket planner.{0,120}chooses each `plan-<count>`/i);
+    expect(name).toMatch(/ticket planner.{0,160}next count above existing draft names and names already issued/i);
     expect(name).toMatch(/ticket or proposal identity.{0,100}draft path/i);
   });
 
-  it("limits the planner subagents of the orchestrator and of the M32 ticket planning session", () => {
+  it("limits the planner subagents of the orchestrator and of the ticket planner", () => {
     const section = (path: string, heading: string) =>
       markdownSubsection(readFileSync(packagePath(path), "utf8"), heading).replace(/\s+/g, " ");
     const count = section("docs/dev/planner-subagent/planner-subagent.md", "The count of planner subagents");
     const starters = section(
       "docs/dev/shared/pane-proposals.md",
-      "The ticket planning session",
+      "The ticket planner",
     );
     const ticketPlanner = section("docs/dev/planner.md", "The ticket planner");
 
-    expect.soft(count).toContain("A counted starter is an orchestrator or the M32 ticket planning session.");
+    expect.soft(count).toContain("A counted starter is an orchestrator or a ticket planner.");
     expect.soft(count).toContain("whatever its item is");
     expect
       .soft(count)
       .toContain(
-        "For the M32 ticket planning session, this rule holds for each planner subagent, whatever its item is.",
+        "For the ticket planner, this rule holds for each planner subagent, whatever its item is.",
       );
     expect
       .soft(count)
@@ -453,7 +453,7 @@ describe("question-pane prompt workflow", () => {
     expect.soft(ticketPlanner).toContain("planner-subagent/planner-subagent.md#the-count-of-planner-subagents");
   });
 
-  it("documents the ticket session acknowledgment, gap request, and artifact reads", () => {
+  it("documents the ticket planner acknowledgment, gap request, and artifact reads", () => {
     const start = readFileSync(packagePath("prompt-templates/start/ticket-planner.md"), "utf8").replace(/\s+/g, " ");
     expect(start).toMatch(/After the start reads.{0,160}sender_pane_id.{0,100}HERDR_PANE_ID/i);
     expect(start).toMatch(/empty.{0,100}stop the acknowledgment and the gap command/i);
@@ -496,7 +496,7 @@ describe("question-pane prompt workflow", () => {
     expect.soft(ownWorktree).toMatch(/spec planner has a second exception for its queue `proposals\/`/i);
     expect.soft(ownWorktree).not.toMatch(/spec planner can read and write its own request and proposal files/i);
     expect.soft(ownWorktree).not.toMatch(/does not read a request or proposal file back/i);
-    expect.soft(ownWorktree).toMatch(/M32 ticket planning session writes work records in `ticket-planner\/<n>\/proposals\/` before it starts planner subagents/i);
+    expect.soft(ownWorktree).toMatch(/ticket planner writes work records in `ticket-planner\/<n>\/proposals\/` before it starts planner subagents/i);
     expect.soft(ownWorktree).toMatch(/planner subagents write drafts and reports in `ticket-planner\/<n>\/drafts\/`/i);
     expect.soft(ownWorktree).not.toMatch(/planner subagents.{0,100}write work records in `ticket-planner\/<n>\/proposals\/`/i);
     expect.soft(artifacts).toContain("`decisions/<question id>-<decision reference>.md` in your spec planner folder");
@@ -506,7 +506,7 @@ describe("question-pane prompt workflow", () => {
     expect.soft(`${artifacts} ${decisions}`).not.toContain("<milestone folder>/decisions/");
     expect.soft(ownWorktree).toContain("own `decisions/` folder");
     expect.soft(ownWorktree).toContain("have an exception to the own-worktree rule for `writer/`");
-    expect.soft(ownWorktree).toMatch(/M32 ticket planning session writes each decision artifact in `ticket-planner\/<n>\/decisions\/`/i);
+    expect.soft(ownWorktree).toMatch(/ticket planner writes each decision artifact in `ticket-planner\/<n>\/decisions\/`/i);
     expect
       .soft(decisions)
       .toContain("<milestone folder>/ticket-planner/<n>/decisions/<question id>-<decision reference>.md");
@@ -546,7 +546,7 @@ describe("question-pane prompt workflow", () => {
     const artifacts = markdownSection(specPlanner, "Artifacts")?.replace(/\s+/g, " ");
 
     expect.soft(questionFile).toContain(
-      "For the spec planner and the M32 ticket planning session, a missing state file is always a failed read",
+      "For the spec planner and the ticket planner, a missing state file is always a failed read",
     );
     expect.soft(questionFile).toContain("`tasker spec-planner start` and `tasker ticket-planner start` make the file");
     expect.soft(questionFile).toContain("the session never makes it");
@@ -559,7 +559,7 @@ describe("question-pane prompt workflow", () => {
     expect.soft(working).not.toContain("whether a missing state file");
   });
 
-  it("routes draft answers of the M32 ticket planning session through one fresh planner subagent", () => {
+  it("routes draft answers of the ticket planner through one fresh planner subagent", () => {
     const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8");
     const ticketPlanner = markdownSubsection(planner, "The ticket planner").replace(/\s+/g, " ");
 
@@ -594,13 +594,13 @@ describe("question-pane prompt workflow", () => {
     expect.soft(rounds).toMatch(/pane item id of each accepted item follows \[the pane item rule\]/i);
     expect.soft(proposalRelay).toMatch(/planner pane owner writes it as a pane proposal file after the ack/i);
     expect.soft(proposalRelay).toContain("puts an accepted proposal into the spec in place of a file");
-    expect.soft(proposalRelay).toMatch(/accepted proposal from its own pane, the M32 ticket planning session.{0,180}pane item rule/i);
+    expect.soft(proposalRelay).toMatch(/accepted proposal from its own pane, the ticket planner.{0,180}pane item rule/i);
     expect.soft(requestRelay).toMatch(/planner pane owner, it is a pane proposal file.{0,200}assigns it an item id/i);
     expect.soft(reportRow).toMatch(/planner.{0,180}(?:decision|already decided|no second prompt)/i);
     expect.soft(reportRow).toMatch(/owner-specific routing rule/i);
     expect.soft(proposalRow).toMatch(/planner pane owner writes the pane proposal file after the ack.{0,160}pane-proposals\.md/i);
     expect.soft(proposalRow).toContain("into the spec or into its outside folder");
-    expect.soft(precedence).toMatch(/spec planner puts each accepted item into the spec or into its outside folder.{0,120}M32 ticket planning session assigns IDs/i);
+    expect.soft(precedence).toMatch(/spec planner puts each accepted item into the spec or into its outside folder.{0,120}ticket planner assigns IDs/i);
     expect.soft(rounds).toMatch(/accepted proposal or recurrence.{0,220}pane proposal file/i);
     expect.soft(rounds).toMatch(/final report routes each accepted proposal or recurrence once/i);
     expect.soft(reportRow).toMatch(/open finding.{0,120}open|open.{0,120}finding/i);
@@ -714,7 +714,7 @@ describe("question-pane prompt workflow", () => {
     expect.soft(docReads).toMatch(/orchestrator.{0,100}planner subagent.{0,200}linked doc|planner subagent.{0,200}orchestrator.{0,200}linked doc/i);
     expect.soft(docReads).toContain("git -C <local clone> fetch origin");
     expect.soft(docReads).toContain("git -C <local clone> show origin/main:<path>");
-    expect.soft(plannerSubagent).toMatch(/M32 ticket planning session.{0,160}ends with no report/i);
+    expect.soft(plannerSubagent).toMatch(/ticket planner.{0,160}ends with no report/i);
     expect.soft(plannerSubagent).toMatch(/late result.{0,180}replacement|replacement.{0,180}late result/i);
     expect.soft(plannerSubagent).toMatch(/wait notification.{0,120}does not end|does not end.{0,120}wait notification/i);
     expect.soft(plannerSubagent).toMatch(/fresh replacement.{0,160}same item|replacement.{0,160}same item/i);
@@ -754,8 +754,8 @@ describe("question-pane prompt workflow", () => {
     );
     expect.soft(issuePost).toMatch(/For a recurrence,.{0,180}initial planner and each planner with a role/i);
     expect.soft(itemOfWork).toMatch(/orchestrator of the kind `claude` starts.{0,160}each item of planning work/i);
-    expect.soft(itemOfWork).toMatch(/M32 ticket planning session.{0,100}each ticket and each pane item/i);
-    expect.soft(sessions).toMatch(/M32 ticket planning session.{0,200}configured-kind paths/i);
+    expect.soft(itemOfWork).toMatch(/ticket planner.{0,100}each ticket and each pane item/i);
+    expect.soft(sessions).toMatch(/ticket planner.{0,200}configured-kind paths/i);
     expect.soft(sessions).toMatch(/only an orchestrator of the kind `claude`.{0,180}planner subagent.{0,100}Agent tool/i);
     expect.soft(sessions).toMatch(/planner session of the kind `claude`.{0,160}issue-draft/);
     expect.soft(denied).toMatch(/question pane/);
@@ -766,7 +766,7 @@ describe("question-pane prompt workflow", () => {
     expect.soft(reportChain).toMatch(/planner subagent.{0,120}starter.{0,160}pane owner/i);
   });
 
-  describe("M32 ticket planner rules", () => {
+  describe("ticket planner rules", () => {
     let plannerText: string;
     let role: string;
 
@@ -775,10 +775,10 @@ describe("question-pane prompt workflow", () => {
       role = markdownSubsection(plannerText, "The ticket planner").replace(/\s+/g, " ");
     });
 
-    it("gives the M32 ticket planner its role, scope, and worker prompt", () => {
+    it("gives the ticket planner its role, scope, and worker prompt", () => {
       const worker = readFileSync(packagePath("prompt-templates/planner/planner-subagent.md"), "utf8").replace(/\s+/g, " ");
 
-      expect(role).toMatch(/M32 ticket planning session.{0,120}role `ticket-planner`/i);
+      expect(role).toMatch(/ticket planner.{0,120}role `ticket-planner`/i);
       expect(role).not.toContain("role `planner`");
       expect(role).toMatch(/approved `spec\.md`|final_path.{0,120}spec\.md/i);
       expect(role).toMatch(/starter_role: ticket-planner|STARTER_ROLE.{0,80}ticket-planner/i);
@@ -790,19 +790,19 @@ describe("question-pane prompt workflow", () => {
       expect(worker).toMatch(/ticket-planner.{0,120}starter role|starter role.{0,120}ticket-planner/i);
     });
 
-    it("delegates M32 posts with the same draft and approval context", () => {
+    it("delegates posts with the same draft and approval context", () => {
       const escapeHatch = markdownSubsection(plannerText, "The escape hatch").replace(/\s+/g, " ");
       const post = markdownSubsection(plannerText, "The post of a draft").replace(/\s+/g, " ");
       const wait = markdownSubsection(plannerText, "The wait for a report").replace(/\s+/g, " ");
 
-      expect(escapeHatch).toMatch(/If the answer accepts the draft with no change.{0,240}M32 ticket planning session.{0,180}planner subagent/i);
+      expect(escapeHatch).toMatch(/If the answer accepts the draft with no change.{0,240}ticket planner.{0,180}planner subagent/i);
       expect(escapeHatch).toMatch(/same draft.{0,120}approval as written|approval as written.{0,120}same draft/i);
-      expect(post).toMatch(/M32 ticket planning session.{0,180}planner subagent.{0,180}(?:same|existing) draft.{0,160}approval/i);
+      expect(post).toMatch(/ticket planner.{0,180}planner subagent.{0,180}(?:same|existing) draft.{0,160}approval/i);
       expect(post).toMatch(/same draft.{0,140}approval as written|approval as written.{0,140}same draft/i);
-      expect(wait).toMatch(/late report.{0,180}M32.{0,180}approval as written.{0,160}escape hatch|M32.{0,180}approval as written.{0,160}escape hatch/i);
+      expect(wait).toMatch(/ticket planner follows.{0,180}approval as written.{0,160}escape hatch/i);
     });
 
-    it("delegates all M32 late-report draft starts", () => {
+    it("delegates all late-report draft starts", () => {
       const wait = markdownSubsection(plannerText, "The wait for a report").replace(/\s+/g, " ");
       const unposted = wait.slice(wait.indexOf("If the planner did not post the draft"), wait.indexOf("If the planner posted the draft and the issue is open"));
       const postedOpen = wait.slice(wait.indexOf("If the planner posted the draft and the issue is open"), wait.indexOf("If the planner posted the draft and the issue is closed"));
@@ -812,20 +812,20 @@ describe("question-pane prompt workflow", () => {
       expect(unposted).toMatch(/did not post the draft.{0,180}issue-draft subagent.{0,180}draft file.{0,80}report file/i);
       expect(postedOpen).toMatch(/posted the draft and the issue is open.{0,180}issue-draft subagent.{0,100}report file/i);
       expect(postedClosed).toMatch(/posted the draft and the issue is closed.{0,180}issue-draft subagent.{0,100}report file.{0,160}follow-up issue/i);
-      expect(role).not.toMatch(/M32 ticket planning session.{0,120}starts? (?:a |an )?issue-draft subagent/i);
+      expect(role).not.toMatch(/ticket planner.{0,120}starts? (?:a |an )?issue-draft subagent/i);
     });
 
-  it("orders M32 ticket workers by posted blockers and preserves waiting work", () => {
+  it("orders ticket workers by posted blockers and preserves waiting work", () => {
     expect(role).toMatch(/needs and likely-files table.{0,120}blocked-by links|blocked-by links.{0,120}needs and likely-files table/i);
     expect(role).toMatch(/one ticket.{0,100}blocker issue numbers/i);
     expect(role).toMatch(/all blockers.{0,120}posted before.{0,100}start/i);
     expect(role).toMatch(/approved drop.{0,160}blocker.{0,120}waiting for a user decision/i);
     expect(role).toMatch(/queue.{0,120}cannot supply a missing blocker number/i);
     expect(role).toMatch(/\[The name\].{0,120}planner-subagent\.md#the-name/i);
-    expect(role).not.toMatch(/M32 ticket planning session.{0,120}(?:next count|count above).{0,120}existing drafts/i);
+    expect(role).not.toMatch(/ticket planner.{0,120}(?:next count|count above).{0,120}existing drafts/i);
   });
 
-  it("requires user approval for M32 ticket drops and reports worker outcomes", () => {
+  it("requires user approval for ticket drops and reports worker outcomes", () => {
     expect(role).toMatch(/user's word.{0,160}drop a milestone ticket/i);
     expect(role).toMatch(/full cover.{0,140}closed issue.{0,140}whole change landed/i);
     expect(role).toMatch(/returns a question and posts nothing/i);
@@ -835,7 +835,7 @@ describe("question-pane prompt workflow", () => {
     expect(role).toMatch(/recurrence comment recommendations.{0,100}pane/i);
   });
 
-  it("queues M32 pane proposals in arrival order and holds after failed starts", () => {
+  it("queues pane proposals in arrival order and holds after failed starts", () => {
     const dataRoot = readFileSync(packagePath("docs/dev/code/data-root.md"), "utf8").replace(/\s+/g, " ");
 
     expect(role).toMatch(/one pane proposal file per item, as \[Pane proposal files\]\(shared\/pane-proposals\.md\)/i);
@@ -845,25 +845,24 @@ describe("question-pane prompt workflow", () => {
     expect(dataRoot).toContain("ticket-planner/<n>/proposals/<number>.md");
   });
 
-  it("routes M32 draft changes and replacement starts through their waits", () => {
+  it("routes draft changes and replacement starts through their waits", () => {
     const plannerSubagent = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
-    const m32 = role;
     const escapeHatch = markdownSubsection(plannerText, "The escape hatch").replace(/\s+/g, " ");
     const changedDraft = (/If the answer changes the draft[\s\S]*?(?= - The user| Each planner|$)/i.exec(escapeHatch))?.[0] ?? "";
     const recovery = (markdownSection(plannerSubagent, "The life of a planner subagent") ?? "").replace(/\s+/g, " ");
 
-    expect.soft(m32).toMatch(/requested change.{0,180}fresh planner subagent|fresh planner subagent.{0,180}requested change/i);
-    expect.soft(m32).toMatch(/existing draft path.{0,180}(?:work item|item).{0,180}source|(?:work item|item).{0,180}existing draft path.{0,180}source/i);
-    expect.soft(m32).toMatch(/approval.{0,100}scope|scope.{0,100}approval/i);
-    expect.soft(changedDraft).toMatch(/M32.{0,140}planner subagent|planner subagent.{0,140}M32/i);
-    expect.soft(changedDraft).toMatch(/M32 ticket planning session starts no issue-draft subagent/i);
-    expect.soft(changedDraft).not.toMatch(/M32 ticket planning session starts a new issue-draft subagent/i);
-    expect.soft(recovery).toMatch(/failed start.{0,200}M32.{0,180}wait|M32.{0,180}wait.{0,200}failed start/i);
+    expect.soft(role).toMatch(/requested change.{0,180}fresh planner subagent|fresh planner subagent.{0,180}requested change/i);
+    expect.soft(role).toMatch(/existing draft path.{0,180}(?:work item|item).{0,180}source|(?:work item|item).{0,180}existing draft path.{0,180}source/i);
+    expect.soft(role).toMatch(/approval.{0,100}scope|scope.{0,100}approval/i);
+    expect.soft(changedDraft).toMatch(/ticket planner.{0,140}planner subagent|planner subagent.{0,140}ticket planner/i);
+    expect.soft(changedDraft).toMatch(/ticket planner starts no issue-draft subagent/i);
+    expect.soft(changedDraft).not.toMatch(/ticket planner starts a new issue-draft subagent/i);
+    expect.soft(recovery).toMatch(/worker of a ticket planner has a failed start.{0,180}wait/i);
     expect.soft(recovery).toMatch(/failed Agent call.{0,180}(?:does not|doesn't) lift.{0,100}wait|wait.{0,180}even if.{0,100}failed Agent call/i);
     expect.soft(recovery).toMatch(/worker that started.{0,180}ended without a report.{0,180}recovery/i);
   });
 
-  it("holds the M32 final report for active approved findings", () => {
+  it("holds the final report for active approved findings", () => {
     const roundsText = readFileSync(packagePath("docs/dev/shared/session-review-rounds.md"), "utf8");
     const hold = roundsText
       .split(/\n\s*\n/)
@@ -879,24 +878,24 @@ describe("question-pane prompt workflow", () => {
     expect(hold).toMatch(/before.{0,100}final report.{0,100}session ends|final report.{0,100}session ends/i);
   });
 
-  it("routes M32 recovery failures to its question pane", () => {
+  it("routes recovery failures of the ticket planner to its question pane", () => {
     const plannerSubagent = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
     const recovery = (markdownSection(plannerSubagent, "The life of a planner subagent") ?? "").replace(/\s+/g, " ");
 
-    expect(recovery).toMatch(/M32.{0,180}replacement.{0,180}(?:cannot start|ends? without a report).{0,180}question pane|replacement.{0,180}(?:cannot start|ends? without a report).{0,180}M32.{0,180}question pane/i);
+    expect(recovery).toMatch(/ticket planner.{0,180}replacement.{0,180}(?:cannot start|ends? without a report).{0,180}question pane|replacement.{0,180}(?:cannot start|ends? without a report).{0,180}ticket planner.{0,180}question pane/i);
     expect(recovery).toMatch(/next authorized attempt.{0,120}pending|pending.{0,120}next authorized attempt/i);
   });
 
-  it("links shared M32 start and queue rules to the planner guide", () => {
+  it("links shared start and queue rules to the planner guide", () => {
     const questionPane = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8");
     const paneRule = questionPane
       .split(/\n\s*\n/)
-      .find((paragraph) => paragraph.includes("The M32 session stores questions"))
+      .find((paragraph) => paragraph.includes("The milestone planner stores questions"))
       ?.replace(/\s+/g, " ") ?? "";
     const issueSubagents = readFileSync(packagePath("docs/dev/issue-subagents.md"), "utf8");
     const blockedByRule = (/Before it starts milestone workers,[\s\S]*?(?=\n\n)/i.exec(issueSubagents)?.[0] ?? "").replace(/\s+/g, " ");
 
-    expect(paneRule).toMatch(/M32 session stores questions.{0,180}ticket-planner\/<n>\/questions/);
+    expect(paneRule).toMatch(/milestone planner stores questions.{0,180}ticket-planner\/<n>\/questions/);
     expect(paneRule).toContain("question-states.md");
     expect(paneRule).toContain("../shared/pane-proposals.md");
     expect(paneRule).toMatch(/\[Pane proposal files\]\(\.\.\/shared\/pane-proposals\.md\)/);
@@ -905,16 +904,16 @@ describe("question-pane prompt workflow", () => {
     expect(blockedByRule).not.toMatch(/needs and likely-files table|blocker issue numbers|all blockers.{0,80}worker starts/i);
   });
 
-  it("relays M32 tool denials through the actor that received them", () => {
+  it("relays tool denials of the ticket planner through the actor that received them", () => {
     const commands = readFileSync(packagePath("docs/dev/shared/tasker-commands.md"), "utf8").replace(/\s+/g, " ");
     const permissions = readFileSync(packagePath("docs/dev/orchestrator/permissions.md"), "utf8").replace(/\s+/g, " ");
 
-    expect(role).toMatch(/issue subagent.{0,120}planner subagent.{0,120}ticket planning session/i);
-    expect(role).toMatch(/planner subagent.{0,100}denial.{0,120}ticket planning session/i);
-    expect(commands).toMatch(/ticket planning session.{0,180}(?:choices|options).{0,120}original actor/i);
+    expect(role).toMatch(/issue subagent.{0,120}planner subagent.{0,120}ticket planner/i);
+    expect(role).toMatch(/planner subagent.{0,100}denial.{0,120}ticket planner/i);
+    expect(commands).toMatch(/ticket planner.{0,180}(?:choices|options).{0,120}original actor/i);
     expect(commands).toMatch(/actor that got the denial.{0,140}authorized form once/i);
-    expect(permissions).toMatch(/M32 starter.{0,100}report recipient cell|report recipient cell.{0,100}M32 starter/i);
-    expect(permissions).toMatch(/issue subagent.{0,120}planner subagent.{0,120}ticket planning session/i);
+    expect(permissions).toMatch(/its starter: the orchestrator or the ticket planner/i);
+    expect(permissions).toMatch(/issue subagent.{0,120}planner subagent.{0,120}ticket planner/i);
   });
 
   });
@@ -1272,12 +1271,12 @@ describe("the follow up spec planner in the docs", () => {
     expect(section).toContain("accepts no further work from this spec planner and none of its proposals");
   });
 
-  it("starts only from an open ticket planning session", () => {
+  it("starts only from an open milestone planner", () => {
     const rules = readDoc("docs/dev/spec-planner/spec-planner.md");
     const section = (markdownSection(rules, "The follow up spec planner") ?? "").replace(/\s+/g, " ");
     expect(section).toContain("(../shared/GLOSSARY.md)");
-    expect(section).toContain("Only an open ticket planning session starts a follow up spec planner.");
-    expect(section).toContain("A ticket planning session that did not start, or that ended, starts none.");
+    expect(section).toContain("Only an open milestone planner starts a follow up spec planner.");
+    expect(section).toContain("A milestone planner that did not start, or that ended, starts none.");
     expect(section).toContain("(../planner.md#a-gap-in-the-approved-spec)");
   });
 
@@ -1347,7 +1346,7 @@ describe("the role of the ticket planner in the docs", () => {
   it("has its own name, its role and its start command in the sessions doc", () => {
     const section = (markdownSection(readDoc("docs/sessions.md"), "The read of the own name") ?? "").replace(/\s+/g, " ");
     expect(section).toContain(
-      "The M32 ticket planning session uses `ticket-planner-<milestone_slug>` as its own name and has the role `ticket-planner`.",
+      "The milestone planner uses `ticket-planner-<milestone_slug>` as its own name and has the role `ticket-planner`.",
     );
     expect(section).toMatch(/`ticket-planner-<milestone_slug>`.{0,240}cut to 32 characters.{0,40}herdr agent name/);
     expect(section).toContain("`tasker ticket-planner start`");
@@ -1375,7 +1374,7 @@ describe("the role of the ticket planner in the docs", () => {
 
   it("uses the model key of the planner in the configuration doc", () => {
     const text = flatDoc("docs/config.md");
-    expect(text).toContain("The M32 ticket planning session has the role `ticket-planner` and uses the key `planner`.");
+    expect(text).toContain("The ticket planner has the role `ticket-planner` and uses the key `planner`.");
     expect(readDoc("docs/config.md")).not.toMatch(/^\| `ticket-planner` /m);
   });
 
@@ -1391,7 +1390,7 @@ describe("the start of each session of the ticket planner in the docs", () => {
   const homeLink = "sessions.md#the-start-of-a-herdr-session";
 
   it.each([
-    "starts the first ticket planning session of a milestone.",
+    "starts the first session of a milestone planner.",
     "After a forced end, the same command starts a new run with a new session.",
     "While the ticket planner is open, and after a normal end, the command without `--handoff` stops with an error.",
     "In a handoff, `tasker ticket-planner start <name> --handoff <file>` starts the new session.",
@@ -1428,12 +1427,12 @@ describe("the start of each session of the ticket planner in the docs", () => {
   it("leaves out the pi gate only for a start that waits for the ack", () => {
     const section = sessionsSection("The start gate of a pi session");
     expect(section).toContain("It also does not apply to a later session whose start waits for the acknowledgment");
-    expect(section).not.toContain("This gate does not apply to the M32 ticket planner");
+    expect(section).not.toContain("This gate does not apply to the ticket planner");
   });
 
   it("links from the configuration doc to the home", () => {
     const text = flat(readDoc("docs/config.md"));
-    expect(text).toContain("starts the first M32 ticket planning session of a milestone.");
+    expect(text).toContain("starts the first session of a milestone planner.");
     expect(text).toContain("After a forced end, it starts a new run.");
     expect(text).toMatch(/With `--handoff`, (?:it|the command) starts the new session in a handoff\./);
     expect(text).toContain(`(${homeLink})`);
@@ -1444,7 +1443,7 @@ describe("the start of each session of the ticket planner in the docs", () => {
   it("links from the glossary to the home", () => {
     const entry = readDoc("docs/dev/shared/GLOSSARY.md")
       .split(/\n\s*\n/)
-      .find((block) => block.startsWith("**Ticket planning session**:"));
+      .find((block) => block.startsWith("**Milestone planner**:"));
     expect(flat(entry)).toContain("starts the first session of a milestone");
     expect(flat(entry)).toContain("After a forced end, it starts a new run.");
     expect(flat(entry)).toMatch(/With `--handoff`, (?:it|the command) starts the new session in a handoff\./);
@@ -1530,7 +1529,7 @@ describe("the start of each session of the ticket planner in the docs", () => {
   it.each([
     "`--handoff needs an initial name`",
     "The start prompt matches the kind of the open ticket planner.",
-    "For a ticket planner with no milestone, use the name that you gave to `tasker ticket-planner name`.",
+    "For a ticket set planner, use the name that you gave to `tasker ticket-planner name`.",
   ])("describes the handoff of both kinds in the command reference: %s", (words) => {
     expect(flat(markdownSection(ticketPlannerReference(), "Start after a handoff"))).toContain(words);
   });
@@ -1594,15 +1593,15 @@ describe("the start of each session of the ticket planner in the docs", () => {
 
   it.each([
     "It is 1 more than the highest run number",
-    "A ticket planner with no milestone also counts.",
+    "A ticket set planner also counts.",
     "`ticket-planner/2/`",
   ])("gives the number and the folder of a run in the command reference: %s", (words) => {
     expect(flat(markdownSection(ticketPlannerReference(), "The run of a ticket planner"))).toContain(words);
   });
 
-  it("says in the command reference which end clears the name of a ticket planner with no milestone", () => {
+  it("says in the command reference which end clears the name of a ticket set planner", () => {
     const section = flat(markdownSubsection(ticketPlannerReference(), "The end with no check"));
-    expect(section).toContain("A forced end of a ticket planner with no milestone clears its name.");
+    expect(section).toContain("A forced end of a ticket set planner clears its name.");
     expect(section).toContain("A normal end does not clear the name.");
     expect(section).not.toContain("posted no ticket");
   });
@@ -1641,7 +1640,7 @@ describe("the start of each session of the ticket planner in the docs", () => {
   );
 
   it.each([
-    "Start a ticket planner of a milestone with `tasker ticket-planner start`.",
+    "Start a milestone planner with `tasker ticket-planner start`.",
     "After a forced end, the start makes a new run.",
     "After a normal end, it stops with an error.",
   ])("says in the command index of the skill when the start works: %s", (words) => {
@@ -1672,7 +1671,7 @@ describe("the start of each session of the ticket planner in the docs", () => {
   it.each([
     "This number is 1 more than the highest run number for the repo key and the milestone slug.",
     "If there is no run, the number is 1.",
-    "The row of a ticket planner with no milestone also counts",
+    "The row of a ticket set planner also counts",
     "`tasker ticket-planner name` stores the run number 1.",
     "`tasker ticket-planner name` stores 1 in `ticket_planner_no_milestone`.",
     "A row with a forced end does not stop the command.",

@@ -115,7 +115,7 @@ describe("prompt-templates/start/ticket-planner.md", () => {
   it("names no spec planner as the starter of the session", () => {
     const text = readFileSync(path, "utf8");
     expect(readPromptTemplate(path).description).toBe(
-      "Load this template when you start the M32 ticket planning session for one milestone.",
+      "Load this template when you start a milestone planner.",
     );
     expect(text).not.toMatch(/spec_planner_pane_id/i);
     expect(text).not.toContain("A later milestone replaces");
@@ -150,16 +150,16 @@ describe("prompt-templates/start/ticket-planner.md", () => {
     );
   });
 
-  it("documents the M32 start, reads, acknowledgment, and gap command", () => {
+  it("documents the start, reads, acknowledgment, and gap command", () => {
     const body = familyTemplateBody("start", "ticket-planner");
-    expect(body).toContain("M32 ticket planner");
+    expect(body).toContain("You are a milestone planner, the ticket planner of one milestone.");
     expect(body).toContain("AGENTS.md");
     expect(body).toContain("docs/planner.md");
     expect(body).toContain("docs/dev/planner-subagent/planner-subagent.md");
     expect(body).toContain("report_pane_id");
     expect(body).toContain("spec.md");
     expect(body).toContain("handoff.md");
-    expect(body).toContain("ticket session's `$HERDR_PANE_ID`");
+    expect(body).toContain("`$HERDR_PANE_ID` of your shell");
     expect(body).not.toMatch(/milestone_name/i);
     expect(body).not.toMatch(/create (?:or select|a) milestone/i);
   });

@@ -82,7 +82,7 @@ export function ticketPlannerPrompt(values: {
   });
 }
 
-/** Give the filled start prompt of a ticket planner with no milestone. */
+/** Give the filled start prompt of a ticket set planner. */
 export function ticketPlannerNoMilestonePrompt(values: {
   repoKey: string;
   // Without a report pane, the field is null.
