@@ -1201,8 +1201,9 @@ describe("the start of each session of the ticket planner in the docs", () => {
 
   it.each([
     "starts the first ticket planning session of a milestone.",
-    "The command refuses each later session of that milestone.",
-    "For a new session after a handoff, a crash or a forced end, the steps of this section hold.",
+    "Without `--handoff`, the command refuses each later session of that milestone.",
+    "In a handoff, `tasker ticket-planner start <name> --handoff <file>` starts the new session.",
+    "For a new session after a crash or a forced end, the steps of this section hold.",
     "(../prompt-templates/start/ticket-planner.md)",
     "The role `ticket-planner` uses the entry `planner`.",
   ])("has its home in the start of a herdr session: %s", (words) => {
@@ -1215,6 +1216,22 @@ describe("the start of each session of the ticket planner in the docs", () => {
     expect(section).toContain("(#the-start-of-a-herdr-session)");
     expect(section).not.toContain("To start this session, use");
   });
+
+  it.each([
+    "- A ticket planner of `tasker ticket-planner start` without `--handoff` has the first 32 characters of its own name as its herdr agent name.",
+    "- In a handoff, the herdr agent name of the new session ends with the time, as [The herdr agent name in a handoff](#the-herdr-agent-name-in-a-handoff) says. This also holds for `tasker ticket-planner start --handoff`.",
+    "- In each other start, a planner, an orchestrator and a session of a topic handoff have the same text for both.",
+    "- An orchestrator of `tasker orchestrator start` has the first 32 characters of its own name as its herdr agent name.",
+  ])("gives this relation of the own name and the herdr agent name: %s", (item) => {
+    expect(sessionsSection("The read of the own name")).toContain(item);
+  });
+
+  it.each(["`ticket-planner-m36-ticket-p-1530`", "The cut shortens the own name and keeps the time."])(
+    "gives the herdr agent name of a ticket planner in a handoff: %s",
+    (words) => {
+      expect(sessionsSection("The herdr agent name in a handoff")).toContain(words);
+    },
+  );
 
   it("keeps start-tab.js for a later session", () => {
     const section = flat(markdownSubsection(readDoc("docs/sessions.md"), "The planner start scripts"));
@@ -1232,6 +1249,7 @@ describe("the start of each session of the ticket planner in the docs", () => {
   it("links from the configuration doc to the home", () => {
     const text = flat(readDoc("docs/config.md"));
     expect(text).toContain("starts the first M32 ticket planning session of a milestone.");
+    expect(text).toMatch(/With `--handoff`, (?:it|the command) starts the new session in a handoff\./);
     expect(text).toContain(`(${homeLink})`);
   });
 
@@ -1240,16 +1258,64 @@ describe("the start of each session of the ticket planner in the docs", () => {
       .split(/\n\s*\n/)
       .find((block) => block.startsWith("**Ticket planning session**:"));
     expect(flat(entry)).toContain("starts the first session of a milestone");
+    expect(flat(entry)).toMatch(/With `--handoff`, (?:it|the command) starts the new session in a handoff\./);
     expect(flat(entry)).toContain(`(../../${homeLink})`);
   });
 
-  it("says in the command reference that the command starts only the first session", () => {
+  it("says in the command reference which session the command starts", () => {
     const text = readDoc("skills/tasker/references/ticket-planner.md");
     const intro = flat(markdownSection(text, "`tasker ticket-planner`"));
-    expect(intro).toContain("This command starts only the first session of a milestone.");
+    expect(intro).toContain("Without `--handoff`, this command starts only the first session of a milestone.");
+    expect(intro).toContain("With `--handoff`, it starts a new session of the open ticket planner.");
+    expect(intro).toContain("[--handoff <file>]");
     expect(intro).toContain(`(../../../docs/${homeLink})`);
     expect(flat(markdownSection(text, "Errors"))).toContain("If that session ended, start a later session");
   });
+
+  it.each([
+    "--handoff must name a file <date>-<time>-<role>.md, for example 2026-12-25-1530-m36-ticket-planner-ticket-planner.md: <value>",
+    "the milestone <slug> has no open ticket planner",
+    "the milestone <slug> has the open spec planner <number>, so its ticket planner cannot hand off",
+    "initial name: <initial name>",
+    "cannot remove the new session from the role database: <error>",
+  ])("gives this error of a handoff start in the command reference: %s", (error) => {
+    const text = readDoc("skills/tasker/references/ticket-planner.md");
+    expect(flat(markdownSection(text, "Start after a handoff"))).toContain(error);
+  });
+
+  it.each([
+    "the milestone <slug> has no ticket planner",
+    "the ticket planner of the milestone <slug> has no session in pane <pane>",
+    "the session in pane <pane> is the newest session of the ticket planner, so its tab stays open",
+    "the role database has no tab for the session in pane <pane>",
+  ])("gives this error of close-tab in the command reference: %s", (error) => {
+    const text = readDoc("skills/tasker/references/ticket-planner.md");
+    expect(flat(markdownSection(text, "`tasker ticket-planner close-tab`"))).toContain(error);
+  });
+
+  it("links from the command index of the skill to close-tab", () => {
+    expect(markdownSubsection(readDoc("skills/tasker/SKILL.md"), "`tasker ticket-planner close-tab`")).toContain(
+      "(references/ticket-planner.md#tasker-ticket-planner-close-tab)",
+    );
+  });
+
+  it.each(["The change from `planner.db`", "The layout migration"])(
+    "names each command that opens the role database: %s",
+    (heading) => {
+      const section = flat(markdownSection(readDoc("skills/tasker/references/spec-planner.md"), heading));
+      expect(section).toContain("`tasker ticket-planner start`");
+      expect(section).toContain("`tasker ticket-planner close-tab`");
+      expect(section).toContain("`tasker orchestrator start`");
+    },
+  );
+
+  it.each(["The search for a milestone", "The make of a milestone"])(
+    "gives the exception of a handoff in the issue tracker doc: %s",
+    (heading) => {
+      const section = markdownSubsection(readDoc("docs/dev/code/issue-trackers.md"), heading);
+      expect(section).toContain("`--handoff`");
+    },
+  );
 
   it("names the first session in the command index of the skill", () => {
     expect(flat(readDoc("skills/tasker/SKILL.md"))).toContain(
@@ -1257,9 +1323,15 @@ describe("the start of each session of the ticket planner in the docs", () => {
     );
   });
 
-  it("says in the data root doc that a later session gets no row", () => {
+  it("says in the data root doc which later session gets a row", () => {
     const text = flat(readDoc("docs/dev/code/data-root.md"));
-    expect(text).toContain("A later session of a ticket planner gets no row");
+    expect(text).toContain(
+      "A handoff of a ticket planner keeps the row in `roles` and adds one row to `role_sessions`.",
+    );
+    expect(text).toContain("A later session of a ticket planner gets no row if it starts without the command.");
+    expect(text).toContain(
+      "`tasker ticket-planner close-tab` finds the old session by its pane ID and records no end.",
+    );
     expect(text).not.toContain("So no session runs without a row.");
   });
 });
