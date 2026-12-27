@@ -30,7 +30,8 @@ export interface SpecPlannerRecord extends NewSpecPlannerRecord {
   ended: boolean;
 }
 
-// A ticket planner of a milestone. tabId, paneId and reportPaneId are from its current session, which is the newest one.
+// A ticket planner of a milestone, or of a request with no milestone. milestoneSlug is then the name slug. tabId, paneId
+// and reportPaneId are from its current session, which is the newest one.
 export interface TicketPlanner {
   roleId: number;
   repoKey: string;

@@ -1,14 +1,19 @@
 import { randomInt } from "node:crypto";
+import { mkdirSync, rmSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import type { Io, RegisterCommand } from "../cli.js";
+import { hasErrnoCode } from "../errno.js";
+import { errorMessage } from "../error-message.js";
 import { closeHerdrTabWithOnePane, herdrTabOfPane } from "../herdr/tabs.js";
+import { milestoneSlug } from "../issue-key/path-slug.js";
 import { projectOf } from "../issue-key/resolve.js";
-import { findOrMakeMilestone } from "../issues/milestone.js";
+import { findOrMakeMilestone, matchingMilestones, milestoneListText } from "../issues/milestone.js";
 import { issueProviderFor } from "../issues/provider.js";
 import { packagePath } from "../package-path.js";
+import { makeParentFolders } from "../parent-folders.js";
 import { fillTemplate } from "../prompts/template.js";
 import { readPromptTemplate } from "../prompts/template-file.js";
-import { approvedSpecLinkPath, outsideSpecLinksDir, ticketPlannerRunLayout } from "../store/layout.js";
+import { approvedSpecLinkPath, milestoneDir, outsideSpecLinksDir, ticketPlannerRunLayout } from "../store/layout.js";
 import { proposalProblems, questionProblems } from "../store/open-work.js";
 import { openExistingPlannerStore, openPlannerStore, type PlannerStore } from "../store/planner-store.js";
 import {
@@ -23,18 +28,19 @@ import {
   makeRoleFolders,
   resolveRepoStart,
   resolveRoleStart,
+  resolveRoleTarget,
   sessionArgs,
   startSessionInNewTab,
   type NewTabStart,
   type RoleStart,
   type RoleStartOptions,
 } from "./role-start.js";
-import { fail, orFail, orFailAsync } from "./shared.js";
+import { fail, formatFields, orFail, orFailAsync } from "./shared.js";
 import { readApprovedSpecOrFail } from "./spec-planner-files.js";
 import { ticketPlannerName, ticketPlannerOrFail, withTicketPlanner } from "./ticket-planner-lookup.js";
 import { showProposals, showTicketPlanner } from "./ticket-planner-show.js";
 
-// A milestone has one run of its ticket planner.
+// A milestone or a request has one run of its ticket planner.
 const RUN = 1;
 
 // The name of a handoff file. The group is the time.
@@ -54,6 +60,11 @@ function noTicketPlannerOrFail(io: Io, store: PlannerStore, repoKey: string, slu
   fail(io, `${open} in tab ${found.tabId}`);
 }
 
+// The own name of a ticket planner with a milestone slug or a name slug.
+function ticketPlannerOwnName(slug: string): string {
+  return `ticket-planner-${slug}`;
+}
+
 // The parts of a session start that a first start and a handoff share. It makes nothing.
 function ticketPlannerSession(
   io: Io,
@@ -63,7 +74,7 @@ function ticketPlannerSession(
   prompt: (values: { initialName: string; milestoneTitle: string | null; sessionHandoffPath: string | null }) => string;
 } {
   const template = orFail(io, () => readPromptTemplate(packagePath("prompt-templates/start/ticket-planner.md")));
-  const ownName = `ticket-planner-${slug}`;
+  const ownName = ticketPlannerOwnName(slug);
   const { kind, models } = repo.sessions;
   const args = orFail(io, () => sessionArgs(ownName, kind, models.planner));
   return {
@@ -161,6 +172,99 @@ async function startWithNoMilestone(io: Io, options: RoleStartOptions): Promise<
       }),
     }),
   });
+}
+
+// The tab and the pane of this session. The error gives each problem of the name and of the environment, one line each.
+function nameInputOrFail(io: Io, name: string): { tabId: string; paneId: string } {
+  const problems: string[] = [];
+  try {
+    milestoneSlug(name);
+  } catch (error) {
+    problems.push(errorMessage(error));
+  }
+  const { HERDR_TAB_ID: tabId = "", HERDR_PANE_ID: paneId = "" } = process.env;
+  if (tabId.trim() === "") problems.push("HERDR_TAB_ID is missing or blank");
+  if (paneId.trim() === "") problems.push("HERDR_PANE_ID is missing or blank");
+  if (problems.length > 0) fail(io, problems.join("\n"));
+  return { tabId, paneId };
+}
+
+// Makes the name folder. An entry at the path is an error, so only one of two commands at the same time gets the name.
+function makeNameFolderOrFail(io: Io, path: string): void {
+  const failed = (error: unknown) => fail(io, `cannot make the folder ${path}: ${errorMessage(error)}`);
+  try {
+    makeParentFolders(path);
+  } catch (error) {
+    failed(error);
+  }
+  try {
+    mkdirSync(path);
+  } catch (error) {
+    if (hasErrnoCode(error, ["EEXIST"])) fail(io, `the folder ${path} exists`);
+    failed(error);
+  }
+}
+
+// The error of store(). It first removes the folder that this run made, so that a second run can use the name.
+function storeOrRemoveFolder(io: Io, folder: string, store: () => void): void {
+  try {
+    store();
+  } catch (error) {
+    const lines = [errorMessage(error)];
+    try {
+      rmSync(folder, { recursive: true });
+    } catch (removalError) {
+      lines.push(`cannot remove the folder ${folder}: ${errorMessage(removalError)}`);
+    }
+    fail(io, lines.join("\n"));
+  }
+}
+
+// Gives a ticket planner with no milestone its name, makes its run folder and stores it with the session of this pane.
+async function nameTicketPlanner(io: Io, name: string, { repo }: { repo?: string }): Promise<void> {
+  const { tabId, paneId } = nameInputOrFail(io, name);
+  const target = await resolveRoleTarget(io, name, { repo });
+  const { config, repoKey, slug, repoFolder } = target;
+  const layout = orFail(io, () => ticketPlannerRunLayout(config.dataRoot, repoFolder, slug, RUN));
+
+  const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
+  try {
+    const milestones = await orFailAsync(io, () =>
+      matchingMilestones(
+        issueProviderFor(config, repoKey),
+        projectOf(repoKey, target.repo.issueTracker),
+        name,
+        process.env,
+      ),
+    );
+    if (milestones.length > 0) {
+      fail(io, `a milestone already has the slug ${slug}: ${milestoneListText(milestones)}`);
+    }
+
+    const nameFolder = milestoneDir(config.dataRoot, repoFolder, slug);
+    makeNameFolderOrFail(io, nameFolder);
+    storeOrRemoveFolder(io, nameFolder, () => {
+      makeRoleFolders(layout);
+      store.insertTicketPlanner({
+        repoKey,
+        milestoneSlug: slug,
+        initialName: name,
+        runNumber: RUN,
+        tabId,
+        paneId,
+        reportPaneId: null,
+      });
+    });
+  } finally {
+    store.close();
+  }
+
+  io.stdout(
+    formatFields([
+      ["name", ticketPlannerOwnName(slug)],
+      ["folder", layout.root],
+    ]),
+  );
 }
 
 // Starts a new session of the open ticket planner. It sends no request to the issue tracker and makes no folder.
@@ -301,7 +405,7 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
   const group = program
     .command("ticket-planner")
     .description(
-      "Start the ticket planner of a milestone, close the old tab after its handoff, end it, or print its data, its proposal files or its report",
+      "Start or name a ticket planner, close the old tab after its handoff, end it, or print its data, its proposal files or its report",
     );
   group
     .command("start")
@@ -321,6 +425,12 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
         ? startTicketPlanner(io, initialName, options)
         : handOffTicketPlanner(io, initialName, handoff, options);
     });
+  group
+    .command("name")
+    .description("Name the ticket planner of this pane, make its run folder and store it")
+    .argument("<name>", "The name of the request")
+    .option("--repo <key>", "Use the repo with this key")
+    .action(async (name: string, options: { repo?: string }) => nameTicketPlanner(io, name, options));
   group
     .command("close-tab")
     .description("Close the tab of the old session of a ticket planner after a handoff")

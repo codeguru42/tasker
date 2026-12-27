@@ -7,6 +7,22 @@ export interface Milestone {
   state: "open" | "closed";
 }
 
+// Each open or closed milestone whose title has the milestone slug of initialName.
+export async function matchingMilestones(
+  provider: Pick<IssueProvider, "milestones">,
+  project: string,
+  initialName: string,
+  env: NodeJS.ProcessEnv,
+): Promise<Milestone[]> {
+  const slug = milestoneSlug(initialName);
+  return (await provider.milestones(project, env)).filter(({ title }) => hasMilestoneSlug(title, slug));
+}
+
+// The title and the state of each milestone, for an error text.
+export function milestoneListText(milestones: readonly Milestone[]): string {
+  return milestones.map(({ title, state }) => `${JSON.stringify(title)} (${state})`).join(", ");
+}
+
 // The exact title of the one open milestone whose title has the milestone slug of initialName, or undefined if none has
 // it. A closed match and more than one match are errors, because tasker cannot know which milestone the user wants.
 export async function findMilestone(
@@ -15,11 +31,11 @@ export async function findMilestone(
   initialName: string,
   env: NodeJS.ProcessEnv,
 ): Promise<string | undefined> {
-  const slug = milestoneSlug(initialName);
-  const matches = (await provider.milestones(project, env)).filter(({ title }) => hasMilestoneSlug(title, slug));
+  const matches = await matchingMilestones(provider, project, initialName, env);
   if (matches.length > 1) {
-    const list = matches.map(({ title, state }) => `${JSON.stringify(title)} (${state})`).join(", ");
-    throw new Error(`more than one milestone has the slug ${slug}: ${list}`);
+    throw new Error(
+      `more than one milestone has the slug ${milestoneSlug(initialName)}: ${milestoneListText(matches)}`,
+    );
   }
   if (matches.length === 0) return undefined;
   const [{ title, state }] = matches;
