@@ -5,6 +5,11 @@ import { markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-
 
 const ruleDocPath = "docs/dev/shared/pane-proposals.md";
 
+/** Give the text with each run of white space turned into one space, so that wrapped lines match. */
+function flat(text: string | undefined): string {
+  return (text ?? "").replace(/\s+/g, " ");
+}
+
 describe("the rule doc", () => {
   it("exists and has the front matter of a load doc", () => {
     expect(existsSync(packagePath(ruleDocPath))).toBe(true);
@@ -44,6 +49,75 @@ describe("the rule doc", () => {
     for (const path of ["docs/planner.md", "docs/spec-planner.md", "docs/orchestrator.md", "docs/planner-subagent.md"]) {
       expect(readDoc(path), path).not.toContain("pane-proposals.md");
     }
+  });
+});
+
+describe("the kind of a file in the docs", () => {
+  const kindSection = () => flat(markdownSection(readDoc(ruleDocPath), "The kind of a file"));
+  const noFieldSection = () => flat(markdownSubsection(readDoc(ruleDocPath), "A file with no field"));
+
+  it.each([
+    "`File kind: pane proposal`",
+    "`File kind: work record`",
+    "The field is the first line of the file, and an empty line follows it.",
+    "The kind of a file is not the kind in the record of a pane item.",
+    "covers only a file of that kind",
+  ])("gives the field and its limits: %s", (words) => {
+    expect(kindSection()).toContain(words);
+  });
+
+  // Case 10
+  it("gives the kinds of a proposal and a lesson in the queue of the orchestrator", () => {
+    expect(kindSection()).toContain(
+      "an accepted proposal in the queue of the orchestrator is a pane proposal, and a lesson there is a work record",
+    );
+  });
+
+  it("makes each file with no field in the queue of the spec planner a pane proposal file", () => {
+    expect(noFieldSection()).toContain(
+      "In `proposals/` of the spec planner, with its outside folder `outside-spec/`, each such file is a pane proposal file.",
+    );
+  });
+
+  // Case 9
+  it("gives the steps of the ticket planning session for a file with no field", () => {
+    const text = noFieldSection();
+    expect.soft(text).toContain(
+      "If the text shows a work record, for example for a milestone ticket, the session adds the field `File kind: work record`.",
+    );
+    expect.soft(text).toContain("The session handles each other file with no field");
+    expect.soft(text).toContain("If the word of the user gives the kind, the session adds the field.");
+  });
+
+  it("makes an approved review finding of the ticket planning session a pane proposal", () => {
+    expect(flat(markdownSection(readDoc(ruleDocPath), "The pane proposals"))).toContain(
+      "Each approved review finding of the ticket planning session.",
+    );
+  });
+
+  it("is linked from the proposal file section of the planner subagent doc", () => {
+    expect(
+      markdownSubsection(readDoc("docs/dev/planner-subagent/planner-subagent.md"), "The proposal file"),
+    ).toContain("../shared/pane-proposals.md#the-kind-of-a-file");
+  });
+
+  it("gives an approved review finding no name of its own in the planner subagent doc", () => {
+    expect(flat(readDoc("docs/dev/planner-subagent/planner-subagent.md"))).toContain(
+      "the item can be a ticket, a pane proposal or an answer of the user",
+    );
+  });
+
+  it.each([
+    "**Work record**:",
+    "An approved review finding of the ticket planning session is also a pane proposal.",
+    "the field `File kind: pane proposal`",
+    "the field `File kind: work record`",
+  ])("is in the glossary: %s", (words) => {
+    expect(flat(readDoc("docs/dev/shared/GLOSSARY.md"))).toContain(words);
+  });
+
+  it("links the rule for a moved file with no field from the data root doc", () => {
+    expect(readDoc("docs/dev/code/data-root.md")).toContain("../shared/pane-proposals.md#a-file-with-no-field");
   });
 });
 
@@ -168,7 +242,6 @@ describe("the question pane doc", () => {
 
 describe("the planner subagent doc", () => {
   const plannerSubagentDoc = "docs/dev/planner-subagent/planner-subagent.md";
-  const flat = (text: string | undefined) => (text ?? "").replace(/\s+/g, " ");
 
   it("links the rule doc from the proposal file section and drops the temporary proposal folder rule", () => {
     const section = flat(markdownSubsection(readDoc(plannerSubagentDoc), "The proposal file"));
@@ -200,7 +273,6 @@ describe("the planner subagent doc", () => {
 describe("the planner docs", () => {
   const plannerDoc = "docs/dev/planner.md";
   const dropLink = "shared/pane-proposals.md#no-drop-with-no-word-of-the-user";
-  const flat = (text: string | undefined) => (text ?? "").replace(/\s+/g, " ");
 
   it("links the rule doc from the planner doc", () => {
     const text = readDoc(plannerDoc);

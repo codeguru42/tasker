@@ -193,7 +193,7 @@ describe("the states of the outside proposals", () => {
 describe("the work on an outside proposal", () => {
   it.each([
     "writes nothing through the outside link",
-    "first line of the work record names the outside proposal",
+    "The first text line after the field `File kind` names the outside proposal with its id.",
     "starts no second planner subagent",
     "while a question about it is open",
     "only with that draft",
