@@ -4,7 +4,6 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { buildHerdrAgentStartArgs } from "../../src/herdr/command.js";
 import {
   closeHerdrTab,
-  closeOwnHerdrTab,
   herdrTabOfPane,
   herdrTabPaneCount,
   openHerdrTab,
@@ -320,83 +319,6 @@ describe("shared herdr tab operations", () => {
       code: "pane_not_found",
       stage: "read tab of pane",
     });
-  });
-
-  it("closes only after identity and single-pane checks", async () => {
-    const herdr = setup([
-      command(
-        ["agent", "list"],
-        JSON.stringify({ result: { agents: [{ terminal_title_stripped: "planner", tab_id: "t", pane_id: "p" }] } }),
-      ),
-      command(["tab", "get", "t"], JSON.stringify({ result: { tab: { pane_count: 1 } } })),
-      command(["tab", "close", "t"]),
-    ]);
-    await expect(closeOwnHerdrTab({ ownName: "planner", tabId: "t", paneId: "p" })).resolves.toBeUndefined();
-    expect(herdr.calls().map((call) => call.slice(0, 2))).toEqual([
-      ["agent", "list"],
-      ["tab", "get"],
-      ["tab", "close"],
-    ]);
-  });
-
-  it.each([
-    [
-      "duplicate title",
-      [
-        { terminal_title_stripped: "planner", tab_id: "t", pane_id: "p" },
-        { terminal_title_stripped: "planner", tab_id: "t", pane_id: "p" },
-      ],
-    ],
-    ["stale IDs", [{ terminal_title_stripped: "planner", tab_id: "old", pane_id: "old" }]],
-  ])("keeps the tab open for %s", async (_case, agents) => {
-    const herdr = setup([command(["agent", "list"], JSON.stringify({ result: { agents } }))]);
-    await expect(closeOwnHerdrTab({ ownName: "planner", tabId: "t", paneId: "p" })).rejects.toThrow();
-    expect(herdr.calls()).toHaveLength(1);
-  });
-
-  it("keeps the tab open when pane count is not one", async () => {
-    const herdr = setup([
-      command(
-        ["agent", "list"],
-        JSON.stringify({ result: { agents: [{ terminal_title_stripped: "planner", tab_id: "t", pane_id: "p" }] } }),
-      ),
-      command(["tab", "get", "t"], JSON.stringify({ result: { tab: { pane_count: 2 } } })),
-    ]);
-    await expect(closeOwnHerdrTab({ ownName: "planner", tabId: "t", paneId: "p" })).rejects.toThrow();
-    expect(herdr.calls()).toHaveLength(2);
-  });
-
-  it("stops tab close when the first agent list response is not an object", async () => {
-    const stdout = "null";
-    const herdr = setup([command(["agent", "list"], stdout)]);
-    await expect(closeOwnHerdrTab({ ownName: "planner", tabId: "t", paneId: "p" })).rejects.toMatchObject({
-      code: "invalid_json",
-      command: "agent list",
-      stage: "check own session identity",
-      stdout,
-    });
-    expect(herdr.calls()).toEqual([["agent", "list"]]);
-  });
-
-  it("stops tab close when the tab get response is not an object", async () => {
-    const stdout = "null";
-    const herdr = setup([
-      command(
-        ["agent", "list"],
-        JSON.stringify({ result: { agents: [{ terminal_title_stripped: "planner", tab_id: "t", pane_id: "p" }] } }),
-      ),
-      command(["tab", "get", "t"], stdout),
-    ]);
-    await expect(closeOwnHerdrTab({ ownName: "planner", tabId: "t", paneId: "p" })).rejects.toMatchObject({
-      code: "invalid_json",
-      command: "tab get t",
-      stage: "check tab pane count",
-      stdout,
-    });
-    expect(herdr.calls().map((call) => call.slice(0, 2))).toEqual([
-      ["agent", "list"],
-      ["tab", "get"],
-    ]);
   });
 
   it("waits for a valid name record and rejects a wrong name", async () => {

@@ -106,10 +106,6 @@ describe("the rules after the removal of the older planner role", () => {
     expect(flat(section)).toContain("The orchestrator, the spec planner, each ticket planner and the [question session]");
   });
 
-  it("names no script for the close of a planner tab", () => {
-    expect(readDoc("docs/dev/orchestrator/milestone-close.md")).not.toContain("close-own-tab.js");
-  });
-
   describe("the starter of an issue subagent", () => {
     const doc = readDoc("docs/dev/planner-subagent/planner-subagent.md");
     const section = flat(markdownSubsection(doc, "The starter of an issue subagent"));

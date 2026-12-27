@@ -301,7 +301,6 @@ describe("question-pane prompt workflow", () => {
     });
 
     it("closes the tab only with the end command, which is the last tool call", () => {
-      expect.soft(specPlanner).not.toContain("close-own-tab.js");
       expect.soft(specPlanner).not.toContain("HERDR_TAB_ID");
       expect.soft(sectionOf("Approval and handoff")).toMatch(
         /Run `tasker spec-planner end <initial name> --repo <repo key>`.{0,160}last tool call/,

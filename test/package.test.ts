@@ -16,7 +16,6 @@ interface PackResult {
 
 const scriptNames = [
   "wait-session-name.js",
-  "close-own-tab.js",
   "open-question-pane.js",
   "reuse-question-pane.js",
   "send-pane-message.js",
@@ -54,7 +53,7 @@ function scriptPath(name: (typeof scriptNames)[number]): string {
   return join(packageDir, "herdr-scripts", name);
 }
 
-function prepareStandins(label: string, answers: readonly HerdrAnswer[], extraEnv: NodeJS.ProcessEnv = {}) {
+function prepareStandins(label: string, answers: readonly HerdrAnswer[]) {
   const dir = join(scratch, `standins-${label}`);
   mkdirSync(dir, { recursive: true });
   const herdr = fakeHerdr(dir, answers);
@@ -64,7 +63,6 @@ function prepareStandins(label: string, answers: readonly HerdrAnswer[], extraEn
     herdr,
     env: {
       ...process.env,
-      ...extraEnv,
       PATH: `${binDir}${delimiter}${dirname(process.execPath)}`,
     },
   };
@@ -199,32 +197,6 @@ describe("installed herdr scripts", () => {
     expect(standins.herdr.calls()).toEqual([
       ["pane", "close", "p-2"],
       ["notification", "show", "planner asks q-2: Need a decision!", "--sound", "request"],
-    ]);
-  });
-
-  it("closes an own tab only after the identity and pane-count checks", () => {
-    const standins = prepareStandins(
-      "close-tab",
-      [
-        {
-          args: ["agent", "list"],
-          stdout: JSON.stringify({
-            result: { agents: [{ terminal_title_stripped: "planner-x", tab_id: "t-1", pane_id: "p-1" }] },
-          }),
-        },
-        { args: ["tab", "get", "t-1"], stdout: JSON.stringify({ result: { tab: { pane_count: 1 } } }) },
-        { args: ["tab", "close", "t-1"] },
-      ],
-      { HERDR_TAB_ID: "t-1", HERDR_PANE_ID: "p-1" },
-    );
-    const result = runPackedScript("close-own-tab.js", { ownName: "planner-x" }, standins.env);
-
-    expect(result.status).toBe(0);
-    expect(result.stdout).toBe("");
-    expect(standins.herdr.calls().map((args) => args.slice(0, 2))).toEqual([
-      ["agent", "list"],
-      ["tab", "get"],
-      ["tab", "close"],
     ]);
   });
 
