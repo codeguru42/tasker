@@ -830,9 +830,6 @@ describe("the ticket planners of the store", () => {
     store.removeTicketPlannerSession(sessionId);
   };
 
-  const findSession = (store: PlannerStore, roleId: number, paneId: string): { newest: boolean } | undefined =>
-    store.findTicketPlannerSession(roleId, paneId);
-
   it.each(["w1:p9", null])("stores one role and one session with the report pane %j", async (reportPaneId) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-01-01T00:00:01.123Z"));
@@ -1021,32 +1018,24 @@ describe("the ticket planners of the store", () => {
     expect(roleDatabaseTables(path)).toEqual({ ...before, roleSessions: [] });
   });
 
-  it("finds a session by its pane and tells if it is the newest one of its role", async () => {
+  it("tells that a role has a session in the pane of its old or its newest session", async () => {
     const { store } = await useStore();
     const roleId = insert(store);
     addSession(store, roleId);
     const otherRoleId = insert(store, { milestoneSlug: "t", tabId: "w1:t3", paneId: "w1:p3" });
 
-    expect(findSession(store, roleId, "w1:p1")).toEqual({ newest: false });
-    expect(findSession(store, roleId, "w1:p2")).toEqual({ newest: true });
-    expect(findSession(store, otherRoleId, "w1:p3")).toEqual({ newest: true });
+    expect(store.hasTicketPlannerSession(roleId, "w1:p1")).toBe(true);
+    expect(store.hasTicketPlannerSession(roleId, "w1:p2")).toBe(true);
+    expect(store.hasTicketPlannerSession(otherRoleId, "w1:p3")).toBe(true);
   });
 
-  it("finds no session for an unknown pane or for a pane of another role", async () => {
+  it("tells that a role has no session in an unknown pane or in a pane of another role", async () => {
     const { store } = await useStore();
     const roleId = insert(store);
     insert(store, { milestoneSlug: "t", tabId: "w1:t3", paneId: "w1:p3" });
 
-    expect(findSession(store, roleId, "w1:p8")).toBeUndefined();
-    expect(findSession(store, roleId, "w1:p3")).toBeUndefined();
-  });
-
-  it("finds the newer of two sessions with one pane", async () => {
-    const { store } = await useStore();
-    const roleId = insert(store);
-    addSession(store, roleId, { paneId: "w1:p1" });
-
-    expect(findSession(store, roleId, "w1:p1")).toEqual({ newest: true });
+    expect(store.hasTicketPlannerSession(roleId, "w1:p8")).toBe(false);
+    expect(store.hasTicketPlannerSession(roleId, "w1:p3")).toBe(false);
   });
 });
 

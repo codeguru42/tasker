@@ -979,20 +979,34 @@ describe("ticket-planner close-tab", () => {
     expect(fixture.rows()).toEqual(before);
   });
 
-  // Cases 14 and 12
+  // Cases 14 and 12, a pane of two sessions, and a ticket planner with no session row.
   it.each([
     {
       name: "a pane with no session",
       paneId: "w1:p9",
+      sql: undefined,
       err: `the ticket planner of the milestone ${HANDOFF_SLUG} has no session in pane w1:p9\n`,
     },
     {
       name: "the pane of the newest session",
       paneId: NEW_SESSION.paneId,
+      sql: undefined,
       err: "the session in pane w1:p6 is the newest session of the ticket planner, so its tab stays open\n",
     },
-  ])("stops with no herdr call for $name", async ({ paneId, err }) => {
-    const fixture = await useHandedOff();
+    {
+      name: "a pane of an old session and the newest session",
+      paneId: "w1:p3",
+      sql: "UPDATE role_sessions SET pane_id = 'w1:p3'",
+      err: "the session in pane w1:p3 is the newest session of the ticket planner, so its tab stays open\n",
+    },
+    {
+      name: "a ticket planner with no session row",
+      paneId: "w1:p3",
+      sql: "DELETE FROM role_sessions",
+      err: `the ticket planner of the milestone ${HANDOFF_SLUG} has no session in pane w1:p3\n`,
+    },
+  ])("stops with no herdr call for $name", async ({ paneId, sql, err }) => {
+    const fixture = await useHandedOff(sql);
     const before = fixture.rows();
 
     const { result, herdrCalls } = await runStartCommand({ env: { HERDR_PANE_ID: paneId } }, ...CLOSE_TAB);

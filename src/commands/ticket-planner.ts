@@ -178,12 +178,11 @@ function oldSessionOrFail(
 ): void {
   const found = orFail(io, () => store?.findTicketPlanner(repoKey, slug));
   if (store === undefined || found === undefined) fail(io, `the milestone ${slug} has no ticket planner`);
-  const session = orFail(io, () => store.findTicketPlannerSession(found.roleId, paneId));
-  if (session === undefined) {
-    fail(io, `the ticket planner of the milestone ${slug} has no session in pane ${paneId}`);
-  }
-  if (session.newest) {
+  if (found.paneId === paneId) {
     fail(io, `the session in pane ${paneId} is the newest session of the ticket planner, so its tab stays open`);
+  }
+  if (!orFail(io, () => store.hasTicketPlannerSession(found.roleId, paneId))) {
+    fail(io, `the ticket planner of the milestone ${slug} has no session in pane ${paneId}`);
   }
 }
 

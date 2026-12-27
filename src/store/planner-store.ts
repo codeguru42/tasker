@@ -74,8 +74,8 @@ export interface PlannerStore {
   }): number;
   // Removes only the session row. The role row always stays.
   removeTicketPlannerSession(sessionId: number): void;
-  // The newest session of the role with this pane. newest is true when the role has no newer session.
-  findTicketPlannerSession(roleId: number, paneId: string): { newest: boolean } | undefined;
+  // Whether the role has a session with this pane.
+  hasTicketPlannerSession(roleId: number, paneId: string): boolean;
   // An ended orchestrator does not count.
   findOrchestrator(repoKey: string, slug: string): Orchestrator | undefined;
   // Stores one session. It uses the open role of the orchestrator, which keeps its first initial name, or makes a role.
@@ -176,10 +176,7 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
       LEFT JOIN role_sessions s ON s.id = (SELECT max(id) FROM role_sessions WHERE role_id = r.id)
       WHERE r.role_type = 'ticket-planner' AND r.repo_key = ? AND r.milestone_slug = ?
       ORDER BY r.ended ASC, r.id DESC LIMIT 1`),
-    findTicketPlannerSession: db.prepare(`SELECT
-        id = (SELECT max(id) FROM role_sessions WHERE role_id = s.role_id) AS newest
-      FROM role_sessions s WHERE role_id = ? AND pane_id = ?
-      ORDER BY id DESC LIMIT 1`),
+    ticketPlannerSessionInPane: db.prepare("SELECT id FROM role_sessions WHERE role_id = ? AND pane_id = ? LIMIT 1"),
     insertOrchestrator: db.prepare(`INSERT INTO roles
       (role_type, repo_key, milestone_slug, initial_name)
       VALUES ('orchestrator', ?, ?, ?)
@@ -294,9 +291,8 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
         statements.removeSession.run(sessionId);
       });
     },
-    findTicketPlannerSession(roleId, paneId) {
-      const row = statements.findTicketPlannerSession.get(roleId, paneId) as { newest: number } | undefined;
-      return row === undefined ? undefined : { newest: row.newest !== 0 };
+    hasTicketPlannerSession(roleId, paneId) {
+      return statements.ticketPlannerSessionInPane.get(roleId, paneId) !== undefined;
     },
     findOrchestrator(repoKey, slug) {
       const row = statements.findOrchestrator.get(repoKey, slug) as Orchestrator | undefined;
