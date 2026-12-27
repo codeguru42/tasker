@@ -117,13 +117,9 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
     LEFT JOIN spec_planner_approvals a ON a.role_id = n.role_id
     ORDER BY a.approved_at, a.id`;
   return {
-    // An end can run while a start opens its tab. The start then has the number of an ended spec planner, and ended = 0
-    // makes this spec planner open again.
     insertRole: db.prepare(`INSERT INTO roles
       (role_type, repo_key, milestone_slug, initial_name, spec_planner_number)
       VALUES ('spec-planner', ?, ?, ?, ?)
-      ON CONFLICT (repo_key, initial_name, spec_planner_number) WHERE role_type = 'spec-planner'
-      DO UPDATE SET ended = 0
       RETURNING id`),
     insertSession: db.prepare(`INSERT INTO role_sessions
       (role_id, tab_id, pane_id, report_pane_id, started_at)

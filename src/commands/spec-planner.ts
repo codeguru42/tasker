@@ -23,12 +23,18 @@ import {
 import { loadConfigOrFail, fail, oneLine, orFail, orFailAsync } from "./shared.js";
 import { milestoneSlug, repoSlug } from "../issue-key/path-slug.js";
 import { errorMessage } from "../error-message.js";
+import { shellQuote } from "../shell-quote.js";
 import { packagePath } from "../package-path.js";
 import { fillTemplate } from "../prompts/template.js";
 import { readPromptTemplate } from "../prompts/template-file.js";
 import { runTerminalChild } from "../process/run-child.js";
 import { approvedSpecLinkLayout, milestonePlannerLayout } from "../store/layout.js";
-import { openExistingPlannerStore, openPlannerStore, type PlannerStore } from "../store/planner-store.js";
+import {
+  openExistingPlannerStore,
+  openPlannerStore,
+  type PlannerStore,
+  type SpecPlannerRecord,
+} from "../store/planner-store.js";
 
 interface StartOptions {
   repo?: string;
@@ -63,6 +69,23 @@ function approvedFilesOrFail(io: Io, path: string): { name: string; bytes: Buffe
   }
 }
 
+// Fails when the newest spec planner of the milestone is open. The error gives the stored initial name, because the end
+// command takes only this exact name.
+function noOpenSpecPlannerOrFail(io: Io, newest: SpecPlannerRecord | undefined): void {
+  if (newest === undefined || newest.ended) return;
+  const { repoKey, slug, initialName, tabId } = newest;
+  const tab = tabId === null ? ", but its tab is not known" : ` in tab ${tabId}`;
+  const endCommand = `tasker spec-planner end --repo ${shellQuote(repoKey)} -- ${shellQuote(initialName)}`;
+  fail(
+    io,
+    [
+      `the milestone ${slug} already has an open spec planner${tab}`,
+      `initial name: ${JSON.stringify(initialName)}`,
+      `If no session continues its work, end it before a new start: ${endCommand}`,
+    ].join("\n"),
+  );
+}
+
 async function startSpec(io: Io, initialName: string, options: StartOptions): Promise<void> {
   if (options.reportTo !== undefined) paneIdOrFail(io, "--report-to", options.reportTo);
   const config = loadConfigOrFail(io);
@@ -74,11 +97,12 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
   let store: PlannerStore | undefined = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
     const newest = store.newestSpecPlanner(repoKey, slug);
-    const number = newest?.ended === false ? newest.number : store.nextSpecPlannerNumber(repoKey, slug);
+    noOpenSpecPlannerOrFail(io, newest);
+    const number = store.nextSpecPlannerNumber(repoKey, slug);
     const layout = milestonePlannerLayout(config.dataRoot, repoFolder, initialName, number);
     const repo = config.repos[repoKey];
     const fullName = `spec-planner-${slug}`;
-    const approvedFiles = newest?.ended === true ? approvedFilesOrFail(io, layout.specPlanners.approvedSpecLink) : [];
+    const approvedFiles = newest !== undefined ? approvedFilesOrFail(io, layout.specPlanners.approvedSpecLink) : [];
     const templatePath = packagePath("prompt-templates/start/spec-planner.md");
     const template = readPromptTemplate(templatePath);
     makePlannerFolders(layout.specPlanner);
@@ -233,10 +257,10 @@ async function endSpec(io: Io, initialName: string, options: EndOptions): Promis
 }
 
 export const specPlanner: RegisterCommand = (program, io) => {
-  const group = program.command("spec-planner").description("Start, resume, or end a spec planner");
+  const group = program.command("spec-planner").description("Start, approve, or end a spec planner");
   group
     .command("start")
-    .description("Start or resume a spec planner for an initial name")
+    .description("Start a new spec planner for an initial name")
     .argument("<initial name>", "The initial name of the planned work")
     .option("--repo <key>", "Use the repo with this key")
     .option("--report-to <pane-id>", "Send the ack and the reports to this herdr pane")
