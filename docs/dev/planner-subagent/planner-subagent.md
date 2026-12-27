@@ -332,7 +332,8 @@ folder. The M32 ticket planning session uses `ticket-planner/1/proposals/<number
 its work records. For a pane owner of the [pane proposal files](../shared/pane-proposals.md), the file of the item of a
 pane proposal is the pane proposal file. The orchestrator folder gives its reads, calls and fallback.
 
-The first line of each new proposal file is the field `File kind`.
+The folder `proposals/` of a role is its one queue. It holds both kinds of file: the pane proposal files and the work
+records. The first line of each new proposal file is the field `File kind`.
 [The kind of a file](../shared/pane-proposals.md#the-kind-of-a-file) gives the two values. For example, the orchestrator
 writes `File kind: pane proposal` for an accepted proposal and `File kind: work record` for a lesson.
 
@@ -349,6 +350,10 @@ Before the write, the orchestrator lists `proposals/` with `ls`. `<number>` is 1
 orchestrator never uses a proposal number again in one session, and the order of the numbers is the order of arrival.
 For example, `4.md` has the state `ended`, and `5.md` has no row in the proposal state file. Then the next item gets
 `proposals/6.md`.
+
+The same number rule holds for the pane proposal files and the work records of the M32 ticket planning session. The
+files of both kinds count. [The folder and the name](../shared/pane-proposals.md#the-folder-and-the-name) gives the rule
+for its folder.
 
 The proposal file holds each fact of [The prompt](#the-prompt) that comes from the item. These facts are the words of
 the planning request that belong to the item, word for word, its sender, its date and the source of each fact. An item
