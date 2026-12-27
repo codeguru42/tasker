@@ -18,30 +18,10 @@ const GET_TAB = ["tab", "get", "w1:t2"];
 const GET_PANE = ["pane", "get", "w1:p3"];
 const CLOSE_TAB = ["tab", "close", "w1:t2"];
 
-function orchestratorProblemsOf(store: PlannerStore): unknown {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds orchestratorProblems.
-  return orchestratorProblems(store, REPO, SLUG);
-}
-
-function openSpecPlannerProblemsOf(store: PlannerStore): unknown {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds openSpecPlannerProblems.
-  return openSpecPlannerProblems(store, REPO, SLUG);
-}
-
-async function otherPaneProblemsOf(paneId: string | null): Promise<unknown> {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds otherPaneProblems.
-  return (await otherPaneProblems("w1:t2", paneId)) as unknown;
-}
-
-async function collect(checks: (() => string[] | Promise<string[]>)[]): Promise<unknown> {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds collectProblems.
-  return (await collectProblems(checks)) as unknown;
-}
-
-async function markAndClose(mark: () => boolean, unmark: () => void): Promise<void> {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds markAndCloseTab.
-  await markAndCloseTab({ tabId: "w1:t2", mark, unmark });
-}
+const orchestratorProblemsOf = (store: PlannerStore) => orchestratorProblems(store, REPO, SLUG);
+const openSpecPlannerProblemsOf = (store: PlannerStore) => openSpecPlannerProblems(store, REPO, SLUG);
+const otherPaneProblemsOf = (paneId: string | null) => otherPaneProblems("w1:t2", paneId);
+const markAndClose = (mark: () => boolean, unmark: () => void) => markAndCloseTab({ tabId: "w1:t2", mark, unmark });
 
 async function useStore(): Promise<PlannerStore> {
   const store = await openPlannerStoreAt(useTempDir("tasker-role-end-"));
@@ -179,7 +159,7 @@ describe("otherPaneProblems", () => {
 
 describe("collectProblems", () => {
   it("runs each check and gives all problems in the order of the checks", async () => {
-    const problems = await collect([
+    const problems = await collectProblems([
       () => Promise.resolve(["first", "second"]),
       () => [],
       () => {
