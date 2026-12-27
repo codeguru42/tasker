@@ -207,20 +207,56 @@ describe("question-pane prompt workflow", () => {
       expect.soft(specPlanner).toContain("gives the rule for work after the rounds.");
     });
 
+    const sectionOf = (heading: string) =>
+      (markdownSection(readDoc("docs/dev/spec-planner/spec-planner.md"), heading) ?? "").replace(/\s+/g, " ");
+
+    it("starts the ticket planner with the command in the main checkout", () => {
+      const handoff = sectionOf("Approval and handoff");
+      expect(handoff).toContain(
+        'tasker ticket-planner start <initial name> --repo <repo key> --report-to "$HERDR_PANE_ID"',
+      );
+      expect(handoff).toContain("Run this command in the top folder of the main checkout");
+      expect(handoff).not.toContain("start-tab.js");
+      expect(handoff).not.toContain("start/ticket-planner.md");
+    });
+
+    it.each([
+      ["Exit code 0", "Yes"],
+      ["Start error `timeout`, `agent_name_not_found` or `unknown`, or a start error with no code", "Yes"],
+      ["Start error `agent_name_taken`", "No"],
+      ["The tab does not open", "No"],
+      ["The command stops before the session start for another reason", "No"],
+    ])("gives the wait for the ack after this result: %s", (result, wait) => {
+      expect(sectionOf("Approval and handoff")).toContain(`| ${result} | ${wait} |`);
+    });
+
+    it("accepts only an ack with its slug, the printed pane ID and the own name", () => {
+      const handoff = sectionOf("Approval and handoff");
+      expect(handoff).toContain("a parsed `milestone_slug` equal to the slug of the first prompt");
+      expect(handoff).toContain("a parsed `sender_pane_id` equal to the pane ID that the command printed");
+      expect(handoff).toContain("a parsed `own_name` equal to `ticket-planner-<milestone slug>`");
+    });
+
+    it("says that a retry stops while the rows of the ticket planner stay", () => {
+      expect(sectionOf("Approval and handoff")).toContain("stops with the error of an open ticket planner");
+    });
+
+    it("leaves the milestone to the start command", () => {
+      const milestones = sectionOf("Milestones");
+      expect(milestones).toContain("Do not look up, create, or change a milestone");
+      expect(milestones).toContain("`tasker ticket-planner start` finds or makes the milestone");
+    });
+
     it("covers the handoffs of spec planner 1 and of a follow up spec planner, and their failure paths", () => {
     expect(specPlanner).toMatch(/wrong slug|milestone_slug.{0,120}first prompt.{0,120}slug/i);
     expect(specPlanner).toMatch(/matching acknowledgment.{0,120}End|End.{0,120}matching acknowledgment/i);
     expect(specPlanner).toMatch(/missing acknowledgment|acknowledgment.{0,120}pending/i);
-    expect(specPlanner).toMatch(/failed start.{0,120}no wait|start fails.{0,120}wait/i);
     expect(specPlanner).toMatch(/failed configuration read|configuration read fails/i);
     expect(specPlanner).toMatch(/missing clone|remote differs|clone.{0,120}remote/i);
     expect(specPlanner).toMatch(/origin.{0,140}remote.{0,100}exact match/i);
     expect(specPlanner).toMatch(/main checkout.{0,120}top folder|top folder.{0,120}main checkout/i);
     expect(specPlanner).toMatch(/linked worktree.{0,120}(?:does not|doesn't) qualify|linked worktree path.{0,120}not the local clone/i);
-    expect(specPlanner).toMatch(/start-tab\.js.{0,140}successful result.{0,100}paneId/i);
-    expect(specPlanner).toMatch(/paneId.{0,140}sender_pane_id|sender_pane_id.{0,140}paneId/i);
     expect(specPlanner).toMatch(/same slug.{0,120}old pane.{0,120}(?:wait|pending)|same slug.{0,120}previous pane.{0,120}(?:wait|pending)/i);
-    expect(specPlanner).toMatch(/current attempt.{0,120}paneId|paneId.{0,120}current attempt/i);
     expect(specPlanner).toMatch(/report_pane_id.{0,120}null|target is null/i);
     expect(specPlanner).toMatch(/failed send.{0,120}End pending|send fails.{0,120}End pending/i);
     expect(specPlanner).toContain("A [follow up spec planner](../shared/GLOSSARY.md) can use a copied handoff note");
