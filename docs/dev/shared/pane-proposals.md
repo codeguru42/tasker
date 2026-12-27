@@ -215,9 +215,8 @@ The outside link is `ticket-planner/outside-spec/<n>` in the milestone folder. H
 planner. The link leads to the outside folder of that spec planner. The ticket planning session reads the outside folder
 through the link.
 
-The spec planner makes the outside link before each end of its work. If its spec is approved, it makes the link after
-the approval and before it writes its handoff note. If its spec is not approved, it makes the link before it runs
-`tasker spec-planner end`. In both cases, it does these steps, also with no outside proposal:
+The spec planner makes the outside link after each approval of its spec and before it writes its handoff note. A forced
+end makes no outside link. The spec planner does these steps, also with no outside proposal:
 
 1. Make the outside folder and the folder `ticket-planner/outside-spec/` of the milestone folder with `mkdir -p`.
 2. Run `readlink` on the outside link. If it prints the target of step 3, skip step 3.
@@ -242,12 +241,15 @@ An outside proposal has one of these states:
 
 - `waiting`: the work on the outside proposal did not end.
 - `posted`: a new issue, a comment or a change of an open issue for the outside proposal is on GitHub.
-- `dropped`: the user agreed to the drop.
+- `dropped`: the user agreed to the drop, or a forced end abandoned the spec planner of the file.
 - `duplicate`: another outside proposal holds the same proposal.
 - `in spec`: the approved spec covers the outside proposal.
 
 An outside proposal never has the state `ended`. An outside proposal with no row is a new file, and it does not have the
 state `waiting`. No planner subagent starts for a new file.
+
+A forced end of a spec planner counts as the word of the user for its open outside proposals. An open outside proposal
+has no row, or it has the state `waiting`. The user or `handoff.md` names a spec planner with a forced end.
 
 The session does the steps below after its first read of the spec. It does them again after each final report of a spec
 planner, when it read the new spec. If the read of the spec fails, the steps wait for a read that works.
@@ -258,18 +260,20 @@ rounds. The session also does these steps right before it writes its handoff fil
 
 1. List the folder behind each outside link that exists.
 2. Add a row with the state `waiting` for each new file.
-3. Compare the waiting files of all spec planners. If several files hold the same proposal, keep `waiting` for one file.
+3. Record `dropped` for each waiting file of a spec planner with a forced end. If its planner subagent runs, do this
+   step after the result.
+4. Compare the waiting files of all spec planners. If several files hold the same proposal, keep `waiting` for one file.
    Record `duplicate` for each other file. If a planner subagent already started for one of these files, keep `waiting`
    for that file.
-4. Record `in spec` for each waiting file that the approved spec covers. If its planner subagent runs, do this step
+5. Record `in spec` for each waiting file that the approved spec covers. If its planner subagent runs, do this step
    after the result.
 
 The session judges which files hold the same proposal and which files the spec covers. Both judgments are open on
 purpose. The states `duplicate` and `in spec` need no word of the user. For these two states, this rule wins over
 [No drop with no word of the user](#no-drop-with-no-word-of-the-user).
 
-An outside proposal can get the state `in spec` while a question about it is open. Then the session drops the question
-as moot and tells the user in its tab. It leaves the draft with no post.
+An outside proposal can get the state `in spec`, or `dropped` after a forced end, while a question about it is open.
+Then the session drops the question as moot and tells the user in its tab. It leaves the draft with no post.
 
 A missing folder `ticket-planner/outside-spec/` means that no outside link exists. It is no failure.
 
@@ -335,8 +339,8 @@ milestone of the draft, each question and each answer from the work record. If a
 with that draft. For an outside proposal, this paragraph wins over each rule that makes an answer its own item of
 planning work.
 
-The session records `dropped` only after the user agrees to the drop. After that, it starts no planner subagent for the
-outside proposal.
+The session records `dropped` only after the user agrees to the drop, or after a forced end of the spec planner. After
+that, it starts no planner subagent for the outside proposal.
 
 If the write of a state other than `waiting` fails,
 [The failures of the state file](../planner-subagent/planner-subagent.md#the-failures-of-the-state-file) applies as for
@@ -563,8 +567,8 @@ so its planner subagent can start.
 
 ## The end of the work of the spec planner
 
-Before the spec planner runs `tasker spec-planner end`, it runs `readlink` on its
-[outside link](#the-outside-folder-and-the-outside-link). Then one of these cases applies:
+This section covers an end without `--force`. Before the spec planner runs `tasker spec-planner end`, it runs `readlink`
+on its [outside link](#the-outside-folder-and-the-outside-link). Then one of these cases applies:
 
 - A [hold](#the-hold-after-a-failed-write) keeps a pane proposal with no file. Then the spec planner does not run the
   command. This case wins over the case of a correct link.
@@ -576,7 +580,8 @@ Before the spec planner runs `tasker spec-planner end`, it runs `readlink` on it
   a write of the link fails, the spec planner does not run the command. It tells the user the command and the error.
 
 The reason: after the end, the next start makes spec planner `<n + 1>` with a new folder. So no spec planner reads the
-old folder again. With no outside link, a file of the old folder is lost work.
+old folder again. With no outside link, a file of the old folder is lost work. A forced end abandons the files of the
+old folder, so it needs no outside link.
 
 ## The end of the work of the ticket planner
 
