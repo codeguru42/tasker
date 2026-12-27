@@ -49,3 +49,8 @@ export function fakeHerdr(dir: string, answers: readonly HerdrAnswer[]) {
 export function fakeHerdrInTemp(answers: readonly HerdrAnswer[]) {
   return fakeHerdr(useTempDir("tasker-herdr-"), answers);
 }
+
+// The JSON text that herdr prints for an error.
+export function herdrErrorJson(code: string, message: string): string {
+  return JSON.stringify({ error: { code, message } });
+}

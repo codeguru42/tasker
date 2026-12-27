@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Milestone } from "../../../src/issues/milestone.js";
 import { failureOf } from "../../helpers/errors.js";
 import {
   type FakeGh,
   fakeGh,
   type FakeGhAnswer,
-  type FakeMilestone,
   ghTokenAnswer,
   githubMilestoneCreateAnswer,
   githubMilestonesAnswer,
@@ -39,7 +39,7 @@ describe("milestones of the GitHub provider", () => {
     await providerModule.createGithubProvider({ account: "octo" }).milestones(PROJECT, gh.env);
 
   it("gives the title and the state of each milestone in the order of the output", async () => {
-    const milestones: FakeMilestone[] = [
+    const milestones: Milestone[] = [
       { title: "M31 — Orchestrator", state: "closed" },
       { title: 'A "quoted" title', state: "open" },
       { title: "A title with\na line break", state: "open" },

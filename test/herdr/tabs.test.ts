@@ -9,7 +9,7 @@ import {
   startHerdrSessionWithScreen,
   waitForHerdrSessionName,
 } from "../../src/herdr/tabs.js";
-import { fakeHerdr, type HerdrAnswer } from "../helpers/herdr.js";
+import { fakeHerdr, type HerdrAnswer, herdrErrorJson } from "../helpers/herdr.js";
 import { useProcessEnv } from "../helpers/temp.js";
 
 const streamProbe = vi.hoisted(() => ({
@@ -101,7 +101,7 @@ describe("shared herdr tab operations", () => {
   });
 
   it("prefers a parsable stderr error code over stdout", async () => {
-    const stderr = JSON.stringify({ error: { code: "agent_name_not_found", message: "unknown agent" } });
+    const stderr = herdrErrorJson("agent_name_not_found", "unknown agent");
     const stdout = JSON.stringify({ code: "other", message: "different" });
     const herdr = setup([
       command(["agent", "start", "a", "--kind", "pi", "--pane", "p", "--", "--x", "one two"], stdout, stderr, 1),
@@ -127,13 +127,13 @@ describe("shared herdr tab operations", () => {
     {
       name: "agent_name_not_found",
       stdout: "",
-      stderr: JSON.stringify({ error: { code: "agent_name_not_found", message: "unknown agent" } }),
+      stderr: herdrErrorJson("agent_name_not_found", "unknown agent"),
       details: { code: "agent_name_not_found", message: "unknown agent" },
     },
     {
       name: "timeout",
       stdout: "",
-      stderr: JSON.stringify({ error: { code: "timeout", message: "the agent did not start" } }),
+      stderr: herdrErrorJson("timeout", "the agent did not start"),
       details: { code: "timeout", message: "the agent did not start" },
     },
     {

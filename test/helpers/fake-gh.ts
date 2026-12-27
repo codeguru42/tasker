@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import type { Milestone } from "../../src/issues/milestone.js";
 import {
   answerChecks,
   type FakeAnswer,
@@ -65,15 +66,9 @@ export function githubIssueAnswer(issue: {
   };
 }
 
-// One milestone of a canned answer.
-export interface FakeMilestone {
-  title: string;
-  state: "open" | "closed";
-}
-
 // The answer of the call that reads the milestones of a project. It prints one JSON object with the state and the title
 // for each milestone. gh gives the keys in alphabetical order.
-export function githubMilestonesAnswer(read: { project: string; milestones: readonly FakeMilestone[] }): FakeGhAnswer {
+export function githubMilestonesAnswer(read: { project: string; milestones: readonly Milestone[] }): FakeGhAnswer {
   return {
     args: [
       "api",

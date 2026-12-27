@@ -4,7 +4,7 @@ import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runChild } from "../src/process/run-child.js";
-import { fakeHerdr, type HerdrAnswer } from "./helpers/herdr.js";
+import { fakeHerdr, type HerdrAnswer, herdrErrorJson } from "./helpers/herdr.js";
 import { writeFakeCommand } from "./helpers/fake-commands.js";
 import { savePid, waitUntil } from "./helpers/processes.js";
 import { repoRoot } from "./helpers/processes.js";
@@ -277,7 +277,7 @@ describe("installed herdr scripts", () => {
   });
 
   it("reports both IDs and the start error after tab creation", () => {
-    const startError = JSON.stringify({ error: { code: "agent_name_taken", message: "the agent name is taken" } });
+    const startError = herdrErrorJson("agent_name_taken", "the agent name is taken");
     const standins = prepareStandins(
       "start-error-after-create",
       [

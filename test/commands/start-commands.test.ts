@@ -5,7 +5,7 @@ import { roleDatabasePath } from "../../src/store/layout.js";
 import { runCommand } from "../helpers/cli.js";
 import { useDataRootConfig } from "../helpers/config.js";
 import { fakeGh, ghTokenAnswer, githubMilestoneCreateAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
-import { fakeHerdrInTemp, type HerdrAnswer } from "../helpers/herdr.js";
+import { fakeHerdrInTemp, type HerdrAnswer, herdrErrorJson } from "../helpers/herdr.js";
 import { writeApprovedSpec } from "../helpers/planner-store.js";
 import { firstSpecPlannerPrompt, ticketPlannerPrompt } from "../helpers/prompt-templates.js";
 import { roleDatabaseTables } from "../helpers/store.js";
@@ -120,10 +120,6 @@ function expectNoPaneRead(
   );
 }
 
-function jsonError(code: string, message: string): string {
-  return JSON.stringify({ error: { code, message } });
-}
-
 describe.each(startCommands)("$name in a new tab", (row) => {
   it("prints the IDs of the new tab after a good start", async () => {
     const { result, calls, startCalls } = await runStart(row, {});
@@ -135,19 +131,19 @@ describe.each(startCommands)("$name in a new tab", (row) => {
   it.each([
     {
       name: "the code timeout",
-      answer: { stderr: jsonError("timeout", "the agent did not start") },
+      answer: { stderr: herdrErrorJson("timeout", "the agent did not start") },
       code: "timeout",
       message: "the agent did not start",
     },
     {
       name: "the code agent_name_not_found",
-      answer: { stderr: jsonError("agent_name_not_found", "unknown agent") },
+      answer: { stderr: herdrErrorJson("agent_name_not_found", "unknown agent") },
       code: "agent_name_not_found",
       message: "unknown agent",
     },
     {
       name: "the code agent_name_taken",
-      answer: { stderr: jsonError("agent_name_taken", "the name is in use") },
+      answer: { stderr: herdrErrorJson("agent_name_taken", "the name is in use") },
       code: "agent_name_taken",
       message: "the name is in use",
     },

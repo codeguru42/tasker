@@ -2,21 +2,22 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { commands } from "../../src/commands/index.js";
+import type { Milestone } from "../../src/issues/milestone.js";
 import { roleDatabasePath } from "../../src/store/layout.js";
 import { runCommand } from "../helpers/cli.js";
 import { useDataRootConfig, validConfig } from "../helpers/config.js";
 import {
   fakeGh,
   type FakeGhAnswer,
-  type FakeMilestone,
   ghTokenAnswer,
   githubMilestoneCreateAnswer,
   githubMilestonesAnswer,
 } from "../helpers/fake-gh.js";
-import { fakeHerdrInTemp, type HerdrAnswer, herdrScriptsDir } from "../helpers/herdr.js";
+import { fakeHerdrInTemp, type HerdrAnswer, herdrErrorJson, herdrScriptsDir } from "../helpers/herdr.js";
 import { openPlannerStoreAt, writeApprovedSpec } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { ticketPlannerPrompt } from "../helpers/prompt-templates.js";
+import { EMPTY_STATE_TABLE } from "../helpers/question-files.js";
 import { makeOldPlannerDatabase, roleDatabaseTables, withRawDatabase } from "../helpers/store.js";
 import { useProcessEnv, useTempDir, writeFileWithParents } from "../helpers/temp.js";
 
@@ -25,20 +26,19 @@ const INITIAL_NAME = "M32 — Initial Planner";
 const SLUG = "m32-initial-planner";
 const OWN_NAME = "ticket-planner-m32-initial-planner";
 const AGENT_NAME = "ticket-planner-m32-initial-plann";
-const EMPTY_STATE_TABLE = "| Question ID | State |\n| --- | --- |\n";
 const ID_LINES = "tab: w1:t2\npane: w1:p2\n";
 const STILL_RUNS = "The session can still run in pane w1:p2.\n";
 const OPEN_ERROR = `the milestone ${SLUG} already has an open ticket planner in tab w1:t2\n`;
 
 const token = ghTokenAnswer("codeguru42", "gho_main");
-const readAnswer = (...milestones: FakeMilestone[]) => githubMilestonesAnswer({ project: REPO_KEY, milestones });
+const readAnswer = (...milestones: Milestone[]) => githubMilestonesAnswer({ project: REPO_KEY, milestones });
 const createAnswer = githubMilestoneCreateAnswer({ project: REPO_KEY, title: INITIAL_NAME });
 const failed = (answer: FakeGhAnswer, stderr: string): FakeGhAnswer => ({ args: answer.args, stderr, exitCode: 1 });
 // The answers of a tracker that has no milestone and makes one.
 const NEW_MILESTONE = [readAnswer(), createAnswer];
 
 const herdrError = (code: string) => ({
-  stderr: JSON.stringify({ error: { code, message: "the start failed" } }),
+  stderr: herdrErrorJson(code, "the start failed"),
   exitCode: 1,
 });
 

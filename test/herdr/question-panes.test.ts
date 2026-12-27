@@ -10,7 +10,7 @@ import {
   type JudgeFirstReply,
 } from "../../src/herdr/question-panes.js";
 import { readArgLog, writeFakeCommand, logLine } from "../helpers/fake-commands.js";
-import { fakeHerdr, type HerdrAnswer } from "../helpers/herdr.js";
+import { fakeHerdr, type HerdrAnswer, herdrErrorJson } from "../helpers/herdr.js";
 import { useProcessEnv } from "../helpers/temp.js";
 import { shellQuote } from "../../src/shell-quote.js";
 
@@ -168,14 +168,7 @@ describe("shared herdr question-pane operations", () => {
   });
 
   it("closes a pane when herdr returns a parsed pane_not_found code", async () => {
-    const trace = setup([
-      answer(
-        ["pane", "close", "q-pane"],
-        "",
-        JSON.stringify({ error: { code: "pane_not_found", message: "gone" } }),
-        1,
-      ),
-    ]);
+    const trace = setup([answer(["pane", "close", "q-pane"], "", herdrErrorJson("pane_not_found", "gone"), 1)]);
 
     await expect(closeHerdrQuestionPane("q-pane")).resolves.toBeUndefined();
     expect(trace.herdr.calls()).toEqual([["pane", "close", "q-pane"]]);
@@ -584,7 +577,7 @@ describe("shared herdr question-pane operations", () => {
   });
 
   it("keeps the start error when an open pane fails first-reply proof", async () => {
-    const startError = JSON.stringify({ error: { code: "agent_name_not_found", message: "named agent is missing" } });
+    const startError = herdrErrorJson("agent_name_not_found", "named agent is missing");
     const trace = setup([
       answer(
         ["pane", "split", "owner-pane", "--direction", "right", "--cwd", "/repo"],

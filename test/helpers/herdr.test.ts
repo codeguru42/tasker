@@ -3,7 +3,7 @@ import { existsSync, rmSync } from "node:fs";
 import { basename, isAbsolute, join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readArgLog } from "./fake-commands.js";
-import { fakeHerdrInTemp, herdrScriptsDir } from "./herdr.js";
+import { fakeHerdrInTemp, herdrErrorJson, herdrScriptsDir } from "./herdr.js";
 
 function expectUnansweredCall(herdr: ReturnType<typeof fakeHerdrInTemp>, args: string[], exitCode: number): void {
   try {
@@ -23,6 +23,14 @@ describe("herdrScriptsDir", () => {
     expect(basename(herdrScriptsDir)).toBe("herdr-scripts");
     expect(herdrScriptsDir.endsWith(sep)).toBe(false);
     expect(existsSync(join(herdrScriptsDir, "send-pane-message.js"))).toBe(true);
+  });
+});
+
+describe("herdrErrorJson", () => {
+  it("gives the JSON text of a herdr error", () => {
+    expect(herdrErrorJson("timeout", "the agent did not start")).toBe(
+      '{"error":{"code":"timeout","message":"the agent did not start"}}',
+    );
   });
 });
 

@@ -16,6 +16,7 @@ import { commands } from "../../src/commands/index.js";
 import type { RegisterCommand } from "../../src/cli.js";
 import { specPlanner } from "../../src/commands/spec-planner.js";
 import { openHerdrTab, startHerdrSession } from "../../src/herdr/tabs.js";
+import type { Milestone } from "../../src/issues/milestone.js";
 import type { LayoutStep } from "../../src/store/layout-steps.js";
 import { milestonePlannerLayout, roleDatabasePath } from "../../src/store/layout.js";
 import { milestoneSlug, repoSlug } from "../../src/issue-key/path-slug.js";
@@ -23,19 +24,13 @@ import { runGit } from "../../src/vcs/git/run.js";
 import { makeGitOrigin, writeFakeGit } from "../helpers/git.js";
 import { ageFile, treeSnapshot, useProcessEnv, useTempDir, writeFileWithParents } from "../helpers/temp.js";
 import { logLine, pathWithFirst, readArgLog, writeFakeCommand } from "../helpers/fake-commands.js";
-import {
-  fakeGh,
-  type FakeGhAnswer,
-  type FakeMilestone,
-  ghTokenAnswer,
-  githubMilestonesAnswer,
-} from "../helpers/fake-gh.js";
+import { fakeGh, type FakeGhAnswer, ghTokenAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
 import { runCommand } from "../helpers/cli.js";
 import { useDataRootConfig, validConfig } from "../helpers/config.js";
 import { herdrScriptsDir } from "../helpers/herdr.js";
 import { openPlannerStoreAt } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
-import { writeQuestion } from "../helpers/question-files.js";
+import { EMPTY_STATE_TABLE, writeQuestion } from "../helpers/question-files.js";
 import {
   layoutStepRows,
   makeOldPlannerDatabase,
@@ -47,7 +42,6 @@ import {
 import { firstSpecPlannerPrompt } from "../helpers/prompt-templates.js";
 import { commandsInHelp } from "../skill-coverage.js";
 
-const EMPTY_STATE_TABLE = "| Question ID | State |\n| --- | --- |\n";
 const STATE_TABLE_WITH_ROW = `${EMPTY_STATE_TABLE}| sp-1.1 | open |\n`;
 
 const renameBoundary = vi.hoisted(() => ({ callback: null as null | ((source: string, destination: string) => void) }));
@@ -2631,14 +2625,14 @@ describe("the layout steps of the planner files", () => {
     const R = "codeguru42-tasker";
     const MAIN = "codeguru42/tasker";
     // The closed milestone makes sure that the step also uses closed milestones.
-    const MAIN_MILESTONES: FakeMilestone[] = [
+    const MAIN_MILESTONES: Milestone[] = [
       { title: "M31 — Orchestrator", state: "open" },
       { title: "M7 — Build and verify", state: "closed" },
     ];
     const SIDE_REPO = { "octo/side": { provider: "github", account: "octo", project: "octo/app" } };
     const mainToken = ghTokenAnswer("codeguru42", "gho_main");
     const sideToken = ghTokenAnswer("octo", "gho_octo");
-    const mainAnswers = (milestones: readonly FakeMilestone[] = MAIN_MILESTONES) => [
+    const mainAnswers = (milestones: readonly Milestone[] = MAIN_MILESTONES) => [
       mainToken,
       githubMilestonesAnswer({ project: MAIN, milestones }),
     ];
