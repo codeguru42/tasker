@@ -228,7 +228,7 @@ the errors of the command.
 
 The option `--force` is for a ticket planner that posted no ticket, for example after the user stops the work. The
 command then runs no check. For the files of a spec planner that the user gave up, follow
-[Pane proposal files](shared/pane-proposals.md).
+[The end of the work of the ticket planner](shared/pane-proposals.md#the-end-of-the-work-of-the-ticket-planner).
 
 ### The ticket list
 

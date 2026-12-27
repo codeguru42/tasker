@@ -578,6 +578,17 @@ Before the spec planner runs `tasker spec-planner end`, it runs `readlink` on it
 The reason: after the end, the next start makes spec planner `<n + 1>` with a new folder. So no spec planner reads the
 old folder again. With no outside link, a file of the old folder is lost work.
 
+## The end of the work of the ticket planner
+
+A waiting file in the folder `proposals/` of the ticket planner blocks `tasker ticket-planner end`. A waiting file
+behind an outside link also blocks the command.
+[The checks of the end](../../../skills/tasker/references/ticket-planner.md#the-checks-of-the-end) gives the exact
+checks. [The end of the ticket planner](../planner.md#the-end-of-the-ticket-planner) gives the end steps.
+
+The outside link of a spec planner that the user gave up stays. So its waiting files still block the command. The ticket
+planner asks the user for the drop of these files in its question pane. After the user agrees, it records the state
+`dropped` for each file.
+
 ## The failures at a start or a handoff
 
 No failure loses a file, so each file stays where it is. These failures are in scope:
