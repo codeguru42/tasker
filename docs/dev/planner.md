@@ -598,13 +598,13 @@ The start of step 7 needs no go of the user. The other start rules hold, for exa
 The approval of the new spec by the user covers each add, change and close of a planned ticket. A new ticket goes to a
 fresh planner subagent. For each other ticket, the state of its issue gives the work:
 
-| State of the issue        | The new spec changes the ticket                                 | The new spec drops the ticket                                                   |
-| ------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| No posted issue           | A fresh planner subagent gets the new text.                     | The work record gets the state `ended`, and nothing posts.                      |
-| An open issue, no task    | A planner subagent changes the body after its reviews.          | [The close of a dropped ticket](#the-close-of-a-dropped-ticket) gives the work. |
-| An open issue with a task | The issue stays. A follow-on ticket gets the change.            | The issue stays open. A follow-on ticket removes the work.                      |
-| A closed issue            | [The order of the work](#the-order-of-the-work) gives the work. | The same rule gives the work.                                                   |
-| Not known, a read failed  | Nothing posts. The user gets the command and the error.         | Nothing closes. The user gets the command and the error.                        |
+| State of the issue        | The new spec changes the ticket                                                                                             | The new spec drops the ticket                                                   |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| No posted issue           | A fresh planner subagent gets the new text.                                                                                 | The work record gets the state `ended`, and nothing posts.                      |
+| An open issue, no task    | A planner subagent changes the body after its reviews.                                                                      | [The close of a dropped ticket](#the-close-of-a-dropped-ticket) gives the work. |
+| An open issue with a task | The issue stays. A follow-on ticket gets a change of the title or the body. A new blocked-by link goes on the issue itself. | The issue stays open. A follow-on ticket removes the work.                      |
+| A closed issue            | [The order of the work](#the-order-of-the-work) gives the work.                                                             | The same rule gives the work.                                                   |
+| Not known, a read failed  | Nothing posts. The user gets the command and the error.                                                                     | Nothing closes. The user gets the command and the error.                        |
 
 The new spec can change a ticket with a returned draft. The steps for a returned draft in
 [The hold of the planned tickets](#the-hold-of-the-planned-tickets) then give its one start. The table gives the kind of
