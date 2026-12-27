@@ -122,10 +122,11 @@ after the close of that pane. Each step has one purpose and its own number, so t
    Then write the handoff file in your own handoff folder, as [The handoff file](../shared/handoff.md#the-handoff-file)
    says.
 
-   Before the write, read the data root and run `mkdir -p` on the folder, as
-   [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) says. If one of these calls or the write
-   fails, follow [the failure rule](../shared/limits.md#the-failure-rule). Then start no new orchestrator, keep your tab
-   open and tell the user. While the bar of the fallback holds, wait for the next word of the user before the write.
+   Before the write, run `mkdir -p` on the folder. If your prompt gives no path of your orchestrator folder, read the
+   data root first. [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) gives both calls. If one of
+   these calls or the write fails, follow [the failure rule](../shared/limits.md#the-failure-rule). Then start no new
+   orchestrator, keep your tab open and tell the user. While the bar of the fallback holds, wait for the next word of
+   the user before the write.
 
 5. After step 4 wrote the file, start the new orchestrator, as
    [The start of the new orchestrator](#the-start-of-the-new-orchestrator) says. That section also covers a failed
@@ -480,18 +481,22 @@ The handoff file of the orchestrator holds the parts of
 [The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file). The old orchestrator also puts these
 parts in the handoff file:
 
-- The prompt names the scope, the path of the file, the session name, the first free item id (the number after the last
-  id of a question or a progress report, as [The last item id](../shared/handoff.md#the-last-item-id) says) and
+- The prompt names the scope, the path of the file, the path of the orchestrator folder, the session name, the first
+  free item id (the number after the last id of a question or a progress report, as
+  [The last item id](../shared/handoff.md#the-last-item-id) says) and
   [The start of the new orchestrator](#the-start-of-the-new-orchestrator). The first step of the prompt is the prompt
   read of [The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file). The prompt also names each
   extra doc. An extra doc is a doc that the prompt of the old orchestrator named and that the fixed list of
   [the re-read rule](../shared/doc-reads.md#the-re-read-rule) does not hold. The fixed list holds each page of the list
   "The pages". So a page is never an extra doc, also a page that the old orchestrator read on need. The old orchestrator
   fills [`prompt-templates/handoff/orchestrator.md`](../../../prompt-templates/handoff/orchestrator.md). `{{SCOPE}}` is
-  the scope, `{{HANDOFF_PATH}}` the path of the file, `{{SESSION_NAME}}` the session name, `{{FIRST_FREE_ITEM_ID}}` the
-  first free item id and `{{EXTRA_DOCS}}` the extra docs with the label "Extra docs:", or empty. Then it splits the
-  result on newlines, drops each empty line and joins the rest with one space, so that the prompt is one line. An empty
-  `{{EXTRA_DOCS}}` or `{{OPEN_ISSUES}}` leaves no word.
+  the scope, `{{HANDOFF_PATH}}` the path of the file, `{{ORCHESTRATOR_FOLDER}}` the absolute path of the orchestrator
+  folder, `{{SESSION_NAME}}` the session name, `{{FIRST_FREE_ITEM_ID}}` the first free item id and `{{EXTRA_DOCS}}` the
+  extra docs with the label "Extra docs:", or empty. The old orchestrator takes the path of the orchestrator folder from
+  its own prompt. If its own prompt gives no path, it uses the path that it made from the data root, the repo key and
+  its [folder name](../shared/limits.md#the-orchestrator-folder). Then it splits the result on newlines, drops each
+  empty line and joins the rest with one space, so that the prompt is one line. An empty `{{EXTRA_DOCS}}` or
+  `{{OPEN_ISSUES}}` leaves no word.
 - For a set scope, the prompt names each open issue of the set as it stands at the handoff. `{{OPEN_ISSUES}}` holds the
   open issues with the label "Open issues:", in the form of the first prompt of
   [The start of an orchestrator](../../orchestrator.md#the-start-of-an-orchestrator). It is empty for a milestone scope.
@@ -530,10 +535,9 @@ example the requested change, stay as [The open peer requests](#the-open-peer-re
 question stays in its question file through the handoff, as
 [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) says. The handoff file holds no list of the items
 of planning work that have a [proposal file](../planner-subagent/planner-subagent.md#the-proposal-file). It holds the
-full text of each question with no file. It gives no path of the three folders and no path of `drafts/`. The new
-orchestrator makes these paths itself from the data root, the repo key and its
-[folder name](../shared/limits.md#the-orchestrator-folder). For a milestone scope, the prompt gives the milestone title
-that this name needs. A path of a draft file in the text of a question stays as it is.
+full text of each question with no file. It gives no path of the three folders and no path of `drafts/`. The prompt in
+the file gives the path of the orchestrator folder. The new orchestrator makes the paths of these folders from it. A
+path of a draft file in the text of a question stays as it is.
 
 After the write of its handoff file, the old orchestrator writes no new file in the three folders. It also changes no
 state of a proposal file and gives no new question id. A question that reaches it after the write gets no question file.

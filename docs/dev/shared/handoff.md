@@ -196,8 +196,9 @@ after a handoff is the one exception. It does this check after all its
 [The start of the new orchestrator](../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator) says. The
 new session of a topic handoff is not a new orchestrator after a handoff, also for the role orchestrator. The new
 session lists the shared handoff folder `$HOME/Documents/tasker/handoff/` with `ls`. A new orchestrator lists its own
-handoff folder in its place, as [The handoff file](#the-handoff-file) says. Before that list, it reads the data root and
-runs `mkdir -p`, as [The orchestrator folder](limits.md#the-orchestrator-folder) says.
+handoff folder in its place, as [The handoff file](#the-handoff-file) says. Before that list, it runs `mkdir -p` on the
+folder. If its prompt gives no path of its orchestrator folder, it reads the data root first.
+[The orchestrator folder](limits.md#the-orchestrator-folder) gives both calls.
 
 The files of its role are the files whose names [The handoff file](#the-handoff-file) gives for that role. A file with a
 later date and time in its name is newer.

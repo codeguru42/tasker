@@ -4,6 +4,7 @@ description: Load this template when an old orchestrator writes the prompt of it
 placeholders:
   SCOPE: The scope, "the milestone <title>" for a milestone scope or "a set of issues" for a set scope.
   HANDOFF_PATH: The full path of the handoff file.
+  ORCHESTRATOR_FOLDER: The absolute path of the orchestrator folder.
   SESSION_NAME: The session name of the new orchestrator, orchestrator-<slug>.
   FIRST_FREE_ITEM_ID: The first free item id, as "The last item id" of docs/dev/shared/handoff.md says.
   EXTRA_DOCS: "Extra docs: " and each extra doc with a final period, or empty if the prompt has no extra doc.
@@ -14,6 +15,7 @@ You are the new orchestrator after a handoff. Your scope is {{SCOPE}}.
 {{OPEN_ISSUES}}
 Your session name is {{SESSION_NAME}}.
 Your handoff file is {{HANDOFF_PATH}}.
+Your orchestrator folder is {{ORCHESTRATOR_FOLDER}}.
 Your first free item id is {{FIRST_FREE_ITEM_ID}}.
 {{EXTRA_DOCS}}
 Then do your steps of "The start of the new orchestrator" in docs/dev/orchestrator/handoff-orchestrator.md. Do "The check of the handoff folder" of docs/dev/shared/handoff.md at the time that section gives.
