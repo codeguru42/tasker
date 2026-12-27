@@ -1341,9 +1341,57 @@ describe("the start of each session of the ticket planner in the docs", () => {
       const section = flat(markdownSection(readDoc("skills/tasker/references/spec-planner.md"), heading));
       expect(section).toContain("`tasker ticket-planner start`");
       expect(section).toContain("`tasker ticket-planner close-tab`");
+      expect(section).toContain("`tasker ticket-planner end`");
       expect(section).toContain("`tasker orchestrator start`");
     },
   );
+
+  const ticketPlannerReference = () => readDoc("skills/tasker/references/ticket-planner.md");
+
+  it.each([
+    ["The checks of the end", 'cannot end ticket planner 1 for codeguru42/tasker "M36 — Ticket Planner":'],
+    ["The checks of the end", "- these proposal files wait: proposals/4.md, ../outside-spec/2/7.md"],
+    ["The checks of the end", "- these questions are open: tp-1.4"],
+    ["The checks of the end", "- no orchestrator started for the milestone m36-ticket-planner"],
+    ["The checks of the end", "- the tab w1:t2 has 1 other pane"],
+    ["The checks of the end", '- spec planner 2 is open, initial name: "M36: \\"Ticket\\" Planner 2"'],
+    ["The checks of the end", "`cannot read <path>: <error>`"],
+    ["The close of the tab", 'Ended ticket planner 1 for codeguru42/tasker "M36 — Ticket Planner".'],
+    ["Errors of the end", "`the milestone <slug> has no ticket planner`"],
+    ["Errors of the end", "`the role database has no tab for the ticket planner of the milestone <slug>`"],
+    ["Errors of the end", "`cannot close the tab <tab id>: <error>`"],
+    ["Errors of the end", "`cannot remove the end mark from the role database: <error>`"],
+  ])("gives this message of the end command in the command reference, in %s: %s", (heading, message) => {
+    expect(flat(markdownSubsection(ticketPlannerReference(), heading))).toContain(message);
+  });
+
+  it.each([
+    "If the user resumed the session in another tab, that tab stays open.",
+    "After a forced end, `tasker ticket-planner start` for the milestone still stops with the error `the ticket planner of the milestone <slug> ended`.",
+  ])("gives this limit of the end command in the command reference: %s", (limit) => {
+    expect(flat(markdownSubsection(ticketPlannerReference(), "Limits of the end"))).toContain(limit);
+  });
+
+  it("says in the command reference how to end the rows of a failed start", () => {
+    const section = flat(markdownSection(ticketPlannerReference(), "Start errors"));
+    expect(section).toContain("[`tasker ticket-planner end`](#tasker-ticket-planner-end)");
+    expect(section).toContain("`--force`");
+    expect(section).not.toContain("No command removes this ticket planner");
+  });
+
+  it("links from the error of an open ticket planner to the end command", () => {
+    expect(flat(markdownSection(ticketPlannerReference(), "Errors"))).toContain("(#tasker-ticket-planner-end)");
+  });
+
+  it("names the end in the description of the command reference", () => {
+    expect(ticketPlannerReference()).toMatch(/^description: .*\bend\b.*$/m);
+  });
+
+  it("links from the command index of the skill to the end command", () => {
+    expect(markdownSubsection(readDoc("skills/tasker/SKILL.md"), "`tasker ticket-planner end`")).toContain(
+      "(references/ticket-planner.md#tasker-ticket-planner-end)",
+    );
+  });
 
   it.each(["The search for a milestone", "The make of a milestone"])(
     "gives the exception of a handoff in the issue tracker doc: %s",
