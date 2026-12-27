@@ -404,7 +404,8 @@ gives the `scope` of such a ticket and the rule for its issue.
 
 #### The end of the work
 
-The steps of [The end of the ticket planner](#the-end-of-the-ticket-planner) hold, with one change in step 3. As
+The steps of [The end of the ticket planner](#the-end-of-the-ticket-planner) hold, with one change in step 3. They start
+only after the posts of the tickets of the list. If no ticket is posted, they do not start. As
 [The rules that hold](#the-rules-that-hold) says, step 1 does not hold, because it needs a spec planner. In step 3, the
 session runs this command:
 
