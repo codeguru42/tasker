@@ -440,9 +440,11 @@ describe("ticket-planner start", () => {
       herdr: [tabAnswer, fixture.sessionAnswer(herdrError("agent_name_taken"))],
     });
 
-    expect(result).toMatchObject({ code: 1, out: "" });
-    expect(result.err).toContain(`Herdr start failed: agent_name_taken\nthe start failed\n${ID_LINES}${STILL_RUNS}`);
-    expect(result.err).toContain("removal refused");
+    expect(result).toEqual({
+      code: 1,
+      out: "",
+      err: `Herdr start failed: agent_name_taken\nthe start failed\n${ID_LINES}${STILL_RUNS}cannot remove the ticket planner from the role database: removal refused\n`,
+    });
     expect(fixture.rows().roles).toHaveLength(1);
   });
 

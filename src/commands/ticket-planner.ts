@@ -1,8 +1,4 @@
 import type { Io, RegisterCommand } from "../cli.js";
-import { errorMessage } from "../error-message.js";
-import { provesNoSession } from "../herdr/command.js";
-import { openHerdrTab, startHerdrSession } from "../herdr/tabs.js";
-import { milestoneSlug, repoSlug } from "../issue-key/path-slug.js";
 import { projectOf } from "../issue-key/resolve.js";
 import { findOrMakeMilestone } from "../issues/milestone.js";
 import { issueProviderFor } from "../issues/provider.js";
@@ -12,22 +8,16 @@ import { readPromptTemplate } from "../prompts/template-file.js";
 import { approvedSpecLinkPath, approvedSpecPath, ticketPlannerRunLayout } from "../store/layout.js";
 import { openPlannerStore, type PlannerStore } from "../store/planner-store.js";
 import {
-  herdrAgentName,
   makeRoleFolders,
-  paneIdOrFail,
-  resolveRoleRepo,
+  resolveRoleStart,
   sessionArgs,
-  tabStartErrorText,
+  startSessionInNewTab,
+  type RoleStartOptions,
 } from "./role-start.js";
-import { fail, loadConfigOrFail, orFail, orFailAsync, readFileOrFail } from "./shared.js";
+import { fail, orFail, orFailAsync, readFileOrFail } from "./shared.js";
 
 // A milestone has one run of its ticket planner.
 const RUN = 1;
-
-interface StartOptions {
-  repo?: string;
-  reportTo?: string;
-}
 
 // Stops the command when the milestone has a ticket planner, also an ended one.
 function noTicketPlannerOrFail(io: Io, store: PlannerStore, repoKey: string, slug: string): void {
@@ -39,33 +29,12 @@ function noTicketPlannerOrFail(io: Io, store: PlannerStore, repoKey: string, slu
   fail(io, `${open} in tab ${found.tabId}`);
 }
 
-// The text of a failed session start. It first removes the rows of the ticket planner when no session runs. After each
-// other error a session can run, so the rows stay.
-function startErrorText(
-  store: PlannerStore,
-  roleId: number,
-  error: unknown,
-  tab: { tabId: string; paneId: string },
-): string {
-  const text = tabStartErrorText(error, tab);
-  if (!provesNoSession(error)) return text;
-  try {
-    store.removeTicketPlanner(roleId);
-    return text;
-  } catch (removalError) {
-    return `${text}\ncannot remove the ticket planner from the role database: ${errorMessage(removalError)}`;
-  }
-}
-
-async function startTicketPlanner(io: Io, initialName: string, options: StartOptions): Promise<void> {
-  if (options.reportTo !== undefined) paneIdOrFail(io, "--report-to", options.reportTo);
-  const reportPaneId = options.reportTo ?? null;
-  const config = loadConfigOrFail(io);
-  const repoKey = await resolveRoleRepo(io, config, options.repo);
-  const slug = orFail(io, () => milestoneSlug(initialName));
-  const repoFolder = orFail(io, () => repoSlug(repoKey));
-  const { workspaceId } = paneIdOrFail(io, "HERDR_PANE_ID", process.env.HERDR_PANE_ID);
-  const repo = config.repos[repoKey];
+async function startTicketPlanner(io: Io, initialName: string, options: RoleStartOptions): Promise<void> {
+  const { config, repoKey, repo, slug, repoFolder, currentPane, reportPaneId } = await resolveRoleStart(
+    io,
+    initialName,
+    options,
+  );
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
@@ -91,41 +60,35 @@ async function startTicketPlanner(io: Io, initialName: string, options: StartOpt
       ),
     );
     orFail(io, () => makeRoleFolders(ticketPlannerRunLayout(config.dataRoot, repoFolder, slug, RUN)));
-    const tab = await orFailAsync(io, () => openHerdrTab({ workspaceId, cwd: process.cwd(), label: ownName }));
-    const ids = `tab: ${tab.tabId}\npane: ${tab.paneId}`;
-
-    let prompt: string;
-    let roleId: number;
-    try {
-      prompt = fillTemplate("start/ticket-planner", template.body, {
-        REPO_KEY: repoKey,
-        INITIAL_NAME: initialName,
-        MILESTONE_SLUG: slug,
-        MILESTONE_TITLE: title,
-        FINAL_PATH: approvedSpecLinkPath(config.dataRoot, repoFolder, slug),
-        REPORT_PANE_ID: reportPaneId,
-        SCRIPTS_DIR: packagePath("herdr-scripts"),
-      });
-      // The rows come before the session start, so that a stop of tasker leaves no session that no row names.
-      roleId = store.insertTicketPlanner({
-        repoKey,
-        milestoneSlug: slug,
-        initialName,
-        runNumber: RUN,
-        tabId: tab.tabId,
-        paneId: tab.paneId,
-        reportPaneId,
-      });
-    } catch (error) {
-      fail(io, `${errorMessage(error)}\n${ids}`);
-    }
-
-    await orFailAsync(
-      io,
-      () => startHerdrSession({ agentName: herdrAgentName(ownName), kind, paneId: tab.paneId, args, prompt }),
-      (error) => startErrorText(store, roleId, error, tab),
-    );
-    io.stdout(`${ids}\n`);
+    await startSessionInNewTab(io, {
+      workspaceId: currentPane.workspaceId,
+      ownName,
+      kind,
+      args,
+      prepare: (tab) => {
+        const prompt = fillTemplate("start/ticket-planner", template.body, {
+          REPO_KEY: repoKey,
+          INITIAL_NAME: initialName,
+          MILESTONE_SLUG: slug,
+          MILESTONE_TITLE: title,
+          FINAL_PATH: approvedSpecLinkPath(config.dataRoot, repoFolder, slug),
+          REPORT_PANE_ID: reportPaneId,
+          SCRIPTS_DIR: packagePath("herdr-scripts"),
+        });
+        const rowId = store.insertTicketPlanner({
+          repoKey,
+          milestoneSlug: slug,
+          initialName,
+          runNumber: RUN,
+          tabId: tab.tabId,
+          paneId: tab.paneId,
+          reportPaneId,
+        });
+        return { prompt, rowId };
+      },
+      removeRows: (roleId) => store.removeTicketPlanner(roleId),
+      removalError: "cannot remove the ticket planner from the role database",
+    });
   } finally {
     store.close();
   }
@@ -139,5 +102,5 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
     .argument("<initial name>", "The initial name of the planned work")
     .option("--repo <key>", "Use the repo with this key")
     .option("--report-to <pane-id>", "Send the ack to this herdr pane")
-    .action(async (initialName: string, options: StartOptions) => startTicketPlanner(io, initialName, options));
+    .action(async (initialName: string, options: RoleStartOptions) => startTicketPlanner(io, initialName, options));
 };

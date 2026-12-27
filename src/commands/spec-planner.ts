@@ -15,13 +15,14 @@ import { openHerdrTab, startHerdrSession } from "../herdr/tabs.js";
 import {
   herdrAgentName,
   makeRoleFolders,
-  paneIdOrFail,
   resolveRoleRepo,
+  resolveRoleStart,
   sessionArgs,
   tabStartErrorText,
+  type RoleStartOptions,
 } from "./role-start.js";
 import { loadConfigOrFail, fail, oneLine, orFail, orFailAsync } from "./shared.js";
-import { milestoneSlug, repoSlug } from "../issue-key/path-slug.js";
+import { repoSlug } from "../issue-key/path-slug.js";
 import { errorMessage } from "../error-message.js";
 import { shellQuote } from "../shell-quote.js";
 import { packagePath } from "../package-path.js";
@@ -36,9 +37,7 @@ import {
   type SpecPlannerRecord,
 } from "../store/planner-store.js";
 
-interface StartOptions {
-  repo?: string;
-  reportTo?: string;
+interface StartOptions extends RoleStartOptions {
   newTab?: boolean;
   session?: boolean;
 }
@@ -87,20 +86,17 @@ function noOpenSpecPlannerOrFail(io: Io, newest: SpecPlannerRecord | undefined):
 }
 
 async function startSpec(io: Io, initialName: string, options: StartOptions): Promise<void> {
-  if (options.reportTo !== undefined) paneIdOrFail(io, "--report-to", options.reportTo);
-  const config = loadConfigOrFail(io);
-  const repoKey = await resolveRoleRepo(io, config, options.repo);
-
-  const slug = orFail(io, () => milestoneSlug(initialName));
-  const repoFolder = orFail(io, () => repoSlug(repoKey));
-  const currentPane = paneIdOrFail(io, "HERDR_PANE_ID", process.env.HERDR_PANE_ID);
+  const { config, repoKey, repo, slug, repoFolder, currentPane, reportPaneId } = await resolveRoleStart(
+    io,
+    initialName,
+    options,
+  );
   let store: PlannerStore | undefined = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
     const newest = store.newestSpecPlanner(repoKey, slug);
     noOpenSpecPlannerOrFail(io, newest);
     const number = store.nextSpecPlannerNumber(repoKey, slug);
     const layout = milestonePlannerLayout(config.dataRoot, repoFolder, initialName, number);
-    const repo = config.repos[repoKey];
     const fullName = `spec-planner-${slug}`;
     const approvedFiles = newest !== undefined ? approvedFilesOrFail(io, layout.specPlanners.approvedSpecLink) : [];
     const templatePath = packagePath("prompt-templates/start/spec-planner.md");
@@ -121,7 +117,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       SPEC_PLANNER_FOLDER: `${layout.specPlanner.root}${sep}`,
       // This field gives only a tab that the start made, so the spec planner leaves its own tab open.
       TAB: tab?.tabId ?? null,
-      REPORT_PANE_ID: options.reportTo ?? null,
+      REPORT_PANE_ID: reportPaneId,
       SCRIPTS_DIR: packagePath("herdr-scripts"),
     });
 
@@ -140,7 +136,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       number,
       tabId,
       paneId,
-      parentPaneId: options.reportTo ?? null,
+      parentPaneId: reportPaneId,
     });
     store.close();
     store = undefined;

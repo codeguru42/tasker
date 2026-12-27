@@ -4,10 +4,12 @@ import { upstreamOf } from "../assistant/models.js";
 import type { Config } from "../config/schema.js";
 import { createMissingFile } from "../create-missing-file.js";
 import { errorMessage } from "../error-message.js";
-import { HerdrCommandError } from "../herdr/command.js";
+import { HerdrCommandError, provesNoSession } from "../herdr/command.js";
+import { openHerdrTab, startHerdrSession, type HerdrTab } from "../herdr/tabs.js";
+import { milestoneSlug, repoSlug } from "../issue-key/path-slug.js";
 import type { RoleFolders } from "../store/layout.js";
 import { createVcsProvider } from "../vcs/provider.js";
-import { fail, orFailAsync, repoKeyOrFail } from "./shared.js";
+import { fail, loadConfigOrFail, orFail, orFailAsync, repoKeyOrFail } from "./shared.js";
 
 const EMPTY_QUESTION_STATES = "| Question ID | State |\n| --- | --- |\n";
 
@@ -50,6 +52,41 @@ export async function resolveRoleRepo(io: Io, config: Config, explicitRepo?: str
   return matches[0][0];
 }
 
+export interface RoleStartOptions {
+  repo?: string;
+  reportTo?: string;
+}
+
+export interface RoleStart {
+  config: Config;
+  repoKey: string;
+  repo: Config["repos"][string];
+  slug: string;
+  repoFolder: string;
+  currentPane: ReportPane;
+  reportPaneId: string | null;
+}
+
+// The first steps of each start command. Only this function reads the configuration, HERDR_PANE_ID and --report-to for a
+// start.
+export async function resolveRoleStart(io: Io, initialName: string, options: RoleStartOptions): Promise<RoleStart> {
+  if (options.reportTo !== undefined) paneIdOrFail(io, "--report-to", options.reportTo);
+  const config = loadConfigOrFail(io);
+  const repoKey = await resolveRoleRepo(io, config, options.repo);
+  const slug = orFail(io, () => milestoneSlug(initialName));
+  const repoFolder = orFail(io, () => repoSlug(repoKey));
+  const currentPane = paneIdOrFail(io, "HERDR_PANE_ID", process.env.HERDR_PANE_ID);
+  return {
+    config,
+    repoKey,
+    repo: config.repos[repoKey],
+    slug,
+    repoFolder,
+    currentPane,
+    reportPaneId: options.reportTo ?? null,
+  };
+}
+
 function launchArgs(kind: "claude" | "pi", model: string, effort: string): string[] {
   if (kind === "claude") return ["--model", model, "--effort", effort];
   const upstream = upstreamOf(model);
@@ -84,6 +121,54 @@ function startErrorText(error: unknown): string {
 // The text of a failed session start in a new tab. It gives the tab, because the session can run after some errors.
 export function tabStartErrorText(error: unknown, tab: { tabId: string; paneId: string }): string {
   return `${startErrorText(error)}\ntab: ${tab.tabId}\npane: ${tab.paneId}\nThe session can still run in pane ${tab.paneId}.`;
+}
+
+export interface NewTabStart {
+  workspaceId: string;
+  ownName: string;
+  kind: "claude" | "pi";
+  args: string[];
+  // Gives the prompt and stores the rows of the start. It runs after the tab opens and before the session starts, so that
+  // a stop of tasker leaves no session that no row names.
+  prepare: (tab: HerdrTab) => { prompt: string; rowId: number };
+  removeRows: (rowId: number) => void;
+  // The start of the error line for a failed removal.
+  removalError: string;
+}
+
+// The text of a failed session start. It first removes the rows of the start when no session runs. After each other
+// error a session can run, so the rows stay.
+function failedStartText(start: NewTabStart, rowId: number, error: unknown, tab: HerdrTab): string {
+  const text = tabStartErrorText(error, tab);
+  if (!provesNoSession(error)) return text;
+  try {
+    start.removeRows(rowId);
+    return text;
+  } catch (removalError) {
+    return `${text}\n${start.removalError}: ${errorMessage(removalError)}`;
+  }
+}
+
+// Opens a tab, stores the start and starts the session in the tab. It prints the IDs of the tab and the pane.
+export async function startSessionInNewTab(io: Io, start: NewTabStart): Promise<void> {
+  const { workspaceId, ownName, kind, args } = start;
+  const tab = await orFailAsync(io, () => openHerdrTab({ workspaceId, cwd: process.cwd(), label: ownName }));
+  const ids = `tab: ${tab.tabId}\npane: ${tab.paneId}`;
+
+  let prepared: ReturnType<NewTabStart["prepare"]>;
+  try {
+    prepared = start.prepare(tab);
+  } catch (error) {
+    fail(io, `${errorMessage(error)}\n${ids}`);
+  }
+
+  const { prompt, rowId } = prepared;
+  await orFailAsync(
+    io,
+    () => startHerdrSession({ agentName: herdrAgentName(ownName), kind, paneId: tab.paneId, args, prompt }),
+    (error) => failedStartText(start, rowId, error, tab),
+  );
+  io.stdout(`${ids}\n`);
 }
 
 // Makes the missing folders of a role and its missing question state file. Each file that exists keeps its bytes.
