@@ -84,6 +84,20 @@ function preconditionError(stage: string, command: string, message: string): Her
   });
 }
 
+// Closes the tab only when it has exactly one pane.
+export async function closeHerdrTabWithOnePane(tabId: string): Promise<void> {
+  const getArgs = ["tab", "get", tabId];
+  const getResult = await runHerdrCommand(getArgs, "check tab pane count");
+  const tabGet = parseHerdrJson(getResult, getArgs, "check tab pane count");
+  const tabRoot = isObject(tabGet.result) ? tabGet.result : undefined;
+  const tab = isObject(tabRoot?.tab) ? tabRoot.tab : undefined;
+  if (typeof tab?.pane_count !== "number" || tab.pane_count !== 1) {
+    throw requiredFieldError(getArgs, getResult, "check tab pane count", "result.tab.pane_count equal to 1");
+  }
+
+  await runHerdrCommand(["tab", "close", tabId], "close own tab");
+}
+
 export async function closeOwnHerdrTab(input: {
   ownName: string;
   tabId: string | undefined;
@@ -114,16 +128,7 @@ export async function closeOwnHerdrTab(input: {
     throw requiredFieldError(listArgs, listResult, "check own session identity", "matching tab_id and pane_id");
   }
 
-  const getArgs = ["tab", "get", input.tabId];
-  const getResult = await runHerdrCommand(getArgs, "check tab pane count");
-  const tabGet = parseHerdrJson(getResult, getArgs, "check tab pane count");
-  const tabRoot = isObject(tabGet.result) ? tabGet.result : undefined;
-  const tab = isObject(tabRoot?.tab) ? tabRoot.tab : undefined;
-  if (typeof tab?.pane_count !== "number" || tab.pane_count !== 1) {
-    throw requiredFieldError(getArgs, getResult, "check tab pane count", "result.tab.pane_count equal to 1");
-  }
-
-  await runHerdrCommand(["tab", "close", input.tabId], "close own tab");
+  await closeHerdrTabWithOnePane(input.tabId);
 }
 
 type NameRead = { status: "done" } | { status: "pending" };
