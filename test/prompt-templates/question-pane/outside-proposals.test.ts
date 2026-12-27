@@ -23,11 +23,10 @@ describe("the outside folder and the outside link", () => {
   );
 
   it.each([
-    "The spec planner makes the outside link before each end of its work.",
-    "If its spec is approved, it makes the link after the approval and before it writes its handoff note.",
-    "If its spec is not approved, it makes the link before it runs `tasker spec-planner end`.",
+    "The spec planner makes the outside link after each approval of its spec and before it writes its handoff note.",
+    "A forced end makes no outside link.",
     "Until the outside link exists, it writes no handoff note and does not run `tasker spec-planner end`.",
-  ])("makes the outside link before each end: %s", (words) => {
+  ])("makes the outside link after each approval and not at a forced end: %s", (words) => {
     expect(text()).toContain(words);
   });
 
@@ -167,8 +166,17 @@ describe("the states of the outside proposals", () => {
     "missing or empty",
     "need no word of the user",
     "drops the question as moot",
+    "A forced end of a spec planner counts as the word of the user for its open outside proposals.",
+    "An open outside proposal has no row, or it has the state `waiting`.",
   ])("gives the rule: %s", (words) => {
     expect(subsection(ruleDoc, "The states of the outside proposals")).toContain(words);
+  });
+
+  it("drop the files of a forced end before the compare of the waiting files", () => {
+    const text = subsection(ruleDoc, "The states of the outside proposals");
+    const drop = text.indexOf("Record `dropped` for each waiting file of a spec planner with a forced end.");
+    expect(drop).toBeGreaterThan(text.indexOf("Add a row with the state `waiting` for each new file."));
+    expect(text.indexOf("Compare the waiting files of all spec planners.")).toBeGreaterThan(drop);
   });
 
   it.each(["`posted`", "`dropped`", "`duplicate`", "`in spec`", "#the-states-of-the-outside-proposals"])(
@@ -232,6 +240,7 @@ describe("the work on an outside proposal", () => {
     "only with that draft",
     "records `posted`",
     "only after the user agrees to the drop",
+    "agrees to the drop, or after a forced end of the spec planner.",
     "outside proposal of spec planner <n>",
     "holds the picked milestone, or `none`, for each draft of a new issue",
     "never writes `none` in place of an absent value",
