@@ -83,6 +83,12 @@ describe("the other rules for a ticket planner with no milestone", () => {
     expect(flat(markdownSubsection(planner, heading))).toContain("ticket planner with no milestone");
   });
 
+  it("says which requirements of a request are no guess", () => {
+    expect(flat(markdownSubsection(planner, "The ticket list"))).toContain(
+      "A requirement that the request file or a decision of the user gives is no guess.",
+    );
+  });
+
   it("has one row for the request file in the table of the data root", () => {
     const rows = readDoc("docs/dev/code/data-root.md")
       .split("\n")
