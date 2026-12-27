@@ -867,7 +867,7 @@ describe("question-pane prompt workflow", () => {
     const roundsText = readFileSync(packagePath("docs/dev/shared/session-review-rounds.md"), "utf8");
     const hold = roundsText
       .split(/\n\s*\n/)
-      .find((paragraph) => /M32/i.test(paragraph) && /approved finding|worker/i.test(paragraph))
+      .find((paragraph) => paragraph.includes("#the-ticket-planner)") && /approved finding|worker/i.test(paragraph))
       ?.replace(/\s+/g, " ") ?? "";
 
     expect(hold).toMatch(/approved finding.{0,160}worker|worker.{0,160}approved finding/i);

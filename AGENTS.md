@@ -18,7 +18,7 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/shared/doc-rea
 ## docs/
 
 - [docs/orchestrator.md](docs/orchestrator.md): the role index of the orchestrator.
-- [docs/planner.md](docs/planner.md): the role index of the planner and the ticket planner.
+- [docs/planner.md](docs/planner.md): the role index of the ticket planner.
 - [docs/spec-planner.md](docs/spec-planner.md): the role index of the spec planner.
 - [docs/planner-subagent.md](docs/planner-subagent.md): the role index of the planner subagent.
 - [docs/pane-owner.md](docs/pane-owner.md): the role index of the pane owner, for the pane owners that the index names.
@@ -32,7 +32,7 @@ follows for a step is a doc read, as [the doc-read rule](docs/dev/shared/doc-rea
 ## docs/dev/
 
 - [docs/dev/doc-layout.md](docs/dev/doc-layout.md): the folders of the docs and the rule for a new doc or a move.
-- [docs/dev/planner.md](docs/dev/planner.md): the rules of a planner.
+- [docs/dev/planner.md](docs/dev/planner.md): the rules of the ticket planner.
 - [docs/dev/issue-subagents.md](docs/dev/issue-subagents.md): the rules that each draft, review and post subagent of a
   planner follows.
 - [docs/dev/issue-text.md](docs/dev/issue-text.md): the shared rules for issue and comment text.

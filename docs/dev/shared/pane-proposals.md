@@ -685,7 +685,7 @@ The same two rules hold for a failed or partial read of the state file. At a sta
 that file that works. At a handoff, the item says that the read failed.
 
 For a failed start of a planner subagent by the ticket planning session, see
-[The M32 ticket planner](../planner.md#the-m32-ticket-planner). That section gives the steps.
+[The ticket planner](../planner.md#the-ticket-planner). That section gives the steps.
 
 ## The kinds
 

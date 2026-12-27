@@ -227,7 +227,7 @@ round summaries and the report in its own tab. Its final report goes to the targ
 
 The M32 ticket planner gives worker questions and review summaries with a waiting decision or new open question in its
 pane. It gives other review summaries and the report of the rounds in its tab. Its role rules give the report and worker
-paths in [planner.md](../planner.md#the-m32-ticket-planner).
+paths in [planner.md](../planner.md#the-ticket-planner).
 
 A ticket planner with no milestone follows the rules of the M32 ticket planner in this section. It uses `questions/` and
 `question-states.md` in its run folder.

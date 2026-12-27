@@ -101,8 +101,8 @@ The summary of a round goes on the path that the docs of the session give for th
   and its final report go in its own tab, as
   [the spec planner handoff rules](../spec-planner/spec-planner.md#approval-and-handoff) say.
 - For the M32 ticket planner, a summary with a waiting decision or new open question goes to its question pane. Other
-  summaries and the final report go in its tab, as [the planner rules](../planner.md#the-m32-ticket-planner) say. The
-  same split holds for a ticket planner with no milestone.
+  summaries and the final report go in its tab, as [the planner rules](../planner.md#the-ticket-planner) say. The same
+  split holds for a ticket planner with no milestone.
 
 This split is a choice of issue #1053, and the user can change the split. For an orchestrator, the rule of
 [Terms](../question-pane/question-pane.md#terms) for the waiting decisions and the open questions of the rounds wins
@@ -149,12 +149,12 @@ that finds nothing new does not end them. A word of the user ends such rounds on
 - [The rounds before the close](../question-pane/question-pane.md#the-rounds-before-the-close), for a question session
 - [The spec planner handoff rules](../spec-planner/spec-planner.md#approval-and-handoff): its rounds end only after no
   new finding appears in a round and each finding is resolved.
-- [The M32 ticket planner](../planner.md#the-m32-ticket-planner): Keep the final rounds report and session end pending
-  while any approved finding remains pending. This includes an approved finding from a review with an active worker. If
-  a worker or replacement runs, wait for its result under existing rules. Wait before the final report and before the
-  session ends. If recovery ends without a report, keep the finding pending and follow the existing authorized-attempt
-  path. Release the hold only when no approved finding remains pending. A round with no new finding does not release
-  this hold. The same hold rule holds for a ticket planner with no milestone.
+- [The ticket planner](../planner.md#the-ticket-planner): Keep the final rounds report and session end pending while any
+  approved finding remains pending. This includes an approved finding from a review with an active worker. If a worker
+  or replacement runs, wait for its result under existing rules. Wait before the final report and before the session
+  ends. If recovery ends without a report, keep the finding pending and follow the existing authorized-attempt path.
+  Release the hold only when no approved finding remains pending. A round with no new finding does not release this
+  hold. The same hold rule holds for a ticket planner with no milestone.
 
 A finding is handled when it is posted as an issue or added to an open issue. It is also handled when the user decided
 to drop it, or when a [planner subagent](../planner-subagent/planner-subagent.md) dropped it, as

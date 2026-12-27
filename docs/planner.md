@@ -1,12 +1,12 @@
 ---
 name: planner-index
-description: Load this document when you start as a planner or as a ticket planner.
+description: Load this document when you start as a ticket planner.
 ---
 
 # Planner
 
-This page is the role index of the roles `planner` and `ticket-planner`. Each text about the planner on this page holds
-for both roles. The rules of both roles are in [docs/dev/planner.md](dev/planner.md).
+This page is the role index of the ticket planner. On this page, the planner is the ticket planner. The rules of the
+role are in [docs/dev/planner.md](dev/planner.md).
 
 The start docs of the planner are `docs/planner.md`, the pages of the list "The pages" below,
 [docs/dev/shared/rules.md](dev/shared/rules.md), [docs/sessions.md](sessions.md), with its sections on the start of a
@@ -25,12 +25,13 @@ word of the user, the planner makes the denial records, as
 
 The planner pages are `docs/planner.md` and the pages of this list, "The pages":
 
-- [docs/dev/planner.md](dev/planner.md): the rules for milestone planning and ad hoc drafts: the M32 ticket planner, the
-  handoff of the ticket planner, the end of the ticket planner, a new run after a forced end, the ticket planner with no
-  milestone and the steps of its work on the request, the ticket list, a gap in the approved spec, the hold of the
-  planned tickets, the final report of a follow up spec planner, the close of a dropped ticket, the reconcile, the start
-  of the initial planner, the read of the milestones, the start prompts, the order of the work, wrong text of an open
-  issue, the issue subagents of a planner, the review loop of a draft, what goes in a ticket and the work with the user.
+- [docs/dev/planner.md](dev/planner.md): the rules of the ticket planner and the rules for ad hoc drafts: the ticket
+  planner and its two kinds, the handoff of the ticket planner, the end of the ticket planner, a new run after a forced
+  end, the ticket planner with no milestone and the steps of its work on the request, the ticket list, a gap in the
+  approved spec, the hold of the planned tickets, the final report of a follow up spec planner, the close of a dropped
+  ticket, the reconcile, the start of the initial planner, the read of the milestones, the start prompts, the order of
+  the work, wrong text of an open issue, the issue subagents of a planner, the review loop of a draft, what goes in a
+  ticket and the work with the user.
 - [docs/dev/orchestrator/milestone-close.md](dev/orchestrator/milestone-close.md): the shared parts of the close of a
   milestone and the own-session closure.
 - [docs/dev/shared/items.md](dev/shared/items.md): the form of a message, the terms of the questions and the answer.

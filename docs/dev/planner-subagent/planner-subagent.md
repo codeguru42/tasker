@@ -105,8 +105,7 @@ A subagent of the type `fork` gets the context of the orchestrator. The type `ge
 If the configured start call fails, the start failed. A refused Agent call is also a failed start. After an orchestrator
 start fails, the orchestrator asks the user in its question pane, as the planner bullet of
 [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) says. After a start
-of the M32 ticket planning session fails, [The M32 ticket planner](../planner.md#the-m32-ticket-planner) gives the
-steps.
+of the M32 ticket planning session fails, [The ticket planner](../planner.md#the-ticket-planner) gives the steps.
 
 ### The count of planner subagents
 
@@ -147,7 +146,7 @@ wait in a handoff, and it covers only pane proposal files. The known limits of
 In the M32 ticket planning session, an item over the limit waits. It keeps its pane proposal file or its work record.
 When the count of the running planner subagents falls below the limit, a waiting item can start. Each other start rule
 still holds, as [The wait for a busy path](#the-wait-for-a-busy-path) and
-[The M32 ticket planner](../planner.md#the-m32-ticket-planner) say. The limit sets no order for these waiting items.
+[The ticket planner](../planner.md#the-ticket-planner) say. The limit sets no order for these waiting items.
 
 For the first spec of a milestone, no item starts before the yes of the user to
 [the ticket list](../planner.md#the-ticket-list). That section also gives the times at which this order does not hold.
@@ -1205,14 +1204,14 @@ The planner subagent keeps these rules:
    subsection. The planner subagent leaves out the paragraphs that give a rule only for a planner session. These
    paragraphs start "Each initial planner and each ad hoc planner", "The reason: on 2026-11-21", "A pi planner session
    has no rule here", "These rules of the planner subagent do not hold", "The rule of a planner subagent across drafts",
-   "The planner session runs `tasker show-config --repo <key>`", "The planner session gives each issue subagent the
-   list", "The planner session names each issue subagent", "An ad hoc planner uses an ad hoc name" and "If the own name
-   is a GitHub issue key". So it keeps the paragraphs that start "Before a planner subagent starts the first issue-draft
-   subagent", "The reason: each review costs", "The planner then does each step after the reviews", "Before the planner
-   sends a question of a report", "A change of the draft after a report", "For a change of an open issue", "If an
-   issue-draft subagent of a change of an open issue", "If an issue subagent ends with no report", "The fact of the
-   first sentence of the bullet", "The fact of that bullet also holds" and "The planner gives each draft file a name".
-   The bans of an issue-review subagent stand in
+   "The planner session runs `tasker show-config --repo <key>`", "Each starter gives the issue subagent the list", "The
+   planner session names each issue subagent", "An ad hoc planner uses an ad hoc name" and "If the own name is a GitHub
+   issue key". So it keeps the paragraphs that start "Before a planner subagent starts the first issue-draft subagent",
+   "The reason: each review costs", "The planner then does each step after the reviews", "Before the planner sends a
+   question of a report", "A change of the draft after a report", "For a change of an open issue", "If an issue-draft
+   subagent of a change of an open issue", "If an issue subagent ends with no report", "The fact of the first sentence
+   of the bullet", "The fact of that bullet also holds" and "The planner gives each draft file a name". The bans of an
+   issue-review subagent stand in
    [The bans of an issue-review subagent](../issue-review.md#the-bans-of-an-issue-review-subagent), and
    [The prompt of an issue subagent](#the-prompt-of-an-issue-subagent) gives its prompt. Change 3, change 5, change 6,
    change 7 and drop 7 leave out parts of these rules. Change 8 gives their actors.
@@ -1227,14 +1226,13 @@ The planner subagent keeps these rules:
    complete post. After a complete post, the planner subagent sends no message to an orchestrator. An orchestrator of
    another scope finds the change at its next read of the board.
 5. The list of decisions of [The escape hatch](../planner.md#the-escape-hatch), and its last sentence "Each planner goes
-   on with the other drafts". Also its sentence that starts "An edge case that an issue-draft subagent decided as
-   "later"". The planner subagent posts nothing for a draft that waits for a decision of the user. For a planner
-   subagent, the six kinds of [A draft that needs the user](#a-draft-that-needs-the-user) take the place of the list of
-   decisions.
+   on with the other drafts". Also its sentence that starts "An edge case that an issue-draft subagent decided as". The
+   planner subagent posts nothing for a draft that waits for a decision of the user. For a planner subagent, the six
+   kinds of [A draft that needs the user](#a-draft-that-needs-the-user) take the place of the list of decisions.
 6. [The rules for the user alone](../planner.md#the-rules-for-the-user-alone), as limits. The planner subagent does none
    of the actions of that list.
-7. The fourth bullet of [The order of the work](../planner.md#the-order-of-the-work): a follow-up issue for a closed
-   issue, and the comment rule. Change 9 gives the actors of its comment.
+7. The bullet of [The order of the work](../planner.md#the-order-of-the-work) that starts "If a ticket that landed needs
+   a change": a follow-up issue for a closed issue, and the comment rule. Change 9 gives the actors of its comment.
 8. [The body of an issue](../issue-subagents.md#the-body-of-an-issue),
    [The blocked-by links](../issue-subagents.md#the-blocked-by-links) and
    [The milestone of an issue](../issue-subagents.md#the-milestone-of-an-issue) of issue-subagents.md. Also the bullets
@@ -1334,9 +1332,11 @@ The planner subagent drops these rules:
 1. [Milestones](../shared/issues.md#milestones).
 2. The name `planner-<slug>` and the start by the user. The bullet of Working with the user that starts "The user names
    the initial planner" gives them. The first two paragraphs of The start of the initial planner also give them.
-3. The table of milestones of Working with the user, and the first bullet of The order of the work.
-4. The question about the kinds of GitHub objects, in the third bullet of The order of the work. The planner subagent
-   writes only the text of issues, as [No metadata](#no-metadata) says.
+3. The table of milestones of Working with the user. In The order of the work, the bullet that starts "The user decides
+   when a milestone starts" also goes.
+4. The question about the kinds of GitHub objects. The bullet of The order of the work that starts "If the request does
+   not say which kinds of GitHub objects to make" gives it. The planner subagent writes only the text of issues, as
+   [No metadata](#no-metadata) says.
 5. The rounds of `/session-review`, as The result says.
 6. The denial records of [planner.md](../../planner.md) and
    [The denial records](../shared/tasker-commands.md#the-denial-records). They need a word of the user.
@@ -1805,9 +1805,9 @@ A late report from an issue subagent can restart an ended planner subagent. The 
 normally. That second result changes no state of a proposal file.
 
 When an initial or replacement worker has a failed start in M32, follow its question and wait. See
-[The M32 ticket planner](../planner.md#the-m32-ticket-planner). Keep the item pending and start no replacement while
-that wait holds. The wait still holds even if a failed Agent call counts as an end without a report. After no M32 wait
-holds, a worker that started and later ended without a report enters the recovery below.
+[The ticket planner](../planner.md#the-ticket-planner). Keep the item pending and start no replacement while that wait
+holds. The wait still holds even if a failed Agent call counts as an end without a report. After no M32 wait holds, a
+worker that started and later ended without a report enters the recovery below.
 
 For the M32 ticket planning session, a worker that ends with no report enters this recovery under
 [the failure rule](../shared/limits.md#the-failure-rule). Use

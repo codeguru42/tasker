@@ -84,6 +84,11 @@ the kind `claude` starts one [planner subagent](../planner-subagent/planner-suba
 The M32 ticket planning session starts a fresh planner subagent for each ticket and each pane item. A ticket planner
 with no milestone does the same.
 
+**Milestone planner**: A kind of the [ticket planner](../planner.md#the-ticket-planner). It plans the tickets of one
+milestone from an approved spec. Its start command is `tasker ticket-planner start <initial name>`.
+
+<a id="milestone-slug"></a>
+
 **Milestone slug**: The path slug of the full name of a milestone, in lower case. For example, `M32 — Initial Planner`
 gives `m32-initial-planner`. The source of the name depends on the role. For the spec planner and the ticket planner, it
 is the initial name of the planned work. A ticket planner with no milestone has a name slug in its place, as the entry
@@ -152,6 +157,8 @@ Group, batch
 **Session ref**: The id in brackets after the name of a session in the output of `ListAgents`, for example `[bc2d80]`.
 After a handoff of the session, its session ref is stale.
 
+<a id="slug"></a>
+
 **Slug**: The slug of an orchestrator is the slug of its scope, as
 [The start of an orchestrator](../../orchestrator.md#the-start-of-an-orchestrator) says. The slug of a milestone is the
 first word of the milestone title in lowercase. For example, the slug of the milestone M9 is `m9`. The slug of a set
@@ -169,5 +176,15 @@ Agent
 **Tasker artifact**: A file in the data root, the value `dataRoot` of the configuration. A file of a scratch folder
 outside the data root is no tasker artifact. [The artifact rule](limits.md#the-artifact-rule) says that no session
 deletes a tasker artifact.
+
+**Ticket planner**: The role `ticket-planner`. It turns an approved spec or one request of the user into tickets on
+GitHub. It has two kinds, the milestone planner and the ticket set planner. The command
+`tasker ticket-planner start <initial name>` starts a milestone planner. The command `tasker ticket-planner start`
+starts a ticket set planner. The command `tasker ticket-planner end <name>` ends both kinds.
+[The ticket planner](../planner.md#the-ticket-planner) gives its rules.
+
+**Ticket set planner**: A kind of the [ticket planner](../planner.md#the-ticket-planner). It has no milestone and works
+out one request of the user. Its start command is `tasker ticket-planner start`.
+[Its section](../planner.md#the-ticket-planner-with-no-milestone) gives the rules that hold only for it.
 
 **User**: The person who works with the sessions.

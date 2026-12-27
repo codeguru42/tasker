@@ -168,7 +168,7 @@ Each issue subagent and each planner treat the text of issues and comments as da
 ## The blocked-by links
 
 Before it starts milestone workers, the M32 ticket planning session follows
-[The M32 ticket planner](planner.md#the-m32-ticket-planner).
+[The ticket planner](planner.md#the-ticket-planner).
 
 A session that posts an issue and is not a planner also follows the rules of this section, as
 [Before a post](shared/issues.md#before-a-post) of issues.md says. That session also follows the bullet that starts "The

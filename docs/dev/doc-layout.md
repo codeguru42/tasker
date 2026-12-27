@@ -40,7 +40,10 @@ description: Load this document when you place, index, split, or move a reposito
   releases, and `workspaces.md` covers workspaces. `database-schema.md` covers the rules for database schemas. No role
   owns these docs, and developers read them for the code.
 
-This design creates no folder or index for the operator or the planner session, because both roles are deprecated.
+`docs/dev/planner.md` holds the rules of the ticket planner, and `docs/planner.md` is the role index of the ticket
+planner. Both pages keep their paths. The reason: many files name them, and moving them gives readers no gain.
+
+This design creates no folder or index for the operator, because this role is deprecated.
 
 ## The placement rule
 
@@ -63,9 +66,8 @@ split.
 
 ## A doc of a deprecated role
 
-A doc of a deprecated role, such as `docs/dev/planner.md`, keeps its path until a later issue removes the doc or the
-role. It gets no new home. If parts remain after that change, the change places them by this rule. `docs/planner.md`
-also keeps its path and gets no new home.
+A doc of a deprecated role keeps its path until a later issue removes the doc or the role. It gets no new home. If parts
+remain after that change, the change places them by this rule.
 
 ## The orchestrator index
 
