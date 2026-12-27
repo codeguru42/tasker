@@ -1302,3 +1302,14 @@ describe("the start of each session of the ticket planner in the docs", () => {
     expect(text).not.toContain("So no session runs without a row.");
   });
 });
+
+describe("the ack of an orchestrator in the docs", () => {
+  it("gives the text, the time and the failed start check", () => {
+    const section = markdownSubsection(readDoc("docs/orchestrator.md"), "The ack of the start").replace(/\s+/g, " ");
+    expect(section).toContain(
+      "ORCHESTRATOR: ACK. The orchestrator started. Own name: <own name>. Pane ID: <own pane id>.",
+    );
+    expect(section).toContain("after all [start checks](#the-start-checks) pass and before the list of `questions/`");
+    expect(section).toContain("After a failed start check, it sends no ack.");
+  });
+});

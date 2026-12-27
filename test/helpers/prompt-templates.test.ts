@@ -10,6 +10,8 @@ import {
   familyTemplatePath,
   firstSpecPlannerPrompt,
   fragmentProblems,
+  orchestratorMilestonePrompt,
+  orchestratorSetPrompt,
   promptFileProblems,
   promptTemplateTestProblems,
   questionPaneTemplateProblems,
@@ -298,6 +300,52 @@ describe("ticketPlannerPrompt", () => {
 
   it("gives the report pane", () => {
     const prompt = ticketPlannerPrompt({ ...values, reportPaneId: "w11:p20" });
+    expect(readPromptFields(prompt)).toMatchObject({ report_pane_id: "w11:p20" });
+  });
+});
+
+describe("orchestratorMilestonePrompt", () => {
+  const values = {
+    slug: "m31",
+    milestoneTitle: "M31 — Orchestrator",
+    folder: join(sep, "data", "orchestrator"),
+  };
+
+  it("gives the scope and all fields, with null for a missing report pane", () => {
+    const prompt = orchestratorMilestonePrompt(values);
+    expect(prompt).toContain("You are orchestrator-m31. Your scope is the milestone M31 — Orchestrator.");
+    expect(readPromptFields(prompt)).toEqual({
+      orchestrator_folder: values.folder,
+      scripts_dir: herdrScriptsDir,
+      report_pane_id: null,
+    });
+  });
+
+  it("gives the report pane", () => {
+    const prompt = orchestratorMilestonePrompt({ ...values, reportPaneId: "w11:p20" });
+    expect(readPromptFields(prompt)).toMatchObject({ report_pane_id: "w11:p20" });
+  });
+});
+
+describe("orchestratorSetPrompt", () => {
+  const values = {
+    slug: "docs-fix",
+    issueKeys: "R#1 and R#2",
+    folder: join(sep, "data", "orchestrator"),
+  };
+
+  it("gives the scope and all fields, with null for a missing report pane", () => {
+    const prompt = orchestratorSetPrompt(values);
+    expect(prompt).toContain("You are orchestrator-docs-fix. Your scope is the issues R#1 and R#2.");
+    expect(readPromptFields(prompt)).toEqual({
+      orchestrator_folder: values.folder,
+      scripts_dir: herdrScriptsDir,
+      report_pane_id: null,
+    });
+  });
+
+  it("gives the report pane", () => {
+    const prompt = orchestratorSetPrompt({ ...values, reportPaneId: "w11:p20" });
     expect(readPromptFields(prompt)).toMatchObject({ report_pane_id: "w11:p20" });
   });
 });

@@ -1,11 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
-import { familyTemplateBody, fillFamilyTemplate } from "../../helpers/prompt-templates.js";
+import { herdrScriptsDir } from "../../helpers/herdr.js";
+import { familyTemplateBody, orchestratorMilestonePrompt } from "../../helpers/prompt-templates.js";
 
 const path = packagePath("prompt-templates/start/orchestrator-milestone.md");
 
-const OLD_EXAMPLE = "You are orchestrator-m31. Your scope is the milestone M31 — Orchestrator. Run git branch --show-current. If it does not print main, read nothing and tell me. If git status --porcelain --untracked-files=no prints nothing and you have the Read tool, run git pull --ff-only origin main. After a pull that worked, read docs/dev/shared/doc-reads.md with the Read tool, in pieces to the end. Then read AGENTS.md and docs/orchestrator.md as its doc-read rule says. If status printed a line, the pull failed or was denied, or you have no Read tool, run git fetch origin. Then read docs/dev/shared/doc-reads.md, AGENTS.md and docs/orchestrator.md with git show origin/main:<path>. Read each start doc in full before any other work. Then start.";
+const FOLDER = "/data/codeguru42-tasker/m31-orchestrator/orchestrator";
+
+const FILLED_TEXT = `You are orchestrator-m31. Your scope is the milestone M31 — Orchestrator. Run git branch --show-current. If it does not print main, read nothing and tell me. If git status --porcelain --untracked-files=no prints nothing and you have the Read tool, run git pull --ff-only origin main. After a pull that worked, read docs/dev/shared/doc-reads.md with the Read tool, in pieces to the end. Then read AGENTS.md and docs/orchestrator.md as its doc-read rule says. If status printed a line, the pull failed or was denied, or you have no Read tool, run git fetch origin. Then read docs/dev/shared/doc-reads.md, AGENTS.md and docs/orchestrator.md with git show origin/main:<path>. Read each start doc in full before any other work. Then start.
+
+The JSON fields give the start data. \`orchestrator_folder\` is the absolute path of your orchestrator folder, as "The orchestrator folder" of docs/dev/shared/limits.md says. \`scripts_dir\` is the folder of the herdr scripts. \`report_pane_id\` is the herdr pane for your ack, or null. Do "The ack of the start" of docs/orchestrator.md at the time that section gives.
+
+\`\`\`json
+{
+  "orchestrator_folder": "${FOLDER}",
+  "scripts_dir": ${JSON.stringify(herdrScriptsDir)},
+  "report_pane_id": "w11:p20"
+}
+\`\`\``;
+
+const filledPrompt = () => orchestratorMilestonePrompt({ slug: "m31", milestoneTitle: "M31 — Orchestrator", folder: FOLDER, reportPaneId: "w11:p20" });
 
 describe("prompt-templates/start/orchestrator-milestone.md", () => {
   it("is a valid prompt template", () => {
@@ -20,17 +35,22 @@ describe("prompt-templates/start/orchestrator-milestone.md", () => {
     expect(readPromptTemplate(path).description.startsWith("Load this template when")).toBe(true);
   });
 
-  it("has the placeholders SLUG and MILESTONE", () => {
-    expect(Object.keys(readPromptTemplate(path).placeholders)).toEqual(["SLUG", "MILESTONE"]);
+  it("has the placeholders in order", () => {
+    expect(Object.keys(readPromptTemplate(path).placeholders)).toEqual([
+      "SLUG",
+      "MILESTONE",
+      "ORCHESTRATOR_FOLDER",
+      "SCRIPTS_DIR",
+      "REPORT_PANE_ID",
+    ]);
   });
 
-  it("gives the old example after a fill with m31", () => {
-    const filled = fillFamilyTemplate("start", "orchestrator-milestone", { SLUG: "m31", MILESTONE: "M31 — Orchestrator" });
-    expect(filled).toBe(OLD_EXAMPLE);
+  it("gives the scope line, the start data paragraph and the JSON block after a fill", () => {
+    expect(filledPrompt()).toBe(FILLED_TEXT);
   });
 
   it("holds the own name, the start reads and no {{ after a fill", () => {
-    const filled = fillFamilyTemplate("start", "orchestrator-milestone", { SLUG: "m31", MILESTONE: "M31 — Orchestrator" });
+    const filled = filledPrompt();
     expect(filled).toContain("You are orchestrator-m31.");
     expect(filled).toContain("AGENTS.md and docs/orchestrator.md");
     expect(filled).toContain("git show origin/main:<path>");

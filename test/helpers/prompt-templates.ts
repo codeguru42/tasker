@@ -73,6 +73,41 @@ export function ticketPlannerPrompt(values: {
   });
 }
 
+interface OrchestratorPromptValues {
+  slug: string;
+  // The orchestrator folder, with no separator at its end.
+  folder: string;
+  // Without a report pane, the field is null.
+  reportPaneId?: string;
+}
+
+function orchestratorPrompt(
+  name: string,
+  scope: Record<string, string>,
+  { slug, folder, reportPaneId }: OrchestratorPromptValues,
+): string {
+  return fillFamilyTemplate("start", name, {
+    SLUG: slug,
+    ...scope,
+    ORCHESTRATOR_FOLDER: folder,
+    SCRIPTS_DIR: herdrScriptsDir,
+    REPORT_PANE_ID: reportPaneId ?? null,
+  });
+}
+
+/** Give the filled start prompt of the orchestrator of a milestone. */
+export function orchestratorMilestonePrompt(values: OrchestratorPromptValues & { milestoneTitle: string }): string {
+  return orchestratorPrompt("orchestrator-milestone", { MILESTONE: values.milestoneTitle }, values);
+}
+
+/** Give the filled start prompt of the orchestrator of a ticket set. */
+export function orchestratorSetPrompt(
+  // The filled list text of the keys.
+  values: OrchestratorPromptValues & { issueKeys: string },
+): string {
+  return orchestratorPrompt("orchestrator-set", { ISSUE_KEYS: values.issueKeys }, values);
+}
+
 // The problems of the template folder: a .md file with a wrong path form, and a template with no test file
 // <testDir>/<family>/<name>.test.ts. The problems come sorted by the path of the template. A missing folder has none.
 export function promptTemplateTestProblems(templateDir: string, testDir: string): string[] {
