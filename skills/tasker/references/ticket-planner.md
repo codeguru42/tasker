@@ -191,8 +191,8 @@ tasker ticket-planner close-tab <initial name> [--repo <key>]
 ```
 
 tasker finds the ticket planner by the repo and the milestone slug. It takes the open ticket planner, or else the newest
-ended one. Then it finds the old session by `HERDR_PANE_ID`. If the tab of this session has exactly one pane, tasker
-closes the tab.
+ended one. Then it finds the old session by `HERDR_PANE_ID`. It reads the present tab of this pane from herdr, because
+you can move a pane to another tab. If this tab has exactly one pane, tasker closes the tab.
 
 After a good close, tasker prints nothing and exits with code 0. herdr can end the command together with the tab. The
 command changes no session in the role database and records no end.
@@ -206,7 +206,7 @@ After an error, tasker prints the error on stderr and exits with code 1. The tab
   has no row. For such a session, the user closes the tab.
 - `the session in pane <pane> is the newest session of the ticket planner, so its tab stays open`: run the command in
   the pane of the old session.
-- `the role database has no tab for the session in pane <pane>`: the role database is damaged. The user closes the tab.
-- An error of herdr: herdr cannot read or close the tab, or the tab does not have exactly one pane.
+- An error of herdr: herdr cannot read the pane or the tab, gives no tab for the pane, or cannot close the tab. A tab
+  that does not have exactly one pane also gives this error.
 
 The errors of `--repo`, the initial name and the role database are the same as in [Errors](#errors).
