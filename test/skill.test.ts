@@ -3,7 +3,7 @@ import { Command } from "commander";
 import { describe, expect, it } from "vitest";
 import type { RegisterCommand } from "../src/cli.js";
 import { greet, helpText, runTaskCommand } from "./helpers/cli.js";
-import { markdownSubsection } from "./helpers/doc-text.js";
+import { markdownSection, markdownSubsection, readDoc } from "./helpers/doc-text.js";
 import { commandsInHelp, commandsMissingFromSkill, commandsWithoutReference } from "./skill-coverage.js";
 
 function readSkill(): string {
@@ -245,6 +245,15 @@ describe("skills/tasker/SKILL.md", () => {
     expect(await missingReferences(readSkill(), readReferenceFile, undefined, ["task"])).toEqual([]);
   });
 
+  // The start and end commands of the group have no own heading, so the result is not empty.
+  it.each(["show-spec", "write", "show-handoff"])(
+    "links tasker spec-planner %s to its heading in a reference file",
+    async (name) => {
+      const missing = await missingReferences(readSkill(), readReferenceFile, undefined, ["spec-planner"]);
+      expect(missing).not.toContain(name);
+    },
+  );
+
   it("states the Codex quoting rule", () => {
     expect(quoteText()).toContain(
       "put single quotes around the full GitHub issue key in each `tasker` shell command that you build",
@@ -272,5 +281,19 @@ describe("skills/tasker/SKILL.md", () => {
     expect(quoteText()).toContain(
       "Run an exact command line of the user as typed, as rule 1 of [Run an ordinary command](#run-an-ordinary-command) says.",
     );
+  });
+});
+
+describe("the docs of the commands for the files of a spec planner", () => {
+  it.each(["spec/spec.md", "drafts/spec.md"])("gives %s one row in the table of the data root", (file) => {
+    const rows = readDoc("docs/dev/code/data-root.md")
+      .split("\n")
+      .filter((line) => line.startsWith("|") && line.includes(`spec-planners/<n>/${file}\``));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain("tasker spec-planner write");
+  });
+
+  it("gives the name form of a command that prints a file", () => {
+    expect(markdownSection(readDoc("docs/dev/code/code-conventions.md"), "Add a command")).toContain("show-*");
   });
 });
