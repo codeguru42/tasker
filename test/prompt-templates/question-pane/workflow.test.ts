@@ -752,12 +752,12 @@ describe("question-pane prompt workflow", () => {
     expect.soft(planner).toMatch(
       /ticket planner starts no issue subagent.{0,300}planner subagent starts the issue subagents for its item/i,
     );
-    expect.soft(issuePost).toMatch(/For a recurrence,.{0,180}initial planner and each planner with a role/i);
+    expect.soft(issuePost).toMatch(/For a recurrence, the issue-post subagent posts for a planner subagent/i);
     expect.soft(itemOfWork).toMatch(/orchestrator of the kind `claude` starts.{0,160}each item of planning work/i);
     expect.soft(itemOfWork).toMatch(/ticket planner.{0,100}each ticket and each pane item/i);
     expect.soft(sessions).toMatch(/ticket planner.{0,200}configured-kind paths/i);
     expect.soft(sessions).toMatch(/only an orchestrator of the kind `claude`.{0,180}planner subagent.{0,100}Agent tool/i);
-    expect.soft(sessions).toMatch(/planner session of the kind `claude`.{0,160}issue-draft/);
+    expect.soft(sessions).toContain("The planner subagent starts the issue-draft, issue-review and issue-post subagents.");
     expect.soft(denied).toMatch(/question pane/);
     expect.soft(denied).toMatch(/no `!` run|no command with the `!` prefix/i);
     expect.soft(denied).toMatch(/Task subagent.{0,180}orchestrator relays the word.{0,120}task subagent runs/i);
@@ -1044,21 +1044,27 @@ describe("question-pane prompt workflow", () => {
     for (const body of docs) expect(body.replace(/\s+/g, " ")).toContain(cleanupSentence);
   });
 
-  it("documents the package-root scripts path and the background launch", () => {
+  it("documents the scripts folder of the start prompt and the background launch", () => {
     const sessions = readFileSync(packagePath("docs/sessions.md"), "utf8").replace(/\s+/g, " ");
     const questionPane = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8").replace(/\s+/g, " ");
     const allowedCommands = readFileSync(packagePath("docs/dev/orchestrator/allowed-commands.md"), "utf8").replace(/\s+/g, " ");
 
     for (const doc of [sessions, questionPane, allowedCommands]) {
-      expect(doc).toContain("<package>/dist/main.js");
-      expect(doc).toContain("<package>/herdr-scripts/");
+      expect(doc).not.toContain("Each other planner resolves");
+      expect(doc).not.toContain("<package>/dist/main.js");
     }
-    expect(questionPane).toContain(
-      "A spec planner and a ticket planner take the folder of the herdr scripts from the field `scripts_dir` of their start prompt. Each other planner resolves",
-    );
+    for (const doc of [sessions, questionPane]) {
+      expect(doc).toContain(
+        "A spec planner and a ticket planner take the folder of the herdr scripts from the field `scripts_dir` of their start prompt.",
+      );
+    }
     expect(allowedCommands).toContain(
-      "A spec planner and a ticket planner take `<scripts_dir>` from the field `scripts_dir` of their start prompt. Each other planner resolves",
+      "A spec planner and a ticket planner take `<scripts_dir>` from the field `scripts_dir` of their start prompt.",
     );
+    // The question session in a planner pane still finds its script with this lookup.
+    for (const doc of [questionPane, allowedCommands]) {
+      expect(doc).toMatch(/`command -v tasker`, `realpath` and the installed `herdr-scripts\/` folder/);
+    }
     expect(questionPane).toMatch(/background shell tool call/);
     expect(allowedCommands).toMatch(/background shell tool call/);
   });
@@ -1080,12 +1086,6 @@ describe("question-pane prompt workflow", () => {
     expect(promptDocs).toContain("plain session placeholders");
     expect(promptDocs).toContain("finished prompt as a JSON script argument");
     expect(promptDocs).not.toMatch(/encode the structured field values as JSON first/i);
-  });
-
-  it("documents both initial-planner tab closure decisions", () => {
-    const planner = readFileSync(packagePath("docs/dev/planner.md"), "utf8");
-    const closureReferences = planner.match(/Planner closure/g) ?? [];
-    expect(closureReferences).toHaveLength(2);
   });
 
   it("quotes apostrophes in the joined opener prompt", () => {
@@ -1129,7 +1129,6 @@ describe("question-pane prompt workflow", () => {
     "docs/dev/spec-planner/spec-planner.md",
     "docs/dev/question-pane/question-pane.md",
     "docs/dev/orchestrator/allowed-commands.md",
-    "docs/dev/orchestrator/milestone-close.md",
     "prompt-templates/question-pane/opener.md",
     "prompt-templates/question-pane/reuse.md",
     "prompt-templates/start/spec-planner.md",
@@ -1411,7 +1410,7 @@ describe("the start of each session of the ticket planner in the docs", () => {
   it.each([
     "- A ticket planner of `tasker ticket-planner start` without `--handoff` has the first 32 characters of its own name as its herdr agent name.",
     "- In a handoff, the herdr agent name of the new session ends with the time, as [The herdr agent name in a handoff](#the-herdr-agent-name-in-a-handoff) says. This also holds for `tasker ticket-planner start --handoff`.",
-    "- In each other start, a planner, an orchestrator and a session of a topic handoff have the same text for both.",
+    "- In each other start, a spec planner, a ticket planner, an orchestrator and a session of a topic handoff have the same text for both.",
     "- An orchestrator of `tasker orchestrator start` has the first 32 characters of its own name as its herdr agent name.",
   ])("gives this relation of the own name and the herdr agent name: %s", (item) => {
     expect(sessionsSection("The read of the own name")).toContain(item);
@@ -1738,7 +1737,6 @@ describe("the handoff of the ticket planner in the docs", () => {
 
   it.each([
     "`tasker ticket-planner close-tab <name>`",
-    "two sessions have the same own name",
     "It asks the user no question about the close.",
   ])("gives this part in the planner closure: %s", (words) => {
     const section = markdownSection(readDoc("docs/dev/orchestrator/milestone-close.md"), "Planner closure");

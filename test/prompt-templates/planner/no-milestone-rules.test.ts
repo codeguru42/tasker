@@ -262,7 +262,7 @@ describe("the ticket planner in the subagent rules", () => {
     },
     {
       path: "docs/dev/planner-subagent/planner-subagent.md",
-      start: "A planner subagent and a planner session that works on an issue start a subagent of the three kinds.",
+      start: "A planner subagent starts a subagent of the three kinds.",
       name: ROLE,
     },
     { path: "docs/dev/issue-subagents.md", start: "- Start no subagent.", name: ROLE },

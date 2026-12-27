@@ -1,8 +1,8 @@
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
-import { flat, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 
 const GLOSSARY = "docs/dev/shared/GLOSSARY.md";
 const PANE_PROPOSALS = "docs/dev/shared/pane-proposals.md";
@@ -72,6 +72,73 @@ describe("the old names of the ticket planner", () => {
       .filter((block) => block.startsWith("> "))
       .map((block) => flat(block.replace(/^> ?/gm, "")).trim());
     expect(quotes).toContain(parts.join(" "));
+  });
+
+  it("are only in the name of a milestone and in the test of an unknown key: initial + planner", () => {
+    const words = ["initial", "planner"].join("[ -](?:milestone )?");
+    const template = ["planner", "initial"].join("-");
+    // The milestone name puts the words right after `M32` and at most 4 other characters.
+    expect(filesWith(`(?<!m32.{0,4})(?:${words}|${template})`)).toEqual(["test/config/schema.test.ts: 3"]);
+  });
+
+  it.each(["prompt-templates/start/%.md", "test/prompt-templates/start/%.test.ts"])(
+    "have no start template and no test of it: %s",
+    (path) => {
+      expect(existsSync(packagePath(path.replace("%", ["planner", "initial"].join("-"))))).toBe(false);
+    },
+  );
+});
+
+describe("the rules after the removal of the older planner role", () => {
+  it.each(["No session has the role `planner`", "`planner` is only a key of `sessions.models`"])(
+    "says in the configuration page: %s",
+    (words) => {
+      expect(flat(readDoc("docs/config.md"))).toContain(words);
+    },
+  );
+
+  it.each(["`tasker ticket-planner start`", "the user types the prompt of the file as the request"])(
+    "gives the start of a ticket planner in a topic handoff: %s",
+    (words) => {
+      expect(flat(markdownSection(readDoc("docs/dev/shared/handoff.md"), "A topic handoff"))).toContain(words);
+    },
+  );
+
+  it("names the two held sessions of a milestone hold", () => {
+    const section = flat(markdownSection(readDoc("docs/dev/shared/working-with-the-user.md"), "A milestone hold"));
+    expect(section).toMatch(/The held sessions are.{0,200}`orchestrator-<slug>` and `ticket-planner-<milestone slug>`/);
+    expect(section).not.toContain("`planner-<slug>`");
+  });
+
+  it("keeps the read of the milestones", () => {
+    const section = markdownSubsection(readDoc("docs/dev/planner.md"), "The read of the milestones");
+    expect(section).toContain("repos/codeguru42/tasker/milestones?state=all");
+  });
+
+  it("names the spec planner and each ticket planner in the covered sessions", () => {
+    const section = markdownSubsection(readDoc("docs/dev/shared/doc-reads.md"), "The covered sessions");
+    expect(flat(section)).toContain("The orchestrator, the spec planner, each ticket planner and the [question session]");
+  });
+
+  it("names no script for the close of a planner tab", () => {
+    expect(readDoc("docs/dev/orchestrator/milestone-close.md")).not.toContain("close-own-tab.js");
+  });
+
+  describe("the starter of an issue subagent", () => {
+    const doc = readDoc("docs/dev/planner-subagent/planner-subagent.md");
+    const section = flat(markdownSubsection(doc, "The starter of an issue subagent"));
+
+    it.each([
+      "A planner subagent starts a subagent of the three kinds.",
+      "The main session of an ad hoc draft starts the issue-draft subagent and the issue-review subagent.",
+      "The ticket planner starts no issue subagent.",
+    ])("contains: %s", (words) => {
+      expect(section).toContain(words);
+    });
+
+    it("names no other planner as a starter", () => {
+      expect(section).not.toMatch(/planner session/i);
+    });
   });
 });
 

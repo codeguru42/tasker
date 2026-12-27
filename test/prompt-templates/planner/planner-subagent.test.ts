@@ -444,7 +444,7 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect(promptText).toContain("/home/u/.local/share/tasker/codeguru42-tasker/m31-orchestrator/orchestrator/drafts/");
     expect(promptText).toMatch(/reason for the folder[\s\S]*?orchestrator's data-root folder/i);
     expect(promptText).toMatch(/file of the orchestrator folder stays through a reboot[\s\S]*?a reboot clears `\/tmp`[\s\S]*?draft that waits for the user is then not lost/i);
-    expect(promptText).toMatch(/no planner session writes in `drafts\/`/i);
+    expect(promptText).toMatch(/no session with no role writes in `drafts\/`/i);
     expect(promptText).toMatch(/reason of \[planner\.md\]\(\.\.\/planner\.md\) for `\/tmp` holds only for a draft in the old folder/i);
     expect(promptText).toMatch(/after a compaction, the session can lack a post or a drop/i);
     const failedRead = promptText.slice(promptText.indexOf("A failed or denied read"));

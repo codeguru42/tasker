@@ -219,7 +219,7 @@ describe("the file, the models and the reads of the ticket list", () => {
 
   it.each([
     "of planner subagents and of ticket list subagents",
-    "of a planner session and of a ticket list subagent",
+    "of the ticket planner, of the planner subagent and of a ticket list subagent",
     "The key `issue-review` also sets them for a ticket list review subagent.",
   ])("says in the configuration page: %s", (words) => {
     expect(readDoc("docs/config.md").replace(/\s+/g, " ")).toContain(words);
