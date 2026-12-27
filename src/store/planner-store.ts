@@ -53,6 +53,8 @@ export interface PlannerStore {
   findSpecPlanner(repoKey: string, initialName: string): SpecPlannerRecord | undefined;
   insertSpecPlanner(record: NewSpecPlannerRecord): void;
   newestSpecPlanner(repoKey: string, slug: string): SpecPlannerRecord | undefined;
+  // The open spec planner with the newest start. An ended one does not count.
+  findOpenSpecPlanner(repoKey: string, slug: string): SpecPlannerRecord | undefined;
   // One more than the highest number of the milestone. The newest start does not always have the highest number.
   nextSpecPlannerNumber(repoKey: string, slug: string): number;
   approveSpec(repoKey: string, slug: string): void;
@@ -156,6 +158,7 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
       VALUES (?, ?, ?, ?, ?)`),
     find: db.prepare(newestStart("r.repo_key = ? AND r.initial_name = ?")),
     newest: db.prepare(newestStart("r.repo_key = ? AND r.milestone_slug = ?")),
+    findOpen: db.prepare(newestStart("r.repo_key = ? AND r.milestone_slug = ? AND r.ended = 0")),
     nextNumber: db.prepare(`SELECT coalesce(max(spec_planner_number), 0) + 1 AS number FROM roles
       WHERE role_type = 'spec-planner' AND repo_key = ? AND milestone_slug = ?`),
     guard: db.prepare(`SELECT r.id, r.ended FROM roles r JOIN role_sessions s ON s.role_id = r.id
@@ -219,6 +222,9 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
     },
     newestSpecPlanner(repoKey, slug) {
       return rowsToRecord(statements.newest.all(repoKey, slug) as unknown as PlannerRow[]);
+    },
+    findOpenSpecPlanner(repoKey, slug) {
+      return rowsToRecord(statements.findOpen.all(repoKey, slug) as unknown as PlannerRow[]);
     },
     nextSpecPlannerNumber(repoKey, slug) {
       return (statements.nextNumber.get(repoKey, slug) as { number: number }).number;

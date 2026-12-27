@@ -727,9 +727,7 @@ describe("the open spec planner of a milestone", () => {
       ...fields,
     });
 
-  const findOpen = (store: PlannerStore): SpecPlannerRecord | undefined =>
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-    store.findOpenSpecPlanner("R", "s");
+  const findOpen = (store: PlannerStore): SpecPlannerRecord | undefined => store.findOpenSpecPlanner("R", "s");
 
   it.each<[string, (store: PlannerStore) => void]>([
     ["no spec planner", () => undefined],
