@@ -223,8 +223,8 @@ The rule names sessions. So a `tasker` command can still delete its own files, f
 The rule has one exception. The orchestrator deletes its own question files, as
 [The question file](../question-pane/question-pane.md#the-question-file) says.
 
-The owner of a scratch folder outside the data root removes that folder. An example is the `decisionDir` of a session
-start, as [The planner start scripts](../../sessions.md#the-planner-start-scripts) says.
+The owner of a scratch folder outside the data root removes that folder. An example is the `decisionDir` for the opener
+or the reuse of a question pane, as [The prompts](../question-pane/question-pane.md#the-prompts) says.
 
 ### The orchestrator folder
 

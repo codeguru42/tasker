@@ -147,7 +147,7 @@ steps of this section.
    If the kind is `pi` and the start returned, the starting session goes on to
    [The start gate of a pi session](#the-start-gate-of-a-pi-session).
 
-### The planner start scripts
+### The herdr scripts
 
 A spec planner and a ticket planner take the folder of the herdr scripts from the field `scripts_dir` of their start
 prompt. An orchestrator takes this folder from the same field for
@@ -155,29 +155,15 @@ prompt. An orchestrator takes this folder from the same field for
 of the ack. Each other planner resolves `command -v tasker` with `realpath`. If the result is `<package>/dist/main.js`,
 it uses `<package>/herdr-scripts/`.
 
-Run `start-tab.js` once as a background shell tool call with one JSON argument and a private `decisionDir`. The script
-reads `HERDR_WORKSPACE_ID`, creates the tab and starts the session.
+Run `wait-session-name.js` only after a successful start of a `pi` session. Pass the pane id, expected session name and
+a deadline within 300 seconds of the start return. The script reads `herdr agent list` and the session record in the
+file that the matching row names. A missing row, path, file or record stays pending until the deadline. A wrong name or
+another read error fails. After a failure, the planner keeps the tab open.
 
-If start returns a known error, `start-tab.js` writes `observation-1.json` in `decisionDir`. The planner reads that
-file, writes JSON `true` or `false` to a temporary file in `decisionDir`, then renames the temporary file to
-`decision-1.json`. A positive decision accepts the start; a negative decision reports the original error. Other start
-errors fail. The script reports the tab id, pane id and start-return time on success.
-
-Run `wait-session-name.js` only after a successful `pi` start or an accepted `pi` recovery in the planner start flow
-described here. Pass the pane id, expected session name and a deadline within 300 seconds of the start return. The The
-script reads `herdr agent list` and the session record in the file named by the matching row. A missing row, path, file
-or record stays pending until the deadline. A wrong name or another read error fails. The planner keeps the tab open on
-failure.
-
-`tasker ticket-planner start` uses none of these start scripts. A later session of the milestone can start with
-`start-tab.js`. If the starting session waits for the acknowledgment, it does not use `wait-session-name.js`. The
-acknowledgment gate takes its place for both kinds.
+`tasker ticket-planner start` does not use `wait-session-name.js`. If the starting session waits for the acknowledgment,
+it does not use the script either. The acknowledgment gate takes its place for both kinds.
 [Approval and handoff](dev/spec-planner/spec-planner.md#approval-and-handoff) gives the checks of this gate. For a start
 without the command, the pane ID in these checks is the ID of the new pane.
-
-After the script creates a tab, each later failure report includes both the tab id and pane id. The script leaves the
-tab open. If the caller ends the operation before it writes a decision, it stops its own background job by its task ID
-and waits for it to end before it removes `decisionDir`.
 
 ### The facts of a herdr start
 

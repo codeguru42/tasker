@@ -24,8 +24,8 @@ the session starts one.
 The herdr scripts are the files in the folder `herdr-scripts/` of the tasker package. The field `scripts_dir` of the
 start prompt gives the absolute path of this folder.
 
-Take the path of each herdr script from `scripts_dir`, for example `<scripts_dir>/start-tab.js`. Do not look up the
-folder with `command -v tasker`. If you fill the opener prompt or the reuse prompt, use the same value for its field
+Take the path of each herdr script from `scripts_dir`, for example `<scripts_dir>/send-pane-message.js`. Do not look up
+the folder with `command -v tasker`. If you fill the opener prompt or the reuse prompt, use the same value for its field
 `scripts_dir`.
 
 ## The ack of the start
