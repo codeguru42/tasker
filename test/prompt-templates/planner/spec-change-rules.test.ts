@@ -111,6 +111,7 @@ describe("the close of a dropped ticket", () => {
     "The updated spec no longer has this work.",
     "The approval of the new spec by the user covers the comment and the close.",
     "starts the close item only after that ticket has an issue number",
+    "only after that ticket has an issue number. Each other open planned ticket with a blocked-by link to the dropped ticket must then also have a blocked-by link to `#N`.",
   ])("contains in the planner rules: %s", (words) => {
     expect(sectionOf("docs/dev/planner.md", "The close of a dropped ticket")).toContain(words);
   });
@@ -184,6 +185,9 @@ describe("the reconcile", () => {
     "If the read of a proposal file fails, no planner subagent starts for it.",
     "The new spec can change a ticket with a returned draft. The steps for a returned draft in [The hold of the planned tickets](#the-hold-of-the-planned-tickets) then give its one start.",
     "starts no second planner subagent, also for a draft that arrives after the hold",
+    "Compare each planned ticket and its blocked-by links with the new spec. A new or changed link is a change of the ticket, also with the same text.",
+    "never changes the title or the body of such an issue, and it never closes the issue.",
+    "Such an issue can still get a new blocked-by link itself, as [The reads before the write](shared/issues.md#the-reads-before-the-write) says.",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);
   });
