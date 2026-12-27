@@ -224,7 +224,7 @@ describe("the checks of spec-planner end", () => {
     rmSync(paths.link.linkPath);
 
     await expectFailedChecks(
-      `question sp-1.2 is open in ${paths.questionStates}`,
+      "these questions are open: sp-1.2",
       `${paths.finalHandoff} does not exist`,
       `${paths.link.linkPath} does not exist`,
     );
@@ -283,7 +283,7 @@ describe("the checks of spec-planner end", () => {
     const { paths } = await useSpecPlanner();
     rmSync(paths.questionStates);
 
-    await expectFailedChecks(`cannot read ${paths.questionStates}: the file does not exist`);
+    await expectFailedChecks(`cannot read ${paths.questionStates}: ENOENT`);
   });
 
   it.each(["questionStates", "finalHandoff"] as const)(
@@ -302,7 +302,7 @@ describe("the checks of spec-planner end", () => {
 
     const result = await runEnd([tabWithPanes(2), paneInTab("w1:t2")]);
 
-    expect(result).toEqual({ code: 1, out: "", err: failedChecks("tab w1:t2 has 1 other pane") });
+    expect(result).toEqual({ code: 1, out: "", err: failedChecks("the tab w1:t2 has 1 other pane") });
     expect(role()).toMatchObject(OPEN);
   });
 
@@ -311,7 +311,7 @@ describe("the checks of spec-planner end", () => {
 
     const result = await runEnd([tabWithPanes(3), paneInTab("w1:t2")]);
 
-    expect(result.err).toBe(failedChecks("tab w1:t2 has 2 other panes"));
+    expect(result.err).toBe(failedChecks("the tab w1:t2 has 2 other panes"));
   });
 
   it("passes the pane check for a tab that is gone", async () => {
@@ -331,7 +331,7 @@ describe("the checks of spec-planner end", () => {
 
     const result = await runEnd([TAB_FOUND, paneRead]);
 
-    expect(result).toEqual({ code: 1, out: "", err: failedChecks("tab w1:t2 has 1 other pane") });
+    expect(result).toEqual({ code: 1, out: "", err: failedChecks("the tab w1:t2 has 1 other pane") });
     expect(role()).toMatchObject(OPEN);
   });
 
@@ -340,7 +340,7 @@ describe("the checks of spec-planner end", () => {
 
     const result = await runEnd([TAB_FOUND]);
 
-    expect(result).toEqual({ code: 1, out: "", err: failedChecks("tab w1:t2 has 1 other pane") });
+    expect(result).toEqual({ code: 1, out: "", err: failedChecks("the tab w1:t2 has 1 other pane") });
   });
 
   it.each<[string, HerdrAnswer[], string]>([
@@ -363,7 +363,7 @@ describe("the checks of spec-planner end", () => {
     expect(result).toEqual({
       code: 1,
       out: "",
-      err: failedChecks(`cannot read the panes of tab w1:t2: ${error}`, `${paths.finalHandoff} does not exist`),
+      err: failedChecks(error, `${paths.finalHandoff} does not exist`),
     });
     expect(role()).toMatchObject(OPEN);
   });
@@ -378,7 +378,7 @@ describe("the checks of spec-planner end", () => {
       code: 1,
       out: "",
       err: failedChecks(
-        "cannot read the panes of tab w1:t2: count tab panes: herdr tab get w1:t2 failed (unknown): " +
+        "count tab panes: herdr tab get w1:t2 failed (unknown): " +
           "herdr is not installed: herdr was not found on PATH",
         `${paths.finalHandoff} does not exist`,
       ),
@@ -406,7 +406,7 @@ describe("the checks of spec-planner end", () => {
     const failed = await runEnd(PANE_READS);
     expect(failed.err).toBe(
       failedChecks(
-        `cannot read ${paths.questionStates}: the file does not exist`,
+        `cannot read ${paths.questionStates}: ENOENT`,
         "the spec has no approval",
         `${paths.finalSpec} does not exist`,
         `${paths.finalHandoff} does not exist`,
