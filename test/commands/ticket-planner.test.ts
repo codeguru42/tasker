@@ -1524,15 +1524,15 @@ describe("ticket-planner start --handoff", () => {
 
       expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
       expect(herdrCalls).toHaveLength(2);
-      expect(herdrCalls[1].at(-1)).toBe(
-        ticketPlannerNoMilestoneHandoffPrompt({
-          repoKey: REPO_KEY,
-          initialName: REQUEST_NAME,
-          runFolder: join(nameFolder(fixture), "ticket-planner", "1"),
-          reportPaneId,
-          sessionHandoffPath: handoffPath,
-        }),
-      );
+      const prompt = ticketPlannerNoMilestoneHandoffPrompt({
+        repoKey: REPO_KEY,
+        initialName: REQUEST_NAME,
+        runFolder: join(nameFolder(fixture), "ticket-planner", "1"),
+        reportPaneId,
+        sessionHandoffPath: handoffPath,
+      });
+      // The start joins the lines of the prompt.
+      expect(herdrCalls[1].at(-1)).toBe(prompt.replaceAll("\n", " "));
       expect(ghCalls).toEqual([]);
       expect(fixture.rows()).toEqual(withNewSession(before, roleId, reportPaneId));
       expect(existsSync(nameFolder(fixture))).toBe(false);
