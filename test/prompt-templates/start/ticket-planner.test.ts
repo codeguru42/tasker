@@ -171,6 +171,18 @@ describe("prompt-templates/start/ticket-planner.md", () => {
     expect(body.indexOf(ack)).toBeLessThan(body.indexOf("restore newlines from"));
   });
 
+  it("sends the ack of a final report before the new read of both files", () => {
+    const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
+    const places = [
+      "When you recognize a follow up spec planner's report",
+      "restore newlines from",
+      "[The ack of a final report](docs/dev/planner.md#the-ack-of-a-final-report)",
+      "Read both files at `final_path` again.",
+    ].map((words) => body.indexOf(words));
+    expect(places).not.toContain(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+  });
+
   it("documents the shell quote form and preserves the initial name as one argument", () => {
     const body = familyTemplateBody("start", "ticket-planner");
     expect(body).toContain("'\\''");
