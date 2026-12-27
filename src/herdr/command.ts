@@ -30,13 +30,11 @@ export class HerdrCommandError extends Error {
   readonly exitCode: number | null;
   readonly signal: NodeJS.Signals | null;
   readonly paneId?: string;
-  readonly tabId?: string;
   readonly commandResults?: readonly HerdrCommandReportItem[];
   readonly startError?: HerdrErrorDetails & { command: string };
   readonly oldSessionValue?: string;
   readonly newSessionValue?: string;
   readonly readsAfterClear?: readonly HerdrSessionReadReport[];
-  readonly screen?: string;
   readonly details?: HerdrErrorDetails;
 
   constructor(input: {
@@ -49,13 +47,11 @@ export class HerdrCommandError extends Error {
     signal: NodeJS.Signals | null;
     message: string;
     paneId?: string;
-    tabId?: string;
     commandResults?: readonly HerdrCommandReportItem[];
     startError?: HerdrErrorDetails & { command: string };
     oldSessionValue?: string;
     newSessionValue?: string;
     readsAfterClear?: readonly HerdrSessionReadReport[];
-    screen?: string;
     details?: HerdrErrorDetails;
   }) {
     super(`${input.stage}: herdr ${input.command} failed (${input.code}): ${input.message}`);
@@ -68,13 +64,11 @@ export class HerdrCommandError extends Error {
     this.exitCode = input.exitCode;
     this.signal = input.signal;
     this.paneId = input.paneId;
-    this.tabId = input.tabId;
     this.commandResults = input.commandResults;
     this.startError = input.startError;
     this.oldSessionValue = input.oldSessionValue;
     this.newSessionValue = input.newSessionValue;
     this.readsAfterClear = input.readsAfterClear;
-    this.screen = input.screen;
     this.details = input.details;
   }
 }

@@ -64,23 +64,6 @@ export async function startHerdrSession(input: HerdrStartInput): Promise<void> {
   if (result.code !== 0) throw makeHerdrTabStartError(args, "start session", result);
 }
 
-export type HerdrStartResult =
-  { status: "started" } | { status: "known-error"; code: string; error: string; screen: string };
-
-// Starts a session and reads the screen of the pane after a known start error. Only start-tab.js uses it. A start
-// command must not use it, because a start command reads no pane.
-export async function startHerdrSessionWithScreen(input: HerdrStartInput): Promise<HerdrStartResult> {
-  try {
-    await startHerdrSession(input);
-    return { status: "started" };
-  } catch (error) {
-    const details = error instanceof HerdrCommandError ? error.details : undefined;
-    if (details?.code !== "agent_name_not_found" && details?.code !== "timeout") throw error;
-    const screen = await runHerdrCommand(["pane", "read", input.paneId], "read screen after start error");
-    return { status: "known-error", code: details.code, error: details.message, screen: screen.stdout };
-  }
-}
-
 function preconditionError(stage: string, command: string, message: string): HerdrCommandError {
   return new HerdrCommandError({
     command,

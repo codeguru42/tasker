@@ -2,7 +2,7 @@ import { readFile, rename, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { z } from "zod";
 import { errnoCode } from "../errno.js";
-import { buildHerdrAgentStartArgs, commandText, HerdrCommandError } from "./command.js";
+import { HerdrCommandError } from "./command.js";
 import {
   closeHerdrQuestionPane,
   openHerdrQuestionPane,
@@ -11,7 +11,7 @@ import {
   showHerdrQuestionNotification,
   type JudgeFirstReply,
 } from "./question-panes.js";
-import { closeOwnHerdrTab, openHerdrTab, startHerdrSessionWithScreen, waitForHerdrSessionName } from "./tabs.js";
+import { closeOwnHerdrTab, waitForHerdrSessionName } from "./tabs.js";
 
 const text = z.string();
 const nonempty = z.string().min(1);
@@ -26,15 +26,6 @@ const openInput = z.object({
   decisionDir: nonempty,
 });
 const reuseInput = z.object({ paneId: nonempty, prompt: text, decisionDir: nonempty });
-const startInput = z.object({
-  cwd: nonempty,
-  label: nonempty,
-  agentName: nonempty,
-  kind: nonempty,
-  args: stringList,
-  prompt: text,
-  decisionDir: nonempty,
-});
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -49,13 +40,11 @@ function failureReport(error: unknown): Record<string, unknown> {
       stage: error.stage,
       command: error.command,
       paneId: error.paneId,
-      tabId: error.tabId,
       stdout: error.stdout,
       stderr: error.stderr,
       exitCode: error.exitCode,
       signal: error.signal,
       commandResults: error.commandResults,
-      screen: error.screen,
       startError: error.startError,
       oldSessionValue: error.oldSessionValue,
       newSessionValue: error.newSessionValue,
@@ -86,31 +75,6 @@ function readInput<Schema extends z.ZodType>(args: readonly string[], schema: Sc
       `the JSON argument has invalid fields: ${parsed.error.issues.map((issue) => issue.path.join(".") || "input").join(", ")}`,
     );
   return parsed.data;
-}
-
-function withCreatedTabContext(error: unknown, tab: { tabId: string; paneId: string }): HerdrCommandError {
-  const source = error instanceof HerdrCommandError ? error : undefined;
-  const message = source?.message ?? errorText(error);
-  const wrapped = new HerdrCommandError({
-    command: source?.command ?? "start-tab.js",
-    code: source?.code ?? "unknown",
-    stage: source?.stage ?? "run start-tab script",
-    stdout: source?.stdout ?? "",
-    stderr: source?.stderr ?? message,
-    exitCode: source?.exitCode ?? null,
-    signal: source?.signal ?? null,
-    message,
-    paneId: tab.paneId,
-    tabId: tab.tabId,
-    commandResults: source?.commandResults,
-    screen: source?.screen,
-    startError: source?.startError,
-    oldSessionValue: source?.oldSessionValue,
-    newSessionValue: source?.newSessionValue,
-    readsAfterClear: source?.readsAfterClear,
-  });
-  wrapped.message = message;
-  return wrapped;
 }
 
 async function writeAtomic(path: string, value: unknown, suffix: string): Promise<void> {
@@ -161,65 +125,6 @@ function output(value: unknown): void {
   process.stdout.write(`${JSON.stringify(value)}\n`);
 }
 
-async function runStartTab(input: z.infer<typeof startInput>, workspaceId: string): Promise<void> {
-  const tab = await openHerdrTab({ workspaceId, cwd: input.cwd, label: input.label });
-  try {
-    const startArgs = buildHerdrAgentStartArgs({
-      agentName: input.agentName,
-      kind: input.kind,
-      paneId: tab.paneId,
-      args: input.args,
-      prompt: input.prompt,
-    });
-    const start = await startHerdrSessionWithScreen({
-      agentName: input.agentName,
-      kind: input.kind,
-      paneId: tab.paneId,
-      args: input.args,
-      prompt: input.prompt,
-    });
-    const startReturnedAt = Date.now();
-    if (start.status === "started") {
-      output({ tabId: tab.tabId, paneId: tab.paneId, startReturnedAt });
-      return;
-    }
-    const observation = {
-      attempt: 1,
-      tabId: tab.tabId,
-      paneId: tab.paneId,
-      code: start.code,
-      error: start.error,
-      screen: start.screen,
-      proofRequired: "A screen read shows that the requested session runs in this pane.",
-    };
-    await writeAtomic(join(input.decisionDir, "observation-1.json"), observation, "observation-1");
-    const accepted = await waitForDecision(input.decisionDir, 1);
-    if (!accepted) {
-      throw new HerdrCommandError({
-        command: commandText(startArgs, true),
-        code: start.code,
-        stage: "judge recovered tab start",
-        stdout: "",
-        stderr: start.error,
-        exitCode: null,
-        signal: null,
-        paneId: tab.paneId,
-        tabId: tab.tabId,
-        message: start.error,
-        screen: start.screen,
-      });
-    }
-    output({
-      tabId: tab.tabId,
-      paneId: tab.paneId,
-      startReturnedAt,
-      startError: { code: start.code, error: start.error },
-    });
-  } catch (error) {
-    throw withCreatedTabContext(error, tab);
-  }
-}
-
 async function run(name: string, args: readonly string[]): Promise<void> {
   switch (name) {
     case "open-question-pane.js": {
@@ -248,15 +153,6 @@ async function run(name: string, args: readonly string[]): Promise<void> {
       const input = readInput(args, z.object({ title: text }));
       await showHerdrQuestionNotification(input);
       output({ shown: true });
-      return;
-    }
-    case "start-tab.js": {
-      const input = readInput(args, startInput);
-      const workspaceId = process.env.HERDR_WORKSPACE_ID;
-      if (typeof workspaceId !== "string" || workspaceId.trim() === "") {
-        throw new Error("HERDR_WORKSPACE_ID is required before opening a herdr tab");
-      }
-      await runStartTab(input, workspaceId);
       return;
     }
     case "wait-session-name.js": {
