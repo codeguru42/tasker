@@ -4,7 +4,13 @@ import { commands } from "../../src/commands/index.js";
 import { roleDatabasePath } from "../../src/store/layout.js";
 import { runCommand } from "../helpers/cli.js";
 import { useDataRootConfig } from "../helpers/config.js";
-import { fakeGh, ghTokenAnswer, githubMilestoneCreateAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
+import {
+  fakeGh,
+  type FakeGhAnswer,
+  ghTokenAnswer,
+  githubMilestoneCreateAnswer,
+  githubMilestonesAnswer,
+} from "../helpers/fake-gh.js";
 import {
   fakeHerdrInTemp,
   type HerdrAnswer,
@@ -14,7 +20,12 @@ import {
   sessionStartAnswer,
 } from "../helpers/herdr.js";
 import { writeApprovedSpec } from "../helpers/planner-store.js";
-import { firstSpecPlannerPrompt, ticketPlannerPrompt } from "../helpers/prompt-templates.js";
+import {
+  firstSpecPlannerPrompt,
+  orchestratorMilestonePrompt,
+  orchestratorSetPrompt,
+  ticketPlannerPrompt,
+} from "../helpers/prompt-templates.js";
 import { roleDatabaseTables } from "../helpers/store.js";
 import { useProcessEnv, useTempDir } from "../helpers/temp.js";
 
@@ -33,6 +44,12 @@ interface StartCommandCase {
   setup?: (dataRoot: string) => NodeJS.ProcessEnv;
   // Whether the stored start stays when herdr refuses the agent name.
   staysAfterNameTaken: boolean;
+}
+
+// The environment for a fake gh that gives a token and the answers.
+function useGhEnv(...answers: FakeGhAnswer[]): NodeJS.ProcessEnv {
+  const gh = fakeGh(useTempDir("tasker-start-commands-gh-"), {}, [ghTokenAnswer("codeguru42", "gho_main"), ...answers]);
+  return { TASKER_GH_BIN: gh.env.TASKER_GH_BIN };
 }
 
 // A later start command adds its own row.
@@ -71,13 +88,48 @@ const startCommands: StartCommandCase[] = [
       }),
     setup: (dataRoot) => {
       writeApprovedSpec(dataRoot, "tasker", "m32-initial-planner");
-      const gh = fakeGh(useTempDir("tasker-start-commands-gh-"), {}, [
-        ghTokenAnswer("codeguru42", "gho_main"),
+      return useGhEnv(
         githubMilestonesAnswer({ project: "tasker", milestones: [] }),
         githubMilestoneCreateAnswer({ project: "tasker", title: "M32 — Initial Planner" }),
-      ]);
-      return { TASKER_GH_BIN: gh.env.TASKER_GH_BIN };
+      );
     },
+    staysAfterNameTaken: false,
+  },
+  {
+    name: "orchestrator start for a milestone",
+    argv: ["orchestrator", "start", "M31 — Orchestrator", "--repo", "tasker", "--report-to", "w11:p20"],
+    label: "orchestrator-m31",
+    agentName: "orchestrator-m31",
+    sessionArgs: ["-n", "orchestrator-m31"],
+    prompt: (dataRoot) =>
+      orchestratorMilestonePrompt({
+        slug: "m31",
+        milestoneTitle: "M31 — Orchestrator",
+        folder: join(dataRoot, "tasker", "m31-orchestrator", "orchestrator"),
+        reportPaneId: "w11:p20",
+      }),
+    setup: () =>
+      useGhEnv(
+        githubMilestonesAnswer({ project: "tasker", milestones: [{ title: "M31 — Orchestrator", state: "open" }] }),
+      ),
+    staysAfterNameTaken: false,
+  },
+  {
+    name: "orchestrator start for a ticket set",
+    argv: [
+      ...["orchestrator", "start", "Docs fix", "--repo", "tasker", "--report-to", "w11:p20"],
+      ...["--issues", "tasker#756", "tasker#522"],
+    ],
+    label: "orchestrator-docs-fix",
+    agentName: "orchestrator-docs-fix",
+    sessionArgs: ["-n", "orchestrator-docs-fix"],
+    prompt: (dataRoot) =>
+      orchestratorSetPrompt({
+        slug: "docs-fix",
+        issueKeys: "tasker#756 and tasker#522",
+        folder: join(dataRoot, "tasker", "docs-fix", "orchestrator"),
+        reportPaneId: "w11:p20",
+      }),
     staysAfterNameTaken: false,
   },
 ];

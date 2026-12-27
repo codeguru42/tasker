@@ -17,6 +17,7 @@ const ROOT_COMMANDS = [
   "model",
   "spec-planner",
   "ticket-planner",
+  "orchestrator",
   "task",
 ];
 const TASK_COMMANDS = [
