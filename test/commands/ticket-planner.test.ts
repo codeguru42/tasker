@@ -8,7 +8,13 @@ import { roleDatabasePath } from "../../src/store/layout.js";
 import { runCommand } from "../helpers/cli.js";
 import { useOneRepoConfig } from "../helpers/config.js";
 import { pathWithFirst } from "../helpers/fake-commands.js";
-import { failedGhAnswer, githubMilestoneCreateAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
+import {
+  failedGhAnswer,
+  fakeGh,
+  ghTokenAnswer,
+  githubMilestoneCreateAnswer,
+  githubMilestonesAnswer,
+} from "../helpers/fake-gh.js";
 import { makeGitOrigin } from "../helpers/git.js";
 import {
   ANY_ARG,
@@ -676,6 +682,307 @@ describe("ticket-planner start with no initial name", () => {
 
     expect(result).toEqual({ code: 1, out: "", err: "--handoff needs an initial name\n" });
     expect([ghCalls, herdrCalls]).toEqual([[], []]);
+  });
+});
+
+const REQUEST_NAME = "Fix Login";
+const REQUEST_SLUG = "fix-login";
+const NAME_ENV = { HERDR_TAB_ID: "w1:t2", HERDR_PANE_ID: "w1:p2" };
+
+// The good herdr answers of the renames of the command. They accept each name.
+const RENAMES: HerdrAnswer[] = [
+  { args: ["tab", "rename", "w1:t2", ANY_ARG] },
+  { args: ["agent", "rename", "w1:p2", ANY_ARG] },
+  { args: ["pane", "send-text", "w1:p2", ANY_ARG] },
+  { args: ["pane", "send-keys", "w1:p2", "enter"] },
+];
+
+const nameArgv = (name: string) => ["ticket-planner", "name", name, "--repo", REPO_KEY];
+
+// Runs ticket-planner name in pane w1:p2. By default, the tracker has no milestone and each rename works.
+function runName(
+  name: string,
+  { gh = [readAnswer()], herdr = RENAMES, env = {} }: Parameters<typeof runStartCommand>[0] = {},
+) {
+  return runStartCommand({ gh, herdr, env: { ...NAME_ENV, ...env } }, ...nameArgv(name));
+}
+
+// A data root for a ticket planner with no milestone.
+function useRequest(repoFields: Pick<FixtureOptions, "sessions" | "issueTracker"> = {}) {
+  const fixture = useTicketPlanner({ spec: false, ...repoFields });
+  const nameFolder = join(fixture.dataRoot, "codeguru42-tasker", REQUEST_SLUG);
+  return { ...fixture, nameFolder, runFolder: join(nameFolder, "ticket-planner", "1") };
+}
+
+describe("ticket-planner name", () => {
+  // Cases 5 and 6
+  it("makes the run folder, stores the rows and prints the name and the folder", async () => {
+    const fixture = useRequest();
+
+    const { result } = await runName(REQUEST_NAME);
+
+    expect(result).toEqual({
+      code: 0,
+      out: `name: ticket-planner-fix-login\nfolder: ${fixture.runFolder}\n`,
+      err: "",
+    });
+    for (const folder of ["drafts", "questions", "proposals", "writer", "decisions"]) {
+      expect(existsSync(join(fixture.runFolder, folder)), folder).toBe(true);
+    }
+    expect(readFileSync(join(fixture.runFolder, "questions", "question-states.md"), "utf8")).toBe(EMPTY_STATE_TABLE);
+    const { roles, roleSessions } = fixture.rows();
+    expect(roles).toMatchObject([
+      {
+        role_type: "ticket-planner",
+        repo_key: REPO_KEY,
+        milestone_slug: REQUEST_SLUG,
+        initial_name: REQUEST_NAME,
+        ticket_planner_run: 1,
+        ended: 0,
+      },
+    ]);
+    expect(roleSessions).toMatchObject([
+      {
+        role_id: roles[0].id,
+        tab_id: "w1:t2",
+        pane_id: "w1:p2",
+        report_pane_id: null,
+        started_at: expect.any(String) as string,
+      },
+    ]);
+    const found = await withPlannerStoreAt(fixture.dataRoot, (store) =>
+      store.findTicketPlanner(REPO_KEY, REQUEST_SLUG),
+    );
+    expect(found).toMatchObject({ ended: false, tabId: "w1:t2", paneId: "w1:p2" });
+  });
+
+  // Case 10
+  it.each([
+    { name: "a closed milestone", milestones: [["fix: login", "closed"]], list: '"fix: login" (closed)' },
+    { name: "an open milestone", milestones: [["fix: login", "open"]], list: '"fix: login" (open)' },
+    {
+      name: "two milestones",
+      milestones: [
+        ["fix: login", "closed"],
+        ["Fix Login", "open"],
+      ],
+      list: '"fix: login" (closed), "Fix Login" (open)',
+    },
+  ] as { name: string; milestones: [string, Milestone["state"]][]; list: string }[])(
+    "stops for $name with the slug",
+    async ({ milestones, list }) => {
+      const fixture = useRequest();
+      const read = readAnswer(...milestones.map(([title, state]) => ({ title, state })));
+
+      const { result, herdrCalls } = await runName(REQUEST_NAME, { gh: [read] });
+
+      expect(result).toEqual({ code: 1, out: "", err: `a milestone already has the slug ${REQUEST_SLUG}: ${list}\n` });
+      expect(herdrCalls).toEqual([]);
+      expect(existsSync(fixture.nameFolder)).toBe(false);
+      expectNoRow(fixture);
+    },
+  );
+
+  // Case 11
+  it.each([
+    { name: "a folder", make: (path: string) => writeFileWithParents(join(path, "notes.md"), "notes\n") },
+    { name: "a file", make: (path: string) => writeFileWithParents(path, "notes\n") },
+  ])("stops for $name at the path of the name folder and does not change it", async ({ make }) => {
+    const fixture = useRequest();
+    make(fixture.nameFolder);
+    const repoFolder = join(fixture.dataRoot, "codeguru42-tasker");
+    const before = treeSnapshot(repoFolder);
+
+    const { result, herdrCalls } = await runName(REQUEST_NAME);
+
+    expect(result).toEqual({ code: 1, out: "", err: `the folder ${fixture.nameFolder} exists\n` });
+    expect(herdrCalls).toEqual([]);
+    expect(treeSnapshot(repoFolder)).toEqual(before);
+    expectNoRow(fixture);
+  });
+
+  // Case 12
+  it("stops for a failed search of the milestones", async () => {
+    const fixture = useRequest();
+
+    const { result, herdrCalls } = await runName(REQUEST_NAME, { gh: [failedGhAnswer(readAnswer(), "HTTP 500\n")] });
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err).toContain("HTTP 500");
+    expect(herdrCalls).toEqual([]);
+    expect(existsSync(fixture.nameFolder)).toBe(false);
+    expectNoRow(fixture);
+  });
+
+  it.each([
+    { problem: "a missing HERDR_TAB_ID", env: { HERDR_TAB_ID: undefined }, lines: ["HERDR_TAB_ID"] },
+    { problem: "a blank HERDR_TAB_ID", env: { HERDR_TAB_ID: " " }, lines: ["HERDR_TAB_ID"] },
+    { problem: "a missing HERDR_PANE_ID", env: { HERDR_PANE_ID: undefined }, lines: ["HERDR_PANE_ID"] },
+    { problem: "a blank HERDR_PANE_ID", env: { HERDR_PANE_ID: " " }, lines: ["HERDR_PANE_ID"] },
+    {
+      problem: "two missing IDs",
+      env: { HERDR_TAB_ID: undefined, HERDR_PANE_ID: undefined },
+      lines: ["HERDR_TAB_ID", "HERDR_PANE_ID"],
+    },
+  ])("stops for $problem before the role database opens", async ({ env, lines }) => {
+    const fixture = useRequest();
+
+    const { result, ghCalls, herdrCalls } = await runName(REQUEST_NAME, { env });
+
+    const err = lines.map((variable) => `${variable} is missing or blank\n`).join("");
+    expect(result).toEqual({ code: 1, out: "", err });
+    expect([ghCalls, herdrCalls]).toEqual([[], []]);
+    expect(existsSync(fixture.nameFolder)).toBe(false);
+    expect(existsSync(fixture.dbPath)).toBe(false);
+  });
+
+  it("gives a bad name and a missing ID in one run", async () => {
+    useRequest();
+
+    const { result } = await runName("—", { env: { HERDR_TAB_ID: undefined } });
+
+    expect(result).toEqual({
+      code: 1,
+      out: "",
+      err: 'cannot make a path slug from "—"\nHERDR_TAB_ID is missing or blank\n',
+    });
+  });
+
+  // Case 13
+  it("removes the name folder when it cannot store the rows, and a second run works", async () => {
+    const fixture = useRequest();
+    (await openPlannerStoreAt(fixture.dataRoot)).close();
+    withRawDatabase(fixture.dbPath, (db) =>
+      db.exec("CREATE TRIGGER refuse BEFORE INSERT ON role_sessions BEGIN SELECT RAISE(ABORT, 'session refused'); END"),
+    );
+
+    const first = await runName(REQUEST_NAME);
+
+    expect(first.result).toEqual({ code: 1, out: "", err: "session refused\n" });
+    expect(first.herdrCalls).toEqual([]);
+    expect(existsSync(fixture.nameFolder)).toBe(false);
+    expectNoRow(fixture);
+
+    withRawDatabase(fixture.dbPath, (db) => db.exec("DROP TRIGGER refuse"));
+    const second = await runName(REQUEST_NAME);
+
+    expect(second.result).toMatchObject({ code: 0, err: "" });
+    expect(fixture.rows().roles).toHaveLength(1);
+  });
+
+  // With this umask, a new folder has the mode 0600, so nobody but root can make a folder in it.
+  it.skipIf(process.getuid?.() === 0)("removes the name folder when it cannot make the run folder", async () => {
+    const fixture = useRequest();
+    (await openPlannerStoreAt(fixture.dataRoot)).close();
+    mkdirSync(join(fixture.dataRoot, "codeguru42-tasker"), { recursive: true });
+    const gh = fakeGh(useTempDir("tasker-name-gh-"), {}, [ghTokenAnswer("codeguru42", "gho_main"), readAnswer()]);
+    const herdr = fakeHerdrInTemp([]);
+    useProcessEnv({ ...NAME_ENV, PATH: herdr.env.PATH, TASKER_GH_BIN: gh.env.TASKER_GH_BIN });
+
+    const before = process.umask(0o177);
+    let result: Awaited<ReturnType<typeof runCommand>>;
+    try {
+      result = await runCommand(commands, ...nameArgv(REQUEST_NAME));
+    } finally {
+      process.umask(before);
+    }
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err).toContain("EACCES");
+    expect(result.err).not.toContain("cannot remove the folder");
+    expect(herdr.calls()).toEqual([]);
+    expect(existsSync(fixture.nameFolder)).toBe(false);
+    expectNoRow(fixture);
+  });
+
+  it("stops for a name that is too long for a folder", async () => {
+    const fixture = useRequest();
+    const name = "a".repeat(300);
+
+    const { result, herdrCalls } = await runName(name);
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err).toContain(`cannot make the folder ${join(fixture.dataRoot, "codeguru42-tasker", name)}: `);
+    expect(result.err).toContain("ENAMETOOLONG");
+    expect(herdrCalls).toEqual([]);
+    expectNoRow(fixture);
+  });
+
+  it("stops for a bad role database before a call of the issue tracker", async () => {
+    const fixture = useRequest();
+    writeFileWithParents(fixture.dbPath, "not sqlite");
+
+    const { result, ghCalls, herdrCalls } = await runName(REQUEST_NAME);
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err).toContain("file is not a database");
+    expect([ghCalls, herdrCalls]).toEqual([[], []]);
+    expect(existsSync(fixture.nameFolder)).toBe(false);
+  });
+
+  it("stops with no --repo in a folder whose origin no repo has", async () => {
+    const origin = await makeGitOrigin();
+    onTestFinished(() => origin.remove());
+    const folder = process.cwd();
+    onTestFinished(() => process.chdir(folder));
+    useRequest();
+    const herdr = fakeHerdrInTemp([]);
+    useProcessEnv({ ...NAME_ENV, PATH: pathWithFirst(herdr.env.PATH, process.env) });
+    process.chdir(join(origin.dir, "work"));
+
+    const result = await runCommand(commands, "ticket-planner", "name", REQUEST_NAME);
+
+    expect(result).toEqual({
+      code: 1,
+      out: "",
+      err: "no configured repo matches the URL of origin; pass --repo <key>\n",
+    });
+    expect(herdr.calls()).toEqual([]);
+  });
+
+  it("stops with no folder and no row for a Jira repo", async () => {
+    const fixture = useRequest({ issueTracker: { provider: "jira", project: "TEST" } });
+
+    const { result, herdrCalls } = await runName(REQUEST_NAME);
+
+    expect(result).toEqual({ code: 1, out: "", err: "the jira tracker has no milestones\n" });
+    expect(herdrCalls).toEqual([]);
+    expect(existsSync(fixture.nameFolder)).toBe(false);
+    expectNoRow(fixture);
+  });
+
+  // Case 15
+  it("gives no approved spec to a later start with the same name", async () => {
+    const fixture = useRequest();
+    const named = await runName(REQUEST_NAME);
+    expect(named.result.code).toBe(0);
+
+    const { result, herdrCalls } = await runStartCommand(
+      {},
+      "ticket-planner",
+      "start",
+      REQUEST_NAME,
+      "--repo",
+      REPO_KEY,
+    );
+
+    const specPath = join(fixture.nameFolder, "spec-planners", "final", "spec.md");
+    expect(result).toEqual({
+      code: 1,
+      out: "",
+      err: `the milestone ${REQUEST_SLUG} has no approved spec at ${specPath}\n`,
+    });
+    expect(herdrCalls).toEqual([]);
+  });
+
+  it("names the command and each other command in the help of the group", async () => {
+    const { code, out } = await runCommand(commands, "ticket-planner", "--help");
+
+    expect(code).toBe(0);
+    expect(out).toMatch(/^ {2}name \[options\] <name>/m);
+    expect(out.replace(/\s+/g, " ")).toContain(
+      "Start or name a ticket planner, close the old tab after its handoff, end it, or print its report",
+    );
   });
 });
 
