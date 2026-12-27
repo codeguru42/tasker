@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findOrMakeMilestone, type Milestone } from "../../src/issues/milestone.js";
+import { findMilestone, findOrMakeMilestone, type Milestone } from "../../src/issues/milestone.js";
 import { failureOf } from "../helpers/errors.js";
 
 const PROJECT = "octo/app";
@@ -35,6 +35,17 @@ function fakeProvider({
 async function find(provider: ReturnType<typeof fakeProvider>): Promise<string> {
   return await findOrMakeMilestone(provider, PROJECT, INITIAL_NAME, ENV);
 }
+
+describe("findMilestone", () => {
+  it("gives undefined when no milestone matches", async () => {
+    const provider = fakeProvider({ existing: [{ title: "M32 — Initial Planner 2", state: "open" }] });
+
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    expect(await findMilestone(provider, PROJECT, INITIAL_NAME, ENV)).toBeUndefined();
+
+    expect(provider.calls).toEqual([READ]);
+  });
+});
 
 describe("findOrMakeMilestone", () => {
   it("makes a milestone with the initial name when none matches, and gives the returned title", async () => {
