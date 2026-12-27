@@ -73,6 +73,11 @@ A ticket planner with no milestone also has the role `ticket-planner`. After `ta
 own name from the line `name:` of the output. For the kind `pi`, tasker does not rename the session, so the session file
 keeps the first name.
 
+In a handoff, the new session of a ticket planner with no milestone starts with the own name
+`ticket-planner-<name slug>`. This holds for each session kind. The new session reads its own name with the steps of
+this section, and not from the output of `tasker ticket-planner name`. It sends its acknowledgment to the pane of the
+field `report_pane_id` of its start prompt.
+
 ## The start of a session by the user
 
 This section gives the step with which the user opens a session.
@@ -105,11 +110,16 @@ of this section hold. The prompt of such a session gives the fields of
 `tasker ticket-planner show` gives the run number for the path in `run_folder`. The field `older_run_folders` gives the
 folders with a lower run number. It leaves out the folder of a ticket planner with no milestone.
 
-Without an initial name, `tasker ticket-planner start` starts a ticket planner with no milestone. If this session ended,
-the user resumes it with the agent itself, for example with `claude --resume`. A resume changes no row of the role
-database. The stored tab ID and pane ID stay those of the tab where `tasker ticket-planner name` ran. So
-`tasker ticket-planner end` does not close the tab of a session that the user resumed in another tab.
-[Limits of the end](../skills/tasker/references/ticket-planner.md#limits-of-the-end) gives this limit.
+Without an initial name, `tasker ticket-planner start` starts a ticket planner with no milestone. In a handoff,
+`tasker ticket-planner start <name> --handoff <file>` also starts the new session of this ticket planner.
+[The start prompt after a handoff](../prompt-templates/start/ticket-planner-no-milestone-handoff.md) gives the start
+steps of the new session.
+
+If a session of a ticket planner with no milestone ended, the user resumes it with the agent itself, for example with
+`claude --resume`. A resume changes no row of the role database. The stored tab ID and pane ID stay those of the newest
+stored session. Before a handoff, this is the tab where `tasker ticket-planner name` ran. After a handoff, it is the tab
+that the handoff opened. So `tasker ticket-planner end` does not close the tab of a session that the user resumed in
+another tab. [Limits of the end](../skills/tasker/references/ticket-planner.md#limits-of-the-end) gives this limit.
 
 For a start of an orchestrator outside a handoff, use
 [`tasker orchestrator start`](../skills/tasker/references/orchestrator.md). In a handoff, the old orchestrator uses the
