@@ -9,7 +9,7 @@ export interface FoundTicketPlanner {
   found: TicketPlanner;
 }
 
-// Stops the command when the milestone has no ticket planner. With no role database, the store is undefined.
+// Stops the command when no ticket planner has the slug. With no role database, the store is undefined.
 export function ticketPlannerOrFail(
   io: Io,
   store: PlannerStore | undefined,
@@ -20,8 +20,8 @@ export function ticketPlannerOrFail(
   return { store, found };
 }
 
-// Finds the ticket planner of the milestone and gives it to use(). The store stays open until use() ends. This function
-// makes no role database.
+// Finds the ticket planner with the slug of initialName and gives it to use(). The store stays open until use() ends.
+// This function makes no role database.
 export async function withTicketPlanner<T>(
   io: Io,
   initialName: string,

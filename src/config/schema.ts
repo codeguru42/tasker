@@ -322,7 +322,7 @@ const subagentRoleShape = {
 
 const SessionModelsSchema = z.strictObject({
   planner: SessionRoleSchema.optional().describe(
-    "The model and effort for the planner subagent, for planner sessions and for ticket planner sessions.",
+    "The model and effort for the planner subagent and for ticket planner sessions.",
   ),
   orchestrator: SessionRoleSchema.optional().describe("The model and effort for orchestrator sessions."),
   question: SessionRoleSchema.optional().describe("The model and effort for question sessions."),
@@ -390,7 +390,7 @@ const RepoSchema = z
       maxPlannerSubagents: 3,
       maxTaskSubagents: 3,
     }).describe(
-      "The agent kind and models of planner and orchestrator sessions, the models of question and spec planner sessions, and the models of the planner, draft, review, post, write, opener, reuse and task subagents. Also the highest counts of planner subagents and task subagents that run at the same time.",
+      "The agent kind and models of ticket planner and orchestrator sessions, the models of question and spec planner sessions, and the models of the planner, draft, review, post, write, opener, reuse and task subagents. Also the highest counts of planner subagents and task subagents that run at the same time.",
     ),
     verify: VerifySchema.describe("The commands and environment for the verify phase."),
     bootstrap: BootstrapSchema.default({ commands: [], env: [] }).describe(

@@ -30,15 +30,15 @@ export interface SpecPlannerRecord extends NewSpecPlannerRecord {
   ended: boolean;
 }
 
-// A ticket planner of a milestone, or of a request with no milestone. milestoneSlug is then the name slug. tabId, paneId
-// and reportPaneId are from its current session, which is the newest one.
+// A ticket planner. For a ticket set planner, milestoneSlug is the name slug. tabId, paneId and reportPaneId are from
+// its current session, which is the newest one.
 export interface TicketPlanner {
   roleId: number;
   repoKey: string;
   milestoneSlug: string;
   initialName: string;
   runNumber: number;
-  noMilestone: boolean; // true for a ticket planner with no milestone
+  noMilestone: boolean; // true for a ticket set planner
   ended: boolean;
   endKind: EndKind | null; // null for an open ticket planner
   tabId: string | null;
@@ -53,7 +53,8 @@ export interface TicketPlannerSession {
   startedAt: string | null;
 }
 
-// True when the milestone has a ticket planner. One with a forced end does not count, because the user gave it up.
+// True when found is a ticket planner with no forced end. One with a forced end does not count, because the user gave
+// it up.
 export function ticketPlannerStarted(found: TicketPlanner | undefined): boolean {
   return found !== undefined && found.endKind !== "forced";
 }
@@ -83,10 +84,11 @@ export interface PlannerStore {
   reopenRole(roleId: number): void;
   // An open ticket planner comes before an ended one, and then the newest one comes first.
   findTicketPlanner(repoKey: string, milestoneSlug: string): TicketPlanner | undefined;
-  // One more than the highest run number of the milestone. A run with no milestone also counts, because its folder is
-  // run 1.
+  // One more than the highest run number of the slug. The run of a ticket set planner also counts, because its folder
+  // is run 1.
   nextTicketPlannerRun(repoKey: string, milestoneSlug: string): number;
-  // The runs of the milestone below run, the highest number first. It leaves out each run with no milestone.
+  // The run numbers of the milestone planners with the slug, below run, the highest number first. It leaves out each
+  // ticket set planner.
   ticketPlannerRunsBefore(repoKey: string, milestoneSlug: string, run: number): number[];
   // Stores the ticket planner and its first session. It gives the ID of the role row.
   insertTicketPlanner(

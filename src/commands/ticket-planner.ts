@@ -48,7 +48,7 @@ import { readApprovedSpecOrFail } from "./spec-planner-files.js";
 import { ticketPlannerName, ticketPlannerOrFail, withTicketPlanner } from "./ticket-planner-lookup.js";
 import { showProposals, showTicketPlanner } from "./ticket-planner-show.js";
 
-// The run of a ticket planner with no milestone. It is always 1, because the command stops when the name folder exists.
+// The run of a ticket set planner. It is always 1, because the command stops when the name folder exists.
 const RUN = 1;
 
 // The name of a handoff file. The group is the time.
@@ -58,8 +58,8 @@ interface TicketPlannerStartOptions extends RoleStartOptions {
   handoff?: string;
 }
 
-// Stops the command when the milestone has a ticket planner. One with a forced end does not count, so the start makes a
-// new run.
+// Stops the command when a ticket planner has the slug. One with a forced end does not count, so the start makes a new
+// run.
 function noTicketPlannerOrFail(io: Io, store: PlannerStore, repoKey: string, slug: string): void {
   const found = orFail(io, () => store.findTicketPlanner(repoKey, slug));
   if (found === undefined || !ticketPlannerStarted(found)) return;
@@ -69,7 +69,7 @@ function noTicketPlannerOrFail(io: Io, store: PlannerStore, repoKey: string, slu
   fail(io, `${open} in tab ${found.tabId}`);
 }
 
-// The own name of a ticket planner with a milestone slug or a name slug.
+// The own name of the ticket planner with the slug.
 function ticketPlannerOwnName(slug: string): string {
   return `ticket-planner-${slug}`;
 }
@@ -85,7 +85,7 @@ function namedSession(
   return { workspaceId: currentPane.workspaceId, ownName, kind, args };
 }
 
-// Gives the fill function of the start prompt for a milestone. It reads the template at once.
+// Gives the fill function of the start prompt of a milestone planner. It reads the template at once.
 function milestonePrompt(
   io: Io,
   store: PlannerStore,
@@ -110,7 +110,7 @@ function milestonePrompt(
     });
 }
 
-// Gives the start prompt for no milestone after a handoff.
+// Gives the start prompt of a ticket set planner after a handoff.
 function noMilestoneHandoffPrompt(
   io: Io,
   { config, repoKey, slug, repoFolder, reportPaneId }: RoleStart,
@@ -204,8 +204,8 @@ function firstName(): string {
   return `ticket-planner-set-${id.join("")}`;
 }
 
-// Starts a ticket planner for one request with no milestone. It opens no role database, sends no request to the issue
-// tracker and makes no folder.
+// Starts a ticket set planner for one request. It opens no role database, sends no request to the issue tracker and
+// makes no folder.
 async function startWithNoMilestone(io: Io, options: RoleStartOptions): Promise<void> {
   const { repoKey, repo, currentPane, reportPaneId } = await resolveRepoStart(io, options);
   const template = orFail(io, () =>
@@ -308,8 +308,8 @@ async function renameProblems(session: {
   return problems;
 }
 
-// Gives a ticket planner with no milestone its name: makes its run folder, stores it with the session of this pane and
-// renames the session.
+// Gives a ticket set planner its name: makes its run folder, stores it with the session of this pane and renames the
+// session.
 async function nameTicketPlanner(io: Io, name: string, { repo }: { repo?: string }): Promise<void> {
   const { tabId, paneId } = nameInputOrFail(io, name);
   const target = await resolveRoleTarget(io, name, { repo });
@@ -534,7 +534,7 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
     .action(async (initialName: string, options: { repo?: string }) => closeOldTab(io, initialName, options));
   group
     .command("end")
-    .description("End the ticket planner of a milestone and close its tab")
+    .description("End a ticket planner and close its tab")
     .argument("<initial name>", "The initial name of the planned work")
     .option("--repo <key>", "Use the repo with this key")
     .option("--force", "Skip all checks for open work")
@@ -543,13 +543,13 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
     );
   group
     .command("show")
-    .description("Print the data of the ticket planner of a milestone")
+    .description("Print the data of a ticket planner")
     .argument("<initial name>", "The initial name of the planned work")
     .option("--repo <key>", "Use the repo with this key")
     .action(async (initialName: string, options: { repo?: string }) => showTicketPlanner(io, initialName, options));
   group
     .command("show-proposals")
-    .description("Print the proposal files of the ticket planner of a milestone, each with its state")
+    .description("Print the proposal files of a ticket planner, each with its state")
     .argument("<initial name>", "The initial name of the planned work")
     .option("--repo <key>", "Use the repo with this key")
     .action(async (initialName: string, options: { repo?: string }) => showProposals(io, initialName, options));
