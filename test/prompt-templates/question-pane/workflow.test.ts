@@ -607,6 +607,8 @@ describe("question-pane prompt workflow", () => {
       "1 more than the highest number",
       "the same bytes",
       "two sources have this target",
+      "A stop can come after the move of one of two old files with the same bytes.",
+      "the next run removes the second one, and the queue holds these bytes one time",
     ]) {
       expect.soft(steps).toContain(text);
     }
