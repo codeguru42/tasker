@@ -36,7 +36,7 @@ the milestone tree, or the approved-spec link.
 | `<dataRoot>/prompts/`                                                                                       | The prompt archive. It is outside `artifacts/` because one prompt version serves many tasks.                                                                                                                                                                                                                                                                                             |
 | `<dataRoot>/prompts/<version>.md`                                                                           | One file for each prompt version.                                                                                                                                                                                                                                                                                                                                                        |
 | `<dataRoot>/tasker.db`                                                                                      | The SQLite database of the task store.                                                                                                                                                                                                                                                                                                                                                   |
-| `<dataRoot>/roles.db`                                                                                       | The role database, a SQLite file. If it is missing, `tasker spec-planner start` and `tasker spec-planner end` make it and its parent folders.                                                                                                                                                                                                                                            |
+| `<dataRoot>/roles.db`                                                                                       | The role database, a SQLite file. If it is missing, `tasker spec-planner start`, `tasker spec-planner end` and `tasker ticket-planner start` make it and its parent folders.                                                                                                                                                                                                             |
 | `<dataRoot>/<repo slug>/<milestone slug>/`                                                                  | The milestone folder for one planned work item.                                                                                                                                                                                                                                                                                                                                          |
 | `<dataRoot>/<repo slug>/<milestone slug>/spec-planners/`                                                    | The folder for spec planners of the milestone.                                                                                                                                                                                                                                                                                                                                           |
 | `<dataRoot>/<repo slug>/<milestone slug>/spec-planners/final`                                               | `tasker spec-planner approve` makes the link to the latest approved spec in its planner's `final/` folder. It stays after the first approval. Its relative target path works after a data root move. Callers need no planner number. Path helpers give the path and make no folders or links.                                                                                            |
@@ -55,11 +55,12 @@ the milestone tree, or the approved-spec link.
 | `<dataRoot>/<repo slug>/<milestone slug>/spec-planners/<n>/final/handoff.md`                                | The handoff note made from the latest approved spec. The spec planner writes it after its review rounds.                                                                                                                                                                                                                                                                                 |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/`                                                   | The folder of the ticket planner of the milestone. It has one folder for each run.                                                                                                                                                                                                                                                                                                       |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/<n>/`                                               | The folder of run `<n>` of the ticket planner.                                                                                                                                                                                                                                                                                                                                           |
+| `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/<n>/decisions/`                                     | The decision artifacts of the ticket planner. [The question file rule](../question-pane/question-pane.md#the-question-file) gives the file names.                                                                                                                                                                                                                                        |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/<n>/writer/`                                        | The input files of the approved write actions of the ticket planner. See [question-pane.md](../question-pane/question-pane.md#write-input-file).                                                                                                                                                                                                                                         |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/outside-spec/<n>`                                   | The outside link of spec planner number `<n>`.                                                                                                                                                                                                                                                                                                                                           |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/ticket-list.md`                                   | The ticket list of the milestone. A ticket list subagent writes it. See [planner.md](../planner.md#the-ticket-list).                                                                                                                                                                                                                                                                     |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/questions/`                                       | The ticket planner's own questions folder.                                                                                                                                                                                                                                                                                                                                               |
-| `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/questions/question-states.md`                     | The ticket planner's question queue. The ticket planner writes the state table with its question files.                                                                                                                                                                                                                                                                                  |
+| `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/questions/question-states.md`                     | The ticket planner's question queue. `tasker ticket-planner start` makes the state table with no question row. The ticket planner then writes its rows.                                                                                                                                                                                                                                  |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/drafts/`                                          | The draft files and reports of the ticket planner's planner subagents.                                                                                                                                                                                                                                                                                                                   |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/proposals/`                                       | The work records for milestone tickets, pane requests and other ticket planner work.                                                                                                                                                                                                                                                                                                     |
 | `<dataRoot>/<repo slug>/<milestone slug>/ticket-planner/1/pane-proposals/`                                  | The ticket planning session writes the pane proposal files. See [pane-proposals.md](../shared/pane-proposals.md#the-folder-and-the-name).                                                                                                                                                                                                                                                |
@@ -104,7 +105,10 @@ folder when they are missing, as [pane-proposals.md](../shared/pane-proposals.md
 [start procedure](../../../skills/tasker/references/spec-planner.md#tasker-spec-planner) and the
 [approval command](../../../skills/tasker/references/spec-planner.md#tasker-spec-planner-approve).
 
-The ticket planning session makes `ticket-planner/1/` before its first ticket list subagent starts.
+`tasker ticket-planner start` makes the run folder `ticket-planner/1/`. In that folder, it makes the four common folders
+of a role folder and `decisions/`. It also makes `questions/question-states.md` with the table header and no question
+row. It keeps each folder and file that exists. It makes no `pane-proposals/`, no `ticket-list.md` and no outside link.
+See the [start of a ticket planner](../../../skills/tasker/references/ticket-planner.md#what-a-start-does).
 
 A role folder is `spec-planners/<n>/`, `ticket-planner/<n>/` or `orchestrator/`. Each role folder has the common folders
 `drafts/`, `questions/`, `proposals/` and `writer/`. A role folder on disk can lack some of them.
@@ -162,8 +166,22 @@ number, which counts the ticket planners of one milestone from 1. The second col
 forced. The table stores this kind of end for later work. A normal end then blocks a new ticket planner of the
 milestone, and a forced end does not.
 
-No command writes a value to these columns. So they are NULL in each row of a spec planner, also after its end. One
-milestone can have several ticket planner rows, so the table does not refuse a second one.
+`tasker ticket-planner start` stores the run number 1. It is the only command that writes a value to
+`ticket_planner_run`. No command writes a value to `ticket_planner_end_kind`, and no command ends a ticket planner. Both
+columns are NULL in each row of a spec planner, also after its end. One milestone can have several ticket planner rows,
+so the table does not refuse a second one.
+
+The row of a ticket planner in `roles` has the type `ticket-planner`, its repo key, its milestone slug, its initial name
+and its run number. Its planner number is NULL. Its row in `role_sessions` has the IDs of the new tab and its pane.
+
+`tasker ticket-planner start` looks for a ticket planner with the same repo key and milestone slug. The lookup takes an
+open row before an ended row, and then the row with the highest ID. If it finds a row, the command stops. This also
+holds for an ended row.
+
+The command stores both rows after it opens the tab and before it starts the session. If tasker stops during the session
+start, the rows already name the tab. So no session runs without a row. If the session start fails with the code
+`agent_name_taken`, no session runs, and the command removes both rows. After each other start error, a session can run,
+so the rows stay.
 
 The table `role_sessions` has one row for each start of a role, with a link to the row of the role. The row has the tab
 ID, the pane ID, the report pane and the start time. The report pane is the value of `--report-to`, or NULL without this
@@ -183,8 +201,8 @@ ID sets the order.
 For a repo key and a milestone slug, `approve` and `end` use the spec planner with the newest start. If no such spec
 planner exists or its work ended, they stop with an error.
 
-The question files and the question state file of the spec planner own the question queue. The role database stores no
-question state.
+The question files and the question state file of a spec planner or of a ticket planner own its question queue. The role
+database stores no question state.
 
 The table `layout_steps` has one row for each layout step that ran, with its number and the time of the row.
 [Layout migration](#layout-migration) describes the steps.
@@ -752,10 +770,10 @@ switch again until the busy timeout ends. WAL lets readers work while the writer
 
 [The change from `planner.db`](#the-change-from-plannerdb) has its own limit for more than one process.
 
-Task database writes, the starts, approvals and ends of spec planners, layout steps, and migrations for either database
-use `BEGIN IMMEDIATE`. This takes the write lock before a read that guides a write, so another process cannot change the
-row between that read and its write. Two processes that open a new database at the same time do not both run the same
-migration.
+Task database writes, the starts, approvals and ends of spec planners, the starts of ticket planners, layout steps, and
+migrations for either database use `BEGIN IMMEDIATE`. This takes the write lock before a read that guides a write, so
+another process cannot change the row between that read and its write. Two processes that open a new database at the
+same time do not both run the same migration.
 
 Task writes use `BEGIN IMMEDIATE` and keep each task event in the same transaction as its row change: the `created`
 event with the new task row, and the `transition` event with the state change. Some commands write their own event with
@@ -769,7 +787,11 @@ the approval time. A process can wait for the write lock long enough for another
 approval time follows the read. These writes make no task event.
 
 A start of a spec planner stores its rows in `roles` and `role_sessions` in one `BEGIN IMMEDIATE` transaction. It reads
-the clock for the start time in this transaction.
+the clock for the start time in this transaction. A start of a ticket planner stores its two rows in the same way. The
+removal of these rows is also one `BEGIN IMMEDIATE` transaction.
+
+The lookup of a ticket planner is not in the transaction that stores its rows. So two starts for one milestone at the
+same time can both find no ticket planner. Each start then stores its own ticket planner.
 
 One `BEGIN IMMEDIATE` is the guard of a layout step. It holds the write lock from the read of `layout_steps` to the new
 row, so at most one process at a time runs layout steps. Step 3 also holds this lock while it waits for `gh`. This wait

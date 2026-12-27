@@ -48,19 +48,21 @@ End exits with code 1 in these cases:
 
 ## The change from `planner.db`
 
-The role database is the file `roles.db` in the data root. It holds the spec planners and their starts. An older tasker
-named this file `planner.db`. If only `planner.db` exists, `start`, `approve` and `end` rename it to `roles.db` before
-their first read or write of the database. All its rows stay. If this passes, tasker prints nothing about it.
+The role database is the file `roles.db` in the data root. It holds the spec planners, the ticket planners and their
+starts. An older tasker named this file `planner.db`. If only `planner.db` exists, `start`, `approve`, `end` and
+`tasker ticket-planner start` rename it to `roles.db` before their first read or write of the database. All its rows
+stay. If this passes, tasker prints nothing about it.
 
 If tasker cannot open or rename `planner.db`, the command prints the error on stderr and exits with code 1. The rows
 then stay in `planner.db`, and tasker makes no `roles.db`.
 
 ## The layout migration
 
-`start`, `approve` and `end` run the missing layout steps when they open the role database. A layout step moves old
-planner files and old orchestrator files to their new paths. If a GitHub repo has an old orchestrator folder, a step
-reads the milestones of the repo with `gh`. If the layout migration passes, tasker prints nothing about it. If a step
-cannot finish, tasker prints the error on stderr and exits with code 1. The command then does no work of its own.
+`start`, `approve`, `end` and `tasker ticket-planner start` run the missing layout steps when they open the role
+database. A layout step moves old planner files and old orchestrator files to their new paths. If a GitHub repo has an
+old orchestrator folder, a step reads the milestones of the repo with `gh`. If the layout migration passes, tasker
+prints nothing about it. If a step cannot finish, tasker prints the error on stderr and exits with code 1. The command
+then does no work of its own.
 
 One layout step moves the input files of the approved write actions of the planners from `/tmp/tasker/` into the data
 root.
