@@ -921,6 +921,25 @@ describe("the ticket planners of the store", () => {
     expect(find(store)).toEqual({ ...TICKET_PLANNER, roleId, ended: false, endKind: null });
   });
 
+  it("gives the sessions of one role with the oldest session first", async () => {
+    vi.useFakeTimers();
+    const { store } = await useStore();
+    vi.setSystemTime(new Date("2026-01-01T00:00:01.000Z"));
+    const roleA = insert(store, { reportPaneId: null });
+    vi.setSystemTime(new Date("2026-01-01T00:00:02.000Z"));
+    const roleB = insert(store, { milestoneSlug: "t", tabId: "w1:t5", paneId: "w1:p5" });
+    vi.setSystemTime(new Date("2026-01-01T00:00:03.000Z"));
+    addSession(store, roleA);
+
+    expect(store.ticketPlannerSessions(roleA)).toEqual([
+      { tabId: "w1:t1", paneId: "w1:p1", reportPaneId: null, startedAt: "2026-01-01T00:00:01.000Z" },
+      { tabId: "w1:t2", paneId: "w1:p2", reportPaneId: "w1:p9", startedAt: "2026-01-01T00:00:03.000Z" },
+    ]);
+    expect(store.ticketPlannerSessions(roleB)).toEqual([
+      { tabId: "w1:t5", paneId: "w1:p5", reportPaneId: "w1:p9", startedAt: "2026-01-01T00:00:02.000Z" },
+    ]);
+  });
+
   // Acceptance case 16. Each list gives the ended value of the rows, from the oldest to the newest.
   it.each<[string, boolean[], string, boolean]>([
     ["the open row after an ended row", [true, false], "w1:t2", false],

@@ -44,6 +44,13 @@ export interface TicketPlanner {
   reportPaneId: string | null;
 }
 
+export interface TicketPlannerSession {
+  tabId: string | null;
+  paneId: string | null;
+  reportPaneId: string | null;
+  startedAt: string | null;
+}
+
 // True when the milestone has a ticket planner. One with a forced end does not count, because the user gave it up.
 export function ticketPlannerStarted(found: TicketPlanner | undefined): boolean {
   return found !== undefined && found.endKind !== "forced";
@@ -89,6 +96,8 @@ export interface PlannerStore {
   }): number;
   // Removes only the session row. The role row always stays.
   removeTicketPlannerSession(sessionId: number): void;
+  // All sessions of the role, the oldest first. The last one is the current session.
+  ticketPlannerSessions(roleId: number): TicketPlannerSession[];
   // Whether the role has a session with this pane.
   hasTicketPlannerSession(roleId: number, paneId: string): boolean;
   // An ended orchestrator does not count.
@@ -195,6 +204,9 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
       LEFT JOIN role_sessions s ON s.id = (SELECT max(id) FROM role_sessions WHERE role_id = r.id)
       WHERE r.role_type = 'ticket-planner' AND r.repo_key = ? AND r.milestone_slug = ?
       ORDER BY r.ended ASC, r.id DESC LIMIT 1`),
+    ticketPlannerSessions: db.prepare(`SELECT tab_id AS tabId, pane_id AS paneId, report_pane_id AS reportPaneId,
+        started_at AS startedAt
+      FROM role_sessions WHERE role_id = ? ORDER BY id`),
     ticketPlannerSessionInPane: db.prepare("SELECT id FROM role_sessions WHERE role_id = ? AND pane_id = ? LIMIT 1"),
     insertOrchestrator: db.prepare(`INSERT INTO roles
       (role_type, repo_key, milestone_slug, initial_name)
@@ -312,6 +324,10 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
       immediateTransaction(db, () => {
         statements.removeSession.run(sessionId);
       });
+    },
+    ticketPlannerSessions(roleId) {
+      const rows = statements.ticketPlannerSessions.all(roleId) as unknown as TicketPlannerSession[];
+      return rows.map(({ tabId, paneId, reportPaneId, startedAt }) => ({ tabId, paneId, reportPaneId, startedAt }));
     },
     hasTicketPlannerSession(roleId, paneId) {
       return statements.ticketPlannerSessionInPane.get(roleId, paneId) !== undefined;
