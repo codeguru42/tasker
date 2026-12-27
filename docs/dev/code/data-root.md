@@ -167,22 +167,30 @@ of the milestone is open, `tasker spec-planner start` stops with an error. It ad
 does not use its folder again. The number of a new spec planner is 1 more than the highest number for the repo key and
 the milestone slug, or 1 if there is none. A spec planner that an older tasker stored can have more than one start.
 
-The columns `ticket_planner_run` and `ticket_planner_end_kind` are for a ticket planner. The first column holds its run
-number, which counts the ticket planners of one milestone from 1. The second column says whether its end was normal or
-forced. The table stores this kind of end for later work. A normal end then blocks a new ticket planner of the
-milestone, and a forced end does not.
+The column `ticket_planner_run` is for a ticket planner. It holds its run number, which counts the ticket planners of
+one milestone from 1. The column `end_kind` holds `normal` or `forced` for an ended spec planner or ticket planner. A
+normal end of a ticket planner blocks a new ticket planner of the milestone, and a forced end does not.
 
 `tasker ticket-planner start` stores the run number 1. It is the only command that writes a value to
-`ticket_planner_run`. Only `tasker ticket-planner end` writes a value to `ticket_planner_end_kind`. Both columns are
-NULL in each row of a spec planner, also after its end. One milestone can have several ticket planner rows, so the table
-does not refuse a second one.
+`ticket_planner_run`. This column is NULL in each row of a spec planner. One milestone can have several ticket planner
+rows, so the table does not refuse a second one.
+
+`tasker spec-planner end` writes `end_kind` for a spec planner, and `tasker ticket-planner end` writes it for a ticket
+planner. `end_kind` is NULL for an open role. It is also NULL for a spec planner that an older tasker ended.
+
+The end mark and the kind of end are one value. One step writes them, and one step removes them. The first end counts,
+so a later end does not change the kind. If a tab close fails, only the run that wrote them removes them.
 
 The row of a ticket planner in `roles` has the type `ticket-planner`, its repo key, its milestone slug, its initial name
 and its run number. Its planner number is NULL. Its row in `role_sessions` has the IDs of the new tab and its pane.
 
 `tasker ticket-planner start` looks for a ticket planner with the same repo key and milestone slug. The lookup takes an
-open row before an ended row, and then the row with the highest ID. Without `--handoff`, the command stops for each row
-that it finds, also for an ended row. With `--handoff`, it stops if it finds no open row.
+open row before an ended row, and then the row with the highest ID. It also gives the kind of end. For
+`tasker spec-planner start` and `tasker spec-planner end`, a ticket planner with a forced end does not count as a
+started ticket planner.
+
+Without `--handoff`, `tasker ticket-planner start` stops for each row that it finds, also for an ended row. With
+`--handoff`, it stops if it finds no open row.
 
 Without `--handoff`, the command stores both rows after it opens the tab and before it starts the session. If tasker
 stops during the session start, the rows already name the tab. So no session of this command runs without a row. If the
@@ -201,10 +209,10 @@ crash. The newest row then names the tab and the pane of an older session.
 ticket planner has this pane, the command stops. The command makes no role database and changes no row of a ticket
 planner.
 
-`tasker ticket-planner end` stores the mark in `ended` and the kind in `ticket_planner_end_kind` in one write. The kind
-is `normal`, or `forced` with `--force`. After this write, the command closes the tab of the newest row in
-`role_sessions`. If the close of the tab fails, the command removes the mark and the kind that it stored. If the ticket
-planner already ended, the first end stays. This also holds after a failed close. The command makes no role database.
+`tasker ticket-planner end` stores the mark in `ended` and the kind in `end_kind` in one write. The kind is `normal`, or
+`forced` with `--force`. After this write, the command closes the tab of the newest row in `role_sessions`. If the close
+of the tab fails, the command removes the mark and the kind that it stored. If the ticket planner already ended, the
+first end stays. This also holds after a failed close. The command makes no role database.
 
 The row of an orchestrator in `roles` has the type `orchestrator`, its repo key, its name slug and its initial name. The
 name slug is the initial name by the rule of the milestone slug. The column `milestone_slug` holds it, also for a ticket
@@ -238,8 +246,8 @@ approval. The approvals and the end mark belong to the spec planner, not to one 
 order of their times. For equal times, the approval ID sets the order.
 
 For a repo key and a milestone slug, `approve` and `end` use the spec planner with the newest start. If no such spec
-planner exists or its work ended, they stop with an error. `start` uses the same spec planner to find out whether an
-open one exists.
+planner exists, both commands stop with an error. If its work ended, only `approve` stops. `end` then does all its steps
+again. `start` uses the same spec planner to find out whether an open one exists.
 
 The question files and the question state file of a spec planner or of a ticket planner own its question queue. The role
 database stores no question state.
@@ -249,7 +257,8 @@ The table `layout_steps` has one row for each layout step that ran, with its num
 
 Schema version 2 adds the table `layout_steps` and puts each stored milestone slug in lower case. Schema version 3 moves
 the rows of `spec_planner_records` into `roles` and `role_sessions`, links each approval to `roles` and removes the old
-table. The end mark of a moved spec planner is the mark of its newest start.
+table. The end mark of a moved spec planner is the mark of its newest start. Schema version 4 gives the column
+`ticket_planner_end_kind` the name `end_kind`.
 
 ### The change from `planner.db`
 
@@ -834,10 +843,10 @@ switch again until the busy timeout ends. WAL lets readers work while the writer
 
 [The change from `planner.db`](#the-change-from-plannerdb) has its own limit for more than one process.
 
-Task database writes, the starts, approvals and ends of spec planners, the starts and ends of ticket planners, the
-starts of orchestrators, layout steps, and migrations for either database use `BEGIN IMMEDIATE`. This takes the write
-lock before a read that guides a write, so another process cannot change the row between that read and its write. Two
-processes that open a new database at the same time do not both run the same migration.
+Task database writes, the starts and approvals of spec planners, the starts and ends of ticket planners, the starts of
+orchestrators, layout steps, and migrations for either database use `BEGIN IMMEDIATE`. This takes the write lock before
+a read that guides a write, so another process cannot change the row between that read and its write. Two processes that
+open a new database at the same time do not both run the same migration.
 
 Task writes use `BEGIN IMMEDIATE` and keep each task event in the same transaction as its row change: the `created`
 event with the new task row, and the `transition` event with the state change. Some commands write their own event with
@@ -845,10 +854,11 @@ event with the new task row, and the `transition` event with the state change. S
 this rule. [tasks.md](tasks.md) gives each event and its data in the section for its command. The state machine checks
 each edge in the same transaction as the write. An illegal edge writes no state change and no event.
 
-An approval and an end of a spec planner first take the write lock. Then they read the spec planner with the newest
-start and change it in the same transaction. An approval reads the clock after this read, immediately before it stores
+An approval of a spec planner first takes the write lock. Then it reads the spec planner with the newest start and
+stores the approval in the same transaction. An approval reads the clock after this read, immediately before it stores
 the approval time. A process can wait for the write lock long enough for another start to become the newest. So the
-approval time follows the read. These writes make no task event.
+approval time follows the read. An end of a spec planner changes the row by its ID in one statement, and so does the
+removal of its mark. These writes make no task event.
 
 A start of a spec planner stores its rows in `roles` and `role_sessions` in one `BEGIN IMMEDIATE` transaction. It reads
 the clock for the start time in this transaction. A start of a ticket planner stores its two rows in the same way. With

@@ -1420,7 +1420,7 @@ describe("the start of each session of the ticket planner in the docs", () => {
   });
 
   it.each([
-    "`tasker ticket-planner end` stores the mark in `ended` and the kind in `ticket_planner_end_kind` in one write.",
+    "`tasker ticket-planner end` stores the mark in `ended` and the kind in `end_kind` in one write.",
     "If the close of the tab fails, the command removes the mark and the kind that it stored.",
     "If the ticket planner already ended, the first end stays.",
     "The command makes no role database.",
@@ -1431,7 +1431,7 @@ describe("the start of each session of the ticket planner in the docs", () => {
   it("no longer says in the data root doc that a ticket planner has no end", () => {
     const text = flat(readDoc("docs/dev/code/data-root.md"));
     expect(text).not.toContain("no command ends a ticket planner");
-    expect(text).not.toContain("No command writes a value to `ticket_planner_end_kind`");
+    expect(text).not.toContain("No command ends a ticket planner");
   });
 
   it("names the end of a ticket planner in the writes from more than one process", () => {
