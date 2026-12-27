@@ -12,6 +12,8 @@ describe("the rules of a ticket planner with no milestone", () => {
     "#### The request",
     "#### The number of the tickets",
     "#### The yes and the posts",
+    "#### The end of the work",
+    "#### The abort of the work",
   ])("has the part: %s", (heading) => {
     expect(subsection.split("\n")).toContain(heading);
   });
@@ -35,8 +37,24 @@ describe("the rules of a ticket planner with no milestone", () => {
     "The yes changes no other rule for a post.",
     "Each new issue of the list gets no milestone.",
     "The session passes no milestone title to the planner subagent.",
+    "The steps of [The end of the ticket planner](#the-end-of-the-ticket-planner) hold, with one change in step 3.",
+    "`--issues` gets the key of each posted ticket.",
+    "`<name>` stands before `--issues`, because `--issues` takes each word after it up to the next option.",
+    "`<name>` is the name that the session gave to `tasker ticket-planner name`, as one quoted shell argument.",
+    "The yes to the list is also the word of the user for this set of issues.",
+    'tasker orchestrator start "Fix Login" --issues codeguru42/tasker#2001 codeguru42/tasker#2002',
+    "If the user aborts the work and no ticket is posted, the session starts no orchestrator.",
+    "The user can also run this command from another terminal.",
   ])("contains: %s", (words) => {
     expect(section).toContain(words);
+  });
+
+  it.each([
+    'tasker orchestrator start <name> --issues <key> <key> --repo <repo key> --report-to "$HERDR_PANE_ID"',
+    "tasker ticket-planner end <name> --repo <repo key>",
+    "tasker ticket-planner end <name> --repo <repo key> --force",
+  ])("has the command on its own line: %s", (command) => {
+    expect(subsection.split("\n")).toContain(command);
   });
 
   it.each([
@@ -93,5 +111,36 @@ describe("the milestone of a ticket with no milestone", () => {
     ["docs/dev/shared/issues.md", `(../planner-subagent/planner-subagent.md${anchor})`],
   ])("has a link in %s", (path, link) => {
     expect(readDoc(path)).toContain(link);
+  });
+});
+
+describe("the end of a ticket planner with no milestone in the other pages", () => {
+  const name = "ticket planner with no milestone";
+
+  it.each([
+    "docs/orchestrator.md",
+    "docs/dev/shared/session-review-rounds.md",
+    ".claude/skills/session-review/SKILL.md",
+  ])("names the session in %s", (path) => {
+    expect(flat(readDoc(path))).toContain(name);
+  });
+
+  it("gives its start of the orchestrator before the other starts of the user", () => {
+    const section = flat(markdownSubsection(readDoc("docs/orchestrator.md"), "The steps of the user"));
+    const [before, after] = section.split("For each other start outside a handoff, the user runs the command.");
+    expect(after).toBeDefined();
+    expect(before).toContain(name);
+  });
+
+  it.each([name, "`tasker ticket-planner end <name> --force`"])("has in the planner closure: %s", (words) => {
+    const page = readDoc("docs/dev/orchestrator/milestone-close.md");
+    expect(flat(markdownSection(page, "Planner closure"))).toContain(words);
+  });
+
+  it("names the session in the glossary entry of the scope", () => {
+    const entry = readDoc("docs/dev/shared/GLOSSARY.md")
+      .split("\n\n")
+      .find((paragraph) => paragraph.startsWith("**Scope**"));
+    expect(flat(entry)).toContain(name);
   });
 });
