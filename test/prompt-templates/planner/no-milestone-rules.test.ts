@@ -42,6 +42,8 @@ describe("the rules of a ticket planner with no milestone", () => {
     "Each new issue of the list gets no milestone.",
     "The session passes no milestone title to the planner subagent.",
     "The steps of [The end of the ticket planner](#the-end-of-the-ticket-planner) hold, with one change in step 3.",
+    "They start only after the posts of the tickets of the list.",
+    "If no ticket is posted, they do not start.",
     "`--issues` gets the key of each posted ticket.",
     "`<name>` stands before `--issues`, because `--issues` takes each word after it up to the next option.",
     "`<name>` is the name that the session gave to `tasker ticket-planner name`, as one quoted shell argument.",
