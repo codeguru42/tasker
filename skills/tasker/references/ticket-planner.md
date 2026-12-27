@@ -210,3 +210,89 @@ After an error, tasker prints the error on stderr and exits with code 1. The tab
   that does not have exactly one pane also gives this error.
 
 The errors of `--repo`, the initial name and the role database are the same as in [Errors](#errors).
+
+## `tasker ticket-planner end`
+
+This command is the last command of a ticket planner. It makes sure that no work is open, marks the ticket planner as
+ended and closes its tab. You can run it in any terminal, also outside herdr:
+
+```text
+tasker ticket-planner end <initial name> [--repo <key>] [--force]
+```
+
+tasker finds the ticket planner by the repo and the milestone slug. It takes the open ticket planner, or else the newest
+ended one. The command closes the tab that the role database holds for the newest session of this ticket planner. It
+does not use the tab where you run the command.
+
+### The checks of the end
+
+Without `--force`, tasker does all these checks and prints all problems in one list:
+
+- No proposal file waits. If a file has no row in `proposal-states.md`, or one of its rows has a state that is not done,
+  the file waits. For a file in `proposals/`, the done states are `ended` and `in spec`. For a file behind an outside
+  link, the done states are `duplicate`, `in spec`, `posted` and `dropped`.
+- No question has the state `open` in the question state file.
+- The milestone has an open orchestrator in the role database.
+- The tab has no pane other than the pane of the ticket planner. If the tab is gone, this check passes.
+- The milestone has no open spec planner.
+
+A file or a tab that tasker cannot read is also a problem. Only `proposal-states.md` and the folder `outside-spec/` can
+be missing. If tasker finds a problem, it changes no row, closes no tab and exits with code 1. For example, it prints
+this text on stderr:
+
+```text
+cannot end ticket planner 1 for codeguru42/tasker "M36 — Ticket Planner":
+- these proposal files wait: proposals/4.md, ../outside-spec/2/7.md
+- these questions are open: tp-1.4
+- no orchestrator started for the milestone m36-ticket-planner
+- the tab w1:t2 has 1 other pane
+- spec planner 2 is open, initial name: "M36: \"Ticket\" Planner 2"
+```
+
+If no session continues the work of the open spec planner, end it first.
+[End a spec planner](spec-planner.md#end-a-spec-planner) gives the command.
+
+### The close of the tab
+
+After the checks, tasker stores the end in the role database and then closes the tab with all its panes. If you run the
+command in this tab, herdr can end the command together with the tab. The end then stays in the role database, but you
+see no output. If the command still runs after a good close, it prints this line and exits with code 0:
+
+```text
+Ended ticket planner 1 for codeguru42/tasker "M36 — Ticket Planner".
+```
+
+If herdr reports a failed close, tasker reads the tab one time. If the tab is gone, the end is good. Otherwise tasker
+removes the end from the role database, prints `cannot close the tab <tab id>: <error>` and exits with code 1. You can
+then run the command again.
+
+After a good end, you can run the command again. tasker then does all steps again, also the checks. The first end stays
+in the role database, also after a failed close.
+
+### The end with no check
+
+With `--force`, tasker does no check. Use this option for a ticket planner that posted no ticket, for example after a
+start error or after the user stops the work. The role database keeps the end as a forced end.
+
+CAUTION: Before you use `--force`, look at the panes of the tab. The command closes each pane of the tab, and you lose a
+talk that is open in a pane.
+
+### Errors of the end
+
+On these errors, tasker prints the error on stderr and exits with code 1. They also apply with `--force`.
+
+- `the milestone <slug> has no ticket planner`: the role database has no ticket planner for the milestone, or the role
+  database is missing. The command does not make it.
+- `the role database has no tab for the ticket planner of the milestone <slug>`: the role database is damaged.
+- `cannot close the tab <tab id>: <error>`: the tab is open, or tasker cannot read it after the failed close.
+- `cannot remove the end mark from the role database: <error>`: this line comes after the line of a failed close. The
+  ticket planner stays ended. When you can close the tab, run the command again.
+
+The errors of `--repo`, the initial name and the role database are the same as in [Errors](#errors).
+
+### Limits of the end
+
+- The command closes only the tab in the role database. If the user resumed the session in another tab, that tab stays
+  open.
+- After a forced end, `tasker ticket-planner start` for the milestone still stops with the error
+  `the ticket planner of the milestone <slug> ended`.

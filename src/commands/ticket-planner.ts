@@ -7,12 +7,26 @@ import { issueProviderFor } from "../issues/provider.js";
 import { packagePath } from "../package-path.js";
 import { fillTemplate } from "../prompts/template.js";
 import { readPromptTemplate } from "../prompts/template-file.js";
-import { approvedSpecLinkPath, approvedSpecPath, ticketPlannerRunLayout } from "../store/layout.js";
+import {
+  approvedSpecLinkPath,
+  approvedSpecPath,
+  outsideSpecLinksDir,
+  ticketPlannerRunLayout,
+} from "../store/layout.js";
+import { proposalProblems, questionProblems } from "../store/open-work.js";
 import { openExistingPlannerStore, openPlannerStore, type PlannerStore } from "../store/planner-store.js";
+import {
+  collectProblems,
+  markAndCloseTab,
+  openSpecPlannerProblems,
+  orchestratorProblems,
+  otherPaneProblems,
+} from "./role-end.js";
 import { registerReport } from "./role-report.js";
 import {
   makeRoleFolders,
   resolveRoleStart,
+  resolveRoleTarget,
   sessionArgs,
   startSessionInNewTab,
   type NewTabStart,
@@ -199,10 +213,66 @@ async function closeOldTab(io: Io, initialName: string, { repo }: { repo?: strin
   await orFailAsync(io, async () => closeHerdrTabWithOnePane(await herdrTabOfPane(start.currentPane.paneId)));
 }
 
+interface TicketPlannerEndOptions {
+  repo?: string;
+  force?: boolean;
+}
+
+// Marks the ticket planner as ended and closes the tab of its newest session. Without force, it first makes sure that no
+// work is open. A second run does all steps again, but the first end stays in the role database.
+async function endTicketPlanner(
+  io: Io,
+  initialName: string,
+  { repo, force = false }: TicketPlannerEndOptions,
+): Promise<void> {
+  const { config, repoKey, slug, repoFolder } = await resolveRoleTarget(io, initialName, { repo });
+  const store = await orFailAsync(io, () => openExistingPlannerStore(config, process.env));
+  try {
+    const found = orFail(io, () => store?.findTicketPlanner(repoKey, slug));
+    if (store === undefined || found === undefined) fail(io, `the milestone ${slug} has no ticket planner`);
+    const { roleId, tabId, paneId } = found;
+    if (tabId === null) fail(io, `the role database has no tab for the ticket planner of the milestone ${slug}`);
+    const name = `ticket planner ${found.runNumber} for ${repoKey} ${JSON.stringify(found.initialName)}`;
+
+    if (!force) {
+      const { proposals, proposalStates, questionStates } = ticketPlannerRunLayout(
+        config.dataRoot,
+        repoFolder,
+        slug,
+        RUN,
+      );
+      const outsideSpecLinks = outsideSpecLinksDir(config.dataRoot, repoFolder, slug);
+      const problems = await collectProblems([
+        () => proposalProblems({ proposals, proposalStates, outsideSpecLinks }),
+        () => questionProblems(questionStates),
+        () => orchestratorProblems(store, repoKey, slug),
+        () => otherPaneProblems(tabId, paneId),
+        () => openSpecPlannerProblems(store, repoKey, slug),
+      ]);
+      if (problems.length > 0) fail(io, [`cannot end ${name}:`, ...problems.map((line) => `- ${line}`)].join("\n"));
+    }
+
+    // The store stays open during the close, because a failed close removes the mark again. The mark is committed before
+    // the close, so it also stays when the closed tab stops this command.
+    await orFailAsync(io, () =>
+      markAndCloseTab({
+        tabId,
+        mark: () => store.endTicketPlanner(roleId, force ? "forced" : "normal"),
+        unmark: () => store.reopenTicketPlanner(roleId),
+      }),
+    );
+    io.stdout(`Ended ${name}.\n`);
+  } finally {
+    store?.close();
+  }
+}
+
 export const ticketPlanner: RegisterCommand = (program, io) => {
   const group = program
     .command("ticket-planner")
-    .description("Start the ticket planner of a milestone, close the old tab after its handoff, or print its report");
+    .description(
+      "Start the ticket planner of a milestone, close the old tab after its handoff, end it, or print its report",
+    );
   group
     .command("start")
     .description("Start the ticket planner of a milestone with an approved spec in a new herdr tab")
@@ -221,5 +291,14 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
     .argument("<initial name>", "The initial name of the planned work")
     .option("--repo <key>", "Use the repo with this key")
     .action(async (initialName: string, options: { repo?: string }) => closeOldTab(io, initialName, options));
+  group
+    .command("end")
+    .description("End the ticket planner of a milestone and close its tab")
+    .argument("<initial name>", "The initial name of the planned work")
+    .option("--repo <key>", "Use the repo with this key")
+    .option("--force", "Skip all checks for open work")
+    .action(async (initialName: string, options: TicketPlannerEndOptions) =>
+      endTicketPlanner(io, initialName, options),
+    );
   registerReport(group, io, { description: "Print the report of a ticket planner", requiredOptions: [] });
 };

@@ -295,6 +295,11 @@ approved spec. In a handoff, start the new session with `--handoff <file>`. See
 Closes the tab of the old session of a ticket planner after a handoff. See
 [the reference](references/ticket-planner.md#tasker-ticket-planner-close-tab).
 
+### `tasker ticket-planner end`
+
+Makes sure that a ticket planner has no open work, marks it as ended and closes its tab. With `--force`, it skips the
+first of these steps. See [the reference](references/ticket-planner.md#tasker-ticket-planner-end).
+
 ### `tasker ticket-planner report`
 
 Prints the report of a ticket planner from the values in its options, and needs no task. See
