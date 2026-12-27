@@ -36,7 +36,11 @@ import {
 } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { writeOutsideProposals, writeProposalStates } from "../helpers/proposal-files.js";
-import { ticketPlannerNoMilestonePrompt, ticketPlannerPrompt } from "../helpers/prompt-templates.js";
+import {
+  ticketPlannerNoMilestoneHandoffPrompt,
+  ticketPlannerNoMilestonePrompt,
+  ticketPlannerPrompt,
+} from "../helpers/prompt-templates.js";
 import { EMPTY_STATE_TABLE } from "../helpers/question-files.js";
 import { runStartCommand } from "../helpers/start-commands.js";
 import { makeOldPlannerDatabase, roleDatabaseTables, withRawDatabase } from "../helpers/store.js";
@@ -1485,6 +1489,71 @@ describe("ticket-planner start --handoff", () => {
 
     expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
     expect(herdrCalls).toEqual([newTab.args, session.args]);
+  });
+
+  describe("for a ticket planner with no milestone", () => {
+    const REQUEST = { milestoneSlug: REQUEST_SLUG, initialName: REQUEST_NAME, noMilestone: true };
+    const REQUEST_HANDOFF_FILE = "2026-12-25-1530-fix-login-ticket-planner.md";
+    const tab = newTabAnswer("ticket-planner-fix-login", NEW_SESSION);
+    const session = sessionStartAnswer({
+      agentName: "ticket-planner-fix-login-1530",
+      paneId: NEW_SESSION.paneId,
+      sessionArgs: ["-n", "ticket-planner-fix-login"],
+      prompt: ANY_ARG,
+    });
+
+    const nameFolder = (fixture: ReturnType<typeof useHandoff>) =>
+      join(fixture.dataRoot, "codeguru42-tasker", REQUEST_SLUG);
+
+    const handOff = (name: string, handoffPath: string, ...args: string[]) =>
+      runStartCommand(
+        { herdr: [tab, session], env: OLD_PANE },
+        ...["ticket-planner", "start", name, "--repo", REPO_KEY, "--handoff", handoffPath, ...args],
+      );
+
+    it.each([
+      { name: "the pane of --report-to", args: ["--report-to", "w1:p3"], reportPaneId: "w1:p3" },
+      { name: "no report pane", args: [], reportPaneId: undefined },
+    ])("gives the handoff prompt of a ticket planner with no milestone, with $name", async ({ args, reportPaneId }) => {
+      const fixture = useHandoff();
+      const roleId = await fixture.seedTicketPlanner(REQUEST);
+      const before = fixture.rows();
+      const handoffPath = join(sep, "handoffs", REQUEST_HANDOFF_FILE);
+
+      const { result, ghCalls, herdrCalls } = await handOff(REQUEST_NAME, handoffPath, ...args);
+
+      expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
+      expect(herdrCalls).toHaveLength(2);
+      expect(herdrCalls[1].at(-1)).toBe(
+        ticketPlannerNoMilestoneHandoffPrompt({
+          repoKey: REPO_KEY,
+          initialName: REQUEST_NAME,
+          runFolder: join(nameFolder(fixture), "ticket-planner", "1"),
+          reportPaneId,
+          sessionHandoffPath: handoffPath,
+        }),
+      );
+      expect(ghCalls).toEqual([]);
+      expect(fixture.rows()).toEqual(withNewSession(before, roleId, reportPaneId));
+      expect(existsSync(nameFolder(fixture))).toBe(false);
+    });
+
+    it("gives the stored name, the stored run and an absolute path", async () => {
+      const fixture = useHandoff();
+      await fixture.seedTicketPlanner({ ...REQUEST, runNumber: 2 });
+
+      const { result, herdrCalls } = await handOff("fix login", join("handoffs", REQUEST_HANDOFF_FILE));
+
+      expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
+      expect(readPromptFields(herdrCalls[1].at(-1) ?? "")).toEqual({
+        repo_key: REPO_KEY,
+        initial_name: REQUEST_NAME,
+        run_folder: join(nameFolder(fixture), "ticket-planner", "2"),
+        report_pane_id: null,
+        scripts_dir: herdrScriptsDir,
+        session_handoff_path: join(process.cwd(), "handoffs", REQUEST_HANDOFF_FILE),
+      });
+    });
   });
 
   it("changes no file of the run folder and makes no other entry", async () => {
