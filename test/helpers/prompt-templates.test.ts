@@ -286,7 +286,7 @@ describe("ticketPlannerPrompt", () => {
     finalPath: join(sep, "data", "spec-planners", "final"),
   };
 
-  it("gives all fields, with null for a missing report pane", () => {
+  it("gives all fields, with null for a missing report pane and a missing handoff file", () => {
     expect(readPromptFields(ticketPlannerPrompt(values))).toEqual({
       repo_key: "tasker",
       initial_name: "M32 — Initial Planner",
@@ -295,12 +295,19 @@ describe("ticketPlannerPrompt", () => {
       final_path: values.finalPath,
       report_pane_id: null,
       scripts_dir: herdrScriptsDir,
+      session_handoff_path: null,
     });
   });
 
   it("gives the report pane", () => {
     const prompt = ticketPlannerPrompt({ ...values, reportPaneId: "w11:p20" });
     expect(readPromptFields(prompt)).toMatchObject({ report_pane_id: "w11:p20" });
+  });
+
+  it("gives the handoff file and null for the milestone title", () => {
+    const sessionHandoffPath = join(sep, "data", "handoffs", "2026-12-25-1530-m32-initial-planner-ticket-planner.md");
+    const prompt = ticketPlannerPrompt({ ...values, milestoneTitle: null, sessionHandoffPath });
+    expect(readPromptFields(prompt)).toMatchObject({ milestone_title: null, session_handoff_path: sessionHandoffPath });
   });
 });
 

@@ -15,6 +15,7 @@ const placeholders = [
   "FINAL_PATH",
   "REPORT_PANE_ID",
   "SCRIPTS_DIR",
+  "SESSION_HANDOFF_PATH",
 ];
 const values = {
   REPO_KEY: "codeguru42/tasker",
@@ -24,6 +25,7 @@ const values = {
   FINAL_PATH: "/data/codeguru42-tasker/say-hi-its/spec-planners/final",
   REPORT_PANE_ID: "w11:pG",
   SCRIPTS_DIR: "/opt/tasker/herdr-scripts",
+  SESSION_HANDOFF_PATH: "/data/codeguru42-tasker/handoffs/2026-12-25-1530-say-hi-its-ticket-planner.md",
 };
 const expected = {
   repo_key: "codeguru42/tasker",
@@ -33,6 +35,7 @@ const expected = {
   final_path: "/data/codeguru42-tasker/say-hi-its/spec-planners/final",
   report_pane_id: "w11:pG",
   scripts_dir: "/opt/tasker/herdr-scripts",
+  session_handoff_path: "/data/codeguru42-tasker/handoffs/2026-12-25-1530-say-hi-its-ticket-planner.md",
 };
 
 describe("prompt-templates/start/ticket-planner.md", () => {
@@ -63,9 +66,33 @@ describe("prompt-templates/start/ticket-planner.md", () => {
     }
   });
 
-  it("fills null for a start with no report pane", () => {
-    const filled = fillFamilyTemplate("start", "ticket-planner", { ...values, REPORT_PANE_ID: null });
-    expect(readPromptFields(filled)).toEqual({ ...expected, report_pane_id: null });
+  it.each([
+    ["a start with no report pane", "REPORT_PANE_ID", "report_pane_id"],
+    ["a start with no handoff file", "SESSION_HANDOFF_PATH", "session_handoff_path"],
+    ["a start after a handoff, which has no milestone title", "MILESTONE_TITLE", "milestone_title"],
+  ])("fills null for %s", (_name, placeholder, field) => {
+    const filled = fillFamilyTemplate("start", "ticket-planner", { ...values, [placeholder]: null });
+    expect(readPromptFields(filled)).toEqual({ ...expected, [field]: null });
+  });
+
+  it("says in the front matter when the title and the handoff file are null", () => {
+    expect(readPromptTemplate(path).placeholders).toMatchObject({
+      MILESTONE_TITLE: "The exact title of the milestone in the issue tracker, or null after a handoff.",
+      SESSION_HANDOFF_PATH: "The absolute path of the handoff file of the old session, or null.",
+    });
+  });
+
+  it.each([
+    "The `session_handoff_path` field gives the absolute path of the handoff file that the old session of this ticket planner wrote, or `null`.",
+    "If it is not `null`, this start is a start after a handoff. Work from this file.",
+    "`handoff.md` at `final_path` is another file, the handoff note of the spec.",
+    "Right after the start reads and before the acknowledgment step, do [The check of the handoff folder](docs/dev/shared/handoff.md#the-check-of-the-handoff-folder).",
+    "This file is the file of the first message. Read the file right after the list of the pane proposal files.",
+    "`milestone_title` is then `null`. Take the exact title of the milestone and the first free item id from this file.",
+    "Use this title in each place that names `milestone_title`.",
+    "Do no step again that the file gives as done.",
+  ])("gives this part of a start after a handoff: %s", (words) => {
+    expect(wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ")).toContain(words);
   });
 
   it("names no spec planner as the starter of the session", () => {

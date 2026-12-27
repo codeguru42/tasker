@@ -15,9 +15,9 @@ describe("prompt-templates/planner/ticket-planner-ack.md", () => {
     expect(Object.keys(readPromptTemplate(path).placeholders)).toEqual(placeholders);
   });
 
-  it("goes to the report pane, not only to a spec planner", () => {
+  it("goes to the pane of --report-to, which is the pane of the old ticket planner in a handoff", () => {
     expect(readPromptTemplate(path).description).toBe(
-      "Load this template when the M32 ticket planner acknowledges its start to the report pane.",
+      "Load this template when the M32 ticket planner acknowledges its start to the pane of --report-to. In a handoff, this is the pane of the old ticket planner.",
     );
   });
 
