@@ -1467,6 +1467,7 @@ describe("the start of each session of the ticket planner in the docs", () => {
     (heading) => {
       const section = flat(markdownSection(readDoc("skills/tasker/references/spec-planner.md"), heading));
       expect(section).toContain("`tasker ticket-planner start`");
+      expect(section).toContain("`tasker ticket-planner name`");
       expect(section).toContain("`tasker ticket-planner close-tab`");
       expect(section).toContain("`tasker ticket-planner end`");
       expect(section).toContain("`tasker ticket-planner show`");
@@ -1489,6 +1490,47 @@ describe("the start of each session of the ticket planner in the docs", () => {
     expect(section).toContain("`tasker ticket-planner show-proposals`");
     expect(section).toContain(
       "Only `tasker ticket-planner start` and `tasker ticket-planner end` change the state of a ticket planner",
+    );
+  });
+
+  it.each(["`--handoff needs an initial name`", "`--handoff` is for the ticket planner of a milestone."])(
+    "says in the command reference that a handoff needs an initial name: %s",
+    (words) => {
+      expect(flat(markdownSection(ticketPlannerReference(), "Start after a handoff"))).toContain(words);
+    },
+  );
+
+  it.each(["`ticket-planner-set-<id>`", "(#tasker-ticket-planner-name)"])(
+    "gives the start with no initial name in the command reference: %s",
+    (words) => {
+      expect(flat(markdownSection(ticketPlannerReference(), "Start with no initial name"))).toContain(words);
+    },
+  );
+
+  it("has a section for the name command in the command reference", () => {
+    expect(markdownSection(ticketPlannerReference(), "`tasker ticket-planner name`")).toContain(
+      "tasker ticket-planner name <name> [--repo <key>]",
+    );
+  });
+
+  it.each([
+    ["Errors of the name", "`HERDR_TAB_ID is missing or blank`"],
+    ["Errors of the name", "`HERDR_PANE_ID is missing or blank`"],
+    ["Errors of the name", '`a milestone already has the slug <slug>: "<title>" (<state>)`'],
+    ["Errors of the name", "`the folder <path> exists`"],
+    ["Errors of the name", "`cannot make the folder <path>: <error>`"],
+    ["Errors of the name", "`cannot remove the folder <path>: <error>`"],
+    ["A failed rename", "The name is stored. Do not run the command again."],
+    ["A resume of the session", "`claude --resume`"],
+    ["A resume of the session", "A resume changes no row."],
+    ["A resume of the session", "(#limits-of-the-end)"],
+  ])("gives this text of the name command in the command reference, in %s: %s", (heading, words) => {
+    expect(flat(markdownSubsection(ticketPlannerReference(), heading))).toContain(words);
+  });
+
+  it("links from the command index of the skill to the name command", () => {
+    expect(markdownSubsection(readDoc("skills/tasker/SKILL.md"), "`tasker ticket-planner name`")).toContain(
+      "(references/ticket-planner.md#tasker-ticket-planner-name)",
     );
   });
 
