@@ -7,16 +7,6 @@ import { useTempDir, writeFileWithParents } from "../helpers/temp.js";
 
 const EMPTY_PROPOSAL_STATES = "| Proposal file | State |\n| --- | --- |\n";
 
-function questionProblemsOf(path: string): unknown {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds questionProblems.
-  return questionProblems(path);
-}
-
-function proposalProblemsOf(paths: { proposals: string; proposalStates: string; outsideSpecLinks: string }): unknown {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds proposalProblems.
-  return proposalProblems(paths);
-}
-
 describe("questionProblems", () => {
   function useStateFile(rows: string): string {
     const path = join(useTempDir("tasker-open-work-"), "question-states.md");
@@ -25,19 +15,19 @@ describe("questionProblems", () => {
   }
 
   it("gives no line when no question is open", () => {
-    expect(questionProblemsOf(useStateFile("| tp-1.1 | settled |\n"))).toEqual([]);
+    expect(questionProblems(useStateFile("| tp-1.1 | settled |\n"))).toEqual([]);
   });
 
   it("gives one line with each open question", () => {
     const path = useStateFile("| tp-1.1 | open |\n| tp-1.2 | settled |\n| tp-1.4 | open |\n");
 
-    expect(questionProblemsOf(path)).toEqual(["these questions are open: tp-1.1, tp-1.4"]);
+    expect(questionProblems(path)).toEqual(["these questions are open: tp-1.1, tp-1.4"]);
   });
 
   it("gives the read error of a missing file", () => {
     const path = join(useTempDir("tasker-open-work-"), "question-states.md");
 
-    expect(questionProblemsOf(path)).toEqual([`cannot read ${path}: ENOENT`]);
+    expect(questionProblems(path)).toEqual([`cannot read ${path}: ENOENT`]);
   });
 });
 
@@ -64,7 +54,7 @@ describe("proposalProblems", () => {
         return target;
       },
       writeStates: (rows: string) => writeFileSync(paths.proposalStates, EMPTY_PROPOSAL_STATES + rows),
-      problems: () => proposalProblemsOf(paths),
+      problems: () => proposalProblems(paths),
     };
   }
 
