@@ -62,6 +62,7 @@ These commands are read-only:
   `tasker task show-questions`, `tasker task show-verify` and `tasker task show-review`.
 - `tasker help <command>`, `tasker help task`, `tasker task --help`, and `tasker task <name> --help`.
 - `tasker doctor`.
+- `tasker orchestrator report`, `tasker spec-planner report` and `tasker ticket-planner report`.
 - `tasker model` with no new model and no `--effort`.
 - `tasker --version`, `tasker --help` and `tasker help`.
 
