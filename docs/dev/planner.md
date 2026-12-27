@@ -84,6 +84,11 @@ parts in The post of a draft section, [The post of a draft](#the-post-of-a-draft
 It sends recurrence comment recommendations to the pane. During review rounds, it sends summaries with a waiting
 decision or new open question to the pane. It gives other summaries and the round report in its tab.
 
+The ticket session makes each report in its tab with its report command, as
+[A report of a covered role](shared/working-with-the-user.md#a-report-of-a-covered-role) says.
+[The kinds of report](shared/working-with-the-user.md#the-kinds-of-report) gives the rules for a draft that waits and
+for a post or a drop.
+
 For accepted pane proposals and approved review findings, it writes one pane proposal file per item, as
 [Pane proposal files](shared/pane-proposals.md) says. It applies the existing busy-path comparison to each start. After
 a failed start, ask the user in its pane. Wait before starting any more workers. Include the error and keep the approved

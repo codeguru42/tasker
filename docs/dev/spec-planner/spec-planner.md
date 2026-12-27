@@ -99,7 +99,9 @@ recommendation differs.
 
 Send each question for the user to a [question pane](../question-pane/question-pane.md#a-question-pane). Let the user
 discuss the question in the pane before they give a final decision. Follow
-[The spec planner's questions](../shared/working-with-the-user.md#the-spec-planners-questions) for your tab.
+[The spec planner's questions](../shared/working-with-the-user.md#the-spec-planners-questions) for your tab. Make each
+report in your own tab with your report command, as
+[A report of a covered role](../shared/working-with-the-user.md#a-report-of-a-covered-role) says.
 
 ## Artifacts
 

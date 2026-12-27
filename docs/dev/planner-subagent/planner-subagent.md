@@ -659,7 +659,9 @@ the `SubagentHandback` call. If this send also fails, the starter gets no report
 
 The starter handles a result under its own role rules. The orchestrator handles its results in this way:
 
-1. Show each report of the result as a progress report in the own tab. Show the report of a security gap at once, as
+1. Show each report of the result as a progress report in the own tab.
+   [The kinds of report](../shared/working-with-the-user.md#the-kinds-of-report) says what the tab gives for a report of
+   another session, a draft that waits, and a post or a drop. Show the report of a security gap at once, as
    [A draft that needs the user](#a-draft-that-needs-the-user) says. The intro of
    [orchestrator.md](../../orchestrator.md) gives this form for each report.
 2. Handle each lesson of the result as a lesson of a final report.
