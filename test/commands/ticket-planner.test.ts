@@ -522,7 +522,9 @@ function useHandoff(repoFields: Pick<FixtureOptions, "sessions"> & { remote?: st
     milestone,
     rows: () => roleDatabaseTables(dbPath),
     // Stores the ticket planner with its old session and gives the ID of its role.
-    seedTicketPlanner: (fields: { milestoneSlug?: string; initialName?: string } = {}): Promise<number> =>
+    seedTicketPlanner: (
+      fields: { milestoneSlug?: string; initialName?: string; runNumber?: number } = {},
+    ): Promise<number> =>
       withPlannerStoreAt(dataRoot, (store) =>
         store.insertTicketPlanner({
           repoKey: REPO_KEY,
@@ -1131,9 +1133,13 @@ describe("ticket-planner end", () => {
   const argsOf = (...answers: HerdrAnswer[]) => answers.map(({ args }) => args);
 
   // A ticket planner that can end: it has an orchestrator, no question and no proposal file.
-  async function useEnd({ orchestrator = true, remote }: { orchestrator?: boolean; remote?: string } = {}) {
+  async function useEnd({
+    orchestrator = true,
+    remote,
+    runNumber = 1,
+  }: { orchestrator?: boolean; remote?: string; runNumber?: number } = {}) {
     const fixture = useHandoff(remote === undefined ? {} : { remote });
-    await fixture.seedTicketPlanner();
+    await fixture.seedTicketPlanner({ runNumber });
     if (orchestrator) {
       await withPlannerStoreAt(fixture.dataRoot, (store) =>
         store.insertOrchestratorStart({
@@ -1146,7 +1152,7 @@ describe("ticket-planner end", () => {
         }),
       );
     }
-    const runFolder = join(fixture.milestone, "ticket-planner", "1");
+    const runFolder = join(fixture.milestone, "ticket-planner", String(runNumber));
     const questionStates = join(runFolder, "questions", "question-states.md");
     const proposalStates = join(runFolder, "proposal-states.md");
     writeFileWithParents(questionStates, EMPTY_STATE_TABLE);
@@ -1310,6 +1316,28 @@ describe("ticket-planner end", () => {
       "",
     ]);
     expect(herdrCalls).toEqual(argsOf(tabGet));
+    expect(fixture.rows()).toEqual(before);
+  });
+
+  it("checks the run folder of the stored run number", async () => {
+    const fixture = await useEnd({ runNumber: 2 });
+    fixture.addProposals("4.md");
+    // The folder of run 1 has no open work.
+    const firstRun = join(fixture.milestone, "ticket-planner", "1");
+    writeFileWithParents(join(firstRun, "questions", "question-states.md"), EMPTY_STATE_TABLE);
+    mkdirSync(join(firstRun, "proposals"));
+    const before = fixture.rows();
+
+    const { result, herdrCalls } = await runStartCommand({ herdr: CHECKS }, ...END);
+
+    expect(result).toEqual({
+      code: 1,
+      out: "",
+      err:
+        `cannot end ticket planner 2 for ${REPO_KEY} "${HANDOFF_NAME}":\n` +
+        "- these proposal files wait: proposals/4.md\n",
+    });
+    expect(herdrCalls).toEqual(argsOf(...CHECKS));
     expect(fixture.rows()).toEqual(before);
   });
 
