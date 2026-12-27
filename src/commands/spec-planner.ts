@@ -1,4 +1,13 @@
-import { mkdirSync, readdirSync, readFileSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { sep, join } from "node:path";
 import { CommanderError } from "commander";
 import type { Io, RegisterCommand } from "../cli.js";
@@ -44,6 +53,8 @@ function ownTabId(): string | null {
 
 function approvedFilesOrFail(io: Io, path: string): { name: string; bytes: Buffer }[] {
   try {
+    // Only a missing link means that the milestone has no approved spec. A broken link is an error.
+    if (lstatSync(path, { throwIfNoEntry: false }) === undefined) return [];
     return readdirSync(path, { withFileTypes: true }).flatMap((entry) => {
       return entry.isFile() ? [{ name: entry.name, bytes: readFileSync(join(path, entry.name)) }] : [];
     });
