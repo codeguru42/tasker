@@ -348,6 +348,20 @@ describe("the planner subagent doc", () => {
     expect(section).not.toContain("/tmp/tasker/<own name>/proposals");
   });
 
+  it("names the one queue of a role with both kinds of file", () => {
+    expect(flat(markdownSubsection(readDoc(plannerSubagentDoc), "The proposal file"))).toContain(
+      "The folder `proposals/` of a role is its one queue. It holds both kinds of file: the pane proposal files and the work records.",
+    );
+  });
+
+  it("gives the number rule to the ticket planning session with a link to its home", () => {
+    const section = flat(markdownSubsection(readDoc(plannerSubagentDoc), "The proposal file"));
+    expect(section).toContain(
+      "The same number rule holds for the pane proposal files and the work records of the M32 ticket planning session. The files of both kinds count.",
+    );
+    expect(section).toContain("(../shared/pane-proposals.md#the-folder-and-the-name)");
+  });
+
   it("gives the ticket planning session one queue folder in the owner table", () => {
     expect(readDoc(plannerSubagentDoc)).toContain(
       "`proposals/` in `ticket-planner/1/` of the same milestone, and the folder behind each outside link",
