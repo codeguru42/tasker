@@ -261,12 +261,56 @@ describe("question-pane prompt workflow", () => {
     expect(specPlanner).toContain("A [follow up spec planner](../shared/GLOSSARY.md) can use a copied handoff note");
     expect(specPlanner).toContain("For a follow up spec planner, send the final report to `report_pane_id`");
     expect(specPlanner).toContain("A follow up spec planner starts no ticket session.");
-    expect(specPlanner).toContain("For a follow up spec planner, run End after a successful send.");
+    expect(specPlanner).toContain("For a follow up spec planner, run End after the accepted ack of the final report.");
     expect(specPlanner).toContain("A failed report send of a follow up spec planner does the same.");
-    expect(specPlanner).toMatch(/tab IDs? differ.{0,120}leave the tab open|tab id.{0,120}does not match/i);
-    expect(specPlanner).toMatch(/close-own-tab\.js.{0,120}last tool call/i);
     assertOrder(specPlanner, ["successful round", "no new finding", "no open finding", "write `final/handoff.md`"]);
     expect(specPlanner).toMatch(/start the ticket planning session.{0,120}write.{0,100}succeeds/i);
+    });
+
+    it("closes the tab only with the end command, which is the last tool call", () => {
+      expect.soft(specPlanner).not.toContain("close-own-tab.js");
+      expect.soft(specPlanner).not.toContain("HERDR_TAB_ID");
+      expect.soft(sectionOf("Approval and handoff")).toMatch(
+        /Run `tasker spec-planner end <initial name> --repo <repo key>`.{0,160}last tool call/,
+      );
+    });
+
+    it("chooses the last steps by the field of the start prompt", () => {
+      const section = sectionOf("The follow up spec planner");
+      expect(section).toContain(
+        "The field `follow_up_spec_planner` of your start prompt says which last steps you do. If the value is `false`, each rule of this page for spec planner 1 holds for you, also with a number above 1.",
+      );
+    });
+
+    it("waits for the ack of the final report with no time limit before End", () => {
+      const handoff = sectionOf("Approval and handoff");
+      expect.soft(handoff).toContain("The wait has no time limit.");
+      expect.soft(handoff).toContain("While the ack is missing, keep the session open and do not run End.");
+    });
+
+    it("keeps the final files after the start of the ticket planner", () => {
+      expect(sectionOf("Approval and handoff")).toContain(
+        "After the start of the ticket planner, do not change `final/spec.md` or `final/handoff.md`.",
+      );
+    });
+
+    it("closes the question pane before End", () => {
+      assertOrder(sectionOf("Approval and handoff"), [
+        "(../question-pane/question-pane.md#close-and-continue)",
+        "For spec planner 1, run End",
+      ]);
+    });
+
+    it("says what the end command does to the tab of a resumed session", () => {
+      expect(sectionOf("The end of the work")).toContain(
+        "The end command closes the stored tab, so a resumed session in another tab keeps its own tab open.",
+      );
+    });
+
+    it("leaves a forced end to the user", () => {
+      expect(sectionOf("The end of the work")).toMatch(
+        /the user runs the command with `--force`, or a session runs it on the word of the user\./,
+      );
     });
   });
 
@@ -1156,6 +1200,13 @@ describe("the follow up spec planner in the docs", () => {
     const text = readDoc(path);
     expect(text).not.toMatch(/later\s+(?:spec\s+)?planner|planner\s+2\s+or\s+later/i);
     expect(text).toMatch(/follow\s+up\s+spec\s+planner/i);
+  });
+
+  it("has the exception for a milestone with no started ticket planner in the glossary", () => {
+    const glossary = readDoc("docs/dev/shared/GLOSSARY.md").replace(/\s+/g, " ");
+    expect(glossary).toContain(
+      "**Follow up spec planner**: Each spec planner of a milestone after spec planner 1. There is one exception. If no ticket planner started for the milestone, the next spec planner is no follow up spec planner. It does the steps of spec planner 1. A ticket planner with a forced end does not count as started.",
+    );
   });
 
   it("starts only from an open ticket planning session", () => {
