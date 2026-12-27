@@ -139,6 +139,12 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     expect(plannerRules).toMatch(/only the ticket planning session.{0,160}drop a milestone ticket/i);
   });
 
+  it("returns the draft after a hold message and posts it later with no new review", () => {
+    const body = plannerTemplateBody("planner-subagent").replace(/\s+/g, " ");
+    expect(body).toMatch(/message.{0,60}`HOLD:`/);
+    expect(body).toMatch(/reviewed draft fits the approved spec.{0,160}one issue-post subagent.{0,160}no new review/);
+  });
+
   it("keeps an M32 late result on the existing safe result path", () => {
     const template = plannerTemplateBody("planner-subagent").replace(/\s+/g, " ");
     const doc = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");

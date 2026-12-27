@@ -148,6 +148,18 @@ describe("prompt-templates/start/ticket-planner.md", () => {
     expect(body).not.toMatch(/create (?:or select|a) milestone/i);
   });
 
+  it("gives the points file to a follow up spec planner and links the steps at its final report", () => {
+    const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
+    expect(body).toContain(
+      'tasker spec-planner start <initial_name> --repo <repo_key> --points <points_file> --new-tab --report-to "$HERDR_PANE_ID"',
+    );
+    const outside = body.indexOf("do the steps for the outside proposals again");
+    expect(outside).toBeGreaterThan(-1);
+    expect(
+      body.indexOf("docs/dev/planner.md#the-final-report-of-a-follow-up-spec-planner", outside),
+    ).toBeGreaterThan(outside);
+  });
+
   it("names the check before a retry right after the start command", () => {
     const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
     const retry =
