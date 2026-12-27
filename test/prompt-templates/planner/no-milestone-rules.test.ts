@@ -144,3 +144,55 @@ describe("the end of a ticket planner with no milestone in the other pages", () 
     expect(flat(entry)).toContain(name);
   });
 });
+
+describe("the ticket planner with no milestone in the pane rules", () => {
+  const name = "ticket planner with no milestone";
+  const questionPane = readDoc("docs/dev/question-pane/question-pane.md");
+  const paneProposals = readDoc("docs/dev/shared/pane-proposals.md");
+  const userRules = readDoc("docs/dev/shared/working-with-the-user.md");
+  const items = readDoc("docs/dev/shared/items.md");
+
+  /** Give the paragraph or the list item that starts with the words, on one line. */
+  const blockOf = (page: string, start: string) =>
+    flat(page.split(/\n\n|\n(?=- )/).find((block) => flat(block).startsWith(start)));
+
+  it.each([
+    { page: "question-pane.md", text: questionPane },
+    { page: "pane-proposals.md", text: paneProposals },
+  ])("has a link to the rules that hold in $page", ({ text }) => {
+    expect(text).toContain("(../planner.md#the-rules-that-hold)");
+  });
+
+  it.each([
+    {
+      place: "the input files in writer/",
+      text: () => blockOf(questionPane, "An input file for a spec planner is in `writer/`"),
+    },
+    {
+      place: "the decision artifacts",
+      text: () => blockOf(questionPane, "The spec planner and the M32 ticket planning session save each exact decision"),
+    },
+    { place: "the ticket planning session", text: () => markdownSubsection(paneProposals, "The ticket planning session") },
+    { place: "the wait for the list", text: () => markdownSubsection(paneProposals, "The wait for the ticket list") },
+    {
+      place: "the end of the work",
+      text: () => markdownSection(paneProposals, "The end of the work of the ticket planner"),
+    },
+    {
+      place: "the questions and the reports",
+      text: () => markdownSubsection(userRules, "M32 ticket planner questions and reports"),
+    },
+    { place: "the path of a draft", text: () => blockOf(items, "- A message about a draft gives a summary") },
+  ])("names the session in $place", ({ text }) => {
+    expect(flat(text())).toContain(name);
+  });
+
+  it("gives the draft path in the run folder of the session", () => {
+    expect(blockOf(items, "- A message about a draft gives a summary")).toContain("`drafts/<file>.md` in its run folder");
+  });
+
+  it("gives the order of the questions", () => {
+    const section = flat(markdownSubsection(questionPane, "Start"));
+    expect(section).toContain("A ticket planner with no milestone picks its next question in queue order.");
+  });
+});
