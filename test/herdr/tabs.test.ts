@@ -238,7 +238,6 @@ describe("shared herdr tab operations", () => {
       ),
     ]);
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds herdrTabOfPane.
     await expect(herdrTabOfPane("w1:p3")).resolves.toBe("w1:t8");
     expect(herdr.calls()).toEqual([["pane", "get", "w1:p3"]]);
   });
@@ -246,7 +245,6 @@ describe("shared herdr tab operations", () => {
   it("rejects a pane answer with no tab ID", async () => {
     setup([command(["pane", "get", "w1:p3"], JSON.stringify({ result: { pane: { pane_id: "w1:p3" } } }))]);
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds herdrTabOfPane.
     await expect(herdrTabOfPane("w1:p3")).rejects.toMatchObject({
       code: "invalid_field",
       command: "pane get w1:p3",
@@ -258,7 +256,6 @@ describe("shared herdr tab operations", () => {
   it("gives the herdr error when it cannot read the pane", async () => {
     setup([command(["pane", "get", "w1:p3"], "", herdrErrorJson("pane_not_found", "no such pane"), 1)]);
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- The next commit adds herdrTabOfPane.
     await expect(herdrTabOfPane("w1:p3")).rejects.toMatchObject({
       code: "pane_not_found",
       stage: "read tab of pane",

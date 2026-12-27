@@ -39,6 +39,16 @@ export async function openHerdrTab(input: { workspaceId: string; cwd: string; la
   return { tabId, paneId };
 }
 
+// Gives the ID of the tab that holds the pane now. A pane can move to another tab.
+export async function herdrTabOfPane(paneId: string): Promise<string> {
+  const args = ["pane", "get", paneId];
+  const result = await runHerdrCommand(args, "read tab of pane");
+  const payload = parseHerdrJson(result, args, "read tab of pane");
+  const root = isObject(payload.result) ? payload.result : undefined;
+  const pane = isObject(root?.pane) ? root.pane : undefined;
+  return requiredString(pane?.tab_id, "result.pane.tab_id", args, result, "read tab of pane");
+}
+
 export interface HerdrStartInput {
   agentName: string;
   kind: string;

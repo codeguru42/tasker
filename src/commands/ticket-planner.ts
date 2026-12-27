@@ -1,6 +1,6 @@
 import { basename, resolve } from "node:path";
 import type { Io, RegisterCommand } from "../cli.js";
-import { closeHerdrTabWithOnePane } from "../herdr/tabs.js";
+import { closeHerdrTabWithOnePane, herdrTabOfPane } from "../herdr/tabs.js";
 import { projectOf } from "../issue-key/resolve.js";
 import { findOrMakeMilestone } from "../issues/milestone.js";
 import { issueProviderFor } from "../issues/provider.js";
@@ -170,12 +170,12 @@ async function handOffTicketPlanner(
   }
 }
 
-// Gives the tab of the old session that runs in the pane. It stops for a session that is not an old one.
-function oldSessionTabOrFail(
+// Stops the command when the pane holds no old session of the ticket planner.
+function oldSessionOrFail(
   io: Io,
   store: PlannerStore | undefined,
   { repoKey, slug, currentPane: { paneId } }: RoleStart,
-): string {
+): void {
   const found = orFail(io, () => store?.findTicketPlanner(repoKey, slug));
   if (store === undefined || found === undefined) fail(io, `the milestone ${slug} has no ticket planner`);
   const session = orFail(io, () => store.findTicketPlannerSession(found.roleId, paneId));
@@ -185,22 +185,19 @@ function oldSessionTabOrFail(
   if (session.newest) {
     fail(io, `the session in pane ${paneId} is the newest session of the ticket planner, so its tab stays open`);
   }
-  if (session.tabId === null) fail(io, `the role database has no tab for the session in pane ${paneId}`);
-  return session.tabId;
 }
 
 // Closes the tab of the old session in the present pane. It changes no row.
 async function closeOldTab(io: Io, initialName: string, { repo }: { repo?: string }): Promise<void> {
   const start = await resolveRoleStart(io, initialName, { repo });
   const store = await orFailAsync(io, () => openExistingPlannerStore(start.config, process.env));
-  let tabId: string;
   try {
-    tabId = oldSessionTabOrFail(io, store, start);
+    oldSessionOrFail(io, store, start);
   } finally {
     // herdr ends this command when the tab closes, so the store closes first.
     store?.close();
   }
-  await orFailAsync(io, () => closeHerdrTabWithOnePane(tabId));
+  await orFailAsync(io, async () => closeHerdrTabWithOnePane(await herdrTabOfPane(start.currentPane.paneId)));
 }
 
 export const ticketPlanner: RegisterCommand = (program, io) => {
