@@ -6,7 +6,7 @@ import { migrate, schemaVersion } from "../../src/store/migrate.js";
 import { createDataRoot, roleDatabasePath } from "../../src/store/layout.js";
 import { plannerMigrations } from "../../src/store/planner-migrations.js";
 import { openStore } from "../../src/store/store.js";
-import type { PlannerStore, TicketPlanner } from "../../src/store/planner-store.js";
+import type { PlannerStore, SpecPlannerRecord, TicketPlanner } from "../../src/store/planner-store.js";
 import { failureOf, thrownBy } from "../helpers/errors.js";
 import { openPlannerStoreAt } from "../helpers/planner-store.js";
 import {
@@ -713,6 +713,94 @@ async function useStore() {
       withRawDatabase(path, (db) => db.prepare("UPDATE roles SET ended = 1 WHERE id = ?").run(roleId)),
   };
 }
+
+describe("the open spec planner of a milestone", () => {
+  const insert = (store: PlannerStore, number: number, fields: { repoKey?: string; slug?: string } = {}): void =>
+    store.insertSpecPlanner({
+      repoKey: "R",
+      slug: "s",
+      initialName: "Spec Work",
+      number,
+      tabId: `w1:t${number}`,
+      paneId: `w1:p${number}`,
+      parentPaneId: null,
+      ...fields,
+    });
+
+  const findOpen = (store: PlannerStore): SpecPlannerRecord | undefined =>
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+    store.findOpenSpecPlanner("R", "s");
+
+  it.each<[string, (store: PlannerStore) => void]>([
+    ["no spec planner", () => undefined],
+    [
+      "only ended spec planners",
+      (store) => {
+        insert(store, 1);
+        endSpecPlanner(store, "R", "s");
+        insert(store, 2);
+        endSpecPlanner(store, "R", "s");
+      },
+    ],
+    ["an open spec planner of another repo", (store) => insert(store, 1, { repoKey: "other" })],
+    ["an open spec planner of another milestone", (store) => insert(store, 1, { slug: "t" })],
+    [
+      "an open ticket planner",
+      (store) => {
+        store.insertTicketPlanner({
+          repoKey: "R",
+          milestoneSlug: "s",
+          initialName: "Spec Work",
+          runNumber: 1,
+          tabId: "w1:t1",
+          paneId: "w1:p1",
+          reportPaneId: null,
+        });
+      },
+    ],
+  ])("finds none for %s", async (_name, setup) => {
+    const { store } = await useStore();
+    setup(store);
+
+    expect(findOpen(store)).toBeUndefined();
+  });
+
+  it.each<[string, (store: PlannerStore) => void, number]>([
+    [
+      "the open one after an ended one",
+      (store) => {
+        insert(store, 1);
+        endSpecPlanner(store, "R", "s");
+        insert(store, 2);
+      },
+      2,
+    ],
+    [
+      "the open one behind a newer ended one",
+      (store) => {
+        insert(store, 1);
+        insert(store, 2);
+        endSpecPlanner(store, "R", "s");
+      },
+      1,
+    ],
+  ])("finds %s", async (_name, setup, number) => {
+    const { store } = await useStore();
+    setup(store);
+
+    expect(findOpen(store)).toEqual({
+      repoKey: "R",
+      slug: "s",
+      initialName: "Spec Work",
+      number,
+      tabId: `w1:t${number}`,
+      paneId: `w1:p${number}`,
+      parentPaneId: null,
+      approvals: [],
+      ended: false,
+    });
+  });
+});
 
 describe("the ticket planners of the store", () => {
   const TICKET_PLANNER = {
