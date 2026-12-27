@@ -38,6 +38,16 @@ export interface TicketPlanner {
   reportPaneId: string | null;
 }
 
+// An orchestrator with an open role. tabId, paneId and reportPaneId are from its current session, which is the newest one.
+export interface Orchestrator {
+  repoKey: string;
+  slug: string; // the name slug
+  initialName: string;
+  tabId: string | null;
+  paneId: string | null;
+  reportPaneId: string | null;
+}
+
 export interface PlannerStore {
   findSpecPlanner(repoKey: string, initialName: string): SpecPlannerRecord | undefined;
   insertSpecPlanner(record: NewSpecPlannerRecord): void;
@@ -52,6 +62,13 @@ export interface PlannerStore {
   insertTicketPlanner(input: Omit<TicketPlanner, "ended"> & { tabId: string; paneId: string }): number;
   // Removes the role row and its session rows.
   removeTicketPlanner(roleId: number): void;
+  // An ended orchestrator does not count.
+  findOrchestrator(repoKey: string, slug: string): Orchestrator | undefined;
+  // Stores one session. It uses the open role of the orchestrator, which keeps its first initial name, or makes a role.
+  // It gives the ID of the session row.
+  insertOrchestratorStart(start: Orchestrator & { tabId: string; paneId: string }): number;
+  // Removes the session row, and also the role row when the role has no other session.
+  removeOrchestratorStart(sessionId: number): void;
   close(): void;
 }
 
@@ -143,6 +160,18 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
       LEFT JOIN role_sessions s ON s.id = (SELECT max(id) FROM role_sessions WHERE role_id = r.id)
       WHERE r.role_type = 'ticket-planner' AND r.repo_key = ? AND r.milestone_slug = ?
       ORDER BY r.ended ASC, r.id DESC LIMIT 1`),
+    insertOrchestrator: db.prepare(`INSERT INTO roles
+      (role_type, repo_key, milestone_slug, initial_name)
+      VALUES ('orchestrator', ?, ?, ?)
+      RETURNING id AS roleId`),
+    findOrchestrator: db.prepare(`SELECT r.id AS roleId, r.repo_key AS repoKey, r.milestone_slug AS slug,
+        r.initial_name AS initialName, s.tab_id AS tabId, s.pane_id AS paneId, s.report_pane_id AS reportPaneId
+      FROM roles r
+      LEFT JOIN role_sessions s ON s.id = (SELECT max(id) FROM role_sessions WHERE role_id = r.id)
+      WHERE r.role_type = 'orchestrator' AND r.ended = 0 AND r.repo_key = ? AND r.milestone_slug = ?
+      ORDER BY r.id DESC LIMIT 1`),
+    removeSession: db.prepare("DELETE FROM role_sessions WHERE id = ? RETURNING role_id AS roleId"),
+    anySession: db.prepare("SELECT id FROM role_sessions WHERE role_id = ? LIMIT 1"),
     removeSessions: db.prepare("DELETE FROM role_sessions WHERE role_id = ?"),
     removeRole: db.prepare("DELETE FROM roles WHERE id = ?"),
   };
@@ -221,6 +250,34 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
       immediateTransaction(db, () => {
         statements.removeSessions.run(roleId);
         statements.removeRole.run(roleId);
+      });
+    },
+    findOrchestrator(repoKey, slug) {
+      const row = statements.findOrchestrator.get(repoKey, slug) as Orchestrator | undefined;
+      if (row === undefined) return undefined;
+      return {
+        repoKey: row.repoKey,
+        slug: row.slug,
+        initialName: row.initialName,
+        tabId: row.tabId,
+        paneId: row.paneId,
+        reportPaneId: row.reportPaneId,
+      };
+    },
+    insertOrchestratorStart(start) {
+      return immediateTransaction(db, () => {
+        const { roleId } = (statements.findOrchestrator.get(start.repoKey, start.slug) ??
+          statements.insertOrchestrator.get(start.repoKey, start.slug, start.initialName)) as { roleId: number };
+        const startedAt = new Date().toISOString();
+        const session = statements.insertSession.run(roleId, start.tabId, start.paneId, start.reportPaneId, startedAt);
+        return Number(session.lastInsertRowid);
+      });
+    },
+    removeOrchestratorStart(sessionId) {
+      immediateTransaction(db, () => {
+        const session = statements.removeSession.get(sessionId) as { roleId: number } | undefined;
+        if (session === undefined || statements.anySession.get(session.roleId) !== undefined) return;
+        statements.removeRole.run(session.roleId);
       });
     },
     close() {

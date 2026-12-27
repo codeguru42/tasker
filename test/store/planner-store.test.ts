@@ -879,14 +879,11 @@ describe("the orchestrators of the store", () => {
   };
   const SECOND_START = { ...START, tabId: "w1:t2", paneId: "w1:p2", reportPaneId: null };
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
   const insert = (store: PlannerStore, start: typeof START = START): number => store.insertOrchestratorStart(start);
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
   const find = (store: PlannerStore) => store.findOrchestrator(START.repoKey, START.slug);
 
   const remove = (store: PlannerStore, sessionId: number): void => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call
     store.removeOrchestratorStart(sessionId);
   };
 
