@@ -198,8 +198,9 @@ A later session of a ticket planner gets no row if it starts without the command
 [The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) gives that start, for example after a
 crash. The newest row then names the tab and the pane of an older session.
 
-`tasker ticket-planner close-tab` finds the old session by its pane ID and records no end. It takes the newest row of
-the ticket planner with this pane. The command makes no role database and changes no row of a ticket planner.
+`tasker ticket-planner close-tab` finds the old session by its pane ID and records no end. If the newest row of the
+ticket planner has this pane, the command stops. The command makes no role database and changes no row of a ticket
+planner.
 
 The row of an orchestrator in `roles` has the type `orchestrator`, its repo key, its name slug and its initial name. The
 name slug is the initial name by the rule of the milestone slug. The column `milestone_slug` holds it, also for a ticket
