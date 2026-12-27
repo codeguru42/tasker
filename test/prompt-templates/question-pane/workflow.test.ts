@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { packagePath } from "../../../src/package-path.js";
 import { readPromptTemplate, checkPromptTemplate } from "../../../src/prompts/template-file.js";
 import { fillTemplate } from "../../../src/prompts/template.js";
-import { markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 import { readPromptFields } from "../../helpers/prompt-blocks.js";
 
 type JsonValue = string | number | boolean | null;
@@ -258,7 +258,7 @@ describe("question-pane prompt workflow", () => {
     expect(specPlanner).toMatch(/same slug.{0,120}old pane.{0,120}(?:wait|pending)|same slug.{0,120}previous pane.{0,120}(?:wait|pending)/i);
     expect(specPlanner).toMatch(/report_pane_id.{0,120}null|target is null/i);
     expect(specPlanner).toMatch(/failed send.{0,120}End pending|send fails.{0,120}End pending/i);
-    expect(specPlanner).toContain("A [follow up spec planner](../shared/GLOSSARY.md) can use a copied handoff note");
+    expect(specPlanner).toContain("A [follow up spec planner](../shared/GLOSSARY.md) can read the earlier handoff note");
     expect(specPlanner).toContain("For a follow up spec planner, send the final report to `report_pane_id`");
     expect(specPlanner).toContain("A follow up spec planner starts no ticket session.");
     expect(specPlanner).toContain("For a follow up spec planner, run End after the accepted ack of the final report.");
@@ -1258,6 +1258,39 @@ describe("the follow up spec planner in the docs", () => {
       "tasker does nothing for such a resume, so the stored tab ID and pane ID can then be wrong.",
     );
     expect(section).toContain("(../code/data-root.md#the-role-database)");
+  });
+});
+
+describe("the files of a spec planner in the docs", () => {
+  const spec = readDoc("docs/dev/spec-planner/spec-planner.md");
+
+  it("writes and reads the working spec only with the commands", () => {
+    const artifacts = flat(markdownSection(spec, "Artifacts"));
+    for (const text of [
+      "spec/spec.md",
+      "drafts/spec.md",
+      "tasker spec-planner write",
+      "tasker spec-planner show-spec",
+      "--working",
+      "The working spec stays as it was, and the draft holds the new text.",
+      "Then run the command again.",
+    ]) {
+      expect.soft(artifacts).toContain(text);
+    }
+    expect.soft(artifacts).not.toContain("Keep the working spec in");
+  });
+
+  it("reads the earlier handoff note with the command before the first Approve", () => {
+    const handoff = flat(markdownSection(spec, "Approval and handoff"));
+    expect.soft(handoff).toContain("tasker spec-planner show-handoff");
+    expect.soft(handoff).toContain("before its first Approve");
+    expect.soft(handoff).toContain("does not read the copy in `spec/`");
+  });
+
+  it("gives the draft and the write command in the own-worktree rule", () => {
+    const rule = flat(markdownSubsection(readDoc("docs/dev/shared/limits.md"), "The own-worktree rule"));
+    expect.soft(rule).toContain("drafts/spec.md");
+    expect.soft(rule).toContain("tasker spec-planner write");
   });
 });
 
