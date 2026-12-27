@@ -22,7 +22,14 @@ import { milestonePlannerLayout, roleDatabasePath } from "../../src/store/layout
 import { milestoneSlug, repoSlug } from "../../src/issue-key/path-slug.js";
 import { runGit } from "../../src/vcs/git/run.js";
 import { makeGitOrigin, writeFakeGit } from "../helpers/git.js";
-import { ageFile, treeSnapshot, useProcessEnv, useTempDir, writeFileWithParents } from "../helpers/temp.js";
+import {
+  ageFile,
+  treeSnapshot,
+  useProcessEnv,
+  useTempDir,
+  useTempFile,
+  writeFileWithParents,
+} from "../helpers/temp.js";
 import { logLine, pathWithFirst, readArgLog, writeFakeCommand } from "../helpers/fake-commands.js";
 import { fakeGh, type FakeGhAnswer, ghTokenAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
 import { runCommand } from "../helpers/cli.js";
@@ -3458,7 +3465,14 @@ describe("spec-planner group", () => {
     const result = await runSpecPlanner("--help");
     expect(result).toMatchObject({ code: 0, err: "" });
     expect(result.out).toContain("Usage: tasker spec-planner");
-    expect(commandsInHelp(result.out, ["spec-planner"])).toEqual(["start", "approve", "end", "show-spec", "report"]);
+    expect(commandsInHelp(result.out, ["spec-planner"])).toEqual([
+      "start",
+      "approve",
+      "end",
+      "show-spec",
+      "write",
+      "report",
+    ]);
   });
 });
 
@@ -3475,6 +3489,24 @@ describe("the file commands of a spec planner with no --repo", () => {
       symlinkSync("1/final", specPlanners.approvedSpecLink, "dir");
 
       expect(await runSpecPlanner("show-spec", initialName)).toEqual({ code: 0, out: "# Spec\n", err: "" });
+    });
+  });
+
+  it("writes the working spec of the repo that matches the origin", async () => {
+    const origin = await makeGitOrigin();
+    await withGitOriginFolder(origin, async (originPath) => {
+      const { dataRoot } = planConfig(originPath);
+      await seedSpecPlanner(dataRoot, "tasker", initialName);
+      const { spec } = milestonePlannerLayout(dataRoot, "tasker", initialName, 1).specPlanner;
+      mkdirSync(spec, { recursive: true });
+      const file = useTempFile("tasker-spec-planner-write-origin-", "draft.md", "# Spec\n");
+
+      expect(await runSpecPlanner("write", initialName, "--file", file)).toEqual({
+        code: 0,
+        out: `Wrote the working spec of spec planner 1 for tasker ${JSON.stringify(initialName)}.\n`,
+        err: "",
+      });
+      expect(readFileSync(join(spec, "spec.md"), "utf8")).toBe("# Spec\n");
     });
   });
 });

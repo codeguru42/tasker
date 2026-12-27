@@ -1,10 +1,19 @@
-import { existsSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  symlinkSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { commands } from "../../src/commands/index.js";
 import { runCommand } from "../helpers/cli.js";
 import { useOneRepoConfig } from "../helpers/config.js";
-import { useProcessEnv, writeFileWithParents } from "../helpers/temp.js";
+import { useMissingFile, useProcessEnv, useTempDir, useTempFile, writeFileWithParents } from "../helpers/temp.js";
 
 const REPO_KEY = "codeguru42/tasker";
 const INITIAL_NAME = "M32 — Initial Planner";
@@ -38,6 +47,8 @@ function useMilestone() {
     run,
     finalSpec,
     workingSpec,
+    finalHandoff: (number: number) => join(specPlanners, String(number), "final", "handoff.md"),
+    approvedLink: join(specPlanners, "final"),
     // The path of the approved spec behind the link.
     approvedSpec: join(specPlanners, "final", "spec.md"),
     start,
@@ -136,5 +147,126 @@ describe("spec-planner show-spec", () => {
     expect(await runFor("Spec Work", "show-spec")).toEqual(
       failed(`repo ${REPO_KEY} milestone slug spec-work has current initial name "Spec-Work", requested "Spec Work"\n`),
     );
+  });
+});
+
+describe("spec-planner write", () => {
+  const useInput = (text: string) => useTempFile("tasker-spec-planner-write-", "draft.md", text);
+  const wrote = (number: number) =>
+    printed(`Wrote the working spec of spec planner ${number} for ${REPO_KEY} ${JSON.stringify(INITIAL_NAME)}.\n`);
+
+  it("makes a missing working spec with the exact text of the file", async () => {
+    const { start, workingSpec, run } = useMilestone();
+    await start();
+    expect(existsSync(workingSpec(1))).toBe(false);
+
+    expect(await run("write", "--file", useInput(oddText("New")))).toEqual(wrote(1));
+    expect(await run("show-spec", "--working")).toEqual(printed(oddText("New")));
+  });
+
+  it("replaces the working spec and changes no other file", async () => {
+    const { start, approveText, workingSpec, finalHandoff, approvedLink, run } = useMilestone();
+    await start();
+    await approveText(1, "approved\n");
+    writeFileWithParents(finalHandoff(1), "handoff\n");
+    writeFileWithParents(workingSpec(1), "old\n");
+    const others = async () => ({
+      approved: await run("show-spec"),
+      handoff: readFileSync(finalHandoff(1)),
+      link: readlinkSync(approvedLink),
+    });
+    const before = await others();
+    expect(before.approved).toEqual(printed("approved\n"));
+
+    expect(await run("write", "--file", useInput("new\n"))).toEqual(wrote(1));
+
+    expect(readFileSync(workingSpec(1), "utf8")).toBe("new\n");
+    expect(await others()).toEqual(before);
+    expect(readdirSync(dirname(workingSpec(1)))).toEqual(["spec.md"]);
+  });
+
+  it("keeps the old working spec when the folder permits no write", async () => {
+    const { start, workingSpec, run } = useMilestone();
+    await start();
+    writeFileWithParents(workingSpec(1), "old\n");
+    const folder = dirname(workingSpec(1));
+    chmodSync(folder, 0o555);
+    onTestFinished(() => chmodSync(folder, 0o755));
+
+    const result = await run("write", "--file", useInput("new\n"));
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err).toContain(`cannot write the working spec at ${workingSpec(1)}: `);
+    expect(readFileSync(workingSpec(1), "utf8")).toBe("old\n");
+    expect(readdirSync(folder)).toEqual(["spec.md"]);
+  });
+
+  it("leaves no temporary file when the rename fails", async () => {
+    const { start, workingSpec, run } = useMilestone();
+    await start();
+    mkdirSync(workingSpec(1), { recursive: true });
+
+    const result = await run("write", "--file", useInput("new\n"));
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err).toContain(`cannot write the working spec at ${workingSpec(1)}: `);
+    expect(readdirSync(dirname(workingSpec(1)))).toEqual(["spec.md"]);
+  });
+
+  it("replaces a link to the approved spec and keeps the approved spec", async () => {
+    const { start, approveText, finalSpec, workingSpec, run } = useMilestone();
+    await start();
+    await approveText(1, "approved\n");
+    symlinkSync("../final/spec.md", workingSpec(1));
+
+    expect(await run("write", "--file", useInput("new\n"))).toEqual(wrote(1));
+
+    expect(lstatSync(workingSpec(1)).isFile()).toBe(true);
+    expect(readFileSync(workingSpec(1), "utf8")).toBe("new\n");
+    expect(readFileSync(finalSpec(1), "utf8")).toBe("approved\n");
+  });
+
+  it("keeps the old working spec when it cannot read the input file", async () => {
+    const { start, workingSpec, run } = useMilestone();
+    await start();
+    writeFileWithParents(workingSpec(1), "old\n");
+    const missing = useMissingFile("tasker-spec-planner-write-", "draft.md");
+    const folder = useTempDir("tasker-spec-planner-write-");
+
+    expect(await run("write", "--file", missing)).toEqual(failed(`the file of --file does not exist: ${missing}\n`));
+    expect(await run("write", "--file", folder)).toEqual(
+      failed(`cannot read the file of --file at ${folder}: EISDIR\n`),
+    );
+    expect(readFileSync(workingSpec(1), "utf8")).toBe("old\n");
+  });
+
+  it("needs --file", async () => {
+    const { start, run } = useMilestone();
+    await start();
+
+    const result = await run("write");
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err).toContain("--file <path>");
+  });
+
+  it("fails with no spec planner and makes no data root", async () => {
+    const { dataRoot, run } = useMilestone();
+
+    expect(await run("write", "--file", useInput("new\n"))).toEqual(failed(NO_SPEC_PLANNER));
+    expect(existsSync(dataRoot)).toBe(false);
+  });
+
+  it("changes only the working spec of the newest spec planner", async () => {
+    const { start, end, workingSpec, run } = useMilestone();
+    await start();
+    writeFileWithParents(workingSpec(1), "working 1\n");
+    await end();
+    await start();
+
+    expect(await run("write", "--file", useInput("working 2\n"))).toEqual(wrote(2));
+
+    expect(readFileSync(workingSpec(1), "utf8")).toBe("working 1\n");
+    expect(readFileSync(workingSpec(2), "utf8")).toBe("working 2\n");
   });
 });
