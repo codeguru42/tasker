@@ -14,12 +14,12 @@ import type { Io, RegisterCommand } from "../cli.js";
 import { openHerdrTab, startHerdrSession } from "../herdr/tabs.js";
 import {
   herdrAgentName,
-  makePlannerFolders,
+  makeRoleFolders,
   paneIdOrFail,
-  resolvePlannerRepo,
+  resolveRoleRepo,
   sessionArgs,
   tabStartErrorText,
-} from "./planner-start.js";
+} from "./role-start.js";
 import { loadConfigOrFail, fail, oneLine, orFail, orFailAsync } from "./shared.js";
 import { milestoneSlug, repoSlug } from "../issue-key/path-slug.js";
 import { errorMessage } from "../error-message.js";
@@ -89,7 +89,7 @@ function noOpenSpecPlannerOrFail(io: Io, newest: SpecPlannerRecord | undefined):
 async function startSpec(io: Io, initialName: string, options: StartOptions): Promise<void> {
   if (options.reportTo !== undefined) paneIdOrFail(io, "--report-to", options.reportTo);
   const config = loadConfigOrFail(io);
-  const repoKey = await resolvePlannerRepo(io, config, options.repo);
+  const repoKey = await resolveRoleRepo(io, config, options.repo);
 
   const slug = orFail(io, () => milestoneSlug(initialName));
   const repoFolder = orFail(io, () => repoSlug(repoKey));
@@ -105,7 +105,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     const approvedFiles = newest !== undefined ? approvedFilesOrFail(io, layout.specPlanners.approvedSpecLink) : [];
     const templatePath = packagePath("prompt-templates/start/spec-planner.md");
     const template = readPromptTemplate(templatePath);
-    makePlannerFolders(layout.specPlanner);
+    makeRoleFolders(layout.specPlanner);
     for (const folder of [layout.specPlanner.spec, layout.specPlanner.final]) mkdirSync(folder, { recursive: true });
     for (const file of approvedFiles) writeFileSync(join(layout.specPlanner.spec, file.name), file.bytes);
 
@@ -184,7 +184,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
 
 async function approveSpec(io: Io, initialName: string, options: ApproveOptions): Promise<void> {
   const config = loadConfigOrFail(io);
-  const repoKey = await resolvePlannerRepo(io, config, options.repo);
+  const repoKey = await resolveRoleRepo(io, config, options.repo);
   const repoFolder = orFail(io, () => repoSlug(repoKey));
   const store = await orFailAsync(io, () => openExistingPlannerStore(config, process.env));
   if (store === undefined) {
@@ -238,7 +238,7 @@ async function approveSpec(io: Io, initialName: string, options: ApproveOptions)
 
 async function endSpec(io: Io, initialName: string, options: EndOptions): Promise<void> {
   const config = loadConfigOrFail(io);
-  const repoKey = await resolvePlannerRepo(io, config, options.repo);
+  const repoKey = await resolveRoleRepo(io, config, options.repo);
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
   let record;
   try {

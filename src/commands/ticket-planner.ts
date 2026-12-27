@@ -13,12 +13,12 @@ import { approvedSpecLinkPath, approvedSpecPath, ticketPlannerRunLayout } from "
 import { openPlannerStore, type PlannerStore } from "../store/planner-store.js";
 import {
   herdrAgentName,
-  makePlannerFolders,
+  makeRoleFolders,
   paneIdOrFail,
-  resolvePlannerRepo,
+  resolveRoleRepo,
   sessionArgs,
   tabStartErrorText,
-} from "./planner-start.js";
+} from "./role-start.js";
 import { fail, loadConfigOrFail, orFail, orFailAsync, readFileOrFail } from "./shared.js";
 
 // A milestone has one run of its ticket planner.
@@ -61,7 +61,7 @@ async function startTicketPlanner(io: Io, initialName: string, options: StartOpt
   if (options.reportTo !== undefined) paneIdOrFail(io, "--report-to", options.reportTo);
   const reportPaneId = options.reportTo ?? null;
   const config = loadConfigOrFail(io);
-  const repoKey = await resolvePlannerRepo(io, config, options.repo);
+  const repoKey = await resolveRoleRepo(io, config, options.repo);
   const slug = orFail(io, () => milestoneSlug(initialName));
   const repoFolder = orFail(io, () => repoSlug(repoKey));
   const { workspaceId } = paneIdOrFail(io, "HERDR_PANE_ID", process.env.HERDR_PANE_ID);
@@ -90,7 +90,7 @@ async function startTicketPlanner(io: Io, initialName: string, options: StartOpt
         process.env,
       ),
     );
-    orFail(io, () => makePlannerFolders(ticketPlannerRunLayout(config.dataRoot, repoFolder, slug, RUN)));
+    orFail(io, () => makeRoleFolders(ticketPlannerRunLayout(config.dataRoot, repoFolder, slug, RUN)));
     const tab = await orFailAsync(io, () => openHerdrTab({ workspaceId, cwd: process.cwd(), label: ownName }));
     const ids = `tab: ${tab.tabId}\npane: ${tab.paneId}`;
 

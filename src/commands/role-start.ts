@@ -24,7 +24,7 @@ export function paneIdOrFail(io: Io, option: string, raw: string | undefined): R
   return { workspaceId: parts[0], paneId: raw };
 }
 
-export async function resolvePlannerRepo(io: Io, config: Config, explicitRepo?: string): Promise<string> {
+export async function resolveRoleRepo(io: Io, config: Config, explicitRepo?: string): Promise<string> {
   if (explicitRepo !== undefined) {
     repoKeyOrFail(io, config, explicitRepo);
     return explicitRepo;
@@ -86,8 +86,8 @@ export function tabStartErrorText(error: unknown, tab: { tabId: string; paneId: 
   return `${startErrorText(error)}\ntab: ${tab.tabId}\npane: ${tab.paneId}\nThe session can still run in pane ${tab.paneId}.`;
 }
 
-// Makes the missing folders of a planner and its missing state file. Each file that exists keeps its bytes.
-export function makePlannerFolders(folders: RoleFolders): void {
+// Makes the missing folders of a role and its missing question state file. Each file that exists keeps its bytes.
+export function makeRoleFolders(folders: RoleFolders): void {
   for (const folder of [folders.drafts, folders.questions, folders.proposals, folders.writer, folders.decisions]) {
     mkdirSync(folder, { recursive: true });
   }
