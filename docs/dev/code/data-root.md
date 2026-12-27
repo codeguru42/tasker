@@ -173,9 +173,9 @@ forced. The table stores this kind of end for later work. A normal end then bloc
 milestone, and a forced end does not.
 
 `tasker ticket-planner start` stores the run number 1. It is the only command that writes a value to
-`ticket_planner_run`. No command writes a value to `ticket_planner_end_kind`, and no command ends a ticket planner. Both
-columns are NULL in each row of a spec planner, also after its end. One milestone can have several ticket planner rows,
-so the table does not refuse a second one.
+`ticket_planner_run`. Only `tasker ticket-planner end` writes a value to `ticket_planner_end_kind`. Both columns are
+NULL in each row of a spec planner, also after its end. One milestone can have several ticket planner rows, so the table
+does not refuse a second one.
 
 The row of a ticket planner in `roles` has the type `ticket-planner`, its repo key, its milestone slug, its initial name
 and its run number. Its planner number is NULL. Its row in `role_sessions` has the IDs of the new tab and its pane.
@@ -200,6 +200,11 @@ crash. The newest row then names the tab and the pane of an older session.
 `tasker ticket-planner close-tab` finds the old session by its pane ID and records no end. If the newest row of the
 ticket planner has this pane, the command stops. The command makes no role database and changes no row of a ticket
 planner.
+
+`tasker ticket-planner end` stores the mark in `ended` and the kind in `ticket_planner_end_kind` in one write. The kind
+is `normal`, or `forced` with `--force`. After this write, the command closes the tab of the newest row in
+`role_sessions`. If the close of the tab fails, the command removes the mark and the kind that it stored. If the ticket
+planner already ended, the first end stays. This also holds after a failed close. The command makes no role database.
 
 The row of an orchestrator in `roles` has the type `orchestrator`, its repo key, its name slug and its initial name. The
 name slug is the initial name by the rule of the milestone slug. The column `milestone_slug` holds it, also for a ticket
@@ -829,10 +834,10 @@ switch again until the busy timeout ends. WAL lets readers work while the writer
 
 [The change from `planner.db`](#the-change-from-plannerdb) has its own limit for more than one process.
 
-Task database writes, the starts, approvals and ends of spec planners, the starts of ticket planners and orchestrators,
-layout steps, and migrations for either database use `BEGIN IMMEDIATE`. This takes the write lock before a read that
-guides a write, so another process cannot change the row between that read and its write. Two processes that open a new
-database at the same time do not both run the same migration.
+Task database writes, the starts, approvals and ends of spec planners, the starts and ends of ticket planners, the
+starts of orchestrators, layout steps, and migrations for either database use `BEGIN IMMEDIATE`. This takes the write
+lock before a read that guides a write, so another process cannot change the row between that read and its write. Two
+processes that open a new database at the same time do not both run the same migration.
 
 Task writes use `BEGIN IMMEDIATE` and keep each task event in the same transaction as its row change: the `created`
 event with the new task row, and the `transition` event with the state change. Some commands write their own event with
@@ -850,6 +855,11 @@ the clock for the start time in this transaction. A start of a ticket planner st
 `--handoff`, it stores its one row in the same way. The removal of these rows is also one `BEGIN IMMEDIATE` transaction.
 A start of an orchestrator reads its open row and stores the start in one `BEGIN IMMEDIATE` transaction. The removal of
 this start is also one such transaction.
+
+The end of a ticket planner stores its mark and its kind in one `BEGIN IMMEDIATE` transaction. The removal of both after
+a failed close is also one such transaction. The lookup of the ticket planner and the checks of the end are not in these
+transactions. The write of the mark changes only a row that has no mark. So if two end commands run at the same time,
+the second write stores nothing.
 
 The lookup of a ticket planner is not in the transaction that stores its rows. So two starts for one milestone at the
 same time can both find no ticket planner. Each start then stores its own ticket planner. Two starts with `--handoff` at
