@@ -944,6 +944,7 @@ describe("the ticket planners of the store", () => {
     store.insertTicketPlanner(input);
 
     expect(roleDatabaseTables(path).roles).toMatchObject([{ ticket_planner_no_milestone: stored }]);
+    expect(find(store)).toMatchObject({ noMilestone });
   });
 
   const nextRun = (store: PlannerStore): number => store.nextTicketPlannerRun("R", "s");
@@ -1023,7 +1024,7 @@ describe("the ticket planners of the store", () => {
     const { store } = await useStore();
     const roleId = insert(store);
 
-    expect(find(store)).toEqual({ ...TICKET_PLANNER, roleId, ended: false, endKind: null });
+    expect(find(store)).toEqual({ ...TICKET_PLANNER, roleId, noMilestone: false, ended: false, endKind: null });
   });
 
   it("gives the sessions of one role with the oldest session first", async () => {
@@ -1098,6 +1099,7 @@ describe("the ticket planners of the store", () => {
     expect(find(store)).toEqual({
       ...TICKET_PLANNER,
       roleId,
+      noMilestone: false,
       tabId: null,
       paneId: null,
       reportPaneId: null,
