@@ -7,7 +7,6 @@ import {
   herdrTabOfPane,
   openHerdrTab,
   startHerdrSession,
-  startHerdrSessionWithScreen,
   waitForHerdrSessionName,
 } from "../../src/herdr/tabs.js";
 import { fakeHerdr, type HerdrAnswer, herdrErrorJson } from "../helpers/herdr.js";
@@ -105,23 +104,31 @@ describe("shared herdr tab operations", () => {
     const stderr = herdrErrorJson("agent_name_not_found", "unknown agent");
     const stdout = JSON.stringify({ code: "other", message: "different" });
     const herdr = setup([
-      command(["agent", "start", "a", "--kind", "pi", "--pane", "p", "--", "--x", "one two"], stdout, stderr, 1),
-      command(["pane", "read", "p"], "sample screen"),
+      command(
+        ["agent", "start", "a", "--kind", "pi", "--pane", "p", "--", "--model", "opus 4", "one two"],
+        stdout,
+        stderr,
+        1,
+      ),
     ]);
 
     await expect(
-      startHerdrSessionWithScreen({ agentName: "a", kind: "pi", paneId: "p", args: ["--x"], prompt: "one\ntwo" }),
-    ).resolves.toEqual({
-      status: "known-error",
+      startHerdrSession({
+        agentName: "a",
+        kind: "pi",
+        paneId: "p",
+        args: ["--model", "opus 4"],
+        prompt: "one\ntwo",
+      }),
+    ).rejects.toMatchObject({
       code: "agent_name_not_found",
-      error: "unknown agent",
-      screen: "sample screen",
+      stage: "start session",
+      command: 'agent start a --kind pi --pane p -- --model "opus 4" <text>',
+      details: { code: "agent_name_not_found", message: "unknown agent" },
     });
-    expect(herdr.calls().map((call) => call.slice(0, 3))).toEqual([
-      ["agent", "start", "a"],
-      ["pane", "read", "p"],
+    expect(herdr.calls()).toEqual([
+      ["agent", "start", "a", "--kind", "pi", "--pane", "p", "--", "--model", "opus 4", "one two"],
     ]);
-    expect(herdr.calls()[0]).toEqual(["agent", "start", "a", "--kind", "pi", "--pane", "p", "--", "--x", "one two"]);
   });
 
   it.each([
@@ -141,6 +148,12 @@ describe("shared herdr tab operations", () => {
       name: "the plain timeout text",
       stdout: "timed out waiting for agent startup",
       stderr: "",
+      details: { code: "timeout", message: "timed out waiting for agent startup" },
+    },
+    {
+      name: "a stdout error after malformed stderr",
+      stdout: JSON.stringify({ code: "timeout", message: "timed out waiting for agent startup" }),
+      stderr: "not json",
       details: { code: "timeout", message: "timed out waiting for agent startup" },
     },
   ])("rejects with the start error and reads no pane for $name", async ({ stdout, stderr, details }) => {
@@ -193,38 +206,6 @@ describe("shared herdr tab operations", () => {
     expect(caught).toMatchObject({ code: "invalid_field", stage: "open tab", stdout, exitCode: 0 });
     expect((caught as { command: string }).command).not.toMatch(/^herdr /);
     expect((caught as Error).message).toContain("required field result.tab.tab_id is missing or invalid");
-  });
-
-  it("reads a stdout timeout when stderr is malformed and recovers the pane", async () => {
-    const herdr = setup([
-      command(
-        ["agent", "start", "a", "--kind", "pi", "--pane", "p", "--", "hello"],
-        JSON.stringify({ code: "timeout", message: "timed out waiting for agent startup" }),
-        "not json",
-        1,
-      ),
-      command(["pane", "read", "p"], "screen"),
-    ]);
-    await expect(
-      startHerdrSessionWithScreen({ agentName: "a", kind: "pi", paneId: "p", args: [], prompt: "hello" }),
-    ).resolves.toMatchObject({ status: "known-error", code: "timeout", screen: "screen" });
-    expect(herdr.calls()).toHaveLength(2);
-  });
-
-  it("recovers the pane for plain-text timeout output without JSON", async () => {
-    const herdr = setup([
-      command(
-        ["agent", "start", "a", "--kind", "pi", "--pane", "p", "--", "hello"],
-        "timed out waiting for agent startup",
-        "",
-        1,
-      ),
-      command(["pane", "read", "p"], "screen"),
-    ]);
-    await expect(
-      startHerdrSessionWithScreen({ agentName: "a", kind: "pi", paneId: "p", args: [], prompt: "hello" }),
-    ).resolves.toMatchObject({ status: "known-error", code: "timeout", screen: "screen" });
-    expect(herdr.calls()).toHaveLength(2);
   });
 
   it("gives the tab that holds the pane", async () => {
