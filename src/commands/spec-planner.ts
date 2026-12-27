@@ -251,7 +251,7 @@ export const specPlanner: RegisterCommand = (program, io) => {
     .action(async (initialName: string, options: ApproveOptions) => approveSpec(io, initialName, options));
   group
     .command("end")
-    .description("Record the end of a spec planner's work and close its tab")
+    .description("Check the handoff of a spec planner, record the end of its work and close its tab")
     .argument("<initial name>", "The initial name of the planned work")
     .option("--repo <key>", "Use the repo with this key")
     .option("--force", "Skip the checks and close the tab with each pane in it")

@@ -2220,13 +2220,18 @@ describe("the change from planner.db", () => {
   function useChangeFixture() {
     const fixture = useTerminalFixture({ repoKey: "codeguru42/tasker" });
     const { dataRoot, repoKey } = fixture;
+    // Only a start takes the arguments of the caller. An end skips the checks of the handoff.
+    const optionsOf = (command: string, args: string[]) => {
+      if (command === "start") return args;
+      return command === "end" ? ["--force"] : [];
+    };
     return {
       ...fixture,
       layout: milestonePlannerLayout(dataRoot, repoSlug(repoKey), initialName, 1),
       oldPath: join(dataRoot, "planner.db"),
       newPath: join(dataRoot, "roles.db"),
       run: (command: string, ...args: string[]) =>
-        runSpecPlanner(command, initialName, "--repo", repoKey, ...(command === "start" ? args : [])),
+        runSpecPlanner(command, initialName, "--repo", repoKey, ...optionsOf(command, args)),
     };
   }
 

@@ -44,6 +44,11 @@ export interface TicketPlanner {
   reportPaneId: string | null;
 }
 
+// True when the milestone has a ticket planner. One with a forced end does not count, because the user gave it up.
+export function ticketPlannerStarted(found: TicketPlanner | undefined): boolean {
+  return found !== undefined && found.endKind !== "forced";
+}
+
 // An orchestrator with an open role. tabId, paneId and reportPaneId are from its current session, which is the newest one.
 export interface Orchestrator {
   repoKey: string;
