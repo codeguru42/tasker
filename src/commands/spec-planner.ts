@@ -22,6 +22,7 @@ import {
   type RoleStartOptions,
 } from "./role-start.js";
 import { endSpec, type EndOptions } from "./spec-planner-end.js";
+import { showSpec, type ShowSpecOptions } from "./spec-planner-files.js";
 import { exactNewestSpecPlannerOrFail } from "./spec-planner-newest.js";
 import { fail, orFailAsync } from "./shared.js";
 import { errorMessage } from "../error-message.js";
@@ -209,7 +210,7 @@ async function approveSpec(io: Io, initialName: string, options: ApproveOptions)
 export const specPlanner: RegisterCommand = (program, io) => {
   const group = program
     .command("spec-planner")
-    .description("Start, approve, or end a spec planner, or print its report");
+    .description("Start, approve or end a spec planner, read and write its files, or print its report");
   group
     .command("start")
     .description("Start a new spec planner for an initial name")
@@ -232,5 +233,12 @@ export const specPlanner: RegisterCommand = (program, io) => {
     .option("--repo <key>", "Use the repo with this key")
     .option("--force", "Skip the checks and close the tab with each pane in it")
     .action(async (initialName: string, options: EndOptions) => endSpec(io, initialName, options));
+  group
+    .command("show-spec")
+    .description("Print the approved spec of a milestone")
+    .argument("<milestone>", "The exact initial name of the spec planner")
+    .option("--repo <key>", "Use the repo with this key")
+    .option("--working", "Print the working spec of the newest spec planner")
+    .action(async (initialName: string, options: ShowSpecOptions) => showSpec(io, initialName, options));
   registerReport(group, io, { description: "Print the report of a spec planner", requiredOptions: [] });
 };

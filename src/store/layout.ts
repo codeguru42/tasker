@@ -41,6 +41,7 @@ export interface MilestonePlannerLayout {
   };
   specPlanner: RoleFolders & {
     spec: string;
+    workingSpec: string;
     final: string;
     finalSpec: string;
     finalHandoff: string;
@@ -142,6 +143,7 @@ export function milestonePlannerLayout(
   const root = milestoneDir(dataRoot, repoSlug, milestoneSlug);
   const specPlannersRoot = specPlannersDir(root);
   const folders = roleFolders(numberedSpecPlannerDir(specPlannersRoot, specPlannerNumber));
+  const spec = join(folders.root, "spec");
   const final = numberedSpecPlannerFinalDir(specPlannersRoot, specPlannerNumber);
 
   return {
@@ -152,7 +154,8 @@ export function milestonePlannerLayout(
     },
     specPlanner: {
       ...folders,
-      spec: join(folders.root, "spec"),
+      spec,
+      workingSpec: join(spec, "spec.md"),
       final,
       finalSpec: join(final, "spec.md"),
       finalHandoff: join(final, "handoff.md"),

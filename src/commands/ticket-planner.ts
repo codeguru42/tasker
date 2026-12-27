@@ -7,12 +7,7 @@ import { issueProviderFor } from "../issues/provider.js";
 import { packagePath } from "../package-path.js";
 import { fillTemplate } from "../prompts/template.js";
 import { readPromptTemplate } from "../prompts/template-file.js";
-import {
-  approvedSpecLinkPath,
-  approvedSpecPath,
-  outsideSpecLinksDir,
-  ticketPlannerRunLayout,
-} from "../store/layout.js";
+import { approvedSpecLinkPath, outsideSpecLinksDir, ticketPlannerRunLayout } from "../store/layout.js";
 import { proposalProblems, questionProblems } from "../store/open-work.js";
 import { openExistingPlannerStore, openPlannerStore, type PlannerStore } from "../store/planner-store.js";
 import {
@@ -33,7 +28,8 @@ import {
   type RoleStart,
   type RoleStartOptions,
 } from "./role-start.js";
-import { fail, orFail, orFailAsync, readFileOrFail } from "./shared.js";
+import { fail, orFail, orFailAsync } from "./shared.js";
+import { readApprovedSpecOrFail } from "./spec-planner-files.js";
 
 // A milestone has one run of its ticket planner.
 const RUN = 1;
@@ -89,11 +85,7 @@ async function startTicketPlanner(io: Io, initialName: string, options: RoleStar
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
-    const specPath = approvedSpecPath(config.dataRoot, repoFolder, slug);
-    readFileOrFail(io, specPath, {
-      missing: `the milestone ${slug} has no approved spec at ${specPath}`,
-      unreadable: `cannot read the approved spec at ${specPath}`,
-    });
+    readApprovedSpecOrFail(io, { dataRoot: config.dataRoot, repoFolder, slug });
     noTicketPlannerOrFail(io, store, repoKey, slug);
 
     // This step can fail and makes nothing, so it comes before the milestone.
