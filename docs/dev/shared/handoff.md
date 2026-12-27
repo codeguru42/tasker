@@ -173,6 +173,9 @@ exception to the measured facts, because its entries give the facts of the stopp
   entry before it.
 - For the ticket planner, one item for its pane proposal files, as
   [The wait and the item before a handoff](pane-proposals.md#the-wait-and-the-item-before-a-handoff) says.
+- If the ticket list of a ticket planner of either kind has no [valid yes](../planner.md#the-record-of-the-yes), one
+  item for [the reviews of the list](../planner.md#the-reviews-of-the-list). The item gives the review count (0 for
+  none) and the findings of each review, with the reason of each dismissal.
 - For a ticket set planner, the first step of its work on the request that is not done. The numbered steps of its start
   prompt give these steps. The item names the step by its words and not only by its number. If `request.md` does not
   hold the words of the user yet, the item also gives these words. The item also gives the key of each posted ticket of
