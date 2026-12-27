@@ -151,6 +151,15 @@ describe("prompt-templates/start/spec-planner.md", () => {
       "Take the path of each herdr script from `scripts_dir`, for example `<scripts_dir>/send-pane-message.js`.",
     );
   });
+
+  it("describes the points file", () => {
+    expect(readPromptTemplate(path).placeholders).toHaveProperty("POINTS_PATH");
+    const body = familyTemplateBody("start", "spec-planner");
+    expect(body).toContain(
+      "The `points_path` field gives the file with the points that you must add to the spec, or `null`.",
+    );
+    expect(body).toContain("If the read fails, tell the user the command and the error.");
+  });
 });
 
 describe("the ack of the start of the spec planner", () => {

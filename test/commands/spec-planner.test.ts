@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import * as fs from "node:fs";
-import { basename, dirname, join, sep } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { commands } from "../../src/commands/index.js";
 import type { RegisterCommand } from "../../src/cli.js";
@@ -504,6 +504,12 @@ describe("spec-planner start", () => {
     const result = await runSpecPlanner("start", "--help");
 
     expect(result.out).toMatch(/--report-to <pane-id>\s+Send the ack and the reports to this herdr pane/);
+  });
+
+  it("says in the help that --points gives the file with the points to add", async () => {
+    const result = await runSpecPlanner("start", "--help");
+
+    expect(result.out).toMatch(/--points <file>\s+Give the spec planner this file with the points to add/);
   });
 
   it("lists the start options in child help", async () => {
@@ -1618,19 +1624,34 @@ describe("spec-planner start", () => {
     expect(existsSync(join(items.layout.root, "decisions"))).toBe(false);
   });
 
-  it.each(START_FORMS)("gives the folder of the herdr scripts for %s", async (form, options) => {
+  /** Start a spec planner in one start form and give the fields of its prompt. */
+  async function startFields(form: string, options: string[]) {
     stubNewTab();
     const fixture = useTerminalFixture();
 
     const result = await runSpecPlanner("start", "M32 — Initial Planner", "--repo", "tasker", ...options);
 
+    expect(result.err).toBe("");
     expect(result.code).toBe(0);
     let prompt = result.out;
     if (form === "the current terminal") prompt = readSingleClaudeCall(fixture.argLog).at(-1)!;
     if (form === "--new-tab") prompt = vi.mocked(startHerdrSession).mock.calls[0][0].prompt;
-    const scriptsDir = readPromptFields(prompt).scripts_dir;
+    return readPromptFields(prompt);
+  }
+
+  it.each(START_FORMS)("gives the folder of the herdr scripts for %s", async (form, options) => {
+    const scriptsDir = (await startFields(form, options)).scripts_dir;
     expect(scriptsDir).toBe(herdrScriptsDir);
     expect(existsSync(join(String(scriptsDir), "send-pane-message.js"))).toBe(true);
+  });
+
+  it.each(START_FORMS)("gives the absolute path of the points file for %s", async (form, options) => {
+    const fields = await startFields(form, [...options, "--points", "notes/points-1.md"]);
+    expect(fields.points_path).toBe(resolve("notes/points-1.md"));
+  });
+
+  it.each(START_FORMS)("gives null for the points file without the option for %s", async (form, options) => {
+    expect(await startFields(form, options)).toHaveProperty("points_path", null);
   });
 
   it("makes the decisions folder and the state file before it opens a tab", async () => {
