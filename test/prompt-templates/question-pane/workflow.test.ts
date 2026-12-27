@@ -425,8 +425,9 @@ describe("question-pane prompt workflow", () => {
     expect(start).toMatch(/After the start reads.{0,160}sender_pane_id.{0,100}HERDR_PANE_ID/i);
     expect(start).toMatch(/empty.{0,100}stop the acknowledgment and the gap command/i);
     expect(start).toMatch(/failed read.{0,120}command and error/i);
-    expect(start).toContain("Read `spec.md` and `handoff.md` at `final_path`");
-    assertOrder(start, ["recognize a follow up spec planner's report", "Read both files at `final_path` again"]);
+    expect(start).toContain("tasker spec-planner show-spec <initial_name> --repo <repo_key>");
+    expect(start).toContain("tasker spec-planner show-handoff <initial_name> --repo <repo_key>");
+    assertOrder(start, ["recognize a follow up spec planner's report", "Run both commands again"]);
     expect(start).toMatch(/spec-planner start.{0,120}--report-to/);
   });
 
@@ -1291,6 +1292,19 @@ describe("the files of a spec planner in the docs", () => {
     const rule = flat(markdownSubsection(readDoc("docs/dev/shared/limits.md"), "The own-worktree rule"));
     expect.soft(rule).toContain("drafts/spec.md");
     expect.soft(rule).toContain("tasker spec-planner write");
+  });
+
+  it("lets the ticket planner read the spec and the handoff note with the commands", () => {
+    const section = flat(markdownSubsection(readDoc("docs/dev/planner.md"), "The M32 ticket planner"));
+    expect.soft(section).toContain("tasker spec-planner show-spec");
+    expect.soft(section).toContain("tasker spec-planner show-handoff");
+    expect.soft(section).not.toContain("from its `final_path`");
+  });
+
+  it("gives the read commands of the ticket planner in the own-worktree rule", () => {
+    const rule = flat(markdownSubsection(readDoc("docs/dev/shared/limits.md"), "The own-worktree rule"));
+    expect.soft(rule).toContain("tasker spec-planner show-handoff");
+    expect.soft(rule).not.toContain("reads the approved files through `final_path`");
   });
 });
 

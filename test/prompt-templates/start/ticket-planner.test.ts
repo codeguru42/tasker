@@ -85,7 +85,7 @@ describe("prompt-templates/start/ticket-planner.md", () => {
   it.each([
     "The `session_handoff_path` field gives the absolute path of the handoff file that the old session of this ticket planner wrote, or `null`.",
     "If it is not `null`, this start is a start after a handoff. Work from this file.",
-    "`handoff.md` at `final_path` is another file, the handoff note of the spec.",
+    "The handoff note of the spec is another file.",
     "Right after the start reads and before the acknowledgment step, do [The check of the handoff folder](docs/dev/shared/handoff.md#the-check-of-the-handoff-folder).",
     "This file is the file of the first message. Read the file right after the list of the pane proposal files.",
     "`milestone_title` is then `null`. Take the exact title of the milestone and the first free item id from this file.",
@@ -165,7 +165,7 @@ describe("prompt-templates/start/ticket-planner.md", () => {
   it("says how to read the ack of a follow up spec planner", () => {
     const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
     const ack =
-      "The follow up spec planner sends one ack to this session. The ack starts with `SPEC-PLANNER: ACK.` and gives the own name and the pane ID of the spec planner. The ack proves the start, also after a start error of the command. It is not the final report, so do not read the files at `final_path` again for it.";
+      "The follow up spec planner sends one ack to this session. The ack starts with `SPEC-PLANNER: ACK.` and gives the own name and the pane ID of the spec planner. The ack proves the start, also after a start error of the command. It is not the final report, so do not read the spec and the handoff note again for it.";
     expect(body).toContain(ack);
     expect(body.indexOf(ack)).toBeGreaterThan(body.indexOf("tasker spec-planner start"));
     expect(body.indexOf(ack)).toBeLessThan(body.indexOf("restore newlines from"));
@@ -177,10 +177,19 @@ describe("prompt-templates/start/ticket-planner.md", () => {
       "When you recognize a follow up spec planner's report",
       "restore newlines from",
       "[The ack of a final report](docs/dev/planner.md#the-ack-of-a-final-report)",
-      "Read both files at `final_path` again.",
+      "Run both commands again.",
     ].map((words) => body.indexOf(words));
     expect(places).not.toContain(-1);
     expect(places).toEqual([...places].sort((a, b) => a - b));
+  });
+
+  it("reads the approved spec and the handoff note with the commands", () => {
+    const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
+    expect(body).toContain("tasker spec-planner show-spec <initial_name> --repo <repo_key>");
+    expect(body).toContain("tasker spec-planner show-handoff <initial_name> --repo <repo_key>");
+    expect(body).not.toContain("Read `spec.md` and `handoff.md` at `final_path`");
+    expect(body).not.toContain("Read both files at `final_path`");
+    expect(body).toContain('"final_path": {{FINAL_PATH}}');
   });
 
   it("documents the shell quote form and preserves the initial name as one argument", () => {
