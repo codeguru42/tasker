@@ -2921,9 +2921,9 @@ If two rows match, the rows of one bullet below follow its rule:
 
 ### Measured facts
 
-Ad hoc planner `adhoc-m19` ran a similar procedure on 2026-11-11 and 2026-11-12 with herdr 0.9.3. An operator did not
-run it. The planner asked its own questions. The answer relay to a sender, a run across items, and a start again after a
-taken name did not run. No one tested them.
+A session with the name `adhoc-m19` ran a similar procedure on 2026-11-11 and 2026-11-12 with herdr 0.9.3. An operator
+did not run it. The session asked its own questions. The answer relay to a sender, a run across items, and a start again
+after a taken name did not run. No one tested them.
 
 No one read the Claude Code version inside the question sessions. The installed `claude --version` printed
 `2.1.322 (Claude Code)` on both days. Bullets without a command are observations of that run, and no session can measure

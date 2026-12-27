@@ -20,11 +20,11 @@ an issue, only as [The close of a dropped ticket](#the-close-of-a-dropped-ticket
 - Each issue-post subagent, as [the read rule](issue-subagents.md#the-read-rule) says.
 - Each planner session that starts an issue-post subagent and each planner subagent, because each reads its result. The
   [starter rule](planner-subagent/planner-subagent.md#the-starter-of-an-issue-subagent) scopes direct starts.
-- For recurrence comments, the initial planner and each ad hoc planner with a role start an issue-post subagent and give
-  it the comment post and priority step. For pane work, the ticket planner sends the item to its planner subagent, which
-  starts an issue-post subagent. A session with no role uses its ad hoc post subagent. The bullet of
-  `docs/dev/shared/working-with-the-user.md` that starts "A subagent of the main session posts a reviewed ad hoc draft"
-  gives that post. The ad hoc post subagent follows these recurrence rules for a recurrence comment.
+- For recurrence comments, the ticket planner sends the item to its planner subagent. The planner subagent starts an
+  issue-post subagent and gives it the comment post and priority step. A session with no role uses its ad hoc post
+  subagent. The bullet of `docs/dev/shared/working-with-the-user.md` that starts "A subagent of the main session posts a
+  reviewed ad hoc draft" gives that post. The ad hoc post subagent follows these recurrence rules for a recurrence
+  comment.
 
 When a step of its work needs a doc that a link of this page names, a reader reads that doc. A reader does not read it
 at its start, as [The read rule](issue-subagents.md#the-read-rule) of issue-subagents.md says.
@@ -84,9 +84,8 @@ subagent.
 
 ## A comment post
 
-A comment post is the post of one approved comment on an issue. For a recurrence, the initial planner and each ad hoc
-planner with a role start an issue-post subagent. For pane work, the ticket planner routes the item to its planner
-subagent, which starts the issue-post subagent. A session with no role uses its ad hoc post subagent, as
+A comment post is the post of one approved comment on an issue. For a recurrence, the ticket planner routes the item to
+its planner subagent, which starts the issue-post subagent. A session with no role uses its ad hoc post subagent, as
 [The starter of an issue subagent](planner-subagent/planner-subagent.md#the-starter-of-an-issue-subagent) says.
 
 [The close of a dropped ticket](#the-close-of-a-dropped-ticket) also writes a comment, but it is no comment post.

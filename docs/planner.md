@@ -30,8 +30,8 @@ The planner pages are `docs/planner.md` and the pages of this list, "The pages":
   end, the ticket set planner and the steps of its work on the request, the ticket list, a gap in the approved spec, the
   hold of the planned tickets, the final report of a follow up spec planner, the close of a dropped ticket, the
   reconcile, the start of the initial planner, the read of the milestones, the start prompts, the order of the work,
-  wrong text of an open issue, the issue subagents of a planner, the review loop of a draft, what goes in a ticket and
-  the work with the user.
+  wrong text of an open issue, the issue subagents of a planner, the drafts of a session with no role, the review loop
+  of a draft, what goes in a ticket and the work with the user.
 - [docs/dev/orchestrator/milestone-close.md](dev/orchestrator/milestone-close.md): the shared parts of the close of a
   milestone and the own-session closure.
 - [docs/dev/shared/items.md](dev/shared/items.md): the form of a message, the terms of the questions and the answer.

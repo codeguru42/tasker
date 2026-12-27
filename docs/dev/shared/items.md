@@ -22,8 +22,8 @@ This page gives the form of a message, the terms of the questions to the user an
   says what the content is.
 - A message about a draft gives a summary of the draft and the path of the draft file, not the draft. A report of a
   covered role gives no summary of a draft, as
-  [What no part of a report gives](working-with-the-user.md#what-no-part-of-a-report-gives) says. A planner session with
-  no pane role uses `/tmp/tasker/<slug>/drafts/<file>.md`. A worker of a milestone planner uses
+  [What no part of a report gives](working-with-the-user.md#what-no-part-of-a-report-gives) says. A session with no role
+  uses `/tmp/tasker/<ad hoc name>/drafts/<file>.md`. A worker of a milestone planner uses
   `<milestone folder>/ticket-planner/<n>/drafts/<file>.md`. A worker of a ticket set planner uses `drafts/<file>.md` in
   its run folder. A draft of a planner subagent of an orchestrator has its path in `drafts/` of
   [the orchestrator folder](limits.md#the-orchestrator-folder) or in the old folder `/tmp/tasker/<own name>/drafts/`.

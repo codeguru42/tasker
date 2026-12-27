@@ -73,16 +73,17 @@ GitHub.
   the steps.
 - Each session that posts an issue and is not a planner decides the blocked-by links of its draft. The session finds the
   open issues and tasks in flight that edit the same files as the draft. It also finds the issues that the draft needs.
-  It uses [The blocked-by links](../issue-subagents.md#the-blocked-by-links). A session with no role is an ad hoc
-  planner for a draft of its issue subagents.
+  It uses [The blocked-by links](../issue-subagents.md#the-blocked-by-links). For a draft of its issue subagents, a
+  session with no role follows
+  [The drafts of a session with no role](../planner.md#the-drafts-of-a-session-with-no-role).
 
   A session that is not a planner shows the result with the draft: each link and its reason, or "no links" and the
   reason. It names each file of the check. After the post, it adds each approved link under
   [The blocked-by links](#the-blocked-by-links) and [The reads before the write](#the-reads-before-the-write).
 
-  For a draft of its issue subagents, the ad hoc planner gives the links in the report of the issue-draft subagent to
-  the subagent that posts the draft, with no approval of the user. It gives each link and its reason in the report of
-  [The post of a draft](../planner.md#the-post-of-a-draft).
+  For a draft of its issue subagents, a session with no role takes the links from the report of the issue-draft
+  subagent. It gives them to the subagent that posts the draft, with no approval of the user. It gives each link and its
+  reason in the report of [The post of a draft](../planner.md#the-post-of-a-draft).
 
 - The text of each post follows the simple-english bullet of [Docs](rules.md#docs) of rules.md.
   [The self-check rule](rules.md#docs) of that bullet covers each post of this page and each draft that a session shows
@@ -212,12 +213,12 @@ defined above. This section covers each session, also during the work.
   approval handoff. If a preview read fails, give its command and error, and name the unknown part. If the comment count
   is known but the board read fails, preserve the count and say that the outcome is unknown. The actual count after
   confirmation controls the result. Skip the recurrence count and priority step for every other repo.
-- The initial planner, an ad hoc planner with a role, an ad hoc planner of a session with no role, and a planner
-  subagent each give one recommendation with the draft: no change, a priority, another milestone, or new blocked-by
-  links. The user decides. A recommendation or approval of the comment alone is no explicit priority choice. A priority
-  approved for this post round replaces the automatic raise. “No change” leaves the automatic rule in effect. The poster
-  follows the existing role rules and makes any priority set. The planner makes no priority set in the post round,
-  including when the priority step is skipped or fails. These rules follow the user's decision on 2026-11-30.
+- A planner subagent and a session with no role each give one recommendation with the draft: no change, a priority,
+  another milestone, or new blocked-by links. The ticket planner relays the recommendation of its planner subagent. The
+  user decides. A recommendation or approval of the comment alone is no explicit priority choice. A priority approved
+  for this post round replaces the automatic raise. “No change” leaves the automatic rule in effect. The poster follows
+  the existing role rules and makes any priority set. The planner makes no priority set in the post round, including
+  when the priority step is skipped or fails. These rules follow the user's decision on 2026-11-30.
 - After approval, the planner makes only an approved milestone or blocked-by link change in the same post round, under
   the existing rules for those changes.
 - A change of the milestone follows [The milestone of an issue](../issue-subagents.md#the-milestone-of-an-issue) of

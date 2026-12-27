@@ -863,8 +863,8 @@ Each kept rule that names a kind of The escape hatch names one of these six kind
 follow. The first is the paragraph of [The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner)
 that starts "Before the planner sends a question of a report to the user". The second is each place of issue-draft.md
 that names a kind of The escape hatch, for example its paragraph that starts "The report gives a question for the user".
-The reason: the issue-draft subagents of a planner subagent follow issue-draft.md. The initial planner and the ad hoc
-planner keep the list of The escape hatch.
+The reason: the issue-draft subagents of a planner subagent follow issue-draft.md. A session with no role keeps the list
+of The escape hatch.
 
 Sometimes the reviews end and a finding of one of the six kinds is still open. Then the draft is a draft of that kind.
 The source is the last item of the list of The escape hatch, which starts "A finding of one of these kinds".
@@ -1200,17 +1200,13 @@ The planner subagent keeps these rules:
 
 1. The text of [The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner) before its first
    subsection, and the text of [The review loop of a draft](../planner.md#the-review-loop-of-a-draft) before its first
-   subsection. The planner subagent leaves out the paragraphs that give a rule only for a planner session. These
-   paragraphs start "Each initial planner and each ad hoc planner", "The reason: on 2026-11-21", "A pi planner session
-   has no rule here", "These rules of the planner subagent do not hold", "The rule of a planner subagent across drafts",
-   "The planner session runs `tasker show-config --repo <key>`", "Each starter gives the issue subagent the list", "The
-   planner session names each issue subagent", "An ad hoc planner uses an ad hoc name" and "If the own name is a GitHub
-   issue key". So it keeps the paragraphs that start "Before a planner subagent starts the first issue-draft subagent",
-   "The reason: each review costs", "The planner then does each step after the reviews", "Before the planner sends a
-   question of a report", "A change of the draft after a report", "For a change of an open issue", "If an issue-draft
-   subagent of a change of an open issue", "If an issue subagent ends with no report", "The fact of the first sentence
-   of the bullet", "The fact of that bullet also holds" and "The planner gives each draft file a name". The bans of an
-   issue-review subagent stand in
+   subsection. The planner subagent leaves out the paragraph that starts "Each starter gives the issue subagent the
+   list". So it keeps the paragraphs that start "Issue-draft, issue-review and issue-post subagents do", "Before a
+   planner subagent starts the first issue-draft subagent", "The reason: each review costs", "The planner then does each
+   step after the reviews", "Before the planner sends a question of a report", "A change of the draft after a report",
+   "For a change of an open issue", "If an issue-draft subagent of a change of an open issue", "If an issue subagent
+   ends with no report", "The fact of the first sentence of the bullet", "The fact of that bullet also holds" and "The
+   planner gives each draft file a name". The bans of an issue-review subagent stand in
    [The bans of an issue-review subagent](../issue-review.md#the-bans-of-an-issue-review-subagent), and
    [The prompt of an issue subagent](#the-prompt-of-an-issue-subagent) gives its prompt. Change 3, change 5, change 6,
    change 7 and drop 7 leave out parts of these rules. Change 8 gives their actors.
@@ -1245,9 +1241,8 @@ The planner subagent keeps these rules:
    Change 9 gives the actors of the recurrence comment and its priority step. The second paragraph of the first bullet
    of Before a post starts "Each planner posts a reviewed draft". For the planner subagent,
    [The count of reviews](#the-count-of-reviews) gives the approval of a draft.
-10. The paragraph after the bullets of
-    [The start of the initial planner](../planner.md#the-start-of-the-initial-planner) that starts "The reason for the
-    folder". Change 7 gives the folder.
+10. The paragraph of [The drafts of a session with no role](../planner.md#the-drafts-of-a-session-with-no-role) that
+    starts "The reason for the folder". Change 7 gives the folder.
 11. [The doc-read rule](../shared/doc-reads.md#the-doc-read-rule),
     [the failure rule](../shared/limits.md#the-failure-rule), the rules of [rules.md](../shared/rules.md) and
     [the tool-block rule](../shared/tasker-commands.md#the-tool-block-rule).
@@ -1277,7 +1272,7 @@ The planner subagent changes these rules:
    are the report after each post or drop in The post of a draft. The bullets of
    [The blocked-by links](../issue-subagents.md#the-blocked-by-links) that name the chat with the user are also such
    places.
-3. The names. The own-name prefix and the ad hoc name of a planner session do not hold for the planner subagent.
+3. The names. The ad hoc name of a session with no role does not hold for the planner subagent.
    [The start of an issue subagent](#the-start-of-an-issue-subagent) gives the names of its issue subagents.
 4. In The wait for a report, the bullet of a late report that starts "If the draft waits for a decision of the user".
    The planner subagent does not wait for the answer. It gives the findings of the late report in its result.
@@ -1339,9 +1334,10 @@ The planner subagent drops these rules:
 5. The rounds of `/session-review`, as The result says.
 6. The denial records of [planner.md](../../planner.md) and
    [The denial records](../shared/tasker-commands.md#the-denial-records). They need a word of the user.
-7. Each rule only for the initial planner or the ad hoc planner. Examples are
+7. Each rule only for the initial planner or a session with no role. Examples are
    [The initial planner](../planner.md#the-initial-planner), the bullet that starts "A milestone can need manual steps"
-   and the ad hoc name.
+   and [The drafts of a session with no role](../planner.md#the-drafts-of-a-session-with-no-role). The paragraph of keep
+   10 is the one part of that subsection that stays.
 8. Each change of metadata, as No metadata says.
 9. The start docs of [planner.md](../../planner.md). The prompt names the reads, as The prompt says.
 10. A wait for an answer of the user. The planner subagent ends with its result. Change 6 gives the steps with the

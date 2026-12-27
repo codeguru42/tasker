@@ -410,7 +410,7 @@ in [planner.md](../planner.md#the-ticket-planner).
   [The form of a reply](#the-form-of-a-reply) and the first reply of a
   [question pane](../question-pane/question-pane.md#a-question-pane).
 
-  The reason: on 2026-11-15, a session with no role worked as an ad hoc planner. At the report of each draft, the
+  The reason: on 2026-11-15, a session with no role drafted issues for the user. At the report of each draft, the
   session described its draft once, in prose. Later replies gave the open decisions in numbered lists, and they named
   the drafts only by the names of their draft files. Examples are "The rule of the `one-line-fix` draft: A, B or C" and
   "Which drafts do you want me to post? The candidates are `adhoc-own-name`, `dismissal-claims`, and `one-line-fix`
@@ -995,25 +995,25 @@ user asked "what does 770 have to do with it? Isn't it specific to codex?".
   A subagent does each step that another rule gives the session. For example, it reads
   [A question of the user](#a-question-of-the-user) and measures facts for
   [A decision of the user](#a-decision-of-the-user). It follows [Before a post](issues.md#before-a-post) for an issue.
-  For an ad hoc draft, the main session starts the issue-draft subagent and the issue-review subagent under the rules of
-  the planner subagent, as [The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner) says. The
-  ad hoc name, the names and the draft folder of an ad hoc planner hold.
+  For an ad hoc draft, the main session starts the issue-draft subagent and the issue-review subagent.
+  [The drafts of a session with no role](../planner.md#the-drafts-of-a-session-with-no-role) gives the rules, the ad hoc
+  name, the names of the subagents and the draft folder.
 
   A subagent of the main session posts a reviewed ad hoc draft under
   [The post of a draft](../planner.md#the-post-of-a-draft), because the main session runs no `gh` command. After the
   post, the main session gives the user the report of the post. The report gives the issue link, the full path of the
   draft file and a short summary of each section.
 
-  For a recurrence comment on an open issue in `codeguru42/tasker`, the ad hoc planner gets the marked-comment pages and
+  For a recurrence comment on an open issue in `codeguru42/tasker`, the main session gets the marked-comment pages and
   current board priority through its existing read subagent path. It uses [A recurrence](issues.md#a-recurrence) to
   preview the count and outcome, then shows the exact preview with the draft and in the approval question. If a read
   fails, it gives the command and error and names the unknown part. If the count is known but the board read fails, it
   preserves the count and says that the outcome is unknown. For another repo, it skips recurrence preview and priority
-  work. The planner gives one recommendation before the approval handoff. The user decides. For an approved recurrence
-  comment, include its kind, established from the source and checked during review, in the approval question with the
-  exact comment text. Carry the kind with the user's answer. For a recurrence, include the exact preview count shown at
-  approval too, or `none` if no count was available. A session with no role gives one ad hoc post subagent the kind,
-  comment approval and approved text. For an issue in `codeguru42/tasker`, it also gives the preview count and the
+  work. The main session gives one recommendation before the approval handoff. The user decides. For an approved
+  recurrence comment, include its kind, established from the source and checked during review, in the approval question
+  with the exact comment text. Carry the kind with the user's answer. For a recurrence, include the exact preview count
+  shown at approval too, or `none` if no count was available. A session with no role gives one ad hoc post subagent the
+  kind, comment approval and approved text. For an issue in `codeguru42/tasker`, it also gives the preview count and the
   same-round priority choice with the user's words and source, or `none`. The subagent copies the kind into
   `COMMENT_KIND` and follows [A recurrence](issues.md#a-recurrence), including the post compare. If the approval omits
   the kind or gives `none`, report the missing kind, start no poster, and return the draft through issue drafting and
@@ -1023,7 +1023,7 @@ user asked "what does 770 have to do with it? Isn't it specific to codex?".
   recurrence priority work. The main session relays the confirmed comment and priority result separately. These handoff
   facts follow the user's decision on 2026-11-30 and [A recurrence](issues.md#a-recurrence).
 
-  If the poster reports a missing or wrong first-line mark, the ad hoc planner returns the draft through the issue-draft
+  If the poster reports a missing or wrong first-line mark, the main session returns the draft through the issue-draft
   and issue-review path in [A recurrence](issues.md#a-recurrence), then gets fresh user approval before another post
   attempt. The corrected text needs its own approval.
 

@@ -9,13 +9,8 @@ This page gives the rules of the ticket planner. The ticket planner is the assis
 brings them to GitHub as issues. [The ticket planner](#the-ticket-planner) gives the role and its two kinds. The
 [user](shared/GLOSSARY.md) works with the planner. The readers of this page are the planner and its user. A session that
 [Before a post](shared/issues.md#before-a-post) of issues.md sends to
-[The blocked-by links](issue-subagents.md#the-blocked-by-links) of issue-subagents.md also reads that section.
-
-An ad hoc planner is a session that drafts issues for the user outside the initial planning of a milestone. For each
-draft, an ad hoc planner follows [The issue subagents of a planner](#the-issue-subagents-of-a-planner) and
-[The review loop of a draft](#the-review-loop-of-a-draft). It follows [Before a post](shared/issues.md#before-a-post)
-and posts each draft after its reviews under [The post of a draft](#the-post-of-a-draft). The post rules and
-[The escape hatch](#the-escape-hatch) apply to each planner.
+[The blocked-by links](issue-subagents.md#the-blocked-by-links) of issue-subagents.md also reads that section. A session
+with no role that drafts an issue reads [The drafts of a session with no role](#the-drafts-of-a-session-with-no-role).
 
 The page does not cover the work of the orchestrator and of the task subagents of the tickets.
 [The orchestration pages](../orchestrator.md) hold that work, and [orchestrator.md](../orchestrator.md) defines
@@ -915,10 +910,6 @@ The initial planner is the planner that writes the first issues of a milestone w
 - For a draft that waits for a decision of the user, [The escape hatch](#the-escape-hatch) says what the answer of the
   user does.
 
-The reason for the folder: the drafts go in `/tmp`, so they do not fill the `Documents` folder of the user, and the
-system deletes them. The limit: a reboot deletes the open drafts, and the planner then starts a new issue-draft subagent
-for each of them.
-
 ### The read of the milestones
 
 To read the milestones, the planner runs
@@ -1055,51 +1046,17 @@ stay guesses:
 
 ## The issue subagents of a planner
 
-Each initial planner and each ad hoc planner that works on an issue starts an issue-draft subagent, an issue-review
-subagent and an issue-post subagent for each draft, as [GLOSSARY.md](shared/GLOSSARY.md) defines them. A planner that is
+Issue-draft, issue-review and issue-post subagents do the work on each draft, as [GLOSSARY.md](shared/GLOSSARY.md)
+defines them. The ticket planner starts no issue subagent. It gives each ticket to a planner subagent. A planner that is
 a pane owner gives each pane proposal to a planner subagent. See [Pane proposal files](shared/pane-proposals.md). The
-planner subagent starts the issue subagents for its item. For the work on one draft, the planner follows
-[The issue subagents](planner-subagent/planner-subagent.md#the-issue-subagents) of planner-subagent.md and its
-subsections. There, "the planner subagent" names the planner session. For an ad hoc draft of a session with no role, the
-main session starts the issue-draft and issue-review subagents, and the ad hoc post subagent makes the post, as
-[working-with-the-user.md](shared/working-with-the-user.md) says.
-
-The reason: on 2026-11-21, the user moved the work on each draft of a planner session to the issue subagents.
-
-A pi planner session has no rule here. No one measured a pi session that starts a subagent. The measured `pi` sessions
-had only the tool `bash`. No one measured the default tool set of `pi`.
-
-These rules of the planner subagent do not hold for a planner session:
-[The result](planner-subagent/planner-subagent.md#the-result),
-[No metadata](planner-subagent/planner-subagent.md#no-metadata) and the six kinds of
-[A draft that needs the user](planner-subagent/planner-subagent.md#a-draft-that-needs-the-user). A planner session keeps
-the list of [The escape hatch](#the-escape-hatch). The remaining findings of
-[The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews) hold for a planner session. After a
-review 3 with a new finding, the planner session asks the question of the remaining findings in its chat. The question
-has the content of the paragraph that starts "The remaining findings are the term" and the form of the paragraph that
-starts "The form of the result" of
-[A draft that needs the user](planner-subagent/planner-subagent.md#a-draft-that-needs-the-user). The planner session
-posts nothing for that draft before the answer. Where a rule of the planner subagent puts a question or a report in its
-result, the planner session asks or tells the user in its chat. Each other rule of a planner session stays, for example
-its chat, its metadata changes, its own comments and its rounds of `/session-review`.
-
-The rule of a planner subagent across drafts does not hold for a planner session. That rule is the paragraph of
-[The start of an issue subagent](planner-subagent/planner-subagent.md#the-start-of-an-issue-subagent) that starts "One
-planner subagent runs at most one subagent of the three kinds at a time", with its reasons and its cost. A planner
-session starts the drafts of a milestone at once, as
-[The start of the initial planner](#the-start-of-the-initial-planner) and
-[The order of the work](#the-order-of-the-work) say. For one draft, at most one subagent of the three kinds runs at a
-time, as [The order of the work on a draft](planner-subagent/planner-subagent.md#the-order-of-the-work-on-a-draft) says.
-
-The planner session runs `tasker show-config --repo <key>` and reads the entries `sessions.models.issue-draft`,
-`sessions.models.issue-review` and `sessions.models.issue-post`. It maps each entry as
-[The model of the start](planner-subagent/planner-subagent.md#the-model-of-the-start) says.
+planner subagent starts the issue subagents for its item, as
+[The issue subagents](planner-subagent/planner-subagent.md#the-issue-subagents) of planner-subagent.md says.
+[The drafts of a session with no role](#the-drafts-of-a-session-with-no-role) gives the rules for such a session.
 
 Each starter gives the issue subagent the list of its kind from [allowed-commands.md](orchestrator/allowed-commands.md).
-A planner session, planner subagent or ad hoc starter fills `RULE_DOCS` from
-[The read rule](issue-subagents.md#the-read-rule). A planner session or planner subagent fills the other prompt fields
-as [The prompt of an issue subagent](planner-subagent/planner-subagent.md#the-prompt-of-an-issue-subagent) says. An ad
-hoc starter uses the same rule and the prompt's placeholders.
+It fills `RULE_DOCS` from [The read rule](issue-subagents.md#the-read-rule). A planner subagent fills the other prompt
+fields as [The prompt of an issue subagent](planner-subagent/planner-subagent.md#the-prompt-of-an-issue-subagent) says.
+The main session of an ad hoc draft uses the same rule and the placeholders of the prompt.
 
 Before a planner subagent starts the first issue-draft subagent for a lesson or a proposed issue, it decides on a drop,
 as [The post of a draft](#the-post-of-a-draft) permits. First, it reads the docs for the rule that the lesson or the
@@ -1142,11 +1099,6 @@ If an issue-draft subagent of a change of an open issue with no start hash canno
 If an issue subagent ends with no report, the planner follows
 [The wait for an issue subagent](planner-subagent/planner-subagent.md#the-wait-for-an-issue-subagent).
 
-The planner session names each issue subagent `<own name>-<kind>-<file>-<count>`, with the `name` option of the Agent
-tool. [The start of an issue subagent](planner-subagent/planner-subagent.md#the-start-of-an-issue-subagent) gives the
-rest of the name. `<own name>` is the own name of the planner, as [docs/dev/shared/GLOSSARY.md](shared/GLOSSARY.md)
-defines it.
-
 The fact of the first sentence of the bullet that starts "The list of the options of the Agent tool" in
 [The prompt of a task subagent](orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) also holds for the Agent
 tool of a subagent of a planner. The prompt of an issue subagent gives the rule to pass `name` and says that the tool
@@ -1161,17 +1113,6 @@ refuses a name of more than 64 characters, and other names, as
 refuses a name, the planner gives the draft file a shorter name. A subagent is not a session of a role, so its name
 gives no role and no slug in the sense of [docs/dev/shared/GLOSSARY.md](shared/GLOSSARY.md).
 
-An ad hoc planner uses an ad hoc name in two places. The ad hoc name takes the place of `<slug>` in the path of each
-draft file. It also takes the place of `<own name>` in the name of each issue subagent. The reason: a session that
-starts with `/tasker start <issue>` can get the issue key as its own name. Such a name has no slug, and the Agent tool
-refuses a name that holds `/` or `#`.
-
-If the own name is a GitHub issue key of the form `<owner>/<repo>#<number>`, the ad hoc name is `adhoc-<number>`. An
-example is `adhoc-857`. For each other own name, the ad hoc planner picks an ad hoc name of the form `adhoc-<word>`. The
-choice of the word is open on purpose, and the ad hoc planner makes it. Each ad hoc name has at most 12 characters, of
-lowercase letters, digits and `-`. With this limit, each name of an issue subagent has at most 64 characters, as the
-Agent tool requires.
-
 ### The state of the user
 
 [The state of the user](task-subagent/plan-review.md#the-state-of-the-user) of plan-review.md gives the term, the ban,
@@ -1184,9 +1125,9 @@ the draft needs the measure, the issue-draft subagent makes the question an open
 planner tests each outside-tool fact it writes" gives the words that no one tested the fact. This subsection wins over
 that bullet and over the bullet that starts "An issue can name a read of an outside tool".
 
-The initial planner, the ad hoc planner and the ticket planner ask the user in their own tab or pane. A planner subagent
-gives the question in its result, as [The result](planner-subagent/planner-subagent.md#the-result) says. The draft waits
-for the answer, as a draft of [the escape hatch](#the-escape-hatch) does. Paragraphs 5 and 6 of the subsection of
+The ticket planner asks the user in its question pane. A session with no role asks in its chat. A planner subagent gives
+the question in its result, as [The result](planner-subagent/planner-subagent.md#the-result) says. The draft waits for
+the answer, as a draft of [the escape hatch](#the-escape-hatch) does. Paragraphs 5 and 6 of the subsection of
 plan-review.md also hold for the planner when it handles the answer. The answer of the user has one of these outcomes:
 
 - The user approves the command. Then the planner starts a new issue-draft subagent with the draft file, the approved
@@ -1205,11 +1146,17 @@ plan-review.md also hold for the planner when it handles the answer. The answer 
 
 ### The wait for a report
 
-In this subsection, the starter is the planner session, the planner subagent, the main session of an ad hoc draft, or
-the orchestrator for a planner subagent. The agent is the subagent that the starter started with the Agent tool. A
-harness notification is a `<task-notification>` block that Claude Code sends to the starter of an agent. Among other
-fields, it has the fields `<task-id>`, `<status>`, `<summary>`, `<note>` and `<result>`. The `<task-id>` of the harness
-notification of an agent is the agent id that the Agent tool gave at the start.
+In this subsection, the starter is one of these sessions:
+
+- A planner subagent for its issue subagents
+- The main session of an ad hoc draft for its issue subagents
+- The orchestrator for a planner subagent
+- The ticket planner for a planner subagent and for a subagent of the ticket list
+
+The agent is the subagent that the starter started with the Agent tool. A harness notification is a
+`<task-notification>` block that Claude Code sends to the starter of an agent. Among other fields, it has the fields
+`<task-id>`, `<status>`, `<summary>`, `<note>` and `<result>`. The `<task-id>` of the harness notification of an agent
+is the agent id that the Agent tool gave at the start.
 
 A harness notification of an agent is of one of two kinds:
 
@@ -1260,10 +1207,10 @@ For a late report, the planner uses the first bullet of this list that matches:
 - If an issue subagent of the draft runs, the late report waits for its report. Then the planner uses this list again
   for the late report.
 - If the draft waits for a decision of the user, the late report waits for that answer. This includes a question in the
-  result of a planner subagent and a question in the chat of the initial planner or the ad hoc planner. Then the planner
-  uses this list again for the late report. An approval as written follows the applicable post path. The ticket planner
-  follows [The ticket planner](#the-ticket-planner) for an approval as written. It follows
-  [The escape hatch](#the-escape-hatch) for its late report.
+  result of a planner subagent. It also includes a question in the question pane of the ticket planner or in the chat of
+  a session with no role. Then the planner uses this list again for the late report. An approval as written follows the
+  applicable post path. The ticket planner follows [The ticket planner](#the-ticket-planner) for an approval as written.
+  It follows [The escape hatch](#the-escape-hatch) for its late report.
 - If the planner dropped the draft, the planner drops the late report too.
 - If the planner did not post the draft, the planner starts a new issue-draft subagent with the draft file and the
   report file. The findings of the late report are findings of the last review. The reviews of
@@ -1275,6 +1222,70 @@ For a late report, the planner uses the first bullet of this list that matches:
 - If the planner posted the draft and the issue is closed, the planner starts a new issue-draft subagent with the report
   file. That subagent writes a follow-up issue from the findings, as [The order of the work](#the-order-of-the-work)
   says.
+
+### The drafts of a session with no role
+
+This subsection holds for a session with no role that drafts an issue for the user. Its main session starts the
+issue-draft subagent and the issue-review subagent of each draft. The ad hoc post subagent makes each post, as
+[The tools of a session](shared/working-with-the-user.md#the-tools-of-a-session) says. That section and
+[A recurrence](shared/issues.md#a-recurrence) give the rules for a recurrence comment.
+
+For each draft, the main session follows [The review loop of a draft](#the-review-loop-of-a-draft),
+[Before a post](shared/issues.md#before-a-post), [The post of a draft](#the-post-of-a-draft) and
+[The escape hatch](#the-escape-hatch). In the rules for a draft on this page, "the planner" and "each planner" also name
+the main session. For the work on one draft, it follows
+[The issue subagents](planner-subagent/planner-subagent.md#the-issue-subagents) of planner-subagent.md and its
+subsections. There, "the planner subagent" names the main session.
+
+The reason: on 2026-11-21, the user moved the work on each draft of a planner session to the issue subagents.
+
+A `pi` session has no rule here. No one measured a `pi` session that starts a subagent. The measured `pi` sessions had
+only the tool `bash`. No one measured the default tool set of `pi`.
+
+The main session uses an ad hoc name in two places: in the path of each draft file and in the name of each issue
+subagent. The reason: a session that starts with `/tasker start <issue>` can get the issue key as its own name. Such a
+name has no slug, and the Agent tool refuses a name that holds `/` or `#`.
+
+If the own name is a GitHub issue key of the form `<owner>/<repo>#<number>`, the ad hoc name is `adhoc-<number>`. An
+example is `adhoc-857`. For each other own name, the main session picks an ad hoc name of the form `adhoc-<word>`. The
+choice of the word is open on purpose, and the main session makes it. Each ad hoc name has at most 12 characters, of
+lowercase letters, digits and `-`. With this limit, each name of an issue subagent has at most 64 characters, as the
+Agent tool requires.
+
+The issue-draft subagent writes each draft to `/tmp/tasker/<ad hoc name>/drafts/<file>.md`.
+
+The reason for the folder: the drafts go in `/tmp`, so they do not fill the `Documents` folder of the user, and the
+system deletes them. The limit: a reboot deletes the open drafts, and the planner then starts a new issue-draft subagent
+for each of them.
+
+The main session names each issue subagent `<ad hoc name>-<kind>-<file>-<count>`, with the `name` option of the Agent
+tool. [The start of an issue subagent](planner-subagent/planner-subagent.md#the-start-of-an-issue-subagent) gives the
+rest of the name.
+
+The main session runs `tasker show-config --repo <key>` and reads the entries `sessions.models.issue-draft` and
+`sessions.models.issue-review`. It maps each entry as
+[The model of the start](planner-subagent/planner-subagent.md#the-model-of-the-start) says.
+
+These rules of the planner subagent do not hold for the main session:
+[The result](planner-subagent/planner-subagent.md#the-result),
+[No metadata](planner-subagent/planner-subagent.md#no-metadata) and the six kinds of
+[A draft that needs the user](planner-subagent/planner-subagent.md#a-draft-that-needs-the-user). The main session keeps
+the list of [The escape hatch](#the-escape-hatch). Where a rule of the planner subagent puts a question or a report in
+its result, the main session asks or tells the user in its chat. Each other rule of the session stays, for example its
+chat, its metadata changes, its own comments and its rounds of `/session-review`.
+
+The remaining findings of [The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews) hold for the
+main session. After a review 3 with a new finding, the main session asks the question of the remaining findings. The
+question has the content of the paragraph that starts "The remaining findings are the term" and the form of the
+paragraph that starts "The form of the result" of
+[A draft that needs the user](planner-subagent/planner-subagent.md#a-draft-that-needs-the-user). The main session posts
+nothing for that draft before the answer.
+
+The rule of a planner subagent across drafts does not hold for the main session. That rule is the paragraph of
+[The start of an issue subagent](planner-subagent/planner-subagent.md#the-start-of-an-issue-subagent) that starts "One
+planner subagent runs at most one subagent of the three kinds at a time", with its reasons and its cost. For one draft,
+at most one subagent of the three kinds runs at a time, as
+[The order of the work on a draft](planner-subagent/planner-subagent.md#the-order-of-the-work-on-a-draft) says.
 
 ## The review loop of a draft
 
@@ -1296,15 +1307,13 @@ Each planner runs the reviews of a draft as
 ### The post of a draft
 
 Only after reviews approve the draft under
-[The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews) does the initial or ad hoc planner
-start the issue-post subagent. A planner subagent starts it for a pane item. The ticket planner follows its own
-delegation rules. An open review finding waits under the issue-draft and review rules.
+[The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews) does the planner start the issue-post
+subagent. An open review finding waits under the issue-draft and review rules.
 
-An issue-post subagent makes each post for the initial planner, each ad hoc planner with a role, and the planner
-subagent that handles a pane item, with no approval of the user. The ticket planner starts no issue-post subagent for
-its pane item. For a session with no role, one ad hoc post subagent makes each post. The post follows
-[docs/dev/issue-post.md](issue-post.md). These rules still apply to the post:
-[The steps of a post](issue-post.md#the-steps-of-a-post) of issue-post.md.
+A planner subagent starts the issue-post subagent for each draft of the ticket planner, and also for each draft of the
+orchestrator. The ticket planner starts no issue-post subagent. For a session with no role, one ad hoc post subagent
+makes each post. The post of a draft needs no approval of the user. It follows [docs/dev/issue-post.md](issue-post.md),
+with [The steps of a post](issue-post.md#the-steps-of-a-post).
 
 The ticket planner delegates an approval as written to a planner subagent under
 [The ticket planner](#the-ticket-planner). It passes the same draft path, work item, exact approval and source. That
@@ -1327,8 +1336,8 @@ If the match right before the post is a closed issue, each planner compares the 
 - If the draft asks for more than the closed issue landed, the planner posts a new follow-up issue that names the closed
   issue, with no approval of the user. The escape hatch still applies.
 - If the planner cannot tell which case applies, the draft waits for a decision of the user. A planner subagent gives
-  the question in its result. The initial planner and the ad hoc planner ask in their chat. The ticket planner asks in
-  its own pane. The planner posts nothing for that draft.
+  the question in its result. The ticket planner asks in its question pane. A session with no role asks in its chat. The
+  planner posts nothing for that draft.
 
 A planner subagent can also drop a lesson or a proposed issue with no approval of the user. A drop needs no review. For
 a pane proposal file, [No drop with no word of the user](shared/pane-proposals.md#no-drop-with-no-word-of-the-user)
@@ -1340,26 +1349,25 @@ the list of edge cases of [The findings and the edge cases](issue-draft.md#the-f
 issue-draft.md. It also gives the command and result of each test of a fact about an outside tool, as
 [The body of an issue](issue-subagents.md#the-body-of-an-issue) says.
 
-A planner subagent gives this report in its result. The initial planner, the ad hoc planner and the ticket planner give
-it in their own tab or pane.
+A planner subagent gives this report in its result. The ticket planner gives it in its tab. A session with no role gives
+it in its chat.
 
 ### A recurrence comment
 
-For each recurrence comment, the initial planner, an ad hoc planner with a role, an ad hoc planner of a session with no
-role, and the planner subagent that handles a pane item give one recommendation with the draft: no change, a priority,
-another milestone, or new blocked-by links. The ticket planner relays that result. The user decides. A recommendation
-does not give the poster authority to set a priority. See [A recurrence](shared/issues.md#a-recurrence).
+For each recurrence comment, the planner subagent or the session with no role gives one recommendation with the draft:
+no change, a priority, another milestone, or new blocked-by links. The ticket planner relays the recommendation of its
+planner subagent. The user decides. A recommendation does not give the poster authority to set a priority. See
+[A recurrence](shared/issues.md#a-recurrence).
 
-For a recurrence on an open issue in `codeguru42/tasker`, the initial planner, each ad hoc planner, and the planner
-subagent that handles a pane item follow [A recurrence](shared/issues.md#a-recurrence) and previews the marked-comment
-count and current priority before asking for approval. It shows the exact count and outcome with the draft and in the
-approval question. If no count is available, it carries `none`. The planner preserves that shown value through the
-approval handoff and does not replace it with a fresh read. It reports a failed preview with the command, error and
-unknown value. A session with no role gets these GitHub reads through its existing read subagent path. For another repo,
-it skips the recurrence preview and priority work and reports the repo as the reason.
+For a recurrence on an open issue in `codeguru42/tasker`, the planner subagent or the session with no role follows
+[A recurrence](shared/issues.md#a-recurrence) and previews the marked-comment count and current priority before asking
+for approval. It shows the exact count and outcome with the draft and in the approval question. If no count is
+available, it carries `none`. The planner preserves that shown value through the approval handoff and does not replace
+it with a fresh read. It reports a failed preview with the command, error and unknown value. A session with no role gets
+these GitHub reads through its existing read subagent path. For another repo, it skips the recurrence preview and
+priority work and reports the repo as the reason.
 
-For a recurrence, the initial planner and each ad hoc planner with a role start an issue-post subagent after approval.
-For pane work, the ticket planner sends the approved item to its planner subagent, which starts the issue-post subagent.
+After approval, the ticket planner sends the approved item to a planner subagent, which starts the issue-post subagent.
 A session with no role uses its ad hoc post subagent. Each poster follows [A recurrence](shared/issues.md#a-recurrence)
 for the priority step. For posting, follow [The post of a draft](#the-post-of-a-draft). The poster checks the approved
 text and handles any priority set under [A recurrence](shared/issues.md#a-recurrence). The planner relays the confirmed
@@ -1395,19 +1403,19 @@ An edge case that an issue-draft subagent decided as "later" needs none of these
 For a draft that waits for such a decision, each planner posts nothing. A planner subagent gives the draft, its
 questions and each finding that it dismissed in its result, as
 [A draft that needs the user](planner-subagent/planner-subagent.md#a-draft-that-needs-the-user) says. The answer is the
-decision of the user. The initial planner and the ad hoc planner ask in their chat. The ticket planner asks in its own
-pane, with each finding that the planner subagent dismissed. A planner posts nothing for such a draft until each
+decision of the user. The ticket planner asks in its question pane, with each finding that the planner subagent
+dismissed. A session with no role asks in its chat. The draft waits, and a planner posts nothing for it until each
 question has an answer.
 
 - If the answer rejects the draft or says to drop it, the planner drops the draft and reports the drop, as
   [The post of a draft](#the-post-of-a-draft) says. A [partial answer](shared/items.md#the-terms-of-the-questions) that
   rejects the draft or says to drop it also ends the draft.
-- If the answer accepts the draft with no change, the initial planner or an ad hoc planner posts it. The ticket planner
-  follows [The ticket planner](#the-ticket-planner) to send the approval as written to a fresh planner subagent. It
-  passes the same draft path, work item, exact approval and source. The escape hatch still applies.
+- If the answer accepts the draft with no change, the ticket planner follows [The ticket planner](#the-ticket-planner)
+  to send the approval as written to a fresh planner subagent. It passes the same draft path, work item, exact approval
+  and source. A session with no role has the draft posted by its ad hoc post subagent. The escape hatch still applies.
 - If the answer changes the draft, the ticket planner follows [The ticket planner](#the-ticket-planner). It sends the
-  change to a fresh planner subagent. The ticket planner starts no issue-draft subagent. The initial planner and ad hoc
-  planner start a new issue-draft subagent with the change. Its reviews follow
+  change to a fresh planner subagent. The ticket planner starts no issue-draft subagent. That planner subagent or the
+  session with no role starts a new issue-draft subagent with the change. Its reviews follow
   [The count of reviews](planner-subagent/planner-subagent.md#the-count-of-reviews). Then the planner posts it with no
   approval of the user. The escape hatch still applies to the changed draft.
 - The user can say that the sender decides the open part of a question, as [The answer](shared/items.md#the-answer)
@@ -1445,7 +1453,9 @@ The post of a draft by each planner with no approval of the user does not cover 
 
 The initial planner starts the issue subagents of each draft, as
 [The issue subagents of a planner](#the-issue-subagents-of-a-planner) says. It posts each draft after its reviews under
-[The post of a draft](#the-post-of-a-draft). Then it reports the post in its chat under that subsection.
+[The post of a draft](#the-post-of-a-draft). Then it reports the post in its chat under that subsection. For the work on
+a draft, it follows [The drafts of a session with no role](#the-drafts-of-a-session-with-no-role), with its own name in
+place of the ad hoc name. An issue-post subagent makes each of its posts, with the entry `sessions.models.issue-post`.
 
 ## What goes in a ticket
 

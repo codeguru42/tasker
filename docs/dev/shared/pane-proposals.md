@@ -75,6 +75,8 @@ On 2026-12-14, the user said these words about "one at a time", each word for wo
 
 > the main rule is that each planner subagent is assigned a single issue
 
+The quote of 2026-12-14 gives the present name of the role that both quotes name.
+
 Then the user said "yes" to this reading: each planner subagent takes one file, several can run at the same time, and
 two never work on one draft file at the same time.
 
