@@ -161,6 +161,10 @@ A ticket list subagent writes the ticket list `ticket-planner/1/ticket-list.md`.
 ticket list review subagent only read it. Both kinds of ticket list subagents read the approved spec and the handoff
 note with the commands of the M32 ticket planner. [The ticket list](../planner.md#the-ticket-list) gives the rules.
 
+The M32 ticket planning session writes the points file `ticket-planner/1/points-<number>.md` before it starts a follow
+up spec planner. That spec planner can read the file at `points_path` of its start prompt. It does not change the file.
+[The hold of the planned tickets](../planner.md#the-hold-of-the-planned-tickets) gives the rules.
+
 The M32 ticket planning session records the states of its work records and pane proposal files in
 `ticket-planner/1/proposal-states.md`.
 [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) gives the rules.

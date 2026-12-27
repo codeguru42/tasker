@@ -85,11 +85,14 @@ gap in your own question pane and wait, as
 [A gap in the approved spec](docs/dev/planner.md#a-gap-in-the-approved-spec) says.
 
 If the user finds a gap, do the same steps for it. If the user decides that the spec must change, run this command in
-this session's pane. It starts a follow up spec planner. Quote `initial_name` as one shell argument. Write each inner
-single quote as `'\''`. Read the pane ID from the shell at the call. Keep this session open.
+this session's pane. It starts a follow up spec planner. Before you run it, write the points file. `<points_file>` is
+the absolute path of this file. [The hold of the planned tickets](docs/dev/planner.md#the-hold-of-the-planned-tickets)
+gives the place and the content of the file, and the work that waits after the start. Quote `initial_name` and the path
+of the points file as one shell argument each. Write each inner single quote as `'\''`. Read the pane ID from the shell
+at the call. Keep this session open.
 
 ```sh
-tasker spec-planner start <initial_name> --repo <repo_key> --new-tab --report-to "$HERDR_PANE_ID"
+tasker spec-planner start <initial_name> --repo <repo_key> --points <points_file> --new-tab --report-to "$HERDR_PANE_ID"
 ```
 
 After a start error, do not run the command again at once. First do the check before a retry that
@@ -106,8 +109,11 @@ command and error. A failed read of the spec or of the handoff note blocks ticke
 
 After you run both commands again, do the steps for the outside proposals again.
 
-Do these steps also right before the `/session-review` rounds at the end of your work. Do them again right before
-you write your handoff file.
+[The final report of a follow up spec planner](docs/dev/planner.md#the-final-report-of-a-follow-up-spec-planner) gives
+all steps at this report and their order.
+
+Do the steps for the outside proposals also right before the `/session-review` rounds at the end of your work. Do them
+again right before you write your handoff file.
 [The states of the outside proposals](docs/dev/shared/pane-proposals.md#the-states-of-the-outside-proposals) gives the
 rules.
 

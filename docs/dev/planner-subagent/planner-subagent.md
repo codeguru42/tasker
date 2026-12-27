@@ -75,6 +75,10 @@ The reason: a message to an ended subagent starts it again, as
 [the answer-wait rule](../shared/limits.md#the-answer-wait-rule) says. A new start gives each item of planning work a
 new context.
 
+The ticket planner can send the `HOLD:` message of
+[The hold of the planned tickets](../planner.md#the-hold-of-the-planned-tickets) to a planner subagent that runs. This
+message is no item of planning work.
+
 For an orchestrator and for the M32 ticket planning session,
 [The count of planner subagents](#the-count-of-planner-subagents) gives the running limit.
 
@@ -676,9 +680,10 @@ of [The post of a draft](../planner.md#the-post-of-a-draft).
 
 The result names each complete post. For a draft that waits for a decision of the user, the result gives the path of the
 draft file and each question. [A draft that needs the user](#a-draft-that-needs-the-user) gives the kinds and the order
-of these questions. It also gives each finding that the planner subagent dismissed. The result gives each issue as its
-plain key, as [the issue-link rule](../shared/working-with-the-user.md#the-issue-link-rule) says for a message between
-two sessions.
+of these questions. For a draft that a [hold](../planner.md#the-hold-of-the-planned-tickets) returned, the result gives
+the path of the draft file and says that nothing posted. It also gives each finding that the planner subagent dismissed.
+The result gives each issue as its plain key, as
+[the issue-link rule](../shared/working-with-the-user.md#the-issue-link-rule) says for a message between two sessions.
 
 The planner subagent runs no round of `/session-review`. The reason: the skill deletes memory notes, as
 [Limits](../shared/limits.md#limits) says for a task subagent. The result gives each lesson of the work of the planner
@@ -1359,6 +1364,13 @@ between drafts that are not posted yet come from its table of the needs and the 
 The planner subagent starts no issue-post subagent for a draft that is not approved or that waits for a decision of the
 user.
 
+After the `HOLD:` message of [The hold of the planned tickets](../planner.md#the-hold-of-the-planned-tickets), the
+planner subagent finishes the draft and its reviews. It then posts nothing, also not after the end of the hold. It
+returns the reviewed draft in its result. This rule wins over step 5.
+
+An item can name a draft file and say that the reviewed draft fits the approved spec. For such an item, the planner
+subagent does only step 5. It starts one issue-post subagent for the draft.
+
 ### The count of reviews
 
 A draft gets at most 3 reviews. The count starts at 1 for the first review of the draft.
@@ -1375,6 +1387,9 @@ approves it, as the bullet of [the escape hatch](../planner.md#the-escape-hatch)
 draft with no change" says. A draft of a comment also needs the approval of the user. No other event approves a draft. A
 settled answer never approves a draft. A settled answer that leaves the draft unchanged only removes that reason for the
 wait.
+
+The approval of a draft that a hold returned stays, so its later post needs no new review.
+[The hold of the planned tickets](../planner.md#the-hold-of-the-planned-tickets) gives the steps to that post.
 
 A review 1 or 2 with a new finding leads to a new issue-draft subagent. Its prompt gives the new findings of the review.
 Then the next review runs. This also holds for an issue-draft subagent that dismissed each new finding and changed

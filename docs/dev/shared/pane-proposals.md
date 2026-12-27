@@ -376,6 +376,9 @@ rules. The count covers the planner subagents for tickets and for pane proposals
 subagents of one pane owner never work on one draft or one match at the same time. In that section, a running planner
 subagent is each planner subagent that the pane owner started and that still runs.
 
+[The hold of the planned tickets](../planner.md#the-hold-of-the-planned-tickets) covers no pane proposal file and no
+outside proposal. The planner subagents of these files start during the hold under the other rules of this page.
+
 ### The wait for the ticket list
 
 For the first spec of a milestone, a ticket planning session waits for the yes of the user to the ticket list. Before

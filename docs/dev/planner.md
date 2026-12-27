@@ -149,8 +149,9 @@ word of the user about it. The reason: an idle wait can leave tokens of the quot
 
 These limits hold:
 
-- The ticket planner hands off only while no spec planner of its milestone is open. It can hand off before it starts a
-  follow up spec planner.
+- The ticket planner hands off only while no spec planner of its milestone is open and no
+  [hold of the planned tickets](#the-hold-of-the-planned-tickets) runs. It can hand off before it starts a follow up
+  spec planner.
 - A word of the user that says no handoff wins.
   [The suggestion of a handoff](shared/handoff.md#the-suggestion-of-a-handoff) gives this rule and the rule for the
   close of a milestone.
@@ -265,8 +266,9 @@ For the first spec, the session does these steps in this order:
 
 While a [follow up spec planner](shared/GLOSSARY.md) that the session started runs, this order does not hold. After the
 user approves the spec of that spec planner, the order does not hold either. This page gives no rule for the ticket list
-and for the start of the planner subagents at these times. It also gives no rule for a list that an earlier session left
-after a forced end.
+at these times. It also gives no rule for a list that an earlier session left after a forced end.
+[The hold of the planned tickets](#the-hold-of-the-planned-tickets) gives the rule for the start of the planner
+subagents at these times.
 
 #### The file of the list
 
@@ -405,9 +407,10 @@ message then takes the place of the question id.
 
 The answer has one of these outcomes:
 
-- The user decides that the spec must change. Then the session starts a follow up spec planner for the milestone, with
-  the command of its [start prompt](../../prompt-templates/start/ticket-planner.md). The stop of this section ends at
-  that start.
+- The user decides that the spec must change. Then the session first writes the points file of
+  [The hold of the planned tickets](#the-hold-of-the-planned-tickets). It then starts a follow up spec planner for the
+  milestone, with the command of its [start prompt](../../prompt-templates/start/ticket-planner.md). The stop of this
+  section ends at that start.
 - The user decides that the spec stays and gives the missing point. The next subagent gets the words of the user with
   the question id, as the text below says.
 - The user drops the ticket or the requirement. A new ticket list subagent changes the list. The table then gives each
@@ -460,6 +463,61 @@ the pane ID of the `pane:` line of the start.
 
 If the send fails, the session reports the command and the error in its tab. The ack proves only that the report
 arrived.
+
+### The hold of the planned tickets
+
+These terms hold in this section:
+
+- A planned ticket is a ticket of the milestone that comes from the approved spec, posted or not.
+- An own pane proposal is a pane proposal file that the ticket planner wrote in `ticket-planner/1/proposals/`.
+- The reconcile is the comparison of the planned tickets and the waiting proposal files with the new approved spec.
+- The hold is the time in which the planned tickets wait.
+
+The hold has these states:
+
+- Not started: no follow up spec planner runs, and nothing holds. A failed start of a spec planner starts no hold.
+- Running: a follow up spec planner started, and the reconcile is not done.
+- Ended: the reconcile is done.
+
+Each planned ticket holds, not only the affected ticket. The hold covers no outside proposal and no own pane proposal.
+
+During the hold, the ticket planner starts no planner subagent for a planned ticket. Each post for a planned ticket
+waits for the reconcile, also a change of a posted issue.
+
+Before the start of a follow up spec planner, the ticket planner writes the points file
+`ticket-planner/1/points-<number>.md` in the milestone folder. The file holds each point that the spec planner must add
+to the spec. The number is 1 above the highest number of the points files in the folder. The first number is 1. If the
+write fails, no spec planner starts. The ticket planner then tells the user the command and the error.
+
+At the start of the hold, the ticket planner sends this message with `SendMessage` to each running planner subagent of a
+planned ticket:
+
+```text
+HOLD: a follow up spec planner runs. Finish your draft and its reviews. Post nothing, also not after the hold ended. Return the reviewed draft in your result.
+```
+
+If the send fails, the ticket planner tells the user the command and the error.
+
+The planner subagent returns the draft with no post. A returned draft then takes these steps, also a draft that arrives
+after the hold:
+
+1. After the reconcile, compare the draft with the new spec.
+2. If the draft fits, start a fresh planner subagent with a new item. The item names the draft file and says that the
+   reviewed draft fits the approved spec. That planner subagent starts one issue-post subagent and runs no new review.
+3. If the draft does not fit, start a fresh planner subagent with the change. New reviews follow.
+
+A returned draft with an open question or a remaining finding is not approved. It follows
+[A draft that needs the user](planner-subagent/planner-subagent.md#a-draft-that-needs-the-user).
+
+### The final report of a follow up spec planner
+
+At the final report of a follow up spec planner, the ticket planner does these steps in this order:
+
+1. Send the ack of the final report to the pane of that spec planner. The ack does not wait for the reconcile. If the
+   send fails, tell the user the command and the error, and go on with the next step.
+2. Read `spec.md` and `handoff.md` at `final_path`. If one read fails, do no reconcile. The
+   [hold](#the-hold-of-the-planned-tickets) stays. Tell the user the command and the error.
+3. Do the reconcile.
 
 ## The start of the initial planner
 
