@@ -12,6 +12,7 @@ const placeholders = [
   "MILESTONE_SLUG",
   "SPEC_PLANNER_NUMBER",
   "SPEC_PLANNER_FOLDER",
+  "FOLLOW_UP_SPEC_PLANNER",
   "TAB",
   "REPORT_PANE_ID",
   "SCRIPTS_DIR",
@@ -32,6 +33,7 @@ function values(initialName: string, tab: string | null, reportPaneId: string | 
     MILESTONE_SLUG: "m32-initial-planner",
     SPEC_PLANNER_NUMBER: 1,
     SPEC_PLANNER_FOLDER: "/data/codeguru42-tasker/m32-initial-planner/spec-planners/1/",
+    FOLLOW_UP_SPEC_PLANNER: false,
     TAB: tab,
     REPORT_PANE_ID: reportPaneId,
     SCRIPTS_DIR: "/opt/tasker/herdr-scripts",
@@ -45,6 +47,7 @@ function expected(initialName: string, tab: string | null, reportPaneId: string 
     milestone_slug: "m32-initial-planner",
     spec_planner_number: 1,
     spec_planner_folder: "/data/codeguru42-tasker/m32-initial-planner/spec-planners/1/",
+    follow_up_spec_planner: false,
     tab,
     report_pane_id: reportPaneId,
     scripts_dir: "/opt/tasker/herdr-scripts",
@@ -109,6 +112,13 @@ describe("prompt-templates/start/spec-planner.md", () => {
   it("stops when a required skill is missing", () => {
     const lines = familyTemplateBody("start", "spec-planner").split("\n");
     expect(lines).toContain("If a required skill is missing, name it to the user and stop before the first design question.");
+  });
+
+  it("explains the field for the last steps", () => {
+    const text = words(familyTemplateBody("start", "spec-planner")).join(" ");
+    expect(text).toContain(
+      "The `follow_up_spec_planner` field says which last steps you do. `true` means the steps of a follow up spec planner. `false` means the steps of spec planner 1, also when your number is above 1.",
+    );
   });
 
   it("describes the tab field", () => {

@@ -832,6 +832,7 @@ describe("spec-planner start", () => {
       milestone_slug: "m32-initial-planner",
       spec_planner_number: 1,
       spec_planner_folder: `${milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1).specPlanner.root}${sep}`,
+      follow_up_spec_planner: false,
       tab: null,
       report_pane_id: null,
       scripts_dir: herdrScriptsDir,
@@ -1021,6 +1022,37 @@ describe("spec-planner start", () => {
 
     expect(result).toMatchObject({ code: 0, err: "" });
     expect(readPromptFields(result.out)).toMatchObject({ spec_planner_number: 3 });
+  });
+
+  it.each([
+    { row: "no ticket planner", ticketPlanner: undefined, followUp: false },
+    { row: "a ticket planner with a forced end", ticketPlanner: "ended = 1, end_kind = 'forced'", followUp: false },
+    { row: "an open ticket planner", ticketPlanner: "ended = 0, end_kind = NULL", followUp: true },
+    { row: "a ticket planner with a normal end", ticketPlanner: "ended = 1, end_kind = 'normal'", followUp: true },
+  ])("gives follow_up_spec_planner $followUp to spec planner 2 for $row", async ({ ticketPlanner, followUp }) => {
+    const { dataRoot, repoKey, start } = useSpecWork();
+    const slug = await seedSpecPlanner(dataRoot, repoKey, "Spec Work", { ended: true });
+    if (ticketPlanner !== undefined) {
+      await withPlannerStoreAt(dataRoot, (store) =>
+        store.insertTicketPlanner({
+          repoKey,
+          milestoneSlug: slug,
+          initialName: "Spec Work",
+          runNumber: 1,
+          tabId: "w1:t3",
+          paneId: "w1:p3",
+          reportPaneId: null,
+        }),
+      );
+      withRawDatabase(roleDatabasePath(dataRoot), (db) =>
+        db.exec(`UPDATE roles SET ${ticketPlanner} WHERE role_type = 'ticket-planner'`),
+      );
+    }
+
+    const result = await start("Spec Work", "--no-session");
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(readPromptFields(result.out)).toMatchObject({ spec_planner_number: 2, follow_up_spec_planner: followUp });
   });
 
   it("keeps the numbers of another repo apart", async () => {
@@ -1429,6 +1461,7 @@ describe("spec-planner start", () => {
         milestone_slug: "m33-spec-planner-resume",
         spec_planner_number: 1,
         spec_planner_folder: `${fixture.layout.specPlanner.root}${sep}`,
+        follow_up_spec_planner: false,
         tab: "t9",
         report_pane_id: "w11:p20",
         scripts_dir: herdrScriptsDir,

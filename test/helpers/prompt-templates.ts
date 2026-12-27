@@ -45,6 +45,7 @@ export function firstSpecPlannerPrompt(values: {
     MILESTONE_SLUG: values.milestoneSlug,
     SPEC_PLANNER_NUMBER: 1,
     SPEC_PLANNER_FOLDER: `${values.folder}${sep}`,
+    FOLLOW_UP_SPEC_PLANNER: false,
     TAB: values.tab ?? null,
     REPORT_PANE_ID: values.reportPaneId ?? null,
     SCRIPTS_DIR: herdrScriptsDir,

@@ -265,6 +265,7 @@ describe("firstSpecPlannerPrompt", () => {
       milestone_slug: "m32-initial-planner",
       spec_planner_number: 1,
       spec_planner_folder: `${values.folder}${sep}`,
+      follow_up_spec_planner: false,
       tab: null,
       report_pane_id: null,
       scripts_dir: herdrScriptsDir,
