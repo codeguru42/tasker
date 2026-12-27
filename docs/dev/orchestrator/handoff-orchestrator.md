@@ -718,9 +718,10 @@ the data root, as [The orchestrator folder](../shared/limits.md#the-orchestrator
 After all [the start checks](../../orchestrator.md#the-start-checks) pass, the new orchestrator does the check of
 [The check of the handoff folder](../shared/handoff.md#the-check-of-the-handoff-folder). Right after that check, at the
 end of its start steps, it lists `questions/` and `proposals/`, as
-[The orchestrator folder](../shared/limits.md#the-orchestrator-folder) says. It also reads its state file. At the end of
-its start steps, the new orchestrator runs no call on `drafts/`. A session whose start check failed does not list these
-folders and does not read the state file. It reads no question file at its start.
+[The orchestrator folder](../shared/limits.md#the-orchestrator-folder) says. It also reads its state file. It reports a
+missing `decisions/` or question state file, as that section says. At the end of its start steps, the new orchestrator
+runs no call on `drafts/`. A session whose start check failed does not list these folders and does not read the state
+file. It reads no question file at its start.
 
 After these lists, it reads the tasks in flight with `tasker task status`, also
 [the parked tasks](pick-the-tickets.md#the-defer-rule). It reads the other sessions with `ListAgents`. Then, if all

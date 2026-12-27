@@ -242,10 +242,15 @@ The terms of this section:
 - The folder name depends on the scope. For a milestone scope, it is the [milestone slug](GLOSSARY.md) of the milestone
   title. For example, the title `M31 — Orchestrator` gives the folder name `m31-orchestrator`. The first prompt gives
   the title. For a set scope, it is the slug of the own name, for example `qol`.
+  [The slug](../../orchestrator.md#the-slug) gives the source of this slug.
 - The three folders are `questions/`, `proposals/` and `handoffs/` in the orchestrator folder.
 - The state file is `proposal-states.md` in the orchestrator folder, as
   [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) says. It is in none of the
   three folders.
+- The question state file is `question-states.md` in `questions/`. It is no question file. In this section, "the state
+  file" is always `proposal-states.md`.
+- `decisions/` is the folder `<data root>/<repo slug>/<folder name>/orchestrator/decisions/`. It is in the orchestrator
+  folder, but it is not one of the three folders.
 - A call on the three folders is a `mkdir -p`, an `ls`, a Read call or a write in the three folders. A delete of a
   question file in `questions/` is also such a call. A read and a write of the state file also count as such calls.
 - `drafts/` is the folder `<data root>/<repo slug>/<folder name>/orchestrator/drafts/`. It is in the orchestrator
@@ -264,29 +269,37 @@ a name of a folder, not as the path of a call. [The question file](../question-p
 gives the files of `questions/`. [The proposal file](../planner-subagent/planner-subagent.md#the-proposal-file) gives
 the files of `proposals/`. [The handoff file](handoff.md#the-handoff-file) gives the files of `handoffs/`.
 
-Only an orchestrator with that folder name writes in its three folders and in its state file. In `drafts/`, the writers
-are the writers that the terms of this section give. [The layout migration](../code/data-root.md#layout-migration) can
-move the files of this folder. Apart from that, tasker makes, reads and changes nothing there. Two orchestrators with
-different folder names have different folders.
+Of the sessions, only an orchestrator with that folder name writes in its three folders and in its state file. In
+`drafts/`, the writers are the writers that the terms of this section give.
+[The layout migration](../code/data-root.md#layout-migration) can move the files of this folder.
+`tasker orchestrator start` makes the missing folders and the question state file, as
+[Folders](../code/data-root.md#folders) says. Apart from that, tasker makes, reads and changes nothing there. Two
+orchestrators with different folder names have different folders.
 
 During a handoff, the old and the new orchestrator of one slug both run. After the write of its handoff file, the old
 orchestrator writes no new file in the three folders. It also changes no state in the state file and gives no new
 question id.
 
-Before its first call on the three folders in a session, the orchestrator reads the data root with
-`tasker show-config | jq -r '.dataRoot'`. This read is a K1 command. Step 1 of
+The start prompt gives the path of the orchestrator folder in the field `orchestrator_folder`. The prompt of a handoff
+file gives the path in its text. If its prompt gives the path, the orchestrator uses it for each call in the folder. It
+then needs no read of the data root for such a call. If its prompt gives no path, the orchestrator reads the data root
+as the next paragraph says.
+
+Without a path in its prompt, the orchestrator reads the data root before its first call on the three folders in a
+session, with `tasker show-config | jq -r '.dataRoot'`. This read is a K1 command. Step 1 of
 [The orchestrator's data root and questions](../orchestrator/quota.md#the-orchestrators-data-root-and-questions) uses
 the same read. An empty output or the output `null` is a failed read. The form with `--repo` prints `null`, because its
 output holds only the keys of the repo.
 
 Before its first list or write of one of the three folders in a session, the orchestrator makes that folder with
-`mkdir -p`. With GNU coreutils, a `mkdir -p` on a folder that exists exits with 0. An `ls` of an empty folder prints
-nothing and exits with 0. An `ls` of a missing folder exits with 2. So the list of a new folder prints nothing, and an
-empty `questions/` means that no open question with a file exists.
+`mkdir -p`. This rule also holds if the prompt gives the path. With GNU coreutils, a `mkdir -p` on a folder that exists
+exits with 0. An `ls` of an empty folder prints nothing and exits with 0. An `ls` of a missing folder exits with 2. So
+the list of a new folder prints nothing. An empty `questions/`, or a `questions/` with only the question state file,
+means that no open question with a file exists. The orchestrator then tells the user nothing about open questions.
 
-Each call on the three folders uses the absolute path of the file or the folder. The path starts with the data root as
-the read printed it, with no `$HOME` and no `~`. No call uses `cd`. The reasons: the Read tool and the Write tool take
-an absolute path. Also, the ask rule `Bash(cd $HOME/.local/share/tasker/*)` of
+Each call on the three folders uses the absolute path of the file or the folder. The path starts with the path of the
+prompt, or with the data root as the read printed it, with no `$HOME` and no `~`. No call uses `cd`. The reasons: the
+Read tool and the Write tool take an absolute path. Also, the ask rule `Bash(cd $HOME/.local/share/tasker/*)` of
 [Claude Code](../orchestrator/setup.md#claude-code) asks the user at a `cd` into the data root.
 
 The forms of the calls for the kind `claude`:
@@ -365,11 +378,12 @@ These events start the bar:
   `drafts/`, or a denied `ls` of `drafts/` in that check. Such an own call of the orchestrator reaches the orchestrator
   at once.
 
-These events start no bar: a read of a file that does not exist, and a failed or denied size count. The reason for the
-first: it shows no fault of the access to the folder, and
-[A missing draft file](../planner-subagent/planner-subagent.md#a-missing-draft-file) gives the steps. The reason for the
-second: each size count keeps its own rule for a failure. A missing state file can count as a failed read, as
-[The read and the write of a state](../planner-subagent/planner-subagent.md#the-read-and-the-write-of-a-state) says.
+These events start no bar: a read of a file that does not exist, a failed or denied size count, and a missing
+`decisions/` or question state file at the end of the start steps. The reason for the first: it shows no fault of the
+access to the folder, and [A missing draft file](../planner-subagent/planner-subagent.md#a-missing-draft-file) gives the
+steps. The reason for the second: each size count keeps its own rule for a failure. The reason for the third: the
+orchestrator reports the missing item and goes on with its other work. A missing state file can count as a failed read,
+as [The read and the write of a state](../planner-subagent/planner-subagent.md#the-read-and-the-write-of-a-state) says.
 Such a failed read starts the bar.
 
 The reason for a bar after a failed call on a file of `drafts/`: each later planner subagent gets the same folder and
@@ -400,13 +414,19 @@ can find a question that a session before it left. A start with no handoff file 
 handoff file. [A stop with no handoff](../../orchestrator.md#a-stop-with-no-handoff) gives the steps for the files of
 such a start.
 
+If its prompt gives the path of the orchestrator folder, the orchestrator also runs `ls` on `decisions/` at this point.
+The list of `questions/` shows whether the question state file exists. If `decisions/` or the question state file is
+missing, this is an error. The orchestrator reports the missing path in its tab. It makes neither of them, and it goes
+on with its other work. This rule holds after a start prompt and after the prompt of a handoff file.
+
 The orchestrator folder is an exception to [the own-worktree rule](#the-own-worktree-rule). The exception covers the
 orchestrator. In `drafts/` of its own orchestrator, it also covers the planner subagents, their issue subagents and a
 question session of a pane of that orchestrator. The exception has these limits:
 
 - The orchestrator makes, lists, reads and writes files only in its own three folders. It also reads and writes its
   state file. It deletes only its question files in `questions/`. Its `mkdir -p` can also make the parent folders of the
-  three folders. It also runs the two calls on `drafts/` that this section gives.
+  three folders. It also runs the two calls on `drafts/` that this section gives. At the end of its start steps, it also
+  runs `ls` on `decisions/`.
 - For [the check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner), the orchestrator
   also lists the folder of the draft files with `ls <folder>`. It reads the drafts there with the Read tool. The folder
   is `drafts/` and the old folder. These calls only read. They are the one read-only exception to the rule of no other

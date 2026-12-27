@@ -643,7 +643,10 @@ neither file nor row on that attempt.
 A table with its header and no question row is an empty queue. For the spec planner and the M32 ticket planning session,
 a missing state file is always a failed read, also before the first question. `tasker spec-planner start` and
 `tasker ticket-planner start` make the file, and the session never makes it. For the ticket set planner, a missing state
-file is empty before its first question. After that, the ticket set planner treats a missing file as a failed read.
+file is empty before its first question. After that, the ticket set planner treats a missing file as a failed read. For
+an orchestrator whose prompt gives the path of its folder, a missing question state file is an error at the end of its
+start steps. `tasker orchestrator start` makes this file. The error stops no other work, as
+[The orchestrator folder](../shared/limits.md#the-orchestrator-folder) says.
 
 The owner chooses a number above the number at the end of each question id in its state rows, question files and orphan
 files. The number is also above every number already issued in the session. The M32 ticket planning session counts only
@@ -805,11 +808,13 @@ If the read at a pane start or a reuse fails, the fallback applies, and the orch
 If the session no longer holds that text, the orchestrator starts no pane for that question and tells the user in its
 tab. The question stays open, and its file stays.
 
-The question files of `questions/` are the open questions of the orchestrator. A question with no file is the one
-exception, and it stays open in the session of the orchestrator. Because the folder is the list, an open question stays
-through a compaction of the context. Before each pane start and each reuse, the orchestrator lists `questions/` with
-`ls`. It then picks the next open question in the list order of [Start](#start). Under the fallback, it runs no list and
-picks from the open questions of its session.
+The question files of `questions/` are the open questions of the orchestrator. The question state file
+`question-states.md` is also in this folder. In each list of `questions/`, also before a pane start and a reuse, the
+orchestrator counts it as no open question. A question with no file is the one exception, and it stays open in the
+session of the orchestrator. Because the folder is the list, an open question stays through a compaction of the context.
+Before each pane start and each reuse, the orchestrator lists `questions/` with `ls`. It then picks the next open
+question in the list order of [Start](#start). Under the fallback, it runs no list and picks from the open questions of
+its session.
 
 If the list of `questions/` fails, the fallback applies. The orchestrator also makes no automatic start until the next
 word of the user. It tells the user in its tab that the folder can hold open questions. At the next word of the user, it

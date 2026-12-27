@@ -222,10 +222,11 @@ no steps for it, except for the files of its orchestrator folder. The new orches
 
 The files of the stopped orchestrator stay in its [orchestrator folder](dev/shared/limits.md#the-orchestrator-folder).
 At the end of its start steps, the new orchestrator lists `questions/` and `proposals/` and reads its
-[proposal state file](dev/planner-subagent/planner-subagent.md#the-proposal-state-file). If `questions/` holds a file or
-a proposal file has the state `waiting`, the new orchestrator tells the user in its tab. It starts no pane and no
-planner subagent from those files until the word of the user. The word of the user decides what the orchestrator does
-with the files. [Terms](dev/question-pane/question-pane.md#terms) gives the first free item id of such a start.
+[proposal state file](dev/planner-subagent/planner-subagent.md#the-proposal-state-file). If `questions/` holds a
+question file or a proposal file has the state `waiting`, the new orchestrator tells the user in its tab. The question
+state file is no question file. It starts no pane and no planner subagent from those files until the word of the user.
+The word of the user decides what the orchestrator does with the files.
+[Terms](dev/question-pane/question-pane.md#terms) gives the first free item id of such a start.
 
 The new orchestrator does not rebuild the tasks in flight, the jobs or the peer messages of the stopped orchestrator.
 The user deals with the result.
@@ -435,7 +436,8 @@ ticket. This list is the pointer of each start duty in a start doc. So the orche
 start, also for a page that no other step of the start needs. Each duty reads its page as a read on need. A failed
 session of the start checks does no start duty. The start duties are:
 
-- The list of `questions/` and `proposals/` and the read of the state file at the end of the start steps, as
+- The list of `questions/` and `proposals/`, the read of the state file and the check for a missing `decisions/` or
+  question state file, at the end of the start steps, as
   [The orchestrator folder](dev/shared/limits.md#the-orchestrator-folder) says. [The start checks](#the-start-checks)
   gives its place.
 - The first free item id from `questions/` at a start with no handoff file, as
