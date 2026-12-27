@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { commands } from "../../src/commands/index.js";
@@ -7,6 +7,7 @@ import { runCommand } from "../helpers/cli.js";
 import { useOneRepoConfig } from "../helpers/config.js";
 import { makeGitOrigin } from "../helpers/git.js";
 import { withPlannerStoreAt } from "../helpers/planner-store.js";
+import { writeOutsideProposals, writeProposalStates } from "../helpers/proposal-files.js";
 import { makeOldPlannerDatabase, roleDatabaseTables, withRawDatabase } from "../helpers/store.js";
 import { treeSnapshot, useProcessEnv, writeFileWithParents } from "../helpers/temp.js";
 
@@ -16,7 +17,7 @@ const SLUG = "m36-ticket-planner";
 const NO_TICKET_PLANNER = `the milestone ${SLUG} has no ticket planner\n`;
 
 // The commands that only read a ticket planner. Each error test runs for each of them.
-const READ_COMMANDS = ["show"];
+const READ_COMMANDS = ["show", "show-proposals"];
 
 interface Session {
   tabId: string;
@@ -191,6 +192,204 @@ describe("ticket-planner show", () => {
 
     expect(await readUnchanged(fixture, "show", "m36: ticket planner")).toBe(
       text(...HEAD, "run number: 1", "state: open", ...ONLY_SESSION),
+    );
+  });
+});
+
+describe("ticket-planner show-proposals", () => {
+  const NO_STATE = "no recorded state";
+
+  // An open ticket planner of run 1 with an empty proposals/ folder.
+  async function useProposals() {
+    const fixture = useMilestone();
+    const roleId = await fixture.seed();
+    const ticketPlanner = join(fixture.milestone, "ticket-planner");
+    const runFolder = join(ticketPlanner, "1");
+    mkdirSync(join(runFolder, "proposals"), { recursive: true });
+    return {
+      ...fixture,
+      roleId,
+      ticketPlanner,
+      runFolder,
+      // Writes an own proposal file of the run and gives its path.
+      addOwn: (name: string, content: string, runNumber = 1): string => {
+        const path = join(ticketPlanner, String(runNumber), "proposals", name);
+        writeFileWithParents(path, content);
+        return path;
+      },
+      // The path of an outside proposal through its link.
+      outsidePath: (number: number, name: string) => join(ticketPlanner, "outside-spec", String(number), name),
+      // Makes a link with this number to a folder that does not exist, and gives the path of the link.
+      addBrokenLink: (number: number): string => {
+        const links = join(ticketPlanner, "outside-spec");
+        mkdirSync(links, { recursive: true });
+        symlinkSync(join(fixture.milestone, "missing"), join(links, String(number)));
+        return join(links, String(number));
+      },
+    };
+  }
+
+  // The four files of case 4, with no state file.
+  async function useFourFiles() {
+    const fixture = await useProposals();
+    const workRecord = fixture.addOwn("1.md", "The work record\n");
+    const paneProposal = fixture.addOwn("2.md", "The pane proposal\n");
+    writeOutsideProposals(fixture.milestone, 1, { "4.md": "The first outside proposal\n" });
+    writeOutsideProposals(fixture.milestone, 2, { "7.md": "The second outside proposal\n" });
+    return {
+      ...fixture,
+      output: (states: [string, string, string, string]) =>
+        text(
+          `proposal file 1 of 4: ${workRecord}`,
+          `state: ${states[0]}`,
+          "",
+          "The work record",
+          "",
+          `proposal file 2 of 4: ${paneProposal}`,
+          `state: ${states[1]}`,
+          "",
+          "The pane proposal",
+          "",
+          `proposal file 3 of 4: ${fixture.outsidePath(1, "4.md")}`,
+          `state: ${states[2]}`,
+          "",
+          "The first outside proposal",
+          "",
+          `proposal file 4 of 4: ${fixture.outsidePath(2, "7.md")}`,
+          `state: ${states[3]}`,
+          "",
+          "The second outside proposal",
+        ),
+    };
+  }
+
+  const runShowProposals = () => runRead("show-proposals", INITIAL_NAME, "--repo", REPO_KEY);
+
+  // Case 4
+  it("prints each own file and each outside proposal with its path, its state and its text", async () => {
+    const fixture = await useFourFiles();
+    writeProposalStates(fixture.runFolder, ["proposals/2.md", "ended"], ["../outside-spec/1/4.md", "posted"]);
+
+    expect(await readUnchanged(fixture, "show-proposals")).toBe(
+      fixture.output([NO_STATE, "ended", "posted", NO_STATE]),
+    );
+  });
+
+  // Case 5
+  it("prints no recorded state for each file when the state file is missing", async () => {
+    const fixture = await useFourFiles();
+
+    expect(await readUnchanged(fixture, "show-proposals")).toBe(
+      fixture.output([NO_STATE, NO_STATE, NO_STATE, NO_STATE]),
+    );
+  });
+
+  // Case 6
+  it.each(["an empty", "no"])("says that no proposal file exists with %s proposals folder", async (folder) => {
+    const fixture = await useProposals();
+    if (folder === "no") rmSync(join(fixture.runFolder, "proposals"), { recursive: true });
+
+    expect(await readUnchanged(fixture, "show-proposals")).toBe(
+      'ticket planner 1 for codeguru42/tasker "M36 — Ticket Planner" has no proposal file\n',
+    );
+  });
+
+  // Case 3
+  it("prints only the files of the open run, also after the open run ends", async () => {
+    const fixture = await useProposals();
+    fixture.addOwn("1.md", "The file of run 1\n");
+    await fixture.end(fixture.roleId, "forced");
+    const secondRun = await fixture.seed({ runNumber: 2, sessions: [SECOND_SESSION] });
+    const path = fixture.addOwn("3.md", "The file of run 2\n", 2);
+    const output = text(`proposal file 1 of 1: ${path}`, `state: ${NO_STATE}`, "", "The file of run 2");
+
+    expect(await readUnchanged(fixture, "show-proposals")).toBe(output);
+
+    await fixture.end(secondRun, "normal");
+
+    expect(await readUnchanged(fixture, "show-proposals")).toBe(output);
+  });
+
+  it("prints the path and the state of an empty file", async () => {
+    const fixture = await useProposals();
+    const path = fixture.addOwn("1.md", "");
+    writeProposalStates(fixture.runFolder, ["proposals/1.md", "ended"]);
+
+    expect(await readUnchanged(fixture, "show-proposals")).toBe(`proposal file 1 of 1: ${path}\nstate: ended\n\n\n`);
+  });
+
+  it("stops for a broken outside link and prints no file", async () => {
+    const fixture = await useProposals();
+    fixture.addOwn("1.md", "text\n");
+    const link = fixture.addBrokenLink(3);
+
+    expect(await runShowProposals()).toEqual({ code: 1, out: "", err: `cannot read ${link}: ENOENT\n` });
+  });
+
+  it("gives only the read error of the state file when it cannot be read", async () => {
+    const fixture = await useProposals();
+    fixture.addOwn("1.md", "text\n");
+    fixture.addBrokenLink(3);
+    const states = join(fixture.runFolder, "proposal-states.md");
+    mkdirSync(states);
+
+    expect(await runShowProposals()).toEqual({ code: 1, out: "", err: `cannot read ${states}: EISDIR\n` });
+  });
+
+  it("gives each failed read in one run", async () => {
+    const fixture = await useProposals();
+    fixture.addOwn("1.md", "text\n");
+    const brokenFile = join(fixture.runFolder, "proposals", "2.md");
+    symlinkSync(join(fixture.milestone, "missing.md"), brokenFile);
+    const link = fixture.addBrokenLink(3);
+
+    const { code, out, err } = await runShowProposals();
+
+    expect({ code, out }).toEqual({ code: 1, out: "" });
+    expect(err.trimEnd().split("\n").sort()).toEqual(
+      [`cannot read ${brokenFile}: ENOENT`, `cannot read ${link}: ENOENT`].sort(),
+    );
+  });
+
+  it("changes nothing in the text except a missing final line end", async () => {
+    const fixture = await useProposals();
+    const path = fixture.addOwn("1.md", "# Größe\r\n\r\n  zwei → drei  ");
+
+    expect(await readUnchanged(fixture, "show-proposals")).toBe(
+      `proposal file 1 of 1: ${path}\nstate: ${NO_STATE}\n\n# Größe\r\n\r\n  zwei → drei  \n`,
+    );
+  });
+
+  it("prints each state of a file, an empty state and a file with any name, and skips a folder", async () => {
+    const fixture = await useProposals();
+    const first = fixture.addOwn("1.md", "one\n");
+    const second = fixture.addOwn("2.md", "two\n");
+    const notes = fixture.addOwn("notes.txt", "notes\n");
+    mkdirSync(join(fixture.runFolder, "proposals", "old"));
+    writeProposalStates(
+      fixture.runFolder,
+      ["proposals/1.md", "waiting"],
+      ["proposals/2.md", ""],
+      ["proposals/1.md", "ended"],
+    );
+
+    expect(await readUnchanged(fixture, "show-proposals")).toBe(
+      text(
+        `proposal file 1 of 3: ${first}`,
+        "state: waiting, ended",
+        "",
+        "one",
+        "",
+        `proposal file 2 of 3: ${second}`,
+        "state: (empty)",
+        "",
+        "two",
+        "",
+        `proposal file 3 of 3: ${notes}`,
+        `state: ${NO_STATE}`,
+        "",
+        "notes",
+      ),
     );
   });
 });
