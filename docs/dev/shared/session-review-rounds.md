@@ -88,8 +88,9 @@ The summary of a round goes on the path that the docs of the session give for th
 - If the summary holds neither, the summary goes on the path for a report to the user. For an orchestrator, this path is
   a progress report in its own tab, as
   [Reports and questions of a session](working-with-the-user.md#reports-and-questions-of-a-session) says. The `Report:`
-  line and the id of the progress report come before the summary. The first line of step 8 of the skill stays the first
-  line of the summary.
+  line and the id of the progress report come before the summary.
+  [The kinds of report](working-with-the-user.md#the-kinds-of-report) gives the place of the line with the number of
+  waiting decisions.
 - For a question session, both paths are its pane.
 - For a spec planner, a summary with a waiting decision or new open question goes to its question pane. Other summaries
   and its final report go in its own tab, as

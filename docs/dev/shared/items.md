@@ -10,9 +10,9 @@ This page gives the form of a message, the terms of the questions to the user an
 ## The form of a message
 
 - The first line is one sentence that names the sender and the topic.
-- Then the id follows. A progress report has an id in the form `<own name>-<n>`. A question of a question pane has the
-  question id that [Terms](../question-pane/question-pane.md#terms) gives. An orchestrator uses its one counter for both
-  kinds of id. A planner pane owner uses its own question counter and files, as
+- Then the id follows. A progress report of an orchestrator has an id in the form `<own name>-<n>`. A question of a
+  question pane has the question id that [Terms](../question-pane/question-pane.md#terms) gives. An orchestrator uses
+  its one counter for both kinds of id. A planner pane owner uses its own question counter and files, as
   [The question file](../question-pane/question-pane.md#the-question-file) says. After an orchestrator handoff, its
   count goes on from the first free id of the handoff file, as [The last item id](handoff.md#the-last-item-id) says.
 - Then the text follows the rules of [A decision of the user](working-with-the-user.md#a-decision-of-the-user) and
@@ -20,13 +20,16 @@ This page gives the form of a message, the terms of the questions to the user an
 - The text of a message also gives the content of each issue that it names. The content stands next to the plain key, at
   the first mention of the issue in the message. [The issue-link rule](working-with-the-user.md#the-issue-link-rule)
   says what the content is.
-- A message about a draft gives a summary of the draft and the path of the draft file, not the draft. A planner session
-  with no pane role uses `/tmp/tasker/<slug>/drafts/<file>.md`. An M32 ticket planner worker uses
+- A message about a draft gives a summary of the draft and the path of the draft file, not the draft. A report of a
+  covered role gives no summary of a draft, as
+  [What no part of a report gives](working-with-the-user.md#what-no-part-of-a-report-gives) says. A planner session with
+  no pane role uses `/tmp/tasker/<slug>/drafts/<file>.md`. An M32 ticket planner worker uses
   `<milestone folder>/ticket-planner/1/drafts/<file>.md`. A draft of a planner subagent of an orchestrator has its path
   in `drafts/` of [the orchestrator folder](limits.md#the-orchestrator-folder) or in the old folder
   `/tmp/tasker/<own name>/drafts/`.
-- A progress report starts with the mark `Report:`, as
-  [the rule of a progress report](working-with-the-user.md#reports-and-questions-of-a-session) says.
+- The progress report of an orchestrator starts with the mark `Report:`, as
+  [the rule of a progress report](working-with-the-user.md#reports-and-questions-of-a-session) says. The report of
+  another [covered role](working-with-the-user.md#a-report-of-a-covered-role) has no first line with a topic and no id.
 
 ## The terms of the questions
 
