@@ -1,14 +1,19 @@
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { commands } from "../../src/commands/index.js";
 import type { Milestone } from "../../src/issues/milestone.js";
+import { shellQuote } from "../../src/shell-quote.js";
 import { roleDatabasePath } from "../../src/store/layout.js";
 import { runCommand } from "../helpers/cli.js";
 import { useOneRepoConfig } from "../helpers/config.js";
+import { pathWithFirst } from "../helpers/fake-commands.js";
 import { failedGhAnswer, githubMilestoneCreateAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
+import { makeGitOrigin } from "../helpers/git.js";
 import {
+  fakeHerdrInTemp,
   type HerdrAnswer,
+  herdrErrorJson,
   herdrScriptsDir,
   NEW_TAB_ID_LINES,
   newTabAnswer,
@@ -21,7 +26,7 @@ import { ticketPlannerPrompt } from "../helpers/prompt-templates.js";
 import { EMPTY_STATE_TABLE } from "../helpers/question-files.js";
 import { runStartCommand } from "../helpers/start-commands.js";
 import { makeOldPlannerDatabase, roleDatabaseTables, withRawDatabase } from "../helpers/store.js";
-import { treeSnapshot, writeFileWithParents } from "../helpers/temp.js";
+import { treeSnapshot, useProcessEnv, useTempDir, writeFileWithParents } from "../helpers/temp.js";
 
 const REPO_KEY = "codeguru42/tasker";
 const INITIAL_NAME = "M32 — Initial Planner";
@@ -506,7 +511,7 @@ const OLD_PANE = { HERDR_PANE_ID: OLD_SESSION.paneId };
 const HANDOFF_START = ["ticket-planner", "start", HANDOFF_NAME, "--repo", REPO_KEY, "--handoff", HANDOFF_PATH];
 
 // A data root for the handoff of a ticket planner. It has no approved spec.
-function useHandoff(repoFields: Pick<FixtureOptions, "sessions"> = {}) {
+function useHandoff(repoFields: Pick<FixtureOptions, "sessions"> & { remote?: string } = {}) {
   const { dataRoot } = useOneRepoConfig(REPO_KEY, repoFields);
   const milestone = join(dataRoot, "codeguru42-tasker", HANDOFF_SLUG);
   const dbPath = roleDatabasePath(dataRoot);
@@ -1099,5 +1104,437 @@ describe("ticket-planner close-tab", () => {
     expect(result.err).toContain("HERDR_PANE_ID must be");
     expect(herdrCalls).toEqual([]);
     expect(fixture.rows()).toEqual(before);
+  });
+});
+
+describe("ticket-planner end", () => {
+  const END = ["ticket-planner", "end", HANDOFF_NAME, "--repo", REPO_KEY];
+  const ENDED = `Ended ticket planner 1 for ${REPO_KEY} "${HANDOFF_NAME}".\n`;
+  const CANNOT_END = `cannot end ticket planner 1 for ${REPO_KEY} "${HANDOFF_NAME}":\n`;
+
+  const tabGet: HerdrAnswer = {
+    args: ["tab", "get", OLD_SESSION.tabId],
+    stdout: JSON.stringify({ result: { tab: { tab_id: OLD_SESSION.tabId, pane_count: 1 } } }),
+  };
+  const paneGet: HerdrAnswer = {
+    args: ["pane", "get", OLD_SESSION.paneId],
+    stdout: JSON.stringify({ result: { pane: { pane_id: OLD_SESSION.paneId, tab_id: OLD_SESSION.tabId } } }),
+  };
+  const tabClose: HerdrAnswer = { args: ["tab", "close", OLD_SESSION.tabId] };
+  const closeRefused: HerdrAnswer = { ...tabClose, stderr: "close refused", exitCode: 1 };
+  const tabNotFound = (args: readonly string[]): HerdrAnswer => ({
+    args,
+    stderr: herdrErrorJson("tab_not_found", "no such tab"),
+    exitCode: 1,
+  });
+  const CHECKS = [tabGet, paneGet];
+  const argsOf = (...answers: HerdrAnswer[]) => answers.map(({ args }) => args);
+
+  // A ticket planner that can end: it has an orchestrator, no question and no proposal file.
+  async function useEnd({ orchestrator = true, remote }: { orchestrator?: boolean; remote?: string } = {}) {
+    const fixture = useHandoff(remote === undefined ? {} : { remote });
+    await fixture.seedTicketPlanner();
+    if (orchestrator) {
+      await withPlannerStoreAt(fixture.dataRoot, (store) =>
+        store.insertOrchestratorStart({
+          repoKey: REPO_KEY,
+          slug: HANDOFF_SLUG,
+          initialName: HANDOFF_NAME,
+          tabId: "w1:t7",
+          paneId: "w1:p7",
+          reportPaneId: OLD_SESSION.paneId,
+        }),
+      );
+    }
+    const runFolder = join(fixture.milestone, "ticket-planner", "1");
+    const questionStates = join(runFolder, "questions", "question-states.md");
+    const proposalStates = join(runFolder, "proposal-states.md");
+    writeFileWithParents(questionStates, EMPTY_STATE_TABLE);
+    mkdirSync(join(runFolder, "proposals"));
+    return {
+      ...fixture,
+      questionStates,
+      proposalStates,
+      openQuestion: (id: string) => writeFileSync(questionStates, `${EMPTY_STATE_TABLE}| ${id} | open |\n`),
+      addProposals: (...names: string[]) => {
+        for (const name of names) writeFileSync(join(runFolder, "proposals", name), "text");
+      },
+      // Writes the files of the spec planner and the outside link to their folder.
+      addOutsideProposals: (number: number, ...names: string[]) => {
+        const target = join(fixture.milestone, "spec-planners", String(number), "proposals", "outside-spec");
+        for (const name of names) writeFileWithParents(join(target, name), "text");
+        const links = join(fixture.milestone, "ticket-planner", "outside-spec");
+        mkdirSync(links, { recursive: true });
+        symlinkSync(target, join(links, String(number)));
+      },
+      writeProposalStates: (...rows: [file: string, state: string][]) =>
+        writeFileSync(
+          proposalStates,
+          `| Proposal file | State |\n| --- | --- |\n${rows.map(([file, state]) => `| ${file} | ${state} |\n`).join("")}`,
+        ),
+    };
+  }
+
+  // The rows after an end of the ticket planner with this kind.
+  const endedRows = (before: ReturnType<typeof roleDatabaseTables>, kind: "normal" | "forced") => ({
+    ...before,
+    roles: before.roles.map((role) =>
+      role.role_type === "ticket-planner" ? { ...role, ended: 1, ticket_planner_end_kind: kind } : role,
+    ),
+  });
+
+  // Case 1. The fake herdr reads the row while it closes the tab.
+  it("stores the end before it closes the tab and prints the stored initial name", async () => {
+    const fixture = await useEnd();
+    const before = fixture.rows();
+    const seen = join(useTempDir("tasker-end-"), "row.json");
+    const script = `const db = new (require("node:sqlite").DatabaseSync)(process.argv[1], { readOnly: true });
+      const sql = "SELECT ended, ticket_planner_end_kind AS kind FROM roles WHERE role_type = 'ticket-planner'";
+      require("node:fs").writeFileSync(process.argv[2], JSON.stringify(db.prepare(sql).all()));`.replaceAll("\n", " ");
+    const runFirst = [process.execPath, "-e", script, fixture.dbPath, seen].map(shellQuote).join(" ");
+
+    const { result, herdrCalls, ghCalls } = await runStartCommand(
+      { herdr: [...CHECKS, { ...tabClose, runFirst }] },
+      ...["ticket-planner", "end", "m36: ticket planner", "--repo", REPO_KEY],
+    );
+
+    expect(result).toEqual({ code: 0, out: ENDED, err: "" });
+    expect(herdrCalls).toEqual(argsOf(...CHECKS, tabClose));
+    expect(ghCalls).toEqual([]);
+    expect(JSON.parse(readFileSync(seen, "utf8"))).toEqual([{ ended: 1, kind: "normal" }]);
+    expect(fixture.rows()).toEqual(endedRows(before, "normal"));
+  });
+
+  // Case 2
+  it("lists each problem in one run, changes no row and closes no tab", async () => {
+    const fixture = await useEnd({ orchestrator: false });
+    fixture.addProposals("4.md");
+    fixture.openQuestion("tp-1.4");
+    const before = fixture.rows();
+
+    const { result, herdrCalls } = await runStartCommand({ herdr: CHECKS }, ...END);
+
+    expect(result).toEqual({
+      code: 1,
+      out: "",
+      err:
+        CANNOT_END +
+        "- these proposal files wait: proposals/4.md\n" +
+        "- these questions are open: tp-1.4\n" +
+        `- no orchestrator started for the milestone ${HANDOFF_SLUG}\n`,
+    });
+    expect(herdrCalls).toEqual(argsOf(...CHECKS));
+    expect(fixture.rows()).toEqual(before);
+  });
+
+  // Case 3
+  it("lists only the proposal file without a done state and ends after its drop", async () => {
+    const fixture = await useEnd();
+    fixture.addProposals("1.md", "2.md");
+    fixture.addOutsideProposals(2, "5.md", "7.md");
+    const states: [string, string][] = [
+      ["proposals/1.md", "in spec"],
+      ["proposals/2.md", "ended"],
+      ["../outside-spec/2/5.md", "posted"],
+    ];
+    fixture.writeProposalStates(...states);
+
+    const first = await runStartCommand({ herdr: CHECKS }, ...END);
+    fixture.writeProposalStates(...states, ["../outside-spec/2/7.md", "dropped"]);
+    const second = await runStartCommand({ herdr: [...CHECKS, tabClose] }, ...END);
+
+    expect(first.result).toEqual({
+      code: 1,
+      out: "",
+      err: `${CANNOT_END}- these proposal files wait: ../outside-spec/2/7.md\n`,
+    });
+    expect(second.result).toEqual({ code: 0, out: ENDED, err: "" });
+  });
+
+  // Case 4
+  it("keeps a tab with another pane open, and --force closes it with no check", async () => {
+    const fixture = await useEnd();
+    const before = fixture.rows();
+    const twoPanes = { ...tabGet, stdout: JSON.stringify({ result: { tab: { pane_count: 2 } } }) };
+
+    const first = await runStartCommand({ herdr: [twoPanes, paneGet] }, ...END);
+    const rowsAfterFirst = fixture.rows();
+    const second = await runStartCommand({ herdr: [tabClose] }, ...END, "--force");
+
+    expect(first.result).toEqual({ code: 1, out: "", err: `${CANNOT_END}- the tab w1:t2 has 1 other pane\n` });
+    expect(first.herdrCalls).toEqual(argsOf(...CHECKS));
+    expect(rowsAfterFirst).toEqual(before);
+    expect(second.result).toEqual({ code: 0, out: ENDED, err: "" });
+    expect(second.herdrCalls).toEqual(argsOf(tabClose));
+    expect(fixture.rows()).toEqual(endedRows(before, "forced"));
+  });
+
+  // Case 5
+  it("lists the open spec planner with its number and its initial name", async () => {
+    const fixture = await useEnd();
+    await fixture.seedSpecPlanner(2);
+
+    const { result, herdrCalls } = await runStartCommand({ herdr: CHECKS }, ...END);
+
+    expect(result).toEqual({
+      code: 1,
+      out: "",
+      err: `${CANNOT_END}- spec planner 2 is open, initial name: "M36: \\"Ticket\\" Planner 2"\n`,
+    });
+    expect(herdrCalls).toEqual(argsOf(...CHECKS));
+  });
+
+  // Case 6
+  it("lists a missing question state file as a failed read", async () => {
+    const fixture = await useEnd();
+    rmSync(fixture.questionStates);
+
+    const { result } = await runStartCommand({ herdr: CHECKS }, ...END);
+
+    expect(result).toEqual({ code: 1, out: "", err: `${CANNOT_END}- cannot read ${fixture.questionStates}: ENOENT\n` });
+  });
+
+  it("lists a failed herdr read together with the other problems", async () => {
+    const fixture = await useEnd();
+    fixture.openQuestion("tp-1.4");
+    const before = fixture.rows();
+    const failedGet = { args: tabGet.args, stderr: herdrErrorJson("server_stopped", "no server"), exitCode: 1 };
+
+    const { result, herdrCalls } = await runStartCommand({ herdr: [failedGet] }, ...END);
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err.split("\n")).toEqual([
+      CANNOT_END.trimEnd(),
+      "- these questions are open: tp-1.4",
+      expect.stringMatching(/^- .*server_stopped.*no server$/),
+      "",
+    ]);
+    expect(herdrCalls).toEqual(argsOf(tabGet));
+    expect(fixture.rows()).toEqual(before);
+  });
+
+  // Case 7
+  it("ends with no proposal state file and no proposal file", async () => {
+    const fixture = await useEnd();
+    expect(existsSync(fixture.proposalStates)).toBe(false);
+
+    const { result } = await runStartCommand({ herdr: [...CHECKS, tabClose] }, ...END);
+
+    expect(result).toEqual({ code: 0, out: ENDED, err: "" });
+  });
+
+  // Case 8
+  it("removes the end mark when the tab does not close, and a later run ends the ticket planner", async () => {
+    const fixture = await useEnd();
+    const before = fixture.rows();
+
+    const first = await runStartCommand({ herdr: [...CHECKS, closeRefused, tabGet] }, ...END);
+    const rowsAfterFirst = fixture.rows();
+    const second = await runStartCommand({ herdr: [...CHECKS, tabClose] }, ...END);
+
+    expect(first.result).toMatchObject({ code: 1, out: "" });
+    expect(first.result.err).toMatch(/^cannot close the tab w1:t2: .*close refused\n$/);
+    expect(first.herdrCalls).toEqual(argsOf(...CHECKS, tabClose, tabGet));
+    expect(rowsAfterFirst).toEqual(before);
+    expect(second.result).toEqual({ code: 0, out: ENDED, err: "" });
+    expect(fixture.rows()).toEqual(endedRows(before, "normal"));
+  });
+
+  it("gives a second line when it cannot remove the end mark", async () => {
+    const fixture = await useEnd();
+    const before = fixture.rows();
+    withRawDatabase(fixture.dbPath, (db) =>
+      db.exec(
+        "CREATE TRIGGER refuse_reopen BEFORE UPDATE ON roles WHEN NEW.ended = 0 BEGIN SELECT RAISE(ABORT, 'reopen refused'); END",
+      ),
+    );
+
+    const { result } = await runStartCommand({ herdr: [...CHECKS, closeRefused, tabGet] }, ...END);
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err.split("\n")).toEqual([
+      expect.stringMatching(/^cannot close the tab w1:t2: .*close refused$/),
+      "cannot remove the end mark from the role database: reopen refused",
+      "",
+    ]);
+    expect(fixture.rows()).toEqual(endedRows(before, "normal"));
+  });
+
+  // Case 9
+  it("ends when the tab is gone", async () => {
+    const fixture = await useEnd();
+    const before = fixture.rows();
+
+    const { result, herdrCalls } = await runStartCommand(
+      { herdr: [tabNotFound(tabGet.args), tabNotFound(tabClose.args), tabNotFound(tabGet.args)] },
+      ...END,
+    );
+
+    expect(result).toEqual({ code: 0, out: ENDED, err: "" });
+    expect(herdrCalls).toEqual(argsOf(tabGet, tabClose, tabGet));
+    expect(fixture.rows()).toEqual(endedRows(before, "normal"));
+  });
+
+  // Case 10
+  it("keeps the first end in later runs with --force, also after a failed close", async () => {
+    const fixture = await useEnd();
+    await runStartCommand({ herdr: [...CHECKS, tabClose] }, ...END);
+    const before = fixture.rows();
+    expect(before.roles[0]).toMatchObject({ ended: 1, ticket_planner_end_kind: "normal" });
+
+    const failed = await runStartCommand({ herdr: [closeRefused, tabGet] }, ...END, "--force");
+    const rowsAfterFailed = fixture.rows();
+    const closed = await runStartCommand({ herdr: [tabClose] }, ...END, "--force");
+
+    expect(failed.result).toMatchObject({ code: 1, out: "" });
+    expect(rowsAfterFailed).toEqual(before);
+    expect(closed.result).toEqual({ code: 0, out: ENDED, err: "" });
+    expect(closed.herdrCalls).toEqual(argsOf(tabClose));
+    expect(fixture.rows()).toEqual(before);
+  });
+
+  // Case 11
+  it("does the checks again in a second run", async () => {
+    const fixture = await useEnd();
+    const first = await runStartCommand({ herdr: [...CHECKS, tabClose] }, ...END);
+    const before = fixture.rows();
+    fixture.openQuestion("tp-1.9");
+
+    const second = await runStartCommand({ herdr: CHECKS }, ...END);
+
+    expect(first.result.code).toBe(0);
+    expect(second.result).toEqual({ code: 1, out: "", err: `${CANNOT_END}- these questions are open: tp-1.9\n` });
+    expect(fixture.rows()).toEqual(before);
+  });
+
+  // Case 12
+  it("ends the rows of a start that failed with a timeout with --force", async () => {
+    const fixture = useTicketPlanner();
+    const start = await runStartCommand(
+      { gh: NEW_MILESTONE, herdr: [tabAnswer, fixture.sessionAnswer(sessionStartFailure("timeout"))] },
+      ...START,
+    );
+    const before = fixture.rows();
+
+    const { result, herdrCalls } = await runStartCommand(
+      { herdr: [tabClose] },
+      ...["ticket-planner", "end", INITIAL_NAME, "--repo", REPO_KEY, "--force"],
+    );
+
+    expect(start.result.code).toBe(1);
+    expect(before.roles).toHaveLength(1);
+    expect(result).toEqual({ code: 0, out: `Ended ticket planner 1 for ${REPO_KEY} "${INITIAL_NAME}".\n`, err: "" });
+    expect(herdrCalls).toEqual(argsOf(tabClose));
+    expect(fixture.rows()).toEqual(endedRows(before, "forced"));
+  });
+
+  // Case 13
+  it.each<[string, NodeJS.ProcessEnv]>([
+    ["another tab", { HERDR_PANE_ID: "w9:p9", HERDR_TAB_ID: "w9:t9" }],
+    ["a terminal outside herdr", { HERDR_PANE_ID: undefined, HERDR_TAB_ID: undefined }],
+  ])("closes the stored tab from %s", async (_name, env) => {
+    await useEnd();
+
+    const { result, herdrCalls } = await runStartCommand({ herdr: [...CHECKS, tabClose], env }, ...END);
+
+    expect(result).toEqual({ code: 0, out: ENDED, err: "" });
+    expect(herdrCalls).toEqual(argsOf(...CHECKS, tabClose));
+  });
+
+  // Case 14
+  it.each([[[]], [["--force"]]])(
+    "stops for a missing role database and does not make it, options %j",
+    async (options) => {
+      const fixture = useHandoff();
+
+      const { result, herdrCalls } = await runStartCommand({}, ...END, ...options);
+
+      expect(result).toEqual({ code: 1, out: "", err: `the milestone ${HANDOFF_SLUG} has no ticket planner\n` });
+      expect(herdrCalls).toEqual([]);
+      expect(existsSync(fixture.dbPath)).toBe(false);
+    },
+  );
+
+  it.each([[[]], [["--force"]]])("stops for a milestone with no ticket planner, options %j", async (options) => {
+    const fixture = useHandoff();
+    await fixture.seedTicketPlanner({ milestoneSlug: "m1", initialName: "M1" });
+    const before = fixture.rows();
+
+    const { result, herdrCalls } = await runStartCommand({}, ...END, ...options);
+
+    expect(result).toEqual({ code: 1, out: "", err: `the milestone ${HANDOFF_SLUG} has no ticket planner\n` });
+    expect(herdrCalls).toEqual([]);
+    expect(fixture.rows()).toEqual(before);
+  });
+
+  it.each([[[]], [["--force"]]])("stops for a ticket planner with no stored tab, options %j", async (options) => {
+    const fixture = await useEnd();
+    withRawDatabase(fixture.dbPath, (db) => db.exec("UPDATE role_sessions SET tab_id = NULL"));
+    const before = fixture.rows();
+
+    const { result, herdrCalls } = await runStartCommand({}, ...END, ...options);
+
+    expect(result).toEqual({
+      code: 1,
+      out: "",
+      err: `the role database has no tab for the ticket planner of the milestone ${HANDOFF_SLUG}\n`,
+    });
+    expect(herdrCalls).toEqual([]);
+    expect(fixture.rows()).toEqual(before);
+  });
+
+  // Case 15
+  it("stops with no initial name", async () => {
+    const fixture = await useEnd();
+    const before = fixture.rows();
+
+    const { result, herdrCalls } = await runStartCommand({}, "ticket-planner", "end", "--repo", REPO_KEY);
+
+    expect(result).toMatchObject({ code: 1, out: "" });
+    expect(result.err).toContain("missing required argument 'initial name'");
+    expect(herdrCalls).toEqual([]);
+    expect(fixture.rows()).toEqual(before);
+  });
+
+  // Case 17
+  it("ends when a signal stops herdr after it closed the tab", async () => {
+    const fixture = await useEnd();
+    const before = fixture.rows();
+
+    const { result, herdrCalls } = await runStartCommand(
+      { herdr: [...CHECKS, { ...tabClose, killWith: "TERM" }, tabNotFound(tabGet.args)] },
+      ...END,
+    );
+
+    expect(result).toEqual({ code: 0, out: ENDED, err: "" });
+    expect(herdrCalls).toEqual(argsOf(...CHECKS, tabClose, tabGet));
+    expect(fixture.rows()).toEqual(endedRows(before, "normal"));
+  });
+
+  it("finds the repo from the URL of origin", async () => {
+    const origin = await makeGitOrigin();
+    onTestFinished(() => origin.remove());
+    const folder = process.cwd();
+    onTestFinished(() => process.chdir(folder));
+    await useEnd({ remote: origin.path });
+    const herdr = fakeHerdrInTemp([...CHECKS, tabClose]);
+    useProcessEnv({ PATH: pathWithFirst(herdr.env.PATH, process.env) });
+    process.chdir(join(origin.dir, "work"));
+
+    const result = await runCommand(commands, "ticket-planner", "end", HANDOFF_NAME);
+
+    expect(result).toEqual({ code: 0, out: ENDED, err: "" });
+    expect(herdr.calls()).toEqual(argsOf(...CHECKS, tabClose));
+  });
+
+  it("names the command in the help of the group and its options in its own help", async () => {
+    const group = await runCommand(commands, "ticket-planner", "--help");
+    const own = await runCommand(commands, "ticket-planner", "end", "--help");
+
+    expect(group.out).toMatch(/^ {2}end \[options\] <initial name>/m);
+    expect(own.code).toBe(0);
+    expect(own.out).toContain("ticket-planner end [options] <initial name>");
+    expect(own.out).toContain("--repo <key>");
+    expect(own.out).toContain("--force");
   });
 });
