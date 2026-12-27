@@ -17,6 +17,8 @@ description: Load this document when you start as a spec planner.
 - Use the terms in the [glossary](dev/shared/GLOSSARY.md).
 - Follow [The spec planner's questions](dev/shared/working-with-the-user.md#the-spec-planners-questions).
 - Follow [A grilling session](dev/shared/working-with-the-user.md#a-grilling-session).
+- Follow the rules of the handoff recommendation in
+  [The suggestion of a handoff](dev/shared/handoff.md#the-suggestion-of-a-handoff).
 
 ## Pane work
 

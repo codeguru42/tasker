@@ -6,8 +6,9 @@ description: Load this document when you prepare or carry out a handoff.
 # Handoff
 
 The readers of this page are a long-running orchestrator, the ticket planning session and the session of
-[a topic handoff](#a-topic-handoff), which can be a session of any role. The role page of the orchestrator is
-[The orchestrator](../orchestrator/handoff-orchestrator.md).
+[a topic handoff](#a-topic-handoff), which can be a session of any role. A spec planner reads only the rules of the
+handoff recommendation in [The suggestion of a handoff](#the-suggestion-of-a-handoff). The role page of the orchestrator
+is [The orchestrator](../orchestrator/handoff-orchestrator.md).
 
 ## The suggestion of a handoff
 
@@ -44,24 +45,40 @@ can read the status line with `herdr pane read <pane id>`.
 The count starts at 0 at the start of the session. The count lives until the session ends.
 
 In each list of open questions that the old session gives the user, the old session also gives a handoff recommendation.
-[The form of a reply](working-with-the-user.md#the-form-of-a-reply) gives the form of these lists. The recommendation
-says "hand off now" or "not yet", with its reason. The reason gives the count of the session and the count of a
-suggestion of the role page of the session. The count of the session is
-[the landing count](../orchestrator/handoff-orchestrator.md#the-landing-count) of the orchestrator. For an orchestrator,
-a list of open questions that it shows in its own tab is a progress report of
-[Reports and questions of a session](working-with-the-user.md#reports-and-questions-of-a-session), and it carries no
-handoff recommendation. The go question in its question pane carries the recommendation, as
+[The form of a reply](working-with-the-user.md#the-form-of-a-reply) gives the form of these lists. For an orchestrator,
+such a list in its own tab is an answer to [a question of the user](working-with-the-user.md#a-question-of-the-user).
+That answer carries no handoff recommendation, as
 [the landing count](../orchestrator/handoff-orchestrator.md#the-landing-count) says.
 
-When the count of the session reaches the count of a suggestion, the recommendation is "hand off now", also in an answer
-to [a question of the user](working-with-the-user.md#a-question-of-the-user). For an orchestrator, the recommendation
-"hand off now" is the go question in its question pane, at the event that brings the count to the count of a suggestion,
-as [the landing count](../orchestrator/handoff-orchestrator.md#the-landing-count) says. No progress report of an
-orchestrator carries a handoff recommendation, also not an answer to a question of the user. A recommendation "hand off
-now" is a suggestion of a handoff, and the handoff then starts as
+Each report of a covered role also gives a handoff recommendation.
+[A report of a covered role](working-with-the-user.md#a-report-of-a-covered-role) defines a report and a covered role.
+
+The recommendation says "hand off now" or "not yet", with its reason. The reason gives the count of the session and the
+count of a suggestion of the role page of the session. The count of the session is
+[the landing count](../orchestrator/handoff-orchestrator.md#the-landing-count) of the orchestrator. If the docs give a
+session of a covered role no count, the session chooses the recommendation. The reason then says that no count covers
+the session. This choice is open on purpose.
+
+The recommendation in a report is no suggestion of a handoff. It starts no handoff and waits for no answer. A rule that
+starts at the suggestion of a handoff does not start at this recommendation. The suggestion of an orchestrator is its go
+question in its question pane. For each covered role, a question that asks for the go of a handoff stays in the question
+pane.
+
+When the count of the session reaches the count of a suggestion, the recommendation is "hand off now". For a session
+that is no orchestrator, this also holds in an answer to
+[a question of the user](working-with-the-user.md#a-question-of-the-user). At the event that brings the count of an
+orchestrator to that count, the orchestrator also asks its go question in its question pane.
+[The landing count](../orchestrator/handoff-orchestrator.md#the-landing-count) gives this step.
+
+Outside a report, a recommendation "hand off now" is a suggestion of a handoff. The handoff then starts as
 [The suggestion of a handoff](#the-suggestion-of-a-handoff) says.
 
-On 2026-10-24, the user asked planner-docs to keep a handoff recommendation in each list of open questions.
+If a rule bans the suggestion of a handoff, the recommendation is "not yet", also at the count of a suggestion. The
+reason names that rule or the words of the user. The paragraph that starts "If the user says that no more handoffs come"
+gives such a rule. The paragraph that starts "From the start of the close of a milestone" gives another one.
+
+On 2026-10-24, the user asked planner-docs to keep a handoff recommendation in each list of open questions. On
+2026-12-25, the user said: "a handoff recommendation in each report is great".
 
 If the user says that no more handoffs come, each session of the slug suggests no handoff. This rule lasts until the
 session ends or the user says otherwise. It wins over each rule that makes a session suggest a handoff. Each
@@ -81,8 +98,9 @@ a return to work before that report keeps each handoff rule of the orchestrator.
 such report, so its handoff rules hold until its own close.
 
 This rule wins over each rule that makes a session suggest or start a handoff. Each recommendation of a handoff is then
-"not yet", and its reason is the close. If the user asks for a handoff during the close, the session tells the user that
-the close holds the handoffs. It starts the handoff only on a new word of the user.
+"not yet", and its reason is the close. This includes the recommendation in the report that the close started. If the
+user asks for a handoff during the close, the session tells the user that the close holds the handoffs. It starts the
+handoff only on a new word of the user.
 
 If a handoff already started, the session tells the user, also when it already sent the path of its handoff file. The
 word of the user then decides whether the handoff goes on. If it goes on, the handoff goes on as its steps say. If it

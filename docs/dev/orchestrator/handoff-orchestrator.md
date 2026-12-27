@@ -39,9 +39,14 @@ ends the decision brings the count up.
 At the event that brings the count to 12, the old orchestrator asks the go question of a handoff in its question pane,
 as [The suggestion of a handoff](../shared/handoff.md#the-suggestion-of-a-handoff) says. For a landing, it also shows
 its landing report in its own tab. A landing report is the progress report in which the old orchestrator tells the user
-that a ticket landed. A landing report carries no suggestion and no "hand off now", and it starts no handoff. If a
-counted event that is not a landing brings the count to 12, for example a quota resume, the old orchestrator asks the go
-question at that event. No progress report carries the suggestion.
+that a ticket landed. A landing report carries no suggestion of a handoff, and it starts no handoff. If a counted event
+that is not a landing brings the count to 12, for example a quota resume, the old orchestrator asks the go question at
+that event. No progress report carries the suggestion.
+
+From the count of 12, the handoff recommendation of each report of the old orchestrator is "hand off now". Its reason
+gives the count. During the close of a milestone, the recommendation is "not yet", also in the report that the close
+started. It is also "not yet" while the rule that starts "If the user says that no more handoffs come" lasts.
+[The suggestion of a handoff](../shared/handoff.md#the-suggestion-of-a-handoff) gives the rules of the recommendation.
 
 From the count of 12, the old orchestrator starts no new ticket. A new ticket is a ticket with no task yet. The start of
 a stacked ticket is also the start of a new ticket. The tasks in flight continue. A quota resume and a retry of a task
@@ -77,8 +82,8 @@ automatic compaction loses context.
 
 The old orchestrator shows each answer to
 [a question of the user](../shared/working-with-the-user.md#a-question-of-the-user) as a progress report in its own tab.
-This also covers a question that reaches it with `From the user:`. The answer carries no "hand off now", also at the
-count of 12. At that count, the go question of the paragraph that starts "At the event that brings the count to 12"
+This also covers a question that reaches it with `From the user:`. The answer carries no handoff recommendation, also at
+the count of 12. At that count, the go question of the paragraph that starts "At the event that brings the count to 12"
 carries the suggestion. A landing report is not such an answer.
 
 ## The steps of the old orchestrator
@@ -810,9 +815,10 @@ orchestrator finds no open question with no automatic start, it makes no report.
 The report covers each open question of the list of the questions with no automatic start in the handoff file. It also
 covers each other open question with no automatic start that
 [The question file](../question-pane/question-pane.md#the-question-file) gives. For each question, the report gives the
-question id, the question in a few words and the reason. If the question holds the start of a ticket, the report names
-that [held ticket](../question-pane/question-pane.md#terms). The report also says that a word of the user that names the
-question starts its pane. A start word for the held ticket also starts it.
+question id and the reason but no words of the question, as
+[The kinds of report](../shared/working-with-the-user.md#the-kinds-of-report) says. If the question holds the start of a
+ticket, the report names that [held ticket](../question-pane/question-pane.md#terms). The report also says that a word
+of the user that names the question starts its pane. A start word for the held ticket also starts it.
 
 The report is a progress report, as
 [Reports and questions of a session](../shared/working-with-the-user.md#reports-and-questions-of-a-session) says. The
