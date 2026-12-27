@@ -187,6 +187,10 @@ describe("the work on an outside proposal", () => {
     "records `posted`",
     "only after the user agrees to the drop",
     "outside proposal of spec planner <n>",
+    "holds the picked milestone, or `none`, for each draft of a new issue",
+    "never writes `none` in place of an absent value",
+    "This `scope` holds no milestone title.",
+    "the draft path, the milestone of the draft, each question and each answer",
   ])("gives the rule: %s", (words) => {
     expect(subsection(ruleDoc, "The work on an outside proposal")).toContain(words);
   });

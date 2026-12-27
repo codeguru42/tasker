@@ -318,6 +318,34 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     for (const text of texts) expect.soft(section).toContain(text);
   });
 
+  it.each([
+    "this `scope` holds no milestone title",
+    "uses this value for the draft and picks no other one",
+    "An absent milestone never counts as `none`.",
+    "before the next issue subagent of the draft starts",
+    "This also holds before an issue-post subagent.",
+    "names the picked milestone, or `none`, for each draft of a new issue that is not posted",
+  ])("documents how the picked milestone stays known: %s", (words) => {
+    const doc = readDoc("docs/dev/planner-subagent/planner-subagent.md");
+    const section = (markdownSection(doc, "The milestone of an outside proposal") ?? "").replace(/\s+/g, " ");
+    expect(section).toContain(words);
+  });
+
+  it("links the milestone of the draft in the rules of the prompt", () => {
+    const doc = readDoc("docs/dev/planner-subagent/planner-subagent.md");
+    const section = (markdownSection(doc, "The prompt") ?? "").replace(/\s+/g, " ");
+    expect(section).toContain("the item also gives the milestone of the draft");
+  });
+
+  it.each([
+    "Use this value and pick no other one.",
+    "An absent value is not the milestone none.",
+    "before you start your next issue subagent for the draft, also before a poster",
+    "your result gives the milestone or none of each new issue that you did not post",
+  ])("keeps the picked milestone in the prompt: %s", (words) => {
+    expect(plannerTemplateBody("planner-subagent")).toContain(words);
+  });
+
   it("keeps the orchestrator proposal queue Claude-only and shares the model read", () => {
     const doc = readFileSync(packagePath("docs/dev/planner-subagent/planner-subagent.md"), "utf8");
     const proposal = markdownSubsection(doc, "The proposal file");
