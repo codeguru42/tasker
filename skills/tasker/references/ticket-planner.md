@@ -1,6 +1,6 @@
 ---
 name: ticket-planner
-description: Load this reference when you start or hand off the ticket planner of a milestone with tasker.
+description: Load this reference when you start, hand off or end the ticket planner of a milestone with tasker.
 ---
 
 ## `tasker ticket-planner`
@@ -90,10 +90,12 @@ These errors stop the command before it makes a milestone, a folder of the ticke
 - `cannot read the approved spec at <path>: <error>`: the file of the approved spec exists, but tasker cannot read it.
 - `the milestone <slug> already has an open ticket planner in tab <tab id>`: use the session in this tab. For a handoff
   of that session, use `--handoff`. If that session ended, start a later session with the steps of
-  [The start of a herdr session](../../../docs/sessions.md#the-start-of-a-herdr-session).
+  [The start of a herdr session](../../../docs/sessions.md#the-start-of-a-herdr-session). If no session will continue
+  the work, end the ticket planner with [`tasker ticket-planner end`](#tasker-ticket-planner-end).
 - `the milestone <slug> already has an open ticket planner, but the role database has no tab for it`: the role database
   is damaged.
-- `the ticket planner of the milestone <slug> ended`: tasker starts no second ticket planner for a milestone.
+- `the ticket planner of the milestone <slug> ended`: `tasker ticket-planner end` ended it, also with `--force`. tasker
+  starts no second ticket planner for a milestone.
 - `the milestone "<title>" is closed`: the only milestone that matches is closed.
 - `more than one milestone has the slug <slug>: "<title>" (<state>), ...`: the list names each milestone that matches.
 - `the jira tracker has no milestones`: the repo has a Jira tracker.
@@ -123,8 +125,9 @@ The new tab stays open. For a start without `--handoff`, the error code decides 
   command again. The herdr agent name is the first 32 characters of the session name. Two milestones with the same first
   characters can thus have the same agent name.
 - After each other start error, for example `timeout`, `agent_name_not_found` or an error with no code, a session can
-  run. The stored ticket planner stays. A second start then stops with the error of an open ticket planner. No command
-  removes this ticket planner from the role database.
+  run. The stored ticket planner stays. A second start then stops with the error of an open ticket planner. If no
+  session runs, end this ticket planner with [`tasker ticket-planner end`](#tasker-ticket-planner-end) and `--force`.
+  This also closes the new tab. A later start then stops with the error of an ended ticket planner.
 
 If the removal fails, tasker also prints `cannot remove the ticket planner from the role database: <error>`. The stored
 ticket planner then stays.
@@ -236,9 +239,9 @@ Without `--force`, tasker does all these checks and prints all problems in one l
 - The tab has no pane other than the pane of the ticket planner. If the tab is gone, this check passes.
 - The milestone has no open spec planner.
 
-A file or a tab that tasker cannot read is also a problem. Only `proposal-states.md` and the folder `outside-spec/` can
-be missing. If tasker finds a problem, it changes no row, closes no tab and exits with code 1. For example, it prints
-this text on stderr:
+A file or a tab that tasker cannot read is also a problem. For a file, the line is `cannot read <path>: <error>`. Only
+`proposal-states.md` and the folder `outside-spec/` can be missing. If tasker finds a problem, it changes no row, closes
+no tab and exits with code 1. For example, it prints this text on stderr:
 
 ```text
 cannot end ticket planner 1 for codeguru42/tasker "M36 — Ticket Planner":
