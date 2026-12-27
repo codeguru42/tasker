@@ -1070,6 +1070,7 @@ describe("spec-planner start", () => {
     [
       firstLine,
       'initial name: "Spec Work"',
+      "The command below closes the stored tab and abandons the spec. If the handoff is complete, run it without --force.",
       "If no session continues its work, end it before a new start: tasker spec-planner end --force --repo 'codeguru42/tasker' -- 'Spec Work'",
       "",
     ].join("\n");
