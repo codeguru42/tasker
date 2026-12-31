@@ -21,6 +21,7 @@ import {
   NEW_TAB_ID_LINES,
   newTabAnswer,
   SESSION_ID_ARGS,
+  sessionIdOf,
   sessionStartAnswer,
   UUID,
 } from "../helpers/herdr.js";
@@ -264,8 +265,7 @@ describe.each(startCommands)("$name in a new tab", (row) => {
     const ids: string[] = [];
     for (let start = 0; start < 2; start += 1) {
       const { calls } = await runStart(row, {});
-      const sessionCall = calls[1];
-      ids.push(sessionCall[sessionCall.indexOf("--session-id") + 1]);
+      ids.push(sessionIdOf(calls[1]));
     }
 
     for (const id of ids) expect(id).toMatch(UUID);

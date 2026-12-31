@@ -40,15 +40,18 @@ import {
   useOneRepoConfig,
   validConfig,
 } from "../helpers/config.js";
-import { expectedCall, herdrScriptsDir, SESSION_ID_ARGS, UUID } from "../helpers/herdr.js";
+import { expectedCall, herdrScriptsDir, SESSION_ID_ARGS, sessionIdOf, UUID } from "../helpers/herdr.js";
 import { endNewestSpecPlanner, openPlannerStoreAt, withPlannerStoreAt } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { EMPTY_STATE_TABLE, writeQuestion } from "../helpers/question-files.js";
 import {
   layoutStepRows,
   makeOldPlannerDatabase,
+  NO_START_VALUES,
   oldPlannerTables,
   roleDatabaseTables,
+  startValueColumns,
+  storedStartValues,
   tableNames,
   withRawDatabase,
 } from "../helpers/store.js";
@@ -2200,6 +2203,8 @@ describe("the session entry of a spec planner", () => {
     return {
       dataRoot,
       calls: () => ({ claude: readArgLog(argLog), pi: readArgLog(piArgLog) }),
+      // The start value columns of each stored session.
+      values: () => roleDatabaseTables(roleDatabasePath(dataRoot)).roleSessions.map(startValueColumns),
       start: (...options: string[]) => runSpecPlanner("start", "Spec Work", "--repo", "tasker", ...options),
     };
   }
@@ -2235,7 +2240,7 @@ describe("the session entry of a spec planner", () => {
         expect(await runSpecPlanner("start", name, "--repo", "tasker")).toMatchObject({ code: 0, err: "" });
       }
 
-      const ids = calls()[provider].map((call) => call[call.indexOf("--session-id") + 1]);
+      const ids = calls()[provider].map(sessionIdOf);
       expect(ids).toHaveLength(2);
       for (const id of ids) expect(id).toMatch(UUID);
       expect(ids[0]).not.toBe(ids[1]);
@@ -2249,6 +2254,45 @@ describe("the session entry of a spec planner", () => {
       expect(vi.mocked(startHerdrSession).mock.calls).toMatchObject([[{ kind: provider, args: sessionArgs }]]);
       expect(calls()).toEqual({ claude: [], pi: [] });
     });
+  });
+
+  describe.each([
+    { name: "a claude entry with no config", entry: completeSessions()["spec-planner"] },
+    {
+      name: "a pi entry with config",
+      entry: { ...completeSessions({ "spec-planner": "pi" })["spec-planner"], config: { correctiveTurns: 2 } },
+    },
+  ])("the start values of $name", ({ entry }) => {
+    const sessions = { ...completeSessions(), "spec-planner": entry };
+
+    it("are in the row of a start in the current terminal", async () => {
+      const { calls, values, start } = useSessions(sessions);
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      const [call] = Object.values(calls()).flat();
+      expect(values()).toEqual([storedStartValues(entry, sessionIdOf(call))]);
+    });
+
+    it("are in the row of a start with --new-tab", async () => {
+      const { values, start } = useSessions(sessions);
+
+      expect(await start("--new-tab")).toMatchObject({ code: 0, err: "" });
+
+      const [input] = vi.mocked(startHerdrSession).mock.calls[0];
+      expect(values()).toEqual([storedStartValues(entry, sessionIdOf(input.args))]);
+    });
+
+    it.each([[["--no-session"]], [["--new-tab", "--no-session"]]])(
+      "are only the subagents in the row of a start with %j",
+      async (options) => {
+        const { values, start } = useSessions(sessions);
+
+        expect(await start(...options)).toMatchObject({ code: 0, err: "" });
+
+        expect(values()).toEqual([{ ...NO_START_VALUES, subagents: entry.subagents }]);
+      },
+    );
   });
 
   it.each(START_FORMS)("makes nothing for %s when the entry is missing", async (_form, options) => {

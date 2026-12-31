@@ -197,6 +197,22 @@ export const NO_START_VALUES = {
   config: null,
 };
 
+// The start value columns of a row in role_sessions. subagents and config hold the parsed JSON.
+export function startValueColumns(row: Record<string, unknown>): Record<string, unknown> {
+  const columns = Object.fromEntries(Object.keys(NO_START_VALUES).map((column) => [column, row[column]]));
+  const parsed = (column: string): unknown => {
+    const text = columns[column];
+    return typeof text === "string" ? JSON.parse(text) : text;
+  };
+  return { ...columns, subagents: parsed("subagents"), config: parsed("config") };
+}
+
+// The start value columns that a start with the raw session entry stores, as startValueColumns() gives them.
+export function storedStartValues(entry: Record<string, unknown>, sessionId: string): Record<string, unknown> {
+  const { provider, model, effort, subagents, config = {} } = entry;
+  return { session_id: sessionId, provider_session_id: null, provider, model, effort, subagents, config };
+}
+
 // The rows of the layout steps that ran, in the order of their number. It does not open the planner store, so it runs
 // no migration.
 export function layoutStepRows(dbPath: string): { number: number; ran_at: string }[] {

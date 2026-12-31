@@ -14,6 +14,7 @@ import {
   NEW_TAB_ID_LINES,
   newTabAnswer,
   SESSION_ID_ARGS,
+  sessionIdOf,
   sessionStartAnswer,
   sessionStartFailure,
 } from "../helpers/herdr.js";
@@ -22,7 +23,7 @@ import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { orchestratorMilestonePrompt, orchestratorSetPrompt } from "../helpers/prompt-templates.js";
 import { EMPTY_STATE_TABLE } from "../helpers/question-files.js";
 import { runStartCommand } from "../helpers/start-commands.js";
-import { roleDatabaseTables, withRawDatabase } from "../helpers/store.js";
+import { roleDatabaseTables, startValueColumns, storedStartValues, withRawDatabase } from "../helpers/store.js";
 import { writeFileWithParents } from "../helpers/temp.js";
 
 const REPO_KEY = "codeguru42/tasker";
@@ -96,6 +97,22 @@ describe("orchestrator start", () => {
     }
     expect(readFileSync(questionStates, "utf8")).toBe(EMPTY_STATE_TABLE);
     expect(existsSync(join(folder, "handoffs"))).toBe(false);
+  });
+
+  it("stores the start values and the session ID", async () => {
+    const { rows, sessionAnswer } = useOrchestrator();
+
+    const { result, herdrCalls } = await runStartCommand(
+      { gh: [OPEN_MILESTONE], herdr: [tabAnswer, sessionAnswer()] },
+      ...START,
+    );
+
+    expect(result.code).toBe(0);
+    const values = rows().roleSessions.map(startValueColumns);
+    expect(values).toEqual([storedStartValues(completeSessions().orchestrator, sessionIdOf(herdrCalls[1]))]);
+    const { "issue-planner": issuePlanner, ...others } = values[0].subagents as Record<string, { subagents?: object }>;
+    expect(Object.keys(others).sort()).toEqual(["opener", "reuse", "task", "write"]);
+    expect(Object.keys(issuePlanner.subagents ?? {}).sort()).toEqual(["issue-draft", "issue-post", "issue-review"]);
   });
 
   describe("the session entry", () => {

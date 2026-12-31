@@ -26,8 +26,10 @@ import {
   NEW_TAB_ID_LINES,
   newTabAnswer,
   SESSION_ID_ARGS,
+  sessionIdOf,
   sessionStartAnswer,
   sessionStartFailure,
+  UUID,
 } from "../helpers/herdr.js";
 import {
   endNewestSpecPlanner,
@@ -44,7 +46,13 @@ import {
 } from "../helpers/prompt-templates.js";
 import { EMPTY_STATE_TABLE } from "../helpers/question-files.js";
 import { runStartCommand } from "../helpers/start-commands.js";
-import { makeOldPlannerDatabase, NO_START_VALUES, roleDatabaseTables, withRawDatabase } from "../helpers/store.js";
+import {
+  makeOldPlannerDatabase,
+  roleDatabaseTables,
+  startValueColumns,
+  storedStartValues,
+  withRawDatabase,
+} from "../helpers/store.js";
 import { treeSnapshot, useProcessEnv, useTempDir, writeFileWithParents } from "../helpers/temp.js";
 
 const REPO_KEY = "codeguru42/tasker";
@@ -184,6 +192,20 @@ describe("ticket-planner start", () => {
       expect(existsSync(join(fixture.runFolder, folder)), folder).toBe(true);
     }
     expect(readFileSync(join(fixture.runFolder, "questions", "question-states.md"), "utf8")).toBe(EMPTY_STATE_TABLE);
+  });
+
+  it("stores the start values and the session ID", async () => {
+    const fixture = useTicketPlanner();
+
+    const { result, herdrCalls } = await runStartCommand(
+      { gh: NEW_MILESTONE, herdr: [tabAnswer, fixture.sessionAnswer()] },
+      ...START,
+    );
+
+    expect(result.code).toBe(0);
+    expect(fixture.rows().roleSessions.map(startValueColumns)).toEqual([
+      storedStartValues(completeSessions()["ticket-planner"], sessionIdOf(herdrCalls[1])),
+    ]);
   });
 
   // Case 2
@@ -1369,7 +1391,14 @@ describe("ticket-planner start --handoff", () => {
         pane_id: NEW_SESSION.paneId,
         report_pane_id: reportPaneId,
         started_at: expect.any(String) as string,
-        ...NO_START_VALUES,
+        // The model and the effort of ticket-planner in completeSessions().
+        session_id: expect.stringMatching(UUID) as string,
+        provider_session_id: null,
+        provider: "claude",
+        model: "sonnet",
+        effort: "xhigh",
+        subagents: expect.any(String) as string,
+        config: "{}",
       },
     ],
   });
@@ -1399,6 +1428,37 @@ describe("ticket-planner start --handoff", () => {
     });
     expect(fixture.rows()).toEqual(withNewSession(before, roleId, reportPaneId));
     expect(existsSync(fixture.milestone)).toBe(false);
+  });
+
+  it("stores the start values with a new session ID and changes nothing in the row of the first start", async () => {
+    const fixture = useTicketPlanner();
+    const first = await runStartCommand({ gh: NEW_MILESTONE, herdr: [tabAnswer, fixture.sessionAnswer()] }, ...START);
+    expect(first.result.code).toBe(0);
+    const before = fixture.rows();
+    const session = sessionStartAnswer({
+      agentName: ANY_ARG,
+      paneId: NEW_SESSION.paneId,
+      sessionArgs: ["-n", OWN_NAME, ...SESSION_ID_ARGS, ...MODEL_ARGS],
+      prompt: ANY_ARG,
+    });
+
+    const second = await runStartCommand(
+      { herdr: [newTabAnswer(OWN_NAME, NEW_SESSION), session], env: { HERDR_PANE_ID: "w1:p2" } },
+      ...START,
+      ...["--handoff", join(sep, "handoffs", `2026-12-25-1530-${SLUG}-ticket-planner.md`)],
+    );
+
+    expect(second.result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
+    const [oldRow, newRow, ...others] = fixture.rows().roleSessions;
+    expect(others).toEqual([]);
+    expect(oldRow).toEqual(before.roleSessions[0]);
+    const entry = completeSessions()["ticket-planner"];
+    const [firstId, secondId] = [first, second].map(({ herdrCalls }) => sessionIdOf(herdrCalls[1]));
+    expect([oldRow, newRow].map(startValueColumns)).toEqual([
+      storedStartValues(entry, firstId),
+      storedStartValues(entry, secondId),
+    ]);
+    expect(secondId).not.toBe(firstId);
   });
 
   // Hands off the open run 2 after a forced end of run 1. It gives the fields of the start prompt.

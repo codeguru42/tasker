@@ -21,6 +21,11 @@ export const ANY_ARG = "<any argument>";
 // The arguments that give a session its random session ID. They stand directly after "-n <own name>".
 export const SESSION_ID_ARGS: readonly string[] = ["--session-id", ANY_ARG];
 
+// The session ID in the arguments of a session start.
+export function sessionIdOf(call: readonly string[]): string {
+  return call[call.indexOf("--session-id") + 1];
+}
+
 // The form of a random session ID.
 export const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
