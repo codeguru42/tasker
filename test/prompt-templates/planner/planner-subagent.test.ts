@@ -443,11 +443,30 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     const startText = start.replace(/\s+/g, " ");
     expect.soft(startText).toMatch(/the orchestrator and the ticket planner start planner subagents under their own rules/i);
     expect.soft(startText).toMatch(/both starters do these steps.{0,180}tasker show-config --repo/i);
-    expect.soft(start).toMatch(/sessions\.models\.issue-planner[\s\S]{0,120}sessions\.models\.issue-draft[\s\S]{0,120}sessions\.models\.issue-review[\s\S]{0,120}sessions\.models\.issue-post/i);
+    const entry = "sessions\\.<role>\\.subagents\\.issue-planner";
+    const nested = ["issue-draft", "issue-review", "issue-post"].map((kind) => `${entry}\\.subagents\\.${kind}\``);
+    expect.soft(startText).toMatch(new RegExp([`${entry}\``, ...nested].join(".{0,120}")));
+    expect.soft(startText).toMatch(/`<role>` is[^.]{0,80}`orchestrator`[^.]{0,60} or [^.]{0,60}`ticket-planner`/);
     expect.soft(start.replace(/\s+/g, " ")).toContain(
       "The three issue keys are `issue-draft`, `issue-review` and `issue-post`.",
     );
     expect.soft(promptRules).toMatch(/model_issue_draft.{0,100}model_issue_review.{0,100}model_issue_post/);
+  });
+
+  it.each([
+    ["The start", "If the read works and gives no entry, do not start the subagent."],
+    ["The start", "This is a failed start."],
+    [
+      "The count of planner subagents",
+      "The key has no default. A read that gives no value counts as a failed read.",
+    ],
+  ])("gives the rule for a missing value in the section %s: %s", (heading, words) => {
+    const doc = readDoc("docs/dev/planner-subagent/planner-subagent.md");
+    expect(flat(markdownSubsection(doc, heading) || markdownSection(doc, heading))).toContain(words);
+  });
+
+  it("does not say that an issue key has no entry", () => {
+    expect(flat(readDoc("docs/dev/planner-subagent/planner-subagent.md"))).not.toContain("the key has no entry");
   });
 
   it("documents the orchestrator draft folder and failed match reads", () => {
