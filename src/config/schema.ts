@@ -297,6 +297,15 @@ const SessionRoleSchema = z.strictObject({
 
 // The subagent roles. A subagent is a helper that a Claude Code session starts with its Agent tool.
 const subagentRoleShape = {
+  "issue-planner": SessionRoleSchema.optional().describe(
+    "The model and effort for planner subagents, which an orchestrator or a ticket planner starts for each item of planning work.",
+  ),
+  "ticket-list": SessionRoleSchema.optional().describe(
+    "The model and effort for ticket list subagents, which a ticket planner starts to make its ticket list.",
+  ),
+  "ticket-list-review": SessionRoleSchema.optional().describe(
+    "The model and effort for ticket list review subagents, which a ticket planner starts to review its ticket list.",
+  ),
   "issue-draft": SessionRoleSchema.optional().describe(
     "The model and effort for draft subagents, which a planner subagent starts to draft an issue.",
   ),
@@ -321,9 +330,7 @@ const subagentRoleShape = {
 };
 
 const SessionModelsSchema = z.strictObject({
-  planner: SessionRoleSchema.optional().describe(
-    "The model and effort for the planner subagent and for ticket planner sessions.",
-  ),
+  "ticket-planner": SessionRoleSchema.optional().describe("The model and effort for ticket planner sessions."),
   orchestrator: SessionRoleSchema.optional().describe("The model and effort for orchestrator sessions."),
   question: SessionRoleSchema.optional().describe("The model and effort for question sessions."),
   "spec-planner": SessionRoleSchema.optional().describe("The model and effort for the spec planner."),

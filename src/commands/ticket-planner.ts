@@ -81,7 +81,7 @@ function namedSession(
 ): Pick<NewTabStart, "workspaceId" | "ownName" | "kind" | "args"> {
   const ownName = ticketPlannerOwnName(slug);
   const { kind, models } = repo.sessions;
-  const args = orFail(io, () => sessionArgs(ownName, kind, models.planner));
+  const args = orFail(io, () => sessionArgs(ownName, kind, models["ticket-planner"]));
   return { workspaceId: currentPane.workspaceId, ownName, kind, args };
 }
 
@@ -213,7 +213,7 @@ async function startWithNoMilestone(io: Io, options: RoleStartOptions): Promise<
   );
   const ownName = firstName();
   const { kind, models } = repo.sessions;
-  const args = orFail(io, () => sessionArgs(ownName, kind, models.planner));
+  const args = orFail(io, () => sessionArgs(ownName, kind, models["ticket-planner"]));
   await startSessionInNewTab(io, {
     workspaceId: currentPane.workspaceId,
     ownName,
