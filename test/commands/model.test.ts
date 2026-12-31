@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { model } from "../../src/commands/model.js";
 import { showConfig } from "../../src/commands/show-config.js";
 import { loadConfig } from "../../src/config/load.js";
-import { ConfigError, parseConfig, SESSION_ROLES } from "../../src/config/schema.js";
+import { ConfigError, parseConfig } from "../../src/config/schema.js";
 import { runCommand, runHelp } from "../helpers/cli.js";
 import {
   mixedAssistant,
@@ -32,9 +32,11 @@ const ASSISTANT = {
   review: { provider: "claude", model: "opus", effort: "high", config: {} },
 };
 
+const ROLES_OF_SESSIONS = ["ticket-planner", "orchestrator", "question", "spec-planner"];
+
 // The printed sessions.models: null for each role, with the given entries on top.
 function sessionModels(entries: Record<string, unknown> = {}): Record<string, unknown> {
-  return { ...Object.fromEntries(SESSION_ROLES.map((role) => [role, null])), ...entries };
+  return { ...Object.fromEntries(ROLES_OF_SESSIONS.map((role) => [role, null])), ...entries };
 }
 
 // The output for one assistant role.
@@ -42,7 +44,7 @@ function assistantOutput(role: string, entry: unknown): string {
   return printedJson({ assistant: { [role]: entry } });
 }
 
-// The output for one session role or subagent role.
+// The output for one session role.
 function sessionOutput(role: string, entry: unknown): string {
   return printedJson({ sessions: { models: { [role]: entry } } });
 }
@@ -110,13 +112,12 @@ describe("model", () => {
     it.each([
       ["one session role", { orchestrator: { model: "opus", effort: "xhigh" } }],
       [
-        "some session roles and a subagent role",
+        "all session roles",
         {
           "ticket-planner": { model: "opus", effort: "xhigh" },
           orchestrator: { model: "sonnet", effort: "max" },
           question: { model: "opus", effort: "max" },
           "spec-planner": { model: "sonnet", effort: "high" },
-          write: { model: "opus", effort: "max" },
         },
       ],
     ])("prints the entries of %s after the assistant roles", async (_name, models) => {
@@ -164,7 +165,10 @@ describe("model", () => {
 
       const { assistant, sessions } = JSON.parse(shown.out);
       // show-config prints the keys of the file first, so the two outputs can differ in the key order.
-      expect(JSON.parse(result.out)).toEqual({ assistant, sessions: { models: sessions.models } });
+      expect(JSON.parse(result.out)).toEqual({
+        assistant,
+        sessions: { models: Object.fromEntries(ROLES_OF_SESSIONS.map((role) => [role, sessions.models[role]])) },
+      });
     });
 
     it.each(["operator", "planner"])("rejects the role %s as not a choice", async (role) => {
@@ -177,7 +181,7 @@ describe("model", () => {
       expect(result.out).toBe("");
       expect(result.err).toContain(`argument '${role}' is invalid`);
       expect(result.err).toContain(
-        "Allowed choices are plan, execute, review, ticket-planner, orchestrator, question, spec-planner, issue-planner, ticket-list, ticket-list-review, issue-draft, issue-review, issue-post, write, opener, reuse, task.",
+        "Allowed choices are plan, execute, review, ticket-planner, orchestrator, question, spec-planner.",
       );
       expectNothingChanged(file, before);
     });
@@ -214,7 +218,6 @@ describe("model", () => {
       const entry = await runModel(REPO, "--role", "orchestrator");
       const question = await runModel(REPO, "--role", "question");
       const specPlanner = await runModel(REPO, "--role", "spec-planner");
-      const subagent = await runModel(REPO, "--role", "issue-post");
 
       expect(none).toEqual({ code: 0, out: sessionOutput("ticket-planner", null), err: "" });
       expect(entry).toEqual({
@@ -228,7 +231,6 @@ describe("model", () => {
         out: sessionOutput("spec-planner", { model: "opus", effort: "high" }),
         err: "",
       });
-      expect(subagent).toEqual({ code: 0, out: sessionOutput("issue-post", null), err: "" });
     });
 
     it("prints the loader errors for an invalid configuration", async () => {
@@ -453,155 +455,6 @@ describe("model", () => {
       expect(result.code).toBe(0);
       expectNothingChanged(file, printedJson(expected).trimEnd());
     });
-
-    it.each([
-      "ticket-planner",
-      "orchestrator",
-      "question",
-      "spec-planner",
-      "issue-planner",
-      "ticket-list",
-      "ticket-list-review",
-      "issue-draft",
-      "issue-review",
-      "issue-post",
-      "write",
-      "opener",
-      "reuse",
-      "task",
-    ] as const)("sets a new entry of the role %s in a file with no sessions key", async (role) => {
-      const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
-      const expected = rawFile(file.dataRoot);
-      expected.repos.tasker.sessions = { models: { [role]: { model: "opus", effort: "high" } } };
-
-      const result = await runModel(REPO, "--role", role, "--model", "opus", "--effort", "high");
-
-      expect(result).toEqual({ code: 0, out: sessionOutput(role, { model: "opus", effort: "high" }), err: NOTE });
-      expectNothingChanged(file, printedJson(expected));
-    });
-
-    it("adds the key models when sessions has no models key", async () => {
-      const file = useConfigFile((dataRoot) => {
-        const raw = rawFile(dataRoot);
-        raw.repos.tasker.sessions = { kind: "claude" };
-        return printedJson(raw);
-      });
-      const expected = rawFile(file.dataRoot);
-      expected.repos.tasker.sessions = {
-        kind: "claude",
-        models: { "ticket-planner": { model: "claude-opus-5-5", effort: "xhigh" } },
-      };
-
-      const result = await runModel(
-        REPO,
-        "--role",
-        "ticket-planner",
-        "--model",
-        "claude-opus-5-5",
-        "--effort",
-        "xhigh",
-      );
-
-      expect(result).toEqual({
-        code: 0,
-        out: sessionOutput("ticket-planner", { model: "claude-opus-5-5", effort: "xhigh" }),
-        err: NOTE,
-      });
-      expectNothingChanged(file, printedJson(expected));
-    });
-
-    it("sets a pi model of a session role under the kind pi", async () => {
-      const file = useConfigFile((dataRoot) => {
-        const raw = rawFile(dataRoot);
-        raw.repos.tasker.sessions = { kind: "pi" };
-        return printedJson(raw);
-      });
-      const expected = rawFile(file.dataRoot);
-      expected.repos.tasker.sessions = {
-        kind: "pi",
-        models: { "ticket-planner": { model: PI_MODEL, effort: "xhigh" } },
-      };
-
-      const result = await runModel(REPO, "--role", "ticket-planner", "--model", PI_MODEL, "--effort", "xhigh");
-
-      expect(result).toEqual({
-        code: 0,
-        out: sessionOutput("ticket-planner", { model: PI_MODEL, effort: "xhigh" }),
-        err: NOTE,
-      });
-      expectNothingChanged(file, printedJson(expected));
-    });
-
-    it("sets the effort max of the subagent role reuse with an entry", async () => {
-      const file = useConfigFile((dataRoot) => {
-        const raw = rawFile(dataRoot);
-        raw.repos.tasker.sessions = { models: { reuse: { model: "opus", effort: "low" } } };
-        return printedJson(raw);
-      });
-      const expected = rawFile(file.dataRoot);
-      expected.repos.tasker.sessions = { models: { reuse: { model: "opus", effort: "max" } } };
-
-      const result = await runModel(REPO, "--role", "reuse", "--effort", "max");
-
-      expect(result).toEqual({ code: 0, out: sessionOutput("reuse", { model: "opus", effort: "max" }), err: NOTE });
-      expectNothingChanged(file, printedJson(expected));
-    });
-
-    it.each([
-      ["orchestrator", "max"],
-      ["spec-planner", "high"],
-    ] as const)("keeps the model of the session role %s when only the effort is given", async (role, effort) => {
-      const file = useConfigFile((dataRoot) => {
-        const raw = rawFile(dataRoot);
-        raw.repos.tasker.sessions = { models: { [role]: { model: "opus", effort: "low" } } };
-        return printedJson(raw);
-      });
-      const expected = rawFile(file.dataRoot);
-      expected.repos.tasker.sessions = { models: { [role]: { model: "opus", effort } } };
-
-      const result = await runModel(REPO, "--role", role, "--effort", effort);
-
-      expect(result).toEqual({ code: 0, out: sessionOutput(role, { model: "opus", effort }), err: NOTE });
-      expectNothingChanged(file, printedJson(expected));
-    });
-
-    it("keeps the effort of a subagent role with an entry when only the model is given", async () => {
-      const file = useConfigFile((dataRoot) => {
-        const raw = rawFile(dataRoot);
-        raw.repos.tasker.sessions = { models: { "issue-review": { model: "opus", effort: "high" } } };
-        return printedJson(raw);
-      });
-      const expected = rawFile(file.dataRoot);
-      expected.repos.tasker.sessions = { models: { "issue-review": { model: "sonnet", effort: "high" } } };
-
-      const result = await runModel(REPO, "--role", "issue-review", "--model", "sonnet");
-
-      expect(result).toEqual({
-        code: 0,
-        out: sessionOutput("issue-review", { model: "sonnet", effort: "high" }),
-        err: NOTE,
-      });
-      expectNothingChanged(file, printedJson(expected));
-    });
-
-    it("keeps the effort of a session role with an entry when only the model is given", async () => {
-      const file = useConfigFile((dataRoot) => {
-        const raw = rawFile(dataRoot);
-        raw.repos.tasker.sessions = { models: { orchestrator: { model: "opus", effort: "xhigh" } } };
-        return printedJson(raw);
-      });
-      const expected = rawFile(file.dataRoot);
-      expected.repos.tasker.sessions = { models: { orchestrator: { model: "sonnet", effort: "xhigh" } } };
-
-      const result = await runModel(REPO, "--role", "orchestrator", "--model", "sonnet");
-
-      expect(result).toEqual({
-        code: 0,
-        out: sessionOutput("orchestrator", { model: "sonnet", effort: "xhigh" }),
-        err: NOTE,
-      });
-      expectNothingChanged(file, printedJson(expected));
-    });
   });
 
   describe("provider and config", () => {
@@ -766,16 +619,7 @@ describe("model", () => {
       [["--role", "plan", "--config", "null"], "--config must be a JSON object\n"],
       [["--provider", "pi"], "name the role with --role\n"],
       [["--config", "{}"], "name the role with --role\n"],
-      ...["orchestrator", "task"].flatMap((role): [string[], string][] => [
-        [["--role", role, "--provider", "pi"], `--provider is only for an assistant role, not for the role ${role}\n`],
-        [["--role", role, "--config", "{}"], `--config is only for an assistant role, not for the role ${role}\n`],
-      ]),
-      [
-        ["--role", "orchestrator", "--provider", "pi", "--config", "[]"],
-        "--provider is only for an assistant role, not for the role orchestrator\n" +
-          "--config is only for an assistant role, not for the role orchestrator\n",
-      ],
-    ] as [string[], string][])("refuses the options %j", async (args, err) => {
+    ])("refuses the options %j", async (args, err) => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
       const before = readFileSync(file.path, "utf8");
 
@@ -829,8 +673,6 @@ describe("model", () => {
   });
 
   describe("a set of a session role", () => {
-    const ROLES_OF_SESSIONS = ["orchestrator", "ticket-planner", "spec-planner", "question"];
-
     // rawFile() with an entry of each session role, so that a missing entry is not the reason of a refusal.
     function rawWithSessionRoles(dataRoot: string): ReturnType<typeof rawFile> {
       const raw = rawFile(dataRoot);
@@ -996,16 +838,16 @@ describe("model", () => {
     ])("prints the loader error and changes nothing for the pi model %s", async (badModel, error) => {
       const file = useConfigFile((dataRoot) => {
         const raw = rawFile(dataRoot);
-        raw.repos.tasker.sessions = { kind: "pi", models: { "ticket-planner": { model: PI_MODEL, effort: "high" } } };
+        raw.repos.tasker.assistant.plan = { provider: "pi", model: PI_MODEL, effort: "high" };
         return printedJson(raw);
       });
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runModel(REPO, "--role", "ticket-planner", "--model", badModel);
+      const result = await runModel(REPO, "--role", "plan", "--model", badModel);
 
       expect(result.code).toBe(1);
       expect(result.out).toBe("");
-      expect(result.err).toContain(`repos.tasker.sessions.models.ticket-planner.model: ${error}`);
+      expect(result.err).toContain(`repos.tasker.assistant.plan.model: ${error}`);
       expectNothingChanged(file, before);
     });
 
@@ -1019,91 +861,6 @@ describe("model", () => {
       expect(result.out).toBe("");
       expectNothingChanged(file, before);
     });
-
-    it.each([
-      ["ticket-planner", "only the model is given", ["--model", "opus"]],
-      ["ticket-planner", "only --effort is given", ["--effort", "high"]],
-      ["question", "only --effort is given", ["--effort", "high"]],
-      ["spec-planner", "only the model is given", ["--model", "opus"]],
-    ] as const)("fails for session role %s with no entry when %s", async (role, _name, args) => {
-      const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
-      const before = readFileSync(file.path, "utf8");
-
-      const result = await runModel(REPO, "--role", role, ...args);
-
-      expect(result).toEqual({
-        code: 1,
-        out: "",
-        err: `the role ${role} has no entry: give --model and --effort\n`,
-      });
-      expectNothingChanged(file, before);
-    });
-
-    it.each(["issue-planner", "ticket-list", "ticket-list-review", "task", "opener", "reuse", "spec-planner"])(
-      "prints null for the role %s with no entry",
-      async (role) => {
-        useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
-
-        const result = await runModel(REPO, "--role", role);
-
-        expect(result).toEqual({ code: 0, out: sessionOutput(role, null), err: "" });
-      },
-    );
-
-    describe.each([
-      ["only the model is given", ["--model", "sonnet"]],
-      ["only --effort is given", ["--effort", "high"]],
-    ])("when %s", (_name, args) => {
-      it.each(["issue-planner", "ticket-list", "ticket-list-review", "task", "opener", "reuse"])(
-        "requires an entry of the role %s",
-        async (role) => {
-          const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
-          const before = readFileSync(file.path, "utf8");
-
-          const result = await runModel(REPO, "--role", role, ...args);
-
-          expect(result).toEqual({
-            code: 1,
-            out: "",
-            err: `the role ${role} has no entry: give --model and --effort\n`,
-          });
-          expectNothingChanged(file, before);
-        },
-      );
-    });
-
-    it("requires a write model entry when only the effort is given", async () => {
-      const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
-      const before = readFileSync(file.path, "utf8");
-
-      const result = await runModel(REPO, "--role", "write", "--effort", "high");
-
-      expect(result).toEqual({
-        code: 1,
-        out: "",
-        err: "the role write has no entry: give --model and --effort\n",
-      });
-      expectNothingChanged(file, before);
-    });
-
-    it.each(["issue-planner", "ticket-list", "ticket-list-review", "issue-review", "opener", "reuse"])(
-      "prints the loader errors for a model of the role %s that the provider refuses",
-      async (role) => {
-        const file = useConfigFile((dataRoot) => {
-          const raw = rawFile(dataRoot);
-          raw.repos.tasker.sessions = { models: { [role]: { model: "opus", effort: "high" } } };
-          return printedJson(raw);
-        });
-        const before = readFileSync(file.path, "utf8");
-
-        const result = await runModel(REPO, "--role", role, "--model", "gpt-5");
-
-        expect(result.code).toBe(1);
-        expect(result.out).toBe("");
-        expect(result.err).toContain(`repos.tasker.sessions.models.${role}.model: is not a claude model: gpt-5`);
-        expectNothingChanged(file, before);
-      },
-    );
 
     it("prints the loader errors and changes nothing for xhigh on an assistant role", async () => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
@@ -1119,31 +876,11 @@ describe("model", () => {
       expectNothingChanged(file, before);
     });
 
-    it("prints the loader errors for a question model that the provider refuses", async () => {
-      const file = useConfigFile((dataRoot) => {
-        const raw = rawFile(dataRoot);
-        raw.repos.tasker.sessions = { models: { question: { model: "opus", effort: "high" } } };
-        return printedJson(raw);
-      });
-      const before = readFileSync(file.path, "utf8");
-
-      const result = await runModel(REPO, "--role", "question", "--model", "gpt-5");
-
-      expect(result.code).toBe(1);
-      expect(result.out).toBe("");
-      expect(result.err).toContain("repos.tasker.sessions.models.question.model: is not a claude model: gpt-5");
-      expectNothingChanged(file, before);
-    });
-
-    it("names the session roles, the subagent roles and the repo key in the help", async () => {
+    it("names the efforts of an assistant role and the repo key in the help", async () => {
       const { code, help } = await runHelp(model, "model");
 
       expect(code).toBe(0);
-      expect(help).toContain(
-        "The role to print or to set: an assistant role (plan, execute, review), a session role (ticket-planner, orchestrator, question, spec-planner) or a subagent role (issue-planner, ticket-list, ticket-list-review, issue-draft, issue-review, issue-post, write, opener, reuse, task)",
-      );
-      expect(help).toContain("xhigh and max are for a session role or a subagent role only");
-      expect(help).toContain("each subagent role");
+      expect(help).toContain("An assistant role does not accept xhigh and max");
       expect(help).toContain("<repo>");
       expect(help).toContain("--model <model>");
       expect(help).not.toContain("[model]");
