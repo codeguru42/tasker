@@ -61,10 +61,11 @@ The command runs these checks one at a time, in this order:
   `github`, `gh version` runs once, `gh auth` runs once for each account, and the project and label checks run for each
   repo. The board check runs after the project and label checks for each repo that sets `board`. For `jira`, `acli auth`
   runs once, and `jira token: <repo key>` runs for each repo that sets `baseBranchFieldName`.
-- Once for each assistant provider that the configuration uses, in the order of first use: the checks of the provider.
-  For `claude`, these are `claude version` and `claude login`, and on Linux also `sandbox: bwrap` and `sandbox: socat`.
-  For `codex`, these are `codex version` and `codex login`. For `pi`, these are `pi version`, on Linux also
-  `sandbox: bwrap`, `pi-auth:<upstream>` for each upstream, `superpowers:pi` and `simple-english:pi`.
+- Once for each assistant provider that a role names, in the order of first use: the checks of the provider. For
+  `claude`, these are `claude version` and `claude login`, and on Linux also `sandbox: bwrap` and `sandbox: socat`. For
+  `codex`, these are `codex version` and `codex login`. For `pi`, these are `pi version`, on Linux also
+  `sandbox: bwrap`, `pi-auth:<upstream>` for each upstream of the roles with the provider `pi`, `superpowers:pi` and
+  `simple-english:pi`.
 
 After the version line, the command prints one line for each check. Each line, also the version line, has a status
 (`ok`, `warn` or `error`), a name and the first line of the detail. The other lines of the detail and the remediation
@@ -129,12 +130,13 @@ for example `plan: opus (effort high)`. A session role or a subagent role with n
 example `ticket-planner: none`. With `--role`, it prints only that role.
 
 With `<model>`, `--effort` or both, the command changes the model, the effort or both of the role that `--role` names.
-For an assistant role, it changes `repos.<key>.assistant.models.<role>`. For a session role or a subagent role, it
-changes `repos.<key>.sessions.models.<role>`. It adds the keys `sessions`, `models` and the role when the file has no
-such key. A session role or a subagent role with no entry needs both `<model>` and `--effort`. The command makes sure
-that the new configuration is valid, with the model check of the provider, before it writes. If the new configuration is
-not valid, the command prints the errors and changes nothing. Then the command writes the new file in one step: a
-temporary file and a rename. It prints the new line of the role on stdout. It prints this note on stderr:
+For an assistant role, it changes `repos.<key>.assistant.<role>`. It keeps `provider` and `config` of the role. For a
+session role or a subagent role, it changes `repos.<key>.sessions.models.<role>`. It adds the keys `sessions`, `models`
+and the role when the file has no such key. A session role or a subagent role with no entry needs both `<model>` and
+`--effort`. The command makes sure that the new configuration is valid, with the model check of the provider, before it
+writes. If the new configuration is not valid, the command prints the errors and changes nothing. Then the command
+writes the new file in one step: a temporary file and a rename. It prints the new line of the role on stdout. It prints
+this note on stderr:
 `note: the new model and effort apply only to new sessions. A continued session keeps the model and the effort that it started with. A continued pi session runs on the model that pi reported, if pi reported one.`
 
 The command prints an error and exits with code 1 in these cases:
