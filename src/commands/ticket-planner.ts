@@ -363,6 +363,9 @@ async function nameTicketPlanner(io: Io, name: string, options: NameOptions): Pr
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
+    const storedName = orFail(io, () => store.initialNameOfSession(startValues.sessionId));
+    if (storedName !== undefined) fail(io, `this session already has a name: ${JSON.stringify(storedName)}`);
+
     const milestones = await orFailAsync(io, () =>
       matchingMilestones(
         issueProviderFor(config, repoKey),

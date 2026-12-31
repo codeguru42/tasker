@@ -121,6 +121,8 @@ export interface PlannerStore {
   ticketPlannerSessions(roleId: number): TicketPlannerSession[];
   // Whether the role has a session with this pane.
   hasTicketPlannerSession(roleId: number, paneId: string): boolean;
+  // The initial name of the role that has a session with this session ID.
+  initialNameOfSession(sessionId: string): string | undefined;
   // An ended orchestrator does not count.
   findOrchestrator(repoKey: string, slug: string): Orchestrator | undefined;
   // Stores one session. It uses the open role of the orchestrator, which keeps its first initial name, or makes a role.
@@ -237,6 +239,8 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
         started_at AS startedAt
       FROM role_sessions WHERE role_id = ? ORDER BY id`),
     ticketPlannerSessionInPane: db.prepare("SELECT id FROM role_sessions WHERE role_id = ? AND pane_id = ? LIMIT 1"),
+    initialNameOfSession: db.prepare(`SELECT r.initial_name AS initialName
+      FROM roles r JOIN role_sessions s ON s.role_id = r.id WHERE s.session_id = ?`),
     insertOrchestrator: db.prepare(`INSERT INTO roles
       (role_type, repo_key, milestone_slug, initial_name)
       VALUES ('orchestrator', ?, ?, ?)
@@ -388,6 +392,10 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
     },
     hasTicketPlannerSession(roleId, paneId) {
       return statements.ticketPlannerSessionInPane.get(roleId, paneId) !== undefined;
+    },
+    initialNameOfSession(sessionId) {
+      const row = statements.initialNameOfSession.get(sessionId) as { initialName: string } | undefined;
+      return row?.initialName;
     },
     findOrchestrator(repoKey, slug) {
       const row = statements.findOrchestrator.get(repoKey, slug) as Orchestrator | undefined;

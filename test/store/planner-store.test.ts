@@ -6,7 +6,13 @@ import { migrate, schemaVersion } from "../../src/store/migrate.js";
 import { createDataRoot, roleDatabasePath } from "../../src/store/layout.js";
 import { plannerMigrations } from "../../src/store/planner-migrations.js";
 import { openStore } from "../../src/store/store.js";
-import type { EndKind, PlannerStore, SpecPlannerRecord, TicketPlanner } from "../../src/store/planner-store.js";
+import type {
+  EndKind,
+  PlannerStore,
+  SpecPlannerRecord,
+  StoredStartValues,
+  TicketPlanner,
+} from "../../src/store/planner-store.js";
 import { failureOf, thrownBy } from "../helpers/errors.js";
 import { endNewestSpecPlanner, openPlannerStoreAt } from "../helpers/planner-store.js";
 import {
@@ -950,7 +956,7 @@ describe("the ticket planners of the store", () => {
 
   const insert = (
     store: PlannerStore,
-    fields: Partial<typeof TICKET_PLANNER & { noMilestone: boolean }> = {},
+    fields: Partial<typeof TICKET_PLANNER & { noMilestone: boolean; startValues: StoredStartValues }> = {},
   ): number => store.insertTicketPlanner({ noMilestone: false, ...TICKET_PLANNER, ...fields });
 
   const find = (store: PlannerStore, repoKey = "R", milestoneSlug = "s"): TicketPlanner | undefined =>
@@ -962,8 +968,11 @@ describe("the ticket planners of the store", () => {
 
   const LATER_SESSION = { tabId: "w1:t2", paneId: "w1:p2", reportPaneId: "w1:p9" as string | null };
 
-  const addSession = (store: PlannerStore, roleId: number, fields: Partial<typeof LATER_SESSION> = {}): number =>
-    store.addTicketPlannerSession({ roleId, ...LATER_SESSION, ...fields });
+  const addSession = (
+    store: PlannerStore,
+    roleId: number,
+    fields: Partial<typeof LATER_SESSION & { startValues: StoredStartValues }> = {},
+  ): number => store.addTicketPlannerSession({ roleId, ...LATER_SESSION, ...fields });
 
   const removeSession = (store: PlannerStore, sessionId: number): void => {
     store.removeTicketPlannerSession(sessionId);
@@ -1017,6 +1026,36 @@ describe("the ticket planners of the store", () => {
 
     expect(roleDatabaseTables(path).roles).toMatchObject([{ ticket_planner_no_milestone: stored }]);
     expect(find(store)).toMatchObject({ noMilestone });
+  });
+
+  const startValues = (sessionId: string): StoredStartValues => ({
+    sessionId,
+    provider: "claude",
+    model: "opus",
+    effort: "low",
+    config: {},
+    subagents: {},
+  });
+
+  it("gives the initial name of the role for the ID of an old session and of the newest session", async () => {
+    const { store } = await useStore();
+    const roleId = insert(store, { startValues: startValues("old") });
+    addSession(store, roleId, { startValues: startValues("newest") });
+    insert(store, { milestoneSlug: "t", initialName: "Other Work", startValues: startValues("other") });
+
+    expect(["old", "newest", "other"].map((id) => store.initialNameOfSession(id))).toEqual([
+      "Spec Work",
+      "Spec Work",
+      "Other Work",
+    ]);
+  });
+
+  it("gives no initial name for an unknown session ID", async () => {
+    const { store } = await useStore();
+    const roleId = insert(store, { startValues: startValues("known") });
+    addSession(store, roleId);
+
+    expect(store.initialNameOfSession("unknown")).toBeUndefined();
   });
 
   const nextRun = (store: PlannerStore): number => store.nextTicketPlannerRun("R", "s");
