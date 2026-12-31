@@ -316,7 +316,7 @@ describe("the ticket planner in the subagent rules", () => {
   });
 
   it.each([
-    { path: "docs/config.md", cell: "`planner`" },
+    { path: "docs/config.md", cell: "`ticket-planner`" },
     { path: "docs/dev/orchestrator/permissions.md", cell: "The planner subagent" },
   ])("names the role in the table row of $path: $cell", ({ path, cell }) => {
     const row = rowOf(readDoc(path), cell);

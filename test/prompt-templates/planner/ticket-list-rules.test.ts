@@ -208,8 +208,8 @@ describe("the file, the models and the reads of the ticket list", () => {
   });
 
   it.each([
-    ["planner", "ticket list subagent"],
-    ["issue-review", "ticket list review subagent"],
+    ["ticket-list", "ticket list subagent"],
+    ["ticket-list-review", "ticket list review subagent"],
   ])("names the ticket list in the row of the key %s", (key, words) => {
     const row = readDoc("docs/config.md")
       .split("\n")
@@ -217,12 +217,25 @@ describe("the file, the models and the reads of the ticket list", () => {
     expect(row).toContain(words);
   });
 
+  it("does not name the ticket list in the row of the key issue-review", () => {
+    const rows = readDoc("docs/config.md")
+      .split("\n")
+      .filter((line) => line.startsWith("| `issue-review` "));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).not.toContain("ticket list");
+  });
+
   it.each([
-    "of planner subagents and of ticket list subagents",
-    "of the ticket planner, of the planner subagent and of a ticket list subagent",
-    "The key `issue-review` also sets them for a ticket list review subagent.",
+    "A ticket list subagent uses the key `ticket-list`.",
+    "A ticket list review subagent uses the key `ticket-list-review`.",
   ])("says in the configuration page: %s", (words) => {
     expect(readDoc("docs/config.md").replace(/\s+/g, " ")).toContain(words);
+  });
+
+  it("does not give the key issue-review to a ticket list review subagent in the configuration page", () => {
+    expect(readDoc("docs/config.md").replace(/\s+/g, " ")).not.toContain(
+      "also sets them for a ticket list review subagent",
+    );
   });
 
   it("passes the planner subagent list of the ticket planner only to its planner subagents", () => {

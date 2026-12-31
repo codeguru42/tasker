@@ -80,12 +80,27 @@ describe("the old names of the ticket planner", () => {
 });
 
 describe("the rules after the removal of the older planner role", () => {
-  it.each(["No session has the role `planner`", "`planner` is only a key of `sessions.models`"])(
-    "says in the configuration page: %s",
-    (words) => {
-      expect(flat(readDoc("docs/config.md"))).toContain(words);
-    },
-  );
+  describe("the removed key planner in the configuration page", () => {
+    const page = readDoc("docs/config.md");
+    const errors = markdownSection(page, "Errors") ?? "";
+
+    it("is only in the section of the errors", () => {
+      expect(errors).not.toBe("");
+      expect(page.replace(errors, "")).not.toContain("`planner`");
+    });
+
+    it("has its error line and the steps of its repair in order", () => {
+      const text = flat(errors);
+      expect(text).toContain("`repos.<key>.sessions.models.planner: unrecognized key`");
+      const places = [
+        "Rename the key `planner` to `ticket-planner`.",
+        "`issue-planner` and `ticket-list`",
+        "`ticket-list-review`",
+      ].map((words) => text.indexOf(words));
+      expect(places).not.toContain(-1);
+      expect(places).toEqual([...places].sort((a, b) => a - b));
+    });
+  });
 
   it.each(["`tasker ticket-planner start`", "the user types the prompt of the file as the request"])(
     "gives the start of a ticket planner in a topic handoff: %s",

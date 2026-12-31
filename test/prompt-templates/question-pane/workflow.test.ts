@@ -1373,8 +1373,8 @@ describe("the role of the ticket planner in the docs", () => {
 
   it("uses the model key of the planner in the configuration doc", () => {
     const text = flatDoc("docs/config.md");
-    expect(text).toContain("The ticket planner has the role `ticket-planner` and uses the key `planner`.");
-    expect(readDoc("docs/config.md")).not.toMatch(/^\| `ticket-planner` /m);
+    expect(text).toContain("The ticket planner has the role `ticket-planner` and uses the key of the same name.");
+    expect(readDoc("docs/config.md")).toMatch(/^\| `ticket-planner` /m);
   });
 
   it("has its own role index", () => {
