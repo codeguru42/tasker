@@ -6,7 +6,7 @@ import type { Milestone } from "../../src/issues/milestone.js";
 import { shellQuote } from "../../src/shell-quote.js";
 import { roleDatabasePath } from "../../src/store/layout.js";
 import { runCommand } from "../helpers/cli.js";
-import { completeSessions, missingEntries, useOneRepoConfig } from "../helpers/config.js";
+import { completeSessions, expectSameConfigFile, missingEntries, useOneRepoConfig } from "../helpers/config.js";
 import { pathWithFirst } from "../helpers/fake-commands.js";
 import {
   failedGhAnswer,
@@ -95,7 +95,7 @@ function runFolders(milestone: string, { run = 1, olderRuns }: ExpectedRuns = {}
 }
 
 function useTicketPlanner({ spec = true, ...repoFields }: FixtureOptions = {}) {
-  const { dataRoot } = useOneRepoConfig(REPO_KEY, { sessions: completeSessions(), ...repoFields });
+  const { path, dataRoot } = useOneRepoConfig(REPO_KEY, { sessions: completeSessions(), ...repoFields });
   const milestone = join(dataRoot, "codeguru42-tasker", SLUG);
   const finalPath = join(milestone, "spec-planners", "final");
   if (spec) writeApprovedSpec(dataRoot, "codeguru42-tasker", SLUG);
@@ -125,6 +125,7 @@ function useTicketPlanner({ spec = true, ...repoFields }: FixtureOptions = {}) {
     );
 
   return {
+    path,
     dataRoot,
     dbPath,
     finalPath,
@@ -205,6 +206,27 @@ describe("ticket-planner start", () => {
     expect(result.code).toBe(0);
     expect(fixture.rows().roleSessions.map(startValueColumns)).toEqual([
       storedStartValues(completeSessions()["ticket-planner"], sessionIdOf(herdrCalls[1])),
+    ]);
+  });
+
+  it("changes only the effort of the post subagent for this start", async () => {
+    const fixture = useTicketPlanner();
+    const expected = structuredClone(completeSessions()["ticket-planner"]) as {
+      subagents: { "issue-planner": { subagents: Record<string, { effort: string }> } };
+    };
+    expected.subagents["issue-planner"].subagents["issue-post"].effort = "high";
+
+    const { result, herdrCalls } = await expectSameConfigFile(fixture.path, () =>
+      runStartCommand(
+        { gh: NEW_MILESTONE, herdr: [tabAnswer, fixture.sessionAnswer()] },
+        ...START,
+        ...["--subagents", '{"issue-planner": {"subagents": {"issue-post": {"effort": "high"}}}}'],
+      ),
+    );
+
+    expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+    expect(fixture.rows().roleSessions.map(startValueColumns)).toEqual([
+      storedStartValues(expected, sessionIdOf(herdrCalls[1])),
     ]);
   });
 
@@ -663,6 +685,19 @@ describe("ticket-planner start with no initial name", () => {
 
     expect([first.result.code, second.result.code]).toEqual([0, 0]);
     expect(startNames(first.herdrCalls)[0]).not.toBe(startNames(second.herdrCalls)[0]);
+  });
+
+  it("gives the values of the override options to the session and stores nothing", async () => {
+    const { path, dataRoot } = useTicketPlanner({ spec: false });
+    const answers = noNameAnswers({ sessionArgs: ["--model", "opus", "--effort", "low"] });
+
+    const { result, herdrCalls } = await expectSameConfigFile(path, () =>
+      runStartCommand({ herdr: answers }, ...START_NO_NAME, "--model", "opus", "--effort", "low"),
+    );
+
+    expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+    expect(herdrCalls).toEqual(answers.map(({ args }) => expectedCall(args)));
+    expect(existsSync(dataRoot)).toBe(false);
   });
 
   it("starts for a Jira repo", async () => {
@@ -1430,33 +1465,68 @@ describe("ticket-planner start --handoff", () => {
     expect(existsSync(fixture.milestone)).toBe(false);
   });
 
-  it("stores the start values with a new session ID and changes nothing in the row of the first start", async () => {
+  it.each([
+    {
+      name: "the configured values after a start with none",
+      startOptions: [],
+      handoffOptions: [],
+      firstValues: {},
+      secondValues: {},
+    },
+    {
+      name: "the configured model after a start with --model",
+      startOptions: ["--model", "opus"],
+      handoffOptions: [],
+      firstValues: { model: "opus" },
+      secondValues: {},
+    },
+    {
+      name: "the values of its own options",
+      startOptions: [],
+      handoffOptions: ["--model", "opus", "--effort", "low"],
+      firstValues: {},
+      secondValues: { model: "opus", effort: "low" },
+    },
+  ])("stores $name with a new session ID and does not change the old row", async (row) => {
     const fixture = useTicketPlanner();
-    const first = await runStartCommand({ gh: NEW_MILESTONE, herdr: [tabAnswer, fixture.sessionAnswer()] }, ...START);
-    expect(first.result.code).toBe(0);
+    const configured = completeSessions()["ticket-planner"];
+    const modelArgs = ({ model = "sonnet", effort = "xhigh" }: { model?: string; effort?: string }) => [
+      ...["--model", model, "--effort", effort],
+    ];
+    const first = await runStartCommand(
+      {
+        gh: NEW_MILESTONE,
+        herdr: [tabAnswer, fixture.sessionAnswer({}, { sessionArgs: modelArgs(row.firstValues) })],
+      },
+      ...START,
+      ...row.startOptions,
+    );
+    expect(first.result).toMatchObject({ code: 0, err: "" });
     const before = fixture.rows();
     const session = sessionStartAnswer({
       agentName: ANY_ARG,
       paneId: NEW_SESSION.paneId,
-      sessionArgs: ["-n", OWN_NAME, ...SESSION_ID_ARGS, ...MODEL_ARGS],
+      sessionArgs: ["-n", OWN_NAME, ...SESSION_ID_ARGS, ...modelArgs(row.secondValues)],
       prompt: ANY_ARG,
     });
 
-    const second = await runStartCommand(
-      { herdr: [newTabAnswer(OWN_NAME, NEW_SESSION), session], env: { HERDR_PANE_ID: "w1:p2" } },
-      ...START,
-      ...["--handoff", join(sep, "handoffs", `2026-12-25-1530-${SLUG}-ticket-planner.md`)],
+    const second = await expectSameConfigFile(fixture.path, () =>
+      runStartCommand(
+        { herdr: [newTabAnswer(OWN_NAME, NEW_SESSION), session], env: { HERDR_PANE_ID: "w1:p2" } },
+        ...START,
+        ...["--handoff", join(sep, "handoffs", `2026-12-25-1530-${SLUG}-ticket-planner.md`)],
+        ...row.handoffOptions,
+      ),
     );
 
     expect(second.result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
-    const [oldRow, newRow, ...others] = fixture.rows().roleSessions;
-    expect(others).toEqual([]);
-    expect(oldRow).toEqual(before.roleSessions[0]);
-    const entry = completeSessions()["ticket-planner"];
+    const { roleSessions } = fixture.rows();
+    expect(roleSessions).toHaveLength(2);
+    expect(roleSessions[0]).toEqual(before.roleSessions[0]);
     const [firstId, secondId] = [first, second].map(({ herdrCalls }) => sessionIdOf(herdrCalls[1]));
-    expect([oldRow, newRow].map(startValueColumns)).toEqual([
-      storedStartValues(entry, firstId),
-      storedStartValues(entry, secondId),
+    expect(roleSessions.map(startValueColumns)).toEqual([
+      storedStartValues({ ...configured, ...row.firstValues }, firstId),
+      storedStartValues({ ...configured, ...row.secondValues }, secondId),
     ]);
     expect(secondId).not.toBe(firstId);
   });

@@ -281,6 +281,12 @@ export function missingEntries(repoKey: string, roles: readonly string[]): strin
     .join("");
 }
 
+// The error text of a start whose values the loader refuses. Each issue starts with its path below the entry of the role.
+export function refusedStartValues(repoKey: string, role: SessionRole, issues: readonly string[]): string {
+  const lines = issues.map((issue) => `  - repos.${repoKey}.sessions.${role}.${issue}\n`);
+  return `the start values of the role ${role} are not valid:\n${lines.join("")}`;
+}
+
 // Raw session roles after the loader filled in the defaults of config. The keys have the order of the output.
 export function sessionsWithDefaults(
   sessions: Record<string, Record<string, unknown>>,

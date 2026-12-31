@@ -35,7 +35,10 @@ import { fakeGh, type FakeGhAnswer, ghTokenAnswer, githubMilestonesAnswer } from
 import { runCommand } from "../helpers/cli.js";
 import {
   completeSessions,
+  expectSameConfigFile,
   missingEntries,
+  refusedStartValues,
+  sessionRole,
   useDataRootConfig,
   useOneRepoConfig,
   validConfig,
@@ -2199,8 +2202,9 @@ describe("the session entry of a spec planner", () => {
     setHerdrStubs();
     vi.mocked(openHerdrTab).mockResolvedValue({ tabId: "w1:t2", paneId: "w1:p2" });
     vi.mocked(startHerdrSession).mockResolvedValue(undefined);
-    const { dataRoot, argLog, piArgLog } = useTerminalFixture({ sessions });
+    const { path, dataRoot, argLog, piArgLog } = useTerminalFixture({ sessions });
     return {
+      path,
       dataRoot,
       calls: () => ({ claude: readArgLog(argLog), pi: readArgLog(piArgLog) }),
       // The start value columns of each stored session.
@@ -2293,6 +2297,166 @@ describe("the session entry of a spec planner", () => {
         expect(values()).toEqual([{ ...NO_START_VALUES, subagents: entry.subagents }]);
       },
     );
+  });
+
+  describe("the override options", () => {
+    const CLAUDE = sessionRole("spec-planner");
+    const PI = sessionRole("spec-planner", "pi");
+    const PI_WITH_CONFIG = { ...PI, config: { correctiveTurns: 2 } };
+    const piSubagents = ["--subagents", JSON.stringify(PI.subagents)];
+    const claudeSubagents = ["--subagents", JSON.stringify(CLAUDE.subagents)];
+    const notPi = (path: string, model: string) =>
+      `${path}: is not a pi model in the form <provider>/<model-id>: ${model}`;
+    const SUBAGENT_ISSUES = ["write", "opener", "reuse"].map((name) =>
+      notPi(`subagents.${name}.model`, "claude-sonnet-5-5"),
+    );
+
+    it.each([
+      {
+        name: "the provider pi with a model for the role and for each subagent",
+        entry: CLAUDE,
+        options: ["--provider", "pi", "--model", String(PI.model), ...piSubagents],
+        stored: PI,
+      },
+      {
+        name: "a new correctiveTurns",
+        entry: PI_WITH_CONFIG,
+        options: ["--config", '{"correctiveTurns": 3}'],
+        stored: { ...PI, config: { correctiveTurns: 3 } },
+      },
+      {
+        name: "a new key of config beside the configured key",
+        entry: PI_WITH_CONFIG,
+        options: ["--config", '{"trustedExtensions": []}'],
+        stored: { ...PI, config: { correctiveTurns: 2, trustedExtensions: [] } },
+      },
+      {
+        name: "no correctiveTurns after null",
+        entry: PI_WITH_CONFIG,
+        options: ["--config", '{"correctiveTurns": null}'],
+        stored: PI,
+      },
+      {
+        name: "the configured config with another effort",
+        entry: PI_WITH_CONFIG,
+        options: ["--effort", "low"],
+        stored: { ...PI_WITH_CONFIG, effort: "low" },
+      },
+      {
+        name: "the provider claude with an empty config",
+        entry: PI_WITH_CONFIG,
+        options: ["--provider", "claude", "--model", String(CLAUDE.model), ...claudeSubagents, "--config", "{}"],
+        stored: CLAUDE,
+      },
+    ])("give $name to the start and change no file", async ({ entry, options, stored }) => {
+      const { path, calls, values, start } = useSessions({ ...completeSessions(), "spec-planner": entry });
+
+      expect(await expectSameConfigFile(path, () => start(...options))).toMatchObject({ code: 0, err: "" });
+
+      const { [stored.provider as "claude" | "pi"]: own, ...others } = calls();
+      expect(own).toHaveLength(1);
+      expect(Object.values(others)).toEqual([[]]);
+      expect(own[0]).toEqual(expect.arrayContaining([stored.model, stored.effort]));
+      expect(values()).toEqual([storedStartValues(stored, sessionIdOf(own[0]))]);
+    });
+
+    it.each([
+      {
+        name: "the provider pi with the claude models",
+        entry: CLAUDE,
+        options: ["--provider", "pi"],
+        issues: [notPi("model", "haiku"), ...SUBAGENT_ISSUES],
+      },
+      {
+        name: "the provider pi with a model only for the role",
+        entry: CLAUDE,
+        options: ["--provider", "pi", "--model", String(PI.model)],
+        issues: SUBAGENT_ISSUES,
+      },
+      {
+        name: "the provider claude with the config of pi",
+        entry: PI_WITH_CONFIG,
+        options: ["--provider", "claude", "--model", String(CLAUDE.model), ...claudeSubagents],
+        issues: ["config.correctiveTurns: unrecognized key"],
+      },
+      {
+        name: "a key of pi for the provider claude",
+        entry: CLAUDE,
+        options: ["--config", '{"correctiveTurns": 3}'],
+        issues: ["config.correctiveTurns: unrecognized key"],
+      },
+    ])("stop for $name", async ({ entry, options, issues }) => {
+      const { path, dataRoot, calls, start } = useSessions({ ...completeSessions(), "spec-planner": entry });
+
+      expect(await expectSameConfigFile(path, () => start(...options))).toEqual({
+        code: 1,
+        out: "",
+        err: refusedStartValues("tasker", "spec-planner", issues),
+      });
+
+      expect(existsSync(dataRoot)).toBe(false);
+      expect(calls()).toEqual({ claude: [], pi: [] });
+    });
+
+    it("give the values to a start with --new-tab", async () => {
+      const { values, start } = useSessions(completeSessions());
+
+      expect(await start("--new-tab", "--model", "opus", "--effort", "low")).toMatchObject({ code: 0, err: "" });
+
+      const [input] = vi.mocked(startHerdrSession).mock.calls[0];
+      expect(input.args).toEqual(
+        expectedCall(["-n", "spec-planner-spec-work", ...SESSION_ID_ARGS, "--model", "opus", "--effort", "low"]),
+      );
+      expect(values()).toEqual([
+        storedStartValues({ ...CLAUDE, model: "opus", effort: "low" }, sessionIdOf(input.args)),
+      ]);
+    });
+
+    it.each([
+      { options: ["--model", "opus", "--config", "{}"], names: "--model, --config" },
+      {
+        options: ["--config", "{}", "--effort", "low", "--model", "opus", "--provider", "claude"],
+        names: "--provider, --model, --effort, --config",
+      },
+      { options: ["--new-tab", "--effort", "low"], names: "--effort" },
+    ])("stop --no-session for $names", async ({ options, names }) => {
+      const { path, dataRoot, start } = useSessions(completeSessions());
+
+      expect(await expectSameConfigFile(path, () => start("--no-session", ...options))).toEqual({
+        code: 1,
+        out: "",
+        err: `--no-session does not accept ${names}: the current session goes on with its own values\n`,
+      });
+
+      expect(existsSync(dataRoot)).toBe(false);
+    });
+
+    it("give only the values of the subagents to a start with --no-session", async () => {
+      const { path, values, start } = useSessions(completeSessions());
+
+      const result = await expectSameConfigFile(path, () =>
+        start("--no-session", "--subagents", '{"write": {"effort": "high"}}'),
+      );
+
+      expect(result).toMatchObject({ code: 0, err: "" });
+      const subagents = CLAUDE.subagents as Record<string, object>;
+      expect(values()).toEqual([
+        { ...NO_START_VALUES, subagents: { ...subagents, write: { ...subagents.write, effort: "high" } } },
+      ]);
+    });
+
+    it("stop --no-session for a subagent model that does not fit the configured provider", async () => {
+      const { dataRoot, start } = useSessions(completeSessions());
+
+      expect(await start("--no-session", "--subagents", '{"write": {"model": "openrouter/auto"}}')).toEqual({
+        code: 1,
+        out: "",
+        err: refusedStartValues("tasker", "spec-planner", [
+          "subagents.write.model: is not a claude model: openrouter/auto",
+        ]),
+      });
+      expect(existsSync(dataRoot)).toBe(false);
+    });
   });
 
   it.each(START_FORMS)("makes nothing for %s when the entry is missing", async (_form, options) => {

@@ -5,7 +5,14 @@ import { commands } from "../../src/commands/index.js";
 import type { Milestone } from "../../src/issues/milestone.js";
 import { roleDatabasePath } from "../../src/store/layout.js";
 import { runCommand } from "../helpers/cli.js";
-import { completeSessions, missingEntries, useOneRepoConfig } from "../helpers/config.js";
+import {
+  completeSessions,
+  expectSameConfigFile,
+  missingEntries,
+  refusedStartValues,
+  sessionRole,
+  useOneRepoConfig,
+} from "../helpers/config.js";
 import { failedGhAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
 import {
   expectedCall,
@@ -40,11 +47,12 @@ const tabAnswer = newTabAnswer(OWN_NAME);
 const MODEL_ARGS = ["--model", "opus", "--effort", "high"];
 
 function useOrchestrator(repoFields: Record<string, unknown> = {}) {
-  const { dataRoot } = useOneRepoConfig(REPO_KEY, { sessions: completeSessions(), ...repoFields });
+  const { path, dataRoot } = useOneRepoConfig(REPO_KEY, { sessions: completeSessions(), ...repoFields });
   const dbPath = roleDatabasePath(dataRoot);
   const folderOf = (slug: string) => join(dataRoot, "codeguru42-tasker", slug, "orchestrator");
   const folder = folderOf(SLUG);
   return {
+    path,
     dataRoot,
     dbPath,
     folder,
@@ -113,6 +121,81 @@ describe("orchestrator start", () => {
     const { "issue-planner": issuePlanner, ...others } = values[0].subagents as Record<string, { subagents?: object }>;
     expect(Object.keys(others).sort()).toEqual(["opener", "reuse", "task", "write"]);
     expect(Object.keys(issuePlanner.subagents ?? {}).sort()).toEqual(["issue-draft", "issue-post", "issue-review"]);
+  });
+
+  describe("the override options", () => {
+    const entry = sessionRole("orchestrator");
+    const piEntry = sessionRole("orchestrator", "pi");
+    const subagents = entry.subagents as Record<string, unknown>;
+
+    it.each([
+      {
+        name: "the effort",
+        configured: { ...entry, effort: "medium" },
+        options: ["--effort", "high"],
+        kind: "claude",
+        sessionArgs: ["--model", "opus", "--effort", "high"],
+        stored: { ...entry, effort: "high" },
+      },
+      {
+        name: "only the model of a task subagent",
+        configured: entry,
+        options: ["--subagents", '{"task": {"model": "opus"}}'],
+        kind: "claude",
+        sessionArgs: MODEL_ARGS,
+        stored: { ...entry, subagents: { ...subagents, task: { model: "opus", effort: "medium" } } },
+      },
+      {
+        name: "no value for an empty object of --subagents",
+        configured: entry,
+        options: ["--subagents", "{}"],
+        kind: "claude",
+        sessionArgs: MODEL_ARGS,
+        stored: entry,
+      },
+      {
+        name: "the provider pi with its models",
+        configured: entry,
+        options: [
+          ...["--provider", "pi", "--model", String(piEntry.model)],
+          ...["--subagents", JSON.stringify(piEntry.subagents)],
+        ],
+        kind: "pi",
+        sessionArgs: ["--provider", "openai-codex", "--model", "openai-codex/gpt-5", "--thinking", "high"],
+        stored: piEntry,
+      },
+    ])("give $name to the start and change no file", async ({ configured, options, kind, sessionArgs, stored }) => {
+      const { path, rows, sessionAnswer } = useOrchestrator({
+        sessions: { ...completeSessions(), orchestrator: configured },
+      });
+      const session = sessionAnswer({}, { kind, sessionArgs });
+
+      const { result, herdrCalls } = await expectSameConfigFile(path, () =>
+        runStartCommand({ gh: [OPEN_MILESTONE], herdr: [tabAnswer, session] }, ...START, ...options),
+      );
+
+      expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+      expect(herdrCalls).toEqual([tabAnswer.args, expectedCall(session.args)]);
+      expect(rows().roleSessions.map(startValueColumns)).toEqual([
+        storedStartValues(stored, sessionIdOf(herdrCalls[1])),
+      ]);
+    });
+
+    it("stop for a subagent of another role", async () => {
+      const { path, dataRoot } = useOrchestrator();
+
+      const { result, ghCalls, herdrCalls } = await expectSameConfigFile(path, () =>
+        runStartCommand({}, ...START, "--subagents", '{"ticket-list": {"model": "opus", "effort": "low"}}'),
+      );
+
+      expect(result).toEqual({
+        code: 1,
+        out: "",
+        err: refusedStartValues(REPO_KEY, "orchestrator", ["subagents.ticket-list: unrecognized key"]),
+      });
+      expect([ghCalls, herdrCalls]).toEqual([[], []]);
+      expect(existsSync(dataRoot)).toBe(false);
+    });
   });
 
   describe("the session entry", () => {

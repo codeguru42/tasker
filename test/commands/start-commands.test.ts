@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { commands } from "../../src/commands/index.js";
 import { roleDatabasePath } from "../../src/store/layout.js";
 import { runCommand } from "../helpers/cli.js";
-import { completeSessions, useOneRepoConfig } from "../helpers/config.js";
+import { completeSessions, expectSameConfigFile, missingEntries, useOneRepoConfig } from "../helpers/config.js";
 import {
   fakeGh,
   type FakeGhAnswer,
@@ -33,6 +33,7 @@ import {
   ticketPlannerNoMilestonePrompt,
   ticketPlannerPrompt,
 } from "../helpers/prompt-templates.js";
+import { runStartCommand } from "../helpers/start-commands.js";
 import { roleDatabaseTables } from "../helpers/store.js";
 import { useProcessEnv, useTempDir } from "../helpers/temp.js";
 
@@ -327,3 +328,108 @@ it.each(["orchestrator", "spec-planner", "ticket-planner"])(
     expect(out).not.toContain("--session-id");
   },
 );
+
+describe("the override options of a start", () => {
+  const NOTE = "Applies only to this start and does not change the configuration file";
+  const OVERRIDE_FLAGS = [
+    "--provider <provider>",
+    "--model <model>",
+    "--effort <effort>",
+    "--config <json>",
+    "--subagents <json>",
+  ];
+
+  // The help text of each override option of the start command of the group, in one line each.
+  async function overrideHelp(group: string): Promise<Record<string, string>> {
+    const { code, out } = await runCommand(commands, group, "start", "--help");
+    expect(code).toBe(0);
+    const entries = out.split(/\n {2}(?=-)/).map((entry) => entry.replace(/\s+/g, " ").trim());
+    return Object.fromEntries(
+      OVERRIDE_FLAGS.map((flags) => [flags, entries.find((entry) => entry.startsWith(flags)) ?? ""]),
+    );
+  }
+
+  it.each(["orchestrator", "spec-planner", "ticket-planner"])(
+    "say in the help of %s start that they apply only to this start",
+    async (group) => {
+      const help = await overrideHelp(group);
+
+      for (const flags of OVERRIDE_FLAGS) expect(help[flags], flags).toContain(NOTE);
+    },
+  );
+
+  it("say in the help of spec-planner start which of them --no-session refuses", async () => {
+    const help = await overrideHelp("spec-planner");
+
+    const refused = OVERRIDE_FLAGS.filter((flags) => help[flags].includes("--no-session refuses this option"));
+    expect(refused).toEqual(OVERRIDE_FLAGS.slice(0, 4));
+  });
+
+  const SUBAGENTS = ["--subagents", "{}"];
+  const EACH_OPTION = ["--provider", "claude", "--model", "opus", "--effort", "low", "--config", "{}", ...SUBAGENTS];
+  const SPEC_PLANNER_START = ["spec-planner", "start", "M32 — Initial Planner", "--repo", "tasker"];
+
+  // accepted holds each override option that the form accepts.
+  const forms: { name: string; argv: string[]; accepted: string[] }[] = [
+    ...startCommands.map(({ name, argv }) => ({ name: `${name} in a new tab`, argv, accepted: EACH_OPTION })),
+    { name: "spec-planner start in the current terminal", argv: SPEC_PLANNER_START, accepted: EACH_OPTION },
+    {
+      name: "spec-planner start with --no-session",
+      argv: [...SPEC_PLANNER_START, "--no-session"],
+      accepted: SUBAGENTS,
+    },
+  ];
+
+  describe.each(forms)("$name", ({ argv, accepted }) => {
+    const role = argv[0] as "orchestrator" | "spec-planner" | "ticket-planner";
+
+    // Runs a start that stops, and gives its error text. The start makes nothing and sends no request.
+    async function stoppedStart(options: string[], sessions: Record<string, unknown> = completeSessions()) {
+      const { path, dataRoot } = useOneRepoConfig("tasker", { sessions });
+      // An array option such as --issues takes each value up to the next option.
+      const { result, ghCalls, herdrCalls } = await expectSameConfigFile(path, () =>
+        runStartCommand({}, ...argv, ...options),
+      );
+      expect(result).toMatchObject({ code: 1, out: "" });
+      expect([ghCalls, herdrCalls]).toEqual([[], []]);
+      expect(existsSync(dataRoot)).toBe(false);
+      return result.err;
+    }
+
+    it("stops for a provider that no session role has", async () => {
+      expect(await stoppedStart(["--provider", "codex"])).toMatch(/--provider.*Allowed choices are claude, pi\./);
+    });
+
+    it("stops for an unknown effort", async () => {
+      expect(await stoppedStart(["--effort", "huge"])).toMatch(
+        /--effort.*Allowed choices are low, medium, high, xhigh, max\./,
+      );
+    });
+
+    it("stops for --subagents with bad JSON", async () => {
+      expect(await stoppedStart(["--subagents", "x"])).toMatch(/^--subagents is not valid JSON: .*\n$/);
+    });
+
+    it("gives the problem of --config and the problem of --subagents in one run", async () => {
+      const err = await stoppedStart(["--config", "[]", "--subagents", "x"]);
+
+      // --no-session also refuses --config, and that line comes first.
+      const [subagents, config] = err.trimEnd().split("\n").reverse();
+      expect(config).toBe("--config must be a JSON object");
+      expect(subagents).toMatch(/^--subagents is not valid JSON: /);
+    });
+
+    it("stops for --config that holds no object", async () => {
+      expect((await stoppedStart(["--config", "[]"])).trimEnd().split("\n").at(-1)).toBe(
+        "--config must be a JSON object",
+      );
+    });
+
+    it.each([[role], ["question"]])("stops for the missing entry %s, also with each option", async (missing) => {
+      const sessions = { ...completeSessions(), [missing]: undefined };
+
+      expect(await stoppedStart([], sessions)).toBe(missingEntries("tasker", [missing]));
+      expect(await stoppedStart(accepted, sessions)).toBe(missingEntries("tasker", [missing]));
+    });
+  });
+});
