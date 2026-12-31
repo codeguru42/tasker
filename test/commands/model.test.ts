@@ -99,6 +99,41 @@ describe("model", () => {
     err: `${new ConfigError(issues.map((issue) => `repos.tasker.sessions.${issue}`)).message}\n`,
   });
 
+  interface SetCase {
+    name: string;
+    role: string;
+    before: Record<string, unknown> | undefined;
+    args: string[];
+    // The sessions in the file after the set.
+    after: Record<string, Record<string, unknown>>;
+    // The config that the command prints, if it is not the default of the provider.
+    config?: Record<string, unknown>;
+  }
+
+  // Runs a set of a session role. Makes sure of the output, the note and the full text of the file.
+  async function expectSet({ role, before, args, after, config }: SetCase): Promise<void> {
+    const file = useSessions(before);
+    const expected = JSON.parse(readFileSync(file.path, "utf8"));
+    expected.repos.tasker.sessions = after;
+
+    const result = await runModel(REPO, "--role", role, ...args);
+
+    const printed = config === undefined ? after[role] : { ...after[role], config };
+    expect(result).toEqual({ code: 0, out: sessionOutput(role, printed), err: NOTE });
+    expectNothingChanged(file, printedJson(expected));
+  }
+
+  // Runs the command on a file with all session roles. Makes sure of the error and that the file stays the same.
+  async function expectOptionError(args: string[], err: string): Promise<void> {
+    const file = useSessions(completeSessions());
+    const before = readFileSync(file.path, "utf8");
+
+    const result = await runModel(REPO, ...args);
+
+    expect(result).toEqual({ code: 1, out: "", err });
+    expectNothingChanged(file, before);
+  }
+
   // The help text of the option with these flags, for example "--config <json>". help is the text of runHelp().
   // The text ends at the flags of the next option. An option that a description only names does not end it.
   function optionHelp(help: string, flags: string): string {
@@ -710,17 +745,6 @@ describe("model", () => {
     const NEW_QUESTION_ARGS = ["--provider", "claude", "--model", "opus", "--effort", "high"];
     const PROVIDER_ISSUE = 'question.provider: Invalid option: expected one of "claude"|"pi"';
 
-    interface SetCase {
-      name: string;
-      role: string;
-      before: Record<string, unknown> | undefined;
-      args: string[];
-      // The sessions in the file after the set.
-      after: Record<string, Record<string, unknown>>;
-      // The config that the command prints, if it is not the default of the provider.
-      config?: Record<string, unknown>;
-    }
-
     it.each<SetCase>([
       {
         name: "changes only the model of orchestrator and prints its subagents and its limits",
@@ -780,17 +804,7 @@ describe("model", () => {
         after: { question: { provider: "pi", model: PI_MODEL, effort: "high", config: { correctiveTurns: 2 } } },
         config: { trustedExtensions: [], correctiveTurns: 2 },
       },
-    ])("$name", async ({ role, before, args, after, config }) => {
-      const file = useSessions(before);
-      const expected = JSON.parse(readFileSync(file.path, "utf8"));
-      expected.repos.tasker.sessions = after;
-
-      const result = await runModel(REPO, "--role", role, ...args);
-
-      const printed = config === undefined ? after[role] : { ...after[role], config };
-      expect(result).toEqual({ code: 0, out: sessionOutput(role, printed), err: NOTE });
-      expectNothingChanged(file, printedJson(expected));
-    });
+    ])("$name", expectSet);
 
     it.each([
       {
@@ -867,6 +881,101 @@ describe("model", () => {
       expect(help).not.toContain("A set accepts only");
       expect(help).not.toContain("subagent role");
       expect(help).not.toContain("are for a session role");
+    });
+  });
+
+  describe("the limits of a session role", () => {
+    it.each<SetCase>([
+      {
+        name: "changes only the limit of the task subagents",
+        role: "orchestrator",
+        before: completeSessions(),
+        args: ["--max-task-subagents", "5"],
+        after: { ...completeSessions(), orchestrator: { ...sessionRole("orchestrator"), maxTaskSubagents: 5 } },
+      },
+      {
+        name: "changes the limit of the planner subagents only for the role of the run",
+        role: "ticket-planner",
+        before: completeSessions(),
+        args: ["--max-planner-subagents", "6"],
+        after: {
+          ...completeSessions(),
+          "ticket-planner": { ...sessionRole("ticket-planner"), maxPlannerSubagents: 6 },
+        },
+      },
+      {
+        name: "changes the model and the two limits in one run",
+        role: "orchestrator",
+        before: completeSessions(),
+        args: ["--model", "sonnet", "--max-task-subagents", "4", "--max-planner-subagents", "1"],
+        after: {
+          ...completeSessions(),
+          orchestrator: {
+            ...sessionRole("orchestrator"),
+            model: "sonnet",
+            maxTaskSubagents: 4,
+            maxPlannerSubagents: 1,
+          },
+        },
+      },
+    ])("$name", expectSet);
+
+    it.each([
+      ["ticket-planner", "--max-task-subagents"],
+      ["spec-planner", "--max-task-subagents"],
+      ["question", "--max-task-subagents"],
+      ["plan", "--max-task-subagents"],
+      ["spec-planner", "--max-planner-subagents"],
+      ["question", "--max-planner-subagents"],
+      ["review", "--max-planner-subagents"],
+    ])("refuses for the role %s the option %s", async (role, option) => {
+      await expectOptionError(["--role", role, option, "4"], `the role ${role} does not accept ${option}\n`);
+    });
+
+    it.each(["0", "-1", "1.5", "01", "x", "", "+4", "4 "])("refuses the limit %j", async (value) => {
+      await expectOptionError(
+        ["--role", "orchestrator", "--max-task-subagents", value],
+        `--max-task-subagents must be a whole number of 1 or more: ${value}\n`,
+      );
+    });
+
+    it("refuses the limit 0 in the same argument as the option", async () => {
+      await expectOptionError(
+        ["--role", "orchestrator", "--max-task-subagents=0"],
+        "--max-task-subagents must be a whole number of 1 or more: 0\n",
+      );
+    });
+
+    it("refuses the limit 0 for the planner subagents", async () => {
+      await expectOptionError(
+        ["--role", "orchestrator", "--max-planner-subagents", "0"],
+        "--max-planner-subagents must be a whole number of 1 or more: 0\n",
+      );
+    });
+
+    it("asks for the role when a run has only a limit", async () => {
+      await expectOptionError(["--max-task-subagents", "4"], "name the role with --role\n");
+    });
+
+    it("prints the loader error for a limit above the safe whole numbers", async () => {
+      const file = useSessions(completeSessions());
+      const before = readFileSync(file.path, "utf8");
+
+      const result = await runModel(REPO, "--role", "orchestrator", "--max-task-subagents", "99999999999999999999");
+
+      expect(result).toMatchObject({ code: 1, out: "" });
+      expect(result.err).toContain("repos.tasker.sessions.orchestrator.maxTaskSubagents: ");
+      expectNothingChanged(file, before);
+    });
+
+    it("names the roles that accept each limit in the help", async () => {
+      const { code, help } = await runHelp(model, "model");
+
+      expect(code).toBe(0);
+      expect(optionHelp(help, "--max-task-subagents <count>")).toMatch(/Only for these session roles: orchestrator$/);
+      expect(optionHelp(help, "--max-planner-subagents <count>")).toMatch(
+        /Only for these session roles: orchestrator, ticket-planner$/,
+      );
     });
   });
 
