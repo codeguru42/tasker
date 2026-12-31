@@ -68,8 +68,8 @@ stdout and stderr as printed. Keep the current role.
 
 After a real start, report the exit code and stderr. Use all of stdout as the start prompt. Follow that prompt for role
 work. Do not run an ordinary next command, including `tasker task show`, even when the prompt has a `next:` line or the
-user opted in to chaining. Keep the actual session's name, kind, model and effort. Use `repo_key` and `milestone_slug`
-from the prompt for the spec planner identity. The
+user opted in to chaining. Keep the actual session's name, provider, model and effort. Use `repo_key` and
+`milestone_slug` from the prompt for the spec planner identity. The
 [session identity rules](../../docs/sessions.md#the-read-of-the-own-name) and
 [question file rules](../../docs/dev/question-pane/question-pane.md#the-question-file) give the derived name and paths.
 

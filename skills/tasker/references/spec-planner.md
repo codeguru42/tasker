@@ -203,7 +203,7 @@ follow Commander’s normal errors.
 
 For `--no-session`, tasker still loads the full configuration and makes sure that it is valid. This start needs the
 entries `spec-planner` and `question` of [`sessions`](../../../docs/config.md#sessions) only to make sure that they
-exist. The current session keeps its own program, model and effort. tasker makes sure that the repo key and the pane ID
+exist. The current session keeps its own provider, model and effort. tasker makes sure that the repo key and the pane ID
 are valid. It prepares the planner folder and stores the start in the role database. tasker closes the database before
 it prints the prompt. If it cannot store the start, stdout stays empty.
 

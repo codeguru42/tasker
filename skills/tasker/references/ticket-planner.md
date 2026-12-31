@@ -198,7 +198,7 @@ old session, its tab and its row in the role database stay.
 The session name and the label of the tab are the same as in the first start. The herdr agent name ends with the time of
 the file name, for example `ticket-planner-m36-ticket-p-1530`.
 [The herdr agent name in a handoff](../../../docs/sessions.md#the-herdr-agent-name-in-a-handoff) gives the reason. The
-kind, the model, the effort and the output are also the same as in the first start.
+provider, the model, the effort and the output are also the same as in the first start.
 
 These errors stop the command before it opens a tab. For a ticket set planner, `<slug>` is the name slug.
 
@@ -236,9 +236,9 @@ tasker makes sure that the entries `ticket-planner` and `question` exist. Then i
 session in it. It does not open the role database, sends no request to the issue tracker and makes no folder.
 
 The session name and the label of the tab are `ticket-planner-set-<id>`. The `<id>` is six random characters from `a-z`
-and `0-9`. The kind, the model, the effort and the output are the same as with an initial name. After the first prompt
-of the user, the session runs [`tasker ticket-planner name`](#tasker-ticket-planner-name) itself. This command gives the
-session its final name and its run folder.
+and `0-9`. The provider, the model, the effort and the output are the same as with an initial name. After the first
+prompt of the user, the session runs [`tasker ticket-planner name`](#tasker-ticket-planner-name) itself. This command
+gives the session its final name and its run folder.
 
 The errors of `--report-to`, `HERDR_PANE_ID` and `--repo` are the same as in [Errors](#errors). This also holds for the
 error `repos.<key>.sessions.<role> is missing: add this entry to the configuration file`. A start error prints the same
@@ -271,9 +271,9 @@ The command does these steps in this order. If one of the steps 1 to 7 fails, th
 8. It renames the tab, the herdr agent and the session.
 
 The session name and the label of the tab are then `ticket-planner-<name slug>`. The herdr agent name has at most 32
-characters, so it is the first 32 characters of the session name. The `provider` of the entry `ticket-planner` gives the
-kind for the rename. For the kind `claude`, tasker sends `/rename <session name>` to the pane. For the kind `pi`, tasker
-does not rename the session.
+characters, so it is the first 32 characters of the session name. The `provider` of the entry `ticket-planner` decides
+the rename. With the provider `claude`, tasker sends `/rename <session name>` to the pane. With the provider `pi`,
+tasker does not rename the session.
 
 ### The output of the name
 
