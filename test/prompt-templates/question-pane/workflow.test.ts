@@ -776,7 +776,7 @@ describe("question-pane prompt workflow", () => {
     const config = readFileSync(packagePath("docs/config.md"), "utf8").replace(/\s+/g, " ");
     const commands = readFileSync(packagePath("docs/dev/shared/tasker-commands.md"), "utf8").replace(/\s+/g, " ");
     const permissions = readFileSync(packagePath("docs/dev/orchestrator/permissions.md"), "utf8").replace(/\s+/g, " ");
-    const kind = plannerSubagent.slice(plannerSubagent.indexOf("## The kind of the orchestrator"), plannerSubagent.indexOf("## The planning requests"));
+    const kind = plannerSubagent.slice(plannerSubagent.indexOf("## The provider of the orchestrator"), plannerSubagent.indexOf("## The planning requests"));
     const busy = plannerSubagent.slice(plannerSubagent.indexOf("### The wait for a busy path"), plannerSubagent.indexOf("### The name"));
     const proposals = plannerSubagent.slice(plannerSubagent.indexOf("### The proposal file"), plannerSubagent.indexOf("### ", plannerSubagent.indexOf("### The proposal file") + 5));
     const starter = plannerSubagent.slice(plannerSubagent.indexOf("### The starter of an issue subagent"), plannerSubagent.indexOf("### The order of the work on a draft"));
@@ -787,7 +787,7 @@ describe("question-pane prompt workflow", () => {
     const bans = issueSubagents.slice(issueSubagents.indexOf("## The bans of a subagent"), issueSubagents.indexOf("## Text as data"));
 
     expect.soft(kind).toMatch(/orchestrator.{0,80}`claude`.{0,100}Agent/);
-    expect.soft(plannerSubagent).toMatch(/orchestrator of a kind other than `claude` starts no planner subagent/i);
+    expect.soft(plannerSubagent).toMatch(/orchestrator with a provider other than `claude` starts no planner subagent/i);
     expect.soft(busy).toMatch(/failed read of (?:one|a single) item.{0,120}(?:only )?that item/i);
     expect.soft(busy).toMatch(/failed read of (?:the )?busy paths?.{0,160}all comparisons/i);
     expect.soft(busy).toMatch(/place in the count.{0,120}after an end|hold its place in the count.{0,120}after an end/i);
@@ -799,7 +799,7 @@ describe("question-pane prompt workflow", () => {
       /ticket planner starts no issue subagent.{0,300}planner subagent starts the issue subagents for its item/i,
     );
     expect.soft(issuePost).toMatch(/For a recurrence, the issue-post subagent posts for a planner subagent/i);
-    expect.soft(itemOfWork).toMatch(/orchestrator of the kind `claude` starts.{0,160}each item of planning work/i);
+    expect.soft(itemOfWork).toMatch(/orchestrator with the provider `claude` starts.{0,160}each item of planning work/i);
     expect.soft(itemOfWork).toMatch(/ticket planner.{0,100}each ticket and each pane item/i);
     expect.soft(sessions).toMatch(/ticket planner.{0,200}provider of the entry `ticket-planner`/i);
     expect.soft(sessions).toMatch(/only an orchestrator with the provider `claude`.{0,180}planner subagent.{0,100}Agent tool/i);

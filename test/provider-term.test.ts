@@ -13,13 +13,25 @@ const OLD_TERMS = [
   /\bkind, (?:the )?model\b/i,
 ];
 
-const CHANGED_DOCS = ["docs/config.md", "docs/sessions.md", "prompt-templates/question-pane/opener.md"];
+const CHANGED_DOCS = [
+  "docs/config.md",
+  "docs/sessions.md",
+  "prompt-templates/question-pane/opener.md",
+  "docs/dev/planner-subagent/planner-subagent.md",
+  "docs/dev/shared/GLOSSARY.md",
+  "docs/dev/shared/limits.md",
+];
 
 const HEADINGS = [
   {
     path: "docs/config.md",
     heading: "### The seam of a provider",
     oldLink: "#the-seam-of-an-agent-kind)",
+  },
+  {
+    path: "docs/dev/planner-subagent/planner-subagent.md",
+    heading: "## The provider of the orchestrator",
+    oldLink: "#the-kind-of-the-orchestrator)",
   },
 ];
 
@@ -108,5 +120,24 @@ describe("the provider at the start of a herdr session", () => {
 
   it("names no two kinds at the gates of a start", () => {
     expect(flat(text)).not.toContain("for both kinds");
+  });
+});
+
+describe("the provider in the planner subagent rules", () => {
+  it.each([
+    ["docs/dev/planner-subagent/planner-subagent.md", 'as "The provider of the orchestrator" says'],
+    ["docs/orchestrator.md", "The provider of the orchestrator"],
+  ])("names the section by its new heading in %s", (path, words) => {
+    expect(flat(readDoc(path))).toContain(words);
+  });
+
+  it("gives the limits for any provider and links the measured tools of pi", () => {
+    const limits = flat(readDoc("docs/dev/shared/limits.md"));
+    expect.soft(limits).toContain("for any provider");
+    expect
+      .soft(limits)
+      .toContain("[The drafts of a session with no role](../planner.md#the-drafts-of-a-session-with-no-role)");
+    expect.soft(limits).not.toContain("for any kind");
+    expect.soft(limits).not.toContain("The kind of the orchestrator");
   });
 });
