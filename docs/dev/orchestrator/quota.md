@@ -601,12 +601,30 @@ A Codex run can stop at a usage limit whose form tasker does not know. The task 
 capture a real stop for the issue that adds the Codex quota outcome. No session forces a limit or runs extra work to
 reach one.
 
-A possible Codex limit is a task in `failed` whose `repo:` has provider `codex`. Its `failed in:` is `planning`,
-`refining`, `executing`, or `reviewing`. Its `error:` can come from a usage limit. Test the provider with
-`tasker show-config --repo <repo> | jq -r '.assistant.provider'`. A plausible error can contain `limit`, `quota`,
-`rate`, `usage`, or `429`. The error `<phase> timed out after <N> min` is also possible because Codex can wait until the
-deadline. No one has measured this case. The task subagent makes this judgment. After the orchestrator answers "no," the
-report is no longer a possible Codex limit for that failure.
+A possible Codex limit is a task in `failed` with each of these facts:
+
+- Its `failed in:` is `planning`, `refining`, `executing` or `reviewing`.
+- In the configuration, the role of the failed run has the provider `codex`.
+- Its `error:` can come from a usage limit.
+
+The task subagent finds the role and reads its provider, as [The role of a run](#the-role-of-a-run) says. A plausible
+error can contain `limit`, `quota`, `rate`, `usage` or `429`. The error `<phase> timed out after <N> min` is also
+possible, because Codex can wait until the deadline. No one measured this case. The task subagent judges if the error
+can come from a usage limit. After the orchestrator answers "no", the report is no longer a possible Codex limit for
+that failure.
+
+#### A failed provider read
+
+This section holds only for a task in `failed` whose `error:` can come from a usage limit. The task subagent makes this
+judgment. If the read of the provider then fails, these steps follow:
+
+1. The task subagent reports the failed read and the `error:` of the task to the orchestrator.
+2. The task subagent waits for the answer under the [answer-wait rule](../shared/limits.md#the-answer-wait-rule). Until
+   the answer, it runs no `tasker` command that changes the task.
+3. The orchestrator gives the next step in its answer.
+4. The task subagent does that step.
+
+This section wins over each rule that tells the task subagent to run a retry.
 
 #### The task subagent
 
