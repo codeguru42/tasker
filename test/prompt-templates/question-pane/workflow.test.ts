@@ -801,7 +801,7 @@ describe("question-pane prompt workflow", () => {
     expect.soft(issuePost).toMatch(/For a recurrence, the issue-post subagent posts for a planner subagent/i);
     expect.soft(itemOfWork).toMatch(/orchestrator with the provider `claude` starts.{0,160}each item of planning work/i);
     expect.soft(itemOfWork).toMatch(/ticket planner.{0,100}each ticket and each pane item/i);
-    expect.soft(sessions).toMatch(/ticket planner.{0,200}provider of the entry `ticket-planner`/i);
+    expect.soft(sessions).toMatch(/ticket planner starts each planner subagent.{0,40}provider with which its own session started/i);
     expect.soft(sessions).toMatch(/only an orchestrator with the provider `claude`.{0,180}planner subagent.{0,100}Agent tool/i);
     expect.soft(sessions).toContain("The planner subagent starts the issue-draft, issue-review and issue-post subagents.");
     expect.soft(denied).toMatch(/question pane/);

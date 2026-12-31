@@ -1,0 +1,121 @@
+import { describe, expect, it } from "vitest";
+import { flat, markdownSection, markdownSubsection, readDoc } from "./helpers/doc-text.js";
+
+const HEADING = "The overrides of a start";
+const sessionsDoc = readDoc("docs/sessions.md");
+const configDoc = readDoc("docs/config.md");
+const sectionOf = (heading: string) => flat(markdownSection(sessionsDoc, heading));
+
+describe("the overrides of a start in docs/sessions.md", () => {
+  it.each([
+    // The term
+    "An override is a value that an option of a start command gives for one start.",
+    "An override does not change the configuration file.",
+    // The rule for the subagents
+    "The field `subagent_overrides` of the start prompt gives the values of `--subagents`, or `null`.",
+    "They apply to the running session and to all its subagents, for the whole session.",
+    "At each subagent start, the session reads the configuration and puts the given values on top.",
+    "A value that the field does not give comes from this read.",
+    "After a failed read, the session uses the given values and passes no other value.",
+    "A missing entry stays a failed start, also with an override.",
+    "The session keeps the field through a compaction.",
+    "A session with no such field in its start prompt has no override.",
+    // The rule for the provider
+    "The provider of a running session is the provider with which it started, and not the configured provider.",
+  ])("have their home in the section: %s", (words) => {
+    expect(sectionOf(HEADING)).toContain(words);
+  });
+
+  it("are in the list of the sections at the start of the page", () => {
+    expect(flat(sessionsDoc.split("\n## ")[0])).toContain(`"${HEADING}"`);
+  });
+
+  it.each(["The start of a session by the user", "The start of a herdr session"])(
+    "do not exist for a start by hand: %s",
+    (heading) => {
+      const section = sectionOf(heading);
+      expect.soft(section).toContain("This start uses the configuration and no override of an earlier session.");
+      expect.soft(section).toContain("It stores no start values.");
+    },
+  );
+
+  it("are null in the prompt of a new session after a crash", () => {
+    expect(sectionOf("The start of a herdr session")).toContain(
+      "with `null` in `session_handoff_path` and in `subagent_overrides`",
+    );
+  });
+
+  it("decide the rename of tasker ticket-planner name", () => {
+    expect(sectionOf("The read of the own name")).toContain(
+      "The provider with which the session started decides the rename of `tasker ticket-planner name`.",
+    );
+  });
+});
+
+describe("the overrides of a start in docs/config.md", () => {
+  const sessions = flat(markdownSection(configDoc, "`sessions`"));
+  const seam = flat(markdownSubsection(configDoc, "The seam of a provider"));
+
+  it.each([
+    `[${HEADING}](sessions.md#the-overrides-of-a-start)`,
+    // The scope
+    "The options `--provider`, `--model`, `--effort`, `--config` and `--subagents` of a start command apply only to this start.",
+    "They do not change the configuration file.",
+    // The entry
+    "A start needs the entry of its role also when the options give each value, because the entry holds the limits.",
+    // The values
+    "The loader tests the values of a start as it tests an entry.",
+    "A new provider needs a model that fits it for the session and for each subagent of both levels.",
+    "If the old `config` does not fit the new provider, the start also needs `--config '{}'`.",
+    // The two flags with one name
+    "The option `--provider` of a start command is not the flag `--provider` of pi, which takes the upstream.",
+  ])("are in the section of the key sessions: %s", (words) => {
+    expect(sessions).toContain(words);
+  });
+
+  it("are in the row of the key provider", () => {
+    const rows = markdownSection(configDoc, "`sessions`")?.split("\n") ?? [];
+    const row = rows.find((line) => line.startsWith("| `provider` "));
+    expect.soft(row).not.toContain("The program that runs the session and each of its subagents. ");
+    expect.soft(row).toContain("A start can override it with `--provider`.");
+  });
+
+  it.each([
+    {
+      old: "A subagent runs under the provider of its role",
+      now: "A subagent runs under the provider with which its session started",
+    },
+    {
+      old: "The command uses the entry `orchestrator`.",
+      now: "The command uses the entry `orchestrator`, with the overrides of the start on top.",
+    },
+    {
+      old: "Each of these starts of a ticket planner uses the entry `ticket-planner`.",
+      now: "Each of these starts of a ticket planner uses the entry `ticket-planner`, and a start with the command puts its overrides on top.",
+    },
+    {
+      old: "under the provider of the entry `ticket-planner`",
+      now: "The ticket planner starts each planner subagent under the provider with which its own session started",
+    },
+    {
+      old: "uses the provider, the model and the effort of the entry `spec-planner` only when it launches a session",
+      now: "When `tasker spec-planner start` launches a session, it uses the entry `spec-planner`, with the overrides of the start on top.",
+    },
+    {
+      old: "For a session of a role, the key is `sessions.<role>.provider`.",
+      now: "For a session of a role, the option `--provider` of its start gives the provider, or else the key `sessions.<role>.provider`.",
+    },
+  ])("replace the old sentence: $old", ({ old, now }) => {
+    expect.soft(sessions).not.toContain(old);
+    expect.soft(sessions).toContain(now);
+  });
+
+  it("replace the old sentence of the seam", () => {
+    expect.soft(seam).not.toContain("The provider of such a session is the `provider` of its entry in `sessions`.");
+    expect
+      .soft(seam)
+      .toContain(
+        "The provider of such a session is the value of `--provider` of its start, or else the `provider` of its entry in `sessions`.",
+      );
+  });
+});
