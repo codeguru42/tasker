@@ -201,23 +201,42 @@ A repo uses a definition when `issueTracker.tracker` names it. Then tasker merge
 
 ## `assistant`
 
-| Key                 | Type                            | Default  | Notes                                                                                                                                                                                                                                                                       |
-| ------------------- | ------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `provider`          | `"claude"`, `"pi"` or `"codex"` | required | The assistant to run. `claude` selects Claude Code. The loader accepts `pi`, and `tasker doctor` checks it. The `pi` provider runs each role, only on Linux. The execute role of `pi` needs `bwrap` on the `PATH`. The loader also accepts `codex`. `codex` runs each step. |
-| `models`            | object                          | required | Has the keys `plan`, `execute` and `review`. All three are required.                                                                                                                                                                                                        |
-| `trustedExtensions` | list of non-empty strings       | `[]`     | The extensions that the assistant can trust. Only the `pi` provider accepts this key. The loader refuses the key for each other provider. See the paragraph that starts '`trustedExtensions` lists'.                                                                        |
-| `account`           | non-empty string                | optional | The account to use.                                                                                                                                                                                                                                                         |
-| `correctiveTurns`   | integer, 0 or more              | `1`      | The most corrective turns that the `pi` provider starts in one run for an answer that tasker refuses. The other providers ignore it.                                                                                                                                        |
+`assistant` has three required keys and no other key: `plan`, `execute` and `review`. Each key is an assistant role, and
+its value is an object with these keys:
 
-Each entry of `models` is an object with two required keys: `model` (non-empty string) and `effort` (`"low"`, `"medium"`
-or `"high"`).
+| Key        | Type                            | Default  | Notes                                                                                                                                          |
+| ---------- | ------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `provider` | `"claude"`, `"pi"` or `"codex"` | required | The assistant that runs the role. `claude` selects Claude Code. `pi` runs only on Linux. The execute role of `pi` needs `bwrap` on the `PATH`. |
+| `model`    | non-empty string                | required | The model of the role. It must have a form that the provider of the role accepts.                                                              |
+| `effort`   | `"low"`, `"medium"` or `"high"` | required | The effort of the role.                                                                                                                        |
+| `config`   | object                          | `{}`     | The configuration of the provider of the role. Only `pi` has keys.                                                                             |
 
-The model and the effort of a role apply to new sessions only. A continued session keeps the provider, the model and the
-effort that it started with. A continued `pi` session runs on the model that pi reported, if pi reported one.
+For `pi`, `config` takes these keys:
+
+| Key                 | Type                      | Default | Notes                                                                                                              |
+| ------------------- | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
+| `trustedExtensions` | list of non-empty strings | `[]`    | The extensions that a pi session of the role can trust. See the paragraph that starts '`trustedExtensions` lists'. |
+| `correctiveTurns`   | integer, 0 or more        | `1`     | The most corrective turns that the `pi` provider starts in one run for an answer that tasker refuses.              |
+
+`claude` and `codex` accept no key in `config`. An unknown key gives the error
+`repos.<key>.assistant.<role>.config.<name>: unrecognized key`.
+
+The roles of one repo can have different providers. If the `provider` of a role is missing or unknown, the loader gives
+an error at `repos.<key>.assistant.<role>.provider`. For that role, the loader then tests neither the keys of `config`
+nor the form of the model. It still reports the other errors of the role in the same run.
+
+A new session uses the provider, the model, the effort and the `config` of its role. A continued session keeps the
+provider, the model and the effort that it started with. A continued `pi` session runs on the model that pi reported, if
+pi reported one.
+
+A continued `pi` session trusts the extensions that it recorded. If its role has the provider `pi`, the session also
+trusts the extensions of the role and uses the `correctiveTurns` of the role. If its role has another provider, the
+session trusts only the recorded extensions and has one corrective turn.
 
 `trustedExtensions` lists the keys of extensions that a pi session can trust. An extension is a code file that pi loads
 into its own process. A key matches only an equal string. A continued session keeps its recorded list and adds keys from
-the current list. Before a pi task run starts pi, it checks this list in a precheck.
+the current list of its role, if the role has the provider `pi`. Before a pi task run starts pi, it checks this list in
+a precheck.
 
 The key of each source:
 
@@ -239,7 +258,7 @@ For the `claude` provider, `model` must have one of these forms:
 - A full id: `claude-` followed by lowercase letters, digits, `.` and `-`. For example, `claude-opus-5-5`.
 - Either form with the suffix `[1m]`. For example, `opus[1m]`.
 
-Any other model gives the error `repos.<key>.assistant.models.<role>.model: is not a claude model: <value>`.
+Any other model gives the error `repos.<key>.assistant.<role>.model: is not a claude model: <value>`.
 
 For the `pi` provider, `model` must have the form `<provider>/<model-id>`. tasker splits the model at its first `/`.
 Both parts must not be empty, and the model must hold no white space. The part before the first `/` is the upstream. The
@@ -266,17 +285,16 @@ A `pi` model must not end in a thinking level of `pi`. The levels are `:off`, `:
 - The effort of the role is the one source of the thinking level, because two sources can disagree.
 
 A model in another form gives the error
-`repos.<key>.assistant.models.<role>.model: is not a pi model in the form <provider>/<model-id>: <value>`. A model that
-ends in a thinking level gives the error
-`repos.<key>.assistant.models.<role>.model: ends in the pi thinking level <level>: <value>`. If a model has both faults,
-only the first error shows.
+`repos.<key>.assistant.<role>.model: is not a pi model in the form <provider>/<model-id>: <value>`. A model that ends in
+a thinking level gives the error `repos.<key>.assistant.<role>.model: ends in the pi thinking level <level>: <value>`.
+If a model has both faults, only the first error shows.
 
 Only the provider `codex` has no model check.
 
 The command `tasker model` changes the model and the effort of one assistant role, one session role or one subagent
-role. It changes them in the file that "Where the file is" names. It keeps the other keys and their order. It writes an
-indent of two spaces and keeps the line end at the end of the file. It does not write the defaults. The command has two
-limits:
+role. It changes them in the file that "Where the file is" names. It keeps the other keys and their order, also
+`provider` and `config` of an assistant role. It writes an indent of two spaces and keeps the line end at the end of the
+file. It does not write the defaults. The command has two limits:
 
 - Integer-like keys move to the front of their object, in number order.
 - If a key appears twice in one object, the command keeps only the last copy.
@@ -584,12 +602,23 @@ the key loses the model and the effort of three roles. To fix it, follow these s
    copy that entry to `ticket-list-review`.
 3. Run `tasker install-skills`.
 
-The value `claude-code` of `repos.<key>.assistant.provider` does not exist. tasker reports it as
-`repos.<key>.assistant.provider: Invalid option: expected one of "claude"|"pi"|"codex"`. The same commands fail as for
-the key `operator`. To fix it, follow these steps:
+The value `claude-code` of `repos.<key>.assistant.<role>.provider` does not exist. tasker reports it as
+`repos.<key>.assistant.<role>.provider: Invalid option: expected one of "claude"|"pi"|"codex"`. The same commands fail
+as for the key `operator`. To fix it, follow these steps:
 
-1. Change the value `claude-code` to `claude` in `assistant.provider` of each repo in the configuration file.
+1. Change the value `claude-code` to `claude` in the `provider` of each role in the configuration file.
 2. Run `tasker install-skills`.
+
+The keys `provider`, `models`, `trustedExtensions`, `correctiveTurns` and `account` of `repos.<key>.assistant` do not
+exist. tasker reports each of them as `repos.<key>.assistant.<name>: unrecognized key`. It also reports each missing
+role at `repos.<key>.assistant.<role>`. The same commands fail as for the key `operator`. To fix it, follow these steps
+for each repo in the configuration file:
+
+1. Move the entries `plan`, `execute` and `review` from `assistant.models` to `assistant`.
+2. Give each role the key `provider` with the value of the old key `assistant.provider`.
+3. For each role with the provider `pi`, copy `trustedExtensions` and `correctiveTurns` into `config` of the role.
+4. Remove the keys `provider`, `models`, `trustedExtensions`, `correctiveTurns` and `account` from `assistant`.
+5. Run `tasker install-skills`.
 
 ## Example
 
@@ -603,12 +632,9 @@ the key `operator`. To fix it, follow these steps:
       "remote": "git@github.com:codeguru42/tasker.git",
       "issueTracker": { "provider": "github", "account": "codeguru42" },
       "assistant": {
-        "provider": "claude",
-        "models": {
-          "plan": { "model": "opus", "effort": "high" },
-          "execute": { "model": "sonnet", "effort": "medium" },
-          "review": { "model": "opus", "effort": "high" }
-        }
+        "plan": { "provider": "claude", "model": "opus", "effort": "high" },
+        "execute": { "provider": "claude", "model": "sonnet", "effort": "medium" },
+        "review": { "provider": "claude", "model": "opus", "effort": "high" }
       },
       "verify": { "commands": ["npm run check"] }
     }
