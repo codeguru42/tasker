@@ -47,7 +47,8 @@ A start with an initial name and without `--handoff` does these steps in this or
 [Start after a handoff](#start-after-a-handoff) and [Start with no initial name](#start-with-no-initial-name) give the
 other starts. If a step fails, the command stops.
 
-1. It opens the role database. [The change from `planner.db`](spec-planner.md#the-change-from-plannerdb) and
+1. It makes sure that the entries `ticket-planner` and `question` of [`sessions`](../../../docs/config.md#sessions)
+   exist. Then it opens the role database. [The change from `planner.db`](spec-planner.md#the-change-from-plannerdb) and
    [the layout migration](spec-planner.md#the-layout-migration) run at this step.
 2. It makes sure that the milestone has an approved spec. It also makes sure that the milestone has no ticket planner,
    or that its last ticket planner had a forced end.
@@ -59,8 +60,8 @@ other starts. If a step fails, the command stops.
 6. It stores the ticket planner in the role database, with the tab, the pane and the report pane.
 7. It starts the session in the new pane.
 
-The session name and the label of the tab are `ticket-planner-<milestone slug>`. The session has the kind of
-`sessions.kind`. It uses the model and the effort of `sessions.models.ticket-planner` when present.
+The session name and the label of the tab are `ticket-planner-<milestone slug>`. The session uses the provider, the
+model and the effort of `sessions.ticket-planner`.
 
 ## The run of a ticket planner
 
@@ -107,6 +108,9 @@ These errors stop the command before it makes a milestone, a folder of the ticke
 - `--report-to must be a workspace:pane ID: <value>`: the value does not have the form `<workspace>:<pane>`.
 - `HERDR_PANE_ID must be a workspace:pane ID: <value>`: you ran the command outside a herdr pane.
 - `repo key not found: <key>`: `--repo` names no configured repo.
+- `repos.<key>.sessions.<role> is missing: add this entry to the configuration file`: `<role>` is `ticket-planner` or
+  `question`. tasker prints one line for each missing entry. No start of a ticket planner needs the entry
+  `orchestrator`.
 - `cannot make a path slug from "<initial name>"`: the initial name has no ASCII letter and no digit.
 - `the milestone <slug> has no approved spec at <path>`: approve the spec first with
   [`tasker spec-planner approve`](spec-planner.md#tasker-spec-planner-approve).
@@ -179,7 +183,7 @@ gives the stored initial name and the absolute paths of the run folder and the h
 
 The start does these steps in this order. If a step fails, the command stops.
 
-1. It opens the role database.
+1. It makes sure that the entries `ticket-planner` and `question` exist. Then it opens the role database.
 2. It looks for an open ticket planner and an open spec planner with the slug of the name. It continues only with an
    open ticket planner and no open spec planner.
 3. It opens the new tab.
@@ -207,7 +211,8 @@ These errors stop the command before it opens a tab. For a ticket set planner, `
   the name of the spec planner as `initial name: <initial name>`. Wait until this spec planner ends.
 
 The errors of `--report-to`, `HERDR_PANE_ID`, `--repo`, the initial name and the role database are the same as in
-[Errors](#errors).
+[Errors](#errors). This also holds for the error
+`repos.<key>.sessions.<role> is missing: add this entry to the configuration file`.
 
 If the tab does not open, the role database does not change. If tasker cannot store the new session, it prints the error
 and the IDs of the open tab. No session runs in this tab.
@@ -227,16 +232,17 @@ This start is for one request of the user that has no approved spec and no miles
 tasker ticket-planner start --repo codeguru42/tasker
 ```
 
-tasker opens the new tab and starts the session in it. It does not open the role database, sends no request to the issue
-tracker and makes no folder.
+tasker makes sure that the entries `ticket-planner` and `question` exist. Then it opens the new tab and starts the
+session in it. It does not open the role database, sends no request to the issue tracker and makes no folder.
 
 The session name and the label of the tab are `ticket-planner-set-<id>`. The `<id>` is six random characters from `a-z`
 and `0-9`. The kind, the model, the effort and the output are the same as with an initial name. After the first prompt
 of the user, the session runs [`tasker ticket-planner name`](#tasker-ticket-planner-name) itself. This command gives the
 session its final name and its run folder.
 
-The errors of `--report-to`, `HERDR_PANE_ID` and `--repo` are the same as in [Errors](#errors). A start error prints the
-same parts as in [Start errors](#start-errors). tasker stored no row, so it removes nothing.
+The errors of `--report-to`, `HERDR_PANE_ID` and `--repo` are the same as in [Errors](#errors). This also holds for the
+error `repos.<key>.sessions.<role> is missing: add this entry to the configuration file`. A start error prints the same
+parts as in [Start errors](#start-errors). tasker stored no row, so it removes nothing.
 
 ## `tasker ticket-planner name`
 
@@ -254,7 +260,7 @@ so `Fix Login` gives `fix-login`. [Choose the repo](spec-planner.md#choose-the-r
 The command does these steps in this order. If one of the steps 1 to 7 fails, the command stops.
 
 1. It makes sure that the name gives a name slug, and that `HERDR_TAB_ID` and `HERDR_PANE_ID` have a value.
-2. It reads the configuration and finds the repo.
+2. It reads the configuration and finds the repo. It also makes sure that the entry `ticket-planner` exists.
 3. It opens the role database. [The change from `planner.db`](spec-planner.md#the-change-from-plannerdb) and
    [the layout migration](spec-planner.md#the-layout-migration) run at this step.
 4. It makes sure that no open or closed milestone has the name slug.
@@ -265,8 +271,9 @@ The command does these steps in this order. If one of the steps 1 to 7 fails, th
 8. It renames the tab, the herdr agent and the session.
 
 The session name and the label of the tab are then `ticket-planner-<name slug>`. The herdr agent name has at most 32
-characters, so it is the first 32 characters of the session name. For the kind `claude`, tasker sends
-`/rename <session name>` to the pane. For the kind `pi`, tasker does not rename the session.
+characters, so it is the first 32 characters of the session name. The `provider` of the entry `ticket-planner` gives the
+kind for the rename. For the kind `claude`, tasker sends `/rename <session name>` to the pane. For the kind `pi`, tasker
+does not rename the session.
 
 ### The output of the name
 
@@ -291,6 +298,8 @@ tasker prints all problems of step 1 together, one line each:
 
 These errors come from the later steps:
 
+- `repos.<key>.sessions.ticket-planner is missing: add this entry to the configuration file`: the command makes no
+  folder and no row, and it renames nothing.
 - `a milestone already has the slug <slug>: "<title>" (<state>)`: use another name. If more than one milestone matches,
   the list names each of them.
 - `the folder <path> exists`: a milestone, another request or an orchestrator already uses the name slug. A second run
