@@ -114,17 +114,26 @@ ends, the steps of the old session of the handoff no longer hold.
 
 ## The handoff file
 
-The old session writes the handoff file `$HOME/Documents/tasker/handoff/<date>-<time>-<role>.md`, for example
-`2026-10-17-1505-docs-orchestrator.md`. The time is the local time of the machine, to the minute. The command
-`date +%Y-%m-%d-%H%M` prints the date and the time. Take the date and the time when you write the file, not at the start
-of the handoff. For each kind of ticket planner, `<role>` is `<slug>-ticket-planner`. The slug is the milestone slug or,
-with no milestone, the name slug. The examples are `2026-12-25-1530-m36-ticket-planner-ticket-planner.md` and
-`2026-12-25-1530-fix-login-ticket-planner.md`.
+The old session writes the handoff file `$HOME/Documents/tasker/handoff/<date>-<time>-<role>.md`. The ticket planner is
+an exception, as the text below says. An example is `2026-10-17-1505-docs-orchestrator.md`. The time is the local time
+of the machine, to the minute. The command `date +%Y-%m-%d-%H%M` prints the date and the time. Take the date and the
+time when you write the file, not at the start of the handoff.
 
 This folder is the shared handoff folder. An orchestrator writes its handoff file in its own handoff folder, `handoffs/`
 of its [orchestrator folder](limits.md#the-orchestrator-folder), with the same name form. An example is
-`2026-11-22-1505-m31-orchestrator.md`. Each other role and each [topic handoff](#a-topic-handoff) use the shared handoff
-folder. No file of the shared handoff folder moves.
+`2026-11-22-1505-m31-orchestrator.md`. Each [topic handoff](#a-topic-handoff) uses the shared handoff folder. No file of
+the shared handoff folder moves.
+
+A ticket planner of each kind writes its handoff file `<number>.md` in the folder `handoffs/` of its run folder. Before
+the write, the old session makes this folder with `mkdir -p` and lists it with `ls`. The number is one more than the
+highest number in the folder. If the folder holds no such file, the number is 1. The older files stay in the folder.
+
+The file with the highest number is the newest file. For example, `10.md` is newer than `9.md`. The command `ls` sorts
+the names as text, so it prints `10.md` before `9.md`. The session compares the numbers and does not take the last line
+of the list. This rule holds for the next number and for the check of the new session.
+
+If the list fails, the old session writes no file and does not run `tasker ticket-planner handoff`.
+[The failure rule](limits.md#the-failure-rule) also holds for the old session of a ticket planner.
 
 ## The items of a handoff file
 
@@ -160,7 +169,8 @@ exception to the measured facts, because its entries give the facts of the stopp
   [A decision of the user](working-with-the-user.md#a-decision-of-the-user) says. For an orchestrator, this bullet
   covers only a question with no question file, as
   [The handoff file of the orchestrator](../orchestrator/handoff-orchestrator.md#the-handoff-file-of-the-orchestrator)
-  says. A link to a pane handoff file stands next to the id of its open question, as that section says.
+  says. A link to a pane handoff file stands next to the id of its open question, as that section says. For the ticket
+  planner, a kept finding stands only in the item for the kept findings.
 - Each note for later that a message carried and that the session still keeps, with its trigger, as
   [A note for later](working-with-the-user.md#a-note-for-later) says.
 - Each decision of the user that still applies and that no doc and no open issue holds. This covers the old session and
@@ -173,6 +183,11 @@ exception to the measured facts, because its entries give the facts of the stopp
   entry before it.
 - For the ticket planner, one item for its pane proposal files, as
   [The wait and the item before a handoff](pane-proposals.md#the-wait-and-the-item-before-a-handoff) says.
+- For the ticket planner, one item for the kept findings. A kept finding is a finding of the rounds before the handoff
+  that the old session did not settle. The item gives each kept finding in full. A proposal gives the file, the change
+  and each open issue that overlaps with it. A waiting decision gives the question with its choices. A kept finding
+  stands only in this item, and not in the item for the questions with no answer. A kept finding that is still open at
+  the next handoff goes in the next handoff file.
 - If the ticket list of a ticket planner of either kind has no [valid yes](../planner.md#the-record-of-the-yes), one
   item for [the reviews of the list](../planner.md#the-reviews-of-the-list). The item gives the review count (0 for
   none) and the findings of each review, with the reason of each dismissal.
@@ -240,6 +255,11 @@ session lists the shared handoff folder `$HOME/Documents/tasker/handoff/` with `
 handoff folder in its place, as [The handoff file](#the-handoff-file) says. Before that list, it runs `mkdir -p` on the
 folder. If its prompt gives no path of its orchestrator folder, it reads the data root first.
 [The orchestrator folder](limits.md#the-orchestrator-folder) gives both calls.
+
+A new ticket planner lists the folder `handoffs/` of its run folder. It compares the numbers, as
+[The handoff file](#the-handoff-file) says. If the folder holds a newer file than the file of the first message, the new
+ticket planner tells the user. Then it works from the newest file. This paragraph does not hold for the new session of a
+topic handoff. The next two paragraphs give the file names for each other new session.
 
 The files of its role are the files whose names [The handoff file](#the-handoff-file) gives for that role. A file with a
 later date and time in its name is newer.
@@ -324,8 +344,8 @@ section of a role page.
 
 The file goes in the shared handoff folder of [The handoff file](#the-handoff-file), with the name form of that section.
 This also holds for a topic handoff of an orchestrator. The reason: the new session of a topic handoff can have another
-role, and only an orchestrator has its own handoff folder. The role part is the role of the new session with the topic
-as its slug, for example `2026-10-25-1430-npm-ticket-planner.md`. The new session does
+role, and the old session does not know the own handoff folder of the new session. The role part is the role of the new
+session with the topic as its slug, for example `2026-10-25-1430-npm-ticket-planner.md`. The new session does
 [The check of the handoff folder](#the-check-of-the-handoff-folder).
 
 A new ticket planner starts in two steps:

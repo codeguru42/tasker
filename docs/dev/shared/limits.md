@@ -154,8 +154,10 @@ question files and `question-states.md` under its `ticket-planner/<n>/questions/
 decision artifact in `ticket-planner/<n>/decisions/`. The ticket planner writes work records in
 `ticket-planner/<n>/proposals/` before it starts planner subagents. Planner subagents write drafts and reports in
 `ticket-planner/<n>/drafts/`. The ticket planner writes accepted pane proposals and approved findings in
-`ticket-planner/<n>/proposals/`, as [pane-proposals.md](pane-proposals.md) says. Only each worker's issue subagents make
-the issue drafts, comments and edits for this work. Existing tool gates still apply to each actor.
+`ticket-planner/<n>/proposals/`, as [pane-proposals.md](pane-proposals.md) says. The old session of a ticket planner
+makes the folder `ticket-planner/<n>/handoffs/` and writes its handoff file there. The new session lists this folder and
+reads the newest file. [The handoff file](handoff.md#the-handoff-file) gives the names. Only each worker's issue
+subagents make the issue drafts, comments and edits for this work. Existing tool gates still apply to each actor.
 
 A ticket list subagent writes the ticket list `ticket-planner/<n>/ticket-list.md`. In a new run after a forced end, the
 milestone planner can copy the list from an older run. Apart from this copy, the ticket planner and a ticket list review
