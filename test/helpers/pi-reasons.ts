@@ -7,5 +7,5 @@ export function relativeSessionFolderReason(value: string): string {
 // each extension and where pi finds it.
 export function untrustedExtensionReason(role: string, details: string): string {
   const key = `assistant.${role}.config.trustedExtensions`;
-  return `pi can load extensions that ${key} does not list: ${details}. If the role has the provider pi, add each key to ${key} of the repo.`;
+  return `pi can load extensions that ${key} does not list: ${details}. If the role has the provider pi, add each key to ${key} of the repo. If the run starts a new session with override options, give the whole list as trustedExtensions in --config.`;
 }

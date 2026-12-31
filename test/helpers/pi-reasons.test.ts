@@ -12,7 +12,7 @@ describe("relativeSessionFolderReason", () => {
 describe("untrustedExtensionReason", () => {
   it("names the key of the role two times and the details", () => {
     expect(untrustedExtensionReason("review", "builtin:codemode (built-in)")).toBe(
-      "pi can load extensions that assistant.review.config.trustedExtensions does not list: builtin:codemode (built-in). If the role has the provider pi, add each key to assistant.review.config.trustedExtensions of the repo.",
+      "pi can load extensions that assistant.review.config.trustedExtensions does not list: builtin:codemode (built-in). If the role has the provider pi, add each key to assistant.review.config.trustedExtensions of the repo. If the run starts a new session with override options, give the whole list as trustedExtensions in --config.",
     );
   });
 });
