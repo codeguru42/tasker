@@ -294,10 +294,12 @@ If a model has both faults, only the first error shows.
 
 Only the provider `codex` has no model check.
 
-The command `tasker model` changes the `provider`, the `model`, the `effort` and the `config` of one assistant role. A
-key with no option keeps its value.
+The command `tasker model` changes the `provider`, the `model`, the `effort` and the `config` of one assistant role or
+one session role. A key with no option keeps its value. [`sessions`](#sessions) gives the other keys that the command
+changes for a session role.
 
-The option `--config` takes a JSON object. The provider of the role decides what tasker does with this object:
+The option `--config` takes a JSON object. Its rules are the same for an assistant role and a session role. The provider
+of the role decides what tasker does with this object:
 
 - If the provider stays the same, tasker merges the keys of the object into the `config` of the role. A new value
   replaces the old value as a whole, also a list.
@@ -436,8 +438,21 @@ read. A value of 0, a negative number, a fraction or a string fails with an erro
 [The count of planner subagents](dev/planner-subagent/planner-subagent.md#the-count-of-planner-subagents) gives the
 rules of the count.
 
-The command `tasker model` prints the entry of a session role and does not change it. To change an entry, edit the
-configuration file by hand.
+The command `tasker model` sets the provider, the model, the effort, the `config`, the subagents and the limits of one
+session role. [`assistant`](#assistant) gives the rules of `--config` and of the write of the file. These options are
+only for a session role:
+
+- `--subagents` takes a JSON object in the shape of the key `subagents` of the role. The command merges the object into
+  the old subagents, also into the subagents of `issue-planner`. A value that the object does not give stays. `null` in
+  the object is an error and removes nothing.
+- `--max-task-subagents` sets `maxTaskSubagents`, and `--max-planner-subagents` sets `maxPlannerSubagents`.
+
+The command compares the model of the role and the model of each of its subagents with the provider, also the models of
+subagents that the run does not name. If a model does not fit, the command fails and does not change the file.
+
+The command can also add the entry of a session role. A new entry needs each required value, each limit and each
+subagent of the role. If the repo has no key `sessions`, the command adds it.
+[`tasker model`](../skills/tasker/references/setup.md#tasker-model) gives the options and the errors.
 
 The user or an agent starts an orchestrator with
 [`tasker orchestrator start`](../skills/tasker/references/orchestrator.md), as
