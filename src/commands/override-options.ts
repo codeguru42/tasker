@@ -4,7 +4,7 @@ import type { Io } from "../cli.js";
 import { loadConfigFile } from "../config/load.js";
 import { ASSISTANT_EFFORTS, ASSISTANT_PROVIDER_IDS, type Config } from "../config/schema.js";
 import type { SessionOverride } from "../tasks/session-override.js";
-import { parseConfigOption } from "./config-option.js";
+import { parseJsonOption } from "./json-option.js";
 import { fail, orFail } from "./shared.js";
 
 export interface OverrideFlags {
@@ -45,7 +45,7 @@ export function loadRunConfigOrFail(
   flags: OverrideFlags,
 ): { config: Config; override: SessionOverride | undefined } {
   const { provider, model, effort } = flags;
-  const parsed = flags.config === undefined ? { value: undefined } : parseConfigOption(flags.config);
+  const parsed = flags.config === undefined ? { value: undefined } : parseJsonOption("--config", flags.config);
   if ("problem" in parsed) fail(io, parsed.problem);
   const change = { provider, model, effort, config: parsed.value };
   const { path, text, config } = orFail(io, () => loadConfigFile());

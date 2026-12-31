@@ -12,7 +12,7 @@ import {
   type SessionRole,
 } from "../config/schema.js";
 import { replaceFile } from "../replace-file.js";
-import { parseConfigOption } from "./config-option.js";
+import { parseJsonOption } from "./json-option.js";
 import { fail, orFail, printJson, repoKeyOrFail } from "./shared.js";
 
 type Role = AssistantRole | SessionRole;
@@ -72,7 +72,7 @@ function setConfigOrFail(
   let value: Record<string, unknown> | undefined;
   if (role === undefined) problems.push("name the role with --role");
   if (config !== undefined) {
-    const parsed = parseConfigOption(config);
+    const parsed = parseJsonOption("--config", config);
     if ("problem" in parsed) problems.push(parsed.problem);
     else value = parsed.value;
   }
