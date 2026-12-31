@@ -6,7 +6,7 @@ import type { Milestone } from "../../src/issues/milestone.js";
 import { shellQuote } from "../../src/shell-quote.js";
 import { roleDatabasePath } from "../../src/store/layout.js";
 import { runCommand } from "../helpers/cli.js";
-import { completeSessions, useOneRepoConfig } from "../helpers/config.js";
+import { completeSessions, missingEntries, useOneRepoConfig } from "../helpers/config.js";
 import { pathWithFirst } from "../helpers/fake-commands.js";
 import {
   failedGhAnswer,
@@ -1750,7 +1750,7 @@ describe("ticket-planner start --handoff", () => {
 });
 
 describe("the session entry of a ticket planner", () => {
-  const MISSING = `repos.${REPO_KEY}.sessions.ticket-planner is missing: add this entry to the configuration file\n`;
+  const MISSING = missingEntries(REPO_KEY, ["ticket-planner"]);
   const withoutEntry = () => ({ ...completeSessions(), "ticket-planner": undefined });
 
   describe.each([
@@ -1864,6 +1864,58 @@ describe("the session entry of a ticket planner", () => {
     expect(existsSync(fixture.nameFolder)).toBe(false);
     expect(existsSync(fixture.dbPath)).toBe(false);
   });
+
+  describe.each([
+    ["question is missing", { ...completeSessions(), question: undefined }, ["question"]],
+    ["the repo has no sessions", undefined, ["ticket-planner", "question"]],
+  ] as [string, Record<string, unknown> | undefined, string[]][])("when %s", (_case, sessions, missing) => {
+    it.each([
+      ["with an initial name", START],
+      ["with no initial name", START_NO_NAME],
+    ])("names each missing entry and makes nothing in a start %s", async (_name, argv) => {
+      const fixture = useTicketPlanner({ sessions });
+
+      const { result, ghCalls, herdrCalls } = await runStartCommand({}, ...argv);
+
+      expect(result).toEqual({ code: 1, out: "", err: missingEntries(REPO_KEY, missing) });
+      expect([ghCalls, herdrCalls]).toEqual([[], []]);
+      expect(existsSync(fixture.ticketPlanner)).toBe(false);
+      expect(existsSync(fixture.dbPath)).toBe(false);
+    });
+
+    it("names each missing entry and changes nothing in a start with --handoff", async () => {
+      const fixture = useHandoff({ sessions });
+      await fixture.seedTicketPlanner();
+      const before = fixture.rows();
+
+      const { result, ghCalls, herdrCalls } = await runStartCommand({ env: OLD_PANE }, ...HANDOFF_START);
+
+      expect(result).toEqual({ code: 1, out: "", err: missingEntries(REPO_KEY, missing) });
+      expect([ghCalls, herdrCalls]).toEqual([[], []]);
+      expect(existsSync(fixture.milestone)).toBe(false);
+      expect(fixture.rows()).toEqual(before);
+    });
+  });
+
+  it("starts when only the entry of orchestrator is missing", async () => {
+    const fixture = useTicketPlanner({ sessions: { ...completeSessions(), orchestrator: undefined } });
+
+    const { result } = await runStartCommand(
+      { gh: NEW_MILESTONE, herdr: [tabAnswer, fixture.sessionAnswer()] },
+      ...START,
+    );
+
+    expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+  });
+
+  it("gives a name when only the entry of ticket-planner exists", async () => {
+    const fixture = useRequest({ sessions: { "ticket-planner": completeSessions()["ticket-planner"] } });
+
+    const { result } = await runName(REQUEST_NAME);
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(existsSync(fixture.runFolder)).toBe(true);
+  });
 });
 
 describe("ticket-planner close-tab", () => {
@@ -1880,8 +1932,8 @@ describe("ticket-planner close-tab", () => {
   const NO_TICKET_PLANNER = `the milestone ${HANDOFF_SLUG} has no ticket planner\n`;
 
   // The data root after a handoff: the ticket planner has its old and its new session. sql changes the rows.
-  async function useHandedOff(sql?: string) {
-    const fixture = useHandoff();
+  async function useHandedOff(sql?: string, repoFields: Parameters<typeof useHandoff>[0] = {}) {
+    const fixture = useHandoff(repoFields);
     const roleId = await fixture.seedTicketPlanner();
     await withPlannerStoreAt(fixture.dataRoot, (store) =>
       store.addTicketPlannerSession({ roleId, ...NEW_SESSION, reportPaneId: OLD_SESSION.paneId }),
@@ -1911,6 +1963,18 @@ describe("ticket-planner close-tab", () => {
     expect(herdrCalls).toEqual([paneGet.args, tabGet.args, tabClose.args]);
     expect(ghCalls).toEqual([]);
     expect(fixture.rows()).toEqual(before);
+  });
+
+  it("closes the tab for a repo with no sessions, because it starts no session", async () => {
+    await useHandedOff(undefined, { sessions: undefined });
+
+    const { result, herdrCalls } = await runStartCommand(
+      { herdr: [paneGet, tabGet, tabClose], env: OLD_PANE },
+      ...CLOSE_TAB,
+    );
+
+    expect(result).toEqual({ code: 0, out: "", err: "" });
+    expect(herdrCalls).toEqual([paneGet.args, tabGet.args, tabClose.args]);
   });
 
   it("closes the present tab of a pane that moved to another tab", async () => {

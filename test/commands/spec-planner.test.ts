@@ -33,7 +33,13 @@ import {
 import { logLine, pathWithFirst, readArgLog, writeFakeCommand } from "../helpers/fake-commands.js";
 import { fakeGh, type FakeGhAnswer, ghTokenAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
 import { runCommand } from "../helpers/cli.js";
-import { completeSessions, useDataRootConfig, useOneRepoConfig, validConfig } from "../helpers/config.js";
+import {
+  completeSessions,
+  missingEntries,
+  useDataRootConfig,
+  useOneRepoConfig,
+  validConfig,
+} from "../helpers/config.js";
 import { herdrScriptsDir } from "../helpers/herdr.js";
 import { endNewestSpecPlanner, openPlannerStoreAt, withPlannerStoreAt } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
@@ -189,7 +195,7 @@ function useTerminalFixture(
     config.repos[repoKey] = repo;
     delete config.repos.tasker;
   }
-  config.repos[repoKey].sessions = options.sessions ?? completeSessions();
+  config.repos[repoKey].sessions = "sessions" in options ? options.sessions : completeSessions();
   for (const [key, issueTracker] of Object.entries(options.otherRepos ?? {})) {
     config.repos[key] = { ...config.repos[repoKey], remote: `git@example.com:${key}.git`, issueTracker };
   }
@@ -2182,7 +2188,7 @@ describe("the tab and the pane of a start", () => {
 
 describe("the session entry of a spec planner", () => {
   // The start of "Spec Work" with these sessions, a fake claude, a fake pi and a fake herdr.
-  function useSessions(sessions: Record<string, unknown>) {
+  function useSessions(sessions: Record<string, unknown> | undefined) {
     setHerdrStubs();
     vi.mocked(openHerdrTab).mockResolvedValue({ tabId: "w1:t2", paneId: "w1:p2" });
     vi.mocked(startHerdrSession).mockResolvedValue(undefined);
@@ -2234,13 +2240,35 @@ describe("the session entry of a spec planner", () => {
     expect(await start(...options)).toEqual({
       code: 1,
       out: "",
-      err: "repos.tasker.sessions.spec-planner is missing: add this entry to the configuration file\n",
+      err: missingEntries("tasker", ["spec-planner"]),
     });
 
     expect(existsSync(dataRoot)).toBe(false);
     expect(openHerdrTab).not.toHaveBeenCalled();
     expect(startHerdrSession).not.toHaveBeenCalled();
     expect(calls()).toEqual({ claude: [], pi: [] });
+  });
+
+  describe.each([
+    ["question is missing", { ...completeSessions(), question: undefined }, ["question"]],
+    ["the repo has no sessions", undefined, ["spec-planner", "question"]],
+  ] as [string, Record<string, unknown> | undefined, string[]][])("when %s", (_case, sessions, missing) => {
+    it.each(START_FORMS)("names each missing entry and makes nothing for %s", async (_form, options) => {
+      const { dataRoot, calls, start } = useSessions(sessions);
+
+      expect(await start(...options)).toEqual({ code: 1, out: "", err: missingEntries("tasker", missing) });
+
+      expect(existsSync(dataRoot)).toBe(false);
+      expect(openHerdrTab).not.toHaveBeenCalled();
+      expect(startHerdrSession).not.toHaveBeenCalled();
+      expect(calls()).toEqual({ claude: [], pi: [] });
+    });
+  });
+
+  it.each(START_FORMS)("starts for %s when only the entry of orchestrator is missing", async (_form, options) => {
+    const { start } = useSessions({ ...completeSessions(), orchestrator: undefined });
+
+    expect(await start(...options)).toMatchObject({ code: 0, err: "" });
   });
 });
 

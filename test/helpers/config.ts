@@ -274,6 +274,13 @@ export function completeSessions(
   };
 }
 
+// The error text of a start for the missing entries of these session roles, one line each.
+export function missingEntries(repoKey: string, roles: readonly string[]): string {
+  return roles
+    .map((role) => `repos.${repoKey}.sessions.${role} is missing: add this entry to the configuration file\n`)
+    .join("");
+}
+
 // Raw session roles after the loader filled in the defaults of config. The keys have the order of the output.
 export function sessionsWithDefaults(
   sessions: Record<string, Record<string, unknown>>,

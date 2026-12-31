@@ -5,7 +5,7 @@ import { commands } from "../../src/commands/index.js";
 import type { Milestone } from "../../src/issues/milestone.js";
 import { roleDatabasePath } from "../../src/store/layout.js";
 import { runCommand } from "../helpers/cli.js";
-import { completeSessions, useOneRepoConfig } from "../helpers/config.js";
+import { completeSessions, missingEntries, useOneRepoConfig } from "../helpers/config.js";
 import { failedGhAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
 import {
   type HerdrAnswer,
@@ -149,10 +149,28 @@ describe("orchestrator start", () => {
       expect(result).toEqual({
         code: 1,
         out: "",
-        err: `repos.${REPO_KEY}.sessions.orchestrator is missing: add this entry to the configuration file\n`,
+        err: missingEntries(REPO_KEY, ["orchestrator"]),
       });
       expect([ghCalls, herdrCalls]).toEqual([[], []]);
       expect(existsSync(dataRoot)).toBe(false);
+    });
+
+    describe.each([
+      ["question is missing", { ...completeSessions(), question: undefined }, ["question"]],
+      ["the repo has no sessions", undefined, ["orchestrator", "question"]],
+    ] as [string, Record<string, unknown> | undefined, string[]][])("when %s", (_case, sessions, missing) => {
+      it.each([
+        ["a milestone", START],
+        ["a ticket set", START_SET],
+      ])("names each missing entry and makes nothing for %s", async (_name, argv) => {
+        const { dataRoot } = useOrchestrator({ sessions });
+
+        const { result, ghCalls, herdrCalls } = await runStartCommand({}, ...argv);
+
+        expect(result).toEqual({ code: 1, out: "", err: missingEntries(REPO_KEY, missing) });
+        expect([ghCalls, herdrCalls]).toEqual([[], []]);
+        expect(existsSync(dataRoot)).toBe(false);
+      });
     });
   });
 

@@ -10,6 +10,7 @@ import {
   configWithTrackers,
   expectSameConfigFile,
   issueKeyErrorMessage,
+  missingEntries,
   mixedAssistant,
   mixedAssistantWithDefaults,
   OLD_LAYOUT_ISSUES,
@@ -230,6 +231,15 @@ describe("completeSessions", () => {
     const { sessions } = parseConfig(raw, {}, "/home/me").repos.tasker;
 
     expect(sessions).toEqual(sessionsWithDefaults(completeSessions(providers)));
+  });
+});
+
+describe("missingEntries", () => {
+  it("gives one line with the path of each role", () => {
+    expect(missingEntries("a/b", ["orchestrator", "question"])).toBe(
+      "repos.a/b.sessions.orchestrator is missing: add this entry to the configuration file\n" +
+        "repos.a/b.sessions.question is missing: add this entry to the configuration file\n",
+    );
   });
 });
 
