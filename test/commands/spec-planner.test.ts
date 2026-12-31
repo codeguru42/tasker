@@ -2229,10 +2229,11 @@ describe("the session entry of a spec planner", () => {
     });
 
     it("gives each start in the current terminal its own UUID as the session ID", async () => {
-      const { calls, start } = useSessions(sessions);
+      const { calls } = useSessions(sessions);
 
-      expect(await start()).toMatchObject({ code: 0, err: "" });
-      expect(await start()).toMatchObject({ code: 0, err: "" });
+      for (const name of ["Spec Work", "Other Work"]) {
+        expect(await runSpecPlanner("start", name, "--repo", "tasker")).toMatchObject({ code: 0, err: "" });
+      }
 
       const ids = calls()[provider].map((call) => call[call.indexOf("--session-id") + 1]);
       expect(ids).toHaveLength(2);

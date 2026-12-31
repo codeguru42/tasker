@@ -1,4 +1,4 @@
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { mkdirSync, rmSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import type { Io, RegisterCommand } from "../cli.js";
@@ -84,7 +84,7 @@ function namedSession(
   entry: SessionEntry,
 ): Pick<NewTabStart, "workspaceId" | "ownName" | "kind" | "args"> {
   const ownName = ticketPlannerOwnName(slug);
-  const args = orFail(io, () => sessionArgs(ownName, entry));
+  const args = orFail(io, () => sessionArgs(ownName, entry, randomUUID()));
   return { workspaceId: currentPane.workspaceId, ownName, kind: entry.provider, args };
 }
 
@@ -218,7 +218,7 @@ async function startWithNoMilestone(io: Io, options: RoleStartOptions): Promise<
     readPromptTemplate(packagePath("prompt-templates/start/ticket-planner-no-milestone.md")),
   );
   const ownName = firstName();
-  const args = orFail(io, () => sessionArgs(ownName, entry));
+  const args = orFail(io, () => sessionArgs(ownName, entry, randomUUID()));
   await startSessionInNewTab(io, {
     workspaceId: currentPane.workspaceId,
     ownName,

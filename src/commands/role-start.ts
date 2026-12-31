@@ -161,9 +161,10 @@ function launchArgs({ provider, model, effort }: SessionEntry): string[] {
   return ["--provider", upstream, "--model", model, "--thinking", effort];
 }
 
-// The arguments that give the session its own name, its model and its effort. The start prompt is not one of them.
-export function sessionArgs(ownName: string, entry: SessionEntry): string[] {
-  return ["-n", ownName, ...launchArgs(entry)];
+// The arguments that give the session its own name, its session ID, its model and its effort. The start prompt is not
+// one of them.
+export function sessionArgs(ownName: string, entry: SessionEntry, sessionId: string): string[] {
+  return ["-n", ownName, "--session-id", sessionId, ...launchArgs(entry)];
 }
 
 // The herdr agent name of a session: the start of its own name and then the suffix, with at most 32 characters.

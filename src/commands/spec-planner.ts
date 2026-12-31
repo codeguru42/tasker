@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   lstatSync,
   mkdirSync,
@@ -133,7 +134,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
 
     let launch: { kind: typeof entry.provider; args: string[] } | undefined;
     if (options.session !== false) {
-      const args = sessionArgs(fullName, entry);
+      const args = sessionArgs(fullName, entry, randomUUID());
       if (tab === undefined) args.push(prompt);
       launch = { kind: entry.provider, args };
     }

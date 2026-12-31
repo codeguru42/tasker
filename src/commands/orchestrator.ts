@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Io, RegisterCommand } from "../cli.js";
 import { milestoneFirstWord } from "../issue-key/path-slug.js";
 import { projectOf } from "../issue-key/resolve.js";
@@ -63,7 +64,7 @@ async function startOrchestrator(io: Io, initialName: string, options: StartOpti
       scope = { ISSUE_KEYS: keyListText(issues) };
     }
     const ownName = `orchestrator-${word}`;
-    const args = orFail(io, () => sessionArgs(ownName, entry));
+    const args = orFail(io, () => sessionArgs(ownName, entry, randomUUID()));
     const layout = orFail(io, () => orchestratorLayout(config.dataRoot, repoFolder, slug));
     const prompt = orFail(io, () =>
       fillTemplate(`start/${templateName}`, template.body, {
