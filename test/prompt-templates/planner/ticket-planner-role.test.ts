@@ -90,11 +90,19 @@ describe("the rules after the removal of the older planner role", () => {
   });
 
   it.each([
-    "The session roles are `ticket-planner`, `orchestrator`, `question` and `spec-planner`.",
-    "The order is plan, execute, review, ticket-planner, orchestrator, question, spec-planner, issue-planner, ticket-list, ticket-list-review, issue-draft, issue-review, issue-post, write, opener, reuse, task.",
+    "The session roles are `orchestrator`, `ticket-planner`, `spec-planner` and `question`.",
+    "The order is plan, execute, review, orchestrator, ticket-planner, spec-planner, question.",
+    "the role <role> is a session role, and tasker model does not change it: edit the configuration file by hand",
   ])("says in the setup page of the tasker skill: %s", (words) => {
     expect(flat(readDoc("skills/tasker/references/setup.md"))).toContain(words);
   });
+
+  it.each(["The subagent roles are", "has no entry: give --model and --effort"])(
+    "does not say in the setup page of the tasker skill: %s",
+    (words) => {
+      expect(flat(readDoc("skills/tasker/references/setup.md"))).not.toContain(words);
+    },
+  );
 
   describe("the old layout of sessions in the configuration page", () => {
     const page = readDoc("docs/config.md");
