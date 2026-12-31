@@ -376,6 +376,17 @@ describe("the override options of a start", () => {
     },
   );
 
+  it.each(["orchestrator", "spec-planner", "ticket-planner"])(
+    "say in the help of %s start that --config has no effect on the session yet",
+    async (group) => {
+      const help = await overrideHelp(group);
+
+      expect(help["--config <json>"]).toContain(
+        "tasker tests and stores the config, but it has no effect on the session yet",
+      );
+    },
+  );
+
   it("say in the help of spec-planner start which of them --no-session refuses", async () => {
     const help = await overrideHelp("spec-planner");
 
