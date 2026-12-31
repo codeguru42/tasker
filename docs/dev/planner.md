@@ -363,7 +363,8 @@ milestone. The user starts the session with `tasker ticket-planner start` and no
 After the first prompt of the user, the session chooses the name of the request. If the user gives a name, the session
 uses it. If the user gives no name, the session picks a short name. Then it runs `tasker ticket-planner name` in its own
 pane. The session takes the value of `--start-values` from its start prompt. Each run of `tasker ticket-planner name`
-uses the same `--start-values` argument, also after a refused name.
+before the name is stored uses the same `--start-values` argument, also after a refused name. After the name is stored,
+the session does not run the command again.
 [The command reference](../../skills/tasker/references/ticket-planner.md#tasker-ticket-planner-name) gives the steps and
 the errors.
 

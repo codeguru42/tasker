@@ -302,15 +302,16 @@ tasker ticket-planner name <name> --start-values <json> [--repo <key>]
 
 The option `--start-values` is required. Its value is a JSON object with exactly the keys `session_id`, `provider`,
 `model`, `effort`, `config` and `subagents`. The start prompt of the session gives this value as a quoted shell
-argument, and the session copies it unchanged. Each run of the command uses the same `--start-values` argument, also
-after a refused name.
+argument, and the session copies it unchanged. Each run of the command before the name is stored uses the same
+`--start-values` argument, also after a refused name. After the name is stored, the session does not run the command
+again.
 
 The name is the name of the request, for example `Fix Login`. The name slug follows the same rule as the milestone slug,
 so `Fix Login` gives `fix-login`. [Choose the repo](spec-planner.md#choose-the-repo) gives the rules for `--repo`.
 
 ### The steps of the name
 
-The command does these steps in this order. If one of the steps 1 to 7 fails, the command stops.
+The command does these steps in this order. If one of the steps 1 to 8 fails, the command stops.
 
 1. It makes sure that the name gives a name slug, that `HERDR_TAB_ID` and `HERDR_PANE_ID` have a value, and that
    `--start-values` has the correct form.
@@ -318,13 +319,14 @@ The command does these steps in this order. If one of the steps 1 to 7 fails, th
    values of `--start-values` fit together.
 3. It opens the role database. [The change from `planner.db`](spec-planner.md#the-change-from-plannerdb) and
    [the layout migration](spec-planner.md#the-layout-migration) run at this step.
-4. It makes sure that no open or closed milestone has the name slug.
-5. It makes the folder of the name slug. An entry at this path is an error.
-6. It makes the run folder `ticket-planner/1/` in this folder, with its folders and its question state file. See
+4. It makes sure that the role database has no session with the `session_id` of `--start-values`.
+5. It makes sure that no open or closed milestone has the name slug.
+6. It makes the folder of the name slug. An entry at this path is an error.
+7. It makes the run folder `ticket-planner/1/` in this folder, with its folders and its question state file. See
    [the data-root folders](../../../docs/dev/code/data-root.md#folders) for the paths.
-7. It stores the ticket planner in the role database, with the tab and the pane of the session and no report pane. It
+8. It stores the ticket planner in the role database, with the tab and the pane of the session and no report pane. It
    also stores the values of `--start-values`.
-8. It renames the tab, the herdr agent and the session.
+9. It renames the tab, the herdr agent and the session.
 
 The session name and the label of the tab are then `ticket-planner-<name slug>`. The herdr agent name has at most 32
 characters, so it is the first 32 characters of the session name. The `provider` in `--start-values` decides the rename.
@@ -365,16 +367,18 @@ These errors come from the later steps:
   folder and no row, and it renames nothing.
 - `the values of --start-values are not valid:`: the values do not fit together. One line for each problem follows, in
   the form `  - <problem>`. The command makes no folder and no row, and it renames nothing.
+- `this session already has a name: "<initial name>"`: an earlier run of this session stored this name. Do not run the
+  command again. The command makes no folder and no row, and it renames nothing.
 - `a milestone already has the slug <slug>: "<title>" (<state>)`: use another name. If more than one milestone matches,
   the list names each of them.
-- `the folder <path> exists`: a milestone, another request or an orchestrator already uses the name slug. A second run
-  with the same name also gives this error. tasker does not change the folder.
+- `the folder <path> exists`: a milestone, another request or an orchestrator already uses the name slug. tasker does
+  not change the folder.
 - `cannot make the folder <path>: <error>`: for example, the name is too long for a folder.
-- `cannot remove the folder <path>: <error>`: step 6 or step 7 failed, and tasker cannot remove the folder that it made.
+- `cannot remove the folder <path>: <error>`: step 7 or step 8 failed, and tasker cannot remove the folder that it made.
   This line comes after the error of the step. Remove the folder before you use the name again.
 - `the jira tracker has no milestones`: the repo has a Jira tracker. The command does not work for such a repo.
 
-If step 6 or step 7 fails, tasker removes the folder that it made. You can then run the command again with the same
+If step 7 or step 8 fails, tasker removes the folder that it made. You can then run the command again with the same
 name.
 
 The errors of `--repo` and the role database are the same as in [Errors](#errors). An error of the read of the

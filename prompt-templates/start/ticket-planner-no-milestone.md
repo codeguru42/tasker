@@ -42,8 +42,8 @@ tasker ticket-planner name <name> --repo <repo_key> --start-values {{START_VALUE
 ```
 
 The value of `--start-values` is already quoted. Copy it unchanged. It holds the values with which this session started.
-Keep it through a compaction of your context. Each run uses the same `--start-values` argument, also after a refused
-name.
+Keep it through a compaction of your context. Each run before the name is stored uses the same
+`--start-values` argument, also after a refused name.
 
 If the command exits with 0, stdout gives your final name after `name:` and your run folder after `folder:`. From then
 on, the final name is your own name in each message. Take the paths of your files from the run folder. If `decisions/`
@@ -52,7 +52,11 @@ or `questions/question-states.md` is missing there, report the missing path in t
 If the command exits with 1 and says that the name is stored, stderr gives the same two values. Use them in the same
 way. Report each failed rename in this tab. Do not run the command again.
 
-If the command exits with 1 and does not say that the name is stored, you have no final name. Then do one of these:
+If the command exits with 1 and says that this session already has a name, an earlier run stored the name that the error
+gives. Do not run the command again. Take your final name and your run folder from the output of that run. If you do not
+have this output, report the error in this tab and wait for the user.
+
+If the command exits with 1 and gives neither of these two texts, you have no final name. Then do one of these:
 
 - If a milestone or a folder already has a name that the user gave, show the error in this tab. Ask the user for another
   name and wait. Pick no other name yourself. Run the command again with the name that the user gives.

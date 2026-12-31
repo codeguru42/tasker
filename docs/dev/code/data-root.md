@@ -943,8 +943,10 @@ The lookup of a ticket planner is not in the transaction that stores its rows. S
 same time can both find no ticket planner. Each start then stores its own ticket planner. Two starts with `--handoff` at
 the same time can both find the open ticket planner. Each of them can then add a row.
 
-`tasker ticket-planner name` does no such lookup. Its guard is the make of its folder, because only one of two commands
-at the same time can make it.
+`tasker ticket-planner name` does not look for a ticket planner with the name slug. Its guard is the make of its folder,
+because only one of two commands at the same time can make it. The command looks for a session with the session ID of
+`--start-values`, and this lookup is not in the transaction. If one session runs the command two times at the same time
+with two names, the unique index refuses the second row.
 
 The lookup of a spec planner is also not in the transaction that stores its rows. So two starts for one milestone at the
 same time can both find no open spec planner. Both starts then have the same number and the same folder. If both use the
