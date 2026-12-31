@@ -1,5 +1,6 @@
 import type { AssistantRole } from "../assistant/provider.js";
 import { isObject } from "../object.js";
+import type { SessionRole } from "./schema.js";
 
 export interface AssistantRoleChange {
   provider?: string;
@@ -21,27 +22,50 @@ export function setAssistantRole(
   change: AssistantRoleChange,
 ): string {
   return editEntry(text, ["repos", repoKey, "assistant", role], (entry) => {
-    // This step compares the old provider, so it comes before the new one is set.
-    if (change.config !== undefined) editConfig(entry, change.provider, change.config);
-    if (change.provider !== undefined) entry.provider = change.provider;
-    if (change.model !== undefined) entry.model = change.model;
-    if (change.effort !== undefined) entry.effort = change.effort;
+    editRole(entry, change);
   });
 }
 
-// Puts the given keys on top of the old config of the entry. If the provider changes, the given keys are the whole new
-// config. A key with the value null goes away, and so does a config with no key.
-function editConfig(
+// The same change for one session role. If the repo has no key sessions or no entry of the role, the function adds it
+// with only the given keys. The loader then refuses an entry that is not complete.
+export function setSessionRole(text: string, repoKey: string, role: SessionRole, change: AssistantRoleChange): string {
+  return editEntry(text, ["repos", repoKey], (repo) => {
+    editRole(childObject(childObject(repo, "sessions"), role), change);
+  });
+}
+
+// The object at the key of parent. If parent has no such object, the function adds an empty one.
+function childObject(parent: Record<string, unknown>, key: string): Record<string, unknown> {
+  const old = parent[key];
+  if (isObject(old)) return old;
+  const added: Record<string, unknown> = {};
+  parent[key] = added;
+  return added;
+}
+
+// Sets the given keys of the entry of a role. A new entry gets them in the order provider, model, effort, config.
+function editRole(entry: Record<string, unknown>, change: AssistantRoleChange): void {
+  // This step compares the old provider, so it comes before the new one is set.
+  const config = change.config === undefined ? entry.config : newConfig(entry, change.provider, change.config);
+  if (change.provider !== undefined) entry.provider = change.provider;
+  if (change.model !== undefined) entry.model = change.model;
+  if (change.effort !== undefined) entry.effort = change.effort;
+  if (config === undefined) delete entry.config;
+  else entry.config = config;
+}
+
+// The given keys on top of the old config of the entry. If the provider changes, the given keys are the whole new
+// config. A key with the value null goes away. A config with no key is undefined.
+function newConfig(
   entry: Record<string, unknown>,
   provider: string | undefined,
   given: Record<string, unknown>,
-): void {
+): Record<string, unknown> | undefined {
   const sameProvider = provider === undefined || provider === entry.provider;
   const base = sameProvider && isObject(entry.config) ? entry.config : {};
   // An assignment of each key would lose a key __proto__ without an error. Object.fromEntries keeps it for the loader.
   const kept = Object.entries({ ...base, ...given }).filter(([, value]) => value !== null);
-  if (kept.length === 0) delete entry.config;
-  else entry.config = Object.fromEntries(kept);
+  return kept.length === 0 ? undefined : Object.fromEntries(kept);
 }
 
 // Walks the steps from the root to an entry, calls edit on the entry and gives the new text.

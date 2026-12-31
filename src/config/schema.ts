@@ -281,7 +281,7 @@ const AssistantSchema = z.strictObject({
 export const ASSISTANT_ROLES = AssistantSchema.keyof().options;
 
 // Each id is also the kind that herdr gives in herdr agent start --kind.
-const SESSION_PROVIDER_IDS = ["claude", "pi"] as const;
+export const SESSION_PROVIDER_IDS = ["claude", "pi"] as const;
 
 const SessionEffortSchema = z.enum(["low", "medium", "high", "xhigh", "max"]);
 

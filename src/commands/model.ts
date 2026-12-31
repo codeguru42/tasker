@@ -1,12 +1,13 @@
 import { Option } from "commander";
 import type { Io, RegisterCommand } from "../cli.js";
 import type { AssistantProviderId, AssistantRole } from "../assistant/provider.js";
-import { setAssistantRole } from "../config/edit.js";
+import { setAssistantRole, setSessionRole } from "../config/edit.js";
 import { loadConfigFile, parseConfigText } from "../config/load.js";
 import {
   ASSISTANT_PROVIDER_IDS,
   ASSISTANT_ROLES,
   SESSION_EFFORTS,
+  SESSION_PROVIDER_IDS,
   SESSION_ROLES,
   type RepoConfig,
   type SessionRole,
@@ -20,12 +21,7 @@ type Role = AssistantRole | SessionRole;
 // The roles in the order of the output.
 const ROLES: readonly Role[] = [...ASSISTANT_ROLES, ...SESSION_ROLES];
 
-const ROLE_HELP =
-  `The role to print: an assistant role (${ASSISTANT_ROLES.join(", ")}) ` +
-  `or a session role (${SESSION_ROLES.join(", ")}). ` +
-  `A set accepts only an assistant role (${ASSISTANT_ROLES.join(", ")})`;
-
-const ASSISTANT_ONLY_HELP = `Only for an assistant role (${ASSISTANT_ROLES.join(", ")})`;
+const EACH_ROLE_HELP = `an assistant role (${ASSISTANT_ROLES.join(", ")}) or a session role (${SESSION_ROLES.join(", ")})`;
 
 interface ModelOptions {
   role?: Role;
@@ -55,19 +51,12 @@ function roleEntries(repo: RepoConfig, roles: readonly Role[]): Record<string, u
   };
 }
 
-// The role of a set and the object of --config, which is undefined without the option. It stops the command with exit
-// code 1 when a set has a problem in its options. A session role is one problem, whatever the options are. It reports
-// each other problem, one line each.
-function setConfigOrFail(
+// The role of a set and the object of --config, which is undefined without the option. If a set has problems in its
+// options, it reports each problem, one line each, and stops the command with exit code 1.
+function setOptionsOrFail(
   io: Io,
   { role, config }: ModelOptions,
-): { role: AssistantRole; config: Record<string, unknown> | undefined } {
-  if (role !== undefined && isSessionRole(role)) {
-    fail(
-      io,
-      `the role ${role} is a session role, and tasker model does not change it: edit the configuration file by hand`,
-    );
-  }
+): { role: Role; config: Record<string, unknown> | undefined } {
   const problems: string[] = [];
   let value: Record<string, unknown> | undefined;
   if (role === undefined) problems.push("name the role with --role");
@@ -84,14 +73,15 @@ export const model: RegisterCommand = (program, io) => {
   program
     .command("model")
     .description(
-      "Print as JSON the provider, the model, the effort and the config of each assistant role and each session role for a repo, with the limits and the subagents of each session role, or set one assistant role",
+      "Print as JSON the provider, the model, the effort and the config of each assistant role and each session role for a repo, with the limits and the subagents of each session role, or set one role",
     )
     .argument("<repo>", "The key of a repo in repos of the configuration, for example codeguru42/tasker")
-    .addOption(new Option("--role <role>", ROLE_HELP).choices(ROLES))
+    .addOption(new Option("--role <role>", `The role to print or to set: ${EACH_ROLE_HELP}`).choices(ROLES))
     .addOption(
-      new Option("--provider <provider>", `The new provider of the role. ${ASSISTANT_ONLY_HELP}`).choices(
-        ASSISTANT_PROVIDER_IDS,
-      ),
+      new Option(
+        "--provider <provider>",
+        `The new provider of the role. A session role accepts only ${SESSION_PROVIDER_IDS.join(" and ")}. For ${EACH_ROLE_HELP}`,
+      ).choices(ASSISTANT_PROVIDER_IDS),
     )
     .option("--model <model>", "The new model of the role. It must pass the model check of the provider")
     .addOption(
@@ -103,24 +93,22 @@ export const model: RegisterCommand = (program, io) => {
     .option(
       "--config <json>",
       "A JSON object whose keys go into the config of the role. If the provider changes, they are the whole new config. " +
-        `null as the value of a key removes the key. ${ASSISTANT_ONLY_HELP}`,
+        `null as the value of a key removes the key. For ${EACH_ROLE_HELP}`,
     )
     .action((repoKey: string, options: ModelOptions) => {
       const { role, provider, model: newModel, effort } = options;
       const set = [provider, newModel, effort, options.config].some((option) => option !== undefined);
-      const change = set ? setConfigOrFail(io, options) : undefined;
+      const change = set ? setOptionsOrFail(io, options) : undefined;
       const { path, text, config } = orFail(io, () => loadConfigFile());
       repoKeyOrFail(io, config, repoKey);
       if (change === undefined) {
         printJson(io, roleEntries(config.repos[repoKey], role === undefined ? ROLES : [role]));
         return;
       }
-      const next = setAssistantRole(text, repoKey, change.role, {
-        provider,
-        model: newModel,
-        effort,
-        config: change.config,
-      });
+      const values = { provider, model: newModel, effort, config: change.config };
+      const next = isSessionRole(change.role)
+        ? setSessionRole(text, repoKey, change.role, values)
+        : setAssistantRole(text, repoKey, change.role, values);
       const updated = orFail(io, () => parseConfigText(next, path));
       orFail(io, () => replaceFile(path, next));
       printJson(io, roleEntries(updated.repos[repoKey], [change.role]));
