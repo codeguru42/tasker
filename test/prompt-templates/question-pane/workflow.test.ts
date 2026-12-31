@@ -1840,13 +1840,17 @@ describe("the handoff of the ticket planner in the docs", () => {
     expect(steps()).toContain(words);
   });
 
-  it("gives the file, the start, the wait for the ack and the close in this order", () => {
+  it("gives the waits, the rounds, the file, the start, the wait for the ack and the close in this order", () => {
     assertOrder(steps(), [
-      "1. Write the handoff file",
-      "2. ",
+      "1. Do the present waits",
+      "2. Run the rounds of `/session-review` until a round finds nothing new",
+      "(shared/session-review-rounds.md#the-rounds-before-a-handoff)",
+      "3. Do the steps of [The states of the outside proposals]",
+      "Then write the handoff file",
+      "4. Run the start",
       'tasker ticket-planner handoff <initial name> <file> --repo <repo key> --report-to "$HERDR_PANE_ID"',
-      "3. Wait for the ack",
-      "4. ",
+      "5. Wait for the ack",
+      "6. ",
       "tasker ticket-planner close-tab <initial name> --repo <repo key>",
     ]);
   });

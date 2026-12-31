@@ -245,6 +245,77 @@ describe("the handoff files of a ticket planner", () => {
   });
 });
 
+describe("the review rounds before a handoff of the ticket planner", () => {
+  const roundsDoc = readDoc("docs/dev/shared/session-review-rounds.md");
+  const section = flat(markdownSection(roundsDoc, "The rounds before a handoff"));
+  const skill = readDoc(".claude/skills/session-review/SKILL.md");
+
+  it.each([
+    "The ticket planner runs these rounds before each handoff, without a separate request.",
+    "The rounds end when a round finds nothing new.",
+    "In these rounds, the session settles no finding and asks the user no question.",
+    "A waiting decision does not hold the next round.",
+    "The summary of each round goes in the tab as a report, also with a waiting decision or a new open question.",
+    "An approved finding that waits does not hold the end of these rounds.",
+    "The session writes no pane proposal file for a finding of these rounds and starts no planner subagent for it.",
+    "Each finding that is not settled goes in the handoff file, as [The items of a handoff file](handoff.md#the-items-of-a-handoff-file) says.",
+    "The steps of [The states of the outside proposals](pane-proposals.md#the-states-of-the-outside-proposals) come after these rounds and right before the write of the handoff file.",
+    "For these rounds, this section wins over the other rules of this page.",
+    "The rounds at the end of the work keep the other rules.",
+  ])("have the rule: %s", (words) => {
+    expect(section).toContain(words);
+  });
+
+  it.each([
+    "Before the next round, settle with the user each waiting decision of the round whose wait did not end.",
+    "For the ticket planner, a summary with a waiting decision or new open question goes to its question pane.",
+    "Keep the final rounds report and session end pending while any approved finding remains pending.",
+    "Right before its rounds, a milestone planner does the steps of [The states of the outside proposals]",
+  ])("do not change this rule of the rounds at the end of the work: %s", (words) => {
+    expect(flat(roundsDoc)).toContain(words);
+  });
+
+  it("are in the description of the skill", () => {
+    const description = skill.split("\n").find((line) => line.startsWith("description: "));
+    expect(description).toContain(
+      "for rounds of a ticket planner before a handoff or before session ends without a separate request",
+    );
+  });
+
+  it.each([
+    "A ticket planner runs its rounds before a handoff and before it ends, without another request.",
+    "[The rounds before a handoff](../../../docs/dev/shared/session-review-rounds.md#the-rounds-before-a-handoff)",
+    "In the rounds before a handoff, the handoff file is the target of each finding.",
+    "Delete the lines of a memory note only after the write of the handoff file works.",
+  ])("have this part in the skill: %s", (words) => {
+    expect(flat(skill)).toContain(words);
+  });
+
+  it.each([
+    ["docs/dev/planner.md", "shared/session-review-rounds.md"],
+    ["docs/dev/shared/working-with-the-user.md", "session-review-rounds.md"],
+  ])("have the place of their summaries in %s", (path, page) => {
+    expect(flat(readDoc(path))).toContain(
+      `In the rounds before a handoff, each summary goes in the tab, as [The rounds before a handoff](${page}#the-rounds-before-a-handoff) says.`,
+    );
+  });
+
+  it("come after the wait for the planner subagents", () => {
+    const wait = markdownSection(readDoc("docs/dev/shared/pane-proposals.md"), "The wait and the item before a handoff");
+    expect(flat(wait)).toContain(
+      "The session does this wait before the rounds of [The rounds before a handoff](session-review-rounds.md#the-rounds-before-a-handoff).",
+    );
+  });
+});
+
+describe("the command of the old session", () => {
+  it("gets only the overrides that the user asked for", () => {
+    const steps = flat(markdownSubsection(planner, "The handoff of the ticket planner"));
+    expect(steps).toContain("Give the command an override option only if the user asked for this override.");
+    expect(steps).toContain("(../../skills/tasker/references/ticket-planner.md#the-override-options)");
+  });
+});
+
 describe("the other docs", () => {
   it("say that the start prompts of a ticket planner give no git step", () => {
     expect(flat(markdownSubsection(readDoc("docs/dev/shared/doc-reads.md"), "The start prompts"))).toContain(
