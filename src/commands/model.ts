@@ -26,6 +26,7 @@ const EACH_ROLE_HELP = `an assistant role (${ASSISTANT_ROLES.join(", ")}) or a s
 
 // The options that only some session roles accept, each with its key of the entry of the role.
 const OWN_KEY_OPTIONS = {
+  "--subagents": "subagents",
   "--max-task-subagents": "maxTaskSubagents",
   "--max-planner-subagents": "maxPlannerSubagents",
 } as const;
@@ -38,6 +39,7 @@ interface ModelOptions {
   model?: string;
   effort?: (typeof SESSION_EFFORTS)[number];
   config?: string;
+  subagents?: string;
   maxTaskSubagents?: string;
   maxPlannerSubagents?: string;
 }
@@ -77,13 +79,17 @@ function onlyRolesHelp(option: OwnKeyOption): string {
 function setOptionsOrFail(io: Io, options: ModelOptions): { role: Role; change: SessionRoleChange } {
   const { role, provider, model: newModel, effort, maxTaskSubagents, maxPlannerSubagents } = options;
   const problems: string[] = [];
-  let config: Record<string, unknown> | undefined;
+  // The object of a JSON option. It is undefined without the option, and also after a problem.
+  const jsonObject = (option: string, text: string | undefined): Record<string, unknown> | undefined => {
+    if (text === undefined) return undefined;
+    const parsed = parseJsonOption(option, text);
+    if ("value" in parsed) return parsed.value;
+    problems.push(parsed.problem);
+    return undefined;
+  };
   if (role === undefined) problems.push("name the role with --role");
-  if (options.config !== undefined) {
-    const parsed = parseJsonOption("--config", options.config);
-    if ("problem" in parsed) problems.push(parsed.problem);
-    else config = parsed.value;
-  }
+  const config = jsonObject("--config", options.config);
+  const subagents = jsonObject("--subagents", options.subagents);
   if (role !== undefined) {
     for (const option of Object.keys(OWN_KEY_OPTIONS) as OwnKeyOption[]) {
       if (options[OWN_KEY_OPTIONS[option]] !== undefined && !acceptsOption(role, option)) {
@@ -107,6 +113,7 @@ function setOptionsOrFail(io: Io, options: ModelOptions): { role: Role; change: 
       config,
       maxTaskSubagents: maxTaskSubagents === undefined ? undefined : Number(maxTaskSubagents),
       maxPlannerSubagents: maxPlannerSubagents === undefined ? undefined : Number(maxPlannerSubagents),
+      subagents,
     },
   };
 }
@@ -136,6 +143,11 @@ export const model: RegisterCommand = (program, io) => {
       "--config <json>",
       "A JSON object whose keys go into the config of the role. If the provider changes, they are the whole new config. " +
         `null as the value of a key removes the key. For ${EACH_ROLE_HELP}`,
+    )
+    .option(
+      "--subagents <json>",
+      "A JSON object in the shape of the key subagents of the role. It can name only some subagents, and each value that " +
+        `it does not give stays. ${onlyRolesHelp("--subagents")}`,
     )
     .option(
       "--max-task-subagents <count>",

@@ -13,6 +13,8 @@ export interface AssistantRoleChange {
 export interface SessionRoleChange extends AssistantRoleChange {
   maxTaskSubagents?: number;
   maxPlannerSubagents?: number;
+  // The values to set in the subagents of the role, at each level. A value that is not here stays. null removes nothing.
+  subagents?: Record<string, unknown>;
 }
 
 // The text of a configuration file with the given keys of one assistant role changed. It keeps every other key and the
@@ -39,7 +41,21 @@ export function setSessionRole(text: string, repoKey: string, role: SessionRole,
     editRole(entry, change);
     if (change.maxTaskSubagents !== undefined) entry.maxTaskSubagents = change.maxTaskSubagents;
     if (change.maxPlannerSubagents !== undefined) entry.maxPlannerSubagents = change.maxPlannerSubagents;
+    if (change.subagents !== undefined) {
+      entry.subagents = mergeObjects(isObject(entry.subagents) ? entry.subagents : {}, change.subagents);
+    }
   });
+}
+
+// The given values on top of the old values. If both values of a key are objects, the function merges them too. null
+// stays in the result, and the loader refuses it.
+function mergeObjects(old: Record<string, unknown>, given: Record<string, unknown>): Record<string, unknown> {
+  // An assignment of each key would lose a key __proto__ without an error. Object.fromEntries keeps it for the loader.
+  const merged = Object.entries(given).map(([key, value]) => {
+    const before = Object.hasOwn(old, key) ? old[key] : undefined;
+    return [key, isObject(before) && isObject(value) ? mergeObjects(before, value) : value] as const;
+  });
+  return { ...old, ...Object.fromEntries(merged) };
 }
 
 // The object at the key of parent. If parent has no such object, the function adds an empty one.
