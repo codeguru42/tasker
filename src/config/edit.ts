@@ -12,12 +12,12 @@ export interface RoleChange {
 // The loader requires assistant.plan, .execute and .review, each with provider, model and effort, and the command loads the
 // file before the edit. As a result, the role always exists in text. The function throws when the path is not an
 // object. It never makes the key, so it never writes a default.
-export function setRoleModel(text: string, repoKey: string, role: AssistantRole, change: RoleChange): string {
+export function setAssistantRole(text: string, repoKey: string, role: AssistantRole, change: RoleChange): string {
   return editChoice(text, ["repos", repoKey, "assistant", role], 0, change);
 }
 
-// Same as setRoleModel for a session role or a subagent role. The keys sessions, models and the role are optional in a
-// file. The function adds each one that is missing, so a new role gets the keys model and effort in this order.
+// Same as setAssistantRole for a session role or a subagent role. The keys sessions, models and the role are optional in
+// a file. The function adds each one that is missing, so a new role gets the keys model and effort in this order.
 export function setSessionRoleModel(text: string, repoKey: string, role: SessionRole, change: RoleChange): string {
   return editChoice(text, ["repos", repoKey, "sessions", "models", role], 3, change);
 }

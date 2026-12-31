@@ -1,7 +1,7 @@
 import { Option } from "commander";
 import type { RegisterCommand } from "../cli.js";
 import type { AssistantRole } from "../assistant/provider.js";
-import { setRoleModel, setSessionRoleModel } from "../config/edit.js";
+import { setAssistantRole, setSessionRoleModel } from "../config/edit.js";
 import { loadConfigFile, parseConfigText } from "../config/load.js";
 import {
   ASSISTANT_ROLES,
@@ -85,7 +85,7 @@ export const model: RegisterCommand = (program, io) => {
       const change = { model: newModel, effort };
       const next = isSessionRole(role)
         ? setSessionRoleModel(text, repoKey, role, change)
-        : setRoleModel(text, repoKey, role, change);
+        : setAssistantRole(text, repoKey, role, change);
       const updated = orFail(io, () => parseConfigText(next, path));
       orFail(io, () => replaceFile(path, next));
       io.stdout(lineOf(updated.repos[repoKey], role));
