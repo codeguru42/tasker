@@ -537,6 +537,49 @@ An answer of the user to the question of a task has one of these outcomes:
 - Words that pick no choice: the question stays open, as [The answer](../shared/items.md#the-answer) says. The task
   stays in the pi wait.
 
+### The pi warning
+
+The pi warning is text that the orchestrator shows in its own tab. It is no question, and no work waits for it. The
+orchestrator gives it at these times:
+
+- At each [pi stop](#a-pi-stop), also at a timed stop. This warning is a part of the report of the stop.
+- While [the pi wait](#the-pi-wait) lasts, before the start of each new ticket of a repo with a `pi` role. This warning
+  is a progress report of its own.
+
+A full stop still gives its own question, as The pi wait says. The same warning can come more than once.
+
+The rules of [A report of a covered role](../shared/working-with-the-user.md#a-report-of-a-covered-role) hold for each
+report with the warning. This section names the facts of the warning. For this reason, it wins over the bans of
+[What no part of a report gives](../shared/working-with-the-user.md#what-no-part-of-a-report-gives).
+
+The warning gives these facts:
+
+- The repo. At a pi stop, it is the repo of the stopped task. Before a start, it is the repo of the ticket.
+- Each role of that repo with the provider `pi`.
+- The first way for the user: change the provider and the model of the role in the configuration file.
+- The second way for the user: refill the budget of the account of the upstream.
+- The limit of the first way: a new provider helps only new sessions, because a continued session keeps its provider.
+
+The orchestrator reads the roles for the warning with this command:
+
+```bash
+tasker show-config --repo <repo> | jq -r '.assistant | "plan \(.plan.provider)", "execute \(.execute.provider)", "review \(.review.provider)"'
+```
+
+Each of the three lines of the output gives a role and its provider. An output with fewer than three lines is a failed
+read. An output with a value other than `claude`, `pi` or `codex` is also a failed read. For a failed read,
+[the failure rule](../shared/limits.md#the-failure-rule) applies.
+
+If this read fails at a pi stop, the warning names the failed read in place of the roles.
+
+Before each start of a new ticket in the pi wait, the orchestrator runs this read one time. The read serves the pi gate
+of [Pick the tickets](pick-the-tickets.md#pick-the-tickets) and the warning. The orchestrator applies the gate first.
+For a ticket that the gate holds back, the orchestrator gives no warning. After a failed read, the orchestrator does not
+start the ticket at that moment. This also holds for a ticket whose role `plan` has the provider `claude`.
+
+Outside the pi wait, the orchestrator needs no such read before a start. This holds before the pi wait starts and after
+it ends. A failed read of a provider then stops no start.
+
 ### A Codex limit
 
 A Codex run can stop at a usage limit whose form tasker does not know. The task then ends as `failure`. These steps
