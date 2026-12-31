@@ -533,7 +533,8 @@ The session starts two kinds of subagents for the list, one subagent at a time:
 [The start](planner-subagent/planner-subagent.md#the-start) hold for each start, with these differences:
 
 - The session reads only the entry of the key of the kind. [The configuration](../config.md#sessions) gives the key of
-  each kind.
+  each kind. The entries stand at `sessions.ticket-planner.subagents.ticket-list` and
+  `sessions.ticket-planner.subagents.ticket-list-review`.
 - The prompt gives no fact about the three issue keys. The prompt gives the initial name and no path of the spec or of
   the handoff note. The subagent reads both with the two commands of [The ticket planner](#the-ticket-planner).
 - For a ticket set planner, the prompt gives the path of `request.md` in `request_path`. It gives the name of the
@@ -556,6 +557,7 @@ session starts one new subagent of the same kind for the same step.
 
 These cases are a failed start:
 
+- The read of the entry works and gives no entry.
 - The start call fails.
 - The second subagent for one step also ends with no report.
 - The result gives a failed read or a failed write.
@@ -830,7 +832,7 @@ It does these steps in this order:
    subagent of the ticket started, write the change into its present work record.
 6. Report each add, change and close in the own tab. Ask no question about them.
 7. End the hold. Start the planner subagents of the planned tickets and of the waiting proposal files at once. Let at
-   most `sessions.maxPlannerSubagents` of them run at the same time.
+   most `sessions.ticket-planner.maxPlannerSubagents` of them run at the same time.
 
 If the reconcile changes the ticket list, the session writes [the record of the yes](#the-record-of-the-yes) again.
 
@@ -1209,9 +1211,14 @@ The main session names each issue subagent `<ad hoc name>-<kind>-<file>-<count>`
 tool. [The start of an issue subagent](planner-subagent/planner-subagent.md#the-start-of-an-issue-subagent) gives the
 rest of the name.
 
-The main session runs `tasker show-config --repo <key>` and reads the entries `sessions.models.issue-draft` and
-`sessions.models.issue-review`. It maps each entry as
-[The model of the start](planner-subagent/planner-subagent.md#the-model-of-the-start) says.
+The main session runs `tasker show-config --repo <key>` and reads the entries
+`sessions.<role>.subagents.issue-planner.subagents.issue-draft` and
+`sessions.<role>.subagents.issue-planner.subagents.issue-review`. `<role>` is `orchestrator` or `ticket-planner`. It
+maps each entry as [The model of the start](planner-subagent/planner-subagent.md#the-model-of-the-start) says.
+
+If the read works and gives no entry, do not start the subagent. Name the missing path, for example
+`repos.<key>.sessions.orchestrator.subagents.issue-planner.subagents.issue-draft`. This is a failed start.
+[The wait for a report](#the-wait-for-a-report) gives the steps after a failed start.
 
 These rules of the planner subagent do not hold for the main session:
 [The result](planner-subagent/planner-subagent.md#the-result),
