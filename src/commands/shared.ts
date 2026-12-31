@@ -37,13 +37,18 @@ export function collectOptionValue(value: string, earlier: string[] | undefined)
   return [...(earlier ?? []), value];
 }
 
-// Stops the command with exit code 1 when an option has a value that is not a whole number of 1 or more, with no sign
-// and no leading zero. It reports each bad option, one line each, in the order of options. An absent option is good.
+// One line for each option whose value is not a whole number of 1 or more, with no sign and no leading zero, in the
+// order of options. An absent option is good.
 // The caller keeps the raw strings, so that a very large number prints as the user typed it.
-export function wholeNumberOptionsOrFail(io: Io, options: Record<string, string | undefined>): void {
-  const problems = Object.entries(options)
+export function wholeNumberProblems(options: Record<string, string | undefined>): string[] {
+  return Object.entries(options)
     .filter((entry): entry is [string, string] => entry[1] !== undefined && !isWholeNumberText(entry[1]))
     .map(([name, raw]) => `${name} must be a whole number of 1 or more: ${raw}`);
+}
+
+// Stops the command with exit code 1 when wholeNumberProblems finds a problem. It reports each problem.
+export function wholeNumberOptionsOrFail(io: Io, options: Record<string, string | undefined>): void {
+  const problems = wholeNumberProblems(options);
   if (problems.length > 0) fail(io, problems.join("\n"));
 }
 

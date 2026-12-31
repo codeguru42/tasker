@@ -382,6 +382,14 @@ function specPlannerKeys(model: typeof nonEmpty) {
   return { subagents: z.strictObject(paneSubagents(model)).describe(SUBAGENTS_DESCRIPTION) };
 }
 
+// The limits and the subagents of each session role, for a schema of a model.
+const SESSION_ROLE_KEYS = {
+  orchestrator: orchestratorKeys,
+  "ticket-planner": ticketPlannerKeys,
+  "spec-planner": specPlannerKeys,
+  question: () => ({}),
+};
+
 // The schema of a session role. ownKeys gives the limits and the subagents of the role for a schema of a model.
 function sessionRole<S extends z.ZodRawShape>(ownKeys: (model: typeof nonEmpty) => S) {
   const form = <P extends (typeof SESSION_PROVIDER_IDS)[number], C extends z.ZodType>(provider: P, config: C) =>
@@ -413,16 +421,16 @@ function sessionRole<S extends z.ZodRawShape>(ownKeys: (model: typeof nonEmpty) 
 }
 
 const SessionsSchema = z.strictObject({
-  orchestrator: sessionRole(orchestratorKeys)
+  orchestrator: sessionRole(SESSION_ROLE_KEYS.orchestrator)
     .optional()
     .describe("The provider, the model, the effort, the limits and the subagents of orchestrator sessions."),
-  "ticket-planner": sessionRole(ticketPlannerKeys)
+  "ticket-planner": sessionRole(SESSION_ROLE_KEYS["ticket-planner"])
     .optional()
     .describe("The provider, the model, the effort, the limit and the subagents of ticket planner sessions."),
-  "spec-planner": sessionRole(specPlannerKeys)
+  "spec-planner": sessionRole(SESSION_ROLE_KEYS["spec-planner"])
     .optional()
     .describe("The provider, the model, the effort and the subagents of spec planner sessions."),
-  question: sessionRole(() => ({}))
+  question: sessionRole(SESSION_ROLE_KEYS.question)
     .optional()
     .describe("The provider, the model and the effort of question sessions."),
 });
@@ -430,6 +438,12 @@ const SessionsSchema = z.strictObject({
 // The session roles, in the order of the report of tasker model.
 export const SESSION_ROLES = SessionsSchema.keyof().options;
 export type SessionRole = (typeof SESSION_ROLES)[number];
+
+// The schemas of the limits and of the key subagents of a session role, by key. A key that the role does not accept is
+// not there.
+export function ownKeysOf(role: SessionRole): z.ZodRawShape {
+  return SESSION_ROLE_KEYS[role](nonEmpty);
+}
 
 const RepoSchema = z
   .strictObject({

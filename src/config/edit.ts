@@ -10,6 +10,11 @@ export interface AssistantRoleChange {
   config?: Record<string, unknown>;
 }
 
+export interface SessionRoleChange extends AssistantRoleChange {
+  maxTaskSubagents?: number;
+  maxPlannerSubagents?: number;
+}
+
 // The text of a configuration file with the given keys of one assistant role changed. It keeps every other key and the
 // key order, writes an indent of two spaces and keeps the line end at the end of text.
 // The loader requires assistant.plan, .execute and .review, each with provider, model and effort, and the command loads
@@ -28,9 +33,12 @@ export function setAssistantRole(
 
 // The same change for one session role. If the repo has no key sessions or no entry of the role, the function adds it
 // with only the given keys. The loader then refuses an entry that is not complete.
-export function setSessionRole(text: string, repoKey: string, role: SessionRole, change: AssistantRoleChange): string {
+export function setSessionRole(text: string, repoKey: string, role: SessionRole, change: SessionRoleChange): string {
   return editEntry(text, ["repos", repoKey], (repo) => {
-    editRole(childObject(childObject(repo, "sessions"), role), change);
+    const entry = childObject(childObject(repo, "sessions"), role);
+    editRole(entry, change);
+    if (change.maxTaskSubagents !== undefined) entry.maxTaskSubagents = change.maxTaskSubagents;
+    if (change.maxPlannerSubagents !== undefined) entry.maxPlannerSubagents = change.maxPlannerSubagents;
   });
 }
 
