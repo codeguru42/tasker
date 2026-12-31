@@ -89,8 +89,7 @@ async function executeLocked(store: TaskStore, request: ExecuteRequest): Promise
   const version = revision.version;
   const stored = store.executeSession(task.id, version);
   const config = configForRun(request.config, request.override, {
-    repoKey: task.repoKey,
-    issueKey: task.issueKey,
+    task,
     command: "execute",
     use: stored ? { kind: "continued", session: "execute" } : { kind: "new", role: "execute" },
   });

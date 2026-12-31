@@ -170,8 +170,7 @@ async function retryLocked(store: TaskStore, request: RetryRequest): Promise<Ret
   const chosen = resumeExecute ? RESUME_EXECUTE_ROW : row;
   // The next command makes this check again, but only after the move. A refused retry must not move the task.
   configForRun(config, request.override, {
-    repoKey: task.repoKey,
-    issueKey: task.issueKey,
+    task,
     command: "retry",
     use: sessionUseOf(chosen.next, resumeExecute),
   });

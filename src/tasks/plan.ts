@@ -38,8 +38,7 @@ async function planLocked(store: TaskStore, request: PlanRequest): Promise<PlanR
   const task = taskInState(store, request.taskId, "plan");
   const stored = store.planSession(task.id);
   const config = configForRun(request.config, request.override, {
-    repoKey: task.repoKey,
-    issueKey: task.issueKey,
+    task,
     command: "plan",
     use: stored ? { kind: "continued", session: "plan" } : { kind: "new", role: "plan" },
   });

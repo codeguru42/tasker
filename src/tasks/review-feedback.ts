@@ -30,8 +30,7 @@ export async function reviewFeedbackTask(store: TaskStore, request: ReviewFeedba
     const { env, io, feedback } = request;
     const task = taskInState(store, request.taskId, "review");
     const config = configForRun(request.config, request.override, {
-      repoKey: task.repoKey,
-      issueKey: task.issueKey,
+      task,
       command: "review",
       use: { kind: "continued", session: "plan" },
     });

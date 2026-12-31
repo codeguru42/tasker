@@ -2,6 +2,7 @@ import type { AssistantRole } from "../assistant/provider.js";
 import { type AssistantRoleChange, setAssistantRole } from "../config/edit.js";
 import { parseConfigText } from "../config/load.js";
 import { type Config, ConfigError } from "../config/schema.js";
+import type { Task } from "../store/store.js";
 
 // The values that a run gives for its new assistant session. The configuration file does not change.
 export interface SessionOverride {
@@ -32,14 +33,14 @@ function givenOptions({ provider, model, effort, config }: AssistantRoleChange):
 export function configForRun(
   config: Config,
   override: SessionOverride | undefined,
-  run: { repoKey: string; issueKey: string; command: string; use: SessionUse },
+  run: { task: Pick<Task, "repoKey" | "issueKey">; command: string; use: SessionUse },
 ): Config {
   if (override === undefined) return config;
   const { change, file } = override;
-  const { use } = run;
+  const { task, use } = run;
   const refusal = `tasker task ${run.command} cannot use ${givenOptions(change)}`;
   if (use.kind === "continued") {
-    throw new Error(`${refusal}: the run continues the ${use.session} session of ${run.issueKey}`);
+    throw new Error(`${refusal}: the run continues the ${use.session} session of ${task.issueKey}`);
   }
   if (use.kind === "none") {
     throw new Error(
@@ -49,7 +50,7 @@ export function configForRun(
     );
   }
   try {
-    return parseConfigText(setAssistantRole(file.text, run.repoKey, use.role, change), file.path);
+    return parseConfigText(setAssistantRole(file.text, task.repoKey, use.role, change), file.path);
   } catch (error) {
     if (!(error instanceof ConfigError)) throw error;
     const lines = error.issues.map((line) => `\n  - ${line}`).join("");

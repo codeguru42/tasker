@@ -54,8 +54,7 @@ async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<R
   const { env, io } = request;
   const task = taskInState(store, request.taskId, "review");
   const config = configForRun(request.config, request.override, {
-    repoKey: task.repoKey,
-    issueKey: task.issueKey,
+    task,
     command: "review",
     use: { kind: "new", role: "review" },
   });

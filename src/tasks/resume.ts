@@ -237,8 +237,7 @@ function resumeMoveOf(
   }
   // The next command makes this check again, but only after the move. A refused command must not move the task.
   configForRun(request.config, request.override, {
-    repoKey: task.repoKey,
-    issueKey: task.issueKey,
+    task,
     command,
     use: sessionUseOf(row.next),
   });
