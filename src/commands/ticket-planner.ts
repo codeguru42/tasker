@@ -31,6 +31,7 @@ import {
   orchestratorProblems,
   otherPaneProblems,
 } from "./role-end.js";
+import { handOffRole, handoffFile } from "./role-handoff.js";
 import { registerReport } from "./role-report.js";
 import {
   herdrAgentName,
@@ -40,6 +41,7 @@ import {
   resolveRoleTarget,
   sessionArgs,
   sessionEntriesOrFail,
+  startEntryOrFail,
   startSessionInNewTab,
   type NewTabStart,
   type RoleStart,
@@ -50,6 +52,7 @@ import { readApprovedSpecOrFail } from "./spec-planner-files.js";
 import {
   addStartOverrideOptions,
   fittingStartValuesOrFail,
+  HANDOFF_KEEPS_NOTE,
   parseStartValuesOption,
   type SessionStartValues,
   startChangeOrFail,
@@ -65,7 +68,7 @@ import { showProposals, showTicketPlanner } from "./ticket-planner-show.js";
 // The run of a ticket set planner. It is always 1, because the command stops when the name folder exists.
 const RUN = 1;
 
-// The name of a handoff file. The group is the time.
+// The name of a file of --handoff. The group is the time.
 const HANDOFF_FILE_NAME = /^\d{4}-\d{2}-\d{2}-(\d{4})-.+\.md$/;
 
 interface SessionStartOptions extends RoleStartOptions, StartOverrideFlags {}
@@ -102,17 +105,29 @@ function namedSession(
   return { workspaceId: currentPane.workspaceId, ownName, kind: values.provider, args };
 }
 
+// The run folder and the run folders of the older runs of a milestone planner, as a start prompt gives them.
+function runFolderFields(
+  io: Io,
+  store: PlannerStore,
+  { config, repoKey, slug, repoFolder }: RoleStart,
+  run: number,
+): { RUN_FOLDER: string; OLDER_RUN_FOLDERS: string | null } {
+  const runFolder = (number: number) => ticketPlannerRunLayout(config.dataRoot, repoFolder, slug, number).root;
+  const older = orFail(io, () => store.ticketPlannerRunsBefore(repoKey, slug, run)).map(runFolder);
+  return { RUN_FOLDER: runFolder(run), OLDER_RUN_FOLDERS: older.length === 0 ? null : older.join("\n") };
+}
+
 // Gives the fill function of the start prompt of a milestone planner. It reads the template at once.
 function milestonePrompt(
   io: Io,
   store: PlannerStore,
-  { config, repoKey, slug, repoFolder, reportPaneId }: RoleStart,
+  start: RoleStart,
   run: number,
   change: SessionRoleChange,
 ): (values: { initialName: string; milestoneTitle: string | null; sessionHandoffPath: string | null }) => string {
   const template = orFail(io, () => readPromptTemplate(packagePath("prompt-templates/start/ticket-planner.md")));
-  const runFolder = (number: number) => ticketPlannerRunLayout(config.dataRoot, repoFolder, slug, number).root;
-  const olderRunFolders = orFail(io, () => store.ticketPlannerRunsBefore(repoKey, slug, run)).map(runFolder);
+  const { config, repoKey, slug, repoFolder, reportPaneId } = start;
+  const folders = runFolderFields(io, store, start, run);
   return ({ initialName, milestoneTitle, sessionHandoffPath }) =>
     fillTemplate("start/ticket-planner", template.body, {
       REPO_KEY: repoKey,
@@ -120,8 +135,7 @@ function milestonePrompt(
       MILESTONE_SLUG: slug,
       MILESTONE_TITLE: milestoneTitle,
       FINAL_PATH: approvedSpecLinkPath(config.dataRoot, repoFolder, slug),
-      RUN_FOLDER: runFolder(run),
-      OLDER_RUN_FOLDERS: olderRunFolders.length === 0 ? null : olderRunFolders.join("\n"),
+      ...folders,
       REPORT_PANE_ID: reportPaneId,
       SCRIPTS_DIR: packagePath("herdr-scripts"),
       SESSION_HANDOFF_PATH: sessionHandoffPath,
@@ -411,8 +425,87 @@ async function nameTicketPlanner(io: Io, name: string, options: NameOptions): Pr
   io.stdout(fields);
 }
 
-// Starts a new session of the open ticket planner. It sends no request to the issue tracker and makes no folder.
+// The open ticket planner of the slug. An open spec planner of the slug stops the command.
+function handoffRoleOrFail(io: Io, store: PlannerStore, { repoKey, slug }: RoleStart): TicketPlanner {
+  const found = orFail(io, () => store.findTicketPlanner(repoKey, slug));
+  if (found === undefined || found.ended) fail(io, `the milestone ${slug} has no open ticket planner`);
+  const specPlanner = orFail(io, () => store.findOpenSpecPlanner(repoKey, slug));
+  if (specPlanner !== undefined) {
+    fail(
+      io,
+      `the milestone ${slug} has the open spec planner ${specPlanner.number}, so its ticket planner cannot hand off\n` +
+        `initial name: ${JSON.stringify(specPlanner.initialName)}`,
+    );
+  }
+  return found;
+}
+
+// The placeholders of the start prompt after a handoff that only a ticket planner has. A ticket set planner has no data
+// of a milestone.
+function handoffFields(
+  io: Io,
+  store: PlannerStore,
+  start: RoleStart,
+  { initialName, runNumber, noMilestone }: TicketPlanner,
+): Record<string, string | null> {
+  const { config, slug, repoFolder } = start;
+  const folders = runFolderFields(io, store, start, runNumber);
+  if (noMilestone) {
+    return {
+      INITIAL_NAME: initialName,
+      MILESTONE_SLUG: null,
+      FINAL_PATH: null,
+      ...folders,
+      OLDER_RUN_FOLDERS: null,
+    };
+  }
+  return {
+    INITIAL_NAME: initialName,
+    MILESTONE_SLUG: slug,
+    FINAL_PATH: approvedSpecLinkPath(config.dataRoot, repoFolder, slug),
+    ...folders,
+  };
+}
+
+// Starts a new session of the open ticket planner with the stored start values. It sends no request to the issue
+// tracker and makes no folder.
 async function handOffTicketPlanner(
+  io: Io,
+  initialName: string,
+  file: string,
+  options: SessionStartOptions,
+): Promise<void> {
+  const handoff = handoffFile(file);
+  if ("problem" in handoff) {
+    // This call always stops the command. It adds the problems of the options.
+    startChangeOrFail(io, options, { problems: [handoff.problem] });
+    return;
+  }
+  const change = startChangeOrFail(io, options);
+  const start = await resolveRoleStart(io, initialName, options);
+  // The role database does not exist after a stop for a missing entry, so this check comes before the store opens.
+  startEntryOrFail(io, start, "ticket-planner");
+
+  const store = await orFailAsync(io, () => openPlannerStore(start.config, process.env));
+  try {
+    const found = handoffRoleOrFail(io, store, start);
+    await handOffRole(io, store, start, {
+      role: "ticket-planner",
+      roleId: found.roleId,
+      ownName: ticketPlannerOwnName(start.slug),
+      file: handoff.file,
+      change,
+      template: "ticket-planner-handoff",
+      fields: handoffFields(io, store, start, found),
+    });
+  } finally {
+    store.close();
+  }
+}
+
+// Starts a new session for the option --handoff, with the values of the configuration. It sends no request to the issue
+// tracker and makes no folder.
+async function startHandoffOption(
   io: Io,
   initialName: string,
   handoffFile: string,
@@ -428,22 +521,12 @@ async function handOffTicketPlanner(
   const change = startChangeOrFail(io, options);
   const sessionHandoffPath = resolve(handoffFile);
   const start = await resolveRoleStart(io, initialName, options);
-  const { config, repoKey, slug, reportPaneId } = start;
+  const { config, reportPaneId } = start;
   const values = startValuesOrFail(io, start, "ticket-planner", change);
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
-    const found = orFail(io, () => store.findTicketPlanner(repoKey, slug));
-    if (found === undefined || found.ended) fail(io, `the milestone ${slug} has no open ticket planner`);
-    const specPlanner = orFail(io, () => store.findOpenSpecPlanner(repoKey, slug));
-    if (specPlanner !== undefined) {
-      fail(
-        io,
-        `the milestone ${slug} has the open spec planner ${specPlanner.number}, so its ticket planner cannot hand off\n` +
-          `initial name: ${JSON.stringify(specPlanner.initialName)}`,
-      );
-    }
-
+    const found = handoffRoleOrFail(io, store, start);
     const prompt = handoffPrompt(io, store, start, found, sessionHandoffPath, change);
     const sessionId = randomUUID();
     const session = namedSession(io, start, values, sessionId);
@@ -553,7 +636,7 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
   const group = program
     .command("ticket-planner")
     .description(
-      "Start or name a ticket planner, close the old tab after its handoff, end it, or print its data, its proposal files or its report",
+      "Start, name or hand off a ticket planner, close the old tab after its handoff, end it, or print its data, its proposal files or its report",
     );
   const startCommand = group
     .command("start")
@@ -564,7 +647,7 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
     .option("--repo <key>", "Use the repo with this key")
     .option("--report-to <pane-id>", "Send the ack to this herdr pane")
     .option("--handoff <file>", "Start a new session of the open ticket planner from this handoff file");
-  addStartOverrideOptions(startCommand).action(
+  addStartOverrideOptions(startCommand, { note: HANDOFF_KEEPS_NOTE }).action(
     async (initialName: string | undefined, { handoff, ...options }: TicketPlannerStartOptions) => {
       if (initialName === undefined) {
         if (handoff !== undefined) fail(io, "--handoff needs an initial name");
@@ -572,8 +655,19 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
       }
       return handoff === undefined
         ? startTicketPlanner(io, initialName, options)
-        : handOffTicketPlanner(io, initialName, handoff, options);
+        : startHandoffOption(io, initialName, handoff, options);
     },
+  );
+  const handoffCommand = group
+    .command("handoff")
+    .description("Start a new session of an open ticket planner in a new herdr tab, with its stored start values")
+    .argument("<initial name>", "The initial name of the planned work")
+    .argument("<file>", "The handoff file of the old session, with the name <number>.md")
+    .option("--repo <key>", "Use the repo with this key")
+    .option("--report-to <pane-id>", "Send the ack to this herdr pane");
+  addStartOverrideOptions(handoffCommand, { note: HANDOFF_KEEPS_NOTE }).action(
+    async (initialName: string, file: string, options: SessionStartOptions) =>
+      handOffTicketPlanner(io, initialName, file, options),
   );
   group
     .command("name")

@@ -24,8 +24,9 @@ A ticket planner prints its report with [`tasker ticket-planner report`](report.
 tasker ticket-planner start [initial name] [--repo <key>] [--report-to <workspace:pane>] [--handoff <file>] [<override options>]
 ```
 
-[The override options](#the-override-options) change the provider, the model and the other values for one start. Each
-form of the start takes them: a start with an initial name, a start with `--handoff` and a start with no initial name.
+[The override options](#the-override-options) change the provider, the model and the other values of the new session.
+Each form of the start takes them: a start with an initial name, a start with `--handoff` and a start with no initial
+name. [`tasker ticket-planner handoff`](#tasker-ticket-planner-handoff) also takes them.
 
 The initial name is the name that you gave to the spec planner, for example `M32 — Initial Planner`. The milestone slug
 is the initial name in lower case, with one `-` for each run of other characters. For example, `M32 — Initial Planner`
@@ -68,11 +69,13 @@ The session name and the label of the tab are `ticket-planner-<milestone slug>`.
 
 ## The override options
 
-This section gives the rules of the override options for `tasker orchestrator start`, `tasker ticket-planner start` and
-`tasker spec-planner start`. In this section, `<role>` is the role of the command: `orchestrator`, `ticket-planner` or
-`spec-planner`.
+This section gives the rules of the override options for `tasker orchestrator start`, `tasker ticket-planner start`,
+`tasker ticket-planner handoff` and `tasker spec-planner start`. In this section, `<role>` is the role of the command:
+`orchestrator`, `ticket-planner` or `spec-planner`.
 
-These options change the values of the entry `<role>` for one start. They do not change the configuration file.
+These options change the values of the entry `<role>` for the new session. They do not change the configuration file. A
+later handoff of a ticket planner keeps an override. [The start values of the handoff](#the-start-values-of-the-handoff)
+gives the source of the values. For each other role, an override holds only for one start.
 
 - `--provider <provider>`: the provider of the session and its subagents, `claude` or `pi`.
 - `--model <model>`: the model of the session.
@@ -93,8 +96,8 @@ For example, this value of `--subagents` changes only the effort of the write su
 --subagents '{"write": {"effort": "high"}}'
 ```
 
-The start prompt gives the values of `--subagents` in the field `subagent_overrides`. The session puts them on top of
-the configuration at each subagent start, as
+The start prompt of a start command gives the values of `--subagents` in the field `subagent_overrides`. The session
+puts them on top of the configuration at each subagent start, as
 [The overrides of a start](../../../docs/sessions.md#the-overrides-of-a-start) says.
 
 tasker stores the start values and the session ID of the session in the role database.
@@ -301,6 +304,107 @@ The errors of `--report-to`, `HERDR_PANE_ID` and `--repo` are the same as in [Er
 errors of [the override options](#the-override-options) and for the error
 `repos.<key>.sessions.<role> is missing: add this entry to the configuration file`. A start error prints the same parts
 as in [Start errors](#start-errors). tasker stored no row, so it removes nothing.
+
+## `tasker ticket-planner handoff`
+
+This command starts a new session of an open ticket planner in a new herdr tab. It works for each kind of ticket
+planner. The old session writes its handoff file and then runs the command:
+
+```text
+tasker ticket-planner handoff <initial name> <file> [--repo <key>] [--report-to <workspace:pane>] [<override options>]
+```
+
+For example:
+
+```sh
+tasker ticket-planner handoff "M40 — Search" <run folder>/handoffs/2.md --repo codeguru42/tasker --report-to "$HERDR_PANE_ID"
+```
+
+The command needs both arguments:
+
+- `<initial name>`: the initial name of the ticket planner. A ticket set planner has the name that you gave to
+  `tasker ticket-planner name`.
+- `<file>`: the handoff file. Its name is `<number>.md`, with a number from 1 and no leading zero, for example `2.md`.
+  tasker reads the file only to make sure that it exists and is readable.
+
+The options `--repo` and `--report-to` have the same rules as for
+[`tasker ticket-planner start`](#tasker-ticket-planner). [The override options](#the-override-options) change the values
+of the new session. Run the command in a herdr pane, in the folder where the new session must work.
+
+### The start values of the handoff
+
+tasker takes the start values of the newest session of the ticket planner from the role database. The stored values take
+the place of the role entry. The override options go on top of them.
+
+If one of the columns `provider`, `model`, `effort`, `config` and `subagents` of the newest session is NULL, tasker uses
+the role entry for all values. It does not look at an older session.
+
+The entries `ticket-planner` and `question` of [`sessions`](../../../docs/config.md#sessions) must exist also with
+stored values. The configuration still gives the limits and the values of the question sessions.
+
+The field `subagent_overrides` holds all entries of the start values. It holds them also when you give no `--subagents`,
+so it is never `null`.
+
+### The steps of the handoff
+
+The command does these steps in this order. If a step fails, the command stops.
+
+1. It makes sure that the file has the correct name and is readable, and that the JSON of the options is correct.
+2. It reads the configuration and makes sure that both entries exist. Then it opens the role database.
+   [The change from `planner.db`](spec-planner.md#the-change-from-plannerdb) and
+   [the layout migration](spec-planner.md#the-layout-migration) run at this step.
+3. It looks for an open ticket planner and an open spec planner with the slug of the name. It continues only with an
+   open ticket planner and no open spec planner.
+4. It finds the start values and makes sure that they fit together.
+5. It opens the new tab.
+6. It adds the new session to the ticket planner in the role database, with the tab, the pane, the report pane and the
+   start values.
+7. It starts the session in the new pane.
+
+The command needs no approved spec and makes no milestone and no folder. Only the layout migration can send a request to
+GitHub. The old session, its tab and its row in the role database stay.
+[`tasker ticket-planner close-tab`](#tasker-ticket-planner-close-tab) closes the old tab.
+
+The session name and the label of the tab are the same as for the first session. The herdr agent name ends with the
+number of the file, for example `ticket-planner-m36-ticket-plan-2`.
+
+### The output of the handoff
+
+After a good start, tasker prints the same two lines as in [Output](#output) and exits with code 0.
+
+### Errors of the handoff
+
+On failure, tasker prints the error on stderr and exits with code 1. These errors stop the command before it opens a
+tab. For a ticket set planner, `<slug>` is the name slug.
+
+- `error: missing required argument 'file'`: you gave no handoff file.
+- `the name of the handoff file must be <number>.md, with a number from 1 and no leading zero: "<value>"`: rename the
+  file.
+- `the handoff file <path> does not exist`: `<path>` is the absolute path.
+- `cannot read the handoff file <path>: <error>`: for example, the path names a folder.
+- `the milestone <slug> has no open ticket planner`: the role database has no ticket planner for the slug, or the ticket
+  planner ended.
+- `the milestone <slug> has the open spec planner <number>, so its ticket planner cannot hand off`: a second line gives
+  the name of the spec planner as `initial name: <initial name>`. Wait until this spec planner ends.
+
+If the file and the JSON of an option both have a problem, tasker prints both problems in one run.
+
+The errors of `--report-to`, `HERDR_PANE_ID`, `--repo`, the initial name, the role database and a missing entry are the
+same as in [Errors](#errors). [The override options](#the-override-options) gives the errors of the values. Stored
+values can also cause them, for example after a change of the configuration format. An override can then repair the
+values.
+
+If the tab does not open, the role database does not change. If tasker cannot store the new session, it prints the error
+and the IDs of the open tab. No session runs in this tab.
+
+A start error prints the same parts as in [Start errors](#start-errors). The error code decides what stays:
+
+- If the code is `agent_name_taken`, no new session runs. tasker removes only the new session from the role database.
+  The cause is a running session whose name has the same first characters and whose handoff file has the same number.
+- After each other start error, a session can run, so the new session stays in the role database.
+
+If the removal fails, tasker also prints `cannot remove the new session from the role database: <error>`. The new
+session then stays in the role database.
 
 ## `tasker ticket-planner name`
 

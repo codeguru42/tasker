@@ -249,7 +249,7 @@ export const specPlanner: RegisterCommand = (program, io) => {
     .option("--points <file>", "Give the spec planner this file with the points to add to the spec")
     .option("--new-tab", "Start the spec planner in a new herdr tab")
     .option("--no-session", "Print the start prompt without starting a session");
-  addStartOverrideOptions(startCommand, "--no-session refuses this option").action(
+  addStartOverrideOptions(startCommand, { sessionNote: "--no-session refuses this option" }).action(
     async (initialName: string, options: StartOptions) => startSpec(io, initialName, options),
   );
   group

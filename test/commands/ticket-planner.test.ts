@@ -1363,7 +1363,7 @@ describe("ticket-planner name", () => {
     expect(code).toBe(0);
     expect(out).toMatch(/^ {2}name \[options\] <name>/m);
     expect(out.replace(/\s+/g, " ")).toContain(
-      "Start or name a ticket planner, close the old tab after its handoff, end it, or print its data, its proposal files or its report",
+      "Start, name or hand off a ticket planner, close the old tab after its handoff, end it, or print its data, its proposal files or its report",
     );
   });
 });

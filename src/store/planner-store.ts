@@ -21,6 +21,11 @@ export interface StoredStartValues {
   subagents: Record<string, unknown> | null;
 }
 
+// The start values of a session that has a value in each column, without its session ID.
+export type FullStartValues = {
+  [K in Exclude<keyof StoredStartValues, "sessionId">]: NonNullable<StoredStartValues[K]>;
+};
+
 // The part of an insert that stores the start values. An insert without it stores NULL in each of their columns.
 interface WithStartValues {
   startValues?: StoredStartValues;
@@ -117,6 +122,9 @@ export interface PlannerStore {
   ): number;
   // Removes only the session row. The role row always stays.
   removeRoleSession(sessionId: number): void;
+  // The start values of the newest session of the role. It gives undefined if one of the five values is NULL or if the
+  // role has no session. It never reads an older session.
+  newestStartValues(roleId: number): FullStartValues | undefined;
   // All sessions of the role, the oldest first. The last one is the current session.
   ticketPlannerSessions(roleId: number): TicketPlannerSession[];
   // Whether the role has a session with this pane.
@@ -159,6 +167,9 @@ interface TicketPlannerRow {
   pane_id: string | null;
   report_pane_id: string | null;
 }
+
+// config and subagents hold JSON text.
+type StartValuesRow = Record<keyof FullStartValues, string | null>;
 
 function rowsToRecord(rows: PlannerRow[]): SpecPlannerRecord | undefined {
   const first = rows[0];
@@ -238,6 +249,8 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
     ticketPlannerSessions: db.prepare(`SELECT tab_id AS tabId, pane_id AS paneId, report_pane_id AS reportPaneId,
         started_at AS startedAt
       FROM role_sessions WHERE role_id = ? ORDER BY id`),
+    newestStartValues: db.prepare(`SELECT provider, model, effort, config, subagents
+      FROM role_sessions WHERE role_id = ? ORDER BY id DESC LIMIT 1`),
     ticketPlannerSessionInPane: db.prepare("SELECT id FROM role_sessions WHERE role_id = ? AND pane_id = ? LIMIT 1"),
     initialNameOfSession: db.prepare(`SELECT r.initial_name AS initialName
       FROM roles r JOIN role_sessions s ON s.role_id = r.id WHERE s.session_id = ?`),
@@ -385,6 +398,21 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
       immediateTransaction(db, () => {
         statements.removeSession.run(sessionId);
       });
+    },
+    newestStartValues(roleId) {
+      const row = statements.newestStartValues.get(roleId) as StartValuesRow | undefined;
+      if (row === undefined) return undefined;
+      const { provider, model, effort, config, subagents } = row;
+      if (provider === null || model === null || effort === null || config === null || subagents === null) {
+        return undefined;
+      }
+      return {
+        provider,
+        model,
+        effort,
+        config: JSON.parse(config) as Record<string, unknown>,
+        subagents: JSON.parse(subagents) as Record<string, unknown>,
+      };
     },
     ticketPlannerSessions(roleId) {
       const rows = statements.ticketPlannerSessions.all(roleId) as unknown as TicketPlannerSession[];

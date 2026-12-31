@@ -1,7 +1,12 @@
 import { type Command, Option } from "commander";
 import { z } from "zod";
 import type { Io } from "../cli.js";
-import { replaceSessionRoleValues, type SessionRoleChange, setSessionRole } from "../config/edit.js";
+import {
+  replaceSessionRoleValues,
+  type SessionRoleChange,
+  type SessionRoleValues,
+  setSessionRole,
+} from "../config/edit.js";
 import { parseConfigText } from "../config/load.js";
 import { ConfigError, SESSION_EFFORTS, SESSION_PROVIDER_IDS, type SessionRole } from "../config/schema.js";
 import { errorMessage } from "../error-message.js";
@@ -31,11 +36,17 @@ const SESSION_FLAGS = ["provider", "model", "effort", "config"] as const;
 
 const ONE_START_NOTE = "Applies only to this start and does not change the configuration file";
 
-// Adds the options that change the values of the role entry for one start. sessionNote goes to the help of each option
-// that only a new session can use. It gives the command back.
-export function addStartOverrideOptions(command: Command, sessionNote?: string): Command {
-  const sessionHelp = (text: string) =>
-    [text, ...(sessionNote === undefined ? [] : [sessionNote]), ONE_START_NOTE].join(". ");
+// The note for the commands of a role whose handoff uses the stored start values.
+export const HANDOFF_KEEPS_NOTE = "A later handoff keeps the value. The option does not change the configuration file";
+
+// Adds the options that change the start values of a session. sessionNote goes to the help of each option that only a
+// new session can use. note goes to the help of each option and says how long its value holds. It gives the command
+// back.
+export function addStartOverrideOptions(
+  command: Command,
+  { sessionNote, note = ONE_START_NOTE }: { sessionNote?: string; note?: string } = {},
+): Command {
+  const sessionHelp = (text: string) => [text, ...(sessionNote === undefined ? [] : [sessionNote]), note].join(". ");
   return command
     .addOption(
       new Option("--provider <provider>", sessionHelp("The provider of the session and its subagents")).choices(
@@ -55,16 +66,17 @@ export function addStartOverrideOptions(command: Command, sessionNote?: string):
     .option(
       "--subagents <json>",
       "A JSON object in the shape of the key subagents of the role. It can name only some subagents, and each value that " +
-        `it does not give stays. ${ONE_START_NOTE}`,
+        `it does not give stays. ${note}`,
     );
 }
 
 // The change that the override options ask for. It reports each problem of the options, one line each, and stops the
 // command with exit code 1. With noSession, the start makes no session, so it refuses the options of a new session.
+// problems holds the problems that the command found before, and they come first.
 export function startChangeOrFail(
   io: Io,
   flags: StartOverrideFlags,
-  { noSession = false }: { noSession?: boolean } = {},
+  { noSession = false, problems: earlier = [] }: { noSession?: boolean; problems?: string[] } = {},
 ): SessionRoleChange {
   const { values, problems } = parseJsonOptions({ "--config": flags.config, "--subagents": flags.subagents });
   const refused = noSession ? SESSION_FLAGS.filter((flag) => flags[flag] !== undefined) : [];
@@ -72,6 +84,7 @@ export function startChangeOrFail(
     const names = refused.map((flag) => `--${flag}`).join(", ");
     problems.unshift(`--no-session does not accept ${names}: the current session goes on with its own values`);
   }
+  problems.unshift(...earlier);
   if (problems.length > 0) fail(io, problems.join("\n"));
   const { provider, model, effort } = flags;
   return { provider, model, effort, config: values["--config"], subagents: values["--subagents"] };
@@ -82,18 +95,21 @@ export function subagentOverrides({ subagents }: SessionRoleChange): string | nu
   return subagents === undefined ? null : JSON.stringify(subagents);
 }
 
-// The values of the entry of the role with the change on top. The change exists only in memory. The values come from
-// the text of the configuration file, because the parsed configuration holds the defaults of config.
+// The values of the entry of the role with the change on top. With stored, these values take the place of the values of
+// the entry. The change exists only in memory. The values come from the text of the configuration file, because the
+// parsed configuration holds the defaults of config.
 export function startValuesOrFail(
   io: Io,
   target: Pick<RepoTarget, "repoKey" | "repo" | "file">,
   role: Exclude<SessionRole, "question">,
   change: SessionRoleChange,
+  stored?: SessionRoleValues,
 ): StartValues {
   // setSessionRole adds a missing entry, so this check comes first.
   startEntryOrFail(io, target, role);
   const { repoKey, file } = target;
-  const text = setSessionRole(file.text, repoKey, role, change);
+  const base = stored === undefined ? file.text : replaceSessionRoleValues(file.text, repoKey, role, stored);
+  const text = setSessionRole(base, repoKey, role, change);
   loadableOrFail(io, { path: file.path, text }, `the start values of the role ${role} are not valid`);
   // The loader accepted this text, and the entry exists.
   const raw = JSON.parse(text) as {

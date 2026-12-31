@@ -239,10 +239,11 @@ options apply only to a run that starts a new session. They do not change the co
 uses the values of the configuration again, unless you give the options again. The reference of each command says which
 of its runs start a new session.
 
-The commands `tasker orchestrator start`, `tasker ticket-planner start` and `tasker spec-planner start` take
-`--provider`, `--model`, `--effort`, `--config` and `--subagents`. These options change the values of a session of a
-role for one start. [The override options](references/ticket-planner.md#the-override-options) gives their rules and
-their errors. The reference of each command gives its own rules. The rest of this section is about `tasker task`.
+The commands `tasker orchestrator start`, `tasker ticket-planner start`, `tasker ticket-planner handoff` and
+`tasker spec-planner start` take `--provider`, `--model`, `--effort`, `--config` and `--subagents`. These options change
+the values of the new session of a role. [The override options](references/ticket-planner.md#the-override-options) gives
+their rules and their errors, and it says how long a value holds. The reference of each command gives its own rules. The
+rest of this section is about `tasker task`.
 
 The values are `claude`, `pi` or `codex` for `--provider`, and `low`, `medium` or `high` for `--effort`. The value of
 `--config` is a JSON object with keys of the `config` of the role:
@@ -358,9 +359,15 @@ Prints the report of a spec planner from the values in its options, and needs no
 
 Start a milestone planner with `tasker ticket-planner start`. The milestone needs an approved spec. After a forced end,
 the start makes a new run. After a normal end, it stops with an error. In a handoff, start the new session with
-`--handoff <file>`. Without an initial name, the command starts a ticket set planner for one request with no milestone.
-[Override options](#override-options) change the values of one start. See
+[`tasker ticket-planner handoff`](#tasker-ticket-planner-handoff). The option `--handoff <file>` also starts it, but
+with the values of the configuration. Without an initial name, the command starts a ticket set planner for one request
+with no milestone. [Override options](#override-options) change the values of the new session. See
 [the reference](references/ticket-planner.md#tasker-ticket-planner).
+
+### `tasker ticket-planner handoff`
+
+Starts a new session of an open ticket planner from a handoff file. The new session gets the stored start values of the
+old session. See [the reference](references/ticket-planner.md#tasker-ticket-planner-handoff).
 
 ### `tasker ticket-planner name`
 

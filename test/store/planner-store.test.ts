@@ -1293,6 +1293,52 @@ describe("the ticket planners of the store", () => {
     expect(roleDatabaseTables(path)).toEqual({ ...before, roleSessions: [] });
   });
 
+  const OLD_VALUES: StoredStartValues = {
+    sessionId: "5d1c7a90-3f1e-4b57-8c55-2a6f7a0d9b11",
+    provider: "claude",
+    model: "opus",
+    effort: "high",
+    config: {},
+    subagents: { write: { model: "opus", effort: "high" } },
+  };
+  const NEWEST_VALUES: StoredStartValues = {
+    sessionId: "0b0f6a52-5d0c-4c39-9d3e-0f4f8f6f2a11",
+    provider: "pi",
+    model: "openrouter/auto",
+    effort: "low",
+    config: { correctiveTurns: 2 },
+    subagents: { write: { model: "openrouter/auto", effort: "low" } },
+  };
+
+  it("gives the start values of the newest session of the role", async () => {
+    const { store } = await useStore();
+    const roleId = insert(store, { startValues: OLD_VALUES });
+    addSession(store, roleId, { startValues: NEWEST_VALUES });
+    insert(store, { milestoneSlug: "t", startValues: { ...OLD_VALUES, sessionId: null } });
+
+    // toEqual() takes a key with undefined as a missing key.
+    expect(store.newestStartValues(roleId)).toEqual({ ...NEWEST_VALUES, sessionId: undefined });
+  });
+
+  it.each(["provider", "model", "effort", "config", "subagents"] as const)(
+    "gives no start values when the newest session has no %s, also with an older full session",
+    async (column) => {
+      const { store } = await useStore();
+      const roleId = insert(store, { startValues: OLD_VALUES });
+      addSession(store, roleId, { startValues: { ...NEWEST_VALUES, [column]: null } });
+
+      expect(store.newestStartValues(roleId)).toBeUndefined();
+    },
+  );
+
+  it("gives no start values for a role with no session", async () => {
+    const { store, path } = await useStore();
+    const roleId = insert(store, { startValues: OLD_VALUES });
+    withRawDatabase(path, (db) => db.exec("DELETE FROM role_sessions"));
+
+    expect(store.newestStartValues(roleId)).toBeUndefined();
+  });
+
   it("tells that a role has a session in the pane of its old or its newest session", async () => {
     const { store } = await useStore();
     const roleId = insert(store);
