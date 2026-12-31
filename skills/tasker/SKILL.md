@@ -220,6 +220,43 @@ the child of the run still ran, a second line follows: `note: stopped the proces
 `interrupted`. Then the command goes on with the task in `interrupted`. A command that does not accept `interrupted`
 prints the error of the item [The task is in a state that the command does not accept](#shared-errors).
 
+### Override options
+
+The options `--provider`, `--model`, `--effort` and `--config` change the values of the new assistant session of one
+run. The commands `plan`, `execute`, `review`, `retry`, `resume` and `approve-credits` of `tasker task` take them. The
+options apply only to a run that starts a new session. They do not change the configuration file. A later new session
+uses the values of the configuration again, unless you give the options again. The reference of each command says which
+of its runs start a new session.
+
+The values are `claude`, `pi` or `codex` for `--provider`, and `low`, `medium` or `high` for `--effort`. The value of
+`--config` is a JSON object with keys of the `config` of the role:
+
+- If the provider stays the same, the keys go on top of the `config` of the role. A key with the value `null` goes away.
+- If the provider changes, the keys are the whole new `config`. If the role has a `config` that the new provider does
+  not accept, give `--config '{}'` to start with no keys.
+- If the provider changes to `pi`, give the whole list of extensions as `trustedExtensions` in `--config`.
+
+Each of these errors stops the command with exit code 1:
+
+- `--config` holds no JSON: `--config is not valid JSON: <error>`.
+- `--config` holds JSON that is not an object: `--config must be a JSON object`.
+- The values do not fit together:
+  `tasker task <command> cannot use <options>: the resulting values of the role <role> are not valid:`. One line for
+  each problem follows, in the form `  - <problem>`.
+- The run continues a session:
+  `tasker task <command> cannot use <options>: the run continues the <plan or execute> session of <issue key>`. Run the
+  command again without the options.
+- The next command runs no assistant:
+  `tasker task <command> cannot use <options>: the next command, tasker task <next>, runs no assistant session`. Run the
+  command again without the options.
+- No command runs after the move of the task:
+  `tasker task <command> cannot use <options>: the run starts no assistant session`. Run the command again without the
+  options.
+
+`<options>` lists each option that you gave, for example `--model, --effort`. After each of these errors, the task keeps
+its state and its sessions. The one exception is [a dead run](#a-dead-run): the task moves to `interrupted` first. An
+error of the first two items comes before that move, so the task then keeps its state too.
+
 ### The number rule
 
 The value of `--version`, `--run`, `--command` and `--review` must be a whole number of 1 or more, with no sign and no
