@@ -46,11 +46,15 @@ A provider must send the prompt on stdin, never in argv. A prompt can be longer 
 
 ## New and continued sessions
 
-A new session uses the provider, the model and the effort of its role in the configuration. A continued session must use
-the provider, the model and the effort that it recorded when it started, also after the configuration changed. The
-session and its context belong to that assistant and that model. A change of the provider, the model or the effort
-applies to new sessions only. Other values of the role, for example `assistant.<role>.config.correctiveTurns`, apply to
-each run.
+A new session uses the provider, the model and the effort of its role in the configuration. The override options of its
+run win over these values. [The configuration page](../../config.md#assistant) names the options. A continued session
+must use the provider, the model and the effort that it recorded when it started, also after the configuration changed.
+The session and its context belong to that assistant and that model. A change of the provider, the model or the effort
+applies to new sessions only.
+
+Other values of the role, for example `assistant.<role>.config.correctiveTurns`, apply to each run. The run that starts
+a session can also take `correctiveTurns` from the override option `--config`. tasker does not record this number with
+the session. A later run that continues the session uses the number of the configuration.
 
 A continued `pi` session trusts the extensions that it recorded at its start. If its role has the provider `pi`, the
 session also trusts the extensions that the role has now. If its role has another provider, the role has no pi keys. The
@@ -61,8 +65,8 @@ stored one. Else it runs on the model that it recorded at its start. A router su
 answer with another model on each request. A change of the configuration must not switch a session that is under way.
 
 For now, tasker assumes that the user configures a model and not a router such as `openrouter/auto`. The turns of one
-`tasker task execute` keep the model that the session recorded from the configuration when the execute started. A turn
-does not read a reported model, and the model check does not run again between turns.
+`tasker task execute` keep the model that the session recorded at its start, from the configuration or from an override
+option. A turn does not read a reported model, and the model check does not run again between turns.
 
 ## The limits of a run
 
