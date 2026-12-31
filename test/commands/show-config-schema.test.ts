@@ -155,6 +155,16 @@ describe("show-config-schema", () => {
     expect(byPath.get("repos.<key>.sessions")?.description).toMatch(/planner subagents.*task subagents/i);
   });
 
+  it("names each kind of subagent in the description of sessions", async () => {
+    const path = "repos.<key>.sessions";
+    const result = await showConfigSchemaRun(path);
+    expect(result.code).toBe(0);
+    const entry = entriesOf(result.out).find((item) => item.path === path);
+    expect(entry?.description).toMatch(
+      /planner, ticket list, ticket list review, draft, review, post, write, opener, reuse and task subagents/,
+    );
+  });
+
   it("names the orchestrator and the ticket planner in the description of maxPlannerSubagents", async () => {
     const path = "repos.<key>.sessions.maxPlannerSubagents";
     const result = await showConfigSchemaRun(path);
