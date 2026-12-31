@@ -63,7 +63,7 @@ These commands are read-only:
 - `tasker help <command>`, `tasker help task`, `tasker task --help`, and `tasker task <name> --help`.
 - `tasker doctor`.
 - `tasker orchestrator report`, `tasker spec-planner report` and `tasker ticket-planner report`.
-- `tasker model` with no new model and no `--effort`.
+- `tasker model` with none of `--provider`, `--model`, `--effort` and `--config`.
 - `tasker --version`, `tasker --help` and `tasker help`.
 
 These commands are task changes: `start`, `plan`, `refine`, `reopen`, `approve`, `unapprove`, `execute`, `verify`,
@@ -81,11 +81,11 @@ The rule has two exceptions:
 
 - An installing orchestrator runs `npm run install:global`, which runs `tasker install-skills`, as
   [the hold before an install](../code/release.md#the-hold-before-an-install) says.
-- The orchestrator runs `tasker model` with a new model or with `--effort` itself, only on the words of the user in a
-  settled decision message of its [question pane](../question-pane/question-pane.md#send-a-decision). This command
-  writes the configuration file of tasker. If the user types such a request in the tab of the orchestrator, the
-  orchestrator does not run the command. It asks the question in its question pane, and it runs the command only after
-  the settled decision message.
+- A set of `tasker model` is a run with one or more of `--provider`, `--model`, `--effort` and `--config`. The
+  orchestrator runs a set of `tasker model` itself, only on the words of the user in a settled decision message of its
+  [question pane](../question-pane/question-pane.md#send-a-decision). This command writes the configuration file of
+  tasker. If the user types such a request in the tab of the orchestrator, the orchestrator does not run the command. It
+  asks the question in its question pane, and it runs the command only after the settled decision message.
 
 The rule covers only `tasker` commands. The `gh`, `git` and `herdr` commands keep their own rules.
 
