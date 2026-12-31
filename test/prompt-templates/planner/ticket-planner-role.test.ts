@@ -84,8 +84,8 @@ const OLD_KEY_IN_DOCS =
   /sessions\.models\.planner\b|"planner": \{|(?:keys?|entry|entries|roles are) `planner`|`planner` (?:model )?(?:key|entry)|`planner: none`|review, planner,/i;
 
 describe("the rules after the removal of the older planner role", () => {
-  it("names the removed key planner in no doc except the configuration page", () => {
-    const docs = SCANNED_TEXTS.filter(({ path }) => path.endsWith(".md") && path !== "docs/config.md");
+  it("names the removed key planner in no doc", () => {
+    const docs = SCANNED_TEXTS.filter(({ path }) => path.endsWith(".md"));
     expect(docs.filter(({ text }) => OLD_KEY_IN_DOCS.test(text)).map(({ path }) => path)).toEqual([]);
   });
 
@@ -96,25 +96,34 @@ describe("the rules after the removal of the older planner role", () => {
     expect(flat(readDoc("skills/tasker/references/setup.md"))).toContain(words);
   });
 
-  describe("the removed key planner in the configuration page", () => {
+  describe("the old layout of sessions in the configuration page", () => {
     const page = readDoc("docs/config.md");
-    const errors = markdownSection(page, "Errors") ?? "";
+    const errors = flat(markdownSection(page, "Errors"));
 
-    it("is only in the section of the errors", () => {
-      expect(errors).not.toBe("");
-      expect(page.replace(errors, "")).not.toContain("`planner`");
+    it.each(["`planner`", "as for the key `operator`"])("does not contain: %s", (words) => {
+      expect(flat(page)).not.toContain(words);
     });
 
-    it("has its error line and the steps of its repair in order", () => {
-      const text = flat(errors);
-      expect(text).toContain("`repos.<key>.sessions.models.planner: unrecognized key`");
-      const places = [
-        "Rename the key `planner` to `ticket-planner`.",
-        "`issue-planner` and `ticket-list`",
-        "`ticket-list-review`",
-      ].map((words) => text.indexOf(words));
-      expect(places).not.toContain(-1);
-      expect(places).toEqual([...places].sort((a, b) => a - b));
+    it.each(["kind", "models", "maxPlannerSubagents", "maxTaskSubagents"])("has the error line of the key %s", (key) => {
+      expect(errors).toContain(`repos.<key>.sessions.${key}: unrecognized key`);
+    });
+
+    it("has the steps of the repair in order", () => {
+      const steps = [
+        "Move the role entries from `sessions.models` to `sessions`.",
+        "the key `provider`",
+        "Copy each subagent entry",
+        "Add the missing entries.",
+        "Move `maxTaskSubagents`",
+        "Remove the keys `kind`, `models`, `maxPlannerSubagents` and `maxTaskSubagents` from `sessions`.",
+        "Run `tasker install-skills`.",
+      ];
+      let place = errors.indexOf("repos.<key>.sessions.kind: unrecognized key");
+      expect(place).toBeGreaterThan(-1);
+      for (const step of steps) {
+        place = errors.indexOf(step, place);
+        expect(place, step).toBeGreaterThan(-1);
+      }
     });
   });
 

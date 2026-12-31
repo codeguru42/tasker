@@ -755,7 +755,7 @@ describe("question-pane prompt workflow", () => {
     expect.soft(issuePost).toMatch(/For a recurrence, the issue-post subagent posts for a planner subagent/i);
     expect.soft(itemOfWork).toMatch(/orchestrator of the kind `claude` starts.{0,160}each item of planning work/i);
     expect.soft(itemOfWork).toMatch(/ticket planner.{0,100}each ticket and each pane item/i);
-    expect.soft(sessions).toMatch(/ticket planner.{0,200}configured-kind paths/i);
+    expect.soft(sessions).toMatch(/ticket planner.{0,200}provider of the entry `ticket-planner`/i);
     expect.soft(sessions).toMatch(/only an orchestrator of the kind `claude`.{0,180}planner subagent.{0,100}Agent tool/i);
     expect.soft(sessions).toContain("The planner subagent starts the issue-draft, issue-review and issue-post subagents.");
     expect.soft(denied).toMatch(/question pane/);
@@ -764,6 +764,15 @@ describe("question-pane prompt workflow", () => {
     expect.soft(denied).toMatch(/user tells another session directly, in that session/i);
     expect.soft(reportChain).toMatch(/orchestrator.{0,120}question pane/i);
     expect.soft(reportChain).toMatch(/planner subagent.{0,120}starter.{0,160}pane owner/i);
+  });
+
+  it("describes the entry of each session role in the configuration page", () => {
+    const sessions = flat(markdownSection(readDoc("docs/config.md"), "`sessions`"));
+
+    expect.soft(sessions).toContain("sessions.<role>");
+    expect.soft(sessions).toMatch(/each start.{0,200}`question`/i);
+    expect.soft(sessions).toContain("subagents.issue-planner.subagents.issue-draft");
+    expect.soft(sessions).not.toMatch(/sessions\.(?:kind|models)/);
   });
 
   describe("ticket planner rules", () => {
