@@ -179,7 +179,7 @@ describe("the reconcile", () => {
     "a blocked-by link to it",
     "makes the follow-on ticket with no question",
     "needs no go of the user",
-    "sessions.maxPlannerSubagents",
+    "sessions.ticket-planner.maxPlannerSubagents",
     "(#the-order-of-the-work)",
     "It then decides what action to take. This judgment is open on purpose.",
     "If the read of a proposal file fails, no planner subagent starts for it.",
@@ -196,7 +196,7 @@ describe("the reconcile", () => {
   it("writes the state of the covered files before it starts the planner subagents", () => {
     const state = section.indexOf("`in spec`");
     expect(state).toBeGreaterThan(-1);
-    expect(section.indexOf("sessions.maxPlannerSubagents")).toBeGreaterThan(state);
+    expect(section.indexOf("sessions.ticket-planner.maxPlannerSubagents")).toBeGreaterThan(state);
   });
 
   it("limits the covered outside proposals to files with no started work", () => {
