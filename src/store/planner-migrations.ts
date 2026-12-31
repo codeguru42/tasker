@@ -73,4 +73,12 @@ ALTER TABLE moved_approvals RENAME TO spec_planner_approvals;
 CREATE INDEX spec_planner_approvals_role_time_id ON spec_planner_approvals (role_id, approved_at, id);`,
   "ALTER TABLE roles RENAME COLUMN ticket_planner_end_kind TO end_kind;",
   "ALTER TABLE roles ADD COLUMN ticket_planner_no_milestone INTEGER NOT NULL DEFAULT 0;",
+  `ALTER TABLE role_sessions ADD COLUMN session_id TEXT;
+ALTER TABLE role_sessions ADD COLUMN provider_session_id TEXT;
+ALTER TABLE role_sessions ADD COLUMN provider TEXT;
+ALTER TABLE role_sessions ADD COLUMN model TEXT;
+ALTER TABLE role_sessions ADD COLUMN effort TEXT;
+ALTER TABLE role_sessions ADD COLUMN subagents TEXT;
+CREATE UNIQUE INDEX role_sessions_session_id ON role_sessions (session_id);
+ALTER TABLE role_sessions ADD COLUMN config TEXT;`,
 ];
