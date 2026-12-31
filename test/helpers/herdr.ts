@@ -18,6 +18,12 @@ export const herdrScriptsDir = join(fileURLToPath(repoRoot), "herdr-scripts");
 // An argument of an answer that accepts each value, for example a random name. The number of arguments must still match.
 export const ANY_ARG = "<any argument>";
 
+// The arguments that give a session its random session ID. They stand directly after "-n <own name>".
+export const SESSION_ID_ARGS: readonly string[] = ["--session-id", ANY_ARG];
+
+// The form of a random session ID.
+export const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
 // The arguments of an answer as the expected value for a call of the fake.
 export function expectedCall(args: readonly string[]): unknown[] {
   return args.map((arg): unknown => (arg === ANY_ARG ? expect.any(String) : arg));

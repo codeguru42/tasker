@@ -8,10 +8,12 @@ import { runCommand } from "../helpers/cli.js";
 import { completeSessions, missingEntries, useOneRepoConfig } from "../helpers/config.js";
 import { failedGhAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
 import {
+  expectedCall,
   type HerdrAnswer,
   herdrScriptsDir,
   NEW_TAB_ID_LINES,
   newTabAnswer,
+  SESSION_ID_ARGS,
   sessionStartAnswer,
   sessionStartFailure,
 } from "../helpers/herdr.js";
@@ -56,7 +58,7 @@ function useOrchestrator(repoFields: Record<string, unknown> = {}) {
         {
           agentName: OWN_NAME,
           kind: expected.kind,
-          sessionArgs: ["-n", OWN_NAME, ...(expected.sessionArgs ?? MODEL_ARGS)],
+          sessionArgs: ["-n", OWN_NAME, ...SESSION_ID_ARGS, ...(expected.sessionArgs ?? MODEL_ARGS)],
           prompt: orchestratorMilestonePrompt({
             slug: "m31",
             milestoneTitle: TITLE,
@@ -121,7 +123,7 @@ describe("orchestrator start", () => {
       const setSession = sessionStartAnswer({
         agentName: SET_NAME,
         kind: provider,
-        sessionArgs: ["-n", SET_NAME, ...args],
+        sessionArgs: ["-n", SET_NAME, ...SESSION_ID_ARGS, ...args],
         prompt: orchestratorSetPrompt({
           slug: "docs-fix",
           issueKeys: `${REPO_KEY}#756`,
@@ -133,9 +135,9 @@ describe("orchestrator start", () => {
       const set = await runStartCommand({ herdr: [setTab, setSession] }, ...START_SET);
 
       expect(milestone.result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
-      expect(milestone.herdrCalls).toEqual([tabAnswer.args, session.args]);
+      expect(milestone.herdrCalls).toEqual([tabAnswer.args, expectedCall(session.args)]);
       expect(set.result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
-      expect(set.herdrCalls).toEqual([setTab.args, setSession.args]);
+      expect(set.herdrCalls).toEqual([setTab.args, expectedCall(setSession.args)]);
     });
 
     it.each([
@@ -209,7 +211,7 @@ describe("orchestrator start", () => {
     );
 
     expect(result.code).toBe(0);
-    expect(herdrCalls).toEqual([tabAnswer.args, session.args]);
+    expect(herdrCalls).toEqual([tabAnswer.args, expectedCall(session.args)]);
     expect(existsSync(folder)).toBe(true);
   });
 
@@ -255,7 +257,7 @@ describe("orchestrator start", () => {
     const tab = newTabAnswer(ownName);
     const session = sessionStartAnswer({
       agentName: ownName,
-      sessionArgs: ["-n", ownName, ...MODEL_ARGS],
+      sessionArgs: ["-n", ownName, ...SESSION_ID_ARGS, ...MODEL_ARGS],
       prompt: orchestratorSetPrompt({ slug: "docs-fix", issueKeys, folder }),
     });
 
@@ -272,7 +274,7 @@ describe("orchestrator start", () => {
 
     expect(result.code).toBe(0);
     expect(ghCalls).toEqual([]);
-    expect(herdrCalls).toEqual([tab.args, session.args]);
+    expect(herdrCalls).toEqual([tab.args, expectedCall(session.args)]);
     expect(existsSync(folder)).toBe(true);
   });
 

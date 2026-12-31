@@ -25,6 +25,7 @@ import {
   herdrScriptsDir,
   NEW_TAB_ID_LINES,
   newTabAnswer,
+  SESSION_ID_ARGS,
   sessionStartAnswer,
   sessionStartFailure,
 } from "../helpers/herdr.js";
@@ -101,7 +102,7 @@ function useTicketPlanner({ spec = true, ...repoFields }: FixtureOptions = {}) {
       {
         agentName: AGENT_NAME,
         kind: expected.kind,
-        sessionArgs: ["-n", OWN_NAME, ...(expected.sessionArgs ?? MODEL_ARGS)],
+        sessionArgs: ["-n", OWN_NAME, ...SESSION_ID_ARGS, ...(expected.sessionArgs ?? MODEL_ARGS)],
         prompt: ticketPlannerPrompt({
           repoKey: REPO_KEY,
           initialName: INITIAL_NAME,
@@ -162,7 +163,7 @@ describe("ticket-planner start", () => {
 
     expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
     expect(ghCalls).toEqual(NEW_MILESTONE.map(({ args }) => args));
-    expect(herdrCalls).toEqual([tabAnswer.args, session.args]);
+    expect(herdrCalls).toEqual([tabAnswer.args, expectedCall(session.args)]);
     const { roles, roleSessions } = fixture.rows();
     expect(roles).toMatchObject([
       {
@@ -213,7 +214,7 @@ describe("ticket-planner start", () => {
     const fixture = useTicketPlanner();
     const session = sessionStartAnswer({
       agentName: AGENT_NAME,
-      sessionArgs: ["-n", OWN_NAME, ...MODEL_ARGS],
+      sessionArgs: ["-n", OWN_NAME, ...SESSION_ID_ARGS, ...MODEL_ARGS],
       prompt: ANY_ARG,
     });
 
@@ -565,7 +566,7 @@ function noNameAnswers(session: { kind?: string; sessionArgs?: string[]; reportP
     sessionStartAnswer({
       agentName: ANY_ARG,
       kind: session.kind,
-      sessionArgs: ["-n", ANY_ARG, ...(session.sessionArgs ?? MODEL_ARGS)],
+      sessionArgs: ["-n", ANY_ARG, ...SESSION_ID_ARGS, ...(session.sessionArgs ?? MODEL_ARGS)],
       prompt: ticketPlannerNoMilestonePrompt({ repoKey: REPO_KEY, reportPaneId: session.reportPaneId }),
     }),
   ];
@@ -1220,7 +1221,7 @@ describe("ticket-planner start after a forced end", () => {
     const ownName = "ticket-planner-fix-login";
     const session = sessionStartAnswer({
       agentName: ownName,
-      sessionArgs: ["-n", ownName, ...MODEL_ARGS],
+      sessionArgs: ["-n", ownName, ...SESSION_ID_ARGS, ...MODEL_ARGS],
       prompt: ANY_ARG,
     });
 
@@ -1332,7 +1333,7 @@ function useHandoff(repoFields: Pick<FixtureOptions, "sessions"> & { remote?: st
           agentName: "ticket-planner-m36-ticket-p-1530",
           kind: expected.kind,
           paneId: NEW_SESSION.paneId,
-          sessionArgs: ["-n", HANDOFF_OWN_NAME, ...(expected.sessionArgs ?? MODEL_ARGS)],
+          sessionArgs: ["-n", HANDOFF_OWN_NAME, ...SESSION_ID_ARGS, ...(expected.sessionArgs ?? MODEL_ARGS)],
           prompt: ticketPlannerPrompt({
             repoKey: REPO_KEY,
             initialName: HANDOFF_NAME,
@@ -1389,7 +1390,7 @@ describe("ticket-planner start --handoff", () => {
     );
 
     expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
-    expect(herdrCalls).toEqual([newTab.args, session.args]);
+    expect(herdrCalls).toEqual([newTab.args, expectedCall(session.args)]);
     expect(ghCalls).toEqual([]);
     expect(readPromptFields(herdrCalls[1].at(-1) ?? "")).toMatchObject({
       milestone_title: null,
@@ -1408,7 +1409,7 @@ describe("ticket-planner start --handoff", () => {
     const session = sessionStartAnswer({
       agentName: "ticket-planner-m36-ticket-p-1530",
       paneId: NEW_SESSION.paneId,
-      sessionArgs: ["-n", HANDOFF_OWN_NAME, ...MODEL_ARGS],
+      sessionArgs: ["-n", HANDOFF_OWN_NAME, ...SESSION_ID_ARGS, ...MODEL_ARGS],
       prompt: ANY_ARG,
     });
 
@@ -1448,7 +1449,7 @@ describe("ticket-planner start --handoff", () => {
     );
 
     expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
-    expect(herdrCalls).toEqual([newTab.args, session.args]);
+    expect(herdrCalls).toEqual([newTab.args, expectedCall(session.args)]);
   });
 
   describe("for a ticket set planner", () => {
@@ -1458,7 +1459,7 @@ describe("ticket-planner start --handoff", () => {
     const session = sessionStartAnswer({
       agentName: "ticket-planner-fix-login-1530",
       paneId: NEW_SESSION.paneId,
-      sessionArgs: ["-n", "ticket-planner-fix-login", ...MODEL_ARGS],
+      sessionArgs: ["-n", "ticket-planner-fix-login", ...SESSION_ID_ARGS, ...MODEL_ARGS],
       prompt: ANY_ARG,
     });
 
@@ -1663,7 +1664,7 @@ describe("ticket-planner start --handoff", () => {
     const session = sessionStartAnswer({
       agentName: "ticket-planner-m1-1530",
       paneId: NEW_SESSION.paneId,
-      sessionArgs: ["-n", "ticket-planner-m1", ...MODEL_ARGS],
+      sessionArgs: ["-n", "ticket-planner-m1", ...SESSION_ID_ARGS, ...MODEL_ARGS],
       prompt: ticketPlannerPrompt({
         repoKey: REPO_KEY,
         initialName: "M1",
@@ -1682,7 +1683,7 @@ describe("ticket-planner start --handoff", () => {
     );
 
     expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
-    expect(herdrCalls).toEqual([tab.args, session.args]);
+    expect(herdrCalls).toEqual([tab.args, expectedCall(session.args)]);
   });
 
   it("stops when the role database is no SQLite file", async () => {
@@ -1779,7 +1780,7 @@ describe("the session entry of a ticket planner", () => {
       );
 
       expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
-      expect(herdrCalls).toEqual([tabAnswer.args, session.args]);
+      expect(herdrCalls).toEqual([tabAnswer.args, expectedCall(session.args)]);
     });
 
     it("gives the provider, the model and the effort to a start with no initial name", async () => {
@@ -1807,7 +1808,7 @@ describe("the session entry of a ticket planner", () => {
       );
 
       expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
-      expect(herdrCalls).toEqual([newTab.args, session.args]);
+      expect(herdrCalls).toEqual([newTab.args, expectedCall(session.args)]);
     });
 
     it("decides the rename of the session by the provider", async () => {

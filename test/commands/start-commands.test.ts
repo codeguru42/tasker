@@ -20,7 +20,9 @@ import {
   herdrErrorJson,
   NEW_TAB_ID_LINES,
   newTabAnswer,
+  SESSION_ID_ARGS,
   sessionStartAnswer,
+  UUID,
 } from "../helpers/herdr.js";
 import { withPlannerStoreAt, writeApprovedSpec } from "../helpers/planner-store.js";
 import {
@@ -68,7 +70,7 @@ const startCommands: StartCommandCase[] = [
     argv: ["spec-planner", "start", "M32 — Initial Planner", "--repo", "tasker", "--new-tab", "--report-to", "w11:p20"],
     label: "spec-planner-m32-initial-planner",
     agentName: "spec-planner-m32-initial-planner",
-    sessionArgs: ["-n", "spec-planner-m32-initial-planner", "--model", "haiku", "--effort", "max"],
+    sessionArgs: ["-n", "spec-planner-m32-initial-planner", ...SESSION_ID_ARGS, "--model", "haiku", "--effort", "max"],
     prompt: (dataRoot) =>
       firstSpecPlannerPrompt({
         repoKey: "tasker",
@@ -85,7 +87,15 @@ const startCommands: StartCommandCase[] = [
     argv: ["ticket-planner", "start", "M32 — Initial Planner", "--repo", "tasker", "--report-to", "w11:p20"],
     label: "ticket-planner-m32-initial-planner",
     agentName: "ticket-planner-m32-initial-plann",
-    sessionArgs: ["-n", "ticket-planner-m32-initial-planner", "--model", "sonnet", "--effort", "xhigh"],
+    sessionArgs: [
+      "-n",
+      "ticket-planner-m32-initial-planner",
+      ...SESSION_ID_ARGS,
+      "--model",
+      "sonnet",
+      "--effort",
+      "xhigh",
+    ],
     prompt: (dataRoot) =>
       ticketPlannerPrompt({
         repoKey: "tasker",
@@ -114,7 +124,15 @@ const startCommands: StartCommandCase[] = [
     ],
     label: "ticket-planner-m32-initial-planner",
     agentName: "ticket-planner-m32-initial--1530",
-    sessionArgs: ["-n", "ticket-planner-m32-initial-planner", "--model", "sonnet", "--effort", "xhigh"],
+    sessionArgs: [
+      "-n",
+      "ticket-planner-m32-initial-planner",
+      ...SESSION_ID_ARGS,
+      "--model",
+      "sonnet",
+      "--effort",
+      "xhigh",
+    ],
     prompt: (dataRoot) =>
       ticketPlannerPrompt({
         repoKey: "tasker",
@@ -149,7 +167,7 @@ const startCommands: StartCommandCase[] = [
     argv: ["ticket-planner", "start", "--repo", "tasker", "--report-to", "w11:p20"],
     label: ANY_ARG,
     agentName: ANY_ARG,
-    sessionArgs: ["-n", ANY_ARG, "--model", "sonnet", "--effort", "xhigh"],
+    sessionArgs: ["-n", ANY_ARG, ...SESSION_ID_ARGS, "--model", "sonnet", "--effort", "xhigh"],
     prompt: () => ticketPlannerNoMilestonePrompt({ repoKey: "tasker", reportPaneId: "w11:p20" }),
     rows: "none",
   },
@@ -158,7 +176,7 @@ const startCommands: StartCommandCase[] = [
     argv: ["orchestrator", "start", "M31 — Orchestrator", "--repo", "tasker", "--report-to", "w11:p20"],
     label: "orchestrator-m31",
     agentName: "orchestrator-m31",
-    sessionArgs: ["-n", "orchestrator-m31", "--model", "opus", "--effort", "high"],
+    sessionArgs: ["-n", "orchestrator-m31", ...SESSION_ID_ARGS, "--model", "opus", "--effort", "high"],
     prompt: (dataRoot) =>
       orchestratorMilestonePrompt({
         slug: "m31",
@@ -180,7 +198,7 @@ const startCommands: StartCommandCase[] = [
     ],
     label: "orchestrator-docs-fix",
     agentName: "orchestrator-docs-fix",
-    sessionArgs: ["-n", "orchestrator-docs-fix", "--model", "opus", "--effort", "high"],
+    sessionArgs: ["-n", "orchestrator-docs-fix", ...SESSION_ID_ARGS, "--model", "opus", "--effort", "high"],
     prompt: (dataRoot) =>
       orchestratorSetPrompt({
         slug: "docs-fix",
@@ -242,6 +260,18 @@ describe.each(startCommands)("$name in a new tab", (row) => {
     expect(calls).toEqual(startCalls);
   });
 
+  it("gives each start its own UUID as the session ID", async () => {
+    const ids: string[] = [];
+    for (let start = 0; start < 2; start += 1) {
+      const { calls } = await runStart(row, {});
+      const sessionCall = calls[1];
+      ids.push(sessionCall[sessionCall.indexOf("--session-id") + 1]);
+    }
+
+    for (const id of ids) expect(id).toMatch(UUID);
+    expect(ids[0]).not.toBe(ids[1]);
+  });
+
   it.each([
     {
       name: "the code timeout",
@@ -287,3 +317,13 @@ describe.each(startCommands)("$name in a new tab", (row) => {
     expectNoPaneRead(start, { nameTaken: false });
   });
 });
+
+it.each(["orchestrator", "spec-planner", "ticket-planner"])(
+  "names no option for the session ID in the help of %s start",
+  async (group) => {
+    const { code, out } = await runCommand(commands, group, "start", "--help");
+
+    expect(code).toBe(0);
+    expect(out).not.toContain("--session-id");
+  },
+);

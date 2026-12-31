@@ -40,7 +40,7 @@ import {
   useOneRepoConfig,
   validConfig,
 } from "../helpers/config.js";
-import { herdrScriptsDir } from "../helpers/herdr.js";
+import { expectedCall, herdrScriptsDir, SESSION_ID_ARGS, UUID } from "../helpers/herdr.js";
 import { endNewestSpecPlanner, openPlannerStoreAt, withPlannerStoreAt } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { EMPTY_STATE_TABLE, writeQuestion } from "../helpers/question-files.js";
@@ -829,7 +829,9 @@ describe("spec-planner start", () => {
 
     expect(result.code).toBe(0);
     const args = readSingleClaudeCall(fixture.argLog);
-    expect(args.slice(0, -1)).toEqual(["-n", "spec-planner-m32-initial-planner", ...MODEL_ARGS]);
+    expect(args.slice(0, -1)).toEqual(
+      expectedCall(["-n", "spec-planner-m32-initial-planner", ...SESSION_ID_ARGS, ...MODEL_ARGS]),
+    );
     const prompt = args.at(-1)!;
     expect(readPromptFields(prompt)).toEqual({
       repo_key: "codeguru42/tasker",
@@ -1451,7 +1453,9 @@ describe("spec-planner start", () => {
       expect(input.agentName).toBe("spec-planner-m33-spec-planner-re");
       expect(input.kind).toBe("claude");
       expect(input.paneId).toBe("p20");
-      expect(input.args).toEqual(["-n", "spec-planner-m33-spec-planner-resume", ...MODEL_ARGS]);
+      expect(input.args).toEqual(
+        expectedCall(["-n", "spec-planner-m33-spec-planner-resume", ...SESSION_ID_ARGS, ...MODEL_ARGS]),
+      );
       expect(readPromptFields(input.prompt)).toEqual({
         repo_key: "tasker",
         initial_name: initialName,
@@ -1491,7 +1495,7 @@ describe("spec-planner start", () => {
     expectOpenBeforeInsert(fixture.dataRoot, initialName, events, process.cwd());
     vi.mocked(startHerdrSession).mockImplementation(async (input) => {
       expect(readPromptFields(input.prompt)).toMatchObject({ initial_name: initialName, milestone_slug: "say-hi-now" });
-      expect(input.args).toEqual(["-n", "spec-planner-say-hi-now", ...MODEL_ARGS]);
+      expect(input.args).toEqual(expectedCall(["-n", "spec-planner-say-hi-now", ...SESSION_ID_ARGS, ...MODEL_ARGS]));
     });
 
     const result = await runSpecPlanner("start", initialName, "--repo", "tasker", "--new-tab");
@@ -2214,7 +2218,7 @@ describe("the session entry of a spec planner", () => {
       "spec-planner": provider,
       question: other,
     });
-    const sessionArgs = ["-n", "spec-planner-spec-work", ...args];
+    const sessionArgs = expectedCall(["-n", "spec-planner-spec-work", ...SESSION_ID_ARGS, ...args]);
 
     it("gives the provider, the model and the effort to a start in the current terminal", async () => {
       const { calls, start } = useSessions(sessions);
@@ -2222,6 +2226,18 @@ describe("the session entry of a spec planner", () => {
       expect(await start()).toMatchObject({ code: 0, err: "" });
 
       expect(calls()).toEqual({ claude: [], pi: [], [provider]: [[...sessionArgs, expect.any(String)]] });
+    });
+
+    it("gives each start in the current terminal its own UUID as the session ID", async () => {
+      const { calls, start } = useSessions(sessions);
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      const ids = calls()[provider].map((call) => call[call.indexOf("--session-id") + 1]);
+      expect(ids).toHaveLength(2);
+      for (const id of ids) expect(id).toMatch(UUID);
+      expect(ids[0]).not.toBe(ids[1]);
     });
 
     it("gives the provider, the model and the effort to a start with --new-tab", async () => {
