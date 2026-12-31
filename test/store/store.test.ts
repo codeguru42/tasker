@@ -2818,7 +2818,6 @@ describe("task store", () => {
       const task = store.createTask(newTask);
       const expected = {
         sessionId: "s-1",
-        repoKey: "tasker",
         provider: "claude-code",
         model: "opus",
         effort: "low",
@@ -2893,12 +2892,6 @@ describe("task store", () => {
       },
     );
 
-    it("gives the repo key of the task", () => {
-      const task = store.createTask({ ...newTask, repoKey: "other" });
-      expect(record(task.id).repoKey).toBe("other");
-      expect(store.planSession(task.id)?.repoKey).toBe("other");
-    });
-
     it("writes nothing on a second record with the same id", () => {
       const task = store.createTask(newTask);
       const first = record(task.id);
@@ -2948,7 +2941,6 @@ describe("task store", () => {
       seedPlanRevision(store, task.id);
       const expected = {
         sessionId: "s-1",
-        repoKey: "tasker",
         provider: "claude-code",
         model: "sonnet",
         effort: "medium",
@@ -3051,7 +3043,6 @@ describe("task store", () => {
       const task = store.createTask(newTask);
       expect(recordReview(task.id, 1)).toEqual({
         sessionId: "r-1",
-        repoKey: "tasker",
         provider: "claude-code",
         model: "opus",
         effort: "high",

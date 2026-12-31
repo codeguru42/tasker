@@ -10,7 +10,6 @@ const NAME = "the plan session of codeguru42/tasker#5";
 
 const sessionWith = (reportedModel?: string): StoredSession => ({
   sessionId: TEST_SESSION_ID,
-  repoKey: "tasker",
   provider: "pi",
   model: ROUTER_PI_MODEL,
   effort: "high",

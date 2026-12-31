@@ -142,7 +142,6 @@ export interface SelectedAssistant extends ModelChoice {
 
 // What a session recorded when it started.
 export interface RecordedSession extends ModelChoice {
-  repoKey: string;
   provider: AssistantProviderId;
   trustedExtensions: string[];
 }
@@ -197,11 +196,7 @@ function providerFor(id: AssistantProviderId): AssistantProvider {
 
 // The only place that picks the provider of a new session. It reads assistant.provider and the
 // model and the effort of assistant.models.<role>.
-export function createAssistantProvider(
-  repoKey: string,
-  repo: Pick<RepoConfig, "assistant">,
-  role: AssistantRole,
-): SelectedAssistant {
+export function createAssistantProvider(repo: Pick<RepoConfig, "assistant">, role: AssistantRole): SelectedAssistant {
   const { model, effort } = repo.assistant.models[role];
   return { provider: providerFor(repo.assistant.provider), model, effort };
 }

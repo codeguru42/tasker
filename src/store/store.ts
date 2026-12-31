@@ -244,8 +244,8 @@ export interface StoredSession extends ContinuedSession {
   sessionId: string;
 }
 
-// The repo comes from the task, so the caller does not give it.
-export type NewSession = Omit<StoredSession, "repoKey" | "reportedModel">;
+// The provider reports its model only after the session starts, so the caller does not give it.
+export type NewSession = Omit<StoredSession, "reportedModel">;
 
 // A todo with no row is not started, so the table stores only the two other states.
 export type ExecuteTodoState = "in_progress" | "done";
@@ -741,7 +741,6 @@ interface PlanSessionRow {
   provider: string;
   model: string;
   effort: string;
-  repo_key: string;
   trusted_extensions: string | null;
   reported_model: string | null;
 }
@@ -762,7 +761,6 @@ function toStoredSession(row: PlanSessionRow | undefined): StoredSession | undef
     ? undefined
     : {
         sessionId: row.session_id,
-        repoKey: row.repo_key,
         provider: row.provider as AssistantProviderId,
         model: row.model,
         effort: row.effort as Effort,
@@ -848,11 +846,9 @@ function setUp(db: DatabaseSync) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ),
     selectSession: db.prepare(
-      `SELECT sessions.session_id, sessions.provider, sessions.model, sessions.effort, tasks.repo_key, sessions.trusted_extensions,
-              sessions.reported_model
-       FROM sessions JOIN tasks ON tasks.id = sessions.task_id
-       WHERE sessions.task_id = ? AND sessions.role = ? AND sessions.plan_version IS ?
-         AND sessions.review_number IS ?`,
+      `SELECT session_id, provider, model, effort, trusted_extensions, reported_model
+       FROM sessions
+       WHERE task_id = ? AND role = ? AND plan_version IS ? AND review_number IS ?`,
     ),
     selectReviewSessionCreatedAt: db.prepare(
       "SELECT created_at FROM sessions WHERE task_id = ? AND role = 'review' AND review_number = ?",
@@ -1008,7 +1004,6 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
   function recordSessionOnce(
     stored: StoredSession | undefined,
     session: NewSession,
-    repoKey: string,
     conflict: (storedId: string) => string,
     insert: () => void,
   ): StoredSession {
@@ -1017,15 +1012,14 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
       throw new Error(conflict(stored.sessionId));
     }
     insert();
-    return { ...session, repoKey };
+    return session;
   }
 
   // Records the session of a key once, in one transaction. requireKey runs after the task check and can throw
   // when the thing that the key names is missing.
   function recordSession(taskId: number, key: SessionKey, session: NewSession, requireKey?: () => void): StoredSession {
     return immediateTransaction(db, () => {
-      const task = readTask(taskId);
-      if (task === undefined) throw taskNotFound(taskId);
+      if (readTask(taskId) === undefined) throw taskNotFound(taskId);
       requireKey?.();
       const suffix =
         key.role === "execute"
@@ -1036,7 +1030,6 @@ export function openStore(path: string, options: StoreOptions = {}): TaskStore {
       return recordSessionOnce(
         readSession(taskId, key),
         session,
-        task.repoKey,
         (id) => `task ${taskId} already has the ${key.role} session ${id}${suffix}, not ${session.sessionId}`,
         () =>
           statements.insertSession.run(

@@ -485,7 +485,6 @@ describe("prepareTaskPlanModeRun", () => {
     expect(events).toEqual(outcome.kind === "success" ? outcome.events : []);
     expect(events.length).toBeGreaterThan(0);
     expect(prepared.session).toEqual({
-      repoKey: started.repoKey,
       provider: "claude-code",
       model: models.plan.model,
       effort: models.plan.effort,
@@ -635,9 +634,8 @@ describe("prepareTaskPlanModeRun", () => {
 
   it("continues a recorded session with its recorded model and effort, not the configured ones", async () => {
     const fixture = await useAssistantRunFixture({ claude: { stream: claudeSample("resume") } });
-    const { started, claude } = fixture;
+    const { claude } = fixture;
     const recorded: RecordedSession = {
-      repoKey: started.repoKey,
       provider: "claude-code",
       model: "haiku",
       effort: "low",
@@ -663,7 +661,6 @@ describe("prepareTaskPlanModeRun", () => {
     const fixture = await useAssistantRunFixture({ claude: { stream: claudeSample("resume") } });
     const trustedExtensions = ["old-package", "builtin:codemode"];
     const recorded: RecordedSession = {
-      repoKey: fixture.started.repoKey,
       provider: "claude-code",
       model: "haiku",
       effort: "low",
@@ -704,7 +701,6 @@ describe("prepareTaskPlanModeRun", () => {
       let trustedExtensions = ["old", "builtin:codemode"];
       let captured: RunInput | undefined;
       const recorded: RecordedSession = {
-        repoKey: fixture.started.repoKey,
         provider: "pi" as const,
         model: "openrouter/auto",
         effort: "high" as const,
@@ -993,7 +989,6 @@ describe("prepareTaskExecuteRun", () => {
 
   it("continues a recorded session with --resume on every start", async () => {
     const recorded = {
-      repoKey: "codeguru42/tasker",
       provider: "claude-code",
       model: "haiku",
       effort: "low",
@@ -1168,7 +1163,6 @@ describe("the quota event record of a run", () => {
 
 describe("the values of a session in an execute run", () => {
   const codexRecorded = {
-    repoKey: "codeguru42/tasker",
     provider: "codex",
     model: "haiku",
     effort: "low",
@@ -1238,7 +1232,6 @@ describe("the model of a continued session", () => {
     const piConfig = structuredClone(fixture.config);
     if (provider === "pi") piConfig.repos[fixture.started.repoKey].assistant.provider = "pi";
     const recorded: ContinuedSession = {
-      repoKey: fixture.started.repoKey,
       provider,
       model,
       effort: "low",

@@ -315,7 +315,6 @@ describe("seedPlanSession", () => {
 
       expect(session).toEqual({
         sessionId: TEST_SESSION_ID,
-        repoKey: "a/b",
         provider: "claude-code",
         model: "opus",
         effort: "high",
@@ -346,7 +345,6 @@ describe("seedReviewSession", () => {
 
       expect(session).toEqual({
         sessionId: TEST_REVIEW_SESSION_ID,
-        repoKey: "a/b",
         provider: "claude-code",
         model: "opus",
         effort: "high",
@@ -381,7 +379,6 @@ describe("seedExecuteSession", () => {
 
       expect(session).toEqual({
         sessionId: TEST_EXECUTE_SESSION_ID,
-        repoKey: "a/b",
         provider: "claude-code",
         model: "sonnet",
         effort: "medium",

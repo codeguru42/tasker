@@ -116,7 +116,7 @@ function prepareCommonRun(req: TaskRunRequest, role: AssistantRole): CommonRun {
   const resume = request.resume;
   const selected = request.resume
     ? createSessionProvider(request.recorded)
-    : createAssistantProvider(task.repoKey, config.repos[task.repoKey], role);
+    : createAssistantProvider(config.repos[task.repoKey], role);
   const sessionId = request.resume ? request.sessionId : randomUUID();
   const configuredExtensions = config.repos[task.repoKey].assistant.trustedExtensions;
   const sessionTrustedExtensions = request.resume ? request.recorded.trustedExtensions : [...configuredExtensions];
@@ -128,7 +128,6 @@ function prepareCommonRun(req: TaskRunRequest, role: AssistantRole): CommonRun {
     surface: assistantSurfaceOf(config, task.repoKey, env),
     sessionId,
     session: {
-      repoKey: task.repoKey,
       provider: selected.provider.id,
       model: request.resume ? request.recorded.model : selected.model,
       effort: selected.effort,

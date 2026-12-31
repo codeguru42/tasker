@@ -20,20 +20,20 @@ function repoWith(provider: Id) {
 
 describe("createAssistantProvider", () => {
   it("gives the claude-code provider with the model and the effort of the role", () => {
-    const selected = createAssistantProvider("tasker", repoWith("claude-code"), "execute");
+    const selected = createAssistantProvider(repoWith("claude-code"), "execute");
 
     expect(selected.provider.id).toBe("claude-code");
     expect({ model: selected.model, effort: selected.effort }).toEqual({ model: "sonnet", effort: "medium" });
   });
 
   it("gives the codex provider", () => {
-    const selected = createAssistantProvider("tasker", repoWith("codex"), "plan");
+    const selected = createAssistantProvider(repoWith("codex"), "plan");
 
     expect(selected.provider.id).toBe("codex");
   });
 
   it("gives the pi provider with the model and effort of the role", () => {
-    const selected = createAssistantProvider("tasker", repoWith("pi"), "review");
+    const selected = createAssistantProvider(repoWith("pi"), "review");
 
     expect(selected.provider.id).toBe("pi");
     expect({ model: selected.model, effort: selected.effort }).toEqual({ model: "openrouter/review", effort: "high" });
@@ -43,7 +43,6 @@ describe("createAssistantProvider", () => {
 describe("createSessionProvider", () => {
   it("gives the claude-code provider with the recorded model and effort", () => {
     const selected = createSessionProvider({
-      repoKey: "tasker",
       provider: "claude-code",
       model: "opus[1m]",
       effort: "low",
@@ -57,7 +56,6 @@ describe("createSessionProvider", () => {
 
 it("gives the codex provider for a recorded session", () => {
   const selected = createSessionProvider({
-    repoKey: "tasker",
     provider: "codex",
     model: "gpt-5",
     effort: "low",
@@ -69,7 +67,6 @@ it("gives the codex provider for a recorded session", () => {
 
 it("gives the pi provider for a recorded session", () => {
   const selected = createSessionProvider({
-    repoKey: "tasker",
     provider: "pi",
     model: "openrouter/auto",
     effort: "low",
@@ -82,7 +79,6 @@ it("gives the pi provider for a recorded session", () => {
 
 describe("createSessionProvider with a reported model", () => {
   const recorded = (provider: "claude-code" | "codex" | "pi", model: string, reportedModel?: string) => ({
-    repoKey: "tasker",
     provider,
     model,
     effort: "low" as const,
