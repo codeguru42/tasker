@@ -58,8 +58,10 @@ The orchestrator runs the tickets with the installed `tasker`, as [docs/orchestr
      },
      "sessions": {
        "models": {
-         "planner": { "model": "claude-opus-5-5", "effort": "high" },
-         "orchestrator": { "model": "claude-sonnet-5-5", "effort": "medium" }
+         "ticket-planner": { "model": "claude-opus-5-5", "effort": "high" },
+         "orchestrator": { "model": "claude-sonnet-5-5", "effort": "medium" },
+         "issue-planner": { "model": "claude-opus-5-5", "effort": "high" },
+         "ticket-list": { "model": "claude-opus-5-5", "effort": "high" }
        }
      }
    }

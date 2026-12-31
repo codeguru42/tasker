@@ -116,15 +116,17 @@ the configuration file, see [the Configuration section](../SKILL.md#configuratio
 `<repo>` is a key of `repos` in the configuration, for example `codeguru42/tasker`. An issue key is not a repo key.
 
 `<model>` and `--effort` need `--role`. The assistant roles are `plan`, `execute` and `review`. The session roles are
-`planner`, `orchestrator`, `question` and `spec-planner`. The subagent roles are `issue-draft`, `issue-review`,
-`issue-post`, `write`, `opener`, `reuse` and `task`. The efforts are `low`, `medium`, `high`, `xhigh` and `max`. The
-efforts `xhigh` and `max` are for a session role or a subagent role only.
+`ticket-planner`, `orchestrator`, `question` and `spec-planner`. The subagent roles are `issue-planner`, `ticket-list`,
+`ticket-list-review`, `issue-draft`, `issue-review`, `issue-post`, `write`, `opener`, `reuse` and `task`. The efforts
+are `low`, `medium`, `high`, `xhigh` and `max`. The efforts `xhigh` and `max` are for a session role or a subagent role
+only.
 
-Without `<model>` and `--effort`, the command prints one line for each role, in the order plan, execute, review,
-planner, orchestrator, question, spec-planner, issue-draft, issue-review, issue-post, write, opener, reuse, task. The
-lines of `opener` and `reuse` come right after the line of `write`. The line of `task` is the last line of the report.
-Each line has the form `<role>: <model> (effort <effort>)`, for example `plan: opus (effort high)`. A session role or a
-subagent role with no entry prints `<role>: none`, for example `planner: none`. With `--role`, it prints only that role.
+Without `<model>` and `--effort`, the command prints one line for each role. The order is plan, execute, review,
+ticket-planner, orchestrator, question, spec-planner, issue-planner, ticket-list, ticket-list-review, issue-draft,
+issue-review, issue-post, write, opener, reuse, task. The lines of `opener` and `reuse` come right after the line of
+`write`. The line of `task` is the last line of the report. Each line has the form `<role>: <model> (effort <effort>)`,
+for example `plan: opus (effort high)`. A session role or a subagent role with no entry prints `<role>: none`, for
+example `ticket-planner: none`. With `--role`, it prints only that role.
 
 With `<model>`, `--effort` or both, the command changes the model, the effort or both of the role that `--role` names.
 For an assistant role, it changes `repos.<key>.assistant.models.<role>`. For a session role or a subagent role, it

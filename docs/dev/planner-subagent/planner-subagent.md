@@ -88,8 +88,9 @@ the running limit.
 The starter uses the configured kind's existing subagent start path. Both starters do these steps for each planner
 subagent start:
 
-1. Run `tasker show-config --repo <key>` and read the entries `sessions.models.planner`, `sessions.models.issue-draft`,
-   `sessions.models.issue-review` and `sessions.models.issue-post`. See [`sessions`](../../config.md#sessions).
+1. Run `tasker show-config --repo <key>` and read the entries `sessions.models.issue-planner`,
+   `sessions.models.issue-draft`, `sessions.models.issue-review` and `sessions.models.issue-post`. The three issue keys
+   are `issue-draft`, `issue-review` and `issue-post`. See [`sessions`](../../config.md#sessions).
 2. If the read fails, follow [the failure rule](../shared/limits.md#the-failure-rule). Then pass no `model` and no
    `effort`. The prompt then gives the fact that each of the three issue keys has no entry.
 3. If the read gives no entry, pass no `model` and no `effort`. If the read gives no entry for one of the three issue

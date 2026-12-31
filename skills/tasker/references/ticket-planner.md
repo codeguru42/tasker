@@ -60,7 +60,7 @@ other starts. If a step fails, the command stops.
 7. It starts the session in the new pane.
 
 The session name and the label of the tab are `ticket-planner-<milestone slug>`. The session has the kind of
-`sessions.kind`. It uses the model and the effort of `sessions.models.planner` when present.
+`sessions.kind`. It uses the model and the effort of `sessions.models.ticket-planner` when present.
 
 ## The run of a ticket planner
 

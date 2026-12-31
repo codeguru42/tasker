@@ -83,7 +83,7 @@ for each session kind. The new session reads its own name with the steps of this
 This section gives the step with which the user opens a session.
 
 2. The user runs `tasker show-config --repo <key>` and reads the entry of the role in `sessions.models`. The role
-   `ticket-planner` uses the entry `planner`. `<key>` is the repo key of the repo of the local clone, for example
+   `ticket-planner` uses the entry of its own name. `<key>` is the repo key of the repo of the local clone, for example
    `codeguru42/tasker`. If the command fails, the user does not open the session. Then the user opens the session in
    `claude` and names it `<role>-<slug>`. The user passes the model and the effort of the entry with the flags of
    [the seam of an agent kind](config.md#the-seam-of-an-agent-kind), for example
@@ -149,7 +149,7 @@ steps of this section.
 
    `<kind>` is `sessions.kind`. `<model flags>` is the model flag and the effort flag of the kind in
    [the seam of an agent kind](config.md#the-seam-of-an-agent-kind), with the model and the effort of the entry of the
-   role. The role `ticket-planner` uses the entry `planner`. If `sessions.models` has no entry for the role, the
+   role. The role `ticket-planner` uses the entry of its own name. If `sessions.models` has no entry for the role, the
    starting session leaves out `<model flags>`. Under `pi`, the `<model flags>` are the pi cells of the seam. A planner
    and an orchestrator have the same text for the herdr agent name and the own name.
 
