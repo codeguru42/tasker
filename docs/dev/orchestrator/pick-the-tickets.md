@@ -489,15 +489,22 @@ The orchestrator does all the steps of this section.
 
   The reason for the fill rule: a free slot can stay unused for a long time while a ticket can start.
 
-- The pi gate: while [the pi wait](quota.md#the-pi-wait) lasts, start no task subagent for a ticket of a repo whose
-  `assistant.provider` is `pi`. A new session for a task of the pi wait is not held back. Read the provider of the repo
-  with the command of the test of [A pi stop](quota.md#a-pi-stop). If the read fails,
-  [the failure rule](../shared/limits.md#the-failure-rule) applies, and the ticket does not start at that moment. The
-  gate does not hold back a task subagent for one task change, because the user asked for that command.
+- The pi gate: while [the pi wait](quota.md#the-pi-wait) lasts, the orchestrator starts no task subagent for a ticket of
+  a repo whose role `plan` has the provider `pi`. The gate does not hold back a new session for a task of the pi wait.
+  It also does not hold back a task subagent for one task change, because the user asked for that command.
+
+  In the pi wait, the orchestrator reads the roles before each start of a new ticket, with the command of
+  [The pi warning](quota.md#the-pi-warning). This one read serves the gate and the warning. If the read fails,
+  [the failure rule](../shared/limits.md#the-failure-rule) applies, and the orchestrator does not start the ticket at
+  that moment. The pi warning says which outputs are a failed read, and when the orchestrator needs no read.
 
   The gate wins over each bullet and rule of this page that starts a ticket. These are the earlier-blocker offer, the
   priority rule, the bullet of a live security gap, the stacking rule, the parent-hold rule and the link offer. For a
   ticket that the gate holds back, send no hold of [the parent-hold rule](#the-parent-hold-rule) and make no offer.
+
+- The pi warning: while the pi wait lasts, the orchestrator gives [the pi warning](quota.md#the-pi-warning) before the
+  start of each new ticket of a repo with a `pi` role. The orchestrator applies the pi gate first. For a ticket that the
+  gate holds back, the orchestrator gives no warning. The start does not wait for an answer of the user.
 
 - A ticket that closes a live security gap goes first. A live security gap is a
   [security gap](../task-subagent/review-findings.md#review-findings) that exists now on `origin/main` or on the
