@@ -53,11 +53,11 @@ ticket planner holds for both kinds. [The yes to the list](#the-yes-to-the-list)
 [The yes in a new run](#the-yes-in-a-new-run) give the rules for the approval of the tickets.
 
 The milestone planner plans one milestone from the approved `spec.md` and its handoff note. The field `milestone_title`
-of the start prompt gives the exact milestone title. After a handoff, this field is `null`, and the handoff file gives
-the title, as [The handoff of the ticket planner](#the-handoff-of-the-ticket-planner) says. The session reads
-`AGENTS.md` and `docs/planner.md` as a planner. Then it reads the approved spec with `tasker spec-planner show-spec` and
-the handoff note with `tasker spec-planner show-handoff`. It takes only the milestone folder from `final_path`. The
-field `run_folder` of the start prompt gives the absolute path of the run folder. The run folder is
+of the start prompt gives the exact milestone title. After a handoff, the handoff file gives the title, as
+[The handoff of the ticket planner](#the-handoff-of-the-ticket-planner) says. The session reads `AGENTS.md` and
+`docs/planner.md` as a planner. Then it reads the approved spec with `tasker spec-planner show-spec` and the handoff
+note with `tasker spec-planner show-handoff`. It takes only the milestone folder from `final_path`. The field
+`run_folder` of the start prompt gives the absolute path of the run folder. The run folder is
 `<milestone folder>/ticket-planner/<n>/`, and `<n>` is the run number.
 
 The milestone planner gets three things from a spec planner: the spec, the handoff note and the outside link to the
@@ -229,6 +229,90 @@ The new session takes the first free item id from the handoff file. Only the mil
 milestone title from this file. [Terms](question-pane/question-pane.md#terms) says how the count of the question ids
 goes on.
 
+### The start after a handoff
+
+This section gives the start steps of the new session of a handoff. The steps hold for both kinds of ticket planner. The
+[start prompt of a handoff](../../prompt-templates/start/ticket-planner-handoff.md) gives the fields that this section
+names. If `milestone_slug` is `null`, the session is a ticket set planner. If `milestone_slug` has a value, the session
+is a milestone planner.
+
+The session does these steps in this order:
+
+1. Do the start reads. [The role index](../planner.md) names the start docs. Then do
+   [The check of the handoff folder](shared/handoff.md#the-check-of-the-handoff-folder).
+2. Take the own name from the field `own_name`. Then send the ack. The rules for the ack stand below.
+3. List the pane proposal files of `proposals/` in the run folder. If the session sends no ack, it also lists them.
+   Right after the list, read the handoff file. Then do the other steps of
+   [The list at each start](shared/pane-proposals.md#the-list-at-each-start) and
+   [A start after a handoff](shared/pane-proposals.md#a-start-after-a-handoff). Start no planner subagent yet.
+4. If `decisions/` or `questions/question-states.md` is missing in the run folder, report the missing path in the tab.
+   Do not make it.
+5. For a milestone planner, do [The reads of a new run](#the-reads-of-a-new-run). Then read the approved spec and its
+   handoff note. After both reads succeed, do the steps of
+   [The states of the outside proposals](shared/pane-proposals.md#the-states-of-the-outside-proposals).
+6. Go on with the work. Only now can the session start a subagent, also for a waiting pane proposal file.
+
+The handoff file gives the work. The session does no step again that the file gives as done. The handoff note of the
+spec is another file.
+
+The session quotes the initial name as one shell argument, also with a single quote in it. It writes each inner single
+quote as `'\''`.
+
+The session runs `tasker show-config --repo <repo key>`. The configuration gives `remote`, the limits and `question`.
+The start values give the subagents. [The overrides of a start](../sessions.md#the-overrides-of-a-start) gives the rules
+for the field `subagent_overrides`.
+
+These rules hold for the ack:
+
+- A milestone planner fills the template
+  [`prompt-templates/planner/ticket-planner-ack.md`](../../prompt-templates/planner/ticket-planner-ack.md).
+- A ticket set planner fills the template
+  [`prompt-templates/planner/ticket-planner-no-milestone-ack.md`](../../prompt-templates/planner/ticket-planner-no-milestone-ack.md).
+- The value of `sender_pane_id` comes from `HERDR_PANE_ID` of the shell. The other values come from the start prompt.
+- The session sends the ack to the pane of `report_pane_id` with `<scripts_dir>/send-pane-message.js`.
+- The session replaces each newline of the ack with the word `LINE-BREAK` with one space on each side.
+- If `report_pane_id` is `null`, the session sends no ack and goes on with the next step.
+- If `HERDR_PANE_ID` is empty, the session reports this in its tab, sends no ack and goes on with the next step.
+- If the send fails, the session reports the command and the error in its tab. Then it goes on with the next step.
+
+#### The reads of a milestone planner after a handoff
+
+The milestone planner reads the approved spec and the handoff note with these commands:
+
+```sh
+tasker spec-planner show-spec <initial name> --repo <repo key>
+tasker spec-planner show-handoff <initial name> --repo <repo key>
+```
+
+An exit code other than 0 is a failed read. If a tool call cuts an output, the session reads the rest in parts. The
+session reports a failed read with its command and its error. A failed read blocks the ticket work. A later approval can
+change the output of the commands. The session does not read `spec.md` or `handoff.md` in the folder of `final_path`.
+
+For the field `older_run_folders`, [A new run after a forced end](#a-new-run-after-a-forced-end) gives the rules.
+
+[The ticket list](#the-ticket-list) gives the steps of the work. If the session has an older run,
+[The yes in a new run](#the-yes-in-a-new-run) gives the rules for the yes. A milestone planner goes on at the first step
+that is not done. The handoff file names the done steps.
+
+#### The work of a ticket set planner after a handoff
+
+The name is stored, so the session does not run `tasker ticket-planner name`. The old session has the request, so the
+session does not wait for a request of the user. If `request.md` is in the run folder, it holds the worked-out request,
+as [The request](#the-request) says.
+
+These steps are the work on the request. A ticket set planner goes on at the first of these steps that is not done. The
+handoff file names this step. Before each step, read the linked part.
+
+1. Work out the request with the user in your question pane, as [The request](#the-request) says.
+2. Write the worked-out request to `request.md` in your run folder, as the same part says.
+3. Let subagents make and review the ticket list, as [The ticket list](#the-ticket-list) says.
+4. Follow [The number of the tickets](#the-number-of-the-tickets). It says whether you go on.
+5. Ask the user for the yes to the list, as [The yes and the posts](#the-yes-and-the-posts) says.
+6. After the yes, start the planner subagents, as the same part says.
+7. After the posts, do the steps of [The end of the work](#the-end-of-the-work).
+
+If the user aborts the work, follow [The abort of the work](#the-abort-of-the-work).
+
 ### The end of the ticket planner
 
 The end steps of the ticket planner need these three conditions:
@@ -374,8 +458,7 @@ A milestone or a folder can already have a name that the user gave. Then the ses
 the user for another name and waits. Only a name that the session picked itself changes without a question.
 
 [The handoff of the ticket planner](#the-handoff-of-the-ticket-planner) also holds for this session.
-[The start prompt after a handoff](../../prompt-templates/start/ticket-planner-no-milestone-handoff.md) gives the start
-steps of the new session.
+[The start after a handoff](#the-start-after-a-handoff) gives the start steps of the new session.
 
 The output of `tasker ticket-planner name` gives the run folder. After a handoff, the field `run_folder` of the start
 prompt gives it. This folder takes the place of `<milestone folder>/ticket-planner/<n>/` for the files of the session.
@@ -667,8 +750,8 @@ The answer has one of these outcomes:
 
 - The user decides that the spec must change. Then the session first writes the points file of
   [The hold of the planned tickets](#the-hold-of-the-planned-tickets). It then starts a follow up spec planner for the
-  milestone, with the command of its [start prompt](../../prompt-templates/start/ticket-planner.md). The stop of this
-  section ends at that start.
+  milestone, as [The start of the follow up spec planner](#the-start-of-the-follow-up-spec-planner) says. The stop of
+  this section ends at that start.
 - The user decides that the spec stays and gives the missing point. The next subagent gets the words of the user with
   the question id, as the text below says.
 - The user drops the ticket or the requirement. A new ticket list subagent changes the list. The table then gives each
@@ -705,6 +788,28 @@ The drop of a ticket makes no new item. If the ticket has more than one work rec
 After the yes, a change of the list from such an answer needs no new review and no new yes. In a new run after a forced
 end, this rule holds only after the first planner subagent of the run started. Before that,
 [The yes in a new run](#the-yes-in-a-new-run) holds.
+
+#### The start of the follow up spec planner
+
+The milestone planner runs this command in its own pane, after it writes the points file:
+
+```sh
+tasker spec-planner start <initial name> --repo <repo key> --points <points file> --new-tab --report-to "$HERDR_PANE_ID"
+```
+
+It quotes the initial name and the absolute path of the points file as one shell argument each. If `HERDR_PANE_ID` is
+empty, the milestone planner reports this in its tab and does not run the command.
+
+After a start error, do not run the command again at once. First do the check before a retry that
+[Start in a new tab](../../skills/tasker/references/spec-planner.md#start-in-a-new-tab) gives.
+
+The milestone planner keeps its own session open. The ack of the follow up spec planner starts with `SPEC-PLANNER: ACK.`
+and gives its own name and its pane ID. The ack proves the start, also after a start error of the command. The ack is
+not the final report. So the milestone planner does not read the spec and the handoff note again at the ack.
+
+In the final report, the milestone planner restores each newline from the word `LINE-BREAK` with one space on each side.
+[The final report of a follow up spec planner](#the-final-report-of-a-follow-up-spec-planner) gives the steps at this
+report. If the read of the spec or of the handoff note fails after that report, the ticket work waits from that read.
 
 ### The ack of a final report
 

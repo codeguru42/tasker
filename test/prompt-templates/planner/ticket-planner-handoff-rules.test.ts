@@ -6,7 +6,8 @@ import { rulesOf } from "../../helpers/prompts.js";
 
 const planner = readDoc("docs/dev/planner.md");
 const handoff = readDoc("docs/dev/shared/handoff.md");
-const LINE_BREAK = "` LINE-BREAK `";
+// Prettier removes the spaces inside a code span of a doc, so the docs name them in words.
+const LINE_BREAK = "the word `LINE-BREAK` with one space on each side";
 
 describe("the start after a handoff", () => {
   const text = markdownSubsection(planner, "The start after a handoff");

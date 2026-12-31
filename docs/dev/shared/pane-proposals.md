@@ -135,10 +135,12 @@ The pane owner finds the path of its folder from its start data. It reads no fil
 - The spec planner takes the field `spec_planner_folder` of its
   [start prompt](../../../prompt-templates/start/spec-planner.md).
 - The milestone planner takes the field `run_folder` of its
-  [start prompt](../../../prompt-templates/start/ticket-planner.md). Its queue is `proposals/` in this folder.
+  [start prompt](../../../prompt-templates/start/ticket-planner.md). After a handoff, it takes the same field of the
+  [start prompt of a handoff](../../../prompt-templates/start/ticket-planner-handoff.md). Its queue is `proposals/` in
+  this folder.
 - The ticket set planner takes the run folder from the line `folder:` of the output of `tasker ticket-planner name`.
   After a handoff, it takes the field `run_folder` of its
-  [start prompt](../../../prompt-templates/start/ticket-planner-no-milestone-handoff.md).
+  [start prompt](../../../prompt-templates/start/ticket-planner-handoff.md).
 
 Before its first write, a pane owner makes its folder with `mkdir -p` when the folder is missing.
 

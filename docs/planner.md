@@ -9,10 +9,15 @@ This page is the role index of the ticket planner. On this page, the planner is 
 role are in [docs/dev/planner.md](dev/planner.md).
 
 The start docs of the planner are `docs/planner.md`, the pages of the list "The pages" below,
+[docs/dev/question-pane/question-pane.md](dev/question-pane/question-pane.md),
+[docs/dev/planner-subagent/planner-subagent.md](dev/planner-subagent/planner-subagent.md),
 [docs/dev/shared/rules.md](dev/shared/rules.md), [docs/sessions.md](sessions.md), with its sections on the start of a
 session, the start gate of a pi session and a blocked session, and
 [docs/dev/shared/GLOSSARY.md](dev/shared/GLOSSARY.md). The planner reads them at its start, as
 [the doc-read rule](dev/shared/doc-reads.md#the-doc-read-rule) says.
+
+If the start prompt says that the start is a start after a handoff, the planner follows
+[The start after a handoff](dev/planner.md#the-start-after-a-handoff). That section gives the order of the start steps.
 
 Each planner reads every page in "The pages" at startup. This includes the issue-post rules, even when the planner does
 not start an issue-post subagent.
@@ -26,11 +31,11 @@ word of the user, the planner makes the denial records, as
 The planner pages are `docs/planner.md` and the pages of this list, "The pages":
 
 - [docs/dev/planner.md](dev/planner.md): the rules of the ticket planner: the ticket planner and its two kinds, the
-  handoff of the ticket planner, the end of the ticket planner, a new run after a forced end, the ticket set planner and
-  the steps of its work on the request, the ticket list, a gap in the approved spec, the hold of the planned tickets,
-  the final report of a follow up spec planner, the close of a dropped ticket, the reconcile, the order of the work, the
-  read of the milestones, wrong text of an open issue, the issue subagents of a planner, the drafts of a session with no
-  role, the review loop of a draft, what goes in a ticket and the work with the user.
+  handoff of the ticket planner, the start after a handoff, the end of the ticket planner, a new run after a forced end,
+  the ticket set planner and the steps of its work on the request, the ticket list, a gap in the approved spec, the hold
+  of the planned tickets, the final report of a follow up spec planner, the close of a dropped ticket, the reconcile,
+  the order of the work, the read of the milestones, wrong text of an open issue, the issue subagents of a planner, the
+  drafts of a session with no role, the review loop of a draft, what goes in a ticket and the work with the user.
 - [docs/dev/orchestrator/milestone-close.md](dev/orchestrator/milestone-close.md): the shared parts of the close of a
   milestone and the own-session closure.
 - [docs/dev/shared/items.md](dev/shared/items.md): the form of a message, the terms of the questions and the answer.

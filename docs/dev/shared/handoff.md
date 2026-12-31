@@ -151,8 +151,8 @@ exception to the measured facts, because its entries give the facts of the stopp
     [`prompt-templates/handoff/orchestrator.md`](../../../prompt-templates/handoff/orchestrator.md), as
     [The handoff file of the orchestrator](../orchestrator/handoff-orchestrator.md#the-handoff-file-of-the-orchestrator)
     says. The template holds the prompt read with `docs/orchestrator.md` as the role index.
-  - The handoff file of the ticket planner holds no prompt, because `tasker ticket-planner start --handoff` fills the
-    start prompt.
+  - The handoff file of the ticket planner holds no prompt, because `tasker ticket-planner handoff` fills the start
+    prompt.
 - For the ticket planner, the first free item id and, for a milestone, the exact milestone title. The reason: the role
   database has only the initial name, and the title on GitHub can differ from it.
 - Each open question with its id, as [The form of a message](items.md#the-form-of-a-message) gives the id.
@@ -176,10 +176,13 @@ exception to the measured facts, because its entries give the facts of the stopp
 - If the ticket list of a ticket planner of either kind has no [valid yes](../planner.md#the-record-of-the-yes), one
   item for [the reviews of the list](../planner.md#the-reviews-of-the-list). The item gives the review count (0 for
   none) and the findings of each review, with the reason of each dismissal.
-- For a ticket set planner, the first step of its work on the request that is not done. The numbered steps of its start
-  prompt give these steps. The item names the step by its words and not only by its number. If `request.md` does not
-  hold the words of the user yet, the item also gives these words. The item also gives the key of each posted ticket of
-  the list. The reason: the end of the work needs each key, and these issues have no milestone.
+- For a milestone planner, the done steps of [The ticket list](../planner.md#the-ticket-list) or of
+  [The yes in a new run](../planner.md#the-yes-in-a-new-run).
+- For a ticket set planner, the first step of its work on the request that is not done. The numbered steps of
+  [The start after a handoff](../planner.md#the-start-after-a-handoff) give these steps. The item names the step by its
+  words and not only by its number. If `request.md` does not hold the words of the user yet, the item also gives these
+  words. The item also gives the key of each posted ticket of the list. The reason: the end of the work needs each key,
+  and these issues have no milestone.
 
 The reason: the old session puts the full text of each open question in the file, because the new session has no other
 source for it. For an orchestrator, this reason does not hold for a question with a
@@ -228,12 +231,11 @@ gives the steps.
 ## The check of the handoff folder
 
 The new session does this check right after the prompt read, before each other step of the prompt. Two sessions are
-exceptions. A new ticket planner does this check right after its start reads and before the acknowledgment, as its start
-prompt says. The start prompt is [the prompt for a milestone](../../../prompt-templates/start/ticket-planner.md) or
-[the prompt for no milestone](../../../prompt-templates/start/ticket-planner-no-milestone-handoff.md). A new
-orchestrator after a handoff does this check after all its [start checks](../../orchestrator.md#the-start-checks) pass,
-as [The start of the new orchestrator](../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator) says.
-The new session of a topic handoff is not a new orchestrator after a handoff, also for the role orchestrator. The new
+exceptions. A new ticket planner does this check right after its start reads and before the ack, as
+[The start after a handoff](../planner.md#the-start-after-a-handoff) says. A new orchestrator after a handoff does this
+check after all its [start checks](../../orchestrator.md#the-start-checks) pass, as
+[The start of the new orchestrator](../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator) says. The
+new session of a topic handoff is not a new orchestrator after a handoff, also for the role orchestrator. The new
 session lists the shared handoff folder `$HOME/Documents/tasker/handoff/` with `ls`. A new orchestrator lists its own
 handoff folder in its place, as [The handoff file](#the-handoff-file) says. Before that list, it runs `mkdir -p` on the
 folder. If its prompt gives no path of its orchestrator folder, it reads the data root first.
@@ -247,7 +249,8 @@ with `pane-handoff-`, so it never matches the name form of a role. It never coun
 example: the folder holds `2026-11-22-1500-orchestrator.md` and `pane-handoff-or-1.7-2026-11-22-1506.md`. The newest
 file of the role is still `2026-11-22-1500-orchestrator.md`.
 
-The file of the first message is the handoff file whose path the first message names.
+The file of the first message is the handoff file whose path the first message names. For a new ticket planner, the
+field `session_handoff_path` of the start prompt gives the file of the first message.
 
 The new session then does the case of this list that applies:
 

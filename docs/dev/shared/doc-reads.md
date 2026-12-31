@@ -742,6 +742,9 @@ does not give the part of this doc that a reader reads at its start. Then the se
 runs the clean-tree check, as step 1 item 4 says. Then it does step 2 item 4 for this doc. If a check fails, the session
 follows this rule, also for this doc. Then it reads its other start docs as this rule says.
 
+The start prompts of a ticket planner give no git step. [The role index](../../planner.md) names the start docs of the
+ticket planner. The session reads them as [the doc-read rule](#the-doc-read-rule) says.
+
 Each start prompt above is an exception to the only home of the read steps. This includes the prompt of an issue
 subagent and of the ad hoc post subagent. A start prompt or a list of the allowed commands changes with step 1 or step 2
 in two cases only. It then changes in the same change as the step. In the first case, the change makes the words of that
