@@ -141,6 +141,7 @@ function prepareCommonRun(req: TaskRunRequest, role: AssistantRole): CommonRun {
       mkdirSync(sessionDir, { recursive: true });
       const outcome = await selected.provider.run({
         ...limits,
+        role,
         cwd: worktree,
         // The child-env filter of the provider is the one home of the env rule. Nothing is removed here.
         env,

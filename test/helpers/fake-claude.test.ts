@@ -63,6 +63,7 @@ describe("claudeSample", () => {
 describe("runInput", () => {
   it("gives the defaults, with the shared session id", () => {
     expect(runInput()).toEqual({
+      role: "plan",
       sessionId: TEST_SESSION_ID,
       resume: false,
       prompt: "say hello",

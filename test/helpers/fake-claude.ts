@@ -143,6 +143,7 @@ export const TEST_REVIEW_SESSION_ID = "9b2e7d41-6c3a-4f58-8e1d-5a7c0f2b9e63";
 // for each provider. A test that starts a child passes a real cwd and env.
 export function runInput(overrides: Partial<RunInput> = {}): RunInput {
   return {
+    role: "plan",
     sessionId: TEST_SESSION_ID,
     resume: false,
     prompt: "say hello",

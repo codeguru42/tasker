@@ -3,7 +3,7 @@ import { delimiter, join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { permissionHookSettings } from "../../src/assistant/claude-code/permission-hook.js";
 import type { Config } from "../../src/config/schema.js";
-import type { AssistantEvent } from "../../src/assistant/provider.js";
+import type { AssistantEvent, AssistantProvider } from "../../src/assistant/provider.js";
 import type { ContinuedSession, RecordedSession, RunOutcome } from "../../src/assistant/provider.js";
 import { dataRootLayout, taskSessionsDir } from "../../src/store/layout.js";
 import { readTurnResult, turnResultJsonSchema } from "../../src/plan/turn-result.js";
@@ -1223,6 +1223,44 @@ describe("the values of a session in an execute run", () => {
     );
 
     expect(sessionValuesOf(databasePathOf(started.dataRoot), prepared.sessionId)).toEqual(NO_SESSION_VALUES);
+  });
+});
+
+describe("the role of a run", () => {
+  // Gives the input of each run to the listener, and still runs the provider.
+  const captureInput = (provider: AssistantProvider, listener: (input: RunInput) => void) => {
+    const run = provider.run.bind(provider);
+    provider.run = (input) => {
+      listener(input);
+      return run(input);
+    };
+  };
+
+  it.each(["plan", "review"] as const)("gives the %s role to the provider", async (role) => {
+    const fixture = await useAssistantRunFixture({ claude: { stream: claudeSample("plain") } });
+    let captured: RunInput | undefined;
+    await runPlanMode(fixture, {
+      role,
+      beforeStart: (prepared) => {
+        captureInput(prepared.provider, (input) => (captured = input));
+      },
+    });
+
+    expect(captured?.role).toBe(role);
+  });
+
+  it("gives the execute role to the provider", async () => {
+    let captured: RunInput | undefined;
+    await prepareAndStartExecute(
+      { claude: { stream: claudeSample("plain") } },
+      {
+        beforeStart: (_store, prepared) => {
+          captureInput(prepared.provider, (input) => (captured = input));
+        },
+      },
+    );
+
+    expect(captured?.role).toBe("execute");
   });
 });
 

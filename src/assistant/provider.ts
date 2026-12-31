@@ -41,6 +41,8 @@ export interface PermissionDenial {
 }
 
 export interface RunInput {
+  // The role of the run in the configuration of the repo.
+  role: AssistantRole;
   // Tasker makes the session id before the run. A provider never makes one.
   sessionId: string;
   // Whether the run continues the session. A continued run can also need providerSessionId and usageTotal.
