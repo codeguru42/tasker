@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, onTestFinished } from "vitest";
 import { type PiConfig, PiConfigSchema } from "../../src/assistant/pi/config.js";
@@ -65,6 +65,14 @@ export function writeDataRootConfig(raw: Record<string, any> = validConfig()): {
 } {
   const written = writeConfigFile((dir) => ({ ...raw, dataRoot: join(dir, "data") }));
   return { ...written, dataRoot: join(written.dir, "data") };
+}
+
+// Gives the result of run. It makes sure that run does not change the text of the configuration file at path.
+export async function expectSameConfigFile<T>(path: string, run: () => Promise<T>): Promise<T> {
+  const before = readFileSync(path, "utf8");
+  const result = await run();
+  expect(readFileSync(path, "utf8")).toBe(before);
+  return result;
 }
 
 // The repos codeguru42/tasker and codeguru42/other, and the repo fork. The project of fork

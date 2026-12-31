@@ -207,6 +207,18 @@ describe("reopen", () => {
     },
   );
 
+  it("refuses an override option, because reopen always continues the plan session", async () => {
+    const fixture = await useReopenFixture({ stream: answerStream(V2) });
+
+    await expectCommandRefused(
+      fixture.started,
+      () => runReopen(FEEDBACK, KEY, "--effort", "low"),
+      /unknown option '--effort'/,
+    );
+
+    expectNoAssistantRun(fixture);
+  });
+
   it("requires a nonblank feedback before it writes", async () => {
     const fixture = await useReopenFixture({ stream: answerStream(V2) });
     const before = eventsOf(fixture.started.dataRoot, KEY);

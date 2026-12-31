@@ -12,7 +12,7 @@ import { planRevisionPath, planTranscriptPath } from "../../src/store/layout.js"
 import { taskLockName } from "../../src/store/locks.js";
 import { approve } from "../../src/commands/approve.js";
 import { runCommand, runHelp } from "../helpers/cli.js";
-import { captureAssistantStartInputs } from "../helpers/assistant-run.js";
+import { captureAssistantStartInputs, stubAssistantRuns } from "../helpers/assistant-run.js";
 import { splitRoleModelsRepo } from "../helpers/config.js";
 import {
   TEST_SESSION_ID,
@@ -38,6 +38,7 @@ import {
   transcriptLines,
   validPlanAnswer,
 } from "../helpers/plan.js";
+import { REPORTED_PI_MODEL, ROUTER_PI_MODEL } from "../helpers/pi-provider.js";
 import { overlapWarningText } from "../helpers/overlap.js";
 import { quotaPauseLineExpected } from "../helpers/quota.js";
 import { startLockHolder } from "../helpers/processes.js";
@@ -58,6 +59,7 @@ import {
 } from "../helpers/store.js";
 import { failureContextExpected, promotionContextExpected } from "../helpers/review.js";
 import {
+  expectCommandRefused,
   useLocalBase,
   expectNoAssistantRun,
   taskBranchTipOf,
@@ -675,6 +677,48 @@ describe("a refine from failed", () => {
       { type: "plan_revision", data: { version: 2, prompt: revision!.prompt } },
       { type: "transition", data: { from: "refining", to: "awaiting_plan_review" } },
     ]);
+  });
+});
+
+describe("the session of refine", () => {
+  it("refuses an override option, because refine always continues the plan session", async () => {
+    const fixture = await useRefineFixture({ stream: answerStream(V2_ANSWER) });
+
+    await expectCommandRefused(
+      fixture.started,
+      () => runRefine(FEEDBACK, KEY, "--effort", "low"),
+      /unknown option '--effort'/,
+    );
+
+    expectNoAssistantRun(fixture);
+  });
+
+  it.each([
+    ["reported", REPORTED_PI_MODEL, REPORTED_PI_MODEL],
+    ["recorded", undefined, ROUTER_PI_MODEL],
+  ])("continues a pi session of a claude role on its %s model", async (_name, reportedModel, model) => {
+    const inputs = stubAssistantRuns("prepareTaskPlanModeRun", V2_ANSWER);
+    const fixture = await useRefineFixture(
+      { stream: [] },
+      { session: { provider: "pi", model: ROUTER_PI_MODEL, effort: "low", trustedExtensions: ["a"] } },
+    );
+    if (reportedModel !== undefined) {
+      withDataRootStore(fixture.started.dataRoot, (store) =>
+        store.setSessionReportedModel(fixture.task.id, TEST_SESSION_ID, reportedModel),
+      );
+    }
+
+    const result = await runRefine();
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]).toMatchObject({
+      sessionId: TEST_SESSION_ID,
+      resume: true,
+      model,
+      effort: "low",
+      trustedExtensions: ["a"],
+    });
   });
 });
 

@@ -11,8 +11,8 @@ import { transitionTask } from "../../src/state/machine.js";
 import { planRevisionPath, planTranscriptPath, taskPlansDir } from "../../src/store/layout.js";
 import { taskLockName } from "../../src/store/locks.js";
 import { captureIo, runCommand } from "../helpers/cli.js";
-import { captureAssistantStartInputs } from "../helpers/assistant-run.js";
-import { mixedAssistant, withAssistant, withPiRole } from "../helpers/config.js";
+import { captureAssistantStartInputs, stubAssistantRuns } from "../helpers/assistant-run.js";
+import { expectSameConfigFile, mixedAssistant, withAssistant, withPiRole } from "../helpers/config.js";
 import { failureOf } from "../helpers/errors.js";
 import {
   TEST_SESSION_ID,
@@ -51,6 +51,7 @@ import {
   withRawDatabase,
 } from "../helpers/store.js";
 import {
+  expectCommandRefused,
   expectNoAssistantRun,
   landAndDropParent,
   startTaskWithCommits,
@@ -457,6 +458,95 @@ describe("plan", () => {
       expect(latestTaskOf(fixture.started.dataRoot, KEY).state).toBe("workspace_ready");
       expectNoRun(fixture);
     });
+  });
+});
+
+describe("plan with override options", () => {
+  const PI_MODEL = "openrouter/anthropic/claude-sonnet-5";
+
+  // Runs tasker task plan with the options and a stubbed assistant. It gives the recorded plan session and the inputs
+  // of the assistant runs.
+  const planWith = async (fixture: Fixture, ...options: string[]) => {
+    const inputs = stubAssistantRuns("prepareTaskPlanModeRun", validPlanAnswer());
+    const result = await expectSameConfigFile(fixture.started.configPath, () => runPlan(KEY, ...options));
+    expect(result).toMatchObject({ code: 0, err: "" });
+    const task = latestTaskOf(fixture.started.dataRoot, KEY);
+    expect(task.state).toBe("awaiting_plan_review");
+    const session = withDataRootStore(fixture.started.dataRoot, (store) => store.planSession(task.id));
+    return { session, inputs };
+  };
+
+  const expectRefusedRun = async (options: string[], error: string | RegExp) => {
+    const fixture = await usePlanFixture({ stream: answerStream(validPlanAnswer()) });
+    await expectCommandRefused(fixture.started, () => runPlan(KEY, ...options), error);
+    expectNoRun(fixture);
+  };
+
+  it("starts a pi session with the given provider, model and config, and the effort of the role", async () => {
+    const fixture = await usePlanFixture({ stream: [] });
+
+    const { session, inputs } = await planWith(
+      fixture,
+      ...["--provider", "pi", "--model", PI_MODEL, "--config", '{"trustedExtensions":["a"]}'],
+    );
+
+    expect(session).toMatchObject({ provider: "pi", model: PI_MODEL, effort: "high", trustedExtensions: ["a"] });
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]).toMatchObject({ model: PI_MODEL, effort: "high", trustedExtensions: ["a"] });
+  });
+
+  it("changes only the effort when the run gives only --effort", async () => {
+    const fixture = await usePlanFixture({ stream: [] });
+
+    const { session, inputs } = await planWith(fixture, "--effort", "low");
+
+    expect(session).toMatchObject({ provider: "claude", model: "opus", effort: "low" });
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]).toMatchObject({ model: "opus", effort: "low" });
+  });
+
+  it("changes a pi role with no config in the file to codex with --provider only", async () => {
+    const fixture = await usePlanFixture(
+      { stream: [] },
+      { repo: { assistant: { ...mixedAssistant(), plan: mixedAssistant().execute } } },
+    );
+
+    const { session } = await planWith(fixture, "--provider", "codex");
+
+    expect(session).toMatchObject({ provider: "codex", model: "openrouter/auto", effort: "medium" });
+  });
+
+  it("refuses values that do not fit together, with the error of the loader", async () => {
+    await expectRefusedRun(
+      ["--provider", "pi"],
+      "tasker task plan cannot use --provider: the resulting values of the role plan are not valid:\n" +
+        `  - repos.${REPO}.assistant.plan.model: is not a pi model in the form <provider>/<model-id>: opus\n`,
+    );
+  });
+
+  it.each([
+    ["an array as --config", ["--config", "[]"], "--config must be a JSON object\n"],
+    ["a --config that is not JSON", ["--config", "x"], /^--config is not valid JSON: .+\n$/],
+    ["an unknown provider", ["--provider", "copilot"], /--provider.*Allowed choices are claude, pi, codex\./],
+    ["an unknown effort", ["--effort", "max"], /--effort.*Allowed choices are low, medium, high\./],
+  ])("refuses %s", async (_name, options, error) => {
+    await expectRefusedRun(options, error);
+  });
+
+  it("refuses the options when the run continues a plan session, and names each given option", async () => {
+    const fixture = await usePlanFixture({ stream: answerStream(validPlanAnswer()) });
+    const { dataRoot } = fixture.started;
+    const task = latestTaskOf(dataRoot, KEY);
+    const session = withDataRootStore(dataRoot, (store) => seedPlanSession(store, task.id));
+
+    await expectCommandRefused(
+      fixture.started,
+      () => runPlan(KEY, "--model", "sonnet", "--effort", "low"),
+      `tasker task plan cannot use --model, --effort: the run continues the plan session of ${KEY}\n`,
+    );
+
+    expectNoAssistantRun(fixture);
+    expect(withDataRootStore(dataRoot, (store) => store.planSession(task.id))).toEqual(session);
   });
 });
 

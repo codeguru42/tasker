@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, onTestFinished } from "vitest";
 import { loadConfig } from "../../src/config/load.js";
@@ -7,6 +7,7 @@ import { IssueKeyError } from "../../src/issue-key/ref.js";
 import { resolveIssueKey } from "../../src/issue-key/resolve.js";
 import {
   configWithTrackers,
+  expectSameConfigFile,
   issueKeyErrorMessage,
   mixedAssistant,
   mixedAssistantWithDefaults,
@@ -51,6 +52,22 @@ describe("writeDataRootConfig", () => {
     dir = writeDataRootConfig(raw).dir;
 
     expect(raw).toEqual(validConfig());
+  });
+});
+
+describe("expectSameConfigFile", () => {
+  it("gives the result of the run when the file keeps its text", async () => {
+    const { path } = useDataRootConfig();
+
+    expect(await expectSameConfigFile(path, () => Promise.resolve("result"))).toBe("result");
+  });
+
+  it("fails when the run changes the file", async () => {
+    const { path } = useDataRootConfig();
+
+    const run = expectSameConfigFile(path, async () => writeFileSync(path, "{}"));
+
+    await expect(run).rejects.toThrow("to be");
   });
 });
 

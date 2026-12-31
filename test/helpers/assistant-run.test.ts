@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished } from "vitest";
 import * as assistantRun from "../../src/tasks/assistant-run.js";
-import { captureAssistantStartInputs } from "./assistant-run.js";
+import { captureAssistantStartInputs, stubAssistantRuns } from "./assistant-run.js";
 import { claudeSample } from "./fake-claude.js";
 import { withDataRootStore } from "./store.js";
 import { useAssistantRunFixture } from "./task-fixtures.js";
@@ -52,4 +52,40 @@ describe("captureAssistantStartInputs", () => {
 
     expect(inputs).toEqual([first, second]);
   });
+});
+
+describe("stubAssistantRuns", () => {
+  it.each([
+    ["prepareTaskPlanModeRun", "planning"],
+    ["prepareTaskExecuteRun", "executing"],
+  ] as const)(
+    "replaces the provider run of %s, records its inputs in order and restores its spy",
+    async (name, state) => {
+      const originalPrepare = assistantRun[name];
+      onTestFinished(() => expect(assistantRun[name]).toBe(originalPrepare));
+      const answer = { result: "done" };
+      const inputs = stubAssistantRuns(name, answer);
+      const fixture = await useAssistantRunFixture({ claude: { stream: claudeSample("plain") }, state });
+
+      await withDataRootStore(fixture.started.dataRoot, async (store) => {
+        const { config, task, env } = fixture;
+        const request = { config, store, task, session: { resume: false as const }, env };
+        const prepared =
+          name === "prepareTaskExecuteRun"
+            ? await assistantRun.prepareTaskExecuteRun(request)
+            : await assistantRun.prepareTaskPlanModeRun({ ...request, role: "plan" });
+        const outcome = await prepared.start({ prompt: "first" });
+        await prepared.start({ prompt: "second" });
+
+        expect(outcome).toMatchObject({
+          kind: "success",
+          sessionId: prepared.sessionId,
+          structuredOutput: answer,
+        });
+      });
+
+      expect(inputs.map((input) => input.prompt)).toEqual(["first", "second"]);
+      expect(fixture.claude.calls()).toEqual([]);
+    },
+  );
 });
