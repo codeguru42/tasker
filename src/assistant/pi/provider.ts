@@ -373,7 +373,7 @@ export function createPiProvider(
         prompt = correctivePrompt(correctiveTemplate!, processResult.noAnswerProblems, input.jsonSchema!);
       }
     },
-    doctorChecks: (repos) => piDoctorChecks(repos, os.platform()),
+    doctorChecks: (models) => piDoctorChecks(models, os.platform()),
     modelChecks: (model) => [assistantModelCheck("pi", `pi model: ${model}`, model)],
     continuedModel: (session) => session.reportedModel ?? session.model,
     reportedModelChecks: (recordedModel, model) => {

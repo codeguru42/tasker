@@ -173,8 +173,8 @@ export function createClaudeCodeProvider(
       }
       return finish(outcomeOf(input, run, events, readStream(events), overage));
     },
-    doctorChecks: (repos) =>
-      repos.length === 0
+    doctorChecks: (models) =>
+      models.length === 0
         ? []
         : [
             claudeVersionCheck(),

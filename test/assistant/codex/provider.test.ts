@@ -4,8 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 import { createCodexProvider } from "../../../src/assistant/codex/provider.js";
 import type { AssistantEvent, AssistantProvider, RunInput, RunOutcome } from "../../../src/assistant/provider.js";
 import { assistantSchemaPath } from "../../../src/store/layout.js";
-import { parseConfig } from "../../../src/config/schema.js";
-import { validConfig } from "../../helpers/config.js";
 import {
   TEST_SESSION_ID,
   failureOutcomeOf,
@@ -33,11 +31,6 @@ function codexProvider(): AssistantProvider {
   return createCodexProvider();
 }
 
-const repo = () => {
-  const tasker = parseConfig(validConfig(), {}, "/home/me").repos.tasker;
-  return { key: "tasker", assistant: { ...tasker.assistant, provider: "codex" as const } };
-};
-
 describe("createCodexProvider", () => {
   it("has the id codex", () => {
     expect(codexProvider().id).toBe("codex");
@@ -50,16 +43,14 @@ describe("createCodexProvider", () => {
     expect(provider.reportedModelChecks("gpt-5", "o3")).toEqual([]);
   });
 
-  it("gives no doctor check for no repo", () => {
+  it("gives no doctor check for no model", () => {
     expect(codexProvider().doctorChecks([])).toEqual([]);
   });
 
-  it.each([1, 2])("gives the version and login checks once for %i repos", (count) => {
-    const repos = Array.from({ length: count }, () => repo());
-
+  it.each([[["gpt-5"]], [["gpt-5", "o3"]]])("gives the version and login checks once for the models %j", (models) => {
     expect(
       codexProvider()
-        .doctorChecks(repos)
+        .doctorChecks(models)
         .map((check) => check.name),
     ).toEqual(["codex version", "codex login"]);
   });

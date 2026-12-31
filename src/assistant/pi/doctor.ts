@@ -10,7 +10,6 @@ import { timedCheck } from "../../doctor/timed-check.js";
 import { isObject } from "../../object.js";
 import { runProgramCheck, sandboxProgramCheck } from "../program-check.js";
 import { upstreamOf } from "../models.js";
-import type { AssistantDoctorRepo } from "../provider.js";
 import { piChildEnv, relativeHomeReason } from "./child-env.js";
 import { isLocalPiSource } from "./extensions.js";
 import { piSkillFolders } from "./skill-folders.js";
@@ -24,7 +23,6 @@ const RELATIVE_HOME_FIX = "Set HOME to an absolute path, or set TASKER_PI_CODING
 const SUPERPOWERS_SOURCE = "git:github.com/obra/superpowers";
 const SUPERPOWERS_INSTALL_FIX = `Run pi install ${SUPERPOWERS_SOURCE}.`;
 const MINIMUM_SUPERPOWERS = [6, 4, 1] as const;
-const ROLES = ["plan", "execute", "review"] as const;
 
 function isFile(path: string): boolean {
   try {
@@ -235,18 +233,9 @@ export function simpleEnglishCheck(timeoutMs = 1000): Check {
   });
 }
 
-export function piDoctorChecks(
-  repos: readonly AssistantDoctorRepo[],
-  platform: NodeJS.Platform = os.platform(),
-): Check[] {
-  if (repos.length === 0) return [];
-  const upstreams = new Set<string>();
-  for (const repo of repos) {
-    for (const role of ROLES) {
-      const upstream = upstreamOf(repo.assistant.models[role].model);
-      if (upstream !== undefined) upstreams.add(upstream);
-    }
-  }
+export function piDoctorChecks(models: readonly string[], platform: NodeJS.Platform = os.platform()): Check[] {
+  if (models.length === 0) return [];
+  const upstreams = new Set(models.map(upstreamOf).filter((upstream) => upstream !== undefined));
   return [
     piVersionCheck(),
     ...(platform === "linux" ? [sandboxProgramCheck("bwrap", "bubblewrap")] : []),

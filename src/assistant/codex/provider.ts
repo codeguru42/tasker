@@ -166,7 +166,7 @@ export function createCodexProvider(options: { hookScript?: string } = {}): Assi
       }
       return finish(codexOutcomeOf(input, run, events, readCodexStream(events, previous)));
     },
-    doctorChecks: (repos) => (repos.length === 0 ? [] : [codexVersionCheck(), codexLoginCheck()]),
+    doctorChecks: (models) => (models.length === 0 ? [] : [codexVersionCheck(), codexLoginCheck()]),
     modelChecks: () => [],
     continuedModel: (session) => session.model,
     reportedModelChecks: () => [],

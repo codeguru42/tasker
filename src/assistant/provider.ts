@@ -1,6 +1,6 @@
-import type { Config, RepoConfig } from "../config/schema.js";
+import { ASSISTANT_ROLES, type Config, type RepoConfig } from "../config/schema.js";
 import type { ReviewRange } from "../vcs/provider.js";
-import { reposByProvider } from "../config/repo-groups.js";
+import { groupById } from "../config/repo-groups.js";
 import type { Check } from "../doctor/check.js";
 import { createClaudeCodeProvider } from "./claude-code/provider.js";
 import { createCodexProvider } from "./codex/provider.js";
@@ -126,12 +126,6 @@ export interface QuotaApprovalWarning {
   resetsAt?: number;
 }
 
-// A repo that the doctor checks of a provider check: its repo key and its assistant.
-export interface AssistantDoctorRepo {
-  key: string;
-  assistant: RepoConfig["assistant"];
-}
-
 export interface ModelChoice {
   model: string;
   effort: Effort;
@@ -168,8 +162,9 @@ export interface AssistantProvider {
   readonly id: AssistantProviderId;
   // Starts or continues one session. It never throws for a failed run.
   run(input: RunInput): Promise<RunOutcome>;
-  // tasker doctor calls it once with all the repos of the provider. [] is permitted.
-  doctorChecks(repos: readonly AssistantDoctorRepo[]): Check[];
+  // tasker doctor calls it once with the model of each role that uses the provider. A model can come more than once.
+  // [] is permitted, and it gives no check.
+  doctorChecks(models: readonly string[]): Check[];
   // Checks for a continued session that runs on a recorded model, not on the configured model.
   modelChecks(model: string): Check[];
   // The model that a continued session runs on. A provider that does not run a continued session on a reported model gives session.model.
@@ -211,13 +206,14 @@ export function createSessionProvider(recorded: ContinuedSession): SelectedAssis
   return { provider: selected, model: selected.continuedModel(recorded), effort };
 }
 
-// The doctor checks of the assistant providers that the configuration uses. It groups the repos by
-// provider id with reposByProvider(), and calls doctorChecks() once for each id with all the repos
-// of that id. A configuration with no repo gives [].
+// The doctor checks of the assistant providers that the configuration uses. It groups the roles of
+// all repos by provider id with groupById(), and calls doctorChecks() once for each id with the models of
+// its roles. A configuration with no repo gives [].
 export function assistantDoctorChecks(config: Config): Check[] {
-  return reposByProvider(
-    config,
-    (repo) => repo.assistant.provider,
-    (key, repo): AssistantDoctorRepo => ({ key, assistant: repo.assistant }),
-  ).flatMap(([id, repos]) => providerFor(id).doctorChecks(repos));
+  const roles = Object.values(config.repos).flatMap(({ assistant }) =>
+    ASSISTANT_ROLES.map((role) => ({ provider: assistant.provider, model: assistant.models[role].model })),
+  );
+  return groupById(roles, ({ provider }) => provider).flatMap(([id, group]) =>
+    providerFor(id).doctorChecks(group.map(({ model }) => model)),
+  );
 }

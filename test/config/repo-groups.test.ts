@@ -1,10 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { reposByProvider } from "../../src/config/repo-groups.js";
+import { groupById, reposByProvider } from "../../src/config/repo-groups.js";
 import { parseConfig } from "../../src/config/schema.js";
 import { configWithTrackers, validConfig } from "../helpers/config.js";
 
 const account = (repo: { issueTracker: { provider: string } }) => (repo.issueTracker as { account?: string }).account;
 const github = (name: string) => ({ provider: "github", account: name });
+
+describe("groupById", () => {
+  const letter = (item: string) => item[0];
+
+  it("gives the groups in the order of first use", () => {
+    expect(groupById(["b1", "a1", "c1"], letter)).toEqual([
+      ["b", ["b1"]],
+      ["a", ["a1"]],
+      ["c", ["c1"]],
+    ]);
+  });
+
+  it("puts two items with one id in one group, in the order of the items", () => {
+    expect(groupById(["b2", "a1", "b1"], letter)).toEqual([
+      ["b", ["b2", "b1"]],
+      ["a", ["a1"]],
+    ]);
+  });
+
+  it("gives [] for an empty list", () => {
+    expect(groupById([], letter)).toEqual([]);
+  });
+});
 
 describe("reposByProvider", () => {
   it("groups the repos by id in the order of first use", () => {

@@ -3,7 +3,6 @@ import { claudeLoginCheck, claudeModelCheck, claudeVersionCheck } from "../../..
 import { sandboxProgramCheck } from "../../../src/assistant/program-check.js";
 import type { Check } from "../../../src/doctor/check.js";
 import { createClaudeCodeProvider } from "../../../src/assistant/claude-code/provider.js";
-import { validConfig } from "../../helpers/config.js";
 import { useFakeClaude } from "../../helpers/fake-claude.js";
 import { useFakeSandboxBin } from "../../helpers/fake-commands.js";
 import { useTempDir } from "../../helpers/temp.js";
@@ -230,26 +229,20 @@ describe("claudeModelCheck", () => {
 });
 
 describe("the claude provider checks", () => {
-  const repos = [{ key: "tasker", assistant: validConfig().repos.tasker.assistant }];
+  const models = ["opus", "sonnet"];
 
-  it("gives no check for no repo", () => {
+  it("gives no check for no model", () => {
     expect(createClaudeCodeProvider().doctorChecks([])).toEqual([]);
   });
 
-  it("gives the version check and the login check once for the repos on darwin", () => {
-    const checks = createClaudeCodeProvider({ platform: "darwin" }).doctorChecks([
-      ...repos,
-      { ...repos[0], key: "other" },
-    ]);
+  it("gives the version check and the login check once for the models on darwin", () => {
+    const checks = createClaudeCodeProvider({ platform: "darwin" }).doctorChecks(models);
 
     expect(checks.map((check) => check.name)).toEqual(["claude version", "claude login"]);
   });
 
-  it("gives the two sandbox program checks once for the repos on linux", () => {
-    const checks = createClaudeCodeProvider({ platform: "linux" }).doctorChecks([
-      ...repos,
-      { ...repos[0], key: "other" },
-    ]);
+  it("gives the two sandbox program checks once for the models on linux", () => {
+    const checks = createClaudeCodeProvider({ platform: "linux" }).doctorChecks(models);
 
     expect(checks.map((check) => check.name)).toEqual([
       "claude version",
@@ -259,7 +252,7 @@ describe("the claude provider checks", () => {
     ]);
   });
 
-  it("gives no check for no repo on linux", () => {
+  it("gives no check for no model on linux", () => {
     expect(createClaudeCodeProvider({ platform: "linux" }).doctorChecks([])).toEqual([]);
   });
 

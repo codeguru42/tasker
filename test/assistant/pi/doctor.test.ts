@@ -8,14 +8,11 @@ import {
   simpleEnglishCheck as fromSimpleEnglishCheck,
   superpowersCheck as fromSuperpowersCheck,
 } from "../../../src/assistant/pi/doctor.js";
-import type { AssistantDoctorRepo } from "../../../src/assistant/provider.js";
 import type { Check } from "../../../src/doctor/check.js";
 import { checkSummaries } from "../../helpers/doctor.js";
 import { createPiProvider } from "../../helpers/pi-provider.js";
 import { piAuthArgs, useFakePi } from "../../helpers/fake-pi.js";
 import { relativeSessionFolderReason } from "../../helpers/pi-reasons.js";
-import { validConfig } from "../../helpers/config.js";
-import { parseConfig } from "../../../src/config/schema.js";
 import { useTempDir, writeFileWithParents } from "../../helpers/temp.js";
 import { piNotInstalled } from "../../../src/assistant/pi/program.js";
 import { sandboxProgramCheck } from "../../../src/assistant/program-check.js";
@@ -54,12 +51,8 @@ function simpleEnglishCheck(timeoutMs?: number): Check {
   return fromSimpleEnglishCheck(timeoutMs);
 }
 
-function piDoctorChecks(repos: readonly AssistantDoctorRepo[], platform: NodeJS.Platform): Check[] {
-  const check = fromPiDoctorChecks as unknown as (
-    repos: readonly AssistantDoctorRepo[],
-    platform: NodeJS.Platform,
-  ) => Check[];
-  return check(repos, platform);
+function piDoctorChecks(models: readonly string[], platform: NodeJS.Platform): Check[] {
+  return fromPiDoctorChecks(models, platform);
 }
 
 function makePiNotInstalled(program: string): string {
@@ -71,15 +64,6 @@ describe("piNotInstalled", () => {
     expect(makePiNotInstalled("custom-pi")).toBe("custom-pi is not installed or not on PATH");
   });
 });
-
-function piRepo(key: string, models: [string, string, string]): AssistantDoctorRepo {
-  const raw = validConfig();
-  raw.repos.tasker.assistant.provider = "pi";
-  raw.repos.tasker.assistant.models.plan.model = models[0];
-  raw.repos.tasker.assistant.models.execute.model = models[1];
-  raw.repos.tasker.assistant.models.review.model = models[2];
-  return { key, assistant: parseConfig(raw, {}, "/home/me").repos.tasker.assistant };
-}
 
 function listOutput(section: string, source: string, installPath?: string): string {
   return `${section}:\n  ${source}\n${installPath === undefined ? "" : `    ${installPath}\n`}`;
@@ -96,10 +80,7 @@ function addSkill(folder: string): void {
 describe("pi doctor check selection", () => {
   it("gives checks in order and adds each upstream at first use", () => {
     const checks = piDoctorChecks(
-      [
-        piRepo("a", ["openrouter/a", "anthropic/b", "openrouter/c"]),
-        piRepo("b", ["google/d", "anthropic/e", "google/f"]),
-      ],
+      ["openrouter/a", "anthropic/b", "openrouter/c", "google/d", "anthropic/e", "google/f"],
       "darwin",
     );
 
@@ -113,7 +94,7 @@ describe("pi doctor check selection", () => {
     ]);
   });
 
-  it("gives no checks when there are no repos", () => {
+  it("gives no checks when there are no models", () => {
     expect(createPiProvider().doctorChecks([])).toEqual([]);
   });
 
@@ -129,7 +110,7 @@ describe("pi doctor check selection", () => {
   });
 
   it("adds the required bwrap check after pi version on Linux", () => {
-    const checks = piDoctorChecks([piRepo("a", ["openrouter/a", "anthropic/b", "google/c"])], "linux");
+    const checks = piDoctorChecks(["openrouter/a", "anthropic/b", "google/c"], "linux");
 
     expect(checkSummaries(checks)).toEqual([
       { name: "pi version", required: true, timeoutMs: 5000 },
@@ -143,9 +124,9 @@ describe("pi doctor check selection", () => {
   });
 
   it("leaves the bwrap check out on Darwin and uses the shared missing-package result on Linux", async () => {
-    const repos = [piRepo("a", ["openrouter/a", "anthropic/b", "google/c"])];
-    const darwinChecks = piDoctorChecks(repos, "darwin");
-    const linuxChecks = piDoctorChecks(repos, "linux");
+    const models = ["openrouter/a", "anthropic/b", "google/c"];
+    const darwinChecks = piDoctorChecks(models, "darwin");
+    const linuxChecks = piDoctorChecks(models, "linux");
     const linuxSandbox = linuxChecks.find(({ name }) => name === "sandbox: bwrap");
     const emptyBin = useTempDir("tasker-empty-bwrap-bin-");
 
