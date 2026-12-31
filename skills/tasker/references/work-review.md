@@ -22,9 +22,12 @@ review and leaves the task in `awaiting_work_review`. The required reads are the
 each listed commit. A successful empty commit list is complete. A failed optional file lookup, such as checking whether
 a removed module is absent, does not make the review fail; the reviewer can continue with valid findings.
 
-Each review runs in a new session with the model of the review role. The review is an independent pass, and the
-conversation of the plan does not bias it. The assistant runs in plan mode in the worktree of the task. The time limit
-is the value of `planTimeoutMin`.
+Each review runs in a new session. The review is an independent pass, and the conversation of the plan does not bias it.
+The assistant runs in plan mode in the worktree of the task. The time limit is the value of `planTimeoutMin`.
+
+The new session uses the values of the role `review` in the configuration, unless you give override options. To change
+these values for one run, give the options `--provider`, `--model`, `--effort` and `--config`.
+[Override options](../SKILL.md#override-options) gives their rules and their errors.
 
 The prompt holds the captured full commit IDs of the base and task branch tip, and the text of the earlier reviews. It
 does not hold the patch or commit messages, so their size does not increase the prompt size. Git reads use the IDs to
@@ -130,6 +133,9 @@ The command stops with exit code 1 and prints the error on stderr in these cases
 
 - The feedback is empty or has only white space. The error is `the feedback is empty`. The task stays in its state.
 - The task is not in `awaiting_work_review`. The error is the [wrong state](../SKILL.md#shared-errors) error.
+- You gave an [override option](../SKILL.md#override-options). This form continues the plan session, so it refuses the
+  options. The error is `tasker task review cannot use <options>: the run continues the plan session of <issue key>`.
+  The task stays in its state. Run the command again without the options.
 - The task is stacked and its parent has landed. The error is
   `the parent <parent key> of <issue key> has landed; run tasker task update-branch <issue key> to move the task onto <base that the walk ends on> first`.
   See [`tasker task update-branch`](keeping-current.md#the-base-step-of-a-stacked-task).
