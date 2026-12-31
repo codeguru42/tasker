@@ -21,6 +21,8 @@ const NONE_SESSIONS =
   "issue-planner: none\nticket-list: none\nticket-list-review: none\n" +
   "issue-draft: none\nissue-review: none\nissue-post: none\nwrite: none\nopener: none\nreuse: none\ntask: none\n";
 
+const runModel = (...args: string[]) => runCommand(model, "model", ...args);
+
 // Makes sure that the file still holds before and that its folder holds no other file.
 function expectNothingChanged({ dir, path }: { dir: string; path: string }, before: string): void {
   expect(readFileSync(path, "utf8")).toBe(before);
@@ -61,7 +63,7 @@ describe("model", () => {
       const file = useConfigFile((dataRoot) => printedJson(rawWithProject(dataRoot)));
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runCommand(model, "model", REPO);
+      const result = await runModel(REPO);
 
       expect(result).toEqual({
         code: 0,
@@ -74,7 +76,7 @@ describe("model", () => {
     it("prints only the role that --role names", async () => {
       useConfigFile((dataRoot) => printedJson(rawWithProject(dataRoot)));
 
-      const result = await runCommand(model, "model", REPO, "--role", "plan");
+      const result = await runModel(REPO, "--role", "plan");
 
       expect(result).toEqual({ code: 0, out: "plan: opus (effort high)\n", err: "" });
     });
@@ -94,7 +96,7 @@ describe("model", () => {
         return printedJson(raw);
       });
 
-      const result = await runCommand(model, "model", REPO);
+      const result = await runModel(REPO);
 
       expect(result).toEqual({
         code: 0,
@@ -113,7 +115,7 @@ describe("model", () => {
       const file = useConfigFile((dataRoot) => printedJson(rawWithProject(dataRoot)));
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runCommand(model, "model", REPO, "--role", role);
+      const result = await runModel(REPO, "--role", role);
 
       expect(result.code).toBe(1);
       expect(result.out).toBe("");
@@ -132,7 +134,7 @@ describe("model", () => {
       });
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runCommand(model, "model", REPO);
+      const result = await runModel(REPO);
 
       expect(result.code).toBe(1);
       expect(result.out).toBe("");
@@ -152,11 +154,11 @@ describe("model", () => {
         return printedJson(raw);
       });
 
-      const none = await runCommand(model, "model", REPO, "--role", "ticket-planner");
-      const entry = await runCommand(model, "model", REPO, "--role", "orchestrator");
-      const question = await runCommand(model, "model", REPO, "--role", "question");
-      const specPlanner = await runCommand(model, "model", REPO, "--role", "spec-planner");
-      const subagent = await runCommand(model, "model", REPO, "--role", "issue-post");
+      const none = await runModel(REPO, "--role", "ticket-planner");
+      const entry = await runModel(REPO, "--role", "orchestrator");
+      const question = await runModel(REPO, "--role", "question");
+      const specPlanner = await runModel(REPO, "--role", "spec-planner");
+      const subagent = await runModel(REPO, "--role", "issue-post");
 
       expect(none).toEqual({ code: 0, out: "ticket-planner: none\n", err: "" });
       expect(entry).toEqual({ code: 0, out: "orchestrator: opus (effort xhigh)\n", err: "" });
@@ -175,7 +177,7 @@ describe("model", () => {
         message = (error as Error).message;
       }
 
-      const result = await runCommand(model, "model", REPO);
+      const result = await runModel(REPO);
 
       expect(result).toEqual({ code: 1, out: "", err: `${message}\n` });
       expect(result.err).toContain("  - bogus: unrecognized key");
@@ -186,7 +188,7 @@ describe("model", () => {
     it("fails for a role that does not exist", async () => {
       useConfigFile((dataRoot) => printedJson(rawWithProject(dataRoot)));
 
-      const result = await runCommand(model, "model", REPO, "--role", "chef");
+      const result = await runModel(REPO, "--role", "chef");
 
       expect(result.code).not.toBe(0);
       expect(result.out).toBe("");
@@ -207,7 +209,7 @@ describe("model", () => {
         return printedJson({ ...raw, dataRoot });
       });
 
-      const result = await runCommand(model, "model", "codeguru42/tasker");
+      const result = await runModel("codeguru42/tasker");
 
       expect(result).toEqual({ code: 0, out: THREE_REPO_TASKER_REPORT, err: "" });
     });
@@ -218,16 +220,7 @@ describe("model", () => {
       );
       const expected = threeRepoWithPlan({ provider: "claude", model: "opus", effort: "high" }, file.dataRoot);
 
-      const result = await runCommand(
-        model,
-        "model",
-        "codeguru42/tasker",
-        "opus",
-        "--role",
-        "plan",
-        "--effort",
-        "high",
-      );
+      const result = await runModel("codeguru42/tasker", "opus", "--role", "plan", "--effort", "high");
 
       expect(result).toEqual({ code: 0, out: "plan: opus (effort high)\n", err: NOTE });
       expect(readFileSync(file.path, "utf8")).toBe(printedJson(expected));
@@ -237,7 +230,7 @@ describe("model", () => {
       const file = useConfigFile((dataRoot) => printedJson(rawWithProject(dataRoot)));
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runCommand(model, "model", "not-a-repo");
+      const result = await runModel("not-a-repo");
 
       expect(result).toEqual({ code: 1, out: "", err: "repo key not found: not-a-repo\n" });
       expectNothingChanged(file, before);
@@ -249,7 +242,7 @@ describe("model", () => {
         const file = useConfigFile((dataRoot) => printedJson(rawWithProject(dataRoot)));
         const before = readFileSync(file.path, "utf8");
 
-        const result = await runCommand(model, "model", key);
+        const result = await runModel(key);
 
         expect(result).toEqual({ code: 1, out: "", err: `repo key not found: ${key}\n` });
         expectNothingChanged(file, before);
@@ -260,7 +253,7 @@ describe("model", () => {
       const file = useConfigFile((dataRoot) => printedJson({ ...threeRepoConfig(), dataRoot }));
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runCommand(model, "model", "CodeGuru42/Tasker");
+      const result = await runModel("CodeGuru42/Tasker");
 
       expect(result).toEqual({ code: 1, out: "", err: "repo key not found: CodeGuru42/Tasker\n" });
       expectNothingChanged(file, before);
@@ -270,7 +263,7 @@ describe("model", () => {
       const file = useConfigFile((dataRoot) => printedJson(rawWithProject(dataRoot)));
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runCommand(model, "model", REPO, "--repo", REPO);
+      const result = await runModel(REPO, "--repo", REPO);
 
       expect(result.code).toBe(1);
       expect(result.out).toBe("");
@@ -281,8 +274,8 @@ describe("model", () => {
     it("runs a print and a set without a store folder", async () => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
 
-      const printed = await runCommand(model, "model", REPO);
-      const set = await runCommand(model, "model", REPO, "sonnet", "--role", "plan", "--effort", "low");
+      const printed = await runModel(REPO);
+      const set = await runModel(REPO, "sonnet", "--role", "plan", "--effort", "low");
 
       expect(printed.code).toBe(0);
       expect(set).toEqual({ code: 0, out: "plan: sonnet (effort low)\n", err: NOTE });
@@ -296,7 +289,7 @@ describe("model", () => {
       const expected = rawFile(file.dataRoot);
       expected.repos.tasker.assistant.plan = { provider: "claude", model: "claude-opus-5-5", effort: "low" };
 
-      const result = await runCommand(model, "model", REPO, "--role", "plan", "claude-opus-5-5", "--effort", "low");
+      const result = await runModel(REPO, "--role", "plan", "claude-opus-5-5", "--effort", "low");
 
       expect(result).toEqual({ code: 0, out: "plan: claude-opus-5-5 (effort low)\n", err: NOTE });
       expectNothingChanged(file, printedJson(expected));
@@ -315,7 +308,7 @@ describe("model", () => {
       const expected = mixedRawFile(file.dataRoot);
       expected.repos.tasker.assistant.execute.model = PI_MODEL;
 
-      const result = await runCommand(model, "model", REPO, "--role", "execute", PI_MODEL);
+      const result = await runModel(REPO, "--role", "execute", PI_MODEL);
 
       expect(result).toEqual({ code: 0, out: `execute: ${PI_MODEL} (effort medium)\n`, err: NOTE });
       expectNothingChanged(file, printedJson(expected));
@@ -325,7 +318,7 @@ describe("model", () => {
       const file = useConfigFile((dataRoot) => printedJson(mixedRawFile(dataRoot)));
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runCommand(model, "model", REPO, "--role", "plan", "gpt-5");
+      const result = await runModel(REPO, "--role", "plan", "gpt-5");
 
       expect(result.code).toBe(1);
       expect(result.out).toBe("");
@@ -338,7 +331,7 @@ describe("model", () => {
       const expected = rawFile(file.dataRoot);
       expected.repos.tasker.assistant.review.effort = "low";
 
-      const result = await runCommand(model, "model", REPO, "--role", "review", "--effort", "low");
+      const result = await runModel(REPO, "--role", "review", "--effort", "low");
 
       expect(result).toEqual({ code: 0, out: "review: opus (effort low)\n", err: NOTE });
       expectNothingChanged(file, printedJson(expected));
@@ -349,7 +342,7 @@ describe("model", () => {
       const expected = rawFile(file.dataRoot);
       expected.repos.tasker.assistant.execute.effort = "high";
 
-      const result = await runCommand(model, "model", REPO, "--role", "execute", "--effort", "high");
+      const result = await runModel(REPO, "--role", "execute", "--effort", "high");
 
       expect(result.code).toBe(0);
       expectNothingChanged(file, printedJson(expected).trimEnd());
@@ -375,7 +368,7 @@ describe("model", () => {
       const expected = rawFile(file.dataRoot);
       expected.repos.tasker.sessions = { models: { [role]: { model: "opus", effort: "high" } } };
 
-      const result = await runCommand(model, "model", REPO, "--role", role, "opus", "--effort", "high");
+      const result = await runModel(REPO, "--role", role, "opus", "--effort", "high");
 
       expect(result).toEqual({ code: 0, out: `${role}: opus (effort high)\n`, err: NOTE });
       expectNothingChanged(file, printedJson(expected));
@@ -393,16 +386,7 @@ describe("model", () => {
         models: { "ticket-planner": { model: "claude-opus-5-5", effort: "xhigh" } },
       };
 
-      const result = await runCommand(
-        model,
-        "model",
-        REPO,
-        "--role",
-        "ticket-planner",
-        "claude-opus-5-5",
-        "--effort",
-        "xhigh",
-      );
+      const result = await runModel(REPO, "--role", "ticket-planner", "claude-opus-5-5", "--effort", "xhigh");
 
       expect(result).toEqual({ code: 0, out: "ticket-planner: claude-opus-5-5 (effort xhigh)\n", err: NOTE });
       expectNothingChanged(file, printedJson(expected));
@@ -420,7 +404,7 @@ describe("model", () => {
         models: { "ticket-planner": { model: PI_MODEL, effort: "xhigh" } },
       };
 
-      const result = await runCommand(model, "model", REPO, "--role", "ticket-planner", PI_MODEL, "--effort", "xhigh");
+      const result = await runModel(REPO, "--role", "ticket-planner", PI_MODEL, "--effort", "xhigh");
 
       expect(result).toEqual({ code: 0, out: `ticket-planner: ${PI_MODEL} (effort xhigh)\n`, err: NOTE });
       expectNothingChanged(file, printedJson(expected));
@@ -435,7 +419,7 @@ describe("model", () => {
       const expected = rawFile(file.dataRoot);
       expected.repos.tasker.sessions = { models: { reuse: { model: "opus", effort: "max" } } };
 
-      const result = await runCommand(model, "model", REPO, "--role", "reuse", "--effort", "max");
+      const result = await runModel(REPO, "--role", "reuse", "--effort", "max");
 
       expect(result).toEqual({ code: 0, out: "reuse: opus (effort max)\n", err: NOTE });
       expectNothingChanged(file, printedJson(expected));
@@ -453,7 +437,7 @@ describe("model", () => {
       const expected = rawFile(file.dataRoot);
       expected.repos.tasker.sessions = { models: { [role]: { model: "opus", effort } } };
 
-      const result = await runCommand(model, "model", REPO, "--role", role, "--effort", effort);
+      const result = await runModel(REPO, "--role", role, "--effort", effort);
 
       expect(result).toEqual({ code: 0, out: `${role}: opus (effort ${effort})\n`, err: NOTE });
       expectNothingChanged(file, printedJson(expected));
@@ -468,7 +452,7 @@ describe("model", () => {
       const expected = rawFile(file.dataRoot);
       expected.repos.tasker.sessions = { models: { "issue-review": { model: "sonnet", effort: "high" } } };
 
-      const result = await runCommand(model, "model", REPO, "--role", "issue-review", "sonnet");
+      const result = await runModel(REPO, "--role", "issue-review", "sonnet");
 
       expect(result).toEqual({ code: 0, out: "issue-review: sonnet (effort high)\n", err: NOTE });
       expectNothingChanged(file, printedJson(expected));
@@ -483,7 +467,7 @@ describe("model", () => {
       const expected = rawFile(file.dataRoot);
       expected.repos.tasker.sessions = { models: { orchestrator: { model: "sonnet", effort: "xhigh" } } };
 
-      const result = await runCommand(model, "model", REPO, "--role", "orchestrator", "sonnet");
+      const result = await runModel(REPO, "--role", "orchestrator", "sonnet");
 
       expect(result).toEqual({ code: 0, out: "orchestrator: sonnet (effort xhigh)\n", err: NOTE });
       expectNothingChanged(file, printedJson(expected));
@@ -495,7 +479,7 @@ describe("model", () => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runCommand(model, "model", REPO, "opus");
+      const result = await runModel(REPO, "opus");
 
       expect(result).toEqual({ code: 1, out: "", err: "name the role with --role\n" });
       expectNothingChanged(file, before);
@@ -506,7 +490,7 @@ describe("model", () => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runCommand(model, "model", "not-a-repo", "opus");
+      const result = await runModel("not-a-repo", "opus");
 
       expect(result).toEqual({ code: 1, out: "", err: "name the role with --role\n" });
       expectNothingChanged(file, before);
@@ -517,7 +501,7 @@ describe("model", () => {
       const file = useConfigFile((dataRoot) => printedJson({ ...rawWithProject(dataRoot), bogus: 1 }));
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runCommand(model, "model", "not-a-repo");
+      const result = await runModel("not-a-repo");
 
       expect(result.code).toBe(1);
       expect(result.out).toBe("");
@@ -533,7 +517,7 @@ describe("model", () => {
       badRaw.repos.tasker.assistant.plan.model = "gpt-5";
       const message = new ConfigError(configIssuesOf(() => parseConfig(badRaw, {}, "/home/test"))).message;
 
-      const result = await runCommand(model, "model", REPO, "--role", "plan", "gpt-5");
+      const result = await runModel(REPO, "--role", "plan", "gpt-5");
 
       expect(result).toEqual({ code: 1, out: "", err: `${message}\n` });
       expect(result.err).toContain("repos.tasker.assistant.plan.model: is not a claude model: gpt-5");
@@ -550,7 +534,7 @@ describe("model", () => {
         });
         const before = readFileSync(file.path, "utf8");
 
-        const result = await runCommand(model, "model", REPO, "--role", "plan", "opus");
+        const result = await runModel(REPO, "--role", "plan", "opus");
 
         expect(result.code).toBe(1);
         expect(result.out).toBe("");
@@ -570,7 +554,7 @@ describe("model", () => {
       });
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runCommand(model, "model", REPO, "--role", "ticket-planner", badModel);
+      const result = await runModel(REPO, "--role", "ticket-planner", badModel);
 
       expect(result.code).toBe(1);
       expect(result.out).toBe("");
@@ -582,7 +566,7 @@ describe("model", () => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runCommand(model, "model", REPO, "--role", "plan", "--effort", "extreme");
+      const result = await runModel(REPO, "--role", "plan", "--effort", "extreme");
 
       expect(result.code).not.toBe(0);
       expect(result.out).toBe("");
@@ -598,7 +582,7 @@ describe("model", () => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runCommand(model, "model", REPO, "--role", role, ...args);
+      const result = await runModel(REPO, "--role", role, ...args);
 
       expect(result).toEqual({
         code: 1,
@@ -613,7 +597,7 @@ describe("model", () => {
       async (role) => {
         useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
 
-        const result = await runCommand(model, "model", REPO, "--role", role);
+        const result = await runModel(REPO, "--role", role);
 
         expect(result).toEqual({ code: 0, out: `${role}: none\n`, err: "" });
       },
@@ -629,7 +613,7 @@ describe("model", () => {
           const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
           const before = readFileSync(file.path, "utf8");
 
-          const result = await runCommand(model, "model", REPO, "--role", role, ...args);
+          const result = await runModel(REPO, "--role", role, ...args);
 
           expect(result).toEqual({
             code: 1,
@@ -645,7 +629,7 @@ describe("model", () => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runCommand(model, "model", REPO, "--role", "write", "--effort", "high");
+      const result = await runModel(REPO, "--role", "write", "--effort", "high");
 
       expect(result).toEqual({
         code: 1,
@@ -665,7 +649,7 @@ describe("model", () => {
         });
         const before = readFileSync(file.path, "utf8");
 
-        const result = await runCommand(model, "model", REPO, "--role", role, "gpt-5");
+        const result = await runModel(REPO, "--role", role, "gpt-5");
 
         expect(result.code).toBe(1);
         expect(result.out).toBe("");
@@ -681,7 +665,7 @@ describe("model", () => {
       badRaw.repos.tasker.assistant.plan.effort = "xhigh";
       const message = new ConfigError(configIssuesOf(() => parseConfig(badRaw, {}, "/home/test"))).message;
 
-      const result = await runCommand(model, "model", REPO, "--role", "plan", "--effort", "xhigh");
+      const result = await runModel(REPO, "--role", "plan", "--effort", "xhigh");
 
       expect(result).toEqual({ code: 1, out: "", err: `${message}\n` });
       expect(result.err).toContain("repos.tasker.assistant.plan.effort");
@@ -696,7 +680,7 @@ describe("model", () => {
       });
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runCommand(model, "model", REPO, "--role", "question", "gpt-5");
+      const result = await runModel(REPO, "--role", "question", "gpt-5");
 
       expect(result.code).toBe(1);
       expect(result.out).toBe("");
