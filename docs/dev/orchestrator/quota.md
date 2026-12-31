@@ -10,10 +10,10 @@ limit".
 
 ## Quota
 
-The quota of Claude Code belongs to the whole account. If a `claude-code` task stops in `quota_blocked`, the
-orchestrator and all the task subagents also have no tokens. No session can act until the quota resets. For this reason,
-the orchestrator must plan the resume before the quota runs out. The orchestrator does this with cron jobs. A task
-subagent can have a five-hour job and a seven-day job.
+The quota of Claude Code belongs to the whole account. If a `claude` task stops in `quota_blocked`, the orchestrator and
+all the task subagents also have no tokens. No session can act until the quota resets. For this reason, the orchestrator
+must plan the resume before the quota runs out. The orchestrator does this with cron jobs. A task subagent can have a
+five-hour job and a seven-day job.
 
 A `pi` task in `quota_blocked` does not stop the orchestrator and the task subagents. A pi stop can give its ticket a
 third job, the pi job. [A pi stop](#a-pi-stop) and [The pi wait](#the-pi-wait) give its steps.
@@ -41,7 +41,7 @@ third job, the pi job. [A pi stop](#a-pi-stop) and [The pi wait](#the-pi-wait) g
   `repo`, `provider`, `receivedAt` and `event`. `event` is the raw `rate_limit_event` of the assistant. For example:
 
   ```json
-  [{"repo":"codeguru42/tasker","provider":"claude-code","receivedAt":"2026-10-12T00:23:23.713Z",
+  [{"repo":"codeguru42/tasker","provider":"claude","receivedAt":"2026-10-12T00:23:23.713Z",
     "event":{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","rateLimitType":"five_hour","resetsAt":1791778800,
       "unifiedWindows":{"five_hour":{"utilization":0.39,"resetsAt":1791778800},"seven_day":{"utilization":0.39,"resetsAt":1792206000}}}}}]
   ```
