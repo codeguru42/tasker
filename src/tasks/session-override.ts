@@ -2,6 +2,7 @@ import type { AssistantRole } from "../assistant/provider.js";
 import { type AssistantRoleChange, setAssistantRole } from "../config/edit.js";
 import { parseConfigText } from "../config/load.js";
 import { type Config, ConfigError } from "../config/schema.js";
+import { problemLines } from "../problem-lines.js";
 import type { Task } from "../store/store.js";
 
 // The values that a run gives for its new assistant session. The configuration file does not change.
@@ -53,9 +54,9 @@ export function configForRun(
     return parseConfigText(setAssistantRole(file.text, task.repoKey, use.role, change), file.path);
   } catch (error) {
     if (!(error instanceof ConfigError)) throw error;
-    const lines = error.issues.map((line) => `\n  - ${line}`).join("");
-    throw new Error(`${refusal}: the resulting values of the role ${use.role} are not valid:${lines}`, {
-      cause: error,
-    });
+    throw new Error(
+      `${refusal}: the resulting values of the role ${use.role} are not valid:\n${problemLines(error.issues)}`,
+      { cause: error },
+    );
   }
 }

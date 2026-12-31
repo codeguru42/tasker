@@ -6,6 +6,7 @@ import { LOCAL_PREFIX } from "../vcs/local-branch.js";
 import { expandPath } from "./expand.js";
 import { isObject } from "../object.js";
 import { errorMessage } from "../error-message.js";
+import { problemLines } from "../problem-lines.js";
 import { modelIssue } from "../assistant/models.js";
 import { PiConfigSchema } from "../assistant/pi/config.js";
 import type { AssistantProviderId } from "../assistant/provider.js";
@@ -692,7 +693,7 @@ export class ConfigError extends Error {
   readonly issues: string[];
 
   constructor(issues: string[]) {
-    super(`Invalid configuration:\n${issues.map((line) => `  - ${line}`).join("\n")}`);
+    super(`Invalid configuration:\n${problemLines(issues)}`);
     this.name = "ConfigError";
     this.issues = issues;
   }

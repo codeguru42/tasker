@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { detailSuffix } from "../../detail-suffix.js";
 import { errorMessage } from "../../error-message.js";
+import { problemLines } from "../../problem-lines.js";
 import { type AssistantResult, runAssistant } from "../../process/run-assistant.js";
 import { assistantSchemaPath, guardLimitsPath } from "../../store/layout.js";
 import { isObject } from "../../object.js";
@@ -117,11 +118,7 @@ function outcomeOfRun(
     const checked = piAnswer(messages, input.checkAnswer!);
     if (!checked.ok) {
       return {
-        outcome: fail(
-          ["the assistant gave no structured answer:", ...checked.problems.map((problem) => `  - ${problem}`)].join(
-            "\n",
-          ),
-        ),
+        outcome: fail(`the assistant gave no structured answer:\n${problemLines(checked.problems)}`),
         noAnswerProblems: checked.problems,
       };
     }

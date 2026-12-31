@@ -4,6 +4,7 @@ import type { Io } from "../cli.js";
 import type { Config } from "../config/schema.js";
 import { errorMessage } from "../error-message.js";
 import { checkPlanAnswer, planAnswerJsonSchema, type PlanAnswer } from "../plan/answer.js";
+import { problemLines } from "../problem-lines.js";
 import { transitionTask } from "../state/machine.js";
 import { planRevisionPath, planTranscriptPath } from "../store/layout.js";
 import { PlanFileWriteError, recordPlanRevision } from "../store/plan-file.js";
@@ -83,10 +84,7 @@ export interface PlanModeAnswerRequest<A, R> {
 }
 
 function refusedAnswerMessage(refused: string, problems: string[]): string {
-  return [
-    `the assistant returned ${refused} that tasker refuses:`,
-    ...problems.map((problem) => `  - ${problem}`),
-  ].join("\n");
+  return `the assistant returned ${refused} that tasker refuses:\n${problemLines(problems)}`;
 }
 
 class RunFailure extends Error {
