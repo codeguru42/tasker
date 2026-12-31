@@ -180,7 +180,10 @@ number. The column `ended` holds the mark that the work of the role ended.
 Each start makes a new spec planner, with one row in `roles` and one row in `role_sessions`. If the newest spec planner
 of the milestone is open, `tasker spec-planner start` stops with an error. It adds no row to the open spec planner and
 does not use its folder again. The number of a new spec planner is 1 more than the highest number for the repo key and
-the milestone slug, or 1 if there is none. A spec planner that an older tasker stored can have more than one start.
+the milestone slug, or 1 if there is none. A spec planner that an older tasker stored can have more than one start. The
+row in `role_sessions` holds the start values of the session. With `--no-session`, `tasker spec-planner start` stores
+only `subagents`, and the other six columns are NULL. The current session goes on with its own values, and tasker does
+not know them.
 
 The column `ticket_planner_run` is for a ticket planner. It holds its run number, which counts the ticket planners of
 one repo key and one milestone slug from 1. The column `end_kind` holds `normal` or `forced` for an ended spec planner
@@ -209,7 +212,8 @@ its pane. For a ticket set planner, the column `milestone_slug` holds its name s
 
 Without an initial name, `tasker ticket-planner start` does not open the role database and stores no row.
 `tasker ticket-planner name` stores both rows. The row in `role_sessions` has the values of `HERDR_TAB_ID` and
-`HERDR_PANE_ID` of the session, and its report pane is NULL. A resume of the session changes no row.
+`HERDR_PANE_ID` of the session, and its report pane is NULL. `tasker ticket-planner name` stores the values of its
+option `--start-values`. The start prompt gives them to the session. A resume of the session changes no row.
 
 With an initial name, `tasker ticket-planner start` looks for a ticket planner with the same repo key and milestone
 slug. The lookup takes an open row before an ended row, and then the row with the highest ID. It also gives the kind of
@@ -229,10 +233,11 @@ both rows. After each other start error, a session can run, so the rows stay.
 A handoff of a ticket planner keeps the row in `roles` and adds one row to `role_sessions`.
 `tasker ticket-planner start --handoff` stores this row at the same point of the start. After the code
 `agent_name_taken`, the command removes only the new row. After each other start error, the new row stays.
+`tasker ticket-planner start --handoff` stores the values of the new session, and not those of the old session.
 
 A later session of a ticket planner gets no row if it starts without the command.
 [The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) gives that start, for example after a
-crash. The newest row then names the tab and the pane of an older session.
+crash. The newest row then names the tab, the pane and the start values of an older session.
 
 `tasker ticket-planner close-tab` finds the old session by its pane ID and records no end. If the newest row of the
 ticket planner has this pane, the command stops. The command makes no role database and changes no row of a ticket
@@ -257,21 +262,41 @@ set. The planner number, the run number and the kind of end are NULL. No command
 open.
 
 One orchestrator is all starts of `tasker orchestrator start` with the same repo key and the same name slug. A second
-start uses the open row in `roles` and keeps its first initial name. It adds one row to `role_sessions`. The function
-`findOrchestrator` gives the open row with the IDs of its newest session.
+start uses the open row in `roles` and keeps its first initial name. It adds one row to `role_sessions`, with the start
+values of the new session. The function `findOrchestrator` gives the open row with the IDs of its newest session.
 
 The command stores the rows after it opens the tab and before it starts the session. If the session start fails with the
 code `agent_name_taken`, the command removes its row in `role_sessions`. If the orchestrator has no other row there, the
 command also removes the row in `roles`. After each other start error, a session can run, so the rows stay.
 
 A row of an orchestrator proves a start with the command. It does not prove that a session runs. A handoff adds no row,
-because the old orchestrator starts the new one without the command. The newest row then names the tab and the pane of
-an older session.
+because the old orchestrator starts the new one without the command. The newest row then names the tab, the pane and the
+start values of an older session.
 
 The table `role_sessions` has one row for each start of a role, with a link to the row of the role. The row has the tab
 ID, the pane ID, the report pane and the start time. The report pane is the value of `--report-to`, or NULL without this
 option. The row with the highest ID is the current session of the role. If the migration moved a start from an older
 schema version, its start time is NULL, because the old row had none.
+
+The row also has seven columns for the start values of the session. The start values of a session are the values of its
+role entry with the overrides of the start on top.
+[The overrides of a start](../../sessions.md#the-overrides-of-a-start) defines an override.
+
+| Column                | What it holds                                                                                                     |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `session_id`          | The random UUID that tasker gave the session with `--session-id`.                                                 |
+| `provider_session_id` | The session ID that the provider made. NULL for `claude` and for `pi`, because both use the session ID of tasker. |
+| `provider`            | The provider of the session.                                                                                      |
+| `model`               | The model of the session.                                                                                         |
+| `effort`              | The effort of the session.                                                                                        |
+| `config`              | The `config` of the session as JSON text, with no default filled in. `{}` if there is none.                       |
+| `subagents`           | The model and the effort of each subagent of both levels as JSON text.                                            |
+
+Two rows cannot have the same session ID. A row that an older schema version stored has NULL in each of these columns.
+
+The row holds one set of subagent values, as they were at the start. The row is a history of the start, so a later
+change of the configuration does not change it. A subagent start reads the configuration again, so a subagent can run
+with other values. tasker stores no row for a subagent. No table holds the runs of subagents.
 
 Each start of a spec planner stores a tab ID and a pane ID. A start that opens a new tab stores the IDs of this tab. A
 start in the current terminal and a start with `--no-session` store `HERDR_TAB_ID` and `HERDR_PANE_ID` of the shell that
@@ -296,7 +321,9 @@ The table `layout_steps` has one row for each layout step that ran, with its num
 Schema version 2 adds the table `layout_steps` and puts each stored milestone slug in lower case. Schema version 3 moves
 the rows of `spec_planner_records` into `roles` and `role_sessions`, links each approval to `roles` and removes the old
 table. The end mark of a moved spec planner is the mark of its newest start. Schema version 4 gives the column
-`ticket_planner_end_kind` the name `end_kind`. Schema version 5 adds the column `ticket_planner_no_milestone`.
+`ticket_planner_end_kind` the name `end_kind`. Schema version 5 adds the column `ticket_planner_no_milestone`. Schema
+version 6 adds the seven columns of the start values to `role_sessions`. It also adds the index that refuses a second
+row with the same session ID.
 
 ### The change from `planner.db`
 
