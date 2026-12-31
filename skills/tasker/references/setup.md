@@ -181,7 +181,7 @@ the command fails. To remove the old `config`, give `--config '{}'` with the new
 Before it writes, the command makes sure that the new configuration is valid, with the model check of the provider. Then
 it writes the new file in one step: a temporary file and a rename. It writes no default to the file. It prints the new
 entry of the role on stdout. It prints this note on stderr:
-`note: the new provider, model and effort apply only to new sessions. A continued session keeps the provider, the model and the effort that it started with. A continued pi session runs on the model that pi reported, if pi reported one.`
+`note: the new provider, model and effort apply only to new sessions. A continued session keeps the provider, the model and the effort that it started with. A continued pi session runs on the model that pi reported, if pi reported one. A continued pi session still trusts the extensions that it started with, even if you remove them from the config of the role.`
 A print gives no note.
 
 ### The errors
