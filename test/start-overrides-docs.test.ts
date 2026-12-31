@@ -248,3 +248,113 @@ describe("the provider of a running session in the docs", () => {
     expect(flat(readDoc(path))).not.toContain(old);
   });
 });
+
+describe("the override options in the references of the tasker skill", () => {
+  const reference = (name: string) => readDoc(`skills/tasker/references/${name}.md`);
+  const OPTIONS_HEADING = "The override options";
+  const optionsPart = (name: string) => flat(markdownSection(reference(name), OPTIONS_HEADING));
+
+  describe.each(["orchestrator", "ticket-planner", "spec-planner"])("%s.md", (role) => {
+    it.each([
+      "--provider <provider>",
+      "--model <model>",
+      "--effort <effort>",
+      "--config <json>",
+      "--subagents <json>",
+      "They do not change the configuration file.",
+      "(../../../docs/sessions.md#the-overrides-of-a-start)",
+      // The errors
+      "`--config is not valid JSON: <error>`",
+      "`--config must be a JSON object`",
+      "`--subagents is not valid JSON: <error>`",
+      "`--subagents must be a JSON object`",
+      `\`the start values of the role ${role} are not valid:\``,
+      // The stored values
+      "tasker stores the start values and the session ID of the session in the role database.",
+      "(../../../docs/dev/code/data-root.md#the-role-database)",
+    ])("has in its section of the options: %s", (words) => {
+      expect(optionsPart(role)).toContain(words);
+    });
+  });
+
+  it("say that a handoff of an orchestrator has no override and no stored values", () => {
+    expect(flat(reference("orchestrator"))).toContain(
+      "A handoff does not use this command, so the new session has no override and tasker stores no start and no start values.",
+    );
+  });
+
+  it.each([
+    [
+      "Start with no initial name",
+      "This start stores no start values. The start prompt gives them to the session as the value of `--start-values`.",
+    ],
+    [
+      "Start after a handoff",
+      "The values of the new session come from the configuration and from the override options of this command, so they can differ from the values of the first start.",
+    ],
+    [
+      "`tasker ticket-planner name`",
+      "Each run of the command uses the same `--start-values` argument, also after a refused name.",
+    ],
+  ])("give the rules of a ticket planner in the section %s", (heading, words) => {
+    expect(flat(markdownSection(reference("ticket-planner"), heading))).toContain(words);
+  });
+
+  it("say that the provider of the start decides the rename of a ticket planner", () => {
+    expect(flat(markdownSubsection(reference("ticket-planner"), "The steps of the name"))).toContain(
+      "The `provider` in `--start-values` decides the rename.",
+    );
+  });
+
+  it.each([
+    "`error: required option '--start-values <json>' not specified`",
+    "`--start-values is not valid JSON: <error>`",
+    "`--start-values must be a JSON object`",
+    "`--start-values is not valid:`",
+    "`the values of --start-values are not valid:`",
+  ])("give the error of --start-values: %s", (error) => {
+    expect(flat(markdownSubsection(reference("ticket-planner"), "Errors of the name"))).toContain(error);
+  });
+
+  it.each([
+    "`--no-session` refuses `--provider`, `--model`, `--effort` and `--config`.",
+    "`--no-session does not accept <options>: the current session goes on with its own values`",
+    "With `--no-session`, `--subagents` changes the values of the subagents of the current session.",
+    "A start with `--no-session` stores only the subagent values of the entry `spec-planner`, with `--subagents` on top.",
+    "tasker compares these values with the provider of the entry `spec-planner`, and not with the provider of the current session.",
+  ])("give the rules of --no-session: %s", (words) => {
+    expect(optionsPart("spec-planner")).toContain(words);
+  });
+
+  it.each([
+    ["orchestrator", "The session uses the provider, the model and the effort of `sessions.orchestrator`."],
+    ["ticket-planner", "The session uses the provider, the model and the effort of `sessions.ticket-planner`."],
+    ["ticket-planner", "The provider, the model, the effort and the output are also the same as in the first start."],
+    ["ticket-planner", "The `provider` of the entry `ticket-planner` decides the rename."],
+    ["spec-planner", "under the provider of the entry `sessions.spec-planner`"],
+    ["spec-planner", "with the provider, the model and the effort of `sessions.spec-planner`"],
+    ["spec-planner", "only to make sure that they exist"],
+  ])("no longer say in %s.md: %s", (name, old) => {
+    expect(flat(reference(name))).not.toContain(old);
+  });
+});
+
+describe("the override options in skills/tasker/SKILL.md", () => {
+  const skill = readDoc("skills/tasker/SKILL.md");
+
+  it("are named for the three start commands", () => {
+    expect(flat(markdownSubsection(skill, "Override options"))).toContain(
+      "The commands `tasker orchestrator start`, `tasker ticket-planner start` and `tasker spec-planner start` take `--provider`, `--model`, `--effort`, `--config` and `--subagents`.",
+    );
+  });
+
+  it.each([
+    "`--subagents <json>` and `--subagents=<json>`",
+    "The JSON of `--subagents` is one argument, from the first `{` to the matching `}`, also with spaces in it.",
+    "A brace inside a JSON string does not count.",
+    "If one pair of single quotes or double quotes stands around the JSON, remove this pair.",
+    'planner M33 — Next --subagents {"write": {"model": "opus", "effort": "high"}} --report-to w11:pG',
+  ])("have the rule for a planner request: %s", (words) => {
+    expect(flat(skill)).toContain(words);
+  });
+});

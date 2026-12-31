@@ -1628,7 +1628,7 @@ describe("the start of each session of the ticket planner in the docs", () => {
 
   it("has a section for the name command in the command reference", () => {
     expect(markdownSection(ticketPlannerReference(), "`tasker ticket-planner name`")).toContain(
-      "tasker ticket-planner name <name> [--repo <key>]",
+      "tasker ticket-planner name <name> --start-values <json> [--repo <key>]",
     );
   });
 
