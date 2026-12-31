@@ -50,6 +50,26 @@ describe("prompt-templates/question-pane/opener.md", () => {
       expect(text).toContain(missingPath);
     });
 
+    it.each([
+      ["planner", planner],
+      ["orchestrator", orchestrator],
+    ])("calls the program of the session its provider: %s", (_owner, text) => {
+      expect.soft(text).toContain("Its `provider` is the provider of the session.");
+      expect.soft(text).not.toContain("is the kind");
+    });
+
+    it("sets the field kind of the script to the provider for a planner", () => {
+      expect.soft(planner).toContain("`kind` to the provider of the session");
+      expect
+        .soft(planner)
+        .toContain("fields `ownerPaneId`, `cwd`, `agentName`, `kind`, `args`, `prompt`, and `decisionDir`");
+    });
+
+    it("sets the flag --kind to the provider for an orchestrator", () => {
+      expect.soft(orchestrator).toContain("`<kind>` is the provider of the session from step 4.");
+      expect.soft(orchestrator).toContain("herdr agent start <name> --kind <kind>");
+    });
+
     it("gives the rule for a missing entry before the split of the pane", () => {
       const rule = orchestrator.indexOf(missingPath);
       expect(rule).toBeGreaterThan(-1);

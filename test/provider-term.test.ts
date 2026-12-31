@@ -1,6 +1,6 @@
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { filesUnder, flat, markdownSubsection, readDoc } from "./helpers/doc-text.js";
+import { filesUnder, flat, markdownSection, markdownSubsection, readDoc } from "./helpers/doc-text.js";
 
 // The docs call the program that runs a session its provider. These patterns match the older term for it. They match no
 // other meaning of "kind", so they are only a guard and do not find each use.
@@ -13,7 +13,7 @@ const OLD_TERMS = [
   /\bkind, (?:the )?model\b/i,
 ];
 
-const CHANGED_DOCS = ["docs/config.md"];
+const CHANGED_DOCS = ["docs/config.md", "docs/sessions.md", "prompt-templates/question-pane/opener.md"];
 
 const HEADINGS = [
   {
@@ -91,5 +91,22 @@ describe("the provider in the configuration page", () => {
   it("says that the provider of a model is the upstream in the model forms of pi", () => {
     const forms = flat(markdownSubsection(readDoc("docs/dev/code/assistants.md"), "The model forms"));
     expect(forms).toContain("the provider of a model is the upstream");
+  });
+});
+
+describe("the provider at the start of a herdr session", () => {
+  const text = readDoc("docs/sessions.md");
+
+  it.each(["The start of a herdr session", "The herdr agent name in a handoff"])(
+    "says that the value of --kind is the provider: %s",
+    (heading) => {
+      const section = flat(markdownSection(text, heading));
+      expect.soft(section).toContain("The value of `--kind` is the provider of the session.");
+      expect.soft(section).toContain("--kind <kind> --pane <pane id>");
+    },
+  );
+
+  it("names no two kinds at the gates of a start", () => {
+    expect(flat(text)).not.toContain("for both kinds");
   });
 });
