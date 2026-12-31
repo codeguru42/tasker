@@ -110,43 +110,97 @@ The command exits with these codes:
 
 ## `tasker model`
 
-Prints or sets the model and the effort of each assistant role, each session role and each subagent role for a repo:
-`tasker model <repo> [<model>] [--role <role>] [--effort <effort>]`. The command needs no task and changes no task. For
-the configuration file, see [the Configuration section](../SKILL.md#configuration).
+Prints or sets the roles of a repo. For an assistant role, the command prints or sets the provider, the model, the
+effort and the `config`. For a session role or a subagent role, it prints or sets the model and the effort. The form is:
+
+```bash
+tasker model <repo> [--role <role>] [--provider <provider>] [--model <model>] [--effort <effort>] [--config <json>]
+```
+
+The command needs no task and changes no task. For the configuration file, see
+[the Configuration section](../SKILL.md#configuration).
 
 `<repo>` is a key of `repos` in the configuration, for example `codeguru42/tasker`. An issue key is not a repo key.
 
-`<model>` and `--effort` need `--role`. The assistant roles are `plan`, `execute` and `review`. The session roles are
-`ticket-planner`, `orchestrator`, `question` and `spec-planner`. The subagent roles are `issue-planner`, `ticket-list`,
-`ticket-list-review`, `issue-draft`, `issue-review`, `issue-post`, `write`, `opener`, `reuse` and `task`. The efforts
-are `low`, `medium`, `high`, `xhigh` and `max`. The efforts `xhigh` and `max` are for a session role or a subagent role
-only.
+A run with `--provider`, `--model`, `--effort` or `--config` is a set. A set changes one role and needs `--role`. Each
+other run is a print.
 
-Without `<model>` and `--effort`, the command prints one line for each role. The order is plan, execute, review,
-ticket-planner, orchestrator, question, spec-planner, issue-planner, ticket-list, ticket-list-review, issue-draft,
-issue-review, issue-post, write, opener, reuse, task. The lines of `opener` and `reuse` come right after the line of
-`write`. The line of `task` is the last line of the report. Each line has the form `<role>: <model> (effort <effort>)`,
-for example `plan: opus (effort high)`. A session role or a subagent role with no entry prints `<role>: none`, for
-example `ticket-planner: none`. With `--role`, it prints only that role.
+The assistant roles are `plan`, `execute` and `review`. The session roles are `ticket-planner`, `orchestrator`,
+`question` and `spec-planner`. The subagent roles are `issue-planner`, `ticket-list`, `ticket-list-review`,
+`issue-draft`, `issue-review`, `issue-post`, `write`, `opener`, `reuse` and `task`.
 
-With `<model>`, `--effort` or both, the command changes the model, the effort or both of the role that `--role` names.
-For an assistant role, it changes `repos.<key>.assistant.<role>`. It keeps `provider` and `config` of the role. For a
-session role or a subagent role, it changes `repos.<key>.sessions.models.<role>`. It adds the keys `sessions`, `models`
-and the role when the file has no such key. A session role or a subagent role with no entry needs both `<model>` and
-`--effort`. The command makes sure that the new configuration is valid, with the model check of the provider, before it
-writes. If the new configuration is not valid, the command prints the errors and changes nothing. Then the command
-writes the new file in one step: a temporary file and a rename. It prints the new line of the role on stdout. It prints
-this note on stderr:
-`note: the new model and effort apply only to new sessions. A continued session keeps the model and the effort that it started with. A continued pi session runs on the model that pi reported, if pi reported one.`
+The providers are `claude`, `pi` and `codex`. The options `--provider` and `--config` are only for the assistant roles.
+The efforts are `low`, `medium`, `high`, `xhigh` and `max`. The efforts `xhigh` and `max` are for a session role or a
+subagent role only.
 
-The command prints an error and exits with code 1 in these cases:
+### The output
 
-- You give `<model>` or `--effort` without `--role`. The error is `name the role with --role`. The command stops before
-  it reads the configuration.
+The command prints one JSON object on stdout. The entry `assistant.<role>` has the keys `provider`, `model`, `effort`
+and `config`. The entry `sessions.models.<role>` has the keys `model` and `effort`. If a session role or a subagent role
+has no entry in the file, its value is `null`. The values are those of the loaded configuration, so `config` also shows
+the defaults that the file does not have.
+
+A print with no `--role` gives each role. The order is plan, execute, review, ticket-planner, orchestrator, question,
+spec-planner, issue-planner, ticket-list, ticket-list-review, issue-draft, issue-review, issue-post, write, opener,
+reuse, task. With `--role`, the object has only the entry of that role. For example,
+`tasker model codeguru42/tasker --role execute` prints this object:
+
+```json
+{
+  "assistant": {
+    "execute": {
+      "provider": "pi",
+      "model": "openrouter/auto",
+      "effort": "medium",
+      "config": {
+        "trustedExtensions": [],
+        "correctiveTurns": 1
+      }
+    }
+  }
+}
+```
+
+### A set
+
+For an assistant role, a set changes `repos.<key>.assistant.<role>`. For a session role or a subagent role, it changes
+`repos.<key>.sessions.models.<role>`. It adds the keys `sessions`, `models` and the role when the file has no such key.
+A session role or a subagent role with no entry needs both `--model` and `--effort`. A key with no option keeps its
+value.
+
+The value of `--config` is a JSON object with keys for the `config` of the role:
+
+- If the provider stays the same, tasker merges the keys into the old `config`. A new value replaces the old value as a
+  whole, also a list.
+- If the provider changes, the object is the whole new `config`.
+- If the value of a key is `null`, tasker removes the key. If no key stays, tasker removes `config` from the file.
+
+If the provider changes with no `--config`, the old `config` stays. If the old `config` does not fit the new provider,
+the command fails. To remove the old `config`, give `--config '{}'` with the new provider.
+
+Before it writes, the command makes sure that the new configuration is valid, with the model check of the provider. Then
+it writes the new file in one step: a temporary file and a rename. It writes no default to the file. It prints the new
+entry of the role on stdout. It prints this note on stderr:
+`note: the new provider, model and effort apply only to new sessions. A continued session keeps the provider, the model and the effort that it started with. A continued pi session runs on the model that pi reported, if pi reported one.`
+A print gives no note.
+
+### The errors
+
+In each of these cases, the command prints an error on stderr, exits with code 1 and does not change the file. The
+command finds the first four cases before it reads the configuration. If a run has more than one of the first three
+problems, the command prints each one on its own line.
+
+- A set has no `--role`. The error is `name the role with --role`.
+- You give `--provider` or `--config` for a session role or a subagent role. The error is
+  `--provider is only for an assistant role, not for the role <role>`, or the same text with `--config`.
+- The value of `--config` is not a JSON object. The error is `--config must be a JSON object`. If the value is not valid
+  JSON, the error is `--config is not valid JSON: <reason>`.
+- You give an unknown role, provider or effort, or a second argument after `<repo>`. For example, the model as a second
+  argument gives `error: too many arguments for 'model'. Expected 1 argument but got 2`.
 - The configuration does not load. The command prints the loader errors. It does not check the repo key.
-- `<repo>` is not a key of `repos`. The error is `repo key not found: <key>`. The command changes no file. The check is
-  exact-case. For example, `CodeGuru42/Tasker` gives this error.
-- You give `<model>` or `--effort` for a session role or a subagent role that has no entry, and you do not give both.
-  The error is `the role <role> has no entry: give the model and --effort`. The file does not change.
-- The new configuration is not valid, for example when the model fails the model check of the provider, or when you give
-  `xhigh` or `max` for an assistant role. The error lists the problems, and the file does not change.
+- `<repo>` is not a key of `repos`. The error is `repo key not found: <key>`. The check is exact-case. For example,
+  `CodeGuru42/Tasker` gives this error.
+- A session role or a subagent role has no entry, and you do not give both options. The error is
+  `the role <role> has no entry: give --model and --effort`.
+- The new configuration is not valid. For example, the model fails the model check of the provider, the `config` has a
+  key that the provider does not have, or an assistant role gets `xhigh` or `max`. The error lists the problems.
