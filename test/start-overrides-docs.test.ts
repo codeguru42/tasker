@@ -157,3 +157,49 @@ describe("the stored start values in docs/dev/code/data-root.md", () => {
     expect(flat(section)).toContain(words);
   });
 });
+
+/** Give the lines after the line of the heading, up to the next heading of any level, on one line. */
+function partOf(path: string, headingLine: string): string {
+  const lines = readDoc(path).split("\n");
+  const start = lines.indexOf(headingLine);
+  expect(start, `${headingLine} in ${path}`).toBeGreaterThan(-1);
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((line) => /^#{1,6} /.test(line));
+  return flat((end === -1 ? rest : rest.slice(0, end)).join("\n"));
+}
+
+describe("the overrides of a start at each subagent start", () => {
+  it.each([
+    { path: "docs/dev/planner-subagent/planner-subagent.md", heading: "## The start", root: "../../" },
+    { path: "docs/dev/planner.md", heading: "#### The subagents of the list", root: "../" },
+    { path: "docs/dev/planner.md", heading: "### The drafts of a session with no role", root: "../" },
+    {
+      path: "docs/dev/orchestrator/pick-the-tickets.md",
+      heading: "### The start of a task subagent",
+      root: "../../",
+    },
+    {
+      path: "docs/dev/question-pane/question-pane.md",
+      heading: "#### The model of an opener subagent or a reuse subagent",
+      root: "../../",
+    },
+    {
+      path: "docs/dev/question-pane/question-pane.md",
+      heading: "#### The actor of each write action",
+      root: "../../",
+    },
+  ])("win over the entry in $path, $heading", ({ path, heading, root }) => {
+    expect(partOf(path, heading)).toContain(
+      `[${HEADING}](${root}sessions.md#the-overrides-of-a-start) win over the entry, also after a failed read.`,
+    );
+  });
+});
+
+describe("the start values of a ticket set planner in docs/dev/planner.md", () => {
+  it.each([
+    "The session takes the value of `--start-values` from its start prompt.",
+    "Each run of `tasker ticket-planner name` uses the same `--start-values` argument, also after a refused name.",
+  ])("have their steps in the part of this planner: %s", (words) => {
+    expect(partOf("docs/dev/planner.md", "### The ticket set planner")).toContain(words);
+  });
+});

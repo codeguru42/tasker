@@ -235,6 +235,23 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     );
   });
 
+  it.each(["MODEL_ISSUE_DRAFT", "MODEL_ISSUE_REVIEW", "MODEL_ISSUE_POST"])(
+    "says that %s holds the values after the overrides",
+    (placeholder) => {
+      const description = readPromptTemplate(path).placeholders[placeholder];
+      expect.soft(description).toContain("with the overrides of the start of the starter on top");
+      expect.soft(description).toContain("or null after a failed read with no override");
+      expect.soft(description).not.toContain("as read");
+    },
+  );
+
+  it.each([
+    "Each model entry already holds the overrides that your starter got at its own start.",
+    "If a model entry has only a model or only an effort, pass only this value.",
+  ])("gives the rule for the values of a model entry: %s", (words) => {
+    expect(plannerTemplateBody("planner-subagent")).toContain(words);
+  });
+
   it("says what to do when a state of a match is not known", () => {
     expect(plannerTemplateBody("planner-subagent")).toContain(
       "If a state is not known, change no draft and make no new draft for this item. Name that match in your result.",
