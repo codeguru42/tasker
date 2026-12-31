@@ -1,0 +1,95 @@
+import { dirname, join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { filesUnder, flat, markdownSubsection, readDoc } from "./helpers/doc-text.js";
+
+// The docs call the program that runs a session its provider. These patterns match the older term for it. They match no
+// other meaning of "kind", so they are only a guard and do not find each use.
+const OLD_TERMS = [
+  /\b(?:agent|session|assistant|configured) kinds?\b/i,
+  /\bkinds? `(?:claude|pi|codex)`/i,
+  /\bkind is `(?:claude|pi|codex)`/i,
+  /\bkind other than `claude`/i,
+  /\borchestrator of (?:another|each|any) kind\b/i,
+  /\bkind, (?:the )?model\b/i,
+];
+
+const CHANGED_DOCS = ["docs/config.md"];
+
+const HEADINGS = [
+  {
+    path: "docs/config.md",
+    heading: "### The seam of a provider",
+    oldLink: "#the-seam-of-an-agent-kind)",
+  },
+];
+
+/** Give the path of each Markdown file of the docs, the prompt templates and the skills. */
+function markdownPaths(): string[] {
+  return ["docs", "prompt-templates", "skills"].flatMap(filesUnder).filter((path) => path.endsWith(".md"));
+}
+
+/** Give the anchor of each heading of the Markdown text. */
+function headingAnchors(text: string): string[] {
+  return [...text.matchAll(/^#{1,6} (.+)$/gm)].map((match) =>
+    (match[1] ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N} _-]/gu, "")
+      .replaceAll(" ", "-"),
+  );
+}
+
+describe("the term provider", () => {
+  it.each(CHANGED_DOCS)("does not use the old term in %s", (path) => {
+    const text = flat(readDoc(path));
+    for (const pattern of OLD_TERMS) expect.soft(text).not.toMatch(pattern);
+  });
+
+  it.each(HEADINGS)("renames the heading $heading", ({ path, heading, oldLink }) => {
+    expect.soft(readDoc(path).split("\n")).toContain(heading);
+    expect.soft(markdownPaths().filter((file) => readDoc(file).includes(oldLink))).toEqual([]);
+  });
+
+  it("resolves each link to a heading with the word provider", () => {
+    const links = markdownPaths().flatMap((path) =>
+      [...readDoc(path).matchAll(/\]\(([^)\s#]*)#([^)\s]*provider[^)\s]*)\)/g)]
+        .map((match) => ({ path, target: match[1] ?? "", anchor: match[2] ?? "" }))
+        .filter(({ target }) => !target.includes("://")),
+    );
+    expect(links).not.toEqual([]);
+    const broken = links.filter(({ path, target, anchor }) => {
+      const file = target === "" ? path : join(dirname(path), target);
+      return !headingAnchors(readDoc(file)).includes(anchor);
+    });
+    expect(broken).toEqual([]);
+  });
+});
+
+describe("the provider in the configuration page", () => {
+  const page = flat(readDoc("docs/config.md"));
+
+  it("says which sessions and which flags the seam covers", () => {
+    const seam = flat(markdownSubsection(readDoc("docs/config.md"), "The seam of a provider"));
+    expect.soft(seam).not.toBe("");
+    expect.soft(seam).not.toMatch(/\bkinds?\b/i);
+    expect.soft(seam).toContain("This section covers a session of a role, not a task run.");
+    expect.soft(seam).toContain("The flag in the table belongs to `pi`, and its value is the upstream.");
+  });
+
+  it("defines the provider of a session", () => {
+    expect(page).toContain("The provider of a session is the program that runs the session");
+  });
+
+  it("separates the provider of a session from the upstream of a model", () => {
+    expect
+      .soft(page)
+      .toContain("Here `--provider` is a flag of a `tasker` command, and its value is the provider of the session.");
+    expect.soft(page).toContain("`<provider>` in this form means the upstream");
+    expect.soft(page).toContain("In this form, `<provider>` means the upstream");
+  });
+
+  it("says that the provider of a model is the upstream in the model forms of pi", () => {
+    const forms = flat(markdownSubsection(readDoc("docs/dev/code/assistants.md"), "The model forms"));
+    expect(forms).toContain("the provider of a model is the upstream");
+  });
+});
