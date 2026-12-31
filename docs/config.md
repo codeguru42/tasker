@@ -419,9 +419,9 @@ Each subagent entry sets the model and the effort of one kind of subagent:
 | `reuse`              | The model and the effort of a reuse subagent.                    | `orchestrator`, `ticket-planner`, `spec-planner` |
 | `task`               | The model and the effort of a task subagent.                     | `orchestrator`                                   |
 
-Each start of an orchestrator, a ticket planner or a spec planner needs the entry of its own role and the entry
-`question`. `tasker spec-planner start` needs its two entries also with `--no-session`. A role with a missing entry does
-not start. The command names each missing path in this form:
+Each of the commands `tasker orchestrator start`, `tasker ticket-planner start` and `tasker spec-planner start` needs
+the entry of its own role and the entry `question`. `tasker spec-planner start` needs its two entries also with
+`--no-session`. If one of these entries is missing, the command stops. The command names each missing path in this form:
 
 ```
 repos.<key>.sessions.question is missing: add this entry to the configuration file
