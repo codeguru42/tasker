@@ -192,18 +192,20 @@ folder's `origin` URL. It selects the repo whose configured remote matches that 
 Run every start in a herdr pane. tasker requires `HERDR_PANE_ID` in the form `<workspace>:<pane>`, also with
 `--report-to` or `--no-session`. tasker checks only this form. A well-formed ID can pass after its pane closes.
 
-By default, tasker starts the configured session kind in the current terminal. With `--new-tab`, tasker starts the
-session in a new herdr tab. With `--no-session`, tasker starts no session and prints the filled start prompt on stdout.
-The prompt is the complete stdout result. The current session can use it to start spec planner role work.
+By default, tasker starts the session in the current terminal, under the provider of the entry `sessions.spec-planner`.
+With `--new-tab`, tasker starts the session in a new herdr tab. With `--no-session`, tasker starts no session and prints
+the filled start prompt on stdout. The prompt is the complete stdout result. The current session can use it to start
+spec planner role work.
 
 Pass `--no-session` before or after the initial name. Commander also accepts `--repo` and `--report-to` in their
 space-separated and equals forms. Help flags print help without starting a planner. Missing arguments and unknown flags
 follow Commander’s normal errors.
 
-For `--no-session`, tasker still loads the full configuration and makes sure that it is valid. This start does not use
-the configured session kind or spec planner model. tasker makes sure that the repo key and the pane ID are valid. It
-prepares the planner folder and stores the start in the role database. tasker closes the database before it prints the
-prompt. If it cannot store the start, stdout stays empty.
+For `--no-session`, tasker still loads the full configuration and makes sure that it is valid. This start needs the
+entries `spec-planner` and `question` of [`sessions`](../../../docs/config.md#sessions) only to make sure that they
+exist. The current session keeps its own program, model and effort. tasker makes sure that the repo key and the pane ID
+are valid. It prepares the planner folder and stores the start in the role database. tasker closes the database before
+it prints the prompt. If it cannot store the start, stdout stays empty.
 
 Each start stores a tab ID, a pane ID and the report pane. A start that opens a new tab stores the IDs of this tab. A
 start in the current terminal and a start with `--no-session` store `HERDR_TAB_ID` and `HERDR_PANE_ID` of the shell that
@@ -229,10 +231,10 @@ For example, run this command in a herdr pane:
 tasker spec-planner start "M32 — Initial Planner" --repo codeguru42/tasker
 ```
 
-tasker starts the configured session kind. If `sessions.models.spec-planner` is present, tasker uses it. tasker waits
-for the session to end and returns its exit code. It reports session errors and signals on stderr. If the session cannot
-start, the spec planner is still open. Before you run the start again, end the spec planner with
-[a forced end](#a-forced-end), because its handoff is not complete.
+tasker starts the session with the provider, the model and the effort of `sessions.spec-planner`. tasker waits for the
+session to end and returns its exit code. It reports session errors and signals on stderr. If the session cannot start,
+the spec planner is still open. Before you run the start again, end the spec planner with [a forced end](#a-forced-end),
+because its handoff is not complete.
 
 The terminal sends SIGINT to tasker and its child. tasker waits while the child handles SIGINT. If tasker receives
 SIGTERM, it sends SIGTERM to the child and waits for it to end.
@@ -286,6 +288,9 @@ Each listed failure exits with code 1 before tasker starts a session.
 - Without `--repo`, tasker must read the current Git origin and find exactly one matching repo. Pass `--repo <key>` if
   it cannot.
 - The initial name must contain an ASCII letter or digit.
+- The entries `spec-planner` and `question` of the repo must exist. The error is
+  `repos.<key>.sessions.<role> is missing: add this entry to the configuration file`. tasker prints one line for each
+  missing entry.
 - `HERDR_PANE_ID` must be set and have the form `<workspace>:<pane>`.
 - tasker must be able to read the role database.
 - [The change from `planner.db`](#the-change-from-plannerdb) must pass.
