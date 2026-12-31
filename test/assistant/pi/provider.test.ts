@@ -38,7 +38,7 @@ import {
   REPORTED_PI_MODEL,
   ROUTER_PI_MODEL,
 } from "../../helpers/pi-provider.js";
-import { relativeSessionFolderReason } from "../../helpers/pi-reasons.js";
+import { relativeSessionFolderReason, untrustedExtensionReason } from "../../helpers/pi-reasons.js";
 import { checkSummaries } from "../../helpers/doctor.js";
 import { useMissingFile, useTempDir } from "../../helpers/temp.js";
 
@@ -763,6 +763,24 @@ describe("createPiProvider execute runs", () => {
 
     expect(refusalOf(outcome).reason).toBe(
       `pi can load extensions that assistant.trustedExtensions does not list: ${extension} (the extensions folder of the agent folder). Add each key to assistant.trustedExtensions of the repo.`,
+    );
+    expectNothingStarted(setup, onSpawn);
+  });
+
+  it.each([
+    ["new", false],
+    ["continued", true],
+  ])("names the key of the role for an untrusted extension of a %s run", async (_kind, resume) => {
+    const onSpawn = vi.fn();
+    const setup = executeSetup({ onSpawn, role: "execute", resume });
+    mkdirSync(join(setup.agentDir, "extensions"));
+    const extension = join(setup.agentDir, "extensions", "untrusted.js");
+    writeFileSync(extension, "");
+
+    const outcome = await callPi(setup.input, setup.files);
+
+    expect(refusalOf(outcome).reason).toBe(
+      untrustedExtensionReason("execute", `${extension} (the extensions folder of the agent folder)`),
     );
     expectNothingStarted(setup, onSpawn);
   });
