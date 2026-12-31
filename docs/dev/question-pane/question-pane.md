@@ -605,11 +605,13 @@ The orchestrator leaves the pane open and stops the run until the user speaks.
 An orchestrator of the kind `claude` does these steps at each start of an opener subagent or a reuse subagent:
 
 1. Run `tasker show-config --repo <repo key>`. See [`sessions`](../../config.md#sessions).
-2. For an opener subagent, read the entry `.sessions.models.opener`. For a reuse subagent, read
-   `.sessions.models.reuse`.
+2. For an opener subagent, read the entry `.sessions.orchestrator.subagents.opener`. For a reuse subagent, read
+   `.sessions.orchestrator.subagents.reuse`.
 3. If the read fails, follow [the failure rule](../shared/limits.md#the-failure-rule). Then pass no `model` and no
    `effort`, and start the subagent.
-4. If the read gives no entry, pass no `model` and no `effort`.
+4. If the read works and gives no entry, do not start the subagent. Name the missing path, for example
+   `repos.<key>.sessions.orchestrator.subagents.opener`. This is a failed start. Then
+   [the failure rule](../shared/limits.md#the-failure-rule) applies. No pane starts, and the run stops.
 5. If the read gives an entry, pass the `effort` of the entry.
 6. Pass the `model` that [The model of the start](../planner-subagent/planner-subagent.md#the-model-of-the-start) gives
    for the `model` of the entry. If the map gives no model, pass no `model`.
@@ -623,10 +625,10 @@ of Claude Code that shows that schema.
 The model and the effort go in the parameters `model` and `effort` of the `Agent` call. They never go in the text of a
 prompt. The opener prompt, the reuse prompt and the session prompt do not change.
 
-A failed read or a missing entry holds back no start. The rule for a write of the configuration file of tasker in
-[The actor of each write action](#the-actor-of-each-write-action) stays and wins for its case. Its case is the run of
-`tasker show-config` after the report of a write subagent that wrote the configuration file of tasker. If that run exits
-with 1, no pane starts until the user puts the file back.
+A failed read holds back no start. A missing entry stops the start, as step 4 says. The rule for a write of the
+configuration file of tasker in [The actor of each write action](#the-actor-of-each-write-action) stays and wins for its
+case. Its case is the run of `tasker show-config` after the report of a write subagent that wrote the configuration file
+of tasker. If that run exits with 1, no pane starts until the user puts the file back.
 
 The time of the read:
 
@@ -1419,9 +1421,10 @@ this limit. The body count is the output of this command:
 awk 'n>1; n<2 && /^---$/ {n++}' prompt-templates/question-pane/session.md | wc -wm
 ```
 
-The question session runs with the model and the effort of the entry `sessions.models.question` of
-[`sessions`](../../config.md#sessions). If `sessions.models` has no entry `question`, the rule of that section for a
-role with no entry applies.
+The question session runs with the provider, the model and the effort of the entry `sessions.question` of
+[`sessions`](../../config.md#sessions). The provider of the pane owner has no effect on it. If a read works and finds no
+entry of `question`, the question session does not start. The reader names the missing path
+`repos.<key>.sessions.question`.
 
 The reason: on 2026-11-13, operator-docs wrote the prompt of the question session in its own words at each pane start.
 The words differed. The user said: "File an issue to make it a tracked doc rather than embedded in the operator
@@ -1600,8 +1603,8 @@ session runs `printf '%s' '<new text>' | jq -s -e 'length == 1 and (.[0] | type 
 
 The form `jq -e 'type == "object"'` without `-s` does not serve. It can exit with 0 for a text with two values.
 
-A value that a `tasker` command sets goes through that command, not through a write of a file. Examples are
-`assistant.<role>` and `sessions.models`, which `tasker model` sets.
+A value that a `tasker` command sets goes through that command, not through a write of a file. An example is
+`assistant.<role>`, which `tasker model` sets.
 
 For a message to a session other than the pane owner, the message gives the name of the session and the text verbatim.
 Such a message has no command and no undo step.
@@ -1832,23 +1835,31 @@ write subagent makes it with `mkdir -p` before the write. If a file is already a
 compares its text with the approved text. The same text counts as written, for example after a retry. Other text is a
 failed command, and the write subagent writes nothing. The reason: a write over the file loses a file of the data root.
 
-Right before each start of a write subagent, the orchestrator runs `tasker show-config --repo <repo key>` and reads
-`.sessions.models.write`. With an entry, the `Agent` call gives the `effort` of the entry. It gives the `model` that
+Right before each start of a write subagent, the pane owner runs `tasker show-config --repo <repo key>`. It reads the
+entry of its own role:
+
+- An orchestrator reads `.sessions.orchestrator.subagents.write`.
+- A spec planner reads `.sessions["spec-planner"].subagents.write`.
+- A ticket planner reads `.sessions["ticket-planner"].subagents.write`.
+
+With an entry, the `Agent` call gives the `effort` of the entry. It gives the `model` that
 [The model of the start](../planner-subagent/planner-subagent.md#the-model-of-the-start) gives for the `model` of the
-entry. If the map of that subsection gives no model, the call gives no `model` and still gives the `effort`. With no
-entry, the call gives no model and no effort, as [Sessions](../../config.md#sessions) says for a subagent role with no
-entry.
+entry. If the map of that subsection gives no model, the call gives no `model` and still gives the `effort`.
+
+If the read works and gives no entry, do not start the subagent. Name the missing path, for example
+`repos.<key>.sessions.orchestrator.subagents.write`. This is a failed start. The next paragraph gives the rule for a
+failed start.
 
 A failed read follows [the failure rule](../shared/limits.md#the-failure-rule). The write subagent then starts with no
 model and no effort, because the user already approved the action. A failed start runs no write action. A refused
 `Agent` call is also a failed start. The pane owner tells the user each action that did not run.
 
-Each `Agent` call that starts a write subagent gives the subagent type `general-purpose`, also after a failed read and
-with no entry. It never gives the type `fork`, and it never leaves out the type. A fork ignores `model` and `effort`,
-and it gets the context of the orchestrator. A named type does not depend on the default type of the `Agent` tool.
+Each `Agent` call that starts a write subagent gives the subagent type `general-purpose`, also after a failed read. It
+never gives the type `fork`, and it never leaves out the type. A fork ignores `model` and `effort`, and it gets the
+context of the orchestrator. A named type does not depend on the default type of the `Agent` tool.
 
-A running write subagent keeps its `model` and its `effort`, also after a change of `.sessions.models.write`. Each new
-start reads the entry again. This also holds for the new write subagent after
+A running write subagent keeps its `model` and its `effort`, also after a change of its entry `write`. Each new start
+reads the entry again. This also holds for the new write subagent after
 [a denied call](../shared/tasker-commands.md#a-denied-command), under the same approval.
 
 Right before it writes a user-level file, the write subagent runs `sha256sum <path>` again in its own call. A hash that
@@ -2586,7 +2597,7 @@ paragraphs say.
 
 For an orchestrator, the pane owner makes a reuse only when all these conditions hold:
 
-- Its kind is `claude`. No one measured a context clear in a pi session.
+- The pane owner and the question session both run under `claude`. No one measured a context clear in a pi session.
 - The rounds ended with a round that found nothing new, and the report names no failed round.
 - The report gives no open finding.
 - A next open question exists, as [Start](#start) defines it.
@@ -2594,14 +2605,22 @@ For an orchestrator, the pane owner makes a reuse only when all these conditions
   open".
 - The user did not tell the pane owner to close the pane, or that it is closed.
 
-For a planner pane owner, the pane owner reuses only when its kind is `claude`, the final report has no failed round or
-open finding, the last round found nothing new, the next question is the first eligible `open` row in queue order, and
-the user has not asked for a close. For the milestone planner, the two groups of [Start](#start) come before the queue
-order. A skipped question is not eligible during the current run. If no eligible row remains, the run ends without
-reopening a skipped row. An early end before a round finds nothing new closes the pane even if every proposal so far has
-a decision. A `pi` owner closes the current pane and opens a new pane for the next eligible question, as the State table
-says. In each other case, the pane owner closes the pane. A close with no rounds stays a close. Examples are a close
-that the user asks for and the close after a report that the pane owner refuses.
+For a planner pane owner, the pane owner makes a reuse only when all these conditions hold:
+
+- The pane owner and the question session both run under `claude`.
+- The final report has no failed round or open finding.
+- The last round found nothing new.
+- The next question is the first eligible `open` row in queue order.
+- The user did not ask for a close.
+
+For the milestone planner, the two groups of [Start](#start) come before the queue order. A skipped question is not
+eligible during the current run. If no eligible row remains, the run ends without reopening a skipped row. An early end
+before a round finds nothing new closes the pane even if every proposal so far has a decision. In each other case, the
+pane owner closes the pane.
+
+If the pane owner or the question session runs under `pi`, the pane owner closes the current pane. It opens a new pane
+for the next eligible question, as the State table says. A close with no rounds stays a close. Examples are a close that
+the user asks for and the close after a report that the pane owner refuses.
 
 For the planner, `close-question-pane.js` closes a question pane and treats only a parsed `pane_not_found` error as an
 already successful close. The planner leaves the pane open and reports the command and error for any other failure. The
@@ -2803,7 +2822,7 @@ The user holds no state of its own in this table. The column "Who tells whom" gi
 | The final report arrives, and no accepted report names a match of a check answer                                                                         | Waits at its prompt                     | Sends each such match to the planner of the orchestrator, with its proposal or as one planning request. Sends no check answer after this point                                                                                                                                                                                                                                                                                                    |                      | The pane owner tells the planner                                 |
 | The report of the rounds arrives, and each condition of a reuse holds                                                                                    | Waits at its prompt until the reuse     | Sends the ack. A planner pane owner then writes each accepted proposal file, as [Pane proposal files](../shared/pane-proposals.md) says. Routes findings under [the owner-specific routing rule](#the-rounds-before-the-close). Starts the reuse subagent                                                                                                                                                                                         |                      | The question session tells the pane owner                        |
 | The report of the rounds arrives, and a condition of a reuse fails                                                                                       | Waits at its prompt until the close     | Sends the ack. A planner pane owner then writes each accepted proposal file, as [Pane proposal files](../shared/pane-proposals.md) says. Routes findings under [the owner-specific routing rule](#the-rounds-before-the-close). Closes the pane. A run goes on                                                                                                                                                                                    |                      | The question session tells the pane owner                        |
-| The kind of the pane owner is not `claude`, and a reuse is due                                                                                           | Waits at its prompt until the close     | Closes the pane. The next question gets a new pane                                                                                                                                                                                                                                                                                                                                                                                                |                      |                                                                  |
+| The pane owner or the question session does not run under `claude`, and a reuse is due                                                                   | Waits at its prompt until the close     | Closes the pane. The next question gets a new pane                                                                                                                                                                                                                                                                                                                                                                                                |                      |                                                                  |
 | The reuse subagent waits for the question session                                                                                                        | Waits at its prompt                     | Waits for the report of the reuse subagent. The pane stays open                                                                                                                                                                                                                                                                                                                                                                                   |                      | The pane owner tells the reuse subagent                          |
 | The question session is in `blocked` when the reuse subagent waits                                                                                       | `blocked`                               | Tells the user the name and the pane id. The pane stays open                                                                                                                                                                                                                                                                                                                                                                                      |                      | The pane owner tells the user                                    |
 | The wait of the reuse subagent fails or reaches its time limit                                                                                           | Any                                     | Closes the pane. The next question gets a new pane                                                                                                                                                                                                                                                                                                                                                                                                |                      | The reuse subagent tells the pane owner                          |
@@ -2855,8 +2874,8 @@ If two rows match, the rows of one bullet below follow its rule:
 - The row "The user ends the run before the pane owner starts the reuse subagent" wins over the row of a reuse.
 - The row "A message for an earlier question of the pane arrives after the context clear" wins over the row of a
   decision message that the pane owner refuses.
-- The row "The kind of the pane owner is not `claude`, and a reuse is due" wins over the row "The report of the rounds
-  arrives, and each condition of a reuse holds".
+- The row "The pane owner or the question session does not run under `claude`, and a reuse is due" wins over the row
+  "The report of the rounds arrives, and each condition of a reuse holds".
 - The row "A decision message gives a metadata request" wins over the rows "The decision message does not settle it" and
   "A "No decision" message" for the start of the write subagent of a metadata request. For a settled message, it follows
   the row "A settled decision message gives a write action".
@@ -2962,9 +2981,10 @@ them again.
 On 2026-11-13, the task subagent of #910 ran one test session with herdr 0.9.3 and Claude Code 2.1.325, and the user
 approved the commands. The session started in the local clone with
 `herdr agent start measure-910 --kind claude --pane wB:p2M --timeout 120000 -- -n measure-910 '<prompt>'`. The entry
-`sessions.models.question` was not set, so the session ran with the default model. Its status line showed
-`[Opus 5.5 medium]` before the clear, after the clear and at the end. No permission prompt came up. No one measured the
-wait of step 3 of the reuse prompt, and no one measured a permission that the user granted.
+`sessions.models.question` was not set, so the session ran with the default model. This key belongs to the layout of
+that time. Its status line showed `[Opus 5.5 medium]` before the clear, after the clear and at the end. No permission
+prompt came up. No one measured the wait of step 3 of the reuse prompt, and no one measured a permission that the user
+granted.
 
 - 2026-11-13: `herdr pane send-text wB:p2M '/clear'` and then `herdr pane send-keys wB:p2M enter` both exited with 0.
   The pane id `wB:p2M` stayed the same. The process stayed the same: `ps -o pid=,comm= -p $PPID` in the session printed
