@@ -217,14 +217,14 @@ describe("claudeModelCheck", () => {
   it("gives ok for a claude-code model", async () => {
     expect(await claudeModelCheck("opus").run({})).toEqual({
       status: "ok",
-      detail: "opus is a claude-code model",
+      detail: "opus is a claude model",
     });
   });
 
   it("gives the model error for another model", async () => {
     expect(await claudeModelCheck("gpt-4").run({})).toEqual({
       status: "error",
-      detail: "is not a claude-code model: gpt-4",
+      detail: "is not a claude model: gpt-4",
     });
   });
 });

@@ -702,7 +702,7 @@ describe("createClaudeCodeProvider run with a sandbox", () => {
       usage: "unavailable",
       exitCode: null,
       signal: null,
-      reason: "the claude-code provider cannot enforce a sandbox on win32",
+      reason: "the claude provider cannot enforce a sandbox on win32",
     });
     expect(fake.calls()).toEqual([]);
   });
@@ -710,7 +710,7 @@ describe("createClaudeCodeProvider run with a sandbox", () => {
   it("refuses when bwrap is missing, with no cleanup", async () => {
     const { outcome, fake } = await sandboxed({ stream: claudeSample("plain") }, { except: ["bwrap"] });
 
-    expect(failureOutcomeOf(outcome).reason).toBe("the claude-code sandbox needs bwrap, and bwrap is not on PATH");
+    expect(failureOutcomeOf(outcome).reason).toBe("the claude sandbox needs bwrap, and bwrap is not on PATH");
     expect(outcome).not.toHaveProperty("sandboxCleanup");
     expect(fake.calls()).toEqual([]);
   });

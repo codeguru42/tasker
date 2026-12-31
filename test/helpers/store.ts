@@ -216,6 +216,7 @@ export function replaceWithVersion26Database(
     "sessions",
     "execute_todos",
     "execute_fix_turns",
+    "quota_events",
   ] as const;
   const rows = withRawDatabase(path, (source) =>
     Object.fromEntries(

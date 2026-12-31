@@ -20,7 +20,7 @@ describe("migrate", () => {
   });
 
   it("has a migration for the card mark column", () => {
-    expect(migrations).toHaveLength(28);
+    expect(migrations).toHaveLength(29);
     migrate(db, migrations);
     const columns = db.prepare("PRAGMA table_info(tasks)").all() as { name: string; dflt_value: string | null }[];
     expect(columns.find((column) => column.name === "card_marked")?.dflt_value).toBe("0");
@@ -69,7 +69,7 @@ describe("migrate", () => {
     ).run(existing);
 
     migrate(db, migrations);
-    expect(schemaVersion(db)).toBe(28);
+    expect(schemaVersion(db)).toBe(29);
     const rows = db
       .prepare(
         "SELECT task_id, number, revision, prompt, started_at, ended_at, outcome, error FROM reviews ORDER BY task_id",
@@ -171,6 +171,107 @@ describe("migrate", () => {
       "outcome",
     );
     expect((db.prepare("SELECT COUNT(*) AS n FROM reviews").get() as { n: number }).n).toBe(0);
+  });
+
+  describe("the provider value of claude", () => {
+    // Fills a version 28 database with rows of each provider, and with an error text that names the old value.
+    const fillVersion28 = () => {
+      migrate(db, migrations.slice(0, 28));
+      const oldError = "the claude-code sandbox needs bwrap, and bwrap is not on PATH";
+      db.exec(
+        "INSERT INTO tasks (id, issue_key, repo_key, state, created_at, updated_at) VALUES (1, 'a/b#1', 'a/b', 'failed', 't1', 't2')",
+      );
+      const insertSession = db.prepare(
+        `INSERT INTO sessions (task_id, role, session_id, provider, model, effort, created_at, plan_version,
+           review_number, provider_session_id, usage_total_input_tokens, usage_total_output_tokens,
+           usage_total_cache_creation_input_tokens, usage_total_cache_read_input_tokens, trusted_extensions, reported_model)
+         VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      );
+      insertSession.run(
+        "plan",
+        "s1",
+        "claude-code",
+        "m1",
+        "low",
+        "c1",
+        null,
+        null,
+        "p1",
+        11,
+        12,
+        13,
+        14,
+        '["e1"]',
+        "r1",
+      );
+      insertSession.run("execute", "s2", "pi", "m2", "medium", "c2", 1, null, "p2", 21, 22, 23, 24, '["e2"]', "r2");
+      insertSession.run(
+        "execute",
+        "s3",
+        "claude-code",
+        "m3",
+        "high",
+        "c3",
+        2,
+        null,
+        "p3",
+        31,
+        32,
+        33,
+        34,
+        '["e3"]',
+        "r3",
+      );
+      insertSession.run("review", "s4", "codex", "m4", "max", "c4", null, 1, "p4", 41, 42, 43, 44, '["e4"]', "r4");
+      const insertQuota = db.prepare("INSERT INTO quota_events VALUES (?, ?, ?, ?)");
+      insertQuota.run("a/b", "claude-code", '{"type":"one"}', "q1");
+      insertQuota.run("a/c", "pi", '{"type":"two"}', "q2");
+      db.prepare("INSERT INTO events (task_id, at, type, data) VALUES (1, 'e1', 'transition', ?)").run(
+        JSON.stringify({ from: "reviewing", to: "failed", error: oldError }),
+      );
+      db.prepare(
+        `INSERT INTO reviews (task_id, number, revision, prompt, started_at, ended_at, outcome, error)
+         VALUES (1, 1, 'rev', 'prompt', 'start', 'end', 'failed', ?)`,
+      ).run(oldError);
+    };
+    const rowsOf = (table: string) =>
+      db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all() as Record<string, unknown>[];
+    const withNewProvider = (rows: Record<string, unknown>[]) =>
+      rows.map((row) => (row.provider === "claude-code" ? { ...row, provider: "claude" } : { ...row }));
+
+    it("changes claude-code to claude in the sessions and the quota events, and changes nothing else", () => {
+      fillVersion28();
+      const before = {
+        sessions: rowsOf("sessions"),
+        quotaEvents: rowsOf("quota_events"),
+        events: rowsOf("events"),
+        reviews: rowsOf("reviews"),
+      };
+
+      migrate(db, migrations);
+
+      expect(rowsOf("sessions").map((row) => row.provider)).toEqual(["claude", "pi", "claude", "codex"]);
+      expect(rowsOf("quota_events").map((row) => row.provider)).toEqual(["claude", "pi"]);
+      expect(rowsOf("sessions")).toEqual(withNewProvider(before.sessions));
+      expect(rowsOf("quota_events")).toEqual(withNewProvider(before.quotaEvents));
+      expect(rowsOf("events")).toEqual(before.events);
+      expect(rowsOf("reviews")).toEqual(before.reviews);
+    });
+
+    it("keeps the version and the rows when an update is rejected", () => {
+      fillVersion28();
+      db.exec(
+        "CREATE TRIGGER reject_provider_update BEFORE UPDATE ON quota_events BEGIN SELECT RAISE(ABORT, 'update rejected'); END",
+      );
+      const sessions = rowsOf("sessions");
+      const quotaEvents = rowsOf("quota_events");
+
+      expect(() => migrate(db, migrations)).toThrow(/update rejected/);
+
+      expect(schemaVersion(db)).toBe(28);
+      expect(rowsOf("sessions")).toEqual(sessions);
+      expect(rowsOf("quota_events")).toEqual(quotaEvents);
+    });
   });
 
   it("refuses version 27 when the version 26 migration list is used", () => {

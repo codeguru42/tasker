@@ -98,7 +98,7 @@ describe("show-config-schema", () => {
     expect(result.code).toBe(0);
     const entries = entriesOf(result.out);
     expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({ path, acceptedValues: ["claude-code", "pi", "codex"] });
+    expect(entries[0]).toMatchObject({ path, acceptedValues: ["claude", "pi", "codex"] });
   });
 
   it("prints the selected path and all descendants in schema order", async () => {

@@ -485,7 +485,7 @@ describe("prepareTaskPlanModeRun", () => {
     expect(events).toEqual(outcome.kind === "success" ? outcome.events : []);
     expect(events.length).toBeGreaterThan(0);
     expect(prepared.session).toEqual({
-      provider: "claude-code",
+      provider: "claude",
       model: models.plan.model,
       effort: models.plan.effort,
       trustedExtensions: [],
@@ -654,7 +654,7 @@ describe("prepareTaskPlanModeRun", () => {
     expect(flagValues(argv, "--model")).toEqual(["haiku"]);
     expect(flagValues(argv, "--effort")).toEqual(["low"]);
     expect(prepared.session).toEqual(recorded);
-    expect(prepared.provider.id).toBe("claude-code");
+    expect(prepared.provider.id).toBe("claude");
   });
 
   it("keeps the recorded trusted extension list on a continued run", async () => {
@@ -758,7 +758,7 @@ describe("prepareTaskPlanModeRun", () => {
     const fixture = await useAssistantRunFixture({ claude: { stream: claudeSample("json-schema") } });
     const { prepared } = await runPlanMode(fixture, { approvedResetsAt: 1792206000 });
 
-    expect(prepared.provider.id).toBe("claude-code");
+    expect(prepared.provider.id).toBe("claude");
     expect(prepared.approvedResetsAt).toBe(1792206000);
   });
 
@@ -814,7 +814,7 @@ describe("prepareTaskExecuteRun", () => {
       { approvedResetsAt: 1792206000 },
     );
 
-    expect(prepared.provider.id).toBe("claude-code");
+    expect(prepared.provider.id).toBe("claude");
     expect(prepared.approvedResetsAt).toBe(1792206000);
   });
 
@@ -1130,7 +1130,7 @@ describe("the quota event record of a run", () => {
     const after = Date.now();
     const records = quotaEventsOf(fixture.started.dataRoot);
     expect(records).toEqual([
-      { repoKey: fixture.started.repoKey, provider: "claude-code", receivedAt: expect.any(String), event: added },
+      { repoKey: fixture.started.repoKey, provider: "claude", receivedAt: expect.any(String), event: added },
     ]);
     const receivedAt = new Date(records[0].receivedAt);
     expect(receivedAt.toISOString()).toBe(records[0].receivedAt);
@@ -1145,7 +1145,7 @@ describe("the quota event record of a run", () => {
     expect(quotaEventsOf(started.dataRoot)).toEqual([
       {
         repoKey: started.repoKey,
-        provider: "claude-code",
+        provider: "claude",
         receivedAt: expect.any(String),
         event: claudeSampleEvents("plain").find((event) => event.type === "rate_limit_event"),
       },

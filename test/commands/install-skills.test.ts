@@ -144,6 +144,25 @@ describe("install-skills", () => {
     expect(treeSnapshot(source)).toEqual(before);
   });
 
+  it("copies nothing for the provider claude-code", async () => {
+    const source = makeSource();
+    const dir = join(useTempDir("tasker-skills-target-"), "good");
+    useConfigFile(() => {
+      const raw = validConfig();
+      raw.repos.tasker.assistant.provider = "claude-code";
+      return JSON.stringify({ ...raw, skillsDirs: [dir] });
+    });
+
+    const { code, out, err } = await install(source);
+
+    expect(code).toBe(1);
+    expect(err).toBe(
+      'Invalid configuration:\n  - repos.tasker.assistant.provider: Invalid option: expected one of "claude"|"pi"|"codex"\n',
+    );
+    expect(out).toBe("");
+    expect(existsSync(dir)).toBe(false);
+  });
+
   it("copies nothing when the configuration does not load", async () => {
     const source = makeSource();
     const dir = join(useTempDir("tasker-skills-target-"), "good");

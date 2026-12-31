@@ -153,7 +153,7 @@ describe("sandboxSocketFolder", () => {
 describe("sandboxHostRefusal", () => {
   it("refuses a platform that is not linux or darwin", () => {
     expect(sandboxHostRefusal("win32", { PATH: useFakeSandboxBin() })).toBe(
-      "the claude-code provider cannot enforce a sandbox on win32",
+      "the claude provider cannot enforce a sandbox on win32",
     );
   });
 
@@ -167,14 +167,12 @@ describe("sandboxHostRefusal", () => {
 
   it.each(["bwrap", "socat"])("refuses on linux with no %s", (program) => {
     expect(sandboxHostRefusal("linux", { PATH: useFakeSandboxBin([program]) })).toBe(
-      `the claude-code sandbox needs ${program}, and ${program} is not on PATH`,
+      `the claude sandbox needs ${program}, and ${program} is not on PATH`,
     );
   });
 
   it("refuses on linux with an empty PATH, and names bwrap first", () => {
-    expect(sandboxHostRefusal("linux", { PATH: "" })).toBe(
-      "the claude-code sandbox needs bwrap, and bwrap is not on PATH",
-    );
+    expect(sandboxHostRefusal("linux", { PATH: "" })).toBe("the claude sandbox needs bwrap, and bwrap is not on PATH");
   });
 });
 

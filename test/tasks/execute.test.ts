@@ -173,10 +173,7 @@ describe("executeTask checks", () => {
       seedExecuteSession(store, fixture.task.id, 1, { model: "gpt-5" }),
     );
 
-    await expectRefused(
-      fixture,
-      "the execute session of codeguru42/tasker#5 runs on gpt-5, and claude-code refuses it: ",
-    );
+    await expectRefused(fixture, "the execute session of codeguru42/tasker#5 runs on gpt-5, and claude refuses it: ");
   });
 });
 

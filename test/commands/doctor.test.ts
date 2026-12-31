@@ -179,18 +179,21 @@ describe("doctor", () => {
     expect(fake.calls()).toEqual([]);
   });
 
-  it("gives 1, prints the loader error and runs no check for a copilot repo", async () => {
-    const { fake } = await setUp(GOOD_GH, (raw) => {
-      raw.repos.tasker.assistant.provider = "copilot";
-    });
+  it.each(["claude-code", "copilot"])(
+    "gives 1, prints the loader error and runs no check for a %s repo",
+    async (id) => {
+      const { fake } = await setUp(GOOD_GH, (raw) => {
+        raw.repos.tasker.assistant.provider = id;
+      });
 
-    const { code, out, err } = await runCommand(doctor, "doctor");
+      const { code, out, err } = await runCommand(doctor, "doctor");
 
-    expect(code).toBe(1);
-    expect(out).toBe(`${versionLine()}\n`);
-    expect(err).toContain("repos.tasker.assistant.provider: Invalid option");
-    expect(fake.calls()).toEqual([]);
-  });
+      expect(code).toBe(1);
+      expect(out).toBe(`${versionLine()}\n`);
+      expect(err).toContain('repos.tasker.assistant.provider: Invalid option: expected one of "claude"|"pi"|"codex"');
+      expect(fake.calls()).toEqual([]);
+    },
+  );
 
   it("gives 1 when a required check gives error, and still runs the later checks", async () => {
     await setUp([{ ...VERSION, stdout: "gh version 2.39.0 (2023-11-01)\n" }, ...GOOD_GH.slice(1)]);

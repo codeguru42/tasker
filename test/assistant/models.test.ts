@@ -29,7 +29,7 @@ describe("modelIssue", () => {
     "[1m]",
     " opus",
   ])("rejects the claude-code model %j", (model) => {
-    expect(modelIssue("claude-code", model)).toBe(`is not a claude-code model: ${model}`);
+    expect(modelIssue("claude-code", model)).toBe(`is not a claude model: ${model}`);
   });
 
   it("accepts every model for codex", () => {

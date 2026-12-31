@@ -175,7 +175,7 @@ describe("plan", () => {
     const session = withDataRootStore(fixture.started.dataRoot, (store) => store.planSession(task.id));
     const argv = fixture.claude.calls()[0].argv;
     expect(argv[argv.indexOf("--session-id") + 1]).toBe(session?.sessionId);
-    expect(session).toMatchObject({ provider: "claude-code", model: "opus", effort: "high" });
+    expect(session).toMatchObject({ provider: "claude", model: "opus", effort: "high" });
   });
 
   it("records the trusted extension list for a new plan session", async () => {
@@ -218,7 +218,7 @@ describe("plan", () => {
 
     expect(result.code).toBe(1);
     expect(result.err).toContain(
-      `the plan session of ${KEY} runs on gpt-5, and claude-code refuses it: is not a claude-code model: gpt-5`,
+      `the plan session of ${KEY} runs on gpt-5, and claude refuses it: is not a claude model: gpt-5`,
     );
     expect(latestTaskOf(fixture.started.dataRoot, KEY).state).toBe("workspace_ready");
     expect(fixture.claude.calls()).toEqual([]);

@@ -1449,7 +1449,7 @@ describe("reviewSessionRows", () => {
 });
 
 describe("replaceWithVersion26Database schema lookups", () => {
-  it("reads each copied table schema once and preserves events and review sessions", () => {
+  it("reads each copied table schema once and preserves events, review sessions and quota events", () => {
     const dataRoot = join(useTempDir("tasker-version-26-schema-"), "data");
     const task = withDataRootStore(dataRoot, (store) => {
       const created = store.createTask({ issueKey: "a/b#1", repoKey: "a/b", state: "planning" });
@@ -1457,6 +1457,7 @@ describe("replaceWithVersion26Database schema lookups", () => {
       seedReviewSession(store, created.id, 2, { sessionId: "review-two" });
       return created;
     });
+    const quotaEvent = seedQuotaEvent(dataRoot, "a/b");
     const schemaLookups = new Map<string, number>();
 
     withSqlitePrepare(
@@ -1487,6 +1488,9 @@ describe("replaceWithVersion26Database schema lookups", () => {
       ).toEqual([
         { review_number: 1, session_id: "legacy-review-session" },
         { review_number: 2, session_id: "review-two" },
+      ]);
+      expect(db.prepare("SELECT repo_key, event, received_at FROM quota_events").all()).toEqual([
+        { repo_key: "a/b", event: JSON.stringify(quotaEvent.event), received_at: quotaEvent.receivedAt },
       ]);
     });
   });

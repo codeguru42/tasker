@@ -51,8 +51,10 @@ import {
   latestTaskOf,
   lockNames,
   readRunMarker,
+  replaceWithVersion26Database,
   seedCreditsApprovalIn,
   withDataRootStore,
+  withRawDatabase,
 } from "../helpers/store.js";
 import { failureContextExpected, promotionContextExpected } from "../helpers/review.js";
 import {
@@ -322,6 +324,28 @@ describe("refine", () => {
       ]);
       expect(store.planQuestions(fixture.task.id, 2)).toEqual([{ question: V1_ANSWER.questions[1], state: "open" }]);
     });
+  });
+});
+
+it("continues a session that an old tasker recorded with the provider claude-code", async () => {
+  const fixture = await useRefineFixture({ stream: answerStream(V2_ANSWER) });
+  const { dataRoot } = fixture.started;
+  replaceWithVersion26Database(dataRoot);
+  withRawDatabase(databasePathOf(dataRoot), (db) => db.exec("UPDATE sessions SET provider = 'claude-code'"));
+
+  const result = await runRefine();
+
+  expect(result.code).toBe(0);
+  const argv = fixture.claude.calls()[0].argv;
+  expect(argv[argv.indexOf("--resume") + 1]).toBe(TEST_SESSION_ID);
+  expect(argv).not.toContain("--session-id");
+  expect(argv[argv.indexOf("--model") + 1]).toBe("opus");
+  expect(argv[argv.indexOf("--effort") + 1]).toBe("high");
+  expect(withDataRootStore(dataRoot, (store) => store.planSession(fixture.task.id))).toMatchObject({
+    sessionId: TEST_SESSION_ID,
+    provider: "claude",
+    model: "opus",
+    effort: "high",
   });
 });
 
@@ -799,7 +823,7 @@ describe("a check before any write", () => {
         fixture,
         fixture.task,
         from,
-        "the plan session of codeguru42/tasker#5 runs on gpt-5, and claude-code refuses it: is not a claude-code model: gpt-5",
+        "the plan session of codeguru42/tasker#5 runs on gpt-5, and claude refuses it: is not a claude model: gpt-5",
         feedback,
       );
     });

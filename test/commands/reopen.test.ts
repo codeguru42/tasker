@@ -187,7 +187,7 @@ describe("reopen", () => {
         const message =
           invalid === "missing plan file"
             ? /cannot read the plan file .* of revision v1/
-            : "the plan session of codeguru42/tasker#5 runs on gpt-5, and claude-code refuses it: is not a claude-code model: gpt-5";
+            : "the plan session of codeguru42/tasker#5 runs on gpt-5, and claude refuses it: is not a claude model: gpt-5";
 
         await expectCommandRefused(
           fixture.started,

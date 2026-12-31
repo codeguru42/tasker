@@ -888,7 +888,7 @@ describe("task store", () => {
     );
 
     withRawDatabase(oldPath, (raw) => {
-      expect(schemaVersion(raw)).toBe(28);
+      expect(schemaVersion(raw)).toBe(29);
       const columns = raw.prepare("PRAGMA table_info(tasks)").all() as { name: string }[];
       expect(columns.map((column) => column.name)).toEqual(
         expect.arrayContaining([
@@ -929,7 +929,7 @@ describe("task store", () => {
       outcome: "completed",
       error: null,
     });
-    expect(schemaVersion(legacy)).toBe(28);
+    expect(schemaVersion(legacy)).toBe(29);
     legacy.close();
   });
 
@@ -1549,7 +1549,7 @@ describe("task store", () => {
       );
       withRawDatabase(oldPath, (check) => {
         expect(schemaVersion(check)).toBe(migrations.length);
-        expect(migrations.length).toBe(28);
+        expect(migrations.length).toBe(29);
       });
     });
 

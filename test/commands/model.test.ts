@@ -505,25 +505,30 @@ describe("model", () => {
       const result = await runCommand(model, "model", REPO, "--role", "plan", "gpt-5");
 
       expect(result).toEqual({ code: 1, out: "", err: `${message}\n` });
-      expect(result.err).toContain("repos.tasker.assistant.models.plan.model: is not a claude-code model: gpt-5");
+      expect(result.err).toContain("repos.tasker.assistant.models.plan.model: is not a claude model: gpt-5");
       expectNothingChanged(file, before);
     });
 
-    it("prints the loader error and changes nothing for the provider copilot", async () => {
-      const file = useConfigFile((dataRoot) => {
-        const raw = rawFile(dataRoot);
-        raw.repos.tasker.assistant.provider = "copilot";
-        return printedJson(raw);
-      });
-      const before = readFileSync(file.path, "utf8");
+    it.each(["claude-code", "copilot"])(
+      "prints the loader error and changes nothing for the provider %s",
+      async (id) => {
+        const file = useConfigFile((dataRoot) => {
+          const raw = rawFile(dataRoot);
+          raw.repos.tasker.assistant.provider = id;
+          return printedJson(raw);
+        });
+        const before = readFileSync(file.path, "utf8");
 
-      const result = await runCommand(model, "model", REPO, "--role", "plan", "opus");
+        const result = await runCommand(model, "model", REPO, "--role", "plan", "opus");
 
-      expect(result.code).toBe(1);
-      expect(result.out).toBe("");
-      expect(result.err).toContain("repos.tasker.assistant.provider: Invalid option");
-      expectNothingChanged(file, before);
-    });
+        expect(result.code).toBe(1);
+        expect(result.out).toBe("");
+        expect(result.err).toContain(
+          'repos.tasker.assistant.provider: Invalid option: expected one of "claude"|"pi"|"codex"',
+        );
+        expectNothingChanged(file, before);
+      },
+    );
 
     it.each([
       ["opus", "is not a pi model in the form <provider>/<model-id>: opus"],
@@ -635,7 +640,7 @@ describe("model", () => {
 
         expect(result.code).toBe(1);
         expect(result.out).toBe("");
-        expect(result.err).toContain(`repos.tasker.sessions.models.${role}.model: is not a claude-code model: gpt-5`);
+        expect(result.err).toContain(`repos.tasker.sessions.models.${role}.model: is not a claude model: gpt-5`);
         expectNothingChanged(file, before);
       },
     );
@@ -666,7 +671,7 @@ describe("model", () => {
 
       expect(result.code).toBe(1);
       expect(result.out).toBe("");
-      expect(result.err).toContain("repos.tasker.sessions.models.question.model: is not a claude-code model: gpt-5");
+      expect(result.err).toContain("repos.tasker.sessions.models.question.model: is not a claude model: gpt-5");
       expectNothingChanged(file, before);
     });
 

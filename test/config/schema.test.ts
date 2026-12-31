@@ -468,15 +468,22 @@ describe("parseConfig assistant", () => {
     expectIssueAt(issuesOf(raw), "repos.tasker.assistant.provider");
   });
 
-  it("rejects the provider copilot and names the accepted values", () => {
+  it("accepts the provider claude with the model opus", () => {
     const raw = validConfig();
-    raw.repos.tasker.assistant.provider = "copilot";
+    raw.repos.tasker.assistant.provider = "claude";
+    raw.repos.tasker.assistant.models.plan.model = "opus";
+    expect(parsedRepo(raw).assistant).toMatchObject({ provider: "claude", models: { plan: { model: "opus" } } });
+  });
+
+  it.each(["claude-code", "copilot"])("rejects the provider %s and names the accepted values", (provider) => {
+    const raw = validConfig();
+    raw.repos.tasker.assistant.provider = provider;
     expect(issuesOf(raw)).toEqual([
-      'repos.tasker.assistant.provider: Invalid option: expected one of "claude-code"|"pi"|"codex"',
+      'repos.tasker.assistant.provider: Invalid option: expected one of "claude"|"pi"|"codex"',
     ]);
   });
 
-  it.each(["claude-code", "codex"])("rejects trustedExtensions for %s, even when empty", (provider) => {
+  it.each(["claude", "codex"])("rejects trustedExtensions for %s, even when empty", (provider) => {
     const raw = validConfig();
     raw.repos.tasker.assistant.provider = provider;
     raw.repos.tasker.assistant.trustedExtensions = [];
@@ -508,11 +515,11 @@ describe("parseConfig assistant", () => {
 
   it("reports trustedExtensions with a model error", () => {
     const raw = validConfig();
-    raw.repos.tasker.assistant.provider = "claude-code";
+    raw.repos.tasker.assistant.provider = "claude";
     raw.repos.tasker.assistant.models.plan.model = "gpt-5";
     raw.repos.tasker.assistant.trustedExtensions = [];
     const issues = issuesOf(raw);
-    expect(issues).toContain("repos.tasker.assistant.models.plan.model: is not a claude-code model: gpt-5");
+    expect(issues).toContain("repos.tasker.assistant.models.plan.model: is not a claude model: gpt-5");
     expect(issues).toContain("repos.tasker.assistant.trustedExtensions: only the pi provider accepts this key");
   });
 
@@ -555,7 +562,7 @@ describe("parseConfig assistant", () => {
   it.each(["plan", "execute", "review"])("rejects a claude-code model of an unknown form in %s", (role) => {
     const raw = validConfig();
     raw.repos.tasker.assistant.models[role].model = "gpt-5";
-    expect(issuesOf(raw)).toEqual([`repos.tasker.assistant.models.${role}.model: is not a claude-code model: gpt-5`]);
+    expect(issuesOf(raw)).toEqual([`repos.tasker.assistant.models.${role}.model: is not a claude model: gpt-5`]);
   });
 
   it("accepts an alias with the 1m suffix and a full id", () => {
@@ -606,7 +613,7 @@ describe("parseConfig assistant", () => {
     const issues = issuesOf(raw);
     expectIssueAt(issues, "repos.tasker.verify");
     expectIssueAt(issues, "repos.tasker.assistant.models.plan.effort");
-    expect(issues).toContain("repos.tasker.assistant.models.execute.model: is not a claude-code model: gpt-5");
+    expect(issues).toContain("repos.tasker.assistant.models.execute.model: is not a claude model: gpt-5");
     expect(issues).toContain("repos.tasker.bogus: unrecognized key");
   });
 
@@ -614,7 +621,7 @@ describe("parseConfig assistant", () => {
     const raw = validConfig();
     raw.repos.other = structuredClone(raw.repos.tasker);
     raw.repos.other.assistant.models.plan.model = "gpt-5";
-    expect(issuesOf(raw)).toEqual(["repos.other.assistant.models.plan.model: is not a claude-code model: gpt-5"]);
+    expect(issuesOf(raw)).toEqual(["repos.other.assistant.models.plan.model: is not a claude model: gpt-5"]);
   });
 
   describe("model check on a partly valid repo", () => {
@@ -659,7 +666,7 @@ describe("parseConfig assistant", () => {
       raw.repos.tasker.assistant.provider = "gpt";
       raw.repos.tasker.assistant.models.plan.model = "gpt-5";
       expect(issuesOf(raw)).toEqual([
-        'repos.tasker.assistant.provider: Invalid option: expected one of "claude-code"|"pi"|"codex"',
+        'repos.tasker.assistant.provider: Invalid option: expected one of "claude"|"pi"|"codex"',
       ]);
     });
   });
@@ -776,15 +783,13 @@ describe("parseConfig sessions", () => {
   it("rejects a gpt model in the subagent role issue-review", () => {
     const raw = validConfig();
     raw.repos.tasker.sessions = { models: { "issue-review": { model: "gpt-5", effort: "high" } } };
-    expect(issuesOf(raw)).toContain(
-      "repos.tasker.sessions.models.issue-review.model: is not a claude-code model: gpt-5",
-    );
+    expect(issuesOf(raw)).toContain("repos.tasker.sessions.models.issue-review.model: is not a claude model: gpt-5");
   });
 
   it("rejects a gpt model in the subagent role task", () => {
     const raw = validConfig();
     raw.repos.tasker.sessions = { models: { task: { model: "gpt-5", effort: "high" } } };
-    expect(issuesOf(raw)).toContain("repos.tasker.sessions.models.task.model: is not a claude-code model: gpt-5");
+    expect(issuesOf(raw)).toContain("repos.tasker.sessions.models.task.model: is not a claude model: gpt-5");
   });
 
   it.each(["issue-planner", "ticket-list", "ticket-list-review", "opener", "reuse"])(
@@ -792,7 +797,7 @@ describe("parseConfig sessions", () => {
     (role) => {
       const raw = validConfig();
       raw.repos.tasker.sessions = { models: { [role]: { model: "gpt-5", effort: "low" } } };
-      expect(issuesOf(raw)).toContain(`repos.tasker.sessions.models.${role}.model: is not a claude-code model: gpt-5`);
+      expect(issuesOf(raw)).toContain(`repos.tasker.sessions.models.${role}.model: is not a claude model: gpt-5`);
     },
   );
 
@@ -841,7 +846,7 @@ describe("parseConfig sessions", () => {
     raw.repos.tasker.sessions = { models: { "issue-draft": { model: "gpt-5", effort: "high" } } };
     raw.bogus = 1;
     const issues = issuesOf(raw);
-    expect(issues).toContain("repos.tasker.sessions.models.issue-draft.model: is not a claude-code model: gpt-5");
+    expect(issues).toContain("repos.tasker.sessions.models.issue-draft.model: is not a claude model: gpt-5");
     expect(issues).toContain("bogus: unrecognized key");
   });
 
@@ -950,7 +955,7 @@ describe("parseConfig sessions", () => {
   it.each(sessionRoles)("rejects a claude model of an unknown form in %s", (role) => {
     const raw = validConfig();
     raw.repos.tasker.sessions = { kind: "claude", models: { [role]: { model: "gpt-5", effort: "high" } } };
-    expect(issuesOf(raw)).toEqual([`repos.tasker.sessions.models.${role}.model: is not a claude-code model: gpt-5`]);
+    expect(issuesOf(raw)).toEqual([`repos.tasker.sessions.models.${role}.model: is not a claude model: gpt-5`]);
   });
 
   it("adds no model issue when the kind is bad", () => {
@@ -1071,8 +1076,8 @@ describe("parseConfig sessions", () => {
     const issues = issuesOf(raw);
     expectIssueAt(issues, "repos.tasker.verify");
     expectIssueAt(issues, "repos.tasker.sessions.models.orchestrator.effort");
-    expect(issues).toContain("repos.tasker.sessions.models.ticket-planner.model: is not a claude-code model: gpt-5");
-    expect(issues).toContain("repos.tasker.sessions.models.question.model: is not a claude-code model: gpt-5");
+    expect(issues).toContain("repos.tasker.sessions.models.ticket-planner.model: is not a claude model: gpt-5");
+    expect(issues).toContain("repos.tasker.sessions.models.question.model: is not a claude model: gpt-5");
     expect(issues).toContain("bogus: unrecognized key");
   });
 
@@ -1080,9 +1085,7 @@ describe("parseConfig sessions", () => {
     const raw = validConfig();
     raw.repos.other = structuredClone(raw.repos.tasker);
     raw.repos.other.sessions = { models: { "ticket-planner": { model: "gpt-5", effort: "high" } } };
-    expect(issuesOf(raw)).toEqual([
-      "repos.other.sessions.models.ticket-planner.model: is not a claude-code model: gpt-5",
-    ]);
+    expect(issuesOf(raw)).toEqual(["repos.other.sessions.models.ticket-planner.model: is not a claude model: gpt-5"]);
   });
 
   it("reports a bad assistant model and a bad session model together", () => {
@@ -1090,8 +1093,8 @@ describe("parseConfig sessions", () => {
     raw.repos.tasker.assistant.models.plan.model = "gpt-5";
     raw.repos.tasker.sessions = { models: { orchestrator: { model: "gpt-5", effort: "high" } } };
     const issues = issuesOf(raw);
-    expect(issues).toContain("repos.tasker.assistant.models.plan.model: is not a claude-code model: gpt-5");
-    expect(issues).toContain("repos.tasker.sessions.models.orchestrator.model: is not a claude-code model: gpt-5");
+    expect(issues).toContain("repos.tasker.assistant.models.plan.model: is not a claude model: gpt-5");
+    expect(issues).toContain("repos.tasker.sessions.models.orchestrator.model: is not a claude model: gpt-5");
   });
 });
 

@@ -4,7 +4,7 @@ import { runCommand, runHelp } from "../helpers/cli.js";
 import { printedJson } from "../helpers/command-output.js";
 import { useThreeRepoDataRoot } from "../helpers/config.js";
 import { claudeRateLimitEvent } from "../helpers/fake-claude.js";
-import { seedQuotaEvent } from "../helpers/store.js";
+import { databasePathOf, replaceWithVersion26Database, seedQuotaEvent, withRawDatabase } from "../helpers/store.js";
 
 const TASKER = "codeguru42/tasker";
 const OTHER = "codeguru42/other";
@@ -46,6 +46,19 @@ describe("show-quota", () => {
     seedQuotaEvent(dataRoot, OTHER);
 
     expect(await showQuotaRun(flag, TASKER)).toEqual({ code: 0, out: printedJson([entryOf(tasker)]), err: "" });
+  });
+
+  it("prints the provider claude for a record that an old tasker wrote as claude-code", async () => {
+    const { dataRoot } = useThreeRepoDataRoot();
+    const record = seedQuotaEvent(dataRoot, TASKER);
+    replaceWithVersion26Database(dataRoot);
+    withRawDatabase(databasePathOf(dataRoot), (db) => db.exec("UPDATE quota_events SET provider = 'claude-code'"));
+
+    expect(await showQuotaRun()).toEqual({
+      code: 0,
+      out: printedJson([{ ...entryOf(record), provider: "claude" }]),
+      err: "",
+    });
   });
 
   it("prints an empty list for a configured repo that has no record", async () => {
