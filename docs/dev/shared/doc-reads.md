@@ -248,9 +248,9 @@ Only a session of the kind `claude` is covered. The covered sessions are:
 These sessions keep the old read, also for a doc that they reach by a link:
 
 - Each task subagent, for a whole ticket or for one task change. A task subagent never pulls in the shared local clone.
-- A planner subagent started by an orchestrator, and each covered helper it starts, if the configured kind is `claude`
-  and the actor reads a doc. This covers each linked doc. It excludes issue subagents. A planner subagent started by the
-  ticket planner, and each covered helper it starts, keep this same read.
+- A planner subagent started by an orchestrator, and each covered helper it starts. This holds if the `provider` of the
+  entry `sessions.orchestrator` is `claude` and the actor reads a doc. This covers each linked doc. It excludes issue
+  subagents. A planner subagent started by the ticket planner, and each covered helper it starts, keep this same read.
 - A read subagent that a session with no role starts for a read of code or docs.
 - A ticket list subagent and a ticket list review subagent of the ticket planner.
 - A session of a kind other than `claude`, for example `pi`. Such a session runs no pull. The measured `pi` sessions had
