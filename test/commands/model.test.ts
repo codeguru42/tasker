@@ -828,6 +828,75 @@ describe("model", () => {
     });
   });
 
+  describe("a set of a session role", () => {
+    const ROLES_OF_SESSIONS = ["orchestrator", "ticket-planner", "spec-planner", "question"];
+
+    // rawFile() with an entry of each session role, so that a missing entry is not the reason of a refusal.
+    function rawWithSessionRoles(dataRoot: string): ReturnType<typeof rawFile> {
+      const raw = rawFile(dataRoot);
+      const entry = { model: "sonnet", effort: "low" };
+      raw.repos.tasker.sessions = { models: Object.fromEntries(ROLES_OF_SESSIONS.map((role) => [role, entry])) };
+      return raw;
+    }
+
+    const refusal = (role: string) =>
+      `the role ${role} is a session role, and tasker model does not change it: edit the configuration file by hand\n`;
+
+    describe.each(ROLES_OF_SESSIONS)("%s", (role) => {
+      it.each([
+        [["--provider", "pi"]],
+        [["--model", "opus"]],
+        [["--effort", "high"]],
+        [["--effort", "max"]],
+        [["--config", "{}"]],
+        [["--config", "x"]],
+        [["--provider", "pi", "--model", "opus", "--effort", "high", "--config", "[]"]],
+      ])("refuses the options %j with one line and changes nothing", async (args) => {
+        const file = useConfigFile((dataRoot) => printedJson(rawWithSessionRoles(dataRoot)));
+        const before = readFileSync(file.path, "utf8");
+
+        const result = await runModel(REPO, "--role", role, ...args);
+
+        expect(result).toEqual({ code: 1, out: "", err: refusal(role) });
+        expectNothingChanged(file, before);
+      });
+    });
+
+    // The names of a list with commas, in alphabetical order.
+    const sortedNames = (list: string | undefined) => list?.split(", ").sort();
+
+    it.each([
+      ["a print", []],
+      ["a set", ["--model", "opus"]],
+    ])("permits only the assistant roles and the session roles for %s", async (_name, args) => {
+      const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
+      const before = readFileSync(file.path, "utf8");
+
+      const result = await runModel(REPO, "--role", "issue-draft", ...args);
+
+      expect(result.code).toBe(1);
+      expect(result.out).toBe("");
+      expect(result.err).toContain("argument 'issue-draft' is invalid");
+      const choices = /Allowed choices are ([^.]+)\./.exec(result.err)?.[1];
+      expect(sortedNames(choices)).toEqual(["plan", "execute", "review", ...ROLES_OF_SESSIONS].sort());
+      expectNothingChanged(file, before);
+    });
+
+    it("names the roles that the command prints and the roles that it sets in the help", async () => {
+      const { code, help } = await runHelp(model, "model");
+
+      expect(code).toBe(0);
+      const [, printed, set] =
+        /The role to print: an assistant role \(plan, execute, review\) or a session role \(([^)]+)\)\. A set accepts only an assistant role \(([^)]+)\)/.exec(
+          help,
+        ) ?? [];
+      expect(sortedNames(printed)).toEqual([...ROLES_OF_SESSIONS].sort());
+      expect(set).toBe("plan, execute, review");
+      expect(help).not.toContain("subagent role");
+      expect(help).not.toContain("are for a session role");
+    });
+  });
+
   describe("refusals", () => {
     it("fails before it reads the file or opens the store when a set names no role", async () => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
