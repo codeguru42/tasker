@@ -5,10 +5,14 @@ description: Load this document when you schedule or handle a task quota job.
 
 # Quota jobs
 
-The readers of this page are the orchestrator, and the task subagent for "What the task subagent does" and "A Codex
-limit".
+The readers of this page are the orchestrator, and the task subagent for "What the task subagent does", "A Codex limit"
+and "The role of a run".
 
 ## Quota
+
+On this page, the words "`claude` task" and "`pi` task" name the provider that the configuration gives the role of the
+stopped run. The roles of one task can have different providers. [The role of a run](#the-role-of-a-run) says how a
+session finds the role.
 
 The quota of Claude Code belongs to the whole account. If a `claude` task stops in `quota_blocked`, the orchestrator and
 all the task subagents also have no tokens. No session can act until the quota resets. For this reason, the orchestrator
@@ -413,6 +417,27 @@ not tell the task subagent that it has no job.
   `tasker task approve-credits`. The task subagent [stops](../shared/limits.md#the-answer-wait-rule).
 - If the task is in a different state, the task subagent does not run `tasker task resume`. The task subagent continues
   from that state.
+
+### The role of a run
+
+The role of a run comes from the state of the task before its stop. `tasker task show <issue>` prints this state. For a
+paused task, the state is the value of `paused from:`. For a failed task, the state is the value of `failed in:`.
+
+| State before the stop    | Role      |
+| ------------------------ | --------- |
+| `planning` or `refining` | `plan`    |
+| `executing`              | `execute` |
+| `reviewing`              | `review`  |
+
+The orchestrator and the task subagent read the provider of a role with this command:
+
+```bash
+tasker show-config --repo <repo> | jq -r '.assistant.<role>.provider'
+```
+
+Each read of a provider on this page gives `claude`, `pi` or `codex`. Each other output is a failed read, for example
+`null` or no output. For a failed read of the orchestrator, [the failure rule](../shared/limits.md#the-failure-rule)
+applies. For a failed read of the task subagent, [A failed provider read](#a-failed-provider-read) applies.
 
 ### A pi stop
 
