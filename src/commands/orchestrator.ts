@@ -19,9 +19,14 @@ import {
   startSessionInNewTab,
 } from "./role-start.js";
 import { fail, orFail, orFailAsync } from "./shared.js";
-import { startValuesOrFail } from "./start-values.js";
+import {
+  addStartOverrideOptions,
+  startChangeOrFail,
+  type StartOverrideFlags,
+  startValuesOrFail,
+} from "./start-values.js";
 
-interface StartOptions extends RoleStartOptions {
+interface StartOptions extends RoleStartOptions, StartOverrideFlags {
   issues?: string[];
 }
 
@@ -41,9 +46,10 @@ async function milestoneTitleOrFail(io: Io, start: RoleStart, initialName: strin
 }
 
 async function startOrchestrator(io: Io, initialName: string, options: StartOptions): Promise<void> {
+  const change = startChangeOrFail(io, options);
   const start = await resolveRoleStart(io, initialName, options);
   const { config, repoKey, slug, repoFolder, currentPane, reportPaneId } = start;
-  const values = startValuesOrFail(io, start, "orchestrator");
+  const values = startValuesOrFail(io, start, "orchestrator", change);
   const { issues } = options;
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
@@ -109,14 +115,16 @@ async function startOrchestrator(io: Io, initialName: string, options: StartOpti
 
 export const orchestrator: RegisterCommand = (program, io) => {
   const group = program.command("orchestrator").description("Start an orchestrator, or print its report");
-  group
+  const startCommand = group
     .command("start")
     .description("Start an orchestrator for a milestone or for a ticket set in a new herdr tab")
     .argument("<initial name>", "The initial name of the milestone or of the ticket set")
     .option("--issues <key...>", "Start for a ticket set with these issue keys")
     .option("--repo <key>", "Use the repo with this key")
-    .option("--report-to <pane-id>", "Send the ack to this herdr pane")
-    .action(async (initialName: string, options: StartOptions) => startOrchestrator(io, initialName, options));
+    .option("--report-to <pane-id>", "Send the ack to this herdr pane");
+  addStartOverrideOptions(startCommand).action(async (initialName: string, options: StartOptions) =>
+    startOrchestrator(io, initialName, options),
+  );
   registerReport(group, io, {
     description: "Print the report of an orchestrator",
     requiredOptions: [

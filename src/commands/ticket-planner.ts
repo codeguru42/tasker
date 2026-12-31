@@ -46,7 +46,13 @@ import {
 } from "./role-start.js";
 import { fail, formatFields, oneLine, orFail, orFailAsync } from "./shared.js";
 import { readApprovedSpecOrFail } from "./spec-planner-files.js";
-import { type StartValues, startValuesOrFail } from "./start-values.js";
+import {
+  addStartOverrideOptions,
+  startChangeOrFail,
+  type StartOverrideFlags,
+  type StartValues,
+  startValuesOrFail,
+} from "./start-values.js";
 import { ticketPlannerName, ticketPlannerOrFail, withTicketPlanner } from "./ticket-planner-lookup.js";
 import { showProposals, showTicketPlanner } from "./ticket-planner-show.js";
 
@@ -56,7 +62,9 @@ const RUN = 1;
 // The name of a handoff file. The group is the time.
 const HANDOFF_FILE_NAME = /^\d{4}-\d{2}-\d{2}-(\d{4})-.+\.md$/;
 
-interface TicketPlannerStartOptions extends RoleStartOptions {
+interface SessionStartOptions extends RoleStartOptions, StartOverrideFlags {}
+
+interface TicketPlannerStartOptions extends SessionStartOptions {
   handoff?: string;
 }
 
@@ -148,10 +156,11 @@ function handoffPrompt(
   return orFail(io, () => fill({ initialName: found.initialName, milestoneTitle: null, sessionHandoffPath }));
 }
 
-async function startTicketPlanner(io: Io, initialName: string, options: RoleStartOptions): Promise<void> {
+async function startTicketPlanner(io: Io, initialName: string, options: SessionStartOptions): Promise<void> {
+  const change = startChangeOrFail(io, options);
   const start = await resolveRoleStart(io, initialName, options);
   const { config, repoKey, repo, slug, repoFolder, reportPaneId } = start;
-  const values = startValuesOrFail(io, start, "ticket-planner");
+  const values = startValuesOrFail(io, start, "ticket-planner", change);
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
@@ -212,10 +221,11 @@ function firstName(): string {
 
 // Starts a ticket set planner for one request. It opens no role database, sends no request to the issue tracker and
 // makes no folder.
-async function startWithNoMilestone(io: Io, options: RoleStartOptions): Promise<void> {
+async function startWithNoMilestone(io: Io, options: SessionStartOptions): Promise<void> {
+  const change = startChangeOrFail(io, options);
   const start = await resolveRepoStart(io, options);
   const { repoKey, currentPane, reportPaneId } = start;
-  const values = startValuesOrFail(io, start, "ticket-planner");
+  const values = startValuesOrFail(io, start, "ticket-planner", change);
   const template = orFail(io, () =>
     readPromptTemplate(packagePath("prompt-templates/start/ticket-planner-no-milestone.md")),
   );
@@ -375,7 +385,7 @@ async function handOffTicketPlanner(
   io: Io,
   initialName: string,
   handoffFile: string,
-  options: RoleStartOptions,
+  options: SessionStartOptions,
 ): Promise<void> {
   const time = HANDOFF_FILE_NAME.exec(basename(handoffFile))?.[1];
   if (time === undefined) {
@@ -384,10 +394,11 @@ async function handOffTicketPlanner(
       `--handoff must name a file <date>-<time>-<role>.md, for example 2026-12-25-1530-m36-ticket-planner-ticket-planner.md: ${JSON.stringify(handoffFile)}`,
     );
   }
+  const change = startChangeOrFail(io, options);
   const sessionHandoffPath = resolve(handoffFile);
   const start = await resolveRoleStart(io, initialName, options);
   const { config, repoKey, slug, reportPaneId } = start;
-  const values = startValuesOrFail(io, start, "ticket-planner");
+  const values = startValuesOrFail(io, start, "ticket-planner", change);
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
@@ -513,7 +524,7 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
     .description(
       "Start or name a ticket planner, close the old tab after its handoff, end it, or print its data, its proposal files or its report",
     );
-  group
+  const startCommand = group
     .command("start")
     .description(
       "Start a ticket planner in a new herdr tab, for a milestone with an approved spec or, with no initial name, for one request",
@@ -521,8 +532,9 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
     .argument("[initial name]", "The initial name of the planned work. Without it, the ticket planner has no milestone")
     .option("--repo <key>", "Use the repo with this key")
     .option("--report-to <pane-id>", "Send the ack to this herdr pane")
-    .option("--handoff <file>", "Start a new session of the open ticket planner from this handoff file")
-    .action(async (initialName: string | undefined, { handoff, ...options }: TicketPlannerStartOptions) => {
+    .option("--handoff <file>", "Start a new session of the open ticket planner from this handoff file");
+  addStartOverrideOptions(startCommand).action(
+    async (initialName: string | undefined, { handoff, ...options }: TicketPlannerStartOptions) => {
       if (initialName === undefined) {
         if (handoff !== undefined) fail(io, "--handoff needs an initial name");
         return startWithNoMilestone(io, options);
@@ -530,7 +542,8 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
       return handoff === undefined
         ? startTicketPlanner(io, initialName, options)
         : handOffTicketPlanner(io, initialName, handoff, options);
-    });
+    },
+  );
   group
     .command("name")
     .description("Name the ticket planner of this pane, make its run folder and store it")

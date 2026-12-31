@@ -33,7 +33,12 @@ import {
 } from "./spec-planner-files.js";
 import { exactNewestSpecPlannerOrFail } from "./spec-planner-newest.js";
 import { fail, orFailAsync } from "./shared.js";
-import { startValuesOrFail } from "./start-values.js";
+import {
+  addStartOverrideOptions,
+  startChangeOrFail,
+  type StartOverrideFlags,
+  startValuesOrFail,
+} from "./start-values.js";
 import { errorMessage } from "../error-message.js";
 import { shellQuote } from "../shell-quote.js";
 import { packagePath } from "../package-path.js";
@@ -49,7 +54,7 @@ import {
   ticketPlannerStarted,
 } from "../store/planner-store.js";
 
-interface StartOptions extends RoleStartOptions {
+interface StartOptions extends RoleStartOptions, StartOverrideFlags {
   newTab?: boolean;
   session?: boolean;
   points?: string;
@@ -96,9 +101,10 @@ function noOpenSpecPlannerOrFail(io: Io, newest: SpecPlannerRecord | undefined):
 }
 
 async function startSpec(io: Io, initialName: string, options: StartOptions): Promise<void> {
+  const change = startChangeOrFail(io, options, { noSession: options.session === false });
   const start = await resolveRoleStart(io, initialName, options);
   const { config, repoKey, slug, repoFolder, currentPane, reportPaneId } = start;
-  const values = startValuesOrFail(io, start, "spec-planner");
+  const values = startValuesOrFail(io, start, "spec-planner", change);
   let store: PlannerStore | undefined = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
     const newest = store.newestSpecPlanner(repoKey, slug);
@@ -232,7 +238,7 @@ export const specPlanner: RegisterCommand = (program, io) => {
   const group = program
     .command("spec-planner")
     .description("Start, approve or end a spec planner, read and write its files, or print its report");
-  group
+  const startCommand = group
     .command("start")
     .description("Start a new spec planner for an initial name")
     .argument("<initial name>", "The initial name of the planned work")
@@ -240,8 +246,10 @@ export const specPlanner: RegisterCommand = (program, io) => {
     .option("--report-to <pane-id>", "Send the ack and the reports to this herdr pane")
     .option("--points <file>", "Give the spec planner this file with the points to add to the spec")
     .option("--new-tab", "Start the spec planner in a new herdr tab")
-    .option("--no-session", "Print the start prompt without starting a session")
-    .action(async (initialName: string, options: StartOptions) => startSpec(io, initialName, options));
+    .option("--no-session", "Print the start prompt without starting a session");
+  addStartOverrideOptions(startCommand, "--no-session refuses this option").action(
+    async (initialName: string, options: StartOptions) => startSpec(io, initialName, options),
+  );
   group
     .command("approve")
     .description("Record approval for a running spec planner")
