@@ -38,6 +38,7 @@ import {
   startChangeOrFail,
   type StartOverrideFlags,
   startValuesOrFail,
+  subagentOverrides,
 } from "./start-values.js";
 import { errorMessage } from "../error-message.js";
 import { shellQuote } from "../shell-quote.js";
@@ -136,6 +137,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       REPORT_PANE_ID: reportPaneId,
       SCRIPTS_DIR: packagePath("herdr-scripts"),
       POINTS_PATH: options.points === undefined ? null : resolve(options.points),
+      SUBAGENT_OVERRIDES: subagentOverrides(change),
     });
 
     let launch: { kind: typeof values.provider; args: string[] } | undefined;

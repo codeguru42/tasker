@@ -104,7 +104,13 @@ function useTicketPlanner({ spec = true, ...repoFields }: FixtureOptions = {}) {
   // The answer of the session start. fields holds the output of herdr.
   const sessionAnswer = (
     fields: Omit<HerdrAnswer, "args"> = {},
-    expected: ExpectedRuns & { title?: string; reportPaneId?: string; kind?: string; sessionArgs?: string[] } = {},
+    expected: ExpectedRuns & {
+      title?: string;
+      reportPaneId?: string;
+      kind?: string;
+      sessionArgs?: string[];
+      subagentOverrides?: string;
+    } = {},
   ): HerdrAnswer =>
     sessionStartAnswer(
       {
@@ -119,6 +125,7 @@ function useTicketPlanner({ spec = true, ...repoFields }: FixtureOptions = {}) {
           finalPath,
           ...runFolders(milestone, expected),
           reportPaneId: expected.reportPaneId,
+          subagentOverrides: expected.subagentOverrides,
         }),
       },
       fields,
@@ -215,10 +222,11 @@ describe("ticket-planner start", () => {
       subagents: { "issue-planner": { subagents: Record<string, { effort: string }> } };
     };
     expected.subagents["issue-planner"].subagents["issue-post"].effort = "high";
+    const subagentOverrides = '{"issue-planner":{"subagents":{"issue-post":{"effort":"high"}}}}';
 
     const { result, herdrCalls } = await expectSameConfigFile(fixture.path, () =>
       runStartCommand(
-        { gh: NEW_MILESTONE, herdr: [tabAnswer, fixture.sessionAnswer()] },
+        { gh: NEW_MILESTONE, herdr: [tabAnswer, fixture.sessionAnswer({}, { subagentOverrides })] },
         ...START,
         ...["--subagents", '{"issue-planner": {"subagents": {"issue-post": {"effort": "high"}}}}'],
       ),

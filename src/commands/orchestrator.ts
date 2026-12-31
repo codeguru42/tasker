@@ -24,6 +24,7 @@ import {
   startChangeOrFail,
   type StartOverrideFlags,
   startValuesOrFail,
+  subagentOverrides,
 } from "./start-values.js";
 
 interface StartOptions extends RoleStartOptions, StartOverrideFlags {
@@ -80,6 +81,7 @@ async function startOrchestrator(io: Io, initialName: string, options: StartOpti
         ORCHESTRATOR_FOLDER: layout.root,
         SCRIPTS_DIR: packagePath("herdr-scripts"),
         REPORT_PANE_ID: reportPaneId,
+        SUBAGENT_OVERRIDES: subagentOverrides(change),
       }),
     );
 

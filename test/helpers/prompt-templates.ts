@@ -38,6 +38,8 @@ export function firstSpecPlannerPrompt(values: {
   // Without a tab or a report pane, the field is null.
   tab?: string;
   reportPaneId?: string;
+  // The JSON text of the subagent overrides. Without it, the field is null.
+  subagentOverrides?: string;
 }): string {
   return fillFamilyTemplate("start", "spec-planner", {
     REPO_KEY: values.repoKey,
@@ -50,6 +52,7 @@ export function firstSpecPlannerPrompt(values: {
     REPORT_PANE_ID: values.reportPaneId ?? null,
     SCRIPTS_DIR: herdrScriptsDir,
     POINTS_PATH: null,
+    SUBAGENT_OVERRIDES: values.subagentOverrides ?? null,
   });
 }
 
@@ -67,6 +70,8 @@ export function ticketPlannerPrompt(values: {
   olderRunFolders?: string[];
   reportPaneId?: string;
   sessionHandoffPath?: string;
+  // The JSON text of the subagent overrides. Without it, the field is null.
+  subagentOverrides?: string;
 }): string {
   return fillFamilyTemplate("start", "ticket-planner", {
     REPO_KEY: values.repoKey,
@@ -79,6 +84,7 @@ export function ticketPlannerPrompt(values: {
     REPORT_PANE_ID: values.reportPaneId ?? null,
     SCRIPTS_DIR: herdrScriptsDir,
     SESSION_HANDOFF_PATH: values.sessionHandoffPath ?? null,
+    SUBAGENT_OVERRIDES: values.subagentOverrides ?? null,
   });
 }
 
@@ -87,11 +93,14 @@ export function ticketPlannerNoMilestonePrompt(values: {
   repoKey: string;
   // Without a report pane, the field is null.
   reportPaneId?: string;
+  // The JSON text of the subagent overrides. Without it, the field is null.
+  subagentOverrides?: string;
 }): string {
   return fillFamilyTemplate("start", "ticket-planner-no-milestone", {
     REPO_KEY: values.repoKey,
     REPORT_PANE_ID: values.reportPaneId ?? null,
     SCRIPTS_DIR: herdrScriptsDir,
+    SUBAGENT_OVERRIDES: values.subagentOverrides ?? null,
   });
 }
 
@@ -103,6 +112,8 @@ export function ticketPlannerNoMilestoneHandoffPrompt(values: {
   // Without a report pane, the field is null.
   reportPaneId?: string;
   sessionHandoffPath: string;
+  // The JSON text of the subagent overrides. Without it, the field is null.
+  subagentOverrides?: string;
 }): string {
   return fillFamilyTemplate("start", "ticket-planner-no-milestone-handoff", {
     REPO_KEY: values.repoKey,
@@ -111,6 +122,7 @@ export function ticketPlannerNoMilestoneHandoffPrompt(values: {
     REPORT_PANE_ID: values.reportPaneId ?? null,
     SCRIPTS_DIR: herdrScriptsDir,
     SESSION_HANDOFF_PATH: values.sessionHandoffPath,
+    SUBAGENT_OVERRIDES: values.subagentOverrides ?? null,
   });
 }
 
@@ -120,12 +132,14 @@ interface OrchestratorPromptValues {
   folder: string;
   // Without a report pane, the field is null.
   reportPaneId?: string;
+  // The JSON text of the subagent overrides. Without it, the field is null.
+  subagentOverrides?: string;
 }
 
 function orchestratorPrompt(
   name: string,
   scope: Record<string, string>,
-  { slug, folder, reportPaneId }: OrchestratorPromptValues,
+  { slug, folder, reportPaneId, subagentOverrides }: OrchestratorPromptValues,
 ): string {
   return fillFamilyTemplate("start", name, {
     SLUG: slug,
@@ -133,6 +147,7 @@ function orchestratorPrompt(
     ORCHESTRATOR_FOLDER: folder,
     SCRIPTS_DIR: herdrScriptsDir,
     REPORT_PANE_ID: reportPaneId ?? null,
+    SUBAGENT_OVERRIDES: subagentOverrides ?? null,
   });
 }
 

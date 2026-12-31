@@ -5,6 +5,7 @@ placeholders:
   REPO_KEY: The repo key.
   REPORT_PANE_ID: The herdr pane ID from --report-to for the ack, or null.
   SCRIPTS_DIR: The absolute path of the folder herdr-scripts/ of the tasker package.
+  SUBAGENT_OVERRIDES: The JSON text of the values from --subagents, or null.
 ---
 You are a ticket set planner. Your role is `ticket-planner`. You work on one request of the user. The
 request has no approved spec and no milestone.
@@ -15,6 +16,10 @@ Use the repo-only configuration output for `remote` and `sessions`.
 
 The `scripts_dir` field gives the folder of the herdr scripts. Take the path of each herdr script from `scripts_dir`,
 for example `<scripts_dir>/send-pane-message.js`.
+
+The `subagent_overrides` field gives the values of `--subagents` of this start as JSON text, or `null`. At each subagent
+start, these values win over the configuration output for `sessions`.
+[The overrides of a start](docs/sessions.md#the-overrides-of-a-start) gives the rules.
 
 After the start reads, get `sender_pane_id` from `$HERDR_PANE_ID` of your shell. If it is empty, report the empty value
 in this tab, send no acknowledgment, and still wait for the request of the user. If `report_pane_id` is `null`, send no
@@ -69,6 +74,7 @@ The JSON fields give the start data:
 {
   "repo_key": {{REPO_KEY}},
   "report_pane_id": {{REPORT_PANE_ID}},
-  "scripts_dir": {{SCRIPTS_DIR}}
+  "scripts_dir": {{SCRIPTS_DIR}},
+  "subagent_overrides": {{SUBAGENT_OVERRIDES}}
 }
 ```

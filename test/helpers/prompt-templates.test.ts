@@ -17,6 +17,7 @@ import {
   questionPaneTemplateProblems,
   sessionReadProblems,
   ticketPlannerNoMilestoneHandoffPrompt,
+  ticketPlannerNoMilestonePrompt,
   ticketPlannerPrompt,
 } from "./prompt-templates.js";
 import { herdrScriptsDir } from "./herdr.js";
@@ -271,6 +272,7 @@ describe("firstSpecPlannerPrompt", () => {
       report_pane_id: null,
       scripts_dir: herdrScriptsDir,
       points_path: null,
+      subagent_overrides: null,
     });
   });
 
@@ -302,6 +304,7 @@ describe("ticketPlannerPrompt", () => {
       report_pane_id: null,
       scripts_dir: herdrScriptsDir,
       session_handoff_path: null,
+      subagent_overrides: null,
     });
   });
 
@@ -345,6 +348,7 @@ describe("ticketPlannerNoMilestoneHandoffPrompt", () => {
       report_pane_id: reportPaneField,
       scripts_dir: herdrScriptsDir,
       session_handoff_path: values.sessionHandoffPath,
+      subagent_overrides: null,
     });
   });
 });
@@ -363,6 +367,7 @@ describe("orchestratorMilestonePrompt", () => {
       orchestrator_folder: values.folder,
       scripts_dir: herdrScriptsDir,
       report_pane_id: null,
+      subagent_overrides: null,
     });
   });
 
@@ -386,11 +391,39 @@ describe("orchestratorSetPrompt", () => {
       orchestrator_folder: values.folder,
       scripts_dir: herdrScriptsDir,
       report_pane_id: null,
+      subagent_overrides: null,
     });
   });
 
   it("gives the report pane", () => {
     const prompt = orchestratorSetPrompt({ ...values, reportPaneId: "w11:p20" });
     expect(readPromptFields(prompt)).toMatchObject({ report_pane_id: "w11:p20" });
+  });
+});
+
+describe("the subagent overrides of a start prompt", () => {
+  const subagentOverrides = '{"write":{"effort":"high"}}';
+  const names = { repoKey: "tasker", initialName: "Fix Login" };
+  const milestone = { ...names, milestoneSlug: "fix-login" };
+  const scope = { slug: "fix-login", folder: join(sep, "data") };
+
+  it.each([
+    ["firstSpecPlannerPrompt", firstSpecPlannerPrompt({ ...milestone, folder: join(sep, "data"), subagentOverrides })],
+    [
+      "ticketPlannerPrompt",
+      ticketPlannerPrompt({ ...milestone, milestoneTitle: null, finalPath: "f", runFolder: "r", subagentOverrides }),
+    ],
+    ["ticketPlannerNoMilestonePrompt", ticketPlannerNoMilestonePrompt({ repoKey: "tasker", subagentOverrides })],
+    [
+      "ticketPlannerNoMilestoneHandoffPrompt",
+      ticketPlannerNoMilestoneHandoffPrompt({ ...names, runFolder: "r", sessionHandoffPath: "h", subagentOverrides }),
+    ],
+    [
+      "orchestratorMilestonePrompt",
+      orchestratorMilestonePrompt({ ...scope, milestoneTitle: "Fix Login", subagentOverrides }),
+    ],
+    ["orchestratorSetPrompt", orchestratorSetPrompt({ ...scope, issueKeys: "R#1", subagentOverrides })],
+  ])("%s gives them", (_name, prompt) => {
+    expect(readPromptFields(prompt)).toMatchObject({ subagent_overrides: subagentOverrides });
   });
 });

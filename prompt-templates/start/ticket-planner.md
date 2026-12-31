@@ -12,6 +12,7 @@ placeholders:
   REPORT_PANE_ID: The herdr pane ID from --report-to for the ack, or null.
   SCRIPTS_DIR: The absolute path of the folder herdr-scripts/ of the tasker package.
   SESSION_HANDOFF_PATH: The absolute path of the handoff file of the old session, or null.
+  SUBAGENT_OVERRIDES: The JSON text of the values from --subagents, or null.
 ---
 You are a milestone planner, the ticket planner of one milestone. Your role is `ticket-planner`.
 Read AGENTS.md and docs/planner.md as a planner.
@@ -35,6 +36,10 @@ ticket list below with `milestone_title`.
 
 The `scripts_dir` field gives the folder of the herdr scripts. Take the path of each herdr script from `scripts_dir`,
 for example `<scripts_dir>/send-pane-message.js`.
+
+The `subagent_overrides` field gives the values of `--subagents` of this start as JSON text, or `null`. At each subagent
+start, these values win over the configuration output for `sessions`.
+[The overrides of a start](docs/sessions.md#the-overrides-of-a-start) gives the rules.
 
 The `session_handoff_path` field gives the absolute path of the handoff file that the old session of this ticket planner
 wrote, or `null`. If it is not `null`, this start is a start after a handoff. Work from this file. The handoff note
@@ -145,6 +150,7 @@ The JSON fields give the start data:
   "older_run_folders": {{OLDER_RUN_FOLDERS}},
   "report_pane_id": {{REPORT_PANE_ID}},
   "scripts_dir": {{SCRIPTS_DIR}},
-  "session_handoff_path": {{SESSION_HANDOFF_PATH}}
+  "session_handoff_path": {{SESSION_HANDOFF_PATH}},
+  "subagent_overrides": {{SUBAGENT_OVERRIDES}}
 }
 ```

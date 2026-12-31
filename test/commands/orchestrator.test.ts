@@ -61,7 +61,7 @@ function useOrchestrator(repoFields: Record<string, unknown> = {}) {
     // The answer of the session start for the milestone. fields holds the output of herdr.
     sessionAnswer: (
       fields: Omit<HerdrAnswer, "args"> = {},
-      expected: { reportPaneId?: string; kind?: string; sessionArgs?: string[] } = {},
+      expected: { reportPaneId?: string; kind?: string; sessionArgs?: string[]; subagentOverrides?: string } = {},
     ): HerdrAnswer =>
       sessionStartAnswer(
         {
@@ -73,6 +73,7 @@ function useOrchestrator(repoFields: Record<string, unknown> = {}) {
             milestoneTitle: TITLE,
             folder,
             reportPaneId: expected.reportPaneId,
+            subagentOverrides: expected.subagentOverrides,
           }),
         },
         fields,
@@ -143,6 +144,7 @@ describe("orchestrator start", () => {
         options: ["--subagents", '{"task": {"model": "opus"}}'],
         kind: "claude",
         sessionArgs: MODEL_ARGS,
+        subagentOverrides: '{"task":{"model":"opus"}}',
         stored: { ...entry, subagents: { ...subagents, task: { model: "opus", effort: "medium" } } },
       },
       {
@@ -151,6 +153,7 @@ describe("orchestrator start", () => {
         options: ["--subagents", "{}"],
         kind: "claude",
         sessionArgs: MODEL_ARGS,
+        subagentOverrides: "{}",
         stored: entry,
       },
       {
@@ -162,13 +165,14 @@ describe("orchestrator start", () => {
         ],
         kind: "pi",
         sessionArgs: ["--provider", "openai-codex", "--model", "openai-codex/gpt-5", "--thinking", "high"],
+        subagentOverrides: JSON.stringify(piEntry.subagents),
         stored: piEntry,
       },
-    ])("give $name to the start and change no file", async ({ configured, options, kind, sessionArgs, stored }) => {
+    ])("give $name to the start and change no file", async ({ configured, options, stored, ...expected }) => {
       const { path, rows, sessionAnswer } = useOrchestrator({
         sessions: { ...completeSessions(), orchestrator: configured },
       });
-      const session = sessionAnswer({}, { kind, sessionArgs });
+      const session = sessionAnswer({}, expected);
 
       const { result, herdrCalls } = await expectSameConfigFile(path, () =>
         runStartCommand({ gh: [OPEN_MILESTONE], herdr: [tabAnswer, session] }, ...START, ...options),

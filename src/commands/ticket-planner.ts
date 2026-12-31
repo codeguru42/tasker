@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { mkdirSync, rmSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import type { Io, RegisterCommand } from "../cli.js";
+import type { SessionRoleChange } from "../config/edit.js";
 import { hasErrnoCode } from "../errno.js";
 import { errorMessage } from "../error-message.js";
 import { sendHerdrPaneMessage } from "../herdr/question-panes.js";
@@ -52,6 +53,7 @@ import {
   type StartOverrideFlags,
   type StartValues,
   startValuesOrFail,
+  subagentOverrides,
 } from "./start-values.js";
 import { ticketPlannerName, ticketPlannerOrFail, withTicketPlanner } from "./ticket-planner-lookup.js";
 import { showProposals, showTicketPlanner } from "./ticket-planner-show.js";
@@ -102,6 +104,7 @@ function milestonePrompt(
   store: PlannerStore,
   { config, repoKey, slug, repoFolder, reportPaneId }: RoleStart,
   run: number,
+  change: SessionRoleChange,
 ): (values: { initialName: string; milestoneTitle: string | null; sessionHandoffPath: string | null }) => string {
   const template = orFail(io, () => readPromptTemplate(packagePath("prompt-templates/start/ticket-planner.md")));
   const runFolder = (number: number) => ticketPlannerRunLayout(config.dataRoot, repoFolder, slug, number).root;
@@ -118,6 +121,7 @@ function milestonePrompt(
       REPORT_PANE_ID: reportPaneId,
       SCRIPTS_DIR: packagePath("herdr-scripts"),
       SESSION_HANDOFF_PATH: sessionHandoffPath,
+      SUBAGENT_OVERRIDES: subagentOverrides(change),
     });
 }
 
@@ -127,6 +131,7 @@ function noMilestoneHandoffPrompt(
   { config, repoKey, slug, repoFolder, reportPaneId }: RoleStart,
   found: TicketPlanner,
   sessionHandoffPath: string,
+  change: SessionRoleChange,
 ): string {
   const template = orFail(io, () =>
     readPromptTemplate(packagePath("prompt-templates/start/ticket-planner-no-milestone-handoff.md")),
@@ -139,6 +144,7 @@ function noMilestoneHandoffPrompt(
       REPORT_PANE_ID: reportPaneId,
       SCRIPTS_DIR: packagePath("herdr-scripts"),
       SESSION_HANDOFF_PATH: sessionHandoffPath,
+      SUBAGENT_OVERRIDES: subagentOverrides(change),
     }),
   );
 }
@@ -150,9 +156,10 @@ function handoffPrompt(
   start: RoleStart,
   found: TicketPlanner,
   sessionHandoffPath: string,
+  change: SessionRoleChange,
 ): string {
-  if (found.noMilestone) return noMilestoneHandoffPrompt(io, start, found, sessionHandoffPath);
-  const fill = milestonePrompt(io, store, start, found.runNumber);
+  if (found.noMilestone) return noMilestoneHandoffPrompt(io, start, found, sessionHandoffPath, change);
+  const fill = milestonePrompt(io, store, start, found.runNumber, change);
   return orFail(io, () => fill({ initialName: found.initialName, milestoneTitle: null, sessionHandoffPath }));
 }
 
@@ -169,7 +176,7 @@ async function startTicketPlanner(io: Io, initialName: string, options: SessionS
 
     // These steps can fail and make nothing, so they come before the milestone.
     const run = orFail(io, () => store.nextTicketPlannerRun(repoKey, slug));
-    const prompt = milestonePrompt(io, store, start, run);
+    const prompt = milestonePrompt(io, store, start, run, change);
     const sessionId = randomUUID();
     const session = namedSession(io, start, values, sessionId);
 
@@ -241,6 +248,7 @@ async function startWithNoMilestone(io: Io, options: SessionStartOptions): Promi
         REPO_KEY: repoKey,
         REPORT_PANE_ID: reportPaneId,
         SCRIPTS_DIR: packagePath("herdr-scripts"),
+        SUBAGENT_OVERRIDES: subagentOverrides(change),
       }),
     }),
   });
@@ -413,7 +421,7 @@ async function handOffTicketPlanner(
       );
     }
 
-    const prompt = handoffPrompt(io, store, start, found, sessionHandoffPath);
+    const prompt = handoffPrompt(io, store, start, found, sessionHandoffPath, change);
     const sessionId = randomUUID();
     const session = namedSession(io, start, values, sessionId);
     await startSessionInNewTab(io, {

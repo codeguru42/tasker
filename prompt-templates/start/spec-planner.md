@@ -12,6 +12,7 @@ placeholders:
   REPORT_PANE_ID: The herdr pane ID from --report-to for the ack and the reports, or null.
   SCRIPTS_DIR: The absolute path of the folder herdr-scripts/ of the tasker package.
   POINTS_PATH: The absolute path of the points file from --points, or null.
+  SUBAGENT_OVERRIDES: The JSON text of the values from --subagents, or null.
 ---
 You are the spec planner. You build a milestone spec with the user.
 Read `docs/spec-planner.md` and its start docs.
@@ -36,6 +37,9 @@ The `points_path` field gives the file with the points that you must add to the 
 If `points_path` is not `null`, read this file after the ack of the start and before your first question.
 Use the points as input for the spec.
 If the read fails, tell the user the command and the error.
+The `subagent_overrides` field gives the values of `--subagents` of this start as JSON text, or `null`.
+At each subagent start, these values win over the configuration output for `sessions`.
+The section "The overrides of a start" of `docs/sessions.md` gives the rules.
 
 ```json
 {
@@ -48,6 +52,7 @@ If the read fails, tell the user the command and the error.
   "tab": {{TAB}},
   "report_pane_id": {{REPORT_PANE_ID}},
   "scripts_dir": {{SCRIPTS_DIR}},
-  "points_path": {{POINTS_PATH}}
+  "points_path": {{POINTS_PATH}},
+  "subagent_overrides": {{SUBAGENT_OVERRIDES}}
 }
 ```

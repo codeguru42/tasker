@@ -73,6 +73,11 @@ export function startChangeOrFail(
   return { provider, model, effort, config: values["--config"], subagents: values["--subagents"] };
 }
 
+// The value of SUBAGENT_OVERRIDES in a start prompt: the JSON text of the given subagent values, or null without them.
+export function subagentOverrides({ subagents }: SessionRoleChange): string | null {
+  return subagents === undefined ? null : JSON.stringify(subagents);
+}
+
 // The values of the entry of the role with the change on top. The change exists only in memory. The values come from
 // the text of the configuration file, because the parsed configuration holds the defaults of config.
 export function startValuesOrFail(
