@@ -359,10 +359,9 @@ Prints the report of a spec planner from the values in its options, and needs no
 
 Start a milestone planner with `tasker ticket-planner start`. The milestone needs an approved spec. After a forced end,
 the start makes a new run. After a normal end, it stops with an error. In a handoff, start the new session with
-[`tasker ticket-planner handoff`](#tasker-ticket-planner-handoff). The option `--handoff <file>` also starts it, but
-with the values of the configuration. Without an initial name, the command starts a ticket set planner for one request
-with no milestone. [Override options](#override-options) change the values of the new session. See
-[the reference](references/ticket-planner.md#tasker-ticket-planner).
+[`tasker ticket-planner handoff`](#tasker-ticket-planner-handoff). Without an initial name, the command starts a ticket
+set planner for one request with no milestone. [Override options](#override-options) change the values of the new
+session. See [the reference](references/ticket-planner.md#tasker-ticket-planner).
 
 ### `tasker ticket-planner handoff`
 

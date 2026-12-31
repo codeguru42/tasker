@@ -10,7 +10,6 @@ describe.each([
   "spec-planner",
   "ticket-planner",
   "ticket-planner-no-milestone",
-  "ticket-planner-no-milestone-handoff",
 ])("the subagent overrides of prompt-templates/start/%s.md", (name) => {
   it.each([[null], ["{}"], ['{"task":{"model":"opus"}}']])("keep the value %j, also on one line", (value) => {
     const others = Object.keys(readPromptTemplate(familyTemplatePath("start", name)).placeholders);

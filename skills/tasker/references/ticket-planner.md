@@ -9,24 +9,23 @@ A ticket planner is the session that plans the tickets of one milestone from its
 milestone. Use `tasker ticket-planner start` to start it in a new herdr tab. This command needs no issue key and changes
 no task state.
 
-Without `--handoff`, this command starts the first session of a run. With an initial name, this start is for the
-milestone planner. [The run of a ticket planner](#the-run-of-a-ticket-planner) gives the condition for a new run.
-Without an initial name, it starts a ticket set planner, as [Start with no initial name](#start-with-no-initial-name)
-says.
+This command starts the first session of a run. With an initial name, this start is for the milestone planner.
+[The run of a ticket planner](#the-run-of-a-ticket-planner) gives the condition for a new run. Without an initial name,
+it starts a ticket set planner, as [Start with no initial name](#start-with-no-initial-name) says.
 
-With `--handoff`, it starts a new session of the open ticket planner. This option is for an open ticket planner of each
-kind. [The start of a herdr session](../../../docs/sessions.md#the-start-of-a-herdr-session) gives the start of each
-other later session, for example after a crash.
+In a handoff, [`tasker ticket-planner handoff`](#tasker-ticket-planner-handoff) starts the new session.
+[The start of a herdr session](../../../docs/sessions.md#the-start-of-a-herdr-session) gives the start of each other
+later session, for example after a crash.
 
 A ticket planner prints its report with [`tasker ticket-planner report`](report.md#tasker-ticket-planner-report).
 
 ```text
-tasker ticket-planner start [initial name] [--repo <key>] [--report-to <workspace:pane>] [--handoff <file>] [<override options>]
+tasker ticket-planner start [initial name] [--repo <key>] [--report-to <workspace:pane>] [<override options>]
 ```
 
-[The override options](#the-override-options) change the provider, the model and the other values of the new session.
-Each form of the start takes them: a start with an initial name, a start with `--handoff` and a start with no initial
-name. [`tasker ticket-planner handoff`](#tasker-ticket-planner-handoff) also takes them.
+[The override options](#the-override-options) change the provider, the model and the other values of the new session. A
+start with an initial name and a start with no initial name take them.
+[`tasker ticket-planner handoff`](#tasker-ticket-planner-handoff) also takes them.
 
 The initial name is the name that you gave to the spec planner, for example `M32 — Initial Planner`. The milestone slug
 is the initial name in lower case, with one `-` for each run of other characters. For example, `M32 — Initial Planner`
@@ -47,9 +46,8 @@ planner started. Without this option, the session sends no ack.
 
 ## What a start does
 
-A start with an initial name and without `--handoff` does these steps in this order.
-[Start after a handoff](#start-after-a-handoff) and [Start with no initial name](#start-with-no-initial-name) give the
-other starts. If a step fails, the command stops.
+A start with an initial name does these steps in this order. [Start with no initial name](#start-with-no-initial-name)
+gives the other start. If a step fails, the command stops.
 
 1. It makes sure that the entries `ticket-planner` and `question` of [`sessions`](../../../docs/config.md#sessions)
    exist. Then it opens the role database. [The change from `planner.db`](spec-planner.md#the-change-from-plannerdb) and
@@ -155,8 +153,7 @@ pane: <pane id>
 
 ## Errors
 
-On failure, tasker prints the error on stderr and exits with code 1. This section is about a start with an initial name
-and without `--handoff`.
+On failure, tasker prints the error on stderr and exits with code 1. This section is about a start with an initial name.
 
 These errors stop the command before it makes a milestone, a folder of the ticket planner or a tab. The errors of
 [the override options](#the-override-options) do the same.
@@ -172,7 +169,8 @@ These errors stop the command before it makes a milestone, a folder of the ticke
   [`tasker spec-planner approve`](spec-planner.md#tasker-spec-planner-approve).
 - `cannot read the approved spec at <path>: <error>`: the file of the approved spec exists, but tasker cannot read it.
 - `the milestone <slug> already has an open ticket planner in tab <tab id>`: use the session in this tab. For a handoff
-  of that session, use `--handoff`. If that session ended, start a later session with the steps of
+  of that session, use [`tasker ticket-planner handoff`](#tasker-ticket-planner-handoff). If that session ended, start a
+  later session with the steps of
   [The start of a herdr session](../../../docs/sessions.md#the-start-of-a-herdr-session). If no session will continue
   the work, end the ticket planner with [`tasker ticket-planner end`](#tasker-ticket-planner-end).
 - `the milestone <slug> already has an open ticket planner, but the role database has no tab for it`: the role database
@@ -202,8 +200,7 @@ stderr:
 - The tab ID and the pane ID
 - The sentence `The session can still run in pane <pane id>.`
 
-The new tab stays open. For a start with an initial name and without `--handoff`, the error code decides what stays in
-the role database:
+The new tab stays open. For a start with an initial name, the error code decides what stays in the role database:
 
 - If the code is `agent_name_taken`, no session runs. tasker removes the stored ticket planner, and you can run the
   command again. The herdr agent name is the first 32 characters of the session name. Two milestones with the same first
@@ -215,73 +212,6 @@ the role database:
 
 If the removal fails, tasker also prints `cannot remove the ticket planner from the role database: <error>`. The stored
 ticket planner then stays.
-
-## Start after a handoff
-
-In a handoff, the old session writes a handoff file. Then it starts the new session with this file:
-
-```sh
-tasker ticket-planner start "M36 — Ticket Planner" --repo codeguru42/tasker --handoff <file> --report-to "$HERDR_PANE_ID"
-```
-
-For a ticket set planner, use the name that you gave to `tasker ticket-planner name`.
-
-The name of the file must have the form `<date>-<time>-<role>.md`, for example
-`2026-12-25-1530-m36-ticket-planner-ticket-planner.md`. The date has the form `YYYY-MM-DD`, and the time has four
-digits. tasker does not make sure that the file exists.
-
-The start prompt matches the kind of the open ticket planner. tasker reads the kind from the role database. Each prompt
-gives the stored initial name and the absolute paths of the run folder and the handoff file.
-
-- For the milestone planner, the prompt gives `null` for the title of the milestone. The handoff file gives this title.
-- For a ticket set planner, the prompt gives no data of a milestone. The new session waits for no request and does not
-  run `tasker ticket-planner name`.
-
-The start does these steps in this order. If a step fails, the command stops.
-
-1. It makes sure that the entries `ticket-planner` and `question` exist. Then it opens the role database.
-2. It looks for an open ticket planner and an open spec planner with the slug of the name. It continues only with an
-   open ticket planner and no open spec planner.
-3. It opens the new tab.
-4. It adds the new session to the ticket planner in the role database, with the tab, the pane, the report pane and the
-   start values.
-5. It starts the session in the new pane.
-
-This start needs no approved spec. It sends no request to GitHub, and it makes no milestone, no folder and no file of
-the ticket planner. Only [the layout migration](spec-planner.md#the-layout-migration) at step 1 can read milestones. The
-old session, its tab and its row in the role database stay.
-[`tasker ticket-planner close-tab`](#tasker-ticket-planner-close-tab) closes the old tab.
-
-The session name and the label of the tab are the same as in the first start. The herdr agent name ends with the time of
-the file name, for example `ticket-planner-m36-ticket-p-1530`.
-[The herdr agent name in a handoff](../../../docs/sessions.md#the-herdr-agent-name-in-a-handoff) gives the reason. The
-output is also the same as in the first start. The values of the new session come from the configuration and from the
-override options of this command, so they can differ from the values of the first start. The new session does not get an
-override of the old session.
-
-These errors stop the command before it opens a tab. For a ticket set planner, `<slug>` is the name slug.
-
-- `--handoff needs an initial name`: you gave no initial name. Each kind of ticket planner needs it.
-- `--handoff must name a file <date>-<time>-<role>.md, for example 2026-12-25-1530-m36-ticket-planner-ticket-planner.md: <value>`:
-  the file name has another form. With an initial name, tasker prints this error before each other error.
-- `the milestone <slug> has no open ticket planner`: the role database has no ticket planner for the slug, or the ticket
-  planner ended.
-- `the milestone <slug> has the open spec planner <number>, so its ticket planner cannot hand off`: a second line gives
-  the name of the spec planner as `initial name: <initial name>`. Wait until this spec planner ends.
-
-The errors of `--report-to`, `HERDR_PANE_ID`, `--repo`, the initial name and the role database are the same as in
-[Errors](#errors). This also holds for the errors of [the override options](#the-override-options) and for the error
-`repos.<key>.sessions.<role> is missing: add this entry to the configuration file`.
-
-If the tab does not open, the role database does not change. If tasker cannot store the new session, it prints the error
-and the IDs of the open tab. No session runs in this tab.
-
-A start error prints the same parts as in [Start errors](#start-errors). If the code is `agent_name_taken`, no session
-runs, and tasker removes only the new session from the role database. A second handoff in the same minute can give this
-code. After each other start error, a session can run, so the new session stays in the role database.
-
-If the removal fails, tasker also prints `cannot remove the new session from the role database: <error>`. The new
-session then stays in the role database.
 
 ## Start with no initial name
 

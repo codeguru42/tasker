@@ -109,9 +109,9 @@ session that runs these steps. For spec planner starts, use
 planner. After a forced end, the same command starts a new run with a new session. While the ticket planner is open, and
 after a normal end, the command stops with an error. In a handoff, `tasker ticket-planner handoff <name> <file>` starts
 the new session. For a new session after a crash, the steps of this section hold. The prompt of such a session gives the
-fields of [the start prompt](../prompt-templates/start/ticket-planner.md), with `null` in `session_handoff_path` and in
-`subagent_overrides`. `tasker ticket-planner show` gives the run number for the path in `run_folder`. The field
-`older_run_folders` gives the folders with a lower run number. It leaves out the folder of a ticket set planner.
+fields of [the start prompt](../prompt-templates/start/ticket-planner.md), with `null` in `subagent_overrides`.
+`tasker ticket-planner show` gives the run number for the path in `run_folder`. The field `older_run_folders` gives the
+folders with a lower run number. It leaves out the folder of a ticket set planner.
 
 Without an initial name, `tasker ticket-planner start` starts a ticket set planner.
 

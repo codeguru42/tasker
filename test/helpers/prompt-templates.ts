@@ -61,15 +61,13 @@ export function ticketPlannerPrompt(values: {
   repoKey: string;
   initialName: string;
   milestoneSlug: string;
-  // Null after a handoff.
-  milestoneTitle: string | null;
+  milestoneTitle: string;
   // The path of the link to the approved spec.
   finalPath: string;
   runFolder: string;
-  // Without an older run, a report pane or a handoff file, the field is null. The newest older run comes first.
+  // Without an older run or a report pane, the field is null. The newest older run comes first.
   olderRunFolders?: string[];
   reportPaneId?: string;
-  sessionHandoffPath?: string;
   // The JSON text of the subagent overrides. Without it, the field is null.
   subagentOverrides?: string;
 }): string {
@@ -83,29 +81,6 @@ export function ticketPlannerPrompt(values: {
     OLDER_RUN_FOLDERS: values.olderRunFolders?.join("\n") ?? null,
     REPORT_PANE_ID: values.reportPaneId ?? null,
     SCRIPTS_DIR: herdrScriptsDir,
-    SESSION_HANDOFF_PATH: values.sessionHandoffPath ?? null,
-    SUBAGENT_OVERRIDES: values.subagentOverrides ?? null,
-  });
-}
-
-/** Give the filled start prompt of a ticket set planner after a handoff. */
-export function ticketPlannerNoMilestoneHandoffPrompt(values: {
-  repoKey: string;
-  initialName: string;
-  runFolder: string;
-  // Without a report pane, the field is null.
-  reportPaneId?: string;
-  sessionHandoffPath: string;
-  // The JSON text of the subagent overrides. Without it, the field is null.
-  subagentOverrides?: string;
-}): string {
-  return fillFamilyTemplate("start", "ticket-planner-no-milestone-handoff", {
-    REPO_KEY: values.repoKey,
-    INITIAL_NAME: values.initialName,
-    RUN_FOLDER: values.runFolder,
-    REPORT_PANE_ID: values.reportPaneId ?? null,
-    SCRIPTS_DIR: herdrScriptsDir,
-    SESSION_HANDOFF_PATH: values.sessionHandoffPath,
     SUBAGENT_OVERRIDES: values.subagentOverrides ?? null,
   });
 }

@@ -16,7 +16,6 @@ import {
   promptTemplateTestProblems,
   questionPaneTemplateProblems,
   sessionReadProblems,
-  ticketPlannerNoMilestoneHandoffPrompt,
   ticketPlannerPrompt,
 } from "./prompt-templates.js";
 import { herdrScriptsDir } from "./herdr.js";
@@ -291,7 +290,7 @@ describe("ticketPlannerPrompt", () => {
     runFolder: join(sep, "data", "ticket-planner", "3"),
   };
 
-  it("gives all fields, with null for no older run, a missing report pane and a missing handoff file", () => {
+  it("gives all fields, with null for no older run and a missing report pane", () => {
     expect(readPromptFields(ticketPlannerPrompt(values))).toEqual({
       repo_key: "tasker",
       initial_name: "M32 — Initial Planner",
@@ -302,7 +301,6 @@ describe("ticketPlannerPrompt", () => {
       older_run_folders: null,
       report_pane_id: null,
       scripts_dir: herdrScriptsDir,
-      session_handoff_path: null,
       subagent_overrides: null,
     });
   });
@@ -319,36 +317,6 @@ describe("ticketPlannerPrompt", () => {
   it("gives the report pane", () => {
     const prompt = ticketPlannerPrompt({ ...values, reportPaneId: "w11:p20" });
     expect(readPromptFields(prompt)).toMatchObject({ report_pane_id: "w11:p20" });
-  });
-
-  it("gives the handoff file and null for the milestone title", () => {
-    const sessionHandoffPath = join(sep, "data", "handoffs", "2026-12-25-1530-m32-initial-planner-ticket-planner.md");
-    const prompt = ticketPlannerPrompt({ ...values, milestoneTitle: null, sessionHandoffPath });
-    expect(readPromptFields(prompt)).toMatchObject({ milestone_title: null, session_handoff_path: sessionHandoffPath });
-  });
-});
-
-describe("ticketPlannerNoMilestoneHandoffPrompt", () => {
-  const values = {
-    repoKey: "tasker",
-    initialName: "Fix Login",
-    runFolder: join(sep, "data", "fix-login", "ticket-planner", "1"),
-    sessionHandoffPath: join(sep, "data", "handoffs", "2026-12-25-1530-fix-login-ticket-planner.md"),
-  };
-
-  it.each([
-    ["the report pane", "w11:p20", "w11:p20"],
-    ["null for a missing report pane", undefined, null],
-  ])("gives all fields, with %s", (_name, reportPaneId, reportPaneField) => {
-    expect(readPromptFields(ticketPlannerNoMilestoneHandoffPrompt({ ...values, reportPaneId }))).toEqual({
-      repo_key: "tasker",
-      initial_name: "Fix Login",
-      run_folder: values.runFolder,
-      report_pane_id: reportPaneField,
-      scripts_dir: herdrScriptsDir,
-      session_handoff_path: values.sessionHandoffPath,
-      subagent_overrides: null,
-    });
   });
 });
 
@@ -410,11 +378,7 @@ describe("the subagent overrides of a start prompt", () => {
     ["firstSpecPlannerPrompt", firstSpecPlannerPrompt({ ...milestone, folder: join(sep, "data"), subagentOverrides })],
     [
       "ticketPlannerPrompt",
-      ticketPlannerPrompt({ ...milestone, milestoneTitle: null, finalPath: "f", runFolder: "r", subagentOverrides }),
-    ],
-    [
-      "ticketPlannerNoMilestoneHandoffPrompt",
-      ticketPlannerNoMilestoneHandoffPrompt({ ...names, runFolder: "r", sessionHandoffPath: "h", subagentOverrides }),
+      ticketPlannerPrompt({ ...milestone, milestoneTitle: "t", finalPath: "f", runFolder: "r", subagentOverrides }),
     ],
     [
       "orchestratorMilestonePrompt",

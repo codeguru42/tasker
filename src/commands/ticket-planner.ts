@@ -1,6 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { mkdirSync, rmSync } from "node:fs";
-import { basename, resolve } from "node:path";
 import type { Io, RegisterCommand } from "../cli.js";
 import type { SessionRoleChange } from "../config/edit.js";
 import { hasErrnoCode } from "../errno.js";
@@ -68,14 +67,7 @@ import { showProposals, showTicketPlanner } from "./ticket-planner-show.js";
 // The run of a ticket set planner. It is always 1, because the command stops when the name folder exists.
 const RUN = 1;
 
-// The name of a file of --handoff. The group is the time.
-const HANDOFF_FILE_NAME = /^\d{4}-\d{2}-\d{2}-(\d{4})-.+\.md$/;
-
 interface SessionStartOptions extends RoleStartOptions, StartOverrideFlags {}
-
-interface TicketPlannerStartOptions extends SessionStartOptions {
-  handoff?: string;
-}
 
 // Stops the command when a ticket planner has the slug. One with a forced end does not count, so the start makes a new
 // run.
@@ -124,11 +116,11 @@ function milestonePrompt(
   start: RoleStart,
   run: number,
   change: SessionRoleChange,
-): (values: { initialName: string; milestoneTitle: string | null; sessionHandoffPath: string | null }) => string {
+): (values: { initialName: string; milestoneTitle: string }) => string {
   const template = orFail(io, () => readPromptTemplate(packagePath("prompt-templates/start/ticket-planner.md")));
   const { config, repoKey, slug, repoFolder, reportPaneId } = start;
   const folders = runFolderFields(io, store, start, run);
-  return ({ initialName, milestoneTitle, sessionHandoffPath }) =>
+  return ({ initialName, milestoneTitle }) =>
     fillTemplate("start/ticket-planner", template.body, {
       REPO_KEY: repoKey,
       INITIAL_NAME: initialName,
@@ -138,47 +130,8 @@ function milestonePrompt(
       ...folders,
       REPORT_PANE_ID: reportPaneId,
       SCRIPTS_DIR: packagePath("herdr-scripts"),
-      SESSION_HANDOFF_PATH: sessionHandoffPath,
       SUBAGENT_OVERRIDES: subagentOverrides(change),
     });
-}
-
-// Gives the start prompt of a ticket set planner after a handoff.
-function noMilestoneHandoffPrompt(
-  io: Io,
-  { config, repoKey, slug, repoFolder, reportPaneId }: RoleStart,
-  found: TicketPlanner,
-  sessionHandoffPath: string,
-  change: SessionRoleChange,
-): string {
-  const template = orFail(io, () =>
-    readPromptTemplate(packagePath("prompt-templates/start/ticket-planner-no-milestone-handoff.md")),
-  );
-  return orFail(io, () =>
-    fillTemplate("start/ticket-planner-no-milestone-handoff", template.body, {
-      REPO_KEY: repoKey,
-      INITIAL_NAME: found.initialName,
-      RUN_FOLDER: ticketPlannerRunLayout(config.dataRoot, repoFolder, slug, found.runNumber).root,
-      REPORT_PANE_ID: reportPaneId,
-      SCRIPTS_DIR: packagePath("herdr-scripts"),
-      SESSION_HANDOFF_PATH: sessionHandoffPath,
-      SUBAGENT_OVERRIDES: subagentOverrides(change),
-    }),
-  );
-}
-
-// Gives the start prompt of a handoff for the kind of the open ticket planner.
-function handoffPrompt(
-  io: Io,
-  store: PlannerStore,
-  start: RoleStart,
-  found: TicketPlanner,
-  sessionHandoffPath: string,
-  change: SessionRoleChange,
-): string {
-  if (found.noMilestone) return noMilestoneHandoffPrompt(io, start, found, sessionHandoffPath, change);
-  const fill = milestonePrompt(io, store, start, found.runNumber, change);
-  return orFail(io, () => fill({ initialName: found.initialName, milestoneTitle: null, sessionHandoffPath }));
 }
 
 async function startTicketPlanner(io: Io, initialName: string, options: SessionStartOptions): Promise<void> {
@@ -210,7 +163,7 @@ async function startTicketPlanner(io: Io, initialName: string, options: SessionS
     await startSessionInNewTab(io, {
       ...session,
       prepare: (tab) => {
-        const text = prompt({ initialName, milestoneTitle: title, sessionHandoffPath: null });
+        const text = prompt({ initialName, milestoneTitle: title });
         const roleId = store.insertTicketPlanner({
           repoKey,
           milestoneSlug: slug,
@@ -503,58 +456,6 @@ async function handOffTicketPlanner(
   }
 }
 
-// Starts a new session for the option --handoff, with the values of the configuration. It sends no request to the issue
-// tracker and makes no folder.
-async function startHandoffOption(
-  io: Io,
-  initialName: string,
-  handoffFile: string,
-  options: SessionStartOptions,
-): Promise<void> {
-  const time = HANDOFF_FILE_NAME.exec(basename(handoffFile))?.[1];
-  if (time === undefined) {
-    fail(
-      io,
-      `--handoff must name a file <date>-<time>-<role>.md, for example 2026-12-25-1530-m36-ticket-planner-ticket-planner.md: ${JSON.stringify(handoffFile)}`,
-    );
-  }
-  const change = startChangeOrFail(io, options);
-  const sessionHandoffPath = resolve(handoffFile);
-  const start = await resolveRoleStart(io, initialName, options);
-  const { config, reportPaneId } = start;
-  const values = startValuesOrFail(io, start, "ticket-planner", change);
-
-  const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
-  try {
-    const found = handoffRoleOrFail(io, store, start);
-    const prompt = handoffPrompt(io, store, start, found, sessionHandoffPath, change);
-    const sessionId = randomUUID();
-    const session = namedSession(io, start, values, sessionId);
-    await startSessionInNewTab(io, {
-      ...session,
-      agentNameSuffix: `-${time}`,
-      prepare: (tab) => {
-        const sessionRowId = store.addRoleSession({
-          roleId: found.roleId,
-          tabId: tab.tabId,
-          paneId: tab.paneId,
-          reportPaneId,
-          startValues: { sessionId, ...values },
-        });
-        return {
-          prompt,
-          rows: {
-            remove: () => store.removeRoleSession(sessionRowId),
-            removalError: "cannot remove the new session from the role database",
-          },
-        };
-      },
-    });
-  } finally {
-    store.close();
-  }
-}
-
 // Stops the command when the pane holds no old session of the ticket planner.
 function oldSessionOrFail(
   io: Io,
@@ -645,18 +546,10 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
     )
     .argument("[initial name]", "The initial name of the planned work. Without it, the ticket planner has no milestone")
     .option("--repo <key>", "Use the repo with this key")
-    .option("--report-to <pane-id>", "Send the ack to this herdr pane")
-    .option("--handoff <file>", "Start a new session of the open ticket planner from this handoff file");
+    .option("--report-to <pane-id>", "Send the ack to this herdr pane");
   addStartOverrideOptions(startCommand, { note: HANDOFF_KEEPS_NOTE }).action(
-    async (initialName: string | undefined, { handoff, ...options }: TicketPlannerStartOptions) => {
-      if (initialName === undefined) {
-        if (handoff !== undefined) fail(io, "--handoff needs an initial name");
-        return startWithNoMilestone(io, options);
-      }
-      return handoff === undefined
-        ? startTicketPlanner(io, initialName, options)
-        : startHandoffOption(io, initialName, handoff, options);
-    },
+    async (initialName: string | undefined, options: SessionStartOptions) =>
+      initialName === undefined ? startWithNoMilestone(io, options) : startTicketPlanner(io, initialName, options),
   );
   const handoffCommand = group
     .command("handoff")
