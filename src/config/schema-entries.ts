@@ -71,10 +71,44 @@ function asNode(value: unknown): JsonSchemaNode | undefined {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as JsonSchemaNode) : undefined;
 }
 
-// The schema that holds the keys of node. A union gives its first branch.
-function keySchema(node: JsonSchemaNode): JsonSchemaNode | undefined {
+// The branches of a union. A node that is no union gives itself.
+function branchesOf(node: JsonSchemaNode): JsonSchemaNode[] {
   const branches = (node.oneOf ?? node.anyOf) as unknown[] | undefined;
-  return branches?.length ? asNode(branches[0]) : node;
+  if (!branches?.length) return [node];
+  return branches.map(asNode).filter((branch) => branch !== undefined);
+}
+
+// Joins two branches of a union. The first one wins, also for the description. The accepted values and the keys of
+// both stay, in the order of first appearance. A key is required only if both branches require it.
+function mergeNodes(first: JsonSchemaNode, second: JsonSchemaNode): JsonSchemaNode {
+  const merged = { ...first };
+  delete merged.const;
+  delete merged.enum;
+  const values = [finiteValues(first), finiteValues(second)];
+  // If one branch accepts each value, the union has no list of accepted values.
+  if (values[0] !== undefined && values[1] !== undefined) merged.enum = [...new Set([...values[0], ...values[1]])];
+  if (Array.isArray(first.required)) {
+    const required: unknown[] = Array.isArray(second.required) ? second.required : [];
+    merged.required = first.required.filter((key) => required.includes(key));
+  }
+  const properties = { ...asNode(first.properties) };
+  for (const [key, value] of Object.entries(asNode(second.properties) ?? {})) {
+    const [own, other] = [asNode(properties[key]), asNode(value)];
+    properties[key] = own !== undefined && other !== undefined ? mergeNodes(own, other) : (properties[key] ?? value);
+  }
+  if (Object.keys(properties).length > 0) merged.properties = properties;
+  return merged;
+}
+
+// The branch of node whose const properties equal those of value. If no branch fits, it gives the first one.
+function fittingBranch(node: JsonSchemaNode, value: Record<string, unknown>): JsonSchemaNode | undefined {
+  const branches = branchesOf(node);
+  const fits = (branch: JsonSchemaNode) =>
+    Object.entries(asNode(branch.properties) ?? {}).every(([key, property]) => {
+      const child = asNode(property);
+      return child === undefined || !Object.hasOwn(child, "const") || child.const === value[key];
+    });
+  return branches.find(fits) ?? branches[0];
 }
 
 export function schemaEntries(schema: JsonSchemaNode): ConfigSchemaEntry[] {
@@ -99,8 +133,8 @@ export function schemaEntries(schema: JsonSchemaNode): ConfigSchemaEntry[] {
       entries.push(entry);
     }
 
-    const source = keySchema(node);
-    if (source !== undefined) visitChildren(source, path);
+    const branches = branchesOf(node);
+    if (branches.length > 0) visitChildren(branches.reduce(mergeNodes), path);
   }
 
   function visitChildren(node: JsonSchemaNode, path: string): void {
@@ -128,8 +162,9 @@ export function schemaEntries(schema: JsonSchemaNode): ConfigSchemaEntry[] {
 
 // Gives null for each schema key that the value does not hold. Each key of a record uses the value schema.
 export function fillUnsetKeys(node: JsonSchemaNode | undefined, value: unknown): unknown {
-  const source = node === undefined ? undefined : keySchema(node);
-  if (source === undefined || !isObject(value)) return value;
+  if (node === undefined || !isObject(value)) return value;
+  const source = fittingBranch(node, value);
+  if (source === undefined) return value;
   const properties = asNode(source.properties);
   const set = Object.fromEntries(
     Object.entries(value).map(([key, child]) => [
