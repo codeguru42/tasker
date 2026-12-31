@@ -35,6 +35,7 @@ import {
   recordSandboxCleanup,
 } from "./run-outcome.js";
 import { assertSessionModel } from "./session-model.js";
+import { configForRun, type SessionOverride } from "./session-override.js";
 import { assertBaseMoved } from "./parent.js";
 import { requireBaseRevision, requireBranch, taskInState } from "./task-state.js";
 import { startTipGuard } from "./tip-guard.js";
@@ -55,6 +56,8 @@ export interface ExecuteRequest {
   clock?: () => number;
   // The folder of the prompt templates. The default is packagePath("prompt-templates"). A test gives its own folder.
   promptRoot?: string;
+  // The values for a new execute session. The execute refuses them when it continues a stored session.
+  override?: SessionOverride;
 }
 
 export interface ExecutedRun {
@@ -78,12 +81,19 @@ export async function executeTask(store: TaskStore, request: ExecuteRequest): Pr
 }
 
 async function executeLocked(store: TaskStore, request: ExecuteRequest): Promise<ExecuteResult> {
-  const { config, env, io } = request;
+  const { env, io } = request;
   const task = taskInState(store, request.taskId, "execute");
   assertBaseMoved(store, task);
   const revision = store.pinnedPlanRevision(task.id);
   if (revision === undefined) throw new Error(`the task of ${task.issueKey} is approved, but no revision is pinned`);
   const version = revision.version;
+  const stored = store.executeSession(task.id, version);
+  const config = configForRun(request.config, request.override, {
+    repoKey: task.repoKey,
+    issueKey: task.issueKey,
+    command: "execute",
+    use: stored ? { kind: "continued", session: "execute" } : { kind: "new", role: "execute" },
+  });
   const planText = readPlanFile(config.dataRoot, task, version);
   const templates = readExecutePrompts(request.promptRoot);
   const ordered = orderTodos(revision.answer.todos);
@@ -91,7 +101,6 @@ async function executeLocked(store: TaskStore, request: ExecuteRequest): Promise
   const baseRevision = requireBaseRevision(vcs, task);
   const branch = requireBranch(task);
   const tipGuard = await startTipGuard(vcs, ctx, branch);
-  const stored = store.executeSession(task.id, version);
   if (stored) await assertSessionModel(stored, env, `the execute session of ${task.issueKey}`);
   const prepared = await prepareTaskExecuteRun({
     config,
