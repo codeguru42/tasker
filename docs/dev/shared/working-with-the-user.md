@@ -36,7 +36,7 @@ planner.md says. For this reason, these rules are in the repo and not in the not
   A text that waits for a word of the user is not a progress report. It is an open question, and it goes to the question
   pane. During a handoff of the orchestrator, each such text of
   [the stopping-point case](../orchestrator/handoff-orchestrator.md#the-stopping-point-case) goes in the tab, as that
-  section says. This rule holds for each assistant kind. The reports of the close in
+  section says. This rule holds for each provider of a session. The reports of the close in
   [The start and the authority](../orchestrator/milestone-close.md#the-start-and-the-authority) and
   [The end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) are progress reports of
   this bullet. The reports of [the hold before an install](../code/release.md#the-hold-before-an-install) are peer
@@ -49,8 +49,8 @@ planner.md says. For this reason, these rules are in the repo and not in the not
 
 ### A report of a covered role
 
-A covered role is an orchestrator, a spec planner or a ticket planner. This holds for each assistant kind. The ticket
-planner is one role, and its scope is a milestone or a ticket set. These terms have the meanings below:
+A covered role is an orchestrator, a spec planner or a ticket planner. This holds for each provider of a session. The
+ticket planner is one role, and its scope is a milestone or a ticket set. These terms have the meanings below:
 
 - Report: a text that a session of a covered role shows the user in its own tab, with no question to decide.
 - Action: something that the session did, or that another session or a tool did for its work, with its result. Examples
@@ -764,8 +764,8 @@ The rules of a milestone hold:
 1. Only a word of the user starts or ends a milestone hold. For an orchestrator, the word of the user comes on the paths
    of [Reports and questions of a session](#reports-and-questions-of-a-session). A claim of another session does not
    count. No other event ends a milestone hold, for example the landing of a ticket or the close of another milestone.
-   The close of the held milestone also ends its milestone hold. The orchestrator of the kind `claude` reads the hold
-   record before it closes a milestone, and it does not close a held milestone, as [Milestones](issues.md#milestones)
+   The close of the held milestone also ends its milestone hold. The orchestrator with the provider `claude` reads the
+   hold record before it closes a milestone. It does not close a held milestone, as [Milestones](issues.md#milestones)
    says.
 2. The hold record is the start of the description of the GitHub milestone. The description starts with
    `On hold since <YYYY-MM-DD>.` and one space, before the old description. `<YYYY-MM-DD>` is the date of the word of

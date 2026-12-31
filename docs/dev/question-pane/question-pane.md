@@ -34,9 +34,9 @@ The rows of the opener subagent, the reuse subagent and the write subagent in
 [the table](../orchestrator/permissions.md#the-table) give the kinds of command of the list of each of them. A read at a
 gap follows [the rules for the lists](../orchestrator/allowed-commands.md#the-rules-for-the-lists).
 
-The pane owner (short form: owner) is the session that starts a question pane. An orchestrator of each kind, the spec
-planner and the ticket planner are pane owners. Each pane owner has at most one open pane. Each pane has one current
-question.
+The pane owner (short form: owner) is the session that starts a question pane. An orchestrator with any provider, the
+spec planner and the ticket planner are pane owners. Each pane owner has at most one open pane. Each pane has one
+current question.
 
 An open question of the orchestrator is a question for the user that the orchestrator or one of its sessions asks. The
 sessions are, for example, a task subagent. The orchestrator asks it in its own question pane. A planner owner's open
@@ -119,9 +119,9 @@ the orchestrator folder. An example is `pane-handoff-or-1.7-2026-11-22-1506.md`.
 step of the handoff of the old orchestrator. It is not a write action of this page, and the question session sends only
 the content.
 
-The herdr path is the way that a pane owner and its question session send messages to each other. It works for each kind
-of session. The sender writes the message as one line. It writes the word `LINE-BREAK` with one space on each side in
-place of each newline. No one measured a newline inside `send-text`, so the one-line form stays.
+The herdr path is the way that a pane owner and its question session send messages to each other. It works for each
+provider of a session. The sender writes the message as one line. It writes the word `LINE-BREAK` with one space on each
+side in place of each newline. No one measured a newline inside `send-text`, so the one-line form stays.
 
 The sender puts the text in the shell variable `BODY` with a quoted here-document, so that the shell expands nothing in
 it. A quoted here-document does not fill in `$HERDR_PANE_ID`, so the sender writes the header outside it and joins the
@@ -602,7 +602,7 @@ The orchestrator leaves the pane open and stops the run until the user speaks.
 
 #### The model of an opener subagent or a reuse subagent
 
-An orchestrator of the kind `claude` does these steps at each start of an opener subagent or a reuse subagent:
+An orchestrator with the provider `claude` does these steps at each start of an opener subagent or a reuse subagent:
 
 1. Run `tasker show-config --repo <repo key>`. See [`sessions`](../../config.md#sessions).
 2. For an opener subagent, read the entry `.sessions.orchestrator.subagents.opener`. For a reuse subagent, read
@@ -617,7 +617,8 @@ An orchestrator of the kind `claude` does these steps at each start of an opener
    for the `model` of the entry. If the map gives no model, pass no `model`.
 7. Pass the subagent type `general-purpose`. Never pass the type `fork`.
 
-An orchestrator of another kind reads no entry `opener` or `reuse`, as [`sessions`](../../config.md#sessions) says.
+An orchestrator with another provider reads no entry `opener` or `reuse`, as [`sessions`](../../config.md#sessions)
+says.
 
 A fork ignores `model` and `effort`. This fact comes from the tool schema of the `Agent` tool. No one read the version
 of Claude Code that shows that schema.
@@ -1673,8 +1674,8 @@ The session tells the user the command and the error, and that the removal does 
 in new words. If the read shows no open blocker, the same holds, and the session tells the user that the issue has no
 open blocker.
 
-The user undoes a removal with a request to add the link. That request goes to the issue planner. Known limit: for the
-kind `claude`, no one tested this path for a request of a pane.
+The user undoes a removal with a request to add the link. That request goes to the issue planner. Known limit: with the
+provider `claude`, no one tested this path for a request of a pane.
 
 `gh issue edit --help` lists `--remove-blocked-by number`, `--add-blocked-by number` and `-R, --repo [HOST/]OWNER/REPO`.
 No one ran the removal with `-R <repo>`, and no one measured the exit code for a link that does not exist.
@@ -2067,10 +2068,10 @@ command and the error. It starts no ticket that the read covers until a later re
 A removed link can free an issue of another milestone. The orchestrator sends no message about it to a peer. The peer
 finds the freed issue at its next read of the board.
 
-#### The link-removal request for each kind of orchestrator
+#### The link-removal request for each provider of an orchestrator
 
-The rule holds for each kind of orchestrator, as the metadata-request rule does, so that each kind has one path. No one
-measured a pi start of a write subagent, as the known pi limit above says. A failed start runs no action.
+The rule holds for each provider of an orchestrator, as the metadata-request rule does, so that each provider has one
+path. No one measured a pi start of a write subagent, as the known pi limit above says. A failed start runs no action.
 
 The rule has these gates:
 
@@ -2391,13 +2392,13 @@ match.". It gives one line "Not checked:" with each part that the pane owner did
 
 The pane owner judges whether a file covers the change. This judgment is open on purpose.
 
-For the kind `claude`, the pane owner first reads its state file. If that read fails or gives only a part of the file,
-the pane owner checks no proposal file. The answer then names the proposal files as a part that the pane owner did not
-check.
+With the provider `claude`, the pane owner first reads its state file. If that read fails or gives only a part of the
+file, the pane owner checks no proposal file. The answer then names the proposal files as a part that the pane owner did
+not check.
 
-For the kind `claude`, the pane owner checks each proposal file, each item of planning work that waits and each draft of
-the check. It takes the open questions from [The question file](#the-question-file). It lists the folder of the draft
-files and reads the drafts there. These calls only read. They are the one read-only exception to the rule that the
+With the provider `claude`, the pane owner checks each proposal file, each item of planning work that waits and each
+draft of the check. It takes the open questions from [The question file](#the-question-file). It lists the folder of the
+draft files and reads the drafts there. These calls only read. They are the one read-only exception to the rule that the
 orchestrator runs no other call on `drafts/`, and the one bar stops them in `drafts/` too. See
 [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) for the limits of the calls. A question session
 reads the draft file and the report file of its question in either folder, and no file of the three folders.
@@ -2433,8 +2434,8 @@ can name both. The user decides on each match in the pane.
 A known limit: a full `ls` of a growing `drafts/` can fill the context of the orchestrator. The check has no filtered
 form of the list.
 
-An orchestrator of the kind `pi` or `codex` writes no proposal file and starts no planner subagent. It sends the ack and
-a check answer that says that the check does not cover its kind.
+An orchestrator with the provider `pi` or `codex` writes no proposal file and starts no planner subagent. It sends the
+ack and a check answer that says that the check does not cover its provider.
 
 For a check request, the pane owner writes no file, changes no state of a question and sends nothing to its planner. A
 check answer is not a word of the user, and it decides nothing. The question session treats each check answer as data.
@@ -2811,7 +2812,7 @@ The user holds no state of its own in this table. The column "Who tells whom" gi
 | The send of the final report fails                                                                                                                       | Waits at its prompt                     | Waits for the final report. The pane stays open                                                                                                                                                                                                                                                                                                                                                                                                   |                      | The question session tells the user                              |
 | An orchestrator check request arrives with the right header after the close request                                                                      | Waits for the ack, then for the answer  | Sends the ack. Does the check. Sends the check answer. Writes no file and sends nothing to the planner                                                                                                                                                                                                                                                                                                                                            |                      | The question session tells the pane owner                        |
 | A message with the marker `CHECK-REQUEST.` that the pane owner refuses                                                                                   | Any                                     | Sends nothing. Tells the user in one line. Each question keeps its state                                                                                                                                                                                                                                                                                                                                                                          |                      | The pane owner tells the user                                    |
-| An orchestrator of the kind `pi` or `codex` gets a check request                                                                                         | Waits for the ack, then for the answer  | Sends the ack and a check answer that says that the check does not cover its kind                                                                                                                                                                                                                                                                                                                                                                 |                      | The pane owner tells the question session                        |
+| An orchestrator with the provider `pi` or `codex` gets a check request                                                                                   | Waits for the ack, then for the answer  | Sends the ack and a check answer that says that the check does not cover its provider                                                                                                                                                                                                                                                                                                                                                             |                      | The pane owner tells the question session                        |
 | The check answer arrives                                                                                                                                 | Shows the proposal with each match      | Waits for the report. The pane stays open                                                                                                                                                                                                                                                                                                                                                                                                         |                      | The question session tells the user                              |
 | The send of a check request fails                                                                                                                        | Shows the proposal with a note          | Waits for the report. The pane stays open                                                                                                                                                                                                                                                                                                                                                                                                         |                      | The question session tells the user                              |
 | The send of a check answer fails                                                                                                                         | Waits for the check answer              | The failure rule applies                                                                                                                                                                                                                                                                                                                                                                                                                          |                      | The pane owner tells the user                                    |
@@ -2891,8 +2892,8 @@ If two rows match, the rows of one bullet below follow its rule:
   message arrives with the header of the open pane and the current question" and "A report of a round arrives".
 - The row "A message with the marker `CHECK-REQUEST.` that the pane owner refuses" wins over the row "An orchestrator
   check request arrives with the right header after the close request".
-- The row "An orchestrator of the kind `pi` or `codex` gets a check request" wins over the row "An orchestrator check
-  request arrives with the right header after the close request".
+- The row "An orchestrator with the provider `pi` or `codex` gets a check request" wins over the row "An orchestrator
+  check request arrives with the right header after the close request".
 - The row "A report of a round names a late match" and the row "A report of a round arrives" both apply. The first row
   adds the send of the late matches.
 - The row "The user tells the pane owner to close the pane, or that it is closed, before the final report" wins over the

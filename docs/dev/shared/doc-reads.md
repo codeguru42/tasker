@@ -236,7 +236,7 @@ lists of [the allowed commands](../orchestrator/allowed-commands.md).
 
 ### The covered sessions
 
-Only a session of the kind `claude` is covered. The covered sessions are:
+Only a session with the provider `claude` is covered. The covered sessions are:
 
 - The orchestrator, the spec planner, each ticket planner and the
   [question session](../question-pane/question-pane.md#a-question-pane).
@@ -253,8 +253,9 @@ These sessions keep the old read, also for a doc that they reach by a link:
   subagents. A planner subagent started by the ticket planner, and each covered helper it starts, keep this same read.
 - A read subagent that a session with no role starts for a read of code or docs.
 - A ticket list subagent and a ticket list review subagent of the ticket planner.
-- A session of a kind other than `claude`, for example `pi`. Such a session runs no pull. The measured `pi` sessions had
-  only the tool `bash`. No one measured the default tool set of `pi`.
+- A session with a provider other than `claude`, for example `pi`. This item covers a session of a role and a session
+  with no role, but no task run. A session of this item runs no pull. The measured `pi` sessions had only the tool
+  `bash`. No one measured the default tool set of `pi`.
 
 A session with no local clone has no step 1 and gets no command.
 

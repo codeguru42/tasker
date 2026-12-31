@@ -178,8 +178,8 @@ The field is the first line of the file, and an empty line follows it. The field
 The session that writes the file also writes the field. For example, an accepted proposal in the queue of the
 orchestrator is a pane proposal, and a lesson there is a work record.
 
-The kind of a file is not the kind in the record of a pane item. It is also not the kind of a session, as
-[The kinds](#the-kinds) uses that word.
+The kind of a file is not the kind in the record of a pane item. It is also not the provider of a session.
+[The providers](#the-providers) says what the word "kind" means in the quotes there.
 
 Each rule of this page for a pane proposal file covers only a file of that kind. A work record keeps its own rules. The
 list at a start skips it.
@@ -679,13 +679,13 @@ that file that works. At a handoff, the item says that the read failed.
 For a failed start of a planner subagent by the ticket planner, see
 [The ticket planner](../planner.md#the-ticket-planner). That section gives the steps.
 
-## The kinds
+## The providers
 
-This rule names no kind of a session and treats no kind differently. The start and handoff steps of this page follow the
-same rule, and they name no kind. A pane owner starts a planner subagent through its configured kind. This page adds no
-rule for one kind and excludes no kind. The reasons: on 2026-12-09, the user said: "Do not prevent or exclude other
-kinds, but do not impelement them specifically, either." On 2026-12-11, the user said: "every kind must always be
-treated the same for now."
+This rule names no provider of a session and treats no provider differently. The start and handoff steps of this page
+follow the same rule, and they name no provider. A pane owner starts a planner subagent through its configured provider.
+This page adds no rule for one provider and excludes no provider. The reasons: on 2026-12-09, the user said: "Do not
+prevent or exclude other kinds, but do not impelement them specifically, either." On 2026-12-11, the user said: "every
+kind must always be treated the same for now." In these two quotes, "kind" means the provider of a session.
 
 ## The gate of the data folder
 
