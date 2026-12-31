@@ -209,6 +209,9 @@ export const ASSISTANT_PROVIDER_IDS = ["claude", "pi", "codex"] as const;
 const AssistantProviderSchema = z.enum(ASSISTANT_PROVIDER_IDS);
 const AssistantEffortSchema = z.enum(["low", "medium", "high"]);
 
+// The efforts of an assistant role, in the order of the error for an unknown effort.
+export const ASSISTANT_EFFORTS = AssistantEffortSchema.options;
+
 // The config of a provider that has no key of its own.
 const NoConfigSchema = z.strictObject({});
 
