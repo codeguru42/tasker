@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { flat, markdownSection, markdownSubsection, readDoc, sharedWordRuns } from "./helpers/doc-text.js";
+import {
+  flat,
+  markdownSection,
+  markdownSectionWithParts,
+  markdownSubsection,
+  readDoc,
+  sharedWordRuns,
+} from "./helpers/doc-text.js";
 
 const HEADING = "The overrides of a start";
 const sessionsDoc = readDoc("docs/sessions.md");
@@ -287,7 +294,9 @@ describe("the override options in the references of the tasker skill", () => {
     // The scope
     "`tasker orchestrator start`",
     "`tasker ticket-planner start`",
+    "`tasker ticket-planner handoff`",
     "`tasker spec-planner start`",
+    "A later handoff of a ticket planner keeps an override.",
     "They do not change the configuration file.",
     // The limits of the values
     "tasker tests and stores the config, but it has no effect on the session yet.",
@@ -307,6 +316,25 @@ describe("the override options in the references of the tasker skill", () => {
     "(../../../docs/dev/code/data-root.md#the-role-database)",
   ])("have their home in ticket-planner.md: %s", (words) => {
     expect(optionsPart(HOME)).toContain(words);
+  });
+
+  describe("in the section of tasker ticket-planner handoff", () => {
+    const handoffPart = () => markdownSectionWithParts(reference(HOME), "`tasker ticket-planner handoff`");
+
+    it.each([
+      "[<override options>]",
+      "(#the-override-options)",
+      "The stored values take the place of the role entry.",
+      "The field `subagent_overrides` holds all entries of the start values.",
+    ])("have the text: %s", (words) => {
+      expect(flat(handoffPart())).toContain(words);
+    });
+
+    it("have no copy of the text of the home", () => {
+      const part = handoffPart();
+      expect(part).toBeDefined();
+      expect(sharedWordRuns(part ?? "", optionsPart(HOME))).toEqual([]);
+    });
   });
 
   describe.each(["orchestrator", "spec-planner"])("%s.md", (name) => {
@@ -403,9 +431,9 @@ describe("the override options in the references of the tasker skill", () => {
 describe("the override options in skills/tasker/SKILL.md", () => {
   const skill = readDoc("skills/tasker/SKILL.md");
 
-  it("are named for the three start commands", () => {
+  it("are named for the start commands and for the handoff of a ticket planner", () => {
     expect(flat(markdownSubsection(skill, "Override options"))).toContain(
-      "The commands `tasker orchestrator start`, `tasker ticket-planner start` and `tasker spec-planner start` take `--provider`, `--model`, `--effort`, `--config` and `--subagents`.",
+      "The commands `tasker orchestrator start`, `tasker ticket-planner start`, `tasker ticket-planner handoff` and `tasker spec-planner start` take `--provider`, `--model`, `--effort`, `--config` and `--subagents`.",
     );
   });
 

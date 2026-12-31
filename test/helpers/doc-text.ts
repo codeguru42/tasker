@@ -46,6 +46,13 @@ export function markdownSection(text: string, heading: string): string | undefin
   return section.slice(first, last).join("\n");
 }
 
+/** Give the text after the line `## <heading>` up to the next `## ` line, with its subsections. */
+export function markdownSectionWithParts(text: string, heading: string): string | undefined {
+  const [, ...sections] = `\n${text}`.split("\n## ");
+  const section = sections.find((part) => part.split("\n", 1)[0] === heading);
+  return section?.slice(heading.length).trim();
+}
+
 /** Give the `### <heading>` subsection through the next heading with one to three `#` marks or end of text. */
 export function markdownSubsection(text: string, heading: string): string {
   const marker = `### ${heading}`;

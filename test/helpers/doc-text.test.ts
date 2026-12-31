@@ -3,6 +3,7 @@ import {
   docPaths,
   filesUnder,
   markdownSection,
+  markdownSectionWithParts,
   markdownSubsection,
   sharedWordRuns,
   startBlock,
@@ -24,6 +25,19 @@ describe("filesUnder", () => {
     const paths = filesUnder("docs");
     expect(paths.filter((path) => !path.startsWith("docs/"))).toEqual([]);
     expect(new Set(paths).size).toBe(paths.length);
+  });
+});
+
+describe("markdownSectionWithParts", () => {
+  const text = "## One\nline a\n\n### Part\nline b\n\n## One more\nline c\n";
+
+  it("gives the lines and the subsections up to the next section", () => {
+    expect(markdownSectionWithParts(text, "One")).toBe("line a\n\n### Part\nline b");
+    expect(markdownSectionWithParts(text, "One more")).toBe("line c");
+  });
+
+  it("gives undefined for a missing heading", () => {
+    expect(markdownSectionWithParts(text, "Part")).toBeUndefined();
   });
 });
 

@@ -3,7 +3,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { packagePath } from "../../../src/package-path.js";
 import { readPromptTemplate, checkPromptTemplate } from "../../../src/prompts/template-file.js";
 import { fillTemplate } from "../../../src/prompts/template.js";
-import { flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import {
+  flat,
+  markdownSection,
+  markdownSectionWithParts,
+  markdownSubsection,
+  readDoc,
+} from "../../helpers/doc-text.js";
 import { readPromptFields } from "../../helpers/prompt-blocks.js";
 
 type JsonValue = string | number | boolean | null;
@@ -1554,6 +1560,27 @@ describe("the start of each session of the ticket planner in the docs", () => {
   ])("gives this error of a handoff start in the command reference: %s", (error) => {
     const text = readDoc("skills/tasker/references/ticket-planner.md");
     expect(flat(markdownSection(text, "Start after a handoff"))).toContain(error);
+  });
+
+  it.each([
+    'the name of the handoff file must be <number>.md, with a number from 1 and no leading zero: "<value>"',
+    "the handoff file <path> does not exist",
+    "cannot read the handoff file <path>: <error>",
+    "error: missing required argument 'file'",
+    "the milestone <slug> has no open ticket planner",
+    "the milestone <slug> has the open spec planner <number>, so its ticket planner cannot hand off",
+    "initial name: <initial name>",
+    "agent_name_taken",
+    "cannot remove the new session from the role database: <error>",
+  ])("gives this error of the handoff command in the command reference: %s", (error) => {
+    const text = readDoc("skills/tasker/references/ticket-planner.md");
+    expect(flat(markdownSectionWithParts(text, "`tasker ticket-planner handoff`"))).toContain(error);
+  });
+
+  it("links from the command index of the skill to the handoff command", () => {
+    expect(markdownSubsection(readDoc("skills/tasker/SKILL.md"), "`tasker ticket-planner handoff`")).toContain(
+      "(references/ticket-planner.md#tasker-ticket-planner-handoff)",
+    );
   });
 
   it.each([

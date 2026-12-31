@@ -348,7 +348,8 @@ it.each(["orchestrator", "spec-planner", "ticket-planner"])(
 );
 
 describe("the override options of a start", () => {
-  const NOTE = "Applies only to this start and does not change the configuration file";
+  const ONE_START_NOTE = "Applies only to this start and does not change the configuration file";
+  const HANDOFF_KEEPS_NOTE = "A later handoff keeps the value. The option does not change the configuration file";
   const OVERRIDE_FLAGS = [
     "--provider <provider>",
     "--model <model>",
@@ -357,9 +358,9 @@ describe("the override options of a start", () => {
     "--subagents <json>",
   ];
 
-  // The help text of each override option of the start command of the group, in one line each.
-  async function overrideHelp(group: string): Promise<Record<string, string>> {
-    const { code, out } = await runCommand(commands, group, "start", "--help");
+  // The help text of each override option of the command of the group, in one line each.
+  async function overrideHelp(group: string, command = "start"): Promise<Record<string, string>> {
+    const { code, out } = await runCommand(commands, group, command, "--help");
     expect(code).toBe(0);
     const entries = out.split(/\n {2}(?=-)/).map((entry) => entry.replace(/\s+/g, " ").trim());
     return Object.fromEntries(
@@ -367,25 +368,32 @@ describe("the override options of a start", () => {
     );
   }
 
-  it.each(["orchestrator", "spec-planner", "ticket-planner"])(
-    "say in the help of %s start that they apply only to this start",
-    async (group) => {
-      const help = await overrideHelp(group);
+  it.each([
+    { group: "orchestrator", command: "start", note: ONE_START_NOTE, otherNote: HANDOFF_KEEPS_NOTE },
+    { group: "spec-planner", command: "start", note: ONE_START_NOTE, otherNote: HANDOFF_KEEPS_NOTE },
+    { group: "ticket-planner", command: "start", note: HANDOFF_KEEPS_NOTE, otherNote: ONE_START_NOTE },
+    { group: "ticket-planner", command: "handoff", note: HANDOFF_KEEPS_NOTE, otherNote: ONE_START_NOTE },
+  ])("say in the help of $group $command: $note", async ({ group, command, note, otherNote }) => {
+    const help = await overrideHelp(group, command);
 
-      for (const flags of OVERRIDE_FLAGS) expect(help[flags], flags).toContain(NOTE);
-    },
-  );
+    for (const flags of OVERRIDE_FLAGS) {
+      expect(help[flags], flags).toContain(note);
+      expect(help[flags], flags).not.toContain(otherNote);
+    }
+  });
 
-  it.each(["orchestrator", "spec-planner", "ticket-planner"])(
-    "say in the help of %s start that --config has no effect on the session yet",
-    async (group) => {
-      const help = await overrideHelp(group);
+  it.each([
+    ["orchestrator", "start"],
+    ["spec-planner", "start"],
+    ["ticket-planner", "start"],
+    ["ticket-planner", "handoff"],
+  ])("say in the help of %s %s that --config has no effect on the session yet", async (group, command) => {
+    const help = await overrideHelp(group, command);
 
-      expect(help["--config <json>"]).toContain(
-        "tasker tests and stores the config, but it has no effect on the session yet",
-      );
-    },
-  );
+    expect(help["--config <json>"]).toContain(
+      "tasker tests and stores the config, but it has no effect on the session yet",
+    );
+  });
 
   it("say in the help of spec-planner start which of them --no-session refuses", async () => {
     const help = await overrideHelp("spec-planner");
