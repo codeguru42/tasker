@@ -110,11 +110,12 @@ The command exits with these codes:
 
 ## `tasker model`
 
-Prints the assistant roles and the session roles of a repo, or sets one assistant role. A set changes the provider, the
-model, the effort and the `config` of the role. The form is:
+Prints the assistant roles and the session roles of a repo, or sets one role. A set changes the provider, the model, the
+effort and the `config` of the role. For a session role, a set also changes the subagents and the limits. The form is:
 
 ```bash
-tasker model <repo> [--role <role>] [--provider <provider>] [--model <model>] [--effort <effort>] [--config <json>]
+tasker model <repo> [--role <role>] [--provider <provider>] [--model <model>] [--effort <effort>] [--config <json>] \
+  [--subagents <json>] [--max-task-subagents <count>] [--max-planner-subagents <count>]
 ```
 
 The command needs no task and changes no task. For the configuration file, see
@@ -122,14 +123,22 @@ The command needs no task and changes no task. For the configuration file, see
 
 `<repo>` is a key of `repos` in the configuration, for example `codeguru42/tasker`. An issue key is not a repo key.
 
-A run with `--provider`, `--model`, `--effort` or `--config` is a set. A set changes one assistant role and needs
-`--role`. Each other run is a print.
+A run with any option other than `--role` is a set. A set changes one role and needs `--role`. Each other run is a
+print.
 
 The assistant roles are `plan`, `execute` and `review`. The session roles are `orchestrator`, `ticket-planner`,
 `spec-planner` and `question`. `--role` does not accept the name of a subagent.
 
-The providers are `claude`, `pi` and `codex`. A set changes only an assistant role, with each of the options
-`--provider`, `--model`, `--effort` and `--config`. An assistant role takes only the efforts `low`, `medium` and `high`.
+An assistant role accepts the providers `claude`, `pi` and `codex`. A session role accepts only `claude` and `pi`. Each
+role accepts the efforts `low`, `medium` and `high`. Only a session role also accepts `xhigh` and `max`.
+
+Each role accepts `--provider`, `--model`, `--effort` and `--config`. Only some session roles accept these options:
+
+| Option                    | Roles                                            | Value                                                        |
+| ------------------------- | ------------------------------------------------ | ------------------------------------------------------------ |
+| `--subagents`             | `orchestrator`, `ticket-planner`, `spec-planner` | A JSON object in the shape of the key `subagents`            |
+| `--max-task-subagents`    | `orchestrator`                                   | The limit `maxTaskSubagents`, a whole number of 1 or more    |
+| `--max-planner-subagents` | `orchestrator`, `ticket-planner`                 | The limit `maxPlannerSubagents`, a whole number of 1 or more |
 
 ### The output
 
@@ -160,9 +169,11 @@ spec-planner, question. With `--role`, the object has only the entry of that rol
 
 ### A set
 
-A set changes `repos.<key>.assistant.<role>`. A key with no option keeps its value.
+A set of an assistant role changes `repos.<key>.assistant.<role>`. A set of a session role changes
+`repos.<key>.sessions.<role>`. A key with no option keeps its value.
 
-The value of `--config` is a JSON object with keys for the `config` of the role:
+The value of `--config` is a JSON object with keys for the `config` of the role. These rules are the same for an
+assistant role and a session role:
 
 - If the provider stays the same, tasker merges the keys into the old `config`. A new value replaces the old value as a
   whole, also a list.
@@ -172,9 +183,33 @@ The value of `--config` is a JSON object with keys for the `config` of the role:
 If the provider changes with no `--config`, the old `config` stays. If the old `config` does not fit the new provider,
 the command fails. To remove the old `config`, give `--config '{}'` with the new provider.
 
-Before it writes, the command makes sure that the new configuration is valid, with the model check of the provider. Then
-it writes the new file in one step: a temporary file and a rename. It writes no default to the file. It prints the new
-entry of the role on stdout. It prints this note on stderr:
+The value of `--subagents` is a JSON object in the shape of the key `subagents` of the role. tasker merges the object
+into the old subagents, also into the subagents of `issue-planner`. The object can name only some subagents and only
+some of their values. A value that the object does not give stays. For example, this command changes the model of the
+orchestrator, one limit, the effort of `write` and the model of `issue-draft`:
+
+```bash
+tasker model codeguru42/tasker --role orchestrator --model sonnet --max-task-subagents 4 \
+  --subagents '{"write": {"effort": "high"}, "issue-planner": {"subagents": {"issue-draft": {"model": "sonnet"}}}}'
+```
+
+`null` in `--subagents` is an error and removes nothing. Only in `--config` does `null` remove a key.
+
+A set can also add the entry of a session role that has none. If the repo has no key `sessions`, the command adds it.
+The new entry needs a provider, a model and an effort. It also needs each limit and each subagent of the role. The role
+`question` has no limits and no subagents, so this command adds a complete entry:
+
+```bash
+tasker model codeguru42/tasker --role question --provider claude --model opus --effort high
+```
+
+Before it writes, the command makes sure that the new configuration is valid. It compares each model of the role with
+the provider, also the models of subagents that the run does not name. As a result, a new provider usually needs a new
+model for the role and for each of its subagents in the same run.
+
+Then the command writes the new file in one step: a temporary file and a rename. It writes no default to the file. On
+stdout, it prints only the changed role, with the values that `tasker show-config` prints for the role. It prints this
+note on stderr:
 `note: the new provider, model and effort apply only to new sessions. A continued session keeps the provider, the model and the effort that it started with. A continued pi session runs on the model that pi reported, if pi reported one. A continued pi session still trusts the extensions that it started with, even if you remove them from the config of the role.`
 A print gives no note.
 
@@ -184,21 +219,24 @@ In each of these cases, the command prints an error on stderr, exits with code 1
 command finds these cases before it reads the configuration:
 
 - A set with no `--role`
-- A set of a session role
-- A bad value of `--config`
+- An option that the role does not accept
+- A bad value of `--config`, of `--subagents` or of an option for a limit
 - An unknown role, provider or effort, or a second argument
 
-If a run has no `--role` and a bad value of `--config`, the command prints both errors, one line each. For a session
-role, the command does not read the value of `--config`. As a result, it reports no problem of that value.
+In one run, the command reports all of these problems, one line each: a missing `--role`, each option that the role does
+not accept and each bad value. But an unknown role, provider or effort, or a second argument, stops the command at once
+with only one error.
 
 These are the errors:
 
 - A set has no `--role`. The error is `name the role with --role`.
-- A set names a session role. The error is
-  `the role <role> is a session role, and tasker model does not change it: edit the configuration file by hand`. To
-  change a session role, edit the configuration file.
+- The role does not accept an option of the run. The error is `the role <role> does not accept <option>`.
 - The value of `--config` is not a JSON object. The error is `--config must be a JSON object`. If the value is not valid
   JSON, the error is `--config is not valid JSON: <reason>`.
+- The value of `--subagents` is not a JSON object. The error is `--subagents must be a JSON object`. If the value is not
+  valid JSON, the error is `--subagents is not valid JSON: <reason>`.
+- The value of `--max-task-subagents` or `--max-planner-subagents` is not a whole number of 1 or more. The error is
+  `<option> must be a whole number of 1 or more: <value>`. A sign, a space or a zero at the start is also an error.
 - You give an unknown role, provider or effort, or a second argument after `<repo>`. For example, the model as a second
   argument gives `error: too many arguments for 'model'. Expected 1 argument but got 2`.
 - The configuration does not load. The command prints the loader errors. It does not check the repo key.
@@ -206,3 +244,6 @@ These are the errors:
   `CodeGuru42/Tasker` gives this error.
 - The new configuration is not valid. For example, the model fails the model check of the provider, the `config` has a
   key that the provider does not have, or an assistant role gets `xhigh` or `max`. The error lists the problems.
+- The changed session role is not valid. For example, its provider is `codex`, the model of a subagent does not fit the
+  provider, `--subagents` names an unknown subagent, or a new entry lacks a value. The error lists the problems. For a
+  missing subagent, the error can have the form `<path>: is missing`.
