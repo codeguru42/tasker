@@ -13,27 +13,6 @@ const OLD_TERMS = [
   /\bkind, (?:the )?model\b/i,
 ];
 
-const CHANGED_DOCS = [
-  "docs/config.md",
-  "docs/sessions.md",
-  "prompt-templates/question-pane/opener.md",
-  "docs/dev/planner-subagent/planner-subagent.md",
-  "docs/dev/shared/GLOSSARY.md",
-  "docs/dev/shared/limits.md",
-  "docs/orchestrator.md",
-  "docs/dev/orchestrator/allowed-commands.md",
-  "docs/dev/orchestrator/handoff-orchestrator.md",
-  "docs/dev/orchestrator/milestone-close.md",
-  "docs/dev/orchestrator/permissions.md",
-  "docs/dev/orchestrator/pick-the-tickets.md",
-  "docs/dev/shared/handoff.md",
-  "docs/dev/shared/issues.md",
-  "docs/dev/question-pane/question-pane.md",
-  "docs/dev/shared/pane-proposals.md",
-  "docs/dev/shared/working-with-the-user.md",
-  "docs/dev/shared/doc-reads.md",
-];
-
 const HEADINGS = [
   {
     path: "docs/config.md",
@@ -79,7 +58,7 @@ function headingAnchors(text: string): string[] {
 }
 
 describe("the term provider", () => {
-  it.each(CHANGED_DOCS)("does not use the old term in %s", (path) => {
+  it.each(markdownPaths())("does not use the old term in %s", (path) => {
     const text = flat(readDoc(path));
     for (const pattern of OLD_TERMS) expect.soft(text).not.toMatch(pattern);
   });
@@ -234,5 +213,21 @@ describe("the provider in the question pane docs", () => {
     const reads = flat(readDoc("docs/dev/shared/doc-reads.md"));
     expect.soft(reads).toContain("A session with a provider other than `claude`");
     expect.soft(reads).toContain("but no task run");
+  });
+});
+
+describe("the provider in the tasker skill", () => {
+  it.each([
+    ["skills/tasker/SKILL.md", "name, provider, model and effort"],
+    ["skills/tasker/references/spec-planner.md", "keeps its own provider, model and effort"],
+    ["skills/tasker/references/ticket-planner.md", "With the provider `pi`, tasker does not rename the session."],
+  ])("uses the term in %s", (path, words) => {
+    expect(flat(readDoc(path))).toContain(words);
+  });
+
+  it("keeps the kind of end of a ticket planner and names no kind for the rename", () => {
+    const reference = flat(readDoc("skills/tasker/references/ticket-planner.md"));
+    expect.soft(reference).not.toContain("kind for the rename");
+    expect.soft(reference).toContain("kind of end: forced");
   });
 });
