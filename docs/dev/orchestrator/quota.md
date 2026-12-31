@@ -441,23 +441,29 @@ applies. For a failed read of the task subagent, [A failed provider read](#a-fai
 
 ### A pi stop
 
-A pi stop is a stop of a task in `quota_blocked` with the cause `rate_limit`, in a repo whose `assistant.provider` is
-`pi`. The `pi` provider gives this stop at an HTTP 402 answer of the upstream. The upstream is the model service that pi
+A pi stop is a stop of a task with each of these facts:
+
+- The task is in `quota_blocked`.
+- The cause of the stop is `rate_limit`.
+- In the configuration, the role of the stopped run has the provider `pi`.
+
+The `pi` provider gives this stop at an HTTP 402 answer of the upstream. The upstream is the model service that pi
 calls, for example `openrouter`. A 402 means that the account of the upstream has no budget left. A pi stop does not use
 up the quota of Claude Code, so the orchestrator still has tokens.
 
-To find a pi stop, the orchestrator reads the `repo:`, `cause:` and `resets at:` lines of `tasker task show <issue>`.
-Then it reads the provider of that repo:
+A `rate_limit` stop of a role with the provider `claude` is no pi stop. This also holds in a repo where another role has
+the provider `pi`. For such a stop, the orchestrator follows the rules of this page for the quota of Claude Code.
 
-```bash
-tasker show-config --repo <repo> | jq -r '.assistant.provider'
-```
+To find a pi stop, the orchestrator reads `tasker task show <issue>`. It takes the `repo:`, `paused from:`, `cause:` and
+`resets at:` lines. Then it finds the role of the stopped run and reads its provider, as
+[The role of a run](#the-role-of-a-run) says.
 
-Each rule of this page that names a pi stop uses this test. If a read of the test fails,
-[the failure rule](../shared/limits.md#the-failure-rule) applies, and the orchestrator goes on as for a full stop. The
-test reads the provider of the configuration, not the provider of the stopped run. If the user changed
-`assistant.provider` after the start of the session of the run, the two can differ, because a continued session keeps
-its provider.
+Each rule of this page that names a pi stop uses this test. The test reads the provider of the role in the
+configuration. The provider of the session of the run can differ, because a continued session keeps its provider.
+
+If a read of the test fails, [the failure rule](../shared/limits.md#the-failure-rule) applies. The orchestrator then
+goes on as for a full stop. The task joins [the pi wait](#the-pi-wait), and the report of the stop gives
+[the pi warning](#the-pi-warning).
 
 A pi stop has one of two kinds. At the report, right after the test, the orchestrator reads the current time with
 `date`. A timed stop is a pi stop whose `resets at:` time is later than that time. A full stop is each other pi stop,
@@ -492,11 +498,13 @@ is not in `quota_blocked` any more, the orchestrator still sends it, for example
 
 ### The pi wait
 
-The pi wait is the pause of the new `pi` tickets after a pi stop. It lasts while at least one task waits in it. A task
-waits from the report of its [pi stop](#a-pi-stop) until its resume message or another step of the user. While the pi
-wait lasts, the orchestrator starts no new ticket of a repo whose `assistant.provider` is `pi`, as
+The pi wait is the pause of new tickets after a pi stop. It holds only for a repo whose role `plan` has the provider
+`pi`. It lasts while at least one task waits in it. A task waits from the report of its [pi stop](#a-pi-stop) until its
+resume message or another step of the user.
+
+While the pi wait lasts, the orchestrator starts no new ticket of such a repo, as
 [Pick the tickets](pick-the-tickets.md#pick-the-tickets) says. The tasks in flight of each repo continue. The tickets of
-each other repo start as the other rules say.
+each other repo start as [the pi warning](#the-pi-warning) and the other rules say.
 
 The orchestrator keeps the list of the pi wait in its session. For each waiting task, the list holds the issue key, the
 kind of the stop and the `resets at:` time. While its task waits, the task subagent keeps its slot until the
@@ -514,20 +522,27 @@ names each waiting task. A full stop also gives one question, for its own task. 
 pane, as [Start](../question-pane/question-pane.md#start) says. A timed stop gives no question, so the report is all of
 it. Each earlier question stays open.
 
-For each waiting task, the report names the issue key and the `paused from:` and `resets at:` values. It also names the
-upstreams of the repo of that task. The orchestrator reads the upstreams with this command:
+The report of the stop also gives [the pi warning](#the-pi-warning) for the repo of the stopped task.
+
+For each waiting task, the report names the issue key and the `paused from:` and `resets at:` values.
+
+The report also names the upstreams of the roles with the provider `pi` in the repo of that task. The orchestrator reads
+these upstreams with this command:
 
 ```bash
-tasker show-config --repo <repo> | jq -r '[.assistant.models[].model | split("/")[0]] | unique | join(", ")'
+tasker show-config --repo <repo> | jq -r '[.assistant[] | select(.provider == "pi") | .model | split("/")[0]] | unique | join(", ")'
 ```
 
-The upstream of a model is the part of the model before the first `/`. If a read of the test or of the upstreams failed,
-the report also names the failed read.
+The upstream of a model is the part of the model before the first `/`.
 
-For a full stop, the question gives the user two steps. In the first step, the user adds credits to the account of each
-upstream of the repo of the task. If the account has a limit that resets at a set time, the user can wait for that reset
-instead. In the second step, the user runs `tasker task resume <key>` and answers after that run ends. The choices are
-(a) resume and (b) another step. For a timed stop, the report says that the task resumes at its reset with no answer.
+If the command prints an empty line, the report says that no role of the repo has the provider `pi`. If a read of the
+test or of the upstreams failed, the report also names the failed read.
+
+The question of a full stop gives the user two steps. In the first step, the user adds credits to the account of each
+upstream that the report names for the task. If the account has a limit that resets at a set time, the user can wait for
+that reset instead. In the second step, the user runs `tasker task resume <key>` and answers after that run ends. The
+choices are (a) resume and (b) another step. For a timed stop, the report says that the task resumes at its reset with
+no answer.
 
 An answer of the user to the question of a task has one of these outcomes:
 
