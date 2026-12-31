@@ -459,7 +459,14 @@ To find a pi stop, the orchestrator reads `tasker task show <issue>`. It takes t
 [The role of a run](#the-role-of-a-run) says.
 
 Each rule of this page that names a pi stop uses this test. The test reads the provider of the role in the
-configuration. The provider of the session of the run can differ, because a continued session keeps its provider.
+configuration. The provider of the run can differ from the provider that the test reads in two cases:
+
+- The user started the run with `--provider`. This option changes the provider of one new session and does not change
+  the configuration.
+- The session continues after the user changed the provider in the configuration. A continued session keeps its
+  provider.
+
+These two cases are known limits of the test. In each of them, the test can give the wrong answer.
 
 If a read of the test fails, [the failure rule](../shared/limits.md#the-failure-rule) applies. The orchestrator then
 goes on as for a full stop. The task joins [the pi wait](#the-pi-wait), and the report of the stop gives
@@ -612,6 +619,9 @@ error can contain `limit`, `quota`, `rate`, `usage` or `429`. The error `<phase>
 possible, because Codex can wait until the deadline. No one measured this case. The task subagent judges if the error
 can come from a usage limit. After the orchestrator answers "no", the report is no longer a possible Codex limit for
 that failure.
+
+This test also reads the provider of the role in the configuration. It has the two known limits that
+[A pi stop](#a-pi-stop) gives.
 
 #### A failed provider read
 
