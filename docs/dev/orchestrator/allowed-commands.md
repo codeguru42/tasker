@@ -103,7 +103,8 @@ Sources: [the orchestrator-command rule](../shared/tasker-commands.md#the-orches
 [The board watch job](../../orchestrator.md#the-board-watch-job), [Terms](quota.md#terms),
 [Schedule a job when a task subagent starts](quota.md#schedule-a-job-when-a-task-subagent-starts),
 [When the job fires](quota.md#when-the-job-fires), [A pi stop](quota.md#a-pi-stop),
-[A failed CI run](../task-subagent/ci-wait.md#a-failed-ci-run) and
+[The role of a run](quota.md#the-role-of-a-run), [The pi wait](quota.md#the-pi-wait),
+[The pi warning](quota.md#the-pi-warning), [A failed CI run](../task-subagent/ci-wait.md#a-failed-ci-run) and
 [The orchestrator folder](../shared/limits.md#the-orchestrator-folder).
 
 - K1: the read-only `tasker` commands of
@@ -162,7 +163,13 @@ Sources: [the orchestrator-command rule](../shared/tasker-commands.md#the-orches
   - The time reads `date` and `date -d @<seconds>` of the quota jobs
   - The quota reads `tasker show-quota | jq -r '<filter>'` and `tasker show-quota | jq -c '<filter>'`, with the filters
     of [Terms](quota.md#terms)
-  - The provider read `tasker show-config --repo <repo> | jq -r '.assistant.provider'` of a pi stop
+  - The provider read `tasker show-config --repo <repo> | jq -r '.assistant.<role>.provider'` of the test of a pi stop
+  - The role read
+    `tasker show-config --repo <repo> | jq -r '.assistant | "plan \(.plan.provider)", "execute \(.execute.provider)", "review \(.review.provider)"'`
+    of the pi gate and of the pi warning
+  - The upstream read
+    `tasker show-config --repo <repo> | jq -r '[.assistant[] | select(.provider == "pi") | .model | split("/")[0]] | unique | join(", ")'`
+    of the report of the pi wait
   - The tool call `ListAgents`, for the session list
   - The tool call `CronList`, for the list of its jobs
   - The list `ls $HOME/Documents/tasker/handoff/` and a Read call on a handoff file there, for the check of the handoff
@@ -187,6 +194,7 @@ Sources: [Limits](../shared/limits.md#limits), [the own-worktree rule](../shared
 [The docs-only update](../task-subagent/review-findings.md#the-docs-only-update),
 [The broken-commit steps](../task-subagent/verify-failures.md#the-broken-commit-steps),
 [The commit check](../task-subagent/verify-failures.md#the-commit-check),
+[The role of a run](quota.md#the-role-of-a-run), [A Codex limit](quota.md#a-codex-limit),
 [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) and the ask rules of [Claude Code](setup.md#claude-code).
 
 - K1 covers `tasker show-config`, `tasker show-config-schema`, `tasker show-quota`, `tasker doctor`,
@@ -227,6 +235,8 @@ Sources: [Limits](../shared/limits.md#limits), [the own-worktree rule](../shared
   - A read of whole files of the task in its task worktree, for the diff read and for the test of a dismiss reason
   - A search of each test file of the diff for a helper name that is defined two times
   - A read of its own feedback file before a refine or a review with feedback text from a file
+  - The provider read `tasker show-config --repo <repo> | jq -r '.assistant.<role>.provider'` of the test of a possible
+    Codex limit
 - K7 to K11, K13 and K15: no list.
 
 ## A task subagent for one task change
