@@ -1913,7 +1913,7 @@ describe("the end of the ticket planner in the docs", () => {
       "can still run its own rounds",
       "new proposal files",
       "refuses a tab with another pane",
-      "the three conditions hold again",
+      "the four conditions hold again",
       start,
       "4. Wait for the ack of the orchestrator",
       "5. ",

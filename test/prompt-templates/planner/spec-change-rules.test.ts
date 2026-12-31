@@ -53,7 +53,7 @@ describe("the hold of the planned tickets", () => {
       "During [the hold of the planned tickets](#the-hold-of-the-planned-tickets), the planned tickets wait, so the second condition is not true.",
     );
     expect(limit).toBeGreaterThan(lastCondition);
-    expect(limit).toBeLessThan(end.indexOf("When the ticket planner meets the three conditions"));
+    expect(limit).toBeLessThan(end.indexOf("When the ticket planner meets the four conditions"));
   });
 
   it("gives the reviewed draft to the planner subagent of a change", () => {

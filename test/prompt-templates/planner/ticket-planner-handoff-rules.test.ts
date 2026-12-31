@@ -33,7 +33,8 @@ describe("the start after a handoff", () => {
       "5. For a milestone planner, do [The reads of a new run](#the-reads-of-a-new-run).",
       "Then read the approved spec and its handoff note.",
       "After both reads succeed, do the steps of [The states of the outside proposals](shared/pane-proposals.md#the-states-of-the-outside-proposals).",
-      "Go on with the work.",
+      "6. Sort the kept findings, as [The kept findings](#the-kept-findings) says.",
+      "7. Go on with the work.",
       "Only now can the session start a subagent, also for a waiting pane proposal file.",
     ];
     const places = steps.map((step) => section.indexOf(step));
@@ -305,6 +306,68 @@ describe("the review rounds before a handoff of the ticket planner", () => {
     expect(flat(wait)).toContain(
       "The session does this wait before the rounds of [The rounds before a handoff](session-review-rounds.md#the-rounds-before-a-handoff).",
     );
+  });
+});
+
+describe("the kept findings of a ticket planner handoff", () => {
+  const section = flat(markdownSubsection(planner, "The kept findings"));
+
+  it.each([
+    "This section holds for both kinds of ticket planner.",
+    "A kept finding is a finding of the rounds before a handoff that the old session did not settle.",
+    // The sort
+    "The new session sorts the kept findings into two groups.",
+    "The first group holds each finding that can change a planned ticket. The second group holds the other findings.",
+    "This judgment is open on purpose.",
+    "The session asks the user no question at the sort.",
+    "The sort comes after the start steps and before each start of a subagent.",
+    // The first group
+    "The session settles the first group before it gives the ticket list to the user for the yes.",
+    "The changes of these findings go in the list first.",
+    "If the list already has a valid yes, the session settles the first group right after the sort.",
+    "The rules for a change after the yes hold.",
+    // The second group
+    "The second group waits until the end of the work, as [The end of the ticket planner](#the-end-of-the-ticket-planner) says.",
+    // The settle
+    "To settle a kept finding, the session asks the user in its own question pane.",
+    "For an approved finding, it writes a pane proposal file, as [Pane proposal files](shared/pane-proposals.md) says.",
+  ])("have the rule: %s", (words) => {
+    expect(section).toContain(words);
+  });
+
+  it("are sorted before a waiting pane proposal file gets its planner subagent", () => {
+    const start = flat(markdownSection(readDoc("docs/dev/shared/pane-proposals.md"), "A start after a handoff"));
+    const sort = start.indexOf("Before these starts, the session sorts [the kept findings](../planner.md#the-kept-findings).");
+    expect(sort).toBeGreaterThan(-1);
+    expect(start).toContain("the session starts a planner subagent");
+  });
+
+  it("are no pane proposals before the user approves them", () => {
+    const rule = flat(markdownSection(readDoc("docs/dev/shared/pane-proposals.md"), "The rule"));
+    expect(rule).toContain("A kept finding of a handoff is no pane proposal before the user approves it.");
+  });
+
+  it("are settled before the end steps and their own rounds", () => {
+    const end = flat(markdownSubsection(planner, "The end of the ticket planner"));
+    const parts = [
+      "The end steps of each kind of ticket planner need these four conditions:",
+      "- No question is open.",
+      "- No kept finding waits.",
+      "When only the last condition is not true, the ticket planner settles the second group of [the kept findings](#the-kept-findings).",
+      "Then the end steps start with their own rounds.",
+      "When the ticket planner meets the four conditions, it starts its end steps at once.",
+      "2. Run the rounds of `/session-review`",
+    ];
+    const places = parts.map((part) => end.indexOf(part));
+    expect(parts.filter((_part, index) => places[index] === -1)).toEqual([]);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+  });
+
+  it("are a topic of the planner rules in the role index", () => {
+    const entry = readDoc("docs/planner.md")
+      .split(/\n(?=- )/)
+      .find((item) => item.startsWith("- [docs/dev/planner.md]"));
+    expect(flat(entry)).toContain("the kept findings");
   });
 });
 
