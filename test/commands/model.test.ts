@@ -1171,6 +1171,80 @@ describe("model", () => {
       },
     ])("refuses $name and changes nothing", expectRefused);
 
+    // The options of a new entry of orchestrator, without --subagents.
+    const ORCHESTRATOR_ARGS = [...CLAUDE_ARGS, "--max-task-subagents", "2", "--max-planner-subagents", "4"];
+    const NO_OBJECT = "Invalid input: expected object, received undefined";
+    const NO_MODEL = "Invalid input: expected string, received undefined";
+
+    // The line for each missing subagent at these paths below the subagents of the role.
+    const missing = (role: string, ...paths: string[]) => paths.map((path) => `${role}.subagents.${path}: is missing`);
+
+    const PLANNER_SUBAGENTS = ["issue-draft", "issue-review", "issue-post"].map(
+      (name) => `issue-planner.subagents.${name}`,
+    );
+
+    it.each<RefusedCase>([
+      {
+        name: "a new entry of orchestrator with no subagents",
+        role: "orchestrator",
+        before: undefined,
+        args: ORCHESTRATOR_ARGS,
+        issues: [
+          `orchestrator.subagents: ${NO_OBJECT}`,
+          ...missing("orchestrator", "issue-planner", ...PLANNER_SUBAGENTS, "write", "opener", "reuse", "task"),
+        ],
+      },
+      {
+        name: "a new entry of orchestrator with no issue-planner",
+        role: "orchestrator",
+        before: undefined,
+        args: [
+          ...ORCHESTRATOR_ARGS,
+          // JSON.stringify leaves out a key with the value undefined.
+          ...subagentsArgs({ ...(newEntry("orchestrator").subagents as object), "issue-planner": undefined }),
+        ],
+        issues: [
+          `orchestrator.subagents.issue-planner: ${NO_OBJECT}`,
+          ...missing("orchestrator", ...PLANNER_SUBAGENTS),
+        ],
+      },
+      {
+        name: "a new entry of orchestrator whose issue-planner has no subagents",
+        role: "orchestrator",
+        before: undefined,
+        args: [
+          ...ORCHESTRATOR_ARGS,
+          ...subagentsArgs({
+            ...(newEntry("orchestrator").subagents as object),
+            "issue-planner": { model: "opus", effort: "high" },
+          }),
+        ],
+        issues: [
+          `orchestrator.subagents.issue-planner.subagents: ${NO_OBJECT}`,
+          ...missing("orchestrator", ...PLANNER_SUBAGENTS),
+        ],
+      },
+      {
+        name: "a new entry of spec-planner with only a provider",
+        role: "spec-planner",
+        before: undefined,
+        args: ["--provider", "claude"],
+        issues: [
+          `spec-planner.model: ${NO_MODEL}`,
+          `spec-planner.effort: ${EFFORT_ISSUE}`,
+          `spec-planner.subagents: ${NO_OBJECT}`,
+          ...missing("spec-planner", "write", "opener", "reuse"),
+        ],
+      },
+      {
+        name: "a new entry of question with only a provider",
+        role: "question",
+        before: undefined,
+        args: ["--provider", "claude"],
+        issues: [`question.model: ${NO_MODEL}`, `question.effort: ${EFFORT_ISSUE}`],
+      },
+    ])("names each missing value for $name", expectRefused);
+
     it.each([
       ["write", { write: null }],
       ["write.model", { write: { model: null } }],
