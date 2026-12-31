@@ -39,7 +39,7 @@ interface ModelOptions {
 }
 
 const NEW_SESSIONS_NOTE =
-  "note: the new provider, model and effort apply only to new sessions. A continued session keeps the provider, the model and the effort that it started with. A continued pi session runs on the model that pi reported, if pi reported one.\n";
+  "note: the new provider, model and effort apply only to new sessions. A continued session keeps the provider, the model and the effort that it started with. A continued pi session runs on the model that pi reported, if pi reported one. A continued pi session still trusts the extensions that it started with, even if you remove them from the config of the role.\n";
 
 // A key of sessions.models: a session role or a subagent role.
 function isSessionRole(role: Role): role is SessionRole {
