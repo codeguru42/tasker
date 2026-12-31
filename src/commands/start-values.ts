@@ -48,7 +48,8 @@ export function addStartOverrideOptions(command: Command, sessionNote?: string):
       "--config <json>",
       sessionHelp(
         "A JSON object whose keys go on top of the config of the role. If the provider changes, they are the whole config. " +
-          "null as the value of a key removes the key",
+          "null as the value of a key removes the key. tasker tests and stores the config, but it has no effect on the " +
+          "session yet",
       ),
     )
     .option(
