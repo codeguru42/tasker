@@ -79,7 +79,23 @@ describe("the old names of the ticket planner", () => {
   );
 });
 
+// The forms that name the removed key `planner` of `sessions.models`. A `planner` request of the tasker skill is no key.
+const OLD_KEY_IN_DOCS =
+  /sessions\.models\.planner\b|"planner": \{|(?:keys?|entry|entries|roles are) `planner`|`planner` (?:model )?(?:key|entry)|`planner: none`|review, planner,/i;
+
 describe("the rules after the removal of the older planner role", () => {
+  it("names the removed key planner in no doc except the configuration page", () => {
+    const docs = SCANNED_TEXTS.filter(({ path }) => path.endsWith(".md") && path !== "docs/config.md");
+    expect(docs.filter(({ text }) => OLD_KEY_IN_DOCS.test(text)).map(({ path }) => path)).toEqual([]);
+  });
+
+  it.each([
+    "The session roles are `ticket-planner`, `orchestrator`, `question` and `spec-planner`.",
+    "The order is plan, execute, review, ticket-planner, orchestrator, question, spec-planner, issue-planner, ticket-list, ticket-list-review, issue-draft, issue-review, issue-post, write, opener, reuse, task.",
+  ])("says in the setup page of the tasker skill: %s", (words) => {
+    expect(flat(readDoc("skills/tasker/references/setup.md"))).toContain(words);
+  });
+
   describe("the removed key planner in the configuration page", () => {
     const page = readDoc("docs/config.md");
     const errors = markdownSection(page, "Errors") ?? "";

@@ -433,7 +433,10 @@ describe("prompt-templates/planner/planner-subagent.md", () => {
     const startText = start.replace(/\s+/g, " ");
     expect.soft(startText).toMatch(/the orchestrator and the ticket planner start planner subagents under their own rules/i);
     expect.soft(startText).toMatch(/both starters do these steps.{0,180}tasker show-config --repo/i);
-    expect.soft(start).toMatch(/sessions\.models\.planner[\s\S]{0,120}sessions\.models\.issue-draft[\s\S]{0,120}sessions\.models\.issue-review[\s\S]{0,120}sessions\.models\.issue-post/i);
+    expect.soft(start).toMatch(/sessions\.models\.issue-planner[\s\S]{0,120}sessions\.models\.issue-draft[\s\S]{0,120}sessions\.models\.issue-review[\s\S]{0,120}sessions\.models\.issue-post/i);
+    expect.soft(start.replace(/\s+/g, " ")).toContain(
+      "The three issue keys are `issue-draft`, `issue-review` and `issue-post`.",
+    );
     expect.soft(promptRules).toMatch(/model_issue_draft.{0,100}model_issue_review.{0,100}model_issue_post/);
   });
 

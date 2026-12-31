@@ -1395,9 +1395,15 @@ describe("the start of each session of the ticket planner in the docs", () => {
     "In a handoff, `tasker ticket-planner start <name> --handoff <file>` starts the new session.",
     "For a new session after a crash, the steps of this section hold.",
     "(../prompt-templates/start/ticket-planner.md)",
-    "The role `ticket-planner` uses the entry `planner`.",
+    "The role `ticket-planner` uses the entry of its own name.",
   ])("has its home in the start of a herdr session: %s", (words) => {
     expect(sessionsSection("The start of a herdr session")).toContain(words);
+  });
+
+  it("names the model entry of the ticket planner in the start of a session by the user", () => {
+    expect(sessionsSection("The start of a session by the user")).toContain(
+      "The role `ticket-planner` uses the entry of its own name.",
+    );
   });
 
   it("links from the own name to the home", () => {
