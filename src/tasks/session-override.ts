@@ -11,8 +11,12 @@ export interface SessionOverride {
   file: { path: string; text: string };
 }
 
-// The assistant session that a run uses: a new one with the values of the role, or a stored one that continues.
-export type SessionUse = { kind: "new"; role: AssistantRole } | { kind: "continued"; session: "plan" | "execute" };
+// The assistant session that a run uses: a new one with the values of the role, a stored one that continues, or none.
+export type SessionUse =
+  | { kind: "new"; role: AssistantRole }
+  | { kind: "continued"; session: "plan" | "execute" }
+  // next is the command that runs, if one runs.
+  | { kind: "none"; next?: string };
 
 // The options of the change, in the order of the error texts.
 function givenOptions({ provider, model, effort, config }: AssistantRoleChange): string {
@@ -36,6 +40,13 @@ export function configForRun(
   const refusal = `tasker task ${run.command} cannot use ${givenOptions(change)}`;
   if (use.kind === "continued") {
     throw new Error(`${refusal}: the run continues the ${use.session} session of ${run.issueKey}`);
+  }
+  if (use.kind === "none") {
+    throw new Error(
+      use.next === undefined
+        ? `${refusal}: the run starts no assistant session`
+        : `${refusal}: the next command, tasker task ${use.next}, runs no assistant session`,
+    );
   }
   try {
     return parseConfigText(setAssistantRole(file.text, run.repoKey, use.role, change), file.path);

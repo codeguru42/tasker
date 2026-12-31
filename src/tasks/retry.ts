@@ -16,6 +16,7 @@ import type { RetryWrites, TaskEvent, TaskStore, VerifyRun } from "../store/stor
 import { originRow, type OriginTables } from "./origin-row.js";
 import { requireBranch, requireWorktree, taskInState } from "./task-state.js";
 import { restorePendingReopen } from "./resume.js";
+import { configForRun, type SessionOverride, type SessionUse } from "./session-override.js";
 import { vcsForRepo } from "../vcs/provider.js";
 
 // The command that runs after the move of a retry. The three refine values run nothing: the user gives the
@@ -42,6 +43,8 @@ export interface RetryRequest {
   resumeExecute: boolean;
   env: NodeJS.ProcessEnv;
   repoLockWaitMs: number;
+  // The values for the new session of the next command. The retry refuses them when that command starts none.
+  override?: SessionOverride;
 }
 
 export interface RetryResult {
@@ -110,6 +113,24 @@ const RETRY_TABLES: OriginTables<RetryRow> = {
 // The row of verifying with --resume-execute.
 const RESUME_EXECUTE_ROW: RetryRow = { target: "approved", next: "execute", clears: {} };
 
+// The assistant session of the command that runs after the move. A refine value only prints a hint.
+function sessionUseOf(next: RetryNext, resumeExecute: boolean): SessionUse {
+  switch (next) {
+    case "plan":
+    case "review":
+      return { kind: "new", role: next };
+    case "execute":
+      return resumeExecute ? { kind: "continued", session: "execute" } : { kind: "new", role: "execute" };
+    case "refine":
+    case "refine-findings":
+    case "review-feedback":
+    case "reopen-hint":
+      return { kind: "none" };
+    default:
+      return { kind: "none", next };
+  }
+}
+
 // The most lines and the most bytes of the log tail that a fix turn gets.
 const TAIL_LINES = 200;
 const TAIL_BYTES = 65536;
@@ -147,6 +168,13 @@ async function retryLocked(store: TaskStore, request: RetryRequest): Promise<Ret
     throw new Error("--resume-execute applies only to a task that failed in verifying");
   }
   const chosen = resumeExecute ? RESUME_EXECUTE_ROW : row;
+  // The next command makes this check again, but only after the move. A refused retry must not move the task.
+  configForRun(config, request.override, {
+    repoKey: task.repoKey,
+    issueKey: task.issueKey,
+    command: "retry",
+    use: sessionUseOf(chosen.next, resumeExecute),
+  });
   const result = { origin, target: chosen.target, next: chosen.next };
   if (origin === "provisioning") {
     // The steps of tasker task start move the task from failed to provisioning.
