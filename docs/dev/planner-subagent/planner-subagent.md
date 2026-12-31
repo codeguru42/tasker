@@ -37,10 +37,10 @@ planner.
   N is item N of [The dropped rules](#the-dropped-rules).
 - An item with a match is an item that names a match. [The terms of a match](#the-terms-of-a-match) gives the terms.
 
-## The kind of the orchestrator
+## The provider of the orchestrator
 
-Only an orchestrator of the kind `claude` starts a planner subagent through its current Agent path. The ticket planner
-uses the planner subagent start path of the provider of its role. It does not use a new tool or change
+Only an orchestrator with the provider `claude` starts a planner subagent through its current Agent path. The ticket
+planner uses the planner subagent start path of the provider of its role. It does not use a new tool or change
 `maxPlannerSubagents`. See [The seam of a provider](../../config.md#the-seam-of-a-provider).
 
 ## The planning requests
@@ -58,9 +58,9 @@ Each send of the docs to an issue planner is a planning request. These rules giv
 - The planning request of late matches that
   [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner) gives.
 
-For each item of planning work, an orchestrator of the kind `claude` follows [The start](#the-start). An orchestrator of
-another kind starts no planner subagent. The ticket planner sends each ticket and each pane proposal to a fresh planner
-subagent.
+For each item of planning work, an orchestrator with the provider `claude` follows [The start](#the-start). An
+orchestrator with another provider starts no planner subagent. The ticket planner sends each ticket and each pane
+proposal to a fresh planner subagent.
 
 The orchestrator joins a planning request of late matches with the item of its proposal, as
 [A joined item](#a-joined-item) says. The request names the proposal and the report that gave it.
@@ -354,7 +354,7 @@ records. The first line of each new proposal file is the field `File kind`.
 writes `File kind: pane proposal` for an accepted proposal and `File kind: work record` for a lesson.
 
 Only a `claude` orchestrator queues items of planning work and writes orchestrator proposal files under these rules. An
-orchestrator of another kind sends each item at once through its existing path and writes no proposal file.
+orchestrator with another provider sends each item at once through its existing path and writes no proposal file.
 
 A Claude orchestrator writes a proposal file for each item at arrival, including an item whose planner subagent starts
 at once. The file has the state `waiting` of [The proposal state file](#the-proposal-state-file) until the result, so a
@@ -521,8 +521,8 @@ The proposal state file records the states of the proposal files of one owner. A
 | The milestone planner  | `ticket-planner/<n>/proposal-states.md` in its milestone folder | `proposals/` in `ticket-planner/<n>/` of the same milestone, and the folder behind each outside link |
 | The ticket set planner | `proposal-states.md` in its run folder                          | `proposals/` in the same folder                                                                      |
 
-Each owner writes only its own state file. The spec planner keeps no proposal state file. An orchestrator of a kind
-other than `claude` writes no proposal file, so it keeps no state file.
+Each owner writes only its own state file. The spec planner keeps no proposal state file. An orchestrator with a
+provider other than `claude` writes no proposal file, so it keeps no state file.
 
 The file is a Markdown table with the columns `Proposal file` and `State`. It has the form of `question-states.md` of
 [The question file](../question-pane/question-pane.md#the-question-file). The first column gives the path of the
@@ -1783,8 +1783,8 @@ issue-subagent kind. The planner subagent handles an orchestrator's late report 
 
 ### The other sessions
 
-An orchestrator of a kind other than `claude` starts no planner subagent, as "The kind of the orchestrator" says. So a
-Codex orchestrator and a pi orchestrator start no subagent of the three kinds.
+An orchestrator with a provider other than `claude` starts no planner subagent, as "The provider of the orchestrator"
+says. So a Codex orchestrator and a pi orchestrator start no subagent of the three kinds.
 
 The main session of an ad hoc draft starts issue subagents, as
 [The drafts of a session with no role](../planner.md#the-drafts-of-a-session-with-no-role) says. The ticket planner

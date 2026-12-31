@@ -321,7 +321,7 @@ prompt, or with the data root as the read printed it, with no `$HOME` and no `~`
 Read tool and the Write tool take an absolute path. Also, the ask rule `Bash(cd $HOME/.local/share/tasker/*)` of
 [Claude Code](../orchestrator/setup.md#claude-code) asks the user at a `cd` into the data root.
 
-The forms of the calls for the kind `claude`:
+The forms of the calls for an orchestrator with the provider `claude`:
 
 - A write: the Write tool.
 - A read: the Read tool.
@@ -329,16 +329,16 @@ The forms of the calls for the kind `claude`:
 - A make: `mkdir -p <folder>` in a plain call.
 - A delete of a question file: `rm <file>` in a plain call, with no `-r` and no `-f`.
 
-An orchestrator of the kind `pi` or `codex` runs the same `ls`, `mkdir -p` and `rm` in its shell. It reads a file with
-`cat <file>`. It writes a file with `cat > <file> <<'EOF'`, with a quoted end word. The measured `pi` sessions had only
-the tool `bash`, as [The kind of the orchestrator](../planner-subagent/planner-subagent.md#the-kind-of-the-orchestrator)
+An orchestrator with the provider `pi` or `codex` runs the same `ls`, `mkdir -p` and `rm` in its shell. It reads a file
+with `cat <file>`. It writes a file with `cat > <file> <<'EOF'`, with a quoted end word. The measured `pi` sessions had
+only the tool `bash`, as [The drafts of a session with no role](../planner.md#the-drafts-of-a-session-with-no-role)
 says.
 
-No one measured these calls on a file under the data root, for any kind. No one measured whether Claude Code asks a
+No one measured these calls on a file under the data root, for any provider. No one measured whether Claude Code asks a
 permission prompt for them. No one measured whether the classifier of the auto mode denies them. The first use can show
 a permission prompt or a denial, and the fallback of this section covers that case.
 
-The orchestrator runs two calls on `drafts/`, both for the kind `claude`:
+The orchestrator runs two calls on `drafts/`, both for the provider `claude`:
 
 - A make, `mkdir -p <drafts>`, before the first count read of a session, if the folder can be missing.
 - The count read, `ls <drafts> | sed -n -E 's/^plan-([0-9]+)-.*/\1/p' | sort -n | tail -n 1`, before each start of a
@@ -456,7 +456,7 @@ question session of a pane of that orchestrator. The exception has these limits:
   calls of the writers and readers of `drafts/` and the old folder that the terms give, for the planner subagents, their
   issue subagents and a question session. It covers them only in `drafts/` of their own orchestrator, and in the old
   folder. It covers no call on the three folders, no other file of the data root and no worktree of tasker.
-- The kinds `pi` and `codex` make no `drafts/` and run no count read.
+- An orchestrator with the provider `pi` or `codex` makes no `drafts/` and runs no count read.
 - The end of the start steps runs no call on `drafts/`.
 - `drafts/` only grows, because of [the artifact rule](#the-artifact-rule).
 - A read of another file of the data folder still needs the permission of the user, as the own-worktree rule says.

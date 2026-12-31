@@ -120,7 +120,7 @@ sections of its page. The orchestrator uses the list to find the page that a ste
 - [docs/dev/shared/limits.md](dev/shared/limits.md): "Limits", the own-worktree rule, "The artifact rule", "The
   orchestrator folder", the update rule, the local-commit rule, the shared-clone rule, the address rule, the answer-wait
   rule and the failure rule.
-- [docs/dev/planner-subagent/planner-subagent.md](dev/planner-subagent/planner-subagent.md): "The kind of the
+- [docs/dev/planner-subagent/planner-subagent.md](dev/planner-subagent/planner-subagent.md): "The provider of the
   orchestrator", "The planning requests", "The start", "The proposal file", "The proposal state file", "The prompt",
   "The result", "A settled question", "No metadata", "The kept rules", "The changed rules", "The dropped rules", "The
   issue subagents", "A missing draft file", "A failed call on a file of a draft", "The life of a planner subagent" and

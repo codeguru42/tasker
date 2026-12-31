@@ -68,9 +68,9 @@ an ad hoc draft start it.
 **Item of planning work**: One unit of work for a planner. It is one lesson, one measured fact, one finding, one
 recurrence, or one proposed issue (also a change of the title or the body of an issue). It is also one relay, request,
 open finding or accepted proposal of a question pane, or the answers of
-[A draft that needs the user](../planner-subagent/planner-subagent.md#a-draft-that-needs-the-user). An orchestrator of
-the kind `claude` starts one [planner subagent](../planner-subagent/planner-subagent.md) for each item of planning work.
-The ticket planner starts a fresh planner subagent for each ticket and each pane item.
+[A draft that needs the user](../planner-subagent/planner-subagent.md#a-draft-that-needs-the-user). An orchestrator with
+the provider `claude` starts one [planner subagent](../planner-subagent/planner-subagent.md) for each item of planning
+work. The ticket planner starts a fresh planner subagent for each ticket and each pane item.
 
 **Milestone planner**: A kind of the [ticket planner](../planner.md#the-ticket-planner). It plans the tickets of one
 milestone from an approved spec. The command
@@ -119,9 +119,9 @@ request of the request rule.
 it with a value. [prompt-templates.md](../code/prompt-templates.md) gives the form.
 
 **Planner subagent**: A subagent that handles one item of planning work. It starts the issue-draft, issue-review and
-issue-post subagents as its work needs, and it returns one result. Only an orchestrator of the kind `claude` starts it
-with the Agent tool. The ticket planner uses the configured planner-subagent start path for each ticket and each pane
-proposal. [planner-subagent/planner-subagent.md](../planner-subagent/planner-subagent.md) gives its rules.
+issue-post subagents as its work needs, and it returns one result. Only an orchestrator with the provider `claude`
+starts it with the Agent tool. The ticket planner uses the configured planner-subagent start path for each ticket and
+each pane proposal. [planner-subagent/planner-subagent.md](../planner-subagent/planner-subagent.md) gives its rules.
 
 **Prompt template**: A file `prompt-templates/<family>/<name>.md` with front matter and a body. The body is the words of
 one prompt or of one report of a session. [prompt-templates.md](../code/prompt-templates.md) gives the rules.
