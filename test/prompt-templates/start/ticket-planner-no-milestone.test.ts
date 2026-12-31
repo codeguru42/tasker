@@ -65,13 +65,15 @@ describe("prompt-templates/start/ticket-planner-no-milestone.md", () => {
     "tasker ticket-planner name <name> --repo <repo_key> --start-values {{START_VALUES}}",
     "The value of `--start-values` is already quoted. Copy it unchanged.",
     "Keep it through a compaction of your context.",
-    "Each run uses the same `--start-values` argument, also after a refused name.",
+    "Each run before the name is stored uses the same `--start-values` argument, also after a refused name.",
     "Write each inner single quote as `'\\''`.",
-    // The three outcomes
+    // The four outcomes
     "If the command exits with 0, stdout gives your final name after `name:` and your run folder after `folder:`.",
     "If the command exits with 1 and says that the name is stored, stderr gives the same two values.",
     "Report each failed rename in this tab. Do not run the command again.",
-    "If the command exits with 1 and does not say that the name is stored, you have no final name.",
+    "If the command exits with 1 and says that this session already has a name, an earlier run stored the name that the error gives. Do not run the command again.",
+    "If you do not have this output, report the error in this tab and wait for the user.",
+    "If the command exits with 1 and gives neither of these two texts, you have no final name.",
     // A taken name
     "Ask the user for another name and wait. Pick no other name yourself.",
     "If a milestone or a folder already has a name that you picked yourself, pick another name",

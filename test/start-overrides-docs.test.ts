@@ -158,6 +158,21 @@ describe("the stored start values in docs/dev/code/data-root.md", () => {
   });
 });
 
+describe("the lookup of the session ID in docs/dev/code/data-root.md", () => {
+  const dataRootDoc = flat(readDoc("docs/dev/code/data-root.md"));
+
+  it.each([
+    "The command looks for a session with the session ID of `--start-values`",
+    "the unique index refuses the second row",
+  ])("has its text: %s", (words) => {
+    expect(dataRootDoc).toContain(words);
+  });
+
+  it("takes the place of the old text", () => {
+    expect(dataRootDoc).not.toContain("`tasker ticket-planner name` does no such lookup.");
+  });
+});
+
 /** Give the lines after the line of the heading, up to the next heading of any level, on one line. */
 function partOf(path: string, headingLine: string): string {
   const lines = readDoc(path).split("\n");
@@ -198,7 +213,7 @@ describe("the overrides of a start at each subagent start", () => {
 describe("the start values of a ticket set planner in docs/dev/planner.md", () => {
   it.each([
     "The session takes the value of `--start-values` from its start prompt.",
-    "Each run of `tasker ticket-planner name` uses the same `--start-values` argument, also after a refused name.",
+    "Each run of `tasker ticket-planner name` before the name is stored uses the same `--start-values` argument, also after a refused name.",
   ])("have their steps in the part of this planner: %s", (words) => {
     expect(partOf("docs/dev/planner.md", "### The ticket set planner")).toContain(words);
   });
@@ -294,7 +309,7 @@ describe("the override options in the references of the tasker skill", () => {
     ],
     [
       "`tasker ticket-planner name`",
-      "Each run of the command uses the same `--start-values` argument, also after a refused name.",
+      "Each run of the command before the name is stored uses the same `--start-values` argument, also after a refused name.",
     ],
   ])("give the rules of a ticket planner in the section %s", (heading, words) => {
     expect(flat(markdownSection(reference("ticket-planner"), heading))).toContain(words);
@@ -304,6 +319,18 @@ describe("the override options in the references of the tasker skill", () => {
     expect(flat(markdownSubsection(reference("ticket-planner"), "The steps of the name"))).toContain(
       "The `provider` in `--start-values` decides the rename.",
     );
+  });
+
+  it("say that the command looks for the session ID in the role database", () => {
+    expect(flat(markdownSubsection(reference("ticket-planner"), "The steps of the name"))).toContain(
+      "It makes sure that the role database has no session with the `session_id` of `--start-values`.",
+    );
+  });
+
+  it("give the error for a session that already has a name", () => {
+    const errors = flat(markdownSubsection(reference("ticket-planner"), "Errors of the name"));
+    expect.soft(errors).toContain('`this session already has a name: "<initial name>"`');
+    expect.soft(errors).not.toContain("A second run with the same name also gives this error.");
   });
 
   it.each([
