@@ -16,6 +16,7 @@ import { prepareTaskPlanModeRun } from "./assistant-run.js";
 import { capturedRange } from "./captured-range.js";
 import { runPlanModeAnswer } from "./plan-run.js";
 import { failRun, phaseFailureMessage } from "./run-outcome.js";
+import { configForRun, type SessionOverride } from "./session-override.js";
 import { assertBaseMoved } from "./parent.js";
 import { requireBaseRevision, requireBranch, requireWorktree, taskInState } from "./task-state.js";
 import { startTipGuard } from "./tip-guard.js";
@@ -28,6 +29,8 @@ export interface ReviewRequest {
   taskId: number;
   env: NodeJS.ProcessEnv;
   io: Io;
+  // The values for the new review session.
+  override?: SessionOverride;
 }
 
 export interface Reviewed {
@@ -48,8 +51,14 @@ export async function reviewTask(store: TaskStore, request: ReviewRequest): Prom
 }
 
 async function reviewLocked(store: TaskStore, request: ReviewRequest): Promise<ReviewResult> {
-  const { config, env, io } = request;
+  const { env, io } = request;
   const task = taskInState(store, request.taskId, "review");
+  const config = configForRun(request.config, request.override, {
+    repoKey: task.repoKey,
+    issueKey: task.issueKey,
+    command: "review",
+    use: { kind: "new", role: "review" },
+  });
   assertBaseMoved(store, task);
   requireWorktree(task);
   const branch = requireBranch(task);
