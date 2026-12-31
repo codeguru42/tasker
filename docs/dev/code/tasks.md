@@ -275,6 +275,51 @@ still in its spawning state. The run marker of the task stays, so tasker can fin
 commands for a state. The state check of each command reads the same table. The table and its rules are in
 [the commands of each state](../../statemachine.md#the-commands-of-each-state).
 
+## Override options
+
+The options `--provider`, `--model`, `--effort` and `--config` are the override options. The commands `plan`, `execute`,
+`review`, `retry`, `resume` and `approve-credits` take them. They change the values of the one new assistant session
+that the run starts. They do not change the configuration file, and the task does not store them.
+
+A command accepts the options only if its run starts a new session:
+
+| Command                                 | The run starts a new session                                                         |
+| --------------------------------------- | ------------------------------------------------------------------------------------ |
+| `tasker task plan`                      | If the task has no plan session                                                      |
+| `tasker task execute`                   | If the pinned plan revision has no execute session                                   |
+| `tasker task review`                    | Always without feedback, never with feedback                                         |
+| `tasker task retry`                     | If the next command is `plan`, `review` or `execute`. With `--resume-execute`, never |
+| `tasker task resume`, `approve-credits` | If the next command is `review`                                                      |
+
+The command refuses the options in each other case:
+
+- The run continues a session. The session belongs to its provider, its model and its effort, as
+  [New and continued sessions](assistants.md#new-and-continued-sessions) says.
+- The next command runs no assistant session, for example `tasker task verify`.
+- No command runs after the move, for example after the hint of a retry from `refining`.
+
+The command also refuses values that do not fit together, for example a model that the new provider does not accept. The
+loader tests the values, so the error holds the lines of the loader.
+
+These reasons explain the rules:
+
+- `configForRun` in `src/tasks/session-override.ts` makes the check under the task lock and before each write of the
+  command. The commands `retry`, `resume` and `approve-credits` move the task before the next command runs. If only the
+  next command made the check, a refusal would leave the task moved and a stored session deleted.
+- The override goes into the raw text of the configuration file, and the loader reads the result. The parsed
+  configuration holds the defaults of the old provider, for example `correctiveTurns` of `pi`. Another provider does not
+  have these keys, so the loader would refuse them.
+
+A dead run is the exception to the order. The move to `interrupted` comes before the check, as [A dead run](#a-dead-run)
+says. A `--config` that is not a JSON object stops the command before it opens the store. So it comes before that move
+too, and the task keeps its state.
+
+The options have these limits:
+
+- The lock is free between the move of `retry`, `resume` or `approve-credits` and the next command. If another command
+  stores a session in that time, the next command refuses the options after the move.
+- An execute run with no turn starts no session. The options then have no effect.
+
 ## Plan
 
 `tasker task plan` runs the assistant in plan mode in the worktree of a task in `workspace_ready`, and records the first
@@ -288,7 +333,8 @@ The steps run in this order.
 2. The command records the session of the plan before it starts the assistant.
    [The session id](assistants.md#the-session-id) gives the reason. A task that already has a plan session continues it.
    Before its first read, the command makes sure that the provider accepts the model of that session, with
-   `assertSessionModel`. For a `pi` session with a reported model, this is the reported model.
+   `assertSessionModel`. For a `pi` session with a reported model, this is the reported model. Before this check, the
+   command applies or refuses the [override options](#override-options).
 3. The command moves the task to `planning` and runs the assistant. It appends each event of the run to the transcript
    of the revision. If the outcome of the run holds a sandbox cleanup, the command then writes one `sandbox_cleanup`
    event with it, before it acts on the outcome.
@@ -426,9 +472,10 @@ The moved-base guard runs right after the check of the state. The branch of a la
 
 The steps run in this order.
 
-1. The checks cover the state, the pinned revision, the plan file, the order of the todos, the base revision, the
-   branch, the remote tip and the recorded model, or the reported model of a `pi` session. The read of the remote tip
-   gives the tip before the run.
+1. The checks cover the state and the pinned revision. Then the command reads the stored execute session and applies or
+   refuses the [override options](#override-options). The next checks cover the plan file, the order of the todos, the
+   base revision, the branch, the remote tip and the recorded model, or the reported model of a `pi` session. The read
+   of the remote tip gives the tip before the run.
 2. The command fills the prompts and archives only the prompts that the run sends. It records a new session only when
    the run has a turn.
 3. The command moves the task to `executing` and opens the transcript of the revision for append.
@@ -497,7 +544,8 @@ its rules:
 
 `tasker task review` reviews the committed work of a task in `awaiting_work_review`. It runs in this order:
 
-1. Check the task: its state, the moved-base guard, its worktree, its branch and its base revision.
+1. Check the state of the task, and apply the [override options](#override-options). Then check the moved-base guard,
+   the worktree, the branch and the base revision.
 2. Resolve the base and task branch tip to full commit IDs, and make sure both name readable commits. Read the tip of
    the task branch on the remote. This read is layer 3 of [the push guard](version-control.md#push-guard).
 3. Read the review rows, next review number, session time for that number, and plan revisions. If a session has no
@@ -563,7 +611,8 @@ The command uses the run step of `tasker task refine`, so [the steps of refine](
 on. It runs in this order:
 
 1. Take the task lock, and check the state with the row of `review` in the table of
-   [the commands of each state](#the-commands-of-each-state).
+   [the commands of each state](#the-commands-of-each-state). Refuse the [override options](#override-options), because
+   the plan session continues.
 2. Run the moved-base guard. The branch of a landed parent is no base to judge against (see
    [Stacked task](workspaces.md#stacked-task)).
 3. Check that the feedback is not empty. The error is `the feedback is empty`.
@@ -621,6 +670,8 @@ then runs under the next number. If a failure follows a review pause, tasker pri
 retry origin. The pause started in `reviewing`, so retry uses the `reviewing` row and moves the task to
 `awaiting_work_review`. A pause that remains in `quota_blocked`, `awaiting_quota_approval` or `interrupted` has no
 failed review row. Resume or eligible credits approval clears that session and runs the review under the same number.
+
+[Override options](#override-options) says when retry accepts new values for the next session.
 
 The move, the delete of the applicable plan or execute session, the todo marks, the fix turn and one `retry` event share
 one transaction. The `retry` event has the data `{ origin, target, resumeExecute, from, to }` and takes the place of the
@@ -687,7 +738,8 @@ find a pull request that the earlier run created before it stored the PR number.
 A guard in the shared move refuses a pause that the state machine cannot reach from the origin. The state machine has no
 edge from the origin into that pause, so no run stopped that way. As a result, `verifying`, `merging` or `finishing` in
 `quota_blocked` get the no-step error, and so does `updating_branch` in `quota_blocked`. `tasker task approve-credits`
-calls the same move, so it gets the same guard.
+calls the same move, so it gets the same guard. The shared move also applies the rules of the
+[override options](#override-options).
 
 The command makes all its checks before its first write, as [the intro](#the-task-commands) says. The move, the delete
 of the review session and the events share one transaction. The move writes a `transition` event `{ from, to }` with the
@@ -737,6 +789,8 @@ The command has these limits:
 overage boundary with a known window, back to the state before the run that stopped. It records the approved quota
 window and runs the same command again. The move is the move of [Resume](#resume), and this page does not copy it. The
 command follows [the intro](#the-task-commands) for its checks and [The locks](#the-locks) for the task lock.
+[Override options](#override-options) says when the command accepts new values for the next session. A refusal records
+no approval.
 
 The command writes the `resetsAt` of the pause record as a `credits_approved` event. This event shares the transaction
 of the move. The run that follows reads it as the approved window.
