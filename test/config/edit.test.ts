@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { setAssistantRole } from "../../src/config/edit.js";
-import { validConfig } from "../helpers/config.js";
+import { replaceSessionRoleValues, setAssistantRole } from "../../src/config/edit.js";
+import { sessionRole, validConfig } from "../helpers/config.js";
 import { thrownBy } from "../helpers/errors.js";
 
 // The raw configuration with extra keys in a non-default order, and a second repo.
@@ -81,5 +81,37 @@ describe("setAssistantRole", () => {
     const error = thrownBy(() => setAssistantRole(pretty(rawConfig()), "missing", "plan", { effort: "low" }));
 
     expect(error).toEqual(new Error("the configuration has no object at repos.missing"));
+  });
+});
+
+describe("replaceSessionRoleValues", () => {
+  const values = {
+    provider: "claude",
+    model: "opus",
+    effort: "low",
+    config: {},
+    subagents: { write: { model: "haiku", effort: "low" } },
+  };
+  // The entry of the role after the edit of an entry on pi with a config.
+  const replaced = (config: Record<string, unknown>): unknown => {
+    const raw = validConfig();
+    const old = { ...sessionRole("ticket-planner", "pi"), config: { correctiveTurns: 3 }, maxPlannerSubagents: 7 };
+    raw.repos.tasker.sessions = { "ticket-planner": old };
+    const text = replaceSessionRoleValues(pretty(raw), "tasker", "ticket-planner", { ...values, config });
+    return JSON.parse(text).repos.tasker.sessions["ticket-planner"];
+  };
+
+  it("sets whole values, removes an empty config and keeps the limit", () => {
+    const { provider, model, effort, subagents } = values;
+    // toStrictEqual also refuses a key config with no value.
+    expect(replaced({})).toStrictEqual({ provider, model, effort, subagents, maxPlannerSubagents: 7 });
+  });
+
+  it("merges no key of the old config", () => {
+    expect(replaced({ trustedExtensions: [] })).toEqual({
+      ...values,
+      config: { trustedExtensions: [] },
+      maxPlannerSubagents: 7,
+    });
   });
 });

@@ -1,10 +1,13 @@
 import { type Command, Option } from "commander";
+import { z } from "zod";
 import type { Io } from "../cli.js";
-import { type SessionRoleChange, setSessionRole } from "../config/edit.js";
+import { replaceSessionRoleValues, type SessionRoleChange, setSessionRole } from "../config/edit.js";
 import { parseConfigText } from "../config/load.js";
 import { ConfigError, SESSION_EFFORTS, SESSION_PROVIDER_IDS, type SessionRole } from "../config/schema.js";
 import { errorMessage } from "../error-message.js";
 import { problemLines } from "../problem-lines.js";
+import { shellQuote } from "../shell-quote.js";
+import { formatIssues } from "../zod-issues.js";
 import { parseJsonOptions } from "./json-option.js";
 import { type RepoTarget, type SessionEntry, startEntryOrFail } from "./role-start.js";
 import { fail } from "./shared.js";
@@ -90,16 +93,78 @@ export function startValuesOrFail(
   startEntryOrFail(io, target, role);
   const { repoKey, file } = target;
   const text = setSessionRole(file.text, repoKey, role, change);
-  try {
-    parseConfigText(text, file.path);
-  } catch (error) {
-    if (!(error instanceof ConfigError)) fail(io, errorMessage(error));
-    fail(io, `the start values of the role ${role} are not valid:\n${problemLines(error.issues)}`);
-  }
+  loadableOrFail(io, { path: file.path, text }, `the start values of the role ${role} are not valid`);
   // The loader accepted this text, and the entry exists.
   const raw = JSON.parse(text) as {
     repos: Record<string, { sessions: Record<string, Omit<StartValues, "config"> & Partial<StartValues>> }>;
   };
   const { provider, model, effort, config = {}, subagents } = raw.repos[repoKey].sessions[role];
   return { provider, model, effort, config, subagents };
+}
+
+// Stops the command when the loader refuses the text of the configuration file. problem is the first line of the error.
+function loadableOrFail(io: Io, { path, text }: RepoTarget["file"], problem: string): void {
+  try {
+    parseConfigText(text, path);
+  } catch (error) {
+    if (!(error instanceof ConfigError)) fail(io, errorMessage(error));
+    fail(io, `${problem}:\n${problemLines(error.issues)}`);
+  }
+}
+
+const START_VALUES_OPTION = "--start-values";
+
+// The object of --start-values. The loader makes sure that the model, the config and the subagents fit.
+const StartValuesSchema = z.strictObject({
+  session_id: z.uuid(),
+  provider: z.enum(SESSION_PROVIDER_IDS),
+  model: z.string(),
+  effort: z.enum(SESSION_EFFORTS),
+  config: z.record(z.string(), z.unknown()),
+  subagents: z.record(z.string(), z.unknown()),
+});
+
+export interface SessionStartValues extends StartValues {
+  sessionId: string;
+}
+
+// The value of --start-values as one quoted shell argument. A session copies it from its start prompt to
+// tasker ticket-planner name.
+export function startValuesArgument(values: StartValues, sessionId: string): string {
+  const { provider, model, effort, config, subagents } = values;
+  return shellQuote(
+    JSON.stringify({
+      session_id: sessionId,
+      provider,
+      model,
+      effort,
+      config,
+      subagents,
+    }),
+  );
+}
+
+// Reads the text of --start-values. It gives the values or the problems of their form. It does not stop the command, so
+// the command can report these problems together with other ones.
+export function parseStartValuesOption(text: string): { values: SessionStartValues } | { problems: string[] } {
+  const { values, problems } = parseJsonOptions({ [START_VALUES_OPTION]: text });
+  if (problems.length > 0) return { problems };
+  const parsed = StartValuesSchema.safeParse(values[START_VALUES_OPTION]);
+  if (!parsed.success) {
+    const issues = formatIssues(parsed.error.issues, "(object)");
+    return { problems: [`${START_VALUES_OPTION} is not valid:\n${problemLines(issues)}`] };
+  }
+  const { session_id: sessionId, ...others } = parsed.data;
+  return { values: { sessionId, ...others } };
+}
+
+// Stops the command when the values of --start-values do not fit the role. The entry of the role must exist.
+export function fittingStartValuesOrFail(
+  io: Io,
+  { repoKey, file }: Pick<RepoTarget, "repoKey" | "file">,
+  role: Exclude<SessionRole, "question">,
+  values: StartValues,
+): void {
+  const text = replaceSessionRoleValues(file.text, repoKey, role, values);
+  loadableOrFail(io, { path: file.path, text }, `the values of ${START_VALUES_OPTION} are not valid`);
 }

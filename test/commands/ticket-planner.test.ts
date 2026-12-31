@@ -805,7 +805,8 @@ function startValuesInPrompt(prompt: string): string {
     prompt,
   );
   expect(quoted, "the command line of the prompt").not.toBeNull();
-  const shell = spawnSync("bash", ["-c", `set -- ${quoted?.[1] ?? ""}; printf '%s\\n' "$#" "$1"`], {
+  // The PATH of a start command has only the fake commands.
+  const shell = spawnSync("/bin/sh", ["-c", `set -- ${quoted?.[1] ?? ""}; printf '%s\\n' "$#" "$1"`], {
     encoding: "utf8",
   });
   const [count, value, ...rest] = shell.stdout.split("\n");

@@ -49,9 +49,13 @@ import { fail, formatFields, oneLine, orFail, orFailAsync } from "./shared.js";
 import { readApprovedSpecOrFail } from "./spec-planner-files.js";
 import {
   addStartOverrideOptions,
+  fittingStartValuesOrFail,
+  parseStartValuesOption,
+  type SessionStartValues,
   startChangeOrFail,
   type StartOverrideFlags,
   type StartValues,
+  startValuesArgument,
   startValuesOrFail,
   subagentOverrides,
 } from "./start-values.js";
@@ -237,7 +241,8 @@ async function startWithNoMilestone(io: Io, options: SessionStartOptions): Promi
     readPromptTemplate(packagePath("prompt-templates/start/ticket-planner-no-milestone.md")),
   );
   const ownName = firstName();
-  const args = orFail(io, () => sessionArgs(ownName, values, randomUUID()));
+  const sessionId = randomUUID();
+  const args = orFail(io, () => sessionArgs(ownName, values, sessionId));
   await startSessionInNewTab(io, {
     workspaceId: currentPane.workspaceId,
     ownName,
@@ -248,14 +253,20 @@ async function startWithNoMilestone(io: Io, options: SessionStartOptions): Promi
         REPO_KEY: repoKey,
         REPORT_PANE_ID: reportPaneId,
         SCRIPTS_DIR: packagePath("herdr-scripts"),
+        START_VALUES: startValuesArgument(values, sessionId),
         SUBAGENT_OVERRIDES: subagentOverrides(change),
       }),
     }),
   });
 }
 
-// The tab and the pane of this session. The error gives each problem of the name and of the environment, one line each.
-function nameInputOrFail(io: Io, name: string): { tabId: string; paneId: string } {
+// The tab and the pane of this session and the values of its start. The error gives each problem of the name, of the
+// environment and of the form of --start-values.
+function nameInputOrFail(
+  io: Io,
+  name: string,
+  startValuesText: string,
+): { tabId: string; paneId: string; startValues: SessionStartValues } {
   const problems: string[] = [];
   try {
     milestoneSlug(name);
@@ -265,8 +276,10 @@ function nameInputOrFail(io: Io, name: string): { tabId: string; paneId: string 
   const { HERDR_TAB_ID: tabId = "", HERDR_PANE_ID: paneId = "" } = process.env;
   if (tabId.trim() === "") problems.push("HERDR_TAB_ID is missing or blank");
   if (paneId.trim() === "") problems.push("HERDR_PANE_ID is missing or blank");
+  const parsed = parseStartValuesOption(startValuesText);
+  if ("problems" in parsed) fail(io, [...problems, ...parsed.problems].join("\n"));
   if (problems.length > 0) fail(io, problems.join("\n"));
-  return { tabId, paneId };
+  return { tabId, paneId, startValues: parsed.values };
 }
 
 // Makes the name folder. An entry at the path is an error, so only one of two commands at the same time gets the name.
@@ -333,13 +346,19 @@ async function renameProblems(session: {
   return problems;
 }
 
+interface NameOptions {
+  repo?: string;
+  startValues: string;
+}
+
 // Gives a ticket set planner its name: makes its run folder, stores it with the session of this pane and renames the
 // session.
-async function nameTicketPlanner(io: Io, name: string, { repo }: { repo?: string }): Promise<void> {
-  const { tabId, paneId } = nameInputOrFail(io, name);
-  const target = await resolveRoleTarget(io, name, { repo });
+async function nameTicketPlanner(io: Io, name: string, options: NameOptions): Promise<void> {
+  const { tabId, paneId, startValues } = nameInputOrFail(io, name, options.startValues);
+  const target = await resolveRoleTarget(io, name, { repo: options.repo });
   const { config, repoKey, slug, repoFolder } = target;
-  const { "ticket-planner": entry } = sessionEntriesOrFail(io, target, ["ticket-planner"]);
+  sessionEntriesOrFail(io, target, ["ticket-planner"]);
+  fittingStartValuesOrFail(io, target, "ticket-planner", startValues);
   const layout = orFail(io, () => ticketPlannerRunLayout(config.dataRoot, repoFolder, slug, RUN));
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
@@ -369,6 +388,7 @@ async function nameTicketPlanner(io: Io, name: string, { repo }: { repo?: string
         tabId,
         paneId,
         reportPaneId: null,
+        startValues,
       });
     });
   } finally {
@@ -377,7 +397,7 @@ async function nameTicketPlanner(io: Io, name: string, { repo }: { repo?: string
 
   // The renames come after the store closes. A failed rename does not change the stored name.
   const finalName = ticketPlannerOwnName(slug);
-  const problems = await renameProblems({ kind: entry.provider, tabId, paneId, finalName });
+  const problems = await renameProblems({ kind: startValues.provider, tabId, paneId, finalName });
   const fields = formatFields([
     ["name", finalName],
     ["folder", layout.root],
@@ -557,7 +577,11 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
     .description("Name the ticket planner of this pane, make its run folder and store it")
     .argument("<name>", "The name of the request")
     .option("--repo <key>", "Use the repo with this key")
-    .action(async (name: string, options: { repo?: string }) => nameTicketPlanner(io, name, options));
+    .requiredOption(
+      "--start-values <json>",
+      "The values with which this session started, as a JSON object. The start prompt of the session gives them",
+    )
+    .action(async (name: string, options: NameOptions) => nameTicketPlanner(io, name, options));
   group
     .command("close-tab")
     .description("Close the tab of the old session of a ticket planner after a handoff")

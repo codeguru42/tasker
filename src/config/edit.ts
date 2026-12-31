@@ -17,6 +17,15 @@ export interface SessionRoleChange extends AssistantRoleChange {
   subagents?: Record<string, unknown>;
 }
 
+// Whole values of a session role, with nothing left to merge.
+export interface SessionRoleValues {
+  provider: string;
+  model: string;
+  effort: string;
+  config: Record<string, unknown>;
+  subagents: Record<string, unknown>;
+}
+
 // The text of a configuration file with the given keys of one assistant role changed. It keeps every other key and the
 // key order, writes an indent of two spaces and keeps the line end at the end of text.
 // The loader requires assistant.plan, .execute and .review, each with provider, model and effort, and the command loads
@@ -44,6 +53,21 @@ export function setSessionRole(text: string, repoKey: string, role: SessionRole,
     if (change.subagents !== undefined) {
       entry.subagents = mergeObjects(isObject(entry.subagents) ? entry.subagents : {}, change.subagents);
     }
+  });
+}
+
+// The same text with these values of one session role in the place of the old ones. The limits of the role stay. An empty
+// config goes away.
+export function replaceSessionRoleValues(
+  text: string,
+  repoKey: string,
+  role: SessionRole,
+  { provider, model, effort, config, subagents }: SessionRoleValues,
+): string {
+  return editEntry(text, ["repos", repoKey], (repo) => {
+    const entry = childObject(childObject(repo, "sessions"), role);
+    Object.assign(entry, { provider, model, effort, config, subagents });
+    if (Object.keys(config).length === 0) delete entry.config;
   });
 }
 
