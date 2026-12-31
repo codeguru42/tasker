@@ -41,7 +41,7 @@ A read at a gap is in no list and changes no cell. At a gap of a read-only comma
 
 - K1: a read-only `tasker` command, as
   [the orchestrator-command rule](../shared/tasker-commands.md#the-orchestrator-command-rule) defines it.
-- K2: a task change, as the same rule defines it.
+- K2: a task change or a set of `tasker model`, as the same rule defines them.
 - K3: a `git` read.
 - K4: a `git` write. A `git fetch` counts here, because it changes the refs of the clone. A `git pull --ff-only` counts
   here too.
