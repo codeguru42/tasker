@@ -1,24 +1,7 @@
-import { readdirSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { packagePath } from "../../../src/package-path.js";
-import { flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { filesUnder, flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 
 const ruleDocPath = "docs/dev/shared/pane-proposals.md";
-
-/** Give the relative path of each file under a folder of the package, found by a recursive read. */
-function filesUnder(folder: string): string[] {
-  const found: string[] = [];
-  const walk = (relative: string): void => {
-    for (const entry of readdirSync(packagePath(relative), { withFileTypes: true })) {
-      const child = join(relative, entry.name);
-      if (entry.isDirectory()) walk(child);
-      else if (entry.isFile()) found.push(child);
-    }
-  };
-  walk(folder);
-  return found;
-}
 
 describe("the home page of the start and handoff rule", () => {
   const newSections = [

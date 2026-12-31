@@ -1,8 +1,7 @@
-import { existsSync, readdirSync } from "node:fs";
-import { join, relative } from "node:path";
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
-import { flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { filesUnder, flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 
 const GLOSSARY = "docs/dev/shared/GLOSSARY.md";
 const PANE_PROPOSALS = "docs/dev/shared/pane-proposals.md";
@@ -10,12 +9,7 @@ const PANE_PROPOSALS = "docs/dev/shared/pane-proposals.md";
 /** Give the path of each file that can name the role. */
 function scannedPaths(): string[] {
   const folders = ["docs", "prompt-templates", "skills", ".claude/skills/session-review", "src", "test"];
-  const found = folders.flatMap((folder) =>
-    readdirSync(packagePath(folder), { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => relative(packagePath("."), join(entry.parentPath, entry.name))),
-  );
-  return ["AGENTS.md", ...found];
+  return ["AGENTS.md", ...folders.flatMap(filesUnder)];
 }
 
 // The mark at the start of a line of a comment.

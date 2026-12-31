@@ -1,10 +1,25 @@
 /** Helpers for the text of a doc, used by the tests of the planner prompt templates. */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { packagePath } from "../../src/package-path.js";
 
 /** Give the text of the file of the package at the path. The path starts at the package root. */
 export function readDoc(path: string): string {
   return readFileSync(packagePath(path), "utf8");
+}
+
+/** Give the relative path of each file under a folder of the package, found by a recursive read. */
+export function filesUnder(folder: string): string[] {
+  const found: string[] = [];
+  const walk = (relative: string): void => {
+    for (const entry of readdirSync(packagePath(relative), { withFileTypes: true })) {
+      const child = join(relative, entry.name);
+      if (entry.isDirectory()) walk(child);
+      else if (entry.isFile()) found.push(child);
+    }
+  };
+  walk(folder);
+  return found;
 }
 
 /** Give the text with each run of white space turned into one space, so that wrapped lines match. */

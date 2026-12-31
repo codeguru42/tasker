@@ -1,5 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { docPaths, markdownSection, markdownSubsection, sharedWordRuns, startBlock, words } from "./doc-text.js";
+import {
+  docPaths,
+  filesUnder,
+  markdownSection,
+  markdownSubsection,
+  sharedWordRuns,
+  startBlock,
+  words,
+} from "./doc-text.js";
+
+describe("filesUnder", () => {
+  it("gives the files of the folder and of its nested folders", () => {
+    const paths = filesUnder("docs");
+    expect(paths).toContain("docs/config.md");
+    expect(paths).toContain("docs/dev/shared/rules.md");
+  });
+
+  it("gives no folder", () => {
+    expect(filesUnder("docs")).not.toContain("docs/dev");
+  });
+
+  it("gives each path one time, from the package root", () => {
+    const paths = filesUnder("docs");
+    expect(paths.filter((path) => !path.startsWith("docs/"))).toEqual([]);
+    expect(new Set(paths).size).toBe(paths.length);
+  });
+});
 
 describe("markdownSection", () => {
   it("gives the lines up to the next heading", () => {
