@@ -286,7 +286,7 @@ describe("model", () => {
       );
       const expected = threeRepoWithPlan({ provider: "claude", model: "opus", effort: "high" }, file.dataRoot);
 
-      const result = await runModel("codeguru42/tasker", "opus", "--role", "plan", "--effort", "high");
+      const result = await runModel("codeguru42/tasker", "--model", "opus", "--role", "plan", "--effort", "high");
 
       expect(result).toEqual({
         code: 0,
@@ -345,7 +345,7 @@ describe("model", () => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
 
       const printed = await runModel(REPO);
-      const set = await runModel(REPO, "sonnet", "--role", "plan", "--effort", "low");
+      const set = await runModel(REPO, "--model", "sonnet", "--role", "plan", "--effort", "low");
 
       expect(printed.code).toBe(0);
       expect(set).toEqual({
@@ -363,7 +363,7 @@ describe("model", () => {
       const expected = rawFile(file.dataRoot);
       expected.repos.tasker.assistant.plan = { provider: "claude", model: "claude-opus-5-5", effort: "low" };
 
-      const result = await runModel(REPO, "--role", "plan", "claude-opus-5-5", "--effort", "low");
+      const result = await runModel(REPO, "--role", "plan", "--model", "claude-opus-5-5", "--effort", "low");
 
       expect(result).toEqual({
         code: 0,
@@ -386,7 +386,7 @@ describe("model", () => {
       const expected = mixedRawFile(file.dataRoot);
       expected.repos.tasker.assistant.execute.model = PI_MODEL;
 
-      const result = await runModel(REPO, "--role", "execute", PI_MODEL);
+      const result = await runModel(REPO, "--role", "execute", "--model", PI_MODEL);
 
       expect(result).toEqual({
         code: 0,
@@ -405,12 +405,27 @@ describe("model", () => {
       const file = useConfigFile((dataRoot) => printedJson(mixedRawFile(dataRoot)));
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runModel(REPO, "--role", "plan", "gpt-5");
+      const result = await runModel(REPO, "--role", "plan", "--model", "gpt-5");
 
       expect(result.code).toBe(1);
       expect(result.out).toBe("");
       expect(result.err).toContain("repos.tasker.assistant.plan.model: is not a claude model: gpt-5");
       expectNothingChanged(file, before);
+    });
+
+    it("changes only the model of an assistant role when only the model is given", async () => {
+      const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
+      const expected = rawFile(file.dataRoot);
+      expected.repos.tasker.assistant.plan.model = "sonnet";
+
+      const result = await runModel(REPO, "--role", "plan", "--model", "sonnet");
+
+      expect(result).toEqual({
+        code: 0,
+        out: assistantOutput("plan", { provider: "claude", model: "sonnet", effort: "high", config: {} }),
+        err: NOTE,
+      });
+      expectNothingChanged(file, printedJson(expected));
     });
 
     it("keeps the model when only the effort is given", async () => {
@@ -459,7 +474,7 @@ describe("model", () => {
       const expected = rawFile(file.dataRoot);
       expected.repos.tasker.sessions = { models: { [role]: { model: "opus", effort: "high" } } };
 
-      const result = await runModel(REPO, "--role", role, "opus", "--effort", "high");
+      const result = await runModel(REPO, "--role", role, "--model", "opus", "--effort", "high");
 
       expect(result).toEqual({ code: 0, out: sessionOutput(role, { model: "opus", effort: "high" }), err: NOTE });
       expectNothingChanged(file, printedJson(expected));
@@ -477,7 +492,15 @@ describe("model", () => {
         models: { "ticket-planner": { model: "claude-opus-5-5", effort: "xhigh" } },
       };
 
-      const result = await runModel(REPO, "--role", "ticket-planner", "claude-opus-5-5", "--effort", "xhigh");
+      const result = await runModel(
+        REPO,
+        "--role",
+        "ticket-planner",
+        "--model",
+        "claude-opus-5-5",
+        "--effort",
+        "xhigh",
+      );
 
       expect(result).toEqual({
         code: 0,
@@ -499,7 +522,7 @@ describe("model", () => {
         models: { "ticket-planner": { model: PI_MODEL, effort: "xhigh" } },
       };
 
-      const result = await runModel(REPO, "--role", "ticket-planner", PI_MODEL, "--effort", "xhigh");
+      const result = await runModel(REPO, "--role", "ticket-planner", "--model", PI_MODEL, "--effort", "xhigh");
 
       expect(result).toEqual({
         code: 0,
@@ -551,7 +574,7 @@ describe("model", () => {
       const expected = rawFile(file.dataRoot);
       expected.repos.tasker.sessions = { models: { "issue-review": { model: "sonnet", effort: "high" } } };
 
-      const result = await runModel(REPO, "--role", "issue-review", "sonnet");
+      const result = await runModel(REPO, "--role", "issue-review", "--model", "sonnet");
 
       expect(result).toEqual({
         code: 0,
@@ -570,7 +593,7 @@ describe("model", () => {
       const expected = rawFile(file.dataRoot);
       expected.repos.tasker.sessions = { models: { orchestrator: { model: "sonnet", effort: "xhigh" } } };
 
-      const result = await runModel(REPO, "--role", "orchestrator", "sonnet");
+      const result = await runModel(REPO, "--role", "orchestrator", "--model", "sonnet");
 
       expect(result).toEqual({
         code: 0,
@@ -586,18 +609,42 @@ describe("model", () => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runModel(REPO, "opus");
+      const result = await runModel(REPO, "--model", "opus");
 
       expect(result).toEqual({ code: 1, out: "", err: "name the role with --role\n" });
       expectNothingChanged(file, before);
       expect(existsSync(file.dataRoot)).toBe(false);
     });
 
+    it("refuses the model as a second argument", async () => {
+      const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
+      const before = readFileSync(file.path, "utf8");
+
+      const result = await runModel(REPO, "sonnet", "--role", "plan");
+
+      expect(result.code).toBe(1);
+      expect(result.out).toBe("");
+      expect(result.err).toContain("error: too many arguments for 'model'. Expected 1 argument but got 2");
+      expectNothingChanged(file, before);
+    });
+
+    it("prints the loader error and changes nothing for an empty model", async () => {
+      const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
+      const before = readFileSync(file.path, "utf8");
+
+      const result = await runModel(REPO, "--role", "plan", "--model", "");
+
+      expect(result.code).toBe(1);
+      expect(result.out).toBe("");
+      expect(result.err).toContain("repos.tasker.assistant.plan.model: ");
+      expectNothingChanged(file, before);
+    });
+
     it("names the role before it checks the repo key", async () => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runModel("not-a-repo", "opus");
+      const result = await runModel("not-a-repo", "--model", "opus");
 
       expect(result).toEqual({ code: 1, out: "", err: "name the role with --role\n" });
       expectNothingChanged(file, before);
@@ -624,7 +671,7 @@ describe("model", () => {
       badRaw.repos.tasker.assistant.plan.model = "gpt-5";
       const message = new ConfigError(configIssuesOf(() => parseConfig(badRaw, {}, "/home/test"))).message;
 
-      const result = await runModel(REPO, "--role", "plan", "gpt-5");
+      const result = await runModel(REPO, "--role", "plan", "--model", "gpt-5");
 
       expect(result).toEqual({ code: 1, out: "", err: `${message}\n` });
       expect(result.err).toContain("repos.tasker.assistant.plan.model: is not a claude model: gpt-5");
@@ -641,7 +688,7 @@ describe("model", () => {
         });
         const before = readFileSync(file.path, "utf8");
 
-        const result = await runModel(REPO, "--role", "plan", "opus");
+        const result = await runModel(REPO, "--role", "plan", "--model", "opus");
 
         expect(result.code).toBe(1);
         expect(result.out).toBe("");
@@ -661,7 +708,7 @@ describe("model", () => {
       });
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runModel(REPO, "--role", "ticket-planner", badModel);
+      const result = await runModel(REPO, "--role", "ticket-planner", "--model", badModel);
 
       expect(result.code).toBe(1);
       expect(result.out).toBe("");
@@ -681,10 +728,10 @@ describe("model", () => {
     });
 
     it.each([
-      ["ticket-planner", "only the model is given", ["opus"]],
+      ["ticket-planner", "only the model is given", ["--model", "opus"]],
       ["ticket-planner", "only --effort is given", ["--effort", "high"]],
       ["question", "only --effort is given", ["--effort", "high"]],
-      ["spec-planner", "only the model is given", ["opus"]],
+      ["spec-planner", "only the model is given", ["--model", "opus"]],
     ] as const)("fails for session role %s with no entry when %s", async (role, _name, args) => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
       const before = readFileSync(file.path, "utf8");
@@ -694,7 +741,7 @@ describe("model", () => {
       expect(result).toEqual({
         code: 1,
         out: "",
-        err: `the role ${role} has no entry: give the model and --effort\n`,
+        err: `the role ${role} has no entry: give --model and --effort\n`,
       });
       expectNothingChanged(file, before);
     });
@@ -711,7 +758,7 @@ describe("model", () => {
     );
 
     describe.each([
-      ["only the model is given", ["sonnet"]],
+      ["only the model is given", ["--model", "sonnet"]],
       ["only --effort is given", ["--effort", "high"]],
     ])("when %s", (_name, args) => {
       it.each(["issue-planner", "ticket-list", "ticket-list-review", "task", "opener", "reuse"])(
@@ -725,7 +772,7 @@ describe("model", () => {
           expect(result).toEqual({
             code: 1,
             out: "",
-            err: `the role ${role} has no entry: give the model and --effort\n`,
+            err: `the role ${role} has no entry: give --model and --effort\n`,
           });
           expectNothingChanged(file, before);
         },
@@ -741,7 +788,7 @@ describe("model", () => {
       expect(result).toEqual({
         code: 1,
         out: "",
-        err: "the role write has no entry: give the model and --effort\n",
+        err: "the role write has no entry: give --model and --effort\n",
       });
       expectNothingChanged(file, before);
     });
@@ -756,7 +803,7 @@ describe("model", () => {
         });
         const before = readFileSync(file.path, "utf8");
 
-        const result = await runModel(REPO, "--role", role, "gpt-5");
+        const result = await runModel(REPO, "--role", role, "--model", "gpt-5");
 
         expect(result.code).toBe(1);
         expect(result.out).toBe("");
@@ -787,7 +834,7 @@ describe("model", () => {
       });
       const before = readFileSync(file.path, "utf8");
 
-      const result = await runModel(REPO, "--role", "question", "gpt-5");
+      const result = await runModel(REPO, "--role", "question", "--model", "gpt-5");
 
       expect(result.code).toBe(1);
       expect(result.out).toBe("");
@@ -805,6 +852,8 @@ describe("model", () => {
       expect(help).toContain("xhigh and max are for a session role or a subagent role only");
       expect(help).toContain("each subagent role");
       expect(help).toContain("<repo>");
+      expect(help).toContain("--model <model>");
+      expect(help).not.toContain("[model]");
       expect(help).toContain("repos");
       expect(help).not.toContain("<issue>");
       expect(help).not.toContain("--repo");
