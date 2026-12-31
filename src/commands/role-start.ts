@@ -119,14 +119,13 @@ export async function resolveRepoStart(io: Io, options: RoleStartOptions): Promi
 }
 
 // The values of an entry of repos.<key>.sessions that a start uses.
-interface SessionEntry {
+export interface SessionEntry {
   provider: "claude" | "pi";
   model: string;
   effort: string;
 }
 
 // The entries of the session roles. It stops the command with one line for each missing entry.
-// Each start also names question here, because each of its sessions starts question sessions.
 export function sessionEntriesOrFail<R extends SessionRole>(
   io: Io,
   { repoKey, repo }: Pick<RepoTarget, "repoKey" | "repo">,
@@ -143,6 +142,16 @@ export function sessionEntriesOrFail<R extends SessionRole>(
     );
   }
   return Object.fromEntries(entries) as Record<R, SessionEntry>;
+}
+
+// The entry of the role of a start. Each start also needs question, because each of its sessions starts question
+// sessions.
+export function startEntryOrFail(
+  io: Io,
+  target: Pick<RepoTarget, "repoKey" | "repo">,
+  role: Exclude<SessionRole, "question">,
+): SessionEntry {
+  return sessionEntriesOrFail(io, target, [role, "question"])[role];
 }
 
 function launchArgs({ provider, model, effort }: SessionEntry): string[] {

@@ -15,7 +15,7 @@ import {
   type RoleStart,
   type RoleStartOptions,
   sessionArgs,
-  sessionEntriesOrFail,
+  startEntryOrFail,
   startSessionInNewTab,
 } from "./role-start.js";
 import { fail, orFail, orFailAsync } from "./shared.js";
@@ -42,7 +42,7 @@ async function milestoneTitleOrFail(io: Io, start: RoleStart, initialName: strin
 async function startOrchestrator(io: Io, initialName: string, options: StartOptions): Promise<void> {
   const start = await resolveRoleStart(io, initialName, options);
   const { config, repoKey, slug, repoFolder, currentPane, reportPaneId } = start;
-  const { orchestrator: entry } = sessionEntriesOrFail(io, start, ["orchestrator", "question"]);
+  const entry = startEntryOrFail(io, start, "orchestrator");
   const { issues } = options;
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));

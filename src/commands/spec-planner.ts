@@ -18,7 +18,7 @@ import {
   makeRoleFolders,
   resolveRoleStart,
   sessionArgs,
-  sessionEntriesOrFail,
+  startEntryOrFail,
   tabStartErrorText,
   type RoleStartOptions,
 } from "./role-start.js";
@@ -97,7 +97,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
   const start = await resolveRoleStart(io, initialName, options);
   const { config, repoKey, slug, repoFolder, currentPane, reportPaneId } = start;
   // A start with --no-session also needs both entries, but it does not use them.
-  const { "spec-planner": entry } = sessionEntriesOrFail(io, start, ["spec-planner", "question"]);
+  const entry = startEntryOrFail(io, start, "spec-planner");
   let store: PlannerStore | undefined = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
     const newest = store.newestSpecPlanner(repoKey, slug);

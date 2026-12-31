@@ -39,10 +39,12 @@ import {
   resolveRoleTarget,
   sessionArgs,
   sessionEntriesOrFail,
+  startEntryOrFail,
   startSessionInNewTab,
   type NewTabStart,
   type RoleStart,
   type RoleStartOptions,
+  type SessionEntry,
 } from "./role-start.js";
 import { fail, formatFields, oneLine, orFail, orFailAsync } from "./shared.js";
 import { readApprovedSpecOrFail } from "./spec-planner-files.js";
@@ -79,7 +81,7 @@ function ticketPlannerOwnName(slug: string): string {
 function namedSession(
   io: Io,
   { slug, currentPane }: RoleStart,
-  entry: Parameters<typeof sessionArgs>[1],
+  entry: SessionEntry,
 ): Pick<NewTabStart, "workspaceId" | "ownName" | "kind" | "args"> {
   const ownName = ticketPlannerOwnName(slug);
   const args = orFail(io, () => sessionArgs(ownName, entry));
@@ -149,7 +151,7 @@ function handoffPrompt(
 async function startTicketPlanner(io: Io, initialName: string, options: RoleStartOptions): Promise<void> {
   const start = await resolveRoleStart(io, initialName, options);
   const { config, repoKey, repo, slug, repoFolder, reportPaneId } = start;
-  const { "ticket-planner": entry } = sessionEntriesOrFail(io, start, ["ticket-planner", "question"]);
+  const entry = startEntryOrFail(io, start, "ticket-planner");
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
@@ -211,7 +213,7 @@ function firstName(): string {
 async function startWithNoMilestone(io: Io, options: RoleStartOptions): Promise<void> {
   const start = await resolveRepoStart(io, options);
   const { repoKey, currentPane, reportPaneId } = start;
-  const { "ticket-planner": entry } = sessionEntriesOrFail(io, start, ["ticket-planner", "question"]);
+  const entry = startEntryOrFail(io, start, "ticket-planner");
   const template = orFail(io, () =>
     readPromptTemplate(packagePath("prompt-templates/start/ticket-planner-no-milestone.md")),
   );
@@ -383,7 +385,7 @@ async function handOffTicketPlanner(
   const sessionHandoffPath = resolve(handoffFile);
   const start = await resolveRoleStart(io, initialName, options);
   const { config, repoKey, slug, reportPaneId } = start;
-  const { "ticket-planner": entry } = sessionEntriesOrFail(io, start, ["ticket-planner", "question"]);
+  const entry = startEntryOrFail(io, start, "ticket-planner");
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
