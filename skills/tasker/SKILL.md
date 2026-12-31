@@ -350,8 +350,9 @@ Prints the report of an orchestrator from the values in its options, and needs n
 
 ### `tasker model`
 
-Prints or sets the model and the effort of each assistant role, each session role and each subagent role for a repo. It
-needs no task and changes no task. See [the reference](references/setup.md#tasker-model).
+Prints the roles of a repo as JSON, or sets one role. For an assistant role, it prints or sets the provider, the model,
+the effort and the `config`. For a session role or a subagent role, it prints or sets the model and the effort. It needs
+no task and changes no task. See [the reference](references/setup.md#tasker-model).
 
 ### `tasker task start`
 
