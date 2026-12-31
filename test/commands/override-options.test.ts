@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { execute } from "../../src/commands/execute.js";
 import { plan } from "../../src/commands/plan.js";
 import { runHelp } from "../helpers/cli.js";
 
 const NEW_SESSION_NOTE = "Only for a run that starts a new assistant session";
 
 // Each command that takes the override options.
-const COMMANDS = [["plan", plan]] as const;
+const COMMANDS = [
+  ["plan", plan],
+  ["execute", execute],
+] as const;
 
 describe("the override options", () => {
   it.each(COMMANDS)("are in the help of %s, each with the note about a new session", async (name, command) => {
