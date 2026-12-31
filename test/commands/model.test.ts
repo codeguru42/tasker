@@ -123,6 +123,26 @@ describe("model", () => {
     expectNothingChanged(file, printedJson(expected));
   }
 
+  interface RefusedCase {
+    name: string;
+    role: string;
+    before: Record<string, unknown> | undefined;
+    args: string[];
+    // The full list of the loader errors, each with its path below sessions.
+    issues: string[];
+  }
+
+  // Runs a set of a session role that the loader refuses. Makes sure of the full error and that the file stays the same.
+  async function expectRefused({ role, before, args, issues }: RefusedCase): Promise<void> {
+    const file = useSessions(before);
+    const text = readFileSync(file.path, "utf8");
+
+    const result = await runModel(REPO, "--role", role, ...args);
+
+    expect(result).toEqual(refused(...issues));
+    expectNothingChanged(file, text);
+  }
+
   // Runs the command on a file with all session roles. Makes sure of the error and that the file stays the same.
   async function expectOptionError(args: string[], err: string): Promise<void> {
     const file = useSessions(completeSessions());
@@ -841,15 +861,7 @@ describe("model", () => {
             `spec-planner.subagents.${subagent}.model: is not a pi model in the form <provider>/<model-id>: claude-sonnet-5-5`,
         ),
       },
-    ])("refuses $name and changes nothing", async ({ role, before, args, issues }) => {
-      const file = useSessions(before);
-      const text = readFileSync(file.path, "utf8");
-
-      const result = await runModel(REPO, "--role", role, ...args);
-
-      expect(result).toEqual(refused(...issues));
-      expectNothingChanged(file, text);
-    });
+    ])("refuses $name and changes nothing", expectRefused);
 
     // The names of a list with commas, in alphabetical order.
     const sortedNames = (list: string | undefined) => list?.split(", ").sort();
@@ -975,6 +987,249 @@ describe("model", () => {
       expect(optionHelp(help, "--max-task-subagents <count>")).toMatch(/Only for these session roles: orchestrator$/);
       expect(optionHelp(help, "--max-planner-subagents <count>")).toMatch(
         /Only for these session roles: orchestrator, ticket-planner$/,
+      );
+    });
+  });
+
+  describe("the subagents of a session role", () => {
+    const EFFORT_ISSUE = 'Invalid option: expected one of "low"|"medium"|"high"|"xhigh"|"max"';
+    const NOT_PI_ISSUE = "is not a pi model in the form <provider>/<model-id>: claude-sonnet-5-5";
+    const CLAUDE_ARGS = ["--provider", "claude", "--model", "opus", "--effort", "high"];
+    const PI_ARGS = ["--provider", "pi", "--model", "openrouter/auto"];
+
+    const subagentsArgs = (subagents: unknown) => ["--subagents", JSON.stringify(subagents)];
+
+    // The fixture of the role with the claude values of CLAUDE_ARGS.
+    const newEntry = (role: "orchestrator" | "ticket-planner" | "spec-planner"): Record<string, unknown> => ({
+      ...sessionRole(role),
+      model: "opus",
+      effort: "high",
+    });
+
+    // The complete orchestrator with changed values, which edit writes to its entry.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    function changedOrchestrator(edit: (entry: Record<string, any>) => void): Record<string, unknown> {
+      const entry = sessionRole("orchestrator");
+      edit(entry);
+      return entry;
+    }
+
+    it.each<SetCase>([
+      {
+        name: "changes only the given values at both levels, with a model and a limit in one run",
+        role: "orchestrator",
+        before: completeSessions(),
+        args: [
+          "--model",
+          "sonnet",
+          "--max-task-subagents",
+          "4",
+          ...subagentsArgs({
+            write: { effort: "high" },
+            "issue-planner": { subagents: { "issue-draft": { model: "sonnet" } } },
+          }),
+        ],
+        after: {
+          ...completeSessions(),
+          orchestrator: changedOrchestrator((entry) => {
+            entry.model = "sonnet";
+            entry.maxTaskSubagents = 4;
+            entry.subagents.write.effort = "high";
+            entry.subagents["issue-planner"].subagents["issue-draft"].model = "sonnet";
+          }),
+        },
+      },
+      {
+        name: "changes no value for an empty object",
+        role: "orchestrator",
+        before: completeSessions(),
+        args: subagentsArgs({}),
+        after: completeSessions(),
+      },
+      {
+        name: "changes no value for a subagent with an empty object",
+        role: "orchestrator",
+        before: completeSessions(),
+        args: subagentsArgs({ write: {} }),
+        after: completeSessions(),
+      },
+      {
+        name: "adds a complete entry of spec-planner",
+        role: "spec-planner",
+        before: { question: sessionRole("question") },
+        args: [...subagentsArgs(newEntry("spec-planner").subagents), ...CLAUDE_ARGS],
+        after: { question: sessionRole("question"), "spec-planner": newEntry("spec-planner") },
+      },
+      {
+        name: "adds the key sessions and a complete entry of orchestrator from all options",
+        role: "orchestrator",
+        before: undefined,
+        args: [
+          ...subagentsArgs(newEntry("orchestrator").subagents),
+          "--max-planner-subagents",
+          "4",
+          "--max-task-subagents",
+          "2",
+          "--config",
+          "{}",
+          ...CLAUDE_ARGS,
+        ],
+        after: { orchestrator: newEntry("orchestrator") },
+      },
+      {
+        name: "changes the provider together with each model of spec-planner",
+        role: "spec-planner",
+        before: completeSessions(),
+        args: [
+          ...PI_ARGS,
+          ...subagentsArgs({ write: { model: PI_MODEL }, opener: { model: PI_MODEL }, reuse: { model: PI_MODEL } }),
+        ],
+        after: {
+          ...completeSessions(),
+          "spec-planner": {
+            provider: "pi",
+            model: "openrouter/auto",
+            effort: "max",
+            subagents: {
+              write: { model: PI_MODEL, effort: "medium" },
+              opener: { model: PI_MODEL, effort: "medium" },
+              reuse: { model: PI_MODEL, effort: "medium" },
+            },
+          },
+        },
+      },
+    ])("$name", expectSet);
+
+    it.each<RefusedCase>([
+      {
+        name: "a new entry of ticket-planner with no limit",
+        role: "ticket-planner",
+        before: undefined,
+        args: [...CLAUDE_ARGS, ...subagentsArgs(newEntry("ticket-planner").subagents)],
+        issues: ["ticket-planner.maxPlannerSubagents: Invalid input: expected number, received undefined"],
+      },
+      {
+        name: "a new entry of spec-planner with a subagent that has no effort",
+        role: "spec-planner",
+        before: undefined,
+        args: [
+          ...CLAUDE_ARGS,
+          ...subagentsArgs({ ...(newEntry("spec-planner").subagents as object), write: { model: "opus" } }),
+        ],
+        issues: [`spec-planner.subagents.write.effort: ${EFFORT_ISSUE}`],
+      },
+      {
+        name: "a new provider with a new model for only one subagent",
+        role: "spec-planner",
+        before: completeSessions(),
+        args: [...PI_ARGS, ...subagentsArgs({ write: { model: PI_MODEL } })],
+        issues: [
+          `spec-planner.subagents.opener.model: ${NOT_PI_ISSUE}`,
+          `spec-planner.subagents.reuse.model: ${NOT_PI_ISSUE}`,
+        ],
+      },
+      {
+        name: "a model of another provider at both levels",
+        role: "orchestrator",
+        before: completeSessions(),
+        args: subagentsArgs({
+          write: { model: "gpt-5" },
+          "issue-planner": { subagents: { "issue-draft": { model: "gpt-5" } } },
+        }),
+        issues: [
+          "orchestrator.subagents.issue-planner.subagents.issue-draft.model: is not a claude model: gpt-5",
+          "orchestrator.subagents.write.model: is not a claude model: gpt-5",
+        ],
+      },
+      {
+        name: "a subagent of another role",
+        role: "orchestrator",
+        before: completeSessions(),
+        args: subagentsArgs({ "ticket-list": { model: "opus", effort: "high" } }),
+        issues: ["orchestrator.subagents.ticket-list: unrecognized key"],
+      },
+      {
+        name: "a provider for a subagent",
+        role: "orchestrator",
+        before: completeSessions(),
+        args: subagentsArgs({ write: { provider: "pi" } }),
+        issues: ["orchestrator.subagents.write.provider: unrecognized key"],
+      },
+      {
+        name: "the subagent name __proto__",
+        role: "orchestrator",
+        before: completeSessions(),
+        args: ["--subagents", '{"__proto__": {"model": "opus"}}'],
+        issues: ["orchestrator.subagents.__proto__: unrecognized key"],
+      },
+      {
+        name: "an unknown effort of a subagent",
+        role: "orchestrator",
+        before: completeSessions(),
+        args: subagentsArgs({ write: { effort: "extreme" } }),
+        issues: [`orchestrator.subagents.write.effort: ${EFFORT_ISSUE}`],
+      },
+    ])("refuses $name and changes nothing", expectRefused);
+
+    it.each([
+      ["write", { write: null }],
+      ["write.model", { write: { model: null } }],
+      ["issue-planner", { "issue-planner": null }],
+      ["issue-planner.subagents", { "issue-planner": { subagents: null } }],
+    ])("refuses null at %s and removes nothing", async (path, subagents) => {
+      const file = useSessions(completeSessions());
+      const before = readFileSync(file.path, "utf8");
+
+      const result = await runModel(REPO, "--role", "orchestrator", ...subagentsArgs(subagents));
+
+      expect(result).toMatchObject({ code: 1, out: "" });
+      expect(result.err).toContain(`  - repos.tasker.sessions.orchestrator.subagents.${path}: `);
+      expectNothingChanged(file, before);
+    });
+
+    it.each(["x", ""])("refuses %j, which is not valid JSON", async (text) => {
+      const file = useSessions(completeSessions());
+      const before = readFileSync(file.path, "utf8");
+
+      const result = await runModel(REPO, "--role", "orchestrator", "--subagents", text);
+
+      expect(result).toMatchObject({ code: 1, out: "" });
+      expect(result.err).toMatch(/^--subagents is not valid JSON: .+\n$/);
+      expectNothingChanged(file, before);
+    });
+
+    it.each(["[]", "null", "1"])("refuses %s, which is not a JSON object", async (text) => {
+      await expectOptionError(["--role", "orchestrator", "--subagents", text], "--subagents must be a JSON object\n");
+    });
+
+    it.each(["question", "plan"])("refuses --subagents for the role %s", async (role) => {
+      await expectOptionError(["--role", role, "--subagents", "{}"], `the role ${role} does not accept --subagents\n`);
+    });
+
+    it("asks for the role when a run has only --subagents", async () => {
+      await expectOptionError(["--subagents", "{}"], "name the role with --role\n");
+    });
+
+    it("reports each problem of the options in one run", async () => {
+      await expectOptionError(
+        ["--role", "question", "--config", "[]", "--subagents", "[]", "--max-task-subagents", "0"],
+        [
+          "--config must be a JSON object",
+          "--subagents must be a JSON object",
+          "the role question does not accept --subagents",
+          "the role question does not accept --max-task-subagents",
+          "--max-task-subagents must be a whole number of 1 or more: 0",
+          "",
+        ].join("\n"),
+      );
+    });
+
+    it("names the roles that accept --subagents in the help", async () => {
+      const { code, help } = await runHelp(model, "model");
+
+      expect(code).toBe(0);
+      expect(optionHelp(help, "--subagents <json>")).toMatch(
+        /Only for these session roles: orchestrator, ticket-planner, spec-planner$/,
       );
     });
   });
