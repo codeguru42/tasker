@@ -31,7 +31,6 @@ import {
   firstSpecPlannerPrompt,
   orchestratorMilestonePrompt,
   orchestratorSetPrompt,
-  ticketPlannerNoMilestonePrompt,
   ticketPlannerPrompt,
 } from "../helpers/prompt-templates.js";
 import { runStartCommand } from "../helpers/start-commands.js";
@@ -171,7 +170,8 @@ const startCommands: StartCommandCase[] = [
     label: ANY_ARG,
     agentName: ANY_ARG,
     sessionArgs: ["-n", ANY_ARG, ...SESSION_ID_ARGS, "--model", "sonnet", "--effort", "xhigh"],
-    prompt: () => ticketPlannerNoMilestonePrompt({ repoKey: "tasker", reportPaneId: "w11:p20" }),
+    // The prompt holds the random session ID.
+    prompt: () => ANY_ARG,
     rows: "none",
   },
   {

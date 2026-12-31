@@ -6,11 +6,12 @@ import { familyTemplateBody, familyTemplatePath, fillFamilyTemplate } from "../.
 
 const NAME = "ticket-planner-no-milestone";
 const path = familyTemplatePath("start", NAME);
-const placeholders = ["REPO_KEY", "REPORT_PANE_ID", "SCRIPTS_DIR", "SUBAGENT_OVERRIDES"];
+const placeholders = ["REPO_KEY", "REPORT_PANE_ID", "SCRIPTS_DIR", "START_VALUES", "SUBAGENT_OVERRIDES"];
 const values = {
   REPO_KEY: "codeguru42/tasker",
   REPORT_PANE_ID: "w11:pG",
   SCRIPTS_DIR: "/opt/tasker/herdr-scripts",
+  START_VALUES: `'{"model":"o'\\''neill"}'`,
   SUBAGENT_OVERRIDES: '{"task":{"model":"opus"}}',
 };
 const expected = {
@@ -39,6 +40,14 @@ describe("prompt-templates/start/ticket-planner-no-milestone.md", () => {
     expect(readPromptFields(filled.split("\n").join(" "))).toEqual(expected);
   });
 
+  it("fills the quoted start values into the command line with no change", () => {
+    const filled = fillFamilyTemplate("start", NAME, values);
+    expect(filled.split("\n")).toContain(
+      `tasker ticket-planner name <name> --repo <repo_key> --start-values ${values.START_VALUES}`,
+    );
+    expect(filled.split(values.START_VALUES)).toHaveLength(2);
+  });
+
   it("fills null for a start with no report pane", () => {
     const filled = fillFamilyTemplate("start", NAME, { ...values, REPORT_PANE_ID: null });
     expect(readPromptFields(filled)).toEqual({ ...expected, report_pane_id: null });
@@ -53,7 +62,10 @@ describe("prompt-templates/start/ticket-planner-no-milestone.md", () => {
     "you have no folder for your files",
     "list no queue folder and write no question file",
     // The command
-    "tasker ticket-planner name <name> --repo <repo_key>",
+    "tasker ticket-planner name <name> --repo <repo_key> --start-values {{START_VALUES}}",
+    "The value of `--start-values` is already quoted. Copy it unchanged.",
+    "Keep it through a compaction of your context.",
+    "Each run uses the same `--start-values` argument, also after a refused name.",
     "Write each inner single quote as `'\\''`.",
     // The three outcomes
     "If the command exits with 0, stdout gives your final name after `name:` and your run folder after `folder:`.",

@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
@@ -6,7 +7,13 @@ import type { Milestone } from "../../src/issues/milestone.js";
 import { shellQuote } from "../../src/shell-quote.js";
 import { roleDatabasePath } from "../../src/store/layout.js";
 import { runCommand } from "../helpers/cli.js";
-import { completeSessions, expectSameConfigFile, missingEntries, useOneRepoConfig } from "../helpers/config.js";
+import {
+  completeSessions,
+  expectSameConfigFile,
+  missingEntries,
+  sessionRole,
+  useOneRepoConfig,
+} from "../helpers/config.js";
 import { pathWithFirst } from "../helpers/fake-commands.js";
 import {
   failedGhAnswer,
@@ -39,11 +46,7 @@ import {
 } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { writeOutsideProposals, writeProposalStates } from "../helpers/proposal-files.js";
-import {
-  ticketPlannerNoMilestoneHandoffPrompt,
-  ticketPlannerNoMilestonePrompt,
-  ticketPlannerPrompt,
-} from "../helpers/prompt-templates.js";
+import { ticketPlannerNoMilestoneHandoffPrompt, ticketPlannerPrompt } from "../helpers/prompt-templates.js";
 import { EMPTY_STATE_TABLE } from "../helpers/question-files.js";
 import { runStartCommand } from "../helpers/start-commands.js";
 import {
@@ -611,15 +614,15 @@ describe("ticket-planner start", () => {
 const FIRST_NAME = /^ticket-planner-set-[a-z0-9]{6}$/;
 const START_NO_NAME = ["ticket-planner", "start", "--repo", REPO_KEY];
 
-// The good herdr answers of a start with no initial name. The first name is random.
-function noNameAnswers(session: { kind?: string; sessionArgs?: string[]; reportPaneId?: string } = {}): HerdrAnswer[] {
+// The good herdr answers of a start with no initial name. The first name and the session ID in the prompt are random.
+function noNameAnswers(session: { kind?: string; sessionArgs?: string[] } = {}): HerdrAnswer[] {
   return [
     newTabAnswer(ANY_ARG),
     sessionStartAnswer({
       agentName: ANY_ARG,
       kind: session.kind,
       sessionArgs: ["-n", ANY_ARG, ...SESSION_ID_ARGS, ...(session.sessionArgs ?? MODEL_ARGS)],
-      prompt: ticketPlannerNoMilestonePrompt({ repoKey: REPO_KEY, reportPaneId: session.reportPaneId }),
+      prompt: ANY_ARG,
     }),
   ];
 }
@@ -669,11 +672,7 @@ describe("ticket-planner start with no initial name", () => {
   ])("gives the scripts folder and $name in the prompt", async ({ args, reportPaneId }) => {
     useTicketPlanner({ spec: false });
 
-    const { result, herdrCalls } = await runStartCommand(
-      { herdr: noNameAnswers({ reportPaneId }) },
-      ...START_NO_NAME,
-      ...args,
-    );
+    const { result, herdrCalls } = await runStartCommand({ herdr: noNameAnswers() }, ...START_NO_NAME, ...args);
 
     expect(result.code).toBe(0);
     const fields = readPromptFields(herdrCalls[1].at(-1) ?? "");
@@ -772,14 +771,46 @@ const PENDING_LINE =
   "rename agent: herdr agent rename w1:p2 ticket-planner-fix-login failed (agent_launch_pending): agent name cannot change while startup is pending";
 const STORED_LINE = "The name is stored. Do not run the command again.";
 
-const nameArgv = (name: string) => ["ticket-planner", "name", name, "--repo", REPO_KEY];
+const SESSION_ID = "0b0f6a52-5d0c-4c39-9d3e-0f4f8f6f2a11";
+
+// The object of --start-values for a start with the raw entry.
+function startValuesOf(entry: Record<string, unknown>, sessionId = SESSION_ID): Record<string, unknown> {
+  const { provider, model, effort, config = {}, subagents } = entry;
+  return { session_id: sessionId, provider, model, effort, config, subagents };
+}
+
+const CLAUDE_VALUES = JSON.stringify(startValuesOf(sessionRole("ticket-planner")));
+
+const nameArgv = (name: string, startValues = CLAUDE_VALUES) => [
+  ...["ticket-planner", "name", name, "--repo", REPO_KEY],
+  ...["--start-values", startValues],
+];
 
 // Runs ticket-planner name in pane w1:p2. By default, the tracker has no milestone and each rename works.
 function runName(
   name: string,
-  { gh = [readAnswer()], herdr = RENAMES, env = {} }: Parameters<typeof runStartCommand>[0] = {},
+  {
+    gh = [readAnswer()],
+    herdr = RENAMES,
+    env = {},
+    startValues,
+  }: Parameters<typeof runStartCommand>[0] & { startValues?: string } = {},
 ) {
-  return runStartCommand({ gh, herdr, env: { ...NAME_ENV, ...env } }, ...nameArgv(name));
+  return runStartCommand({ gh, herdr, env: { ...NAME_ENV, ...env } }, ...nameArgv(name, startValues));
+}
+
+// The value of --start-values in the command line of a start prompt, after a shell removes the quotes.
+function startValuesInPrompt(prompt: string): string {
+  const quoted = /tasker ticket-planner name <name> --repo <repo_key> --start-values ((?:'[^']*'|\\')+)(?=\s)/.exec(
+    prompt,
+  );
+  expect(quoted, "the command line of the prompt").not.toBeNull();
+  const shell = spawnSync("bash", ["-c", `set -- ${quoted?.[1] ?? ""}; printf '%s\\n' "$#" "$1"`], {
+    encoding: "utf8",
+  });
+  const [count, value, ...rest] = shell.stdout.split("\n");
+  expect([count, rest]).toEqual(["1", [""]]);
+  return value;
 }
 
 // A data root for a ticket set planner.
@@ -912,15 +943,15 @@ describe("ticket-planner name", () => {
     expect(existsSync(fixture.dbPath)).toBe(false);
   });
 
-  it("gives a bad name and a missing ID in one run", async () => {
+  it("gives a bad name, a missing ID and bad start values in one run", async () => {
     useRequest();
 
-    const { result } = await runName("—", { env: { HERDR_TAB_ID: undefined } });
+    const { result } = await runName("—", { env: { HERDR_TAB_ID: undefined }, startValues: "[]" });
 
     expect(result).toEqual({
       code: 1,
       out: "",
-      err: 'cannot make a path slug from "—"\nHERDR_TAB_ID is missing or blank\n',
+      err: 'cannot make a path slug from "—"\nHERDR_TAB_ID is missing or blank\n--start-values must be a JSON object\n',
     });
   });
 
@@ -993,9 +1024,10 @@ describe("ticket-planner name", () => {
       agentName: "ticket-planner-fix-login",
     },
   ])("renames the tab, the agent and the session for the $kind request $name", async (row) => {
-    useRequest({ sessions: completeSessions({ "ticket-planner": row.kind }) });
+    useRequest();
+    const startValues = JSON.stringify(startValuesOf(sessionRole("ticket-planner", row.kind)));
 
-    const { result, herdrCalls } = await runName(row.name);
+    const { result, herdrCalls } = await runName(row.name, { startValues });
 
     expect(result).toMatchObject({ code: 0, err: "" });
     expect(herdrCalls).toEqual([
@@ -1101,7 +1133,10 @@ describe("ticket-planner name", () => {
     useProcessEnv({ ...NAME_ENV, PATH: pathWithFirst(herdr.env.PATH, process.env) });
     process.chdir(join(origin.dir, "work"));
 
-    const result = await runCommand(commands, "ticket-planner", "name", REQUEST_NAME);
+    const result = await runCommand(
+      commands,
+      ...["ticket-planner", "name", REQUEST_NAME, "--start-values", CLAUDE_VALUES],
+    );
 
     expect(result).toEqual({
       code: 1,
@@ -1144,6 +1179,176 @@ describe("ticket-planner name", () => {
       err: `the milestone ${REQUEST_SLUG} has no approved spec at ${specPath}\n`,
     });
     expect(herdrCalls).toEqual([]);
+  });
+
+  describe("the start values", () => {
+    const PI_ARGS = ["--provider", "openrouter", "--model", "openrouter/auto", "--thinking", "xhigh"];
+
+    // Starts a session with no initial name and gives the values of its prompt and its session ID.
+    async function startedValues(session: { kind: string; sessionArgs: string[] }, options: string[]) {
+      const { result, herdrCalls } = await runStartCommand(
+        { herdr: noNameAnswers(session) },
+        ...START_NO_NAME,
+        ...options,
+      );
+      expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+      return { startValues: startValuesInPrompt(herdrCalls[1].at(-1) ?? ""), sessionId: sessionIdOf(herdrCalls[1]) };
+    }
+
+    // The options that give each value of the entry to a start.
+    const overrides = ({ provider, model, effort, config = {}, subagents }: Record<string, unknown>) => [
+      ...["--provider", String(provider), "--model", String(model), "--effort", String(effort)],
+      ...["--config", JSON.stringify(config), "--subagents", JSON.stringify(subagents)],
+    ];
+
+    it.each([
+      {
+        provider: "pi" as const,
+        configured: "claude" as const,
+        config: { correctiveTurns: 2 },
+        sessionArgs: PI_ARGS,
+        paneCalls: [],
+      },
+      {
+        provider: "claude" as const,
+        configured: "pi" as const,
+        config: {},
+        sessionArgs: MODEL_ARGS,
+        paneCalls: [
+          ["pane", "send-text", "w1:p2", "/rename ticket-planner-fix-login"],
+          ["pane", "send-keys", "w1:p2", "enter"],
+        ],
+      },
+    ])(
+      "of a $provider start go from the prompt to the row with the entry on $configured",
+      async ({ provider, configured, config, sessionArgs, paneCalls }) => {
+        const fixture = useRequest({ sessions: completeSessions({ "ticket-planner": configured }) });
+        const entry = { ...sessionRole("ticket-planner", provider), config };
+        const { startValues, sessionId } = await startedValues({ kind: provider, sessionArgs }, overrides(entry));
+        expect(JSON.parse(startValues)).toEqual(startValuesOf(entry, sessionId));
+
+        const { result, herdrCalls } = await expectSameConfigFile(fixture.path, () =>
+          runName(REQUEST_NAME, { startValues }),
+        );
+
+        expect(result).toMatchObject({ code: 0, err: "" });
+        expect(fixture.rows().roleSessions.map(startValueColumns)).toEqual([storedStartValues(entry, sessionId)]);
+        expect(herdrCalls.filter(([group]) => group === "pane")).toEqual(paneCalls);
+      },
+    );
+
+    it("keep a model with an apostrophe", async () => {
+      const fixture = useRequest();
+      const model = "openrouter/o'neill's-model";
+      const entry = sessionRole("ticket-planner", "pi");
+      (entry.subagents as Record<string, unknown>).write = { model, effort: "low" };
+      const { startValues, sessionId } = await startedValues({ kind: "pi", sessionArgs: PI_ARGS }, overrides(entry));
+
+      const { result } = await runName(REQUEST_NAME, { startValues });
+
+      expect(result).toMatchObject({ code: 0, err: "" });
+      expect(fixture.rows().roleSessions.map(startValueColumns)).toEqual([storedStartValues(entry, sessionId)]);
+    });
+
+    const VALUES = startValuesOf(sessionRole("ticket-planner"));
+
+    it.each([
+      { name: "bad JSON", startValues: "{", parts: ["--start-values is not valid JSON: "] },
+      { name: "an array", startValues: "[]", parts: ["--start-values must be a JSON object\n"] },
+      {
+        name: "an unknown key",
+        startValues: JSON.stringify({ ...VALUES, maxPlannerSubagents: 5 }),
+        parts: ["--start-values", "maxPlannerSubagents"],
+      },
+      {
+        name: "a missing key",
+        startValues: JSON.stringify({ ...VALUES, effort: undefined }),
+        parts: ["--start-values", "effort"],
+      },
+      {
+        name: "a session_id that is no UUID",
+        startValues: JSON.stringify({ ...VALUES, session_id: "7" }),
+        parts: ["--start-values", "session_id"],
+      },
+      {
+        name: "a model of another provider",
+        startValues: JSON.stringify({ ...VALUES, model: "openrouter/auto" }),
+        parts: ["--start-values", "is not a claude model: openrouter/auto"],
+      },
+      {
+        name: "a missing subagent",
+        startValues: JSON.stringify({
+          ...VALUES,
+          subagents: { ...(VALUES.subagents as Record<string, unknown>), "ticket-list": undefined },
+        }),
+        parts: ["--start-values", "subagents.ticket-list"],
+      },
+    ])("stop the command for $name", async ({ startValues, parts }) => {
+      const fixture = useRequest();
+
+      const { result, ghCalls, herdrCalls } = await runName(REQUEST_NAME, { startValues });
+
+      expect(result).toMatchObject({ code: 1, out: "" });
+      for (const part of parts) expect(result.err).toContain(part);
+      expect([ghCalls, herdrCalls]).toEqual([[], []]);
+      expect(existsSync(fixture.dataRoot)).toBe(false);
+    });
+
+    it("are required", async () => {
+      const fixture = useRequest();
+
+      const { result, ghCalls, herdrCalls } = await runStartCommand(
+        { gh: [readAnswer()], herdr: RENAMES, env: NAME_ENV },
+        ...["ticket-planner", "name", REQUEST_NAME, "--repo", REPO_KEY],
+      );
+
+      expect(result).toMatchObject({ code: 1, out: "" });
+      expect(result.err).toContain("required option '--start-values <json>' not specified");
+      expect([ghCalls, herdrCalls]).toEqual([[], []]);
+      expect(existsSync(fixture.dataRoot)).toBe(false);
+    });
+
+    it.each([
+      {
+        name: "an existing milestone",
+        gh: [readAnswer({ title: REQUEST_NAME, state: "open" })],
+        prepare: () => undefined,
+        err: "a milestone already has the slug fix-login",
+      },
+      {
+        name: "an existing folder",
+        gh: [readAnswer()],
+        prepare: (folder: string) => mkdirSync(folder, { recursive: true }),
+        err: "fix-login exists",
+      },
+    ])("work again with another name after $name refused the first name", async ({ gh, prepare, err }) => {
+      const fixture = useRequest();
+      prepare(fixture.nameFolder);
+      const first = await runName(REQUEST_NAME, { gh });
+      expect(first.result).toMatchObject({ code: 1, out: "" });
+      expect(first.result.err).toContain(err);
+
+      const { result } = await runName("Fix Logout");
+
+      expect(result).toMatchObject({ code: 0, err: "" });
+      const { roles, roleSessions } = fixture.rows();
+      expect(roles).toMatchObject([{ initial_name: "Fix Logout", milestone_slug: "fix-logout" }]);
+      expect(roleSessions).toMatchObject([{ role_id: roles[0].id, session_id: SESSION_ID }]);
+    });
+
+    it("stop the command for a session ID that a row has, and the name folder is gone", async () => {
+      const fixture = useRequest();
+      expect((await runName(REQUEST_NAME)).result.code).toBe(0);
+      const before = fixture.rows();
+
+      const { result, herdrCalls } = await runName("Fix Logout");
+
+      expect(result).toMatchObject({ code: 1, out: "" });
+      expect(result.err).toContain("role_sessions.session_id");
+      expect(herdrCalls).toEqual([]);
+      expect(existsSync(join(fixture.dataRoot, "codeguru42-tasker", "fix-logout"))).toBe(false);
+      expect(fixture.rows()).toEqual(before);
+    });
   });
 
   it("names the command and each other command in the help of the group", async () => {
@@ -1951,10 +2156,11 @@ describe("the session entry of a ticket planner", () => {
       expect(herdrCalls).toEqual([newTab.args, expectedCall(session.args)]);
     });
 
-    it("decides the rename of the session by the provider", async () => {
-      useRequest({ sessions });
+    it("decides the rename of the session by the provider of the start and not of the entry", async () => {
+      useRequest({ sessions: completeSessions({ "ticket-planner": other }) });
+      const startValues = JSON.stringify(startValuesOf(sessions["ticket-planner"]));
 
-      const { result, herdrCalls } = await runName(REQUEST_NAME);
+      const { result, herdrCalls } = await runName(REQUEST_NAME, { startValues });
 
       expect(result).toMatchObject({ code: 0, err: "" });
       const paneCalls = herdrCalls.filter(([group]) => group === "pane");

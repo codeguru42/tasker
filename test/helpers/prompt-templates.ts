@@ -88,22 +88,6 @@ export function ticketPlannerPrompt(values: {
   });
 }
 
-/** Give the filled start prompt of a ticket set planner. */
-export function ticketPlannerNoMilestonePrompt(values: {
-  repoKey: string;
-  // Without a report pane, the field is null.
-  reportPaneId?: string;
-  // The JSON text of the subagent overrides. Without it, the field is null.
-  subagentOverrides?: string;
-}): string {
-  return fillFamilyTemplate("start", "ticket-planner-no-milestone", {
-    REPO_KEY: values.repoKey,
-    REPORT_PANE_ID: values.reportPaneId ?? null,
-    SCRIPTS_DIR: herdrScriptsDir,
-    SUBAGENT_OVERRIDES: values.subagentOverrides ?? null,
-  });
-}
-
 /** Give the filled start prompt of a ticket set planner after a handoff. */
 export function ticketPlannerNoMilestoneHandoffPrompt(values: {
   repoKey: string;

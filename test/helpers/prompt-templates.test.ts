@@ -17,7 +17,6 @@ import {
   questionPaneTemplateProblems,
   sessionReadProblems,
   ticketPlannerNoMilestoneHandoffPrompt,
-  ticketPlannerNoMilestonePrompt,
   ticketPlannerPrompt,
 } from "./prompt-templates.js";
 import { herdrScriptsDir } from "./herdr.js";
@@ -413,7 +412,6 @@ describe("the subagent overrides of a start prompt", () => {
       "ticketPlannerPrompt",
       ticketPlannerPrompt({ ...milestone, milestoneTitle: null, finalPath: "f", runFolder: "r", subagentOverrides }),
     ],
-    ["ticketPlannerNoMilestonePrompt", ticketPlannerNoMilestonePrompt({ repoKey: "tasker", subagentOverrides })],
     [
       "ticketPlannerNoMilestoneHandoffPrompt",
       ticketPlannerNoMilestoneHandoffPrompt({ ...names, runFolder: "r", sessionHandoffPath: "h", subagentOverrides }),
