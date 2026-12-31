@@ -27,6 +27,11 @@ After these lines, the command can print [the overlap warning](#the-overlap-warn
 
 The assistant reads the title, the body and the comments of the issue.
 
+A new plan session uses the values of the role `plan` in the configuration. To change these values for one run, give the
+options `--provider`, `--model`, `--effort` and `--config`. [Override options](../SKILL.md#override-options) gives their
+rules and their errors. If the task already has a plan session, for example after a run that stopped, the command
+continues it and refuses the options.
+
 Before the run and after it, the command reads the tip of the task branch on the remote. A push from the session fails
 the task. The error is `push detected on <branch>: the tip of the branch on the remote moved from <old> to <new>`. A
 push wins over every other result of the run, a quota stop included. The command cannot see a push that moves the tip
@@ -43,6 +48,9 @@ These errors leave the task in its state. The command writes nothing. The shared
 - The task has no branch. The error is `the task of <issue key> has no branch`.
 - The provider refuses the model of the continued plan session. The error is
   `the plan session of <issue key> runs on <model>, and <provider> refuses it: <detail>`.
+- You gave an override option, and the task already has a plan session. The error is
+  `tasker task plan cannot use <options>: the run continues the plan session of <issue key>`. Run the command again
+  without the options.
 - The remote cannot be read before the run. The error is `cannot read the remote before the run: <error>`.
 
 These errors move the task to the state `failed`. The shared quota stop, the shared signal stop and the shared quota
