@@ -49,12 +49,9 @@ The orchestrator runs the tickets with the installed `tasker`, as [docs/orchestr
      "bootstrap": { "commands": ["npm ci"], "env": [] },
      "verify": { "commands": ["npm run check"], "env": [] },
      "assistant": {
-       "provider": "claude",
-       "models": {
-         "plan": { "model": "claude-opus-5-5", "effort": "medium" },
-         "execute": { "model": "claude-sonnet-5-5", "effort": "medium" },
-         "review": { "model": "claude-opus-5-5", "effort": "medium" }
-       }
+       "plan": { "provider": "claude", "model": "claude-opus-5-5", "effort": "medium" },
+       "execute": { "provider": "claude", "model": "claude-sonnet-5-5", "effort": "medium" },
+       "review": { "provider": "claude", "model": "claude-opus-5-5", "effort": "medium" }
      },
      "sessions": {
        "models": {
