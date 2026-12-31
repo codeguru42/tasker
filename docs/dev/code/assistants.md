@@ -46,12 +46,15 @@ A provider must send the prompt on stdin, never in argv. A prompt can be longer 
 
 ## New and continued sessions
 
-A new session uses the provider, the model and the effort of the configuration. A continued session must use the
-provider, the model and the effort that it recorded when it started, also after the configuration changed. A continued
-session also trusts the extensions that it recorded at its start, and the extensions of the current configuration. The
+A new session uses the provider, the model and the effort of its role in the configuration. A continued session must use
+the provider, the model and the effort that it recorded when it started, also after the configuration changed. The
 session and its context belong to that assistant and that model. A change of the provider, the model or the effort
-applies to new sessions only. Other values of the configuration, for example `assistant.correctiveTurns`, apply to each
-run.
+applies to new sessions only. Other values of the role, for example `assistant.<role>.config.correctiveTurns`, apply to
+each run.
+
+A continued `pi` session trusts the extensions that it recorded at its start. If its role has the provider `pi`, the
+session also trusts the extensions that the role has now. If its role has another provider, the role has no pi keys. The
+session then trusts only the recorded extensions and has one corrective turn.
 
 A continued `pi` session is the one exception for the model. It runs on the model that `pi` reported, if the session
 stored one. Else it runs on the model that it recorded at its start. A router such as `openrouter/openrouter/auto` can
@@ -492,7 +495,7 @@ can report paid usage only after the first paid request, so one paid request can
 
 ### Doctor checks
 
-The version check and the login check are required. Each of them runs once for all repos of the provider. On Linux, two
+The version check and the login check are required. Each of them runs once for all roles of the provider. On Linux, two
 more required checks make sure that `bwrap` and `socat` are on `PATH`. Each missing program (`claude`, `bwrap` or
 `socat`) gets the fix to install it, because only an install fixes that cause. A missing login gets the fix to log in,
 and other causes, such as a failed run of the program, get no fix. The detail of the login check holds no value of the
@@ -517,10 +520,10 @@ The model check of a continued session uses the model forms of the configuration
 
 ## The codex provider
 
-The provider lets a repo name `codex` in `assistant.provider`. It runs each role, and it gives the doctor checks of
-Codex. It starts `codex exec`, or `codex exec resume` for a continued session. It reads the JSON events from stdout. The
-prompt goes on stdin, and the last argument is `-`. A run with `access` of `"workspace-write"` (the execute role) gets
-write keys and a hook. A run with `access` of `"read-only"` gets neither.
+The provider lets a role name `codex` in `assistant.<role>.provider`. It runs each role, and it gives the doctor checks
+of Codex. It starts `codex exec`, or `codex exec resume` for a continued session. It reads the JSON events from stdout.
+The prompt goes on stdin, and the last argument is `-`. A run with `access` of `"workspace-write"` (the execute role)
+gets write keys and a hook. A run with `access` of `"read-only"` gets neither.
 
 The hooks of the user run in each execute run. The argument `--dangerously-bypass-hook-trust` runs them, also under
 `--ignore-user-config`. The provider adds no way around this.
@@ -666,7 +669,7 @@ the hook allows the patch.
 
 ### The doctor checks
 
-`doctorChecks()` gives the checks `codex version` and `codex login`. They run once for all repos of the provider.
+`doctorChecks()` gives the checks `codex version` and `codex login`. They run once for all roles of the provider.
 `codex version` makes sure that `codex` is on `PATH` and starts. `codex login` makes sure that `codex` has a login.
 
 `codex login status` exits with 0 when a login exists. With an empty folder as `CODEX_HOME`, it exits with 1 and prints
@@ -942,18 +945,18 @@ The test has these limits:
 
 ### The doctor checks of pi
 
-The checks run in this order: `pi version`, on Linux `sandbox: bwrap`, one `pi-auth:<upstream>` for each upstream,
-`superpowers:pi` and `simple-english:pi`. `pi version` makes sure that `pi` runs. `sandbox: bwrap` makes sure that
-`bwrap` is on `PATH`. `pi-auth:<upstream>` makes sure that `pi` has a login for the upstream. `superpowers:pi` makes
-sure that the superpowers package is installed and is version 6.4.1 or later. `simple-english:pi` makes sure that the
-skill `simple-english` is in a skill folder of the user.
+The checks run in this order: `pi version`, on Linux `sandbox: bwrap`, one `pi-auth:<upstream>` for each upstream of the
+roles with the provider `pi`, `superpowers:pi` and `simple-english:pi`. `pi version` makes sure that `pi` runs.
+`sandbox: bwrap` makes sure that `bwrap` is on `PATH`. `pi-auth:<upstream>` makes sure that `pi` has a login for the
+upstream. `superpowers:pi` makes sure that the superpowers package is installed and is version 6.4.1 or later.
+`simple-english:pi` makes sure that the skill `simple-english` is in a skill folder of the user.
 
 A command that continues a `pi` session on a reported model first runs `assertSessionModel` on that model.
 `assertSessionModel` runs the model checks of the provider. If the upstream of the reported model differs from the
 upstream of the recorded model, it also runs `pi-auth:<upstream>` for that upstream.
 
-`tasker doctor` tests only the upstreams of the configuration. `modelChecks` of `pi` does not give this check. If a
-check fails, the command refuses the run with `<name> runs on <model>, and pi refuses it: <detail>`.
+`tasker doctor` tests only the upstreams of the roles with the provider `pi`. `modelChecks` of `pi` does not give this
+check. If a check fails, the command refuses the run with `<name> runs on <model>, and pi refuses it: <detail>`.
 
 These are the output forms of `pi` that the checks read:
 
@@ -1006,7 +1009,7 @@ A read-only run never gives pi `edit` or `write`. With sandbox limits, the guard
 `--no-skills`, `-ns`, `--no-tools`, `-nt`, `--no-builtin-tools` or `-nbt`. When the model reads the `SKILL.md` of a
 skill, pi loads the skill, so the run keeps the `read` tool and the discovery of skills. The run never gives
 `--no-extensions` or `-ne`, because this flag also turns off the built-in extensions of pi. The run loads each extension
-that the user trusts in `assistant.trustedExtensions`.
+that the user trusts in `assistant.<role>.config.trustedExtensions`.
 
 ### The limits of the plan and review roles
 
@@ -1124,8 +1127,9 @@ A clean end with no usable answer can start a corrective turn, while the limit a
 [The outcome of pi](#the-outcome-of-pi) defines a clean end. A corrective turn is a pi process that continues the
 session of the run with a corrective prompt on stdin. Each corrective turn uses the model of the first process of the
 run. The prompt names the problems and gives the schema again. The provider reads the words of the corrective prompt
-from `prompt-templates/pi/corrective.md` before the first process of a run with a schema and `assistant.correctiveTurns`
-above 0. The provider starts at most `assistant.correctiveTurns` corrective turns in one run.
+from `prompt-templates/pi/corrective.md` before the first process of a run with a schema and
+`assistant.<role>.config.correctiveTurns` above 0. The provider starts at most `assistant.<role>.config.correctiveTurns`
+corrective turns in one run.
 
 Each caller that sets `jsonSchema` also sets `checkAnswer`, as this table says:
 
@@ -1232,9 +1236,9 @@ The four counters come from these fields of a pi usage value:
 The provider reads no other field, because `output` already holds `reasoning` and `cacheWrite` already holds
 `cacheWrite1h`.
 
-The usage of each corrective turn of the run (`assistant.correctiveTurns`) counts in the usage of the run. The `pi`
-provider stores no usage total for a session, because a usage value of pi belongs to one message, not to the whole
-session. It ignores `RunInput.usageTotal` and never calls `onUsageTotal`.
+The usage of each corrective turn of the run (`assistant.<role>.config.correctiveTurns`) counts in the usage of the run.
+The `pi` provider stores no usage total for a session, because a usage value of pi belongs to one message, not to the
+whole session. It ignores `RunInput.usageTotal` and never calls `onUsageTotal`.
 
 Each outcome of a run with an assistant message gives `reportedModel`. An assistant message is a `message_end` event
 whose `message.role` is `"assistant"`. The provider takes the first assistant message of the run whose `stopReason` is
