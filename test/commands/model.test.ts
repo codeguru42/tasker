@@ -4,7 +4,7 @@ import { model } from "../../src/commands/model.js";
 import { loadConfig } from "../../src/config/load.js";
 import { ConfigError, parseConfig } from "../../src/config/schema.js";
 import { runCommand, runHelp } from "../helpers/cli.js";
-import { threeRepoConfig, useConfigFile, validConfig } from "../helpers/config.js";
+import { mixedAssistant, threeRepoConfig, useConfigFile, validConfig } from "../helpers/config.js";
 import { configIssuesOf } from "../helpers/errors.js";
 import { printedJson } from "../helpers/command-output.js";
 
@@ -300,6 +300,37 @@ describe("model", () => {
 
       expect(result).toEqual({ code: 0, out: "plan: claude-opus-5-5 (effort low)\n", err: NOTE });
       expectNothingChanged(file, printedJson(expected));
+    });
+
+    // rawFile() with the assistant entry of mixedAssistant() and both keys in config of the pi role.
+    const mixedRawFile = (dataRoot: string) => {
+      const raw = rawFile(dataRoot);
+      raw.repos.tasker.assistant = mixedAssistant();
+      raw.repos.tasker.assistant.execute.config = { trustedExtensions: ["builtin:codemode"], correctiveTurns: 2 };
+      return raw;
+    };
+
+    it("changes only the model of a pi role and keeps its provider and its config", async () => {
+      const file = useConfigFile((dataRoot) => printedJson(mixedRawFile(dataRoot)));
+      const expected = mixedRawFile(file.dataRoot);
+      expected.repos.tasker.assistant.execute.model = PI_MODEL;
+
+      const result = await runCommand(model, "model", REPO, "--role", "execute", PI_MODEL);
+
+      expect(result).toEqual({ code: 0, out: `execute: ${PI_MODEL} (effort medium)\n`, err: NOTE });
+      expectNothingChanged(file, printedJson(expected));
+    });
+
+    it("refuses a model that the provider of the role refuses and changes nothing", async () => {
+      const file = useConfigFile((dataRoot) => printedJson(mixedRawFile(dataRoot)));
+      const before = readFileSync(file.path, "utf8");
+
+      const result = await runCommand(model, "model", REPO, "--role", "plan", "gpt-5");
+
+      expect(result.code).toBe(1);
+      expect(result.out).toBe("");
+      expect(result.err).toContain("repos.tasker.assistant.plan.model: is not a claude model: gpt-5");
+      expectNothingChanged(file, before);
     });
 
     it("keeps the model when only the effort is given", async () => {

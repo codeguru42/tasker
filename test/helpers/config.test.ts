@@ -8,6 +8,11 @@ import { resolveIssueKey } from "../../src/issue-key/resolve.js";
 import {
   configWithTrackers,
   issueKeyErrorMessage,
+  mixedAssistant,
+  mixedAssistantWithDefaults,
+  OLD_LAYOUT_ISSUES,
+  oldAssistantLayout,
+  providerIssue,
   splitRoleModelsRepo,
   threeRepoConfig,
   useConfigFile,
@@ -16,6 +21,7 @@ import {
   useOneRepoConfig,
   useThreeRepoDataRoot,
   validConfig,
+  withAssistant,
   withTrustedExtensions,
   writeDataRootConfig,
 } from "./config.js";
@@ -99,6 +105,78 @@ describe("withTrustedExtensions", () => {
     changed.repos.tasker.assistant.trustedExtensions.push("changed");
     expect(trustedExtensions).toEqual(["package", "builtin:codemode"]);
     expect(config.repos.tasker.assistant.trustedExtensions).toEqual([]);
+  });
+});
+
+describe("mixedAssistant", () => {
+  it("gives each role its own provider and no config", () => {
+    expect(mixedAssistant()).toEqual({
+      plan: { provider: "claude", model: "opus", effort: "high" },
+      execute: { provider: "pi", model: "openrouter/auto", effort: "medium" },
+      review: { provider: "codex", model: "gpt-5", effort: "high" },
+    });
+  });
+
+  it("gives a new object for each call", () => {
+    mixedAssistant().plan.model = "changed";
+
+    expect(mixedAssistant().plan.model).toBe("opus");
+  });
+});
+
+describe("mixedAssistantWithDefaults", () => {
+  it("adds the defaults of config to each role", () => {
+    expect(mixedAssistantWithDefaults()).toEqual({
+      plan: { provider: "claude", model: "opus", effort: "high", config: {} },
+      execute: {
+        provider: "pi",
+        model: "openrouter/auto",
+        effort: "medium",
+        config: { trustedExtensions: [], correctiveTurns: 1 },
+      },
+      review: { provider: "codex", model: "gpt-5", effort: "high", config: {} },
+    });
+  });
+});
+
+describe("withAssistant", () => {
+  it("copies the configuration with the parsed entry for one repo", () => {
+    const raw = validConfig();
+    raw.repos.tasker = { ...raw.repos.tasker, ...splitRoleModelsRepo() };
+    const config = parseConfig(raw, {}, "/home/me");
+    const before = structuredClone(config);
+    const expected = parseConfig(validConfig(), {}, "/home/me").repos.tasker.assistant;
+    expect(config.repos.tasker.assistant).not.toEqual(expected);
+
+    const changed = withAssistant(config, "tasker", validConfig().repos.tasker.assistant);
+
+    expect(changed).toEqual({ ...before, repos: { tasker: { ...before.repos.tasker, assistant: expected } } });
+    expect(config).toEqual(before);
+  });
+});
+
+describe("providerIssue", () => {
+  it("names the role and the three providers", () => {
+    expect(providerIssue("plan")).toBe(
+      'repos.tasker.assistant.plan.provider: Invalid option: expected one of "claude"|"pi"|"codex"',
+    );
+  });
+});
+
+describe("oldAssistantLayout", () => {
+  it("gives a new object for each call", () => {
+    oldAssistantLayout().models.plan.model = "changed";
+
+    expect(oldAssistantLayout().models.plan.model).toBe("openrouter/auto");
+  });
+
+  it("has an error for each of its keys and for each role in OLD_LAYOUT_ISSUES", () => {
+    expect(OLD_LAYOUT_ISSUES).toEqual([
+      ...["plan", "execute", "review"].map(
+        (role) => `repos.tasker.assistant.${role}: Invalid input: expected object, received undefined`,
+      ),
+      ...Object.keys(oldAssistantLayout()).map((key) => `repos.tasker.assistant.${key}: unrecognized key`),
+    ]);
   });
 });
 

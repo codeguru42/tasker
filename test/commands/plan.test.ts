@@ -11,7 +11,7 @@ import { planRevisionPath, planTranscriptPath, taskPlansDir } from "../../src/st
 import { taskLockName } from "../../src/store/locks.js";
 import { captureIo, runCommand } from "../helpers/cli.js";
 import { captureAssistantStartInputs } from "../helpers/assistant-run.js";
-import { withTrustedExtensions } from "../helpers/config.js";
+import { mixedAssistant, withAssistant, withTrustedExtensions } from "../helpers/config.js";
 import {
   TEST_SESSION_ID,
   useFakeClaudeOnPath,
@@ -176,6 +176,16 @@ describe("plan", () => {
     const argv = fixture.claude.calls()[0].argv;
     expect(argv[argv.indexOf("--session-id") + 1]).toBe(session?.sessionId);
     expect(session).toMatchObject({ provider: "claude", model: "opus", effort: "high" });
+  });
+
+  it("records the provider of the plan role when each role has its own provider", async () => {
+    const fixture = await usePlanFixture({ stream: answerStream(validPlanAnswer()) });
+    const { config, dataRoot, repoKey } = fixture.started;
+
+    await planIssue(captureIo(), withAssistant(config, repoKey, mixedAssistant()), KEY, {});
+
+    const task = latestTaskOf(dataRoot, KEY);
+    expect(withDataRootStore(dataRoot, (store) => store.planSession(task.id))).toMatchObject({ provider: "claude" });
   });
 
   it("records the trusted extension list for a new plan session", async () => {

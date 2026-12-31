@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { ConfigError, parseConfig } from "../../src/config/schema.js";
-import { configWithTrackers, validConfig } from "../helpers/config.js";
+import {
+  configWithTrackers,
+  mixedAssistant,
+  mixedAssistantWithDefaults,
+  OLD_LAYOUT_ISSUES,
+  oldAssistantLayout,
+  providerIssue,
+  validConfig,
+} from "../helpers/config.js";
 import { configIssuesOf } from "../helpers/errors.js";
 import { FAKE_EMAIL, FAKE_TOKEN } from "../helpers/fake-credentials.js";
 
@@ -669,6 +677,102 @@ describe("parseConfig assistant", () => {
         'repos.tasker.assistant.provider: Invalid option: expected one of "claude"|"pi"|"codex"',
       ]);
     });
+  });
+});
+
+describe("parseConfig assistant roles", () => {
+  // validConfig() with the assistant entry of mixedAssistant(), changed by change.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const rawWith = (change: (assistant: Record<string, any>) => void = () => {}): Record<string, unknown> => {
+    const raw = validConfig();
+    raw.repos.tasker.assistant = mixedAssistant();
+    change(raw.repos.tasker.assistant);
+    return raw;
+  };
+
+  it("loads a claude, a pi and a codex role in one repo and fills in the defaults", () => {
+    expect(parsedRepo(rawWith()).assistant).toEqual(mixedAssistantWithDefaults());
+  });
+
+  it("names the three providers for a role with no provider", () => {
+    expect(issuesOf(rawWith((assistant) => delete assistant.plan.provider))).toEqual([providerIssue("plan")]);
+  });
+
+  it("reports an unknown provider and a missing effort in one run", () => {
+    const issues = issuesOf(
+      rawWith((assistant) => {
+        assistant.plan = { provider: "gpt", model: "opus" };
+      }),
+    );
+
+    expect(issues).toHaveLength(2);
+    expect(issues).toContain(providerIssue("plan"));
+    expectIssueAt(issues, "repos.tasker.assistant.plan.effort");
+  });
+
+  it("adds no config error and no model form error for an unknown provider", () => {
+    const issues = issuesOf(
+      rawWith((assistant) => {
+        assistant.plan = { provider: "gpt", model: "gpt 5", effort: "high", config: { correctiveTurns: -1, bogus: 1 } };
+      }),
+    );
+
+    expect(issues).toEqual([providerIssue("plan")]);
+  });
+
+  it("rejects a model that is not a model of the provider of the role", () => {
+    expect(issuesOf(rawWith((assistant) => (assistant.plan.model = "gpt-5")))).toEqual([
+      "repos.tasker.assistant.plan.model: is not a claude model: gpt-5",
+    ]);
+  });
+
+  it("tests the model of each role for its own provider", () => {
+    expect(issuesOf(rawWith((assistant) => (assistant.execute.model = "opus")))).toEqual([
+      "repos.tasker.assistant.execute.model: is not a pi model in the form <provider>/<model-id>: opus",
+    ]);
+  });
+
+  it.each(["plan", "review"])("rejects a pi key in config of the role %s, which has another provider", (role) => {
+    expect(issuesOf(rawWith((assistant) => (assistant[role].config = { trustedExtensions: [] })))).toEqual([
+      `repos.tasker.assistant.${role}.config.trustedExtensions: unrecognized key`,
+    ]);
+  });
+
+  it("rejects negative correctiveTurns of a pi role", () => {
+    const issues = issuesOf(rawWith((assistant) => (assistant.execute.config = { correctiveTurns: -1 })));
+
+    expect(issues).toHaveLength(1);
+    expectIssueAt(issues, "repos.tasker.assistant.execute.config.correctiveTurns");
+  });
+
+  it("rejects config null and does not use the defaults", () => {
+    const issues = issuesOf(rawWith((assistant) => (assistant.plan.config = null)));
+
+    expect(issues).toHaveLength(1);
+    expectIssueAt(issues, "repos.tasker.assistant.plan.config");
+  });
+
+  it("rejects a role that is a string", () => {
+    expect(issuesOf(rawWith((assistant) => (assistant.plan = "opus")))).toEqual([
+      "repos.tasker.assistant.plan: Invalid input: expected object, received string",
+    ]);
+  });
+
+  it("rejects a provider that is a list", () => {
+    expect(issuesOf(rawWith((assistant) => (assistant.plan.provider = ["claude"])))).toEqual([providerIssue("plan")]);
+  });
+
+  it("rejects the old layout", () => {
+    const raw = validConfig();
+    raw.repos.tasker.assistant = oldAssistantLayout();
+
+    expect(issuesOf(raw)).toEqual(OLD_LAYOUT_ISSUES);
+  });
+
+  it("rejects the key account", () => {
+    expect(issuesOf(rawWith((assistant) => (assistant.account = "me")))).toEqual([
+      "repos.tasker.assistant.account: unrecognized key",
+    ]);
   });
 });
 

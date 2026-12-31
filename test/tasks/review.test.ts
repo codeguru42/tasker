@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkReviewAnswer } from "../../src/review/answer.js";
 import { GitError } from "../../src/vcs/git/run.js";
@@ -10,7 +10,7 @@ import { reviewTask } from "../../src/tasks/review.js";
 import type { TaskStore } from "../../src/store/store.js";
 import { captureIo } from "../helpers/cli.js";
 import { captureAssistantStartInputs } from "../helpers/assistant-run.js";
-import { withTrustedExtensions } from "../helpers/config.js";
+import { mixedAssistant, withAssistant, withTrustedExtensions } from "../helpers/config.js";
 import { answerStream, seedPlanRevision, seedReviewSession } from "../helpers/plan.js";
 import {
   claudeApprovalWarningEvent,
@@ -19,12 +19,13 @@ import {
   useFakeClaudeOnPath,
   type FakeClaudeControl,
 } from "../helpers/fake-claude.js";
+import { codexSample, useFakeCodexRun } from "../helpers/fake-codex.js";
 import { startLockHolder } from "../helpers/processes.js";
 import { validReviewAnswer } from "../helpers/review.js";
 import { gitOutput } from "../helpers/git.js";
 import { shell, signalTasker } from "../helpers/remote-push.js";
 import { realCommandPath } from "../helpers/fake-commands.js";
-import { treeSnapshot } from "../helpers/temp.js";
+import { treeSnapshot, useProcessEnv } from "../helpers/temp.js";
 import {
   databasePathOf,
   dayAt,
@@ -326,6 +327,19 @@ describe("reviewTask checks", () => {
 
     expect(inputs).toHaveLength(1);
     expect(inputs[0].checkAnswer).toBe(checkReviewAnswer);
+  });
+
+  it("records the provider of the review role when each role has its own provider", async () => {
+    const target = await useReviewFixture(CONTROL);
+    const codex = useFakeCodexRun({ stream: codexSample("plain") });
+    useProcessEnv({ PATH: [codex.binDir, process.env.PATH].join(delimiter) });
+    target.config = withAssistant(target.config, REPO, mixedAssistant());
+
+    await callReview(target);
+
+    expect(reviewSessionRows(target.dataRoot, target.task.id)).toMatchObject([{ provider: "codex" }]);
+    expect(codex.calls()).toHaveLength(1);
+    expect(target.claude.calls()).toEqual([]);
   });
 
   it("records the trusted extension list for a new review session", async () => {

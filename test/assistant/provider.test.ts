@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { assistantDoctorChecks, createAssistantProvider, createSessionProvider } from "../../src/assistant/provider.js";
 import { parseConfig } from "../../src/config/schema.js";
 import { checkSummaries } from "../helpers/doctor.js";
-import { validConfig } from "../helpers/config.js";
+import { mixedAssistant, validConfig } from "../helpers/config.js";
 import { REPORTED_PI_MODEL, ROUTER_PI_MODEL } from "../helpers/pi-provider.js";
 
 type Id = "claude" | "codex" | "pi";
@@ -139,6 +139,33 @@ describe("assistantDoctorChecks", () => {
       { name: "pi-auth:openrouter", required: true, timeoutMs: 10000 },
       { name: "superpowers:pi", required: true, timeoutMs: 5000 },
       { name: "simple-english:pi", required: true, timeoutMs: 1000 },
+    ]);
+  });
+
+  it("groups the roles of two repos by provider in the order of first use", () => {
+    const { plan: claude, execute: pi, review: codex } = mixedAssistant();
+    const raw = validConfig();
+    const repo = raw.repos.tasker;
+    raw.repos = {
+      first: { ...repo, assistant: { plan: claude, execute: pi, review: claude } },
+      second: { ...repo, assistant: { plan: codex, execute: claude, review: { ...pi, model: "anthropic/opus" } } },
+    };
+
+    const checks = assistantDoctorChecks(parseConfig(raw, {}, "/home/me"));
+
+    const linux = process.platform === "linux";
+    expect(checks.map((check) => check.name)).toEqual([
+      "claude version",
+      "claude login",
+      ...(linux ? ["sandbox: bwrap", "sandbox: socat"] : []),
+      "pi version",
+      ...(linux ? ["sandbox: bwrap"] : []),
+      "pi-auth:openrouter",
+      "pi-auth:anthropic",
+      "superpowers:pi",
+      "simple-english:pi",
+      "codex version",
+      "codex login",
     ]);
   });
 

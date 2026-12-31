@@ -21,7 +21,7 @@ import { resumeTask } from "../../src/tasks/resume.js";
 import { requireBaseRevision } from "../../src/tasks/task-state.js";
 import { executeTask, type ExecuteRequest } from "../../src/tasks/execute.js";
 import { captureIo } from "../helpers/cli.js";
-import { withTrustedExtensions } from "../helpers/config.js";
+import { mixedAssistant, withAssistant, withTrustedExtensions } from "../helpers/config.js";
 import {
   moveOrigin,
   pushBranch,
@@ -256,6 +256,20 @@ describe("executeTask turns", () => {
     expect(argAfter(calls[1].argv, "--resume")).toBe(id);
     expect(withDataRootStore(dataRoot, (store) => store.executeSession(fixture.task.id, 1)?.sessionId)).toBe(id);
     expect(result).toMatchObject({ version: 1, todosDone: 2, todosTotal: 2, fixTurnDone: false, denials: 0 });
+  });
+
+  it("records the provider of the execute role when each role has its own provider", async () => {
+    const fixture = await useExecuteFixture({ stream: doneStream }, { answer: { todos: TODOS } });
+    fixture.config = withAssistant(fixture.config, fixture.started.repoKey, mixedAssistant());
+    // The missing program makes sure that the test starts no real pi. tasker records the session before the start.
+    fixture.env = { ...fixture.env, TASKER_PI_BIN: "/missing/pi" };
+
+    await runExecute(fixture);
+
+    expect(
+      withDataRootStore(fixture.started.dataRoot, (store) => store.executeSession(fixture.task.id, 1)),
+    ).toMatchObject({ provider: "pi" });
+    expect(fixture.claude.calls()).toEqual([]);
   });
 
   it("records the trusted extension list for a new execute session", async () => {

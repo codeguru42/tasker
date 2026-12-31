@@ -5,7 +5,7 @@ import { doctor } from "../../src/commands/doctor.js";
 import { repoPaths } from "../../src/vcs/git/repo-paths.js";
 import { createVcsProvider } from "../../src/vcs/provider.js";
 import { runCommand } from "../helpers/cli.js";
-import { validConfig, writeTempConfig } from "../helpers/config.js";
+import { mixedAssistant, validConfig, writeTempConfig } from "../helpers/config.js";
 import { useFakeClaude } from "../helpers/fake-claude.js";
 import { usePathWithout, writeFakeSandboxPrograms } from "../helpers/fake-commands.js";
 import {
@@ -164,6 +164,33 @@ describe("doctor", () => {
     expect(statusLines(out).filter((line) => line.startsWith("ok "))).toHaveLength(
       process.platform === "linux" ? 13 : 11,
     );
+  });
+
+  it("runs the claude checks, then the pi checks, for a claude role and a pi role of one repo", async () => {
+    await setUp(GOOD_GH, (raw) => {
+      const assistant = mixedAssistant();
+      raw.repos.tasker.assistant = { ...assistant, review: assistant.plan };
+    });
+    // The missing program makes sure that the test starts no real pi.
+    useProcessEnv({ TASKER_PI_BIN: "/missing/pi" });
+
+    const { out } = await runCommand(doctor, "doctor");
+
+    const linux = process.platform === "linux";
+    const names = [
+      "claude version",
+      "claude login",
+      ...(linux ? ["sandbox: bwrap", "sandbox: socat"] : []),
+      "pi version",
+      ...(linux ? ["sandbox: bwrap"] : []),
+      "pi-auth:openrouter",
+      "superpowers:pi",
+      "simple-english:pi",
+    ];
+    const lines = statusLines(out);
+    const assistantLines = lines.slice(lines.findIndex((line) => line.includes(" claude version")));
+    expect(assistantLines).toHaveLength(names.length);
+    names.forEach((name, index) => expect(assistantLines[index]).toMatch(new RegExp(`^(ok   |error) ${name}:`)));
   });
 
   it("gives 1, prints the loader error and runs no check when the configuration does not load", async () => {

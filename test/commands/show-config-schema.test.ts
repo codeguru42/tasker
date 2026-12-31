@@ -101,6 +101,34 @@ describe("show-config-schema", () => {
     expect(entries[0]).toMatchObject({ path, acceptedValues: ["claude", "pi", "codex"] });
   });
 
+  it("prints the keys of each assistant role, with the pi keys marked", async () => {
+    const root = "repos.<key>.assistant";
+    const entries = entriesOf((await showConfigSchemaRun(root)).out);
+
+    expect(entries.map((entry) => entry.path)).toEqual([
+      root,
+      ...["plan", "execute", "review"].flatMap((role) =>
+        ["", ".provider", ".model", ".effort", ".config", ".config.trustedExtensions", ".config.correctiveTurns"].map(
+          (key) => `${root}.${role}${key}`,
+        ),
+      ),
+    ]);
+    const byPath = new Map(entries.map((entry) => [entry.path, entry]));
+    for (const role of ["plan", "execute", "review"]) {
+      expect(byPath.get(`${root}.${role}.provider`)).toMatchObject({
+        required: true,
+        acceptedValues: ["claude", "pi", "codex"],
+      });
+      expect(byPath.get(`${root}.${role}.config`)).toMatchObject({ required: false });
+    }
+    expect(entries.filter((entry) => entry.provider === "pi").map((entry) => entry.path)).toEqual(
+      ["plan", "execute", "review"].flatMap((role) => [
+        `${root}.${role}.config.trustedExtensions`,
+        `${root}.${role}.config.correctiveTurns`,
+      ]),
+    );
+  });
+
   it("prints the selected path and all descendants in schema order", async () => {
     const entries = entriesOf((await showConfigSchemaRun("repos.<key>.forge")).out);
 

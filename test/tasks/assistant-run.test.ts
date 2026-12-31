@@ -37,7 +37,7 @@ import {
   useFakeCodexRun,
 } from "../helpers/fake-codex.js";
 import { seedPlanSession, turnResultStream } from "../helpers/plan.js";
-import { withTrustedExtensions } from "../helpers/config.js";
+import { mixedAssistant, withAssistant, withTrustedExtensions } from "../helpers/config.js";
 import { REPORTED_PI_MODEL, ROUTER_PI_MODEL } from "../helpers/pi-provider.js";
 import {
   databasePathOf,
@@ -1261,6 +1261,129 @@ describe("the role of a run", () => {
     );
 
     expect(captured?.role).toBe("execute");
+  });
+});
+
+describe("the provider and the configuration of a role", () => {
+  type Role = "plan" | "execute" | "review";
+
+  // Prepares a run of the role with the raw assistant entry and starts it once. The start gives the input of the
+  // provider and runs no assistant. With recorded, the run continues that session.
+  const startRole = async (role: Role, assistant: unknown, recorded?: ContinuedSession) => {
+    const fixture = await useAssistantRunFixture({
+      claude: { stream: claudeSample("plain") },
+      state: role === "execute" ? "executing" : "planning",
+    });
+    const { started, task, env } = fixture;
+    const config = withAssistant(fixture.config, started.repoKey, assistant);
+    const session: AssistantSessionRequest = recorded
+      ? { resume: true, sessionId: TEST_SESSION_ID, recorded }
+      : { resume: false };
+    let captured: RunInput | undefined;
+    const prepared = await withDataRootStore(started.dataRoot, async (store) => {
+      const request = { config, store, task, session, env };
+      const prepared =
+        role === "execute" ? await prepareTaskExecuteRun(request) : await prepareTaskPlanModeRun({ ...request, role });
+      prepared.provider.run = async (input) => {
+        captured = input;
+        return {
+          kind: "success",
+          sessionId: input.sessionId,
+          events: [],
+          permissionDenials: [],
+          usage: "unavailable",
+        };
+      };
+      await prepared.start({ prompt: "p" });
+      return prepared;
+    });
+    return { prepared, captured };
+  };
+
+  const piRole = (config: Record<string, unknown>) => ({
+    provider: "pi",
+    model: "openrouter/auto",
+    effort: "high",
+    config,
+  });
+  const recordedPi: ContinuedSession = {
+    provider: "pi",
+    model: "openrouter/auto",
+    effort: "low",
+    trustedExtensions: ["old"],
+  };
+
+  it.each([
+    ["plan", { provider: "claude", model: "opus", effort: "high" }],
+    ["execute", { provider: "pi", model: "openrouter/auto", effort: "medium" }],
+    ["review", { provider: "codex", model: "gpt-5", effort: "high" }],
+  ] as const)(
+    "starts a new %s session with the provider, the model and the effort of the role",
+    async (role, choice) => {
+      const { prepared, captured } = await startRole(role, mixedAssistant());
+
+      expect(prepared.provider.id).toBe(choice.provider);
+      expect(prepared.session).toEqual({ ...choice, trustedExtensions: [] });
+      expect(captured).toMatchObject({ model: choice.model, effort: choice.effort });
+    },
+  );
+
+  it("records and uses only the trusted extensions of the role", async () => {
+    const { prepared, captured } = await startRole("execute", {
+      ...mixedAssistant(),
+      plan: piRole({ trustedExtensions: ["plan-key"] }),
+      execute: piRole({ trustedExtensions: ["execute-key"] }),
+    });
+
+    expect(prepared.session.trustedExtensions).toEqual(["execute-key"]);
+    expect(captured?.trustedExtensions).toEqual(["execute-key"]);
+  });
+
+  it.each([
+    ["new", "plan", 3],
+    ["continued", "plan", 3],
+    ["new", "review", 2],
+    ["continued", "review", 2],
+  ] as const)("gives a %s %s session the %i corrective turns of the role", async (kind, role, turns) => {
+    const { captured } = await startRole(
+      role,
+      { ...mixedAssistant(), plan: piRole({ correctiveTurns: 3 }), review: piRole({ correctiveTurns: 2 }) },
+      kind === "continued" ? recordedPi : undefined,
+    );
+
+    expect(captured?.correctiveTurns).toBe(turns);
+  });
+
+  it("keeps a pi session on pi with the recorded list and one corrective turn when the role now has claude", async () => {
+    const { prepared, captured } = await startRole(
+      "plan",
+      { ...mixedAssistant(), execute: piRole({ trustedExtensions: ["execute-key"], correctiveTurns: 4 }) },
+      recordedPi,
+    );
+
+    expect(prepared.provider.id).toBe("pi");
+    expect(prepared.session).toEqual(recordedPi);
+    expect(captured).toMatchObject({ effort: "low", trustedExtensions: ["old"], correctiveTurns: 1 });
+  });
+
+  it("adds a new trusted extension of a pi role after the recorded list of the session", async () => {
+    const { prepared, captured } = await startRole(
+      "plan",
+      { ...mixedAssistant(), plan: piRole({ trustedExtensions: ["new", "old"] }) },
+      recordedPi,
+    );
+
+    expect(captured?.trustedExtensions).toEqual(["old", "new"]);
+    expect(prepared.session.trustedExtensions).toEqual(["old"]);
+  });
+
+  it("keeps a claude session on claude when the role now has pi", async () => {
+    const recorded: ContinuedSession = { provider: "claude", model: "haiku", effort: "low", trustedExtensions: [] };
+
+    const { prepared, captured } = await startRole("execute", mixedAssistant(), recorded);
+
+    expect(prepared.provider.id).toBe("claude");
+    expect(captured).toMatchObject({ model: "haiku", effort: "low" });
   });
 });
 

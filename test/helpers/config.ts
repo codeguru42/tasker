@@ -177,6 +177,70 @@ export function withTrustedExtensions(config: Config, repoKey: string, trustedEx
   };
 }
 
+// The raw assistant entry of a repo whose three roles have three providers. No role has the key config. A new object for
+// each call, so a test can change it freely.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function mixedAssistant(): Record<string, any> {
+  return {
+    plan: { provider: "claude", model: "opus", effort: "high" },
+    execute: { provider: "pi", model: "openrouter/auto", effort: "medium" },
+    review: { provider: "codex", model: "gpt-5", effort: "high" },
+  };
+}
+
+// The entry of mixedAssistant() after the loader filled in the defaults of config.
+export function mixedAssistantWithDefaults() {
+  const { plan, execute, review } = mixedAssistant();
+  return {
+    plan: { ...plan, config: {} },
+    execute: { ...execute, config: { trustedExtensions: [], correctiveTurns: 1 } },
+    review: { ...review, config: {} },
+  };
+}
+
+// Returns a new configuration with a new assistant entry for one repo. assistant is the raw entry, and the loader
+// parses it.
+export function withAssistant(config: Config, repoKey: string, assistant: unknown): Config {
+  const raw = validConfig();
+  raw.repos.tasker.assistant = assistant;
+  const parsed = parseConfig(raw, {}, "/home/test").repos.tasker.assistant;
+  return { ...config, repos: { ...config.repos, [repoKey]: { ...config.repos[repoKey], assistant: parsed } } };
+}
+
+// The loader error for a missing or unknown provider of an assistant role in the repo tasker.
+export function providerIssue(role: string): string {
+  return `repos.tasker.assistant.${role}.provider: Invalid option: expected one of "claude"|"pi"|"codex"`;
+}
+
+// A raw assistant entry in the old layout, with one provider for all roles. A new object for each call, so a test can
+// change it freely.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function oldAssistantLayout(): Record<string, any> {
+  return {
+    provider: "pi",
+    models: {
+      plan: { model: "openrouter/auto", effort: "high" },
+      execute: { model: "openrouter/auto", effort: "medium" },
+      review: { model: "openrouter/auto", effort: "high" },
+    },
+    trustedExtensions: ["builtin:codemode"],
+    correctiveTurns: 2,
+    account: "me",
+  };
+}
+
+// The loader errors for oldAssistantLayout() in the repo tasker.
+export const OLD_LAYOUT_ISSUES: readonly string[] = [
+  "repos.tasker.assistant.plan: Invalid input: expected object, received undefined",
+  "repos.tasker.assistant.execute: Invalid input: expected object, received undefined",
+  "repos.tasker.assistant.review: Invalid input: expected object, received undefined",
+  "repos.tasker.assistant.provider: unrecognized key",
+  "repos.tasker.assistant.models: unrecognized key",
+  "repos.tasker.assistant.trustedExtensions: unrecognized key",
+  "repos.tasker.assistant.correctiveTurns: unrecognized key",
+  "repos.tasker.assistant.account: unrecognized key",
+];
+
 // The message of the IssueKeyError that resolveIssueKey() throws for key with the
 // configuration at configPath. It fails the test when the key resolves.
 export function issueKeyErrorMessage(key: string, configPath: string): string {

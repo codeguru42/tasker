@@ -6,7 +6,7 @@ import { SESSION_ROLES } from "../../src/config/schema.js";
 import { loadConfig } from "../../src/config/load.js";
 import { captureIo, runCommand, runHelp } from "../helpers/cli.js";
 import { printedJson } from "../helpers/command-output.js";
-import { useConfigFile, validConfig } from "../helpers/config.js";
+import { mixedAssistant, mixedAssistantWithDefaults, useConfigFile, validConfig } from "../helpers/config.js";
 import { useProcessEnv } from "../helpers/temp.js";
 import { expectNoFakeSecret, FAKE_EMAIL, FAKE_TOKEN } from "../helpers/fake-credentials.js";
 
@@ -35,6 +35,20 @@ describe("show-config", () => {
       maxTaskSubagents: 3,
     });
   });
+
+  it.each([[[]], [["--all"]]])(
+    "prints each assistant role with the defaults of config with the flags %j",
+    async (flags) => {
+      const raw = validConfig();
+      raw.repos.tasker.assistant = mixedAssistant();
+      useConfigFile(() => JSON.stringify(raw));
+
+      const result = await showConfigRun(...flags);
+
+      expect(result).toMatchObject({ code: 0, err: "" });
+      expect(JSON.parse(result.out).repos.tasker.assistant).toEqual(mixedAssistantWithDefaults());
+    },
+  );
 
   it("prints the sessions of the repo that --repo names with the defaults filled in", async () => {
     const raw = validConfig();
