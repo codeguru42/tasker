@@ -10,6 +10,7 @@ import {
   mixedAssistant,
   mixedAssistantWithDefaults,
   providerIssue,
+  sessionRole,
   sessionsWithDefaults,
   threeRepoConfig,
   useConfigFile,
@@ -79,6 +80,34 @@ function threeRepoWithPlan(
 }
 
 describe("model", () => {
+  // The raw file of the set tests with these sessions.
+  const useSessions = (sessions: Record<string, unknown> | undefined) =>
+    useConfigFile((dataRoot) => {
+      const raw = rawFile(dataRoot);
+      raw.repos.tasker.sessions = sessions;
+      return printedJson(raw);
+    });
+
+  // The output for one session role. The entry gets the defaults of config if it has no config.
+  const sessionOutput = (role: string, entry: Record<string, unknown>) =>
+    printedJson({ sessions: sessionsWithDefaults({ [role]: entry }) });
+
+  // The result of a set that the loader refuses. Each issue starts with its path below sessions.
+  const refused = (...issues: string[]) => ({
+    code: 1,
+    out: "",
+    err: `${new ConfigError(issues.map((issue) => `repos.tasker.sessions.${issue}`)).message}\n`,
+  });
+
+  // The help text of the option with these flags, for example "--config <json>". help is the text of runHelp().
+  // The text ends at the flags of the next option. An option that a description only names does not end it.
+  function optionHelp(help: string, flags: string): string {
+    const start = help.indexOf(`${flags} `);
+    expect(start, flags).toBeGreaterThan(-1);
+    const [text] = help.slice(start + flags.length).split(/ --?[a-z]+(?:-[a-z]+)*(?: <|,)/);
+    return text.trim();
+  }
+
   describe("report", () => {
     it("prints each assistant role, and null for each session role with no entry", async () => {
       const file = useConfigFile((dataRoot) => printedJson(rawWithProject(dataRoot)));
@@ -196,14 +225,6 @@ describe("model", () => {
   });
 
   describe("the session roles in the report", () => {
-    // The raw file of the set tests with these sessions.
-    const useSessions = (sessions: Record<string, unknown> | undefined) =>
-      useConfigFile((dataRoot) => {
-        const raw = rawFile(dataRoot);
-        raw.repos.tasker.sessions = sessions;
-        return printedJson(raw);
-      });
-
     it("prints each session role as show-config gives it, after the assistant roles", async () => {
       const providers = { "ticket-planner": "pi" } as const;
       useSessions(completeSessions(providers));
@@ -668,50 +689,152 @@ describe("model", () => {
       expectNothingChanged(file, before);
     });
 
-    it("names the assistant roles in the help of --provider and --config", async () => {
+    it("names the roles in the help of --provider and --config", async () => {
       const { code, help } = await runHelp(model, "model");
 
       expect(code).toBe(0);
-      for (const option of ["--provider <provider>", "--config <json>"]) {
-        const start = help.indexOf(option);
-        expect(start).toBeGreaterThan(-1);
-        // The help text of the option ends at the next option.
-        const [text] = help.slice(start + option.length).split(/ --?[a-z]+[ ,]/);
-        expect(text).toContain("Only for an assistant role (plan, execute, review)");
+      for (const flags of ["--provider <provider>", "--config <json>"]) {
+        expect(optionHelp(help, flags)).toContain(
+          "For an assistant role (plan, execute, review) or a session role (orchestrator, ticket-planner, spec-planner, question)",
+        );
       }
-      expect(help).toContain("null as the value of a key removes the key");
+      expect(optionHelp(help, "--provider <provider>")).toContain("A session role accepts only claude and pi.");
+      expect(optionHelp(help, "--config <json>")).toContain("null as the value of a key removes the key");
+      expect(help).not.toContain("Only for an assistant role");
     });
   });
 
   describe("a set of a session role", () => {
-    // rawFile() with an entry of each session role, so that a missing entry is not the reason of a refusal.
-    function rawWithSessionRoles(dataRoot: string): ReturnType<typeof rawFile> {
-      const raw = rawFile(dataRoot);
-      raw.repos.tasker.sessions = completeSessions();
-      return raw;
+    const PI_QUESTION = { ...sessionRole("question", "pi"), config: { correctiveTurns: 2 } };
+    const NEW_QUESTION = { provider: "claude", model: "opus", effort: "high" };
+    const NEW_QUESTION_ARGS = ["--provider", "claude", "--model", "opus", "--effort", "high"];
+    const PROVIDER_ISSUE = 'question.provider: Invalid option: expected one of "claude"|"pi"';
+
+    interface SetCase {
+      name: string;
+      role: string;
+      before: Record<string, unknown> | undefined;
+      args: string[];
+      // The sessions in the file after the set.
+      after: Record<string, Record<string, unknown>>;
+      // The config that the command prints, if it is not the default of the provider.
+      config?: Record<string, unknown>;
     }
 
-    const refusal = (role: string) =>
-      `the role ${role} is a session role, and tasker model does not change it: edit the configuration file by hand\n`;
+    it.each<SetCase>([
+      {
+        name: "changes only the model of orchestrator and prints its subagents and its limits",
+        role: "orchestrator",
+        before: completeSessions(),
+        args: ["--model", "sonnet"],
+        after: { ...completeSessions(), orchestrator: { ...sessionRole("orchestrator"), model: "sonnet" } },
+      },
+      {
+        name: "changes only the effort of question",
+        role: "question",
+        before: completeSessions(),
+        args: ["--effort", "max"],
+        after: { ...completeSessions(), question: { ...sessionRole("question"), effort: "max" } },
+      },
+      {
+        name: "adds the key sessions and the entry of question with no config",
+        role: "question",
+        before: undefined,
+        args: NEW_QUESTION_ARGS,
+        after: { question: NEW_QUESTION },
+      },
+      {
+        name: "adds the entry of question next to orchestrator",
+        role: "question",
+        before: { orchestrator: sessionRole("orchestrator") },
+        args: NEW_QUESTION_ARGS,
+        after: { orchestrator: sessionRole("orchestrator"), question: NEW_QUESTION },
+      },
+      {
+        name: "puts a key of --config on top of the old config",
+        role: "question",
+        before: { question: PI_QUESTION },
+        args: ["--config", '{"trustedExtensions": ["a"]}'],
+        after: { question: { ...PI_QUESTION, config: { correctiveTurns: 2, trustedExtensions: ["a"] } } },
+        config: { trustedExtensions: ["a"], correctiveTurns: 2 },
+      },
+      {
+        name: "removes the config when null removes its last key",
+        role: "question",
+        before: { question: PI_QUESTION },
+        args: ["--config", '{"correctiveTurns": null}'],
+        after: { question: sessionRole("question", "pi") },
+      },
+      {
+        name: "removes the old config when the provider changes and --config is empty",
+        role: "question",
+        before: { question: PI_QUESTION },
+        args: ["--provider", "claude", "--model", "opus", "--config", "{}"],
+        after: { question: { ...sessionRole("question"), model: "opus" } },
+      },
+      {
+        name: "writes the config of a new entry after the effort",
+        role: "question",
+        before: undefined,
+        args: ["--provider", "pi", "--model", PI_MODEL, "--effort", "high", "--config", '{"correctiveTurns": 2}'],
+        after: { question: { provider: "pi", model: PI_MODEL, effort: "high", config: { correctiveTurns: 2 } } },
+        config: { trustedExtensions: [], correctiveTurns: 2 },
+      },
+    ])("$name", async ({ role, before, args, after, config }) => {
+      const file = useSessions(before);
+      const expected = JSON.parse(readFileSync(file.path, "utf8"));
+      expected.repos.tasker.sessions = after;
 
-    describe.each(ROLES_OF_SESSIONS)("%s", (role) => {
-      it.each([
-        [["--provider", "pi"]],
-        [["--model", "opus"]],
-        [["--effort", "high"]],
-        [["--effort", "max"]],
-        [["--config", "{}"]],
-        [["--config", "x"]],
-        [["--provider", "pi", "--model", "opus", "--effort", "high", "--config", "[]"]],
-      ])("refuses the options %j with one line and changes nothing", async (args) => {
-        const file = useConfigFile((dataRoot) => printedJson(rawWithSessionRoles(dataRoot)));
-        const before = readFileSync(file.path, "utf8");
+      const result = await runModel(REPO, "--role", role, ...args);
 
-        const result = await runModel(REPO, "--role", role, ...args);
+      const printed = config === undefined ? after[role] : { ...after[role], config };
+      expect(result).toEqual({ code: 0, out: sessionOutput(role, printed), err: NOTE });
+      expectNothingChanged(file, printedJson(expected));
+    });
 
-        expect(result).toEqual({ code: 1, out: "", err: refusal(role) });
-        expectNothingChanged(file, before);
-      });
+    it.each([
+      {
+        name: "a new entry with only a model",
+        role: "question",
+        before: undefined,
+        args: ["--model", "opus"],
+        issues: [
+          PROVIDER_ISSUE,
+          'question.effort: Invalid option: expected one of "low"|"medium"|"high"|"xhigh"|"max"',
+        ],
+      },
+      {
+        name: "a new provider that does not know a key of the old config",
+        role: "question",
+        before: { question: PI_QUESTION },
+        args: ["--provider", "claude", "--model", "opus"],
+        issues: ["question.config.correctiveTurns: unrecognized key"],
+      },
+      {
+        name: "the provider codex",
+        role: "question",
+        before: completeSessions(),
+        args: ["--provider", "codex"],
+        issues: [PROVIDER_ISSUE],
+      },
+      {
+        name: "a new provider that does not fit the subagents that the run does not name",
+        role: "spec-planner",
+        before: completeSessions(),
+        args: ["--provider", "pi", "--model", "openrouter/auto"],
+        issues: ["write", "opener", "reuse"].map(
+          (subagent) =>
+            `spec-planner.subagents.${subagent}.model: is not a pi model in the form <provider>/<model-id>: claude-sonnet-5-5`,
+        ),
+      },
+    ])("refuses $name and changes nothing", async ({ role, before, args, issues }) => {
+      const file = useSessions(before);
+      const text = readFileSync(file.path, "utf8");
+
+      const result = await runModel(REPO, "--role", role, ...args);
+
+      expect(result).toEqual(refused(...issues));
+      expectNothingChanged(file, text);
     });
 
     // The names of a list with commas, in alphabetical order.
@@ -734,16 +857,14 @@ describe("model", () => {
       expectNothingChanged(file, before);
     });
 
-    it("names the roles that the command prints and the roles that it sets in the help", async () => {
+    it("names the roles that the command prints or sets in the help", async () => {
       const { code, help } = await runHelp(model, "model");
 
       expect(code).toBe(0);
-      const [, printed, set] =
-        /The role to print: an assistant role \(plan, execute, review\) or a session role \(([^)]+)\)\. A set accepts only an assistant role \(([^)]+)\)/.exec(
-          help,
-        ) ?? [];
-      expect(sortedNames(printed)).toEqual([...ROLES_OF_SESSIONS].sort());
-      expect(set).toBe("plan, execute, review");
+      expect(optionHelp(help, "--role <role>")).toContain(
+        "The role to print or to set: an assistant role (plan, execute, review) or a session role (orchestrator, ticket-planner, spec-planner, question)",
+      );
+      expect(help).not.toContain("A set accepts only");
       expect(help).not.toContain("subagent role");
       expect(help).not.toContain("are for a session role");
     });
@@ -890,7 +1011,7 @@ describe("model", () => {
       const { code, help } = await runHelp(model, "model");
 
       expect(code).toBe(0);
-      expect(help).toContain("An assistant role does not accept xhigh and max");
+      expect(optionHelp(help, "--effort <effort>")).toContain("An assistant role does not accept xhigh and max");
       expect(help).toContain("<repo>");
       expect(help).toContain("--model <model>");
       expect(help).not.toContain("[model]");
