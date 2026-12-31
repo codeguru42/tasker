@@ -13,6 +13,7 @@ import {
   type RepoConfig,
   type SessionRole,
 } from "../config/schema.js";
+import { parseSessionRoleText } from "../config/session-role-text.js";
 import { replaceFile } from "../replace-file.js";
 import { parseJsonOption } from "./json-option.js";
 import { fail, orFail, printJson, repoKeyOrFail, wholeNumberProblems } from "./shared.js";
@@ -170,7 +171,9 @@ export const model: RegisterCommand = (program, io) => {
       const next = isSessionRole(set.role)
         ? setSessionRole(text, repoKey, set.role, set.change)
         : setAssistantRole(text, repoKey, set.role, set.change);
-      const updated = orFail(io, () => parseConfigText(next, path));
+      const updated = orFail(io, () =>
+        isSessionRole(set.role) ? parseSessionRoleText(next, path, repoKey, set.role) : parseConfigText(next, path),
+      );
       orFail(io, () => replaceFile(path, next));
       printJson(io, roleEntries(updated.repos[repoKey], [set.role]));
       io.stderr(NEW_SESSIONS_NOTE);
