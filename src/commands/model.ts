@@ -15,7 +15,7 @@ import {
 } from "../config/schema.js";
 import { parseSessionRoleText } from "../config/session-role-text.js";
 import { replaceFile } from "../replace-file.js";
-import { parseJsonOption } from "./json-option.js";
+import { parseJsonOptions } from "./json-option.js";
 import { fail, orFail, printJson, repoKeyOrFail, wholeNumberProblems } from "./shared.js";
 
 type Role = AssistantRole | SessionRole;
@@ -80,17 +80,9 @@ function onlyRolesHelp(option: OwnKeyOption): string {
 function setOptionsOrFail(io: Io, options: ModelOptions): { role: Role; change: SessionRoleChange } {
   const { role, provider, model: newModel, effort, maxTaskSubagents, maxPlannerSubagents } = options;
   const problems: string[] = [];
-  // The object of a JSON option. It is undefined without the option, and also after a problem.
-  const jsonObject = (option: string, text: string | undefined): Record<string, unknown> | undefined => {
-    if (text === undefined) return undefined;
-    const parsed = parseJsonOption(option, text);
-    if ("value" in parsed) return parsed.value;
-    problems.push(parsed.problem);
-    return undefined;
-  };
   if (role === undefined) problems.push("name the role with --role");
-  const config = jsonObject("--config", options.config);
-  const subagents = jsonObject("--subagents", options.subagents);
+  const json = parseJsonOptions({ "--config": options.config, "--subagents": options.subagents });
+  problems.push(...json.problems);
   if (role !== undefined) {
     for (const option of Object.keys(OWN_KEY_OPTIONS) as OwnKeyOption[]) {
       if (options[OWN_KEY_OPTIONS[option]] !== undefined && !acceptsOption(role, option)) {
@@ -111,10 +103,10 @@ function setOptionsOrFail(io: Io, options: ModelOptions): { role: Role; change: 
       provider,
       model: newModel,
       effort,
-      config,
+      config: json.values["--config"],
       maxTaskSubagents: maxTaskSubagents === undefined ? undefined : Number(maxTaskSubagents),
       maxPlannerSubagents: maxPlannerSubagents === undefined ? undefined : Number(maxPlannerSubagents),
-      subagents,
+      subagents: json.values["--subagents"],
     },
   };
 }
