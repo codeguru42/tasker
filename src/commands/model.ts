@@ -12,9 +12,8 @@ import {
   type RepoConfig,
   type SessionRole,
 } from "../config/schema.js";
-import { errorMessage } from "../error-message.js";
-import { isObject } from "../object.js";
 import { replaceFile } from "../replace-file.js";
+import { parseConfigOption } from "./config-option.js";
 import { fail, orFail, printJson, repoKeyOrFail } from "./shared.js";
 
 type Role = AssistantRole | SessionRole;
@@ -57,17 +56,6 @@ function roleEntries(repo: RepoConfig, roles: readonly Role[]): Record<string, u
     ...(assistantRoles.length === 0 ? {} : { assistant }),
     ...(sessionRoles.length === 0 ? {} : { sessions: { models } }),
   };
-}
-
-// The object that the text of --config holds, or the problem of the text.
-function parseConfigOption(text: string): { value: Record<string, unknown> } | { problem: string } {
-  let value: unknown;
-  try {
-    value = JSON.parse(text);
-  } catch (error) {
-    return { problem: `--config is not valid JSON: ${errorMessage(error)}` };
-  }
-  return isObject(value) ? { value } : { problem: "--config must be a JSON object" };
 }
 
 // The object of --config, or undefined without the option. It stops the command with exit code 1 when a set has a
