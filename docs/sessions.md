@@ -82,18 +82,20 @@ for each session kind. The new session reads its own name with the steps of this
 
 This section gives the step with which the user opens a session.
 
-2. The user runs `tasker show-config --repo <key>` and reads the entry of the role in `sessions.models`. The role
+2. The user runs `tasker show-config --repo <key>` and reads the entry of the role in `sessions.<role>`. The role
    `ticket-planner` uses the entry of its own name. `<key>` is the repo key of the repo of the local clone, for example
-   `codeguru42/tasker`. If the command fails, the user does not open the session. Then the user opens the session in
-   `claude` and names it `<role>-<slug>`. The user passes the model and the effort of the entry with the flags of
-   [the seam of an agent kind](config.md#the-seam-of-an-agent-kind), for example
-   `claude -n orchestrator-m9 --model opus --effort high`. If `sessions.models` has no entry for the role, the user
-   passes neither flag.
+   `codeguru42/tasker`. If the command fails, the user does not open the session. If the read works and finds no entry
+   of the role, the session does not start. The user names the missing path, for example
+   `repos.<key>.sessions.orchestrator`.
 
-   If `sessions.kind` is `pi`, the user opens the session with
-   `pi -n <role>-<slug> --provider <upstream> --model <model> --thinking <effort>`. If `sessions.models` has no entry
-   for the role, the user passes only `-n <role>-<slug>`. The user does the naming step with `-n`. The session reads its
-   name before its role work, as [docs/sessions.md](#the-read-of-the-own-name) says.
+   The `provider` of the entry gives the program of the session. If the `provider` is `claude`, the user opens the
+   session in `claude` and names it `<role>-<slug>`. The user passes the model and the effort of the entry with the
+   flags of [the seam of an agent kind](config.md#the-seam-of-an-agent-kind), for example
+   `claude -n orchestrator-m9 --model opus --effort high`.
+
+   If the `provider` is `pi`, the user opens the session with
+   `pi -n <role>-<slug> --provider <upstream> --model <model> --thinking <effort>`. The user does the naming step with
+   `-n`. The session reads its name before its role work, as [docs/sessions.md](#the-read-of-the-own-name) says.
 
 ## The start of a herdr session
 
@@ -147,11 +149,14 @@ steps of this section.
    In a handoff, the herdr agent name and the session name differ, as
    [The herdr agent name in a handoff](#the-herdr-agent-name-in-a-handoff) says.
 
-   `<kind>` is `sessions.kind`. `<model flags>` is the model flag and the effort flag of the kind in
-   [the seam of an agent kind](config.md#the-seam-of-an-agent-kind), with the model and the effort of the entry of the
-   role. The role `ticket-planner` uses the entry of its own name. If `sessions.models` has no entry for the role, the
-   starting session leaves out `<model flags>`. Under `pi`, the `<model flags>` are the pi cells of the seam. A planner
-   and an orchestrator have the same text for the herdr agent name and the own name.
+   The entry of the role is `sessions.<role>` in the output of `tasker show-config --repo <key>`. `<kind>` is the
+   `provider` of this entry. `<model flags>` is the model flag and the effort flag of the kind in
+   [the seam of an agent kind](config.md#the-seam-of-an-agent-kind), with the model and the effort of the entry. The
+   role `ticket-planner` uses the entry of its own name. Under `pi`, the `<model flags>` are the pi cells of the seam. A
+   planner and an orchestrator have the same text for the herdr agent name and the own name.
+
+   If the read works and finds no entry of the role, the session does not start. The starting session names the missing
+   path, for example `repos.<key>.sessions.ticket-planner`.
 
    `herdr agent start` can fail while the new session still starts. The known errors are "timed out waiting for agent
    startup", and "named agent `<name>` no longer owns the target terminal" with the code `agent_name_not_found`.
