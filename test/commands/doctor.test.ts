@@ -179,7 +179,7 @@ describe("doctor", () => {
     expect(fake.calls()).toEqual([]);
   });
 
-  it("gives 1, prints the build error and runs no check for a copilot repo", async () => {
+  it("gives 1, prints the loader error and runs no check for a copilot repo", async () => {
     const { fake } = await setUp(GOOD_GH, (raw) => {
       raw.repos.tasker.assistant.provider = "copilot";
     });
@@ -188,7 +188,7 @@ describe("doctor", () => {
 
     expect(code).toBe(1);
     expect(out).toBe(`${versionLine()}\n`);
-    expect(err).toContain("the copilot assistant is not available in this version");
+    expect(err).toContain("repos.tasker.assistant.provider: Invalid option");
     expect(fake.calls()).toEqual([]);
   });
 

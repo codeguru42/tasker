@@ -92,6 +92,15 @@ describe("show-config-schema", () => {
     expect(byPath.get("repos.<key>.issueTracker.reviewLabel")?.description).toContain("tasker task open-pr");
   });
 
+  it("prints the accepted values of the assistant provider", async () => {
+    const path = "repos.<key>.assistant.provider";
+    const result = await showConfigSchemaRun(path);
+    expect(result.code).toBe(0);
+    const entries = entriesOf(result.out);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({ path, acceptedValues: ["claude-code", "pi", "codex"] });
+  });
+
   it("prints the selected path and all descendants in schema order", async () => {
     const entries = entriesOf((await showConfigSchemaRun("repos.<key>.forge")).out);
 

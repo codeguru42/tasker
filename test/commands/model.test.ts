@@ -509,6 +509,22 @@ describe("model", () => {
       expectNothingChanged(file, before);
     });
 
+    it("prints the loader error and changes nothing for the provider copilot", async () => {
+      const file = useConfigFile((dataRoot) => {
+        const raw = rawFile(dataRoot);
+        raw.repos.tasker.assistant.provider = "copilot";
+        return printedJson(raw);
+      });
+      const before = readFileSync(file.path, "utf8");
+
+      const result = await runCommand(model, "model", REPO, "--role", "plan", "opus");
+
+      expect(result.code).toBe(1);
+      expect(result.out).toBe("");
+      expect(result.err).toContain("repos.tasker.assistant.provider: Invalid option");
+      expectNothingChanged(file, before);
+    });
+
     it.each([
       ["opus", "is not a pi model in the form <provider>/<model-id>: opus"],
       ["openrouter/auto:max", "ends in the pi thinking level :max: openrouter/auto:max"],

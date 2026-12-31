@@ -3,11 +3,9 @@ import { assistantDoctorChecks, createAssistantProvider, createSessionProvider }
 import { parseConfig } from "../../src/config/schema.js";
 import { checkSummaries } from "../helpers/doctor.js";
 import { validConfig } from "../helpers/config.js";
-import { configIssuesOf } from "../helpers/errors.js";
 import { REPORTED_PI_MODEL, ROUTER_PI_MODEL } from "../helpers/pi-provider.js";
 
-const unavailableIds = ["copilot"] as const;
-type Id = "claude-code" | "codex" | "pi" | (typeof unavailableIds)[number];
+type Id = "claude-code" | "codex" | "pi";
 
 function repoWith(provider: Id) {
   const raw = validConfig();
@@ -20,17 +18,7 @@ function repoWith(provider: Id) {
   return parseConfig(raw, {}, "/home/me").repos.tasker;
 }
 
-const unavailable = (key: string, id: string) => [
-  `repos.${key}.assistant.provider: the ${id} assistant is not available in this version`,
-];
-
 describe("createAssistantProvider", () => {
-  it.each(unavailableIds)("throws a ConfigError for the %s assistant", (id) => {
-    expect(configIssuesOf(() => createAssistantProvider("tasker", repoWith(id), "plan"))).toEqual(
-      unavailable("tasker", id),
-    );
-  });
-
   it("gives the claude-code provider with the model and the effort of the role", () => {
     const selected = createAssistantProvider("tasker", repoWith("claude-code"), "execute");
 
@@ -50,22 +38,9 @@ describe("createAssistantProvider", () => {
     expect(selected.provider.id).toBe("pi");
     expect({ model: selected.model, effort: selected.effort }).toEqual({ model: "openrouter/review", effort: "high" });
   });
-
-  it("names the repo key in the path of the issue", () => {
-    const [issue] = configIssuesOf(() => createAssistantProvider("a/b", repoWith("copilot"), "plan"));
-    expect(issue).toMatch(/^repos\.a\/b\.assistant\.provider:/);
-  });
 });
 
 describe("createSessionProvider", () => {
-  it.each(unavailableIds)("throws a ConfigError for the recorded %s assistant", (id) => {
-    expect(
-      configIssuesOf(() =>
-        createSessionProvider({ repoKey: "tasker", provider: id, model: "x", effort: "low", trustedExtensions: [] }),
-      ),
-    ).toEqual(unavailable("tasker", id));
-  });
-
   it("gives the claude-code provider with the recorded model and effort", () => {
     const selected = createSessionProvider({
       repoKey: "tasker",
@@ -173,11 +148,5 @@ describe("assistantDoctorChecks", () => {
 
   it("gives no checks for a configuration with no repo", () => {
     expect(assistantDoctorChecks(configWith({}))).toEqual([]);
-  });
-
-  it("throws the ConfigError of the pick for a copilot repo", () => {
-    expect(configIssuesOf(() => assistantDoctorChecks(configWith({ a: "claude-code", c: "copilot" })))).toEqual(
-      unavailable("c", "copilot"),
-    );
   });
 });

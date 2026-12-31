@@ -468,7 +468,15 @@ describe("parseConfig assistant", () => {
     expectIssueAt(issuesOf(raw), "repos.tasker.assistant.provider");
   });
 
-  it.each(["claude-code", "codex", "copilot"])("rejects trustedExtensions for %s, even when empty", (provider) => {
+  it("rejects the provider copilot and names the accepted values", () => {
+    const raw = validConfig();
+    raw.repos.tasker.assistant.provider = "copilot";
+    expect(issuesOf(raw)).toEqual([
+      'repos.tasker.assistant.provider: Invalid option: expected one of "claude-code"|"pi"|"codex"',
+    ]);
+  });
+
+  it.each(["claude-code", "codex"])("rejects trustedExtensions for %s, even when empty", (provider) => {
     const raw = validConfig();
     raw.repos.tasker.assistant.provider = provider;
     raw.repos.tasker.assistant.trustedExtensions = [];
@@ -557,9 +565,9 @@ describe("parseConfig assistant", () => {
     expect(() => parseConfig(raw, {}, home)).not.toThrow();
   });
 
-  it.each(["copilot", "codex"])("accepts any model for %s", (provider) => {
+  it("accepts any model for codex", () => {
     const raw = validConfig();
-    raw.repos.tasker.assistant.provider = provider;
+    raw.repos.tasker.assistant.provider = "codex";
     raw.repos.tasker.assistant.models.plan.model = "gpt-5";
     expect(() => parseConfig(raw, {}, home)).not.toThrow();
   });
@@ -651,7 +659,7 @@ describe("parseConfig assistant", () => {
       raw.repos.tasker.assistant.provider = "gpt";
       raw.repos.tasker.assistant.models.plan.model = "gpt-5";
       expect(issuesOf(raw)).toEqual([
-        'repos.tasker.assistant.provider: Invalid option: expected one of "claude-code"|"copilot"|"pi"|"codex"',
+        'repos.tasker.assistant.provider: Invalid option: expected one of "claude-code"|"pi"|"codex"',
       ]);
     });
   });
