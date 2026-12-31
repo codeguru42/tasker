@@ -57,11 +57,53 @@ other starts. If a step fails, the command stops.
    nothing in the folder of another run. See [the data-root folders](../../../docs/dev/code/data-root.md#folders) for
    the paths.
 5. It opens the new tab.
-6. It stores the ticket planner in the role database, with the tab, the pane and the report pane.
+6. It stores the ticket planner in the role database, with the tab, the pane, the report pane and the start values.
 7. It starts the session in the new pane.
 
-The session name and the label of the tab are `ticket-planner-<milestone slug>`. The session uses the provider, the
-model and the effort of `sessions.ticket-planner`.
+The session name and the label of the tab are `ticket-planner-<milestone slug>`. The session uses the values of
+`sessions.ticket-planner`, with [the override options](#the-override-options) on top.
+
+## The override options
+
+These options change the values of the entry `ticket-planner` for one start. They do not change the configuration file.
+
+- `--provider <provider>`: the provider of the session and its subagents, `claude` or `pi`.
+- `--model <model>`: the model of the session.
+- `--effort <effort>`: the effort of the session, `low`, `medium`, `high`, `xhigh` or `max`.
+- `--config <json>`: a JSON object. Its keys go on top of the `config` of the entry, and `null` as a value removes the
+  key. If the provider changes, the keys are the whole new `config`.
+- `--subagents <json>`: a JSON object in the shape of the key `subagents` of the entry. It can name only some subagents.
+  Each value that it does not give stays.
+
+The option `--provider` is not the flag `--provider` of pi, which takes the upstream. A new provider needs a fitting
+model for the session and for each subagent. If the old `config` does not fit the new provider, also give
+`--config '{}'`. For example, this value of `--subagents` changes only the effort of the write subagent:
+
+```text
+--subagents '{"write": {"effort": "high"}}'
+```
+
+The start prompt gives the values of `--subagents` in the field `subagent_overrides`. The session puts them on top of
+the configuration at each subagent start, as
+[The overrides of a start](../../../docs/sessions.md#the-overrides-of-a-start) says.
+
+Each form of the start takes these options: a start with an initial name, a start with `--handoff` and a start with no
+initial name.
+
+tasker stores the start values and the session ID of the session in the role database.
+[The role database](../../../docs/dev/code/data-root.md#the-role-database) gives the columns. A start with no initial
+name stores nothing. [`tasker ticket-planner name`](#tasker-ticket-planner-name) then stores the values.
+
+Each of these errors stops the command with exit code 1, before it makes a milestone, a folder, a tab or a row:
+
+- `--config is not valid JSON: <error>`
+- `--config must be a JSON object`
+- `--subagents is not valid JSON: <error>`
+- `--subagents must be a JSON object`
+- `the start values of the role ticket-planner are not valid:`: the values do not fit together. One line for each
+  problem follows, in the form `  - <problem>`.
+
+An unknown provider or an unknown effort gives an error that lists the allowed values.
 
 ## The run of a ticket planner
 
@@ -103,7 +145,8 @@ pane: <pane id>
 On failure, tasker prints the error on stderr and exits with code 1. This section is about a start with an initial name
 and without `--handoff`.
 
-These errors stop the command before it makes a milestone, a folder of the ticket planner or a tab:
+These errors stop the command before it makes a milestone, a folder of the ticket planner or a tab. The errors of
+[the override options](#the-override-options) do the same.
 
 - `--report-to must be a workspace:pane ID: <value>`: the value does not have the form `<workspace>:<pane>`.
 - `HERDR_PANE_ID must be a workspace:pane ID: <value>`: you ran the command outside a herdr pane.
@@ -187,7 +230,8 @@ The start does these steps in this order. If a step fails, the command stops.
 2. It looks for an open ticket planner and an open spec planner with the slug of the name. It continues only with an
    open ticket planner and no open spec planner.
 3. It opens the new tab.
-4. It adds the new session to the ticket planner in the role database, with the tab, the pane and the report pane.
+4. It adds the new session to the ticket planner in the role database, with the tab, the pane, the report pane and the
+   start values.
 5. It starts the session in the new pane.
 
 This start needs no approved spec. It sends no request to GitHub, and it makes no milestone, no folder and no file of
@@ -198,7 +242,9 @@ old session, its tab and its row in the role database stay.
 The session name and the label of the tab are the same as in the first start. The herdr agent name ends with the time of
 the file name, for example `ticket-planner-m36-ticket-p-1530`.
 [The herdr agent name in a handoff](../../../docs/sessions.md#the-herdr-agent-name-in-a-handoff) gives the reason. The
-provider, the model, the effort and the output are also the same as in the first start.
+output is also the same as in the first start. The values of the new session come from the configuration and from the
+override options of this command, so they can differ from the values of the first start. The new session does not get an
+override of the old session.
 
 These errors stop the command before it opens a tab. For a ticket set planner, `<slug>` is the name slug.
 
@@ -211,7 +257,7 @@ These errors stop the command before it opens a tab. For a ticket set planner, `
   the name of the spec planner as `initial name: <initial name>`. Wait until this spec planner ends.
 
 The errors of `--report-to`, `HERDR_PANE_ID`, `--repo`, the initial name and the role database are the same as in
-[Errors](#errors). This also holds for the error
+[Errors](#errors). This also holds for the errors of [the override options](#the-override-options) and for the error
 `repos.<key>.sessions.<role> is missing: add this entry to the configuration file`.
 
 If the tab does not open, the role database does not change. If tasker cannot store the new session, it prints the error
@@ -236,21 +282,28 @@ tasker makes sure that the entries `ticket-planner` and `question` exist. Then i
 session in it. It does not open the role database, sends no request to the issue tracker and makes no folder.
 
 The session name and the label of the tab are `ticket-planner-set-<id>`. The `<id>` is six random characters from `a-z`
-and `0-9`. The provider, the model, the effort and the output are the same as with an initial name. After the first
+and `0-9`. The provider, the model, the effort and the output follow the same rules as with an initial name. This start
+stores no start values. The start prompt gives them to the session as the value of `--start-values`. After the first
 prompt of the user, the session runs [`tasker ticket-planner name`](#tasker-ticket-planner-name) itself. This command
 gives the session its final name and its run folder.
 
 The errors of `--report-to`, `HERDR_PANE_ID` and `--repo` are the same as in [Errors](#errors). This also holds for the
-error `repos.<key>.sessions.<role> is missing: add this entry to the configuration file`. A start error prints the same
-parts as in [Start errors](#start-errors). tasker stored no row, so it removes nothing.
+errors of [the override options](#the-override-options) and for the error
+`repos.<key>.sessions.<role> is missing: add this entry to the configuration file`. A start error prints the same parts
+as in [Start errors](#start-errors). tasker stored no row, so it removes nothing.
 
 ## `tasker ticket-planner name`
 
 This command gives a ticket set planner its name and its run folder. The session runs it in its own pane:
 
 ```text
-tasker ticket-planner name <name> [--repo <key>]
+tasker ticket-planner name <name> --start-values <json> [--repo <key>]
 ```
+
+The option `--start-values` is required. Its value is a JSON object with exactly the keys `session_id`, `provider`,
+`model`, `effort`, `config` and `subagents`. The start prompt of the session gives this value as a quoted shell
+argument, and the session copies it unchanged. Each run of the command uses the same `--start-values` argument, also
+after a refused name.
 
 The name is the name of the request, for example `Fix Login`. The name slug follows the same rule as the milestone slug,
 so `Fix Login` gives `fix-login`. [Choose the repo](spec-planner.md#choose-the-repo) gives the rules for `--repo`.
@@ -259,21 +312,24 @@ so `Fix Login` gives `fix-login`. [Choose the repo](spec-planner.md#choose-the-r
 
 The command does these steps in this order. If one of the steps 1 to 7 fails, the command stops.
 
-1. It makes sure that the name gives a name slug, and that `HERDR_TAB_ID` and `HERDR_PANE_ID` have a value.
-2. It reads the configuration and finds the repo. It also makes sure that the entry `ticket-planner` exists.
+1. It makes sure that the name gives a name slug, that `HERDR_TAB_ID` and `HERDR_PANE_ID` have a value, and that
+   `--start-values` has the correct form.
+2. It reads the configuration and finds the repo. It also makes sure that the entry `ticket-planner` exists and that the
+   values of `--start-values` fit together.
 3. It opens the role database. [The change from `planner.db`](spec-planner.md#the-change-from-plannerdb) and
    [the layout migration](spec-planner.md#the-layout-migration) run at this step.
 4. It makes sure that no open or closed milestone has the name slug.
 5. It makes the folder of the name slug. An entry at this path is an error.
 6. It makes the run folder `ticket-planner/1/` in this folder, with its folders and its question state file. See
    [the data-root folders](../../../docs/dev/code/data-root.md#folders) for the paths.
-7. It stores the ticket planner in the role database, with the tab and the pane of the session and no report pane.
+7. It stores the ticket planner in the role database, with the tab and the pane of the session and no report pane. It
+   also stores the values of `--start-values`.
 8. It renames the tab, the herdr agent and the session.
 
 The session name and the label of the tab are then `ticket-planner-<name slug>`. The herdr agent name has at most 32
-characters, so it is the first 32 characters of the session name. The `provider` of the entry `ticket-planner` decides
-the rename. With the provider `claude`, tasker sends `/rename <session name>` to the pane. With the provider `pi`,
-tasker does not rename the session.
+characters, so it is the first 32 characters of the session name. The `provider` in `--start-values` decides the rename.
+With the provider `claude`, tasker sends `/rename <session name>` to the pane. With the provider `pi`, tasker does not
+rename the session.
 
 ### The output of the name
 
@@ -290,16 +346,25 @@ folder: <run folder>
 On failure, tasker prints the error on stderr and exits with code 1. After each error of this section, the role database
 has no new row.
 
-tasker prints all problems of step 1 together, one line each:
+A command with no `--start-values` stops before step 1 with
+`error: required option '--start-values <json>' not specified`.
+
+tasker prints all problems of step 1 together:
 
 - `cannot make a path slug from "<name>"`: the name has no ASCII letter and no digit.
 - `HERDR_TAB_ID is missing or blank`: you ran the command outside a herdr pane.
 - `HERDR_PANE_ID is missing or blank`: you ran the command outside a herdr pane.
+- `--start-values is not valid JSON: <error>`: the value is not the copy of the start prompt.
+- `--start-values must be a JSON object`: the value is JSON of another type.
+- `--start-values is not valid:`: a key is missing or unknown, or a value has the wrong form. One line for each problem
+  follows, in the form `  - <problem>`.
 
 These errors come from the later steps:
 
 - `repos.<key>.sessions.ticket-planner is missing: add this entry to the configuration file`: the command makes no
   folder and no row, and it renames nothing.
+- `the values of --start-values are not valid:`: the values do not fit together. One line for each problem follows, in
+  the form `  - <problem>`. The command makes no folder and no row, and it renames nothing.
 - `a milestone already has the slug <slug>: "<title>" (<state>)`: use another name. If more than one milestone matches,
   the list names each of them.
 - `the folder <path> exists`: a milestone, another request or an orchestrator already uses the name slug. A second run

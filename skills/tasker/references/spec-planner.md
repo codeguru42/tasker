@@ -12,8 +12,10 @@ You can also print its start prompt for the current session with `--no-session`.
 A spec planner prints its report with [`tasker spec-planner report`](report.md#tasker-spec-planner-report).
 
 ```text
-tasker spec-planner start <initial name> [--repo <key>] [--new-tab] [--no-session] [--report-to <workspace:pane>] [--points <file>]
+tasker spec-planner start <initial name> [--repo <key>] [--new-tab] [--no-session] [--report-to <workspace:pane>] [--points <file>] [<override options>]
 ```
+
+[The override options](#the-override-options) change the provider, the model and the other values for one start.
 
 Each start makes a new spec planner. tasker finds the earlier spec planners of a milestone by the repo key and the
 milestone slug, not by the exact initial name. For example, `Spec Work` and `Spec-Work` both give the milestone slug
@@ -192,20 +194,21 @@ folder's `origin` URL. It selects the repo whose configured remote matches that 
 Run every start in a herdr pane. tasker requires `HERDR_PANE_ID` in the form `<workspace>:<pane>`, also with
 `--report-to` or `--no-session`. tasker checks only this form. A well-formed ID can pass after its pane closes.
 
-By default, tasker starts the session in the current terminal, under the provider of the entry `sessions.spec-planner`.
-With `--new-tab`, tasker starts the session in a new herdr tab. With `--no-session`, tasker starts no session and prints
-the filled start prompt on stdout. The prompt is the complete stdout result. The current session can use it to start
-spec planner role work.
+By default, tasker starts the session in the current terminal. The provider is the value of `--provider`, or else the
+provider of the entry `spec-planner`. With `--new-tab`, tasker starts the session in a new herdr tab. With
+`--no-session`, tasker starts no session and prints the filled start prompt on stdout. The prompt is the complete stdout
+result. The current session can use it to start spec planner role work.
 
 Pass `--no-session` before or after the initial name. Commander also accepts `--repo` and `--report-to` in their
 space-separated and equals forms. Help flags print help without starting a planner. Missing arguments and unknown flags
 follow Commander’s normal errors.
 
 For `--no-session`, tasker still loads the full configuration and makes sure that it is valid. This start needs the
-entries `spec-planner` and `question` of [`sessions`](../../../docs/config.md#sessions) only to make sure that they
-exist. The current session keeps its own provider, model and effort. tasker makes sure that the repo key and the pane ID
-are valid. It prepares the planner folder and stores the start in the role database. tasker closes the database before
-it prints the prompt. If it cannot store the start, stdout stays empty.
+entries `spec-planner` and `question` of [`sessions`](../../../docs/config.md#sessions). It uses only the subagent
+values of the entry `spec-planner`. The current session keeps its own provider, model and effort.
+[The override options](#the-override-options) gives the options that this start refuses. tasker makes sure that the repo
+key and the pane ID are valid. It prepares the planner folder and stores the start in the role database. tasker closes
+the database before it prints the prompt. If it cannot store the start, stdout stays empty.
 
 Each start stores a tab ID, a pane ID and the report pane. A start that opens a new tab stores the IDs of this tab. A
 start in the current terminal and a start with `--no-session` store `HERDR_TAB_ID` and `HERDR_PANE_ID` of the shell that
@@ -223,6 +226,53 @@ start takes this option. The field `points_path` of the start prompt gives the a
 relative, tasker resolves it from the current folder. tasker does not make sure that the file exists. Without the
 option, the field is `null`.
 
+## The override options
+
+These options change the values of the entry `spec-planner` for one start. They do not change the configuration file.
+
+- `--provider <provider>`: the provider of the session and its subagents, `claude` or `pi`.
+- `--model <model>`: the model of the session.
+- `--effort <effort>`: the effort of the session, `low`, `medium`, `high`, `xhigh` or `max`.
+- `--config <json>`: a JSON object. Its keys go on top of the `config` of the entry, and `null` as a value removes the
+  key. If the provider changes, the keys are the whole new `config`.
+- `--subagents <json>`: a JSON object in the shape of the key `subagents` of the entry. It can name only some subagents.
+  Each value that it does not give stays.
+
+The option `--provider` is not the flag `--provider` of pi, which takes the upstream. A new provider needs a fitting
+model for the session and for each subagent. If the old `config` does not fit the new provider, also give
+`--config '{}'`. For example, this value of `--subagents` changes only the effort of the write subagent:
+
+```text
+--subagents '{"write": {"effort": "high"}}'
+```
+
+The start prompt gives the values of `--subagents` in the field `subagent_overrides`. The session puts them on top of
+the configuration at each subagent start, as
+[The overrides of a start](../../../docs/sessions.md#the-overrides-of-a-start) says.
+
+`--no-session` refuses `--provider`, `--model`, `--effort` and `--config`. The current session already runs with its own
+values. The error is `--no-session does not accept <options>: the current session goes on with its own values`, and
+`<options>` names each refused option. With `--no-session`, `--subagents` changes the values of the subagents of the
+current session.
+
+tasker stores the start values and the session ID of the session in the role database.
+[The role database](../../../docs/dev/code/data-root.md#the-role-database) gives the columns.
+
+A start with `--no-session` stores only the subagent values of the entry `spec-planner`, with `--subagents` on top. It
+stores no session ID and no other start value. tasker compares these values with the provider of the entry
+`spec-planner`, and not with the provider of the current session. tasker does not know that provider.
+
+Each of these errors stops the command with exit code 1, before it makes a folder, a tab or a row:
+
+- `--config is not valid JSON: <error>`
+- `--config must be a JSON object`
+- `--subagents is not valid JSON: <error>`
+- `--subagents must be a JSON object`
+- `the start values of the role spec-planner are not valid:`: the values do not fit together. One line for each problem
+  follows, in the form `  - <problem>`.
+
+An unknown provider or an unknown effort gives an error that lists the allowed values.
+
 ## Start in the current terminal
 
 For example, run this command in a herdr pane:
@@ -231,10 +281,10 @@ For example, run this command in a herdr pane:
 tasker spec-planner start "M32 — Initial Planner" --repo codeguru42/tasker
 ```
 
-tasker starts the session with the provider, the model and the effort of `sessions.spec-planner`. tasker waits for the
-session to end and returns its exit code. It reports session errors and signals on stderr. If the session cannot start,
-the spec planner is still open. Before you run the start again, end the spec planner with [a forced end](#a-forced-end),
-because its handoff is not complete.
+tasker starts the session with the values of `sessions.spec-planner` and the override options on top. tasker waits for
+the session to end and returns its exit code. It reports session errors and signals on stderr. If the session cannot
+start, the spec planner is still open. Before you run the start again, end the spec planner with
+[a forced end](#a-forced-end), because its handoff is not complete.
 
 The terminal sends SIGINT to tasker and its child. tasker waits while the child handles SIGINT. If tasker receives
 SIGTERM, it sends SIGTERM to the child and waits for it to end.
@@ -281,7 +331,8 @@ for the full option list.
 
 ## Errors
 
-Each listed failure exits with code 1 before tasker starts a session.
+Each listed failure exits with code 1 before tasker starts a session. The errors of
+[the override options](#the-override-options) do the same.
 
 - `--report-to` needs a workspace and pane ID separated by one colon, with no spaces.
 - `--repo <key>` must name a configured repo. An unknown key gives `repo key not found: <key>`.

@@ -12,9 +12,11 @@ herdr tab. This command changes no task state.
 An orchestrator prints its report with [`tasker orchestrator report`](report.md#tasker-orchestrator-report).
 
 ```text
-tasker orchestrator start <initial name> [--repo <key>] [--report-to <pane id>]
-tasker orchestrator start <initial name> --issues <key> <key> [--repo <key>] [--report-to <pane id>]
+tasker orchestrator start <initial name> [--repo <key>] [--report-to <pane id>] [<override options>]
+tasker orchestrator start <initial name> --issues <key> <key> [--repo <key>] [--report-to <pane id>] [<override options>]
 ```
+
+[The override options](#the-override-options) change the provider, the model and the other values for one start.
 
 The first form starts an orchestrator for a milestone. The initial name gives the name slug: the name in lower case,
 with one `-` for each run of other characters. For example, `M31 — Orchestrator` gives `m31-orchestrator`.
@@ -44,12 +46,50 @@ The start does these steps in this order. If a step fails, the command stops.
 3. It makes the missing folders of the orchestrator and its question state file. It keeps each file that exists. See
    [the data-root folders](../../../docs/dev/code/data-root.md#folders) for the paths.
 4. It opens the new tab.
-5. It stores the start in the role database, with the tab, the pane and the report pane.
+5. It stores the start in the role database, with the tab, the pane, the report pane and the start values.
 6. It starts the session in the new pane.
 
 The session name and the label of the tab are `orchestrator-<word>`. For a milestone, the word is the first word of its
 title in lower case, for example `orchestrator-m31`. For a ticket set, it is the name slug, for example
-`orchestrator-docs-fix`. The session uses the provider, the model and the effort of `sessions.orchestrator`.
+`orchestrator-docs-fix`. The session uses the values of `sessions.orchestrator`, with the override options on top.
+
+## The override options
+
+These options change the values of the entry `orchestrator` for one start. They do not change the configuration file.
+
+- `--provider <provider>`: the provider of the session and its subagents, `claude` or `pi`.
+- `--model <model>`: the model of the session.
+- `--effort <effort>`: the effort of the session, `low`, `medium`, `high`, `xhigh` or `max`.
+- `--config <json>`: a JSON object. Its keys go on top of the `config` of the entry, and `null` as a value removes the
+  key. If the provider changes, the keys are the whole new `config`.
+- `--subagents <json>`: a JSON object in the shape of the key `subagents` of the entry. It can name only some subagents.
+  Each value that it does not give stays.
+
+The option `--provider` is not the flag `--provider` of pi, which takes the upstream. A new provider needs a fitting
+model for the session and for each subagent. If the old `config` does not fit the new provider, also give
+`--config '{}'`. For example, this value of `--subagents` changes only the effort of the write subagent:
+
+```text
+--subagents '{"write": {"effort": "high"}}'
+```
+
+The start prompt gives the values of `--subagents` in the field `subagent_overrides`. The session puts them on top of
+the configuration at each subagent start, as
+[The overrides of a start](../../../docs/sessions.md#the-overrides-of-a-start) says.
+
+tasker stores the start values and the session ID of the session in the role database.
+[The role database](../../../docs/dev/code/data-root.md#the-role-database) gives the columns.
+
+Each of these errors stops the command with exit code 1, before it makes a folder, a tab or a row:
+
+- `--config is not valid JSON: <error>`
+- `--config must be a JSON object`
+- `--subagents is not valid JSON: <error>`
+- `--subagents must be a JSON object`
+- `the start values of the role orchestrator are not valid:`: the values do not fit together. One line for each problem
+  follows, in the form `  - <problem>`.
+
+An unknown provider or an unknown effort gives an error that lists the allowed values.
 
 ## The tickets
 
@@ -70,6 +110,7 @@ exits with code 0.
 On failure, tasker prints the error on stderr and exits with code 1. These errors stop the command before it makes a
 folder or a tab:
 
+- The errors of [the override options](#the-override-options).
 - The errors of `--report-to`, `HERDR_PANE_ID`, `--repo` and the initial name, as [Errors](ticket-planner.md#errors) of
   the ticket planner gives them.
 - `repos.<key>.sessions.<role> is missing: add this entry to the configuration file`: `<role>` is `orchestrator` or
@@ -99,5 +140,6 @@ The stored start then stays.
 
 - The command does not refuse a second start of an orchestrator. Only the code `agent_name_taken` and
   [the start checks](../../../docs/orchestrator.md#the-start-checks) of the new session stop two sessions with one name.
-- A handoff does not use this command and stores no start. After a handoff, the role database still names the tab of the
-  last start with the command.
+- A handoff does not use this command, so the new session has no override and tasker stores no start and no start
+  values. The old orchestrator starts the new one with the values of the configuration. After a handoff, the role
+  database still names the tab of the last start with the command.

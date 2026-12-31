@@ -56,9 +56,17 @@ Build the command from the words after `planner`:
    empty, leave out the name argument.
 2. Split the remaining text into whitespace-delimited words. Keep their order. This includes `--`, unknown flags,
    repeated flags and flags with missing values. Supported options include `--repo <key>`, `--repo=<key>`,
-   `--report-to <pane id>`, `--report-to=<pane id>`, `--points <file>` and `--points=<file>`.
+   `--report-to <pane id>`, `--report-to=<pane id>`, `--points <file>`, `--points=<file>`, `--subagents <json>` and
+   `--subagents=<json>`.
+
+   The JSON of `--subagents` is an exception to the split. The JSON of `--subagents` is one argument, from the first `{`
+   to the matching `}`, also with spaces in it. A brace inside a JSON string does not count. If one pair of single
+   quotes or double quotes stands around the JSON, remove this pair. Do not change the text of the JSON. If there is no
+   matching `}`, split the text at white space as usual. In the form `--subagents=<json>`, the option and its JSON are
+   one argument.
+
 3. Run one shell command. Start it with `tasker spec-planner start --no-session`. Add the initial name as one argument
-   when it is present. Then add each remaining word as one argument.
+   when it is present. Then add each remaining word and the JSON of `--subagents` as one argument each.
 4. Quote every argument as literal shell text. Do not use shell substitution, variables or extra tasker flags. For a
    literal apostrophe, use adjacent quoted parts, for example `'Say '"'"'hi'"'"''.
 
@@ -67,10 +75,11 @@ block must parse as a JSON object with `repo_key` and `milestone_slug`. For ever
 stdout and stderr as printed. Keep the current role.
 
 After a real start, report the exit code and stderr. Use all of stdout as the start prompt. Follow that prompt for role
-work. Do not run an ordinary next command, including `tasker task show`, even when the prompt has a `next:` line or the
-user opted in to chaining. Keep the actual session's name, provider, model and effort. Use `repo_key` and
-`milestone_slug` from the prompt for the spec planner identity. The
-[session identity rules](../../docs/sessions.md#the-read-of-the-own-name) and
+work. At each subagent start, follow the field `subagent_overrides` of the prompt, as
+[The overrides of a start](../../docs/sessions.md#the-overrides-of-a-start) says. Do not run an ordinary next command,
+including `tasker task show`, even when the prompt has a `next:` line or the user opted in to chaining. Keep the actual
+session's name, provider, model and effort. Use `repo_key` and `milestone_slug` from the prompt for the spec planner
+identity. The [session identity rules](../../docs/sessions.md#the-read-of-the-own-name) and
 [question file rules](../../docs/dev/question-pane/question-pane.md#the-question-file) give the derived name and paths.
 
 Examples of the argument handling:
@@ -79,6 +88,8 @@ Examples of the argument handling:
 - `planner "M32 — Initial Planner"` and `planner 'M32 — Initial Planner'` pass the name without one outer quote pair.
 - `planner Say "hi" \ now` passes the whole name as one argument. A dollar sign or apostrophe in a name stays literal.
 - `planner M33 — Next --report-to=w11:pG` passes the name and the equals-form option as separate arguments.
+- `planner M33 — Next --subagents {"write": {"model": "opus", "effort": "high"}} --report-to w11:pG` passes the name,
+  `--subagents`, the whole JSON object as one argument, and then the option `--report-to` with its value.
 - `planner` and `planner --repo codeguru42/tasker` omit the name and let Commander report its missing-argument error.
 - `planner --help` and `planner -h` pass the help flag. Help prints and the current role stays the same.
 - `planner --` passes the delimiter. `planner M33 — Next -- --new-tab` keeps the delimiter and extra word for Commander.
@@ -228,6 +239,11 @@ options apply only to a run that starts a new session. They do not change the co
 uses the values of the configuration again, unless you give the options again. The reference of each command says which
 of its runs start a new session.
 
+The commands `tasker orchestrator start`, `tasker ticket-planner start` and `tasker spec-planner start` take
+`--provider`, `--model`, `--effort`, `--config` and `--subagents`. These options change the values of a session of a
+role for one start. The reference of each of these commands gives their values and their errors. The rest of this
+section is about `tasker task`.
+
 The values are `claude`, `pi` or `codex` for `--provider`, and `low`, `medium` or `high` for `--effort`. The value of
 `--config` is a JSON object with keys of the `config` of the role:
 
@@ -310,7 +326,8 @@ Copies the skills of the installed tasker into each folder of `skillsDirs`, and 
 
 Start a new spec planner with `tasker spec-planner start`. End its work with `tasker spec-planner end`. The end makes
 sure that the handoff is complete, records the end and closes the tab. For a spec planner that the user gave up,
-`--force` skips the checks. See [the reference](references/spec-planner.md#tasker-spec-planner).
+`--force` skips the checks. [Override options](#override-options) change the values of one start. See
+[the reference](references/spec-planner.md#tasker-spec-planner).
 
 ### `tasker spec-planner approve`
 
@@ -342,11 +359,13 @@ Prints the report of a spec planner from the values in its options, and needs no
 Start a milestone planner with `tasker ticket-planner start`. The milestone needs an approved spec. After a forced end,
 the start makes a new run. After a normal end, it stops with an error. In a handoff, start the new session with
 `--handoff <file>`. Without an initial name, the command starts a ticket set planner for one request with no milestone.
-See [the reference](references/ticket-planner.md#tasker-ticket-planner).
+[Override options](#override-options) change the values of one start. See
+[the reference](references/ticket-planner.md#tasker-ticket-planner).
 
 ### `tasker ticket-planner name`
 
-Gives a ticket set planner its name and its run folder. The session runs the command in its own pane. See
+Gives a ticket set planner its name and its run folder. The session runs the command in its own pane. The option
+`--start-values` is required, and the start prompt of the session gives its value. See
 [the reference](references/ticket-planner.md#tasker-ticket-planner-name).
 
 ### `tasker ticket-planner close-tab`
@@ -378,7 +397,8 @@ Prints the report of a ticket planner from the values in its options, and needs 
 ### `tasker orchestrator`
 
 Start an orchestrator in a new herdr tab with `tasker orchestrator start`. It runs the tickets of a milestone or of a
-ticket set. See [the reference](references/orchestrator.md#tasker-orchestrator).
+ticket set. [Override options](#override-options) change the values of one start. See
+[the reference](references/orchestrator.md#tasker-orchestrator).
 
 ### `tasker orchestrator report`
 
