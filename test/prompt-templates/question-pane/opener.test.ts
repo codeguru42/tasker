@@ -62,5 +62,38 @@ describe("prompt-templates/question-pane/opener.md", () => {
         expect(body).not.toContain(words);
       },
     );
+
+    const step4 = orchestrator.slice(
+      orchestrator.indexOf("\n4. Run `tasker show-config"),
+      orchestrator.indexOf("\n5. Run `herdr pane split"),
+    );
+    const failedRead =
+      "If the exit code is not 0 or the output is not JSON, the read failed. " +
+      "After a failed read, split no pane and start no session. " +
+      "Report the command, the exit code and the error, and report no missing path.";
+    const missingEntry =
+      "If a read that works gives no such entry, split no pane and start no session. " +
+      `Report the missing path \`${missingPath}\`.`;
+
+    describe.each([
+      ["planner", planner, "open-question-pane.js"],
+      ["step 4 of the orchestrator", step4, undefined],
+    ])("a failed read: %s", (_owner, text, start) => {
+      it("opens no pane and reports the command, the exit code and the error", () => {
+        expect(text).toContain(failedRead);
+      });
+
+      it("reports the missing path only after a read that works", () => {
+        expect(text).toContain(missingEntry);
+        expect(text.split(missingPath)).toHaveLength(2);
+        expect(text.indexOf(missingEntry)).toBeGreaterThan(text.indexOf(failedRead));
+      });
+
+      it("does no later step", () => {
+        const stop = text.indexOf("After a failed read or a missing entry, do no later step.");
+        expect(stop).toBeGreaterThan(text.indexOf(missingEntry));
+        if (start !== undefined) expect(text.indexOf(start)).toBeGreaterThan(stop);
+      });
+    });
   });
 });
