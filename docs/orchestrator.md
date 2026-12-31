@@ -193,25 +193,25 @@ The steps take the form of step 2 of
 
 1. Run `tasker show-config --repo <key>`. `<key>` is the repo key of the local clone, for example `codeguru42/tasker`.
 2. If the command fails, start no orchestrator.
-3. Read `sessions.kind` and the entry of `sessions.models.orchestrator` in the output.
+3. Read `provider`, `model` and `effort` of `sessions.orchestrator` in the output. If the read works and finds no entry,
+   start no orchestrator. Name the missing path `repos.<key>.sessions.orchestrator`.
 4. Open a new herdr tab. The folder of the tab is the local clone.
-5. In that tab, run the start command of the kind, with the own name and the first prompt.
+5. In that tab, run the start command of the `provider`, with the own name and the first prompt.
 
-For the kind `claude`, the start command is:
+For the provider `claude`, the start command is:
 
 ```sh
 claude -n orchestrator-<slug> --model <model> --effort <effort> "<first prompt>"
 ```
 
-For the kind `pi`, the start command is:
+For the provider `pi`, the start command is:
 
 ```sh
 pi -n orchestrator-<slug> --provider <upstream> --model <model> --thinking <effort> "<first prompt>"
 ```
 
 The row of the kind in [the seam of an agent kind](config.md#the-seam-of-an-agent-kind) gives each flag and the place of
-the first prompt. If `sessions.models.orchestrator` has no entry, the user leaves out the model flags and the effort
-flag. An example is `claude -n orchestrator-m31 "<first prompt>"`.
+the first prompt.
 
 The user stops an orchestrator that the user started. The user stops an orchestrator that a ticket planner started in
 the same way as one that the user started. For this stop, the user asks the orchestrator in its pane to run its rounds.
