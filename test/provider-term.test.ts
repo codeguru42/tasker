@@ -20,6 +20,14 @@ const CHANGED_DOCS = [
   "docs/dev/planner-subagent/planner-subagent.md",
   "docs/dev/shared/GLOSSARY.md",
   "docs/dev/shared/limits.md",
+  "docs/orchestrator.md",
+  "docs/dev/orchestrator/allowed-commands.md",
+  "docs/dev/orchestrator/handoff-orchestrator.md",
+  "docs/dev/orchestrator/milestone-close.md",
+  "docs/dev/orchestrator/permissions.md",
+  "docs/dev/orchestrator/pick-the-tickets.md",
+  "docs/dev/shared/handoff.md",
+  "docs/dev/shared/issues.md",
 ];
 
 const HEADINGS = [
@@ -32,6 +40,11 @@ const HEADINGS = [
     path: "docs/dev/planner-subagent/planner-subagent.md",
     heading: "## The provider of the orchestrator",
     oldLink: "#the-kind-of-the-orchestrator)",
+  },
+  {
+    path: "docs/dev/orchestrator/handoff-orchestrator.md",
+    heading: "### The providers of an orchestrator",
+    oldLink: "#the-kinds-of-orchestrator)",
   },
 ];
 
@@ -139,5 +152,35 @@ describe("the provider in the planner subagent rules", () => {
       .toContain("[The drafts of a session with no role](../planner.md#the-drafts-of-a-session-with-no-role)");
     expect.soft(limits).not.toContain("for any kind");
     expect.soft(limits).not.toContain("The kind of the orchestrator");
+  });
+});
+
+describe("the provider in the orchestrator docs", () => {
+  it("uses the term in the role index of the orchestrator", () => {
+    const index = flat(readDoc("docs/orchestrator.md"));
+    expect.soft(index).toContain("The providers of an orchestrator");
+    expect.soft(index).not.toContain("the command of the kind");
+    expect
+      .soft(index)
+      .toContain("The rule names no provider, so it covers an orchestrator of a milestone scope with each provider.");
+  });
+
+  it("names the paragraph of the old orchestrator by its first words", () => {
+    const words = "An old orchestrator with the provider `claude` starts a";
+    const handoff = flat(readDoc("docs/dev/orchestrator/handoff-orchestrator.md"));
+    expect.soft(handoff.split(`${words} planner subagent`)).toHaveLength(4);
+    expect.soft(flat(readDoc("docs/dev/shared/handoff.md"))).toContain(`${words} [planner subagent]`);
+  });
+
+  it("gives the stopping-point case for each provider", () => {
+    expect(flat(readDoc("docs/dev/orchestrator/handoff-orchestrator.md"))).toContain(
+      "The rules of this case hold for each provider of an orchestrator that hands off.",
+    );
+  });
+
+  it("limits the permission rule of pi to a session of a role", () => {
+    const permissions = flat(readDoc("docs/dev/orchestrator/permissions.md"));
+    expect.soft(permissions).toContain("A session of a role with the provider `pi` gets only the docs");
+    expect.soft(permissions).toContain("This rule does not hold for a task run.");
   });
 });
