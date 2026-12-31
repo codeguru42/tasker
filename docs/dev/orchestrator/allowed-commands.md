@@ -111,10 +111,11 @@ Sources: [the orchestrator-command rule](../shared/tasker-commands.md#the-orches
   [the orchestrator-command rule](../shared/tasker-commands.md#the-orchestrator-command-rule). They are
   `tasker show-config`, `tasker show-config-schema`, `tasker show-quota`, `tasker task status`, `tasker doctor`,
   `tasker orchestrator report`, `tasker spec-planner report`, `tasker ticket-planner report`, the `tasker task show`
-  commands for one task, `tasker model` with no new model and no `--effort`, `tasker --version`, `tasker --help`,
-  `tasker help`, `tasker help <command>`, `tasker help task`, `tasker task --help` and `tasker task <name> --help`.
-- K2: `tasker model` with a new model or with `--effort`. Asks the user, in a settled decision message of its question
-  pane.
+  commands for one task, `tasker model` with none of `--provider`, `--model`, `--effort` and `--config`,
+  `tasker --version`, `tasker --help`, `tasker help`, `tasker help <command>`, `tasker help task`, `tasker task --help`
+  and `tasker task <name> --help`.
+- K2: a set of `tasker model`, which is a run with one or more of `--provider`, `--model`, `--effort` and `--config`.
+  Asks the user, in a settled decision message of its question pane.
 - K3: `git rev-parse`, `git merge-base`, `git merge-base --is-ancestor`, `git diff`, `git show`, `git grep`,
   `git cat-file`, `git status --porcelain`, `git status --porcelain --untracked-files=no`, `git branch --show-current`,
   `git worktree list` and `git ls-remote --exit-code`.
@@ -198,9 +199,9 @@ Sources: [Limits](../shared/limits.md#limits), [the own-worktree rule](../shared
 [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) and the ask rules of [Claude Code](setup.md#claude-code).
 
 - K1 covers `tasker show-config`, `tasker show-config-schema`, `tasker show-quota`, `tasker doctor`,
-  `tasker task status`, and the views for one task. It also covers `tasker model` with no new model and no `--effort`,
-  `tasker --version`, `tasker --help`, and `tasker help`. The help forms also include `tasker help <command>`,
-  `tasker help task`, `tasker task --help`, and `tasker task <name> --help`. See
+  `tasker task status`, and the views for one task. It also covers `tasker model` with none of `--provider`, `--model`,
+  `--effort` and `--config`, `tasker --version`, `tasker --help`, and `tasker help`. The help forms also include
+  `tasker help <command>`, `tasker help task`, `tasker task --help`, and `tasker task <name> --help`. See
   [the orchestrator-command rule](../shared/tasker-commands.md#the-orchestrator-command-rule).
 - K2: each task change of that rule, in the plain form, for example `tasker task start`, `tasker task plan`,
   `tasker task approve`, `tasker task execute`, `tasker task verify`, `tasker task review`, `tasker task accept`,
