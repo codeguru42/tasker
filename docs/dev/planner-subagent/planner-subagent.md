@@ -40,7 +40,7 @@ planner.
 ## The kind of the orchestrator
 
 Only an orchestrator of the kind `claude` starts a planner subagent through its current Agent path. The ticket planner
-uses the configured kind's existing planner subagent start path. It does not use a new tool or change
+uses the planner subagent start path of the provider of its role. It does not use a new tool or change
 `maxPlannerSubagents`. See [The seam of an agent kind](../../config.md#the-seam-of-an-agent-kind).
 
 ## The planning requests
@@ -85,16 +85,21 @@ message is no item of planning work.
 For an orchestrator and for the ticket planner, [The count of planner subagents](#the-count-of-planner-subagents) gives
 the running limit.
 
-The starter uses the configured kind's existing subagent start path. Both starters do these steps for each planner
+The starter uses the subagent start path of the provider of its role. Both starters do these steps for each planner
 subagent start:
 
-1. Run `tasker show-config --repo <key>` and read the entries `sessions.models.issue-planner`,
-   `sessions.models.issue-draft`, `sessions.models.issue-review` and `sessions.models.issue-post`. The three issue keys
-   are `issue-draft`, `issue-review` and `issue-post`. See [`sessions`](../../config.md#sessions).
+1. Run `tasker show-config --repo <key>` and read the entry `sessions.<role>.subagents.issue-planner`. Read also its
+   three nested entries `sessions.<role>.subagents.issue-planner.subagents.issue-draft`,
+   `sessions.<role>.subagents.issue-planner.subagents.issue-review` and
+   `sessions.<role>.subagents.issue-planner.subagents.issue-post`. `<role>` is the role of the starter, `orchestrator`
+   or `ticket-planner`. The three issue keys are `issue-draft`, `issue-review` and `issue-post`. See
+   [`sessions`](../../config.md#sessions).
 2. If the read fails, follow [the failure rule](../shared/limits.md#the-failure-rule). Then pass no `model` and no
-   `effort`. The prompt then gives the fact that each of the three issue keys has no entry.
-3. If the read gives no entry, pass no `model` and no `effort`. If the read gives no entry for one of the three issue
-   keys, the prompt gives the fact that the key has no entry.
+   `effort`. The fields `model_issue_draft`, `model_issue_review` and `model_issue_post` of the prompt are then `null`.
+3. If the read works and gives no entry, do not start the subagent. Name the missing path, for example
+   `repos.<key>.sessions.orchestrator.subagents.issue-planner`. This is a failed start. This step also applies to a
+   missing entry of one of the three issue keys. The paragraph "If the configured start call fails, the start failed" of
+   [The start](#the-start) gives the next steps.
 4. If the read gives an entry, pass the `effort` of the entry. Pass the `model` of
    [The model of the start](#the-model-of-the-start).
 5. Pass the subagent type `general-purpose`. Never pass the type `fork`.
@@ -103,29 +108,30 @@ subagent start:
 
 A subagent of the type `fork` gets the context of the orchestrator. The type `general-purpose` holds the Agent tool.
 
-If the configured start call fails, the start failed. A refused Agent call is also a failed start. After an orchestrator
-start fails, the orchestrator asks the user in its question pane, as the planner bullet of
+If the configured start call fails, the start failed. A refused Agent call and a missing entry of step 3 are also failed
+starts. After an orchestrator start fails, the orchestrator asks the user in its question pane, as the planner bullet of
 [The prompt of a task subagent](../orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) says. After a start
 of the ticket planner fails, [The ticket planner](../planner.md#the-ticket-planner) gives the steps.
 
 ### The count of planner subagents
 
 A counted starter is an orchestrator or a ticket planner. At most `maxPlannerSubagents` planner subagents of one counted
-starter run at the same time. The count is the key `sessions.maxPlannerSubagents` of the repo, a whole number above 0
-with the default 3.
+starter run at the same time. The count is the key `maxPlannerSubagents` in the entry of the role of the counted
+starter, a whole number above 0. The key has no default. A read that gives no value counts as a failed read.
 
 For the worker numbers of a ticket planner, follow [The name](#the-name).
 
 Before each decision whether a waiting item of planning work starts, the counted starter reads the count. It runs
-`tasker show-config --repo <key>` and takes `.sessions.maxPlannerSubagents` from the output. One run can also serve step
-1 of [The start](#the-start). A read fails when the exit code is not 0 or when the output is not JSON. It also fails
-when the output gives a value of `.sessions.maxPlannerSubagents` that is not a whole number above 0. After a failed
-read, [the failure rule](../shared/limits.md#the-failure-rule) applies. Then the count for that decision is 3. A tasker
-that is older than the key prints no such value. A missing value is no failed read, and the count is 3.
+`tasker show-config --repo <key>` and takes the count from the output. The path is
+`.sessions.orchestrator.maxPlannerSubagents` for an orchestrator and `.sessions["ticket-planner"].maxPlannerSubagents`
+for a ticket planner. One run can also serve step 1 of [The start](#the-start). A read fails when the exit code is not 0
+or when the output is not JSON. It also fails when the output gives a value of this path that is not a whole number
+above 0. After a failed read, [the failure rule](../shared/limits.md#the-failure-rule) applies. Then the count for that
+decision is 3.
 
 A lower count stops no planner subagent that runs. The counted starter starts no new one until the count of the running
-ones is under the new count. The default 3 is the count that the orchestrator used before the key existed. No doc gives
-a tested limit of Claude Code for this count.
+ones is under the new count. 3 is the count that the orchestrator used before the key existed. No doc gives a tested
+limit of Claude Code for this count.
 
 The count covers each planner subagent that the counted starter started and that runs, whatever its item is. For the
 ticket planner, the item can be a ticket, a pane proposal or an answer of the user. All these planner subagents share
@@ -663,8 +669,10 @@ question files and session. A failed or denied read of orchestrator state follow
 compaction, the session can lack a post or a drop.
 
 The fields `model_issue_draft`, `model_issue_review` and `model_issue_post` hold the configured entries as strings or
-`null`. If a field is `null`, the key has no entry. The planner subagent uses the supplied entries to set the model and
-effort when it starts issue subagents. If an entry is `null`, it passes no model and no effort.
+`null`. If a field is `null`, the read of the configuration failed.
+
+The planner subagent uses the supplied entries to set the model and effort when it starts issue subagents. If an entry
+is `null`, it passes no model and no effort.
 
 The prompt gives the sender, date and source of each item. For an answer item, it also gives the draft path, each
 question, and each answer with its source. A user answer is exact user text. A settled answer gives its reason. A fact
@@ -1625,13 +1633,13 @@ With a count below 100, a name has at most 47 characters. A planner subagent nam
 [The name](#the-name) says. A draft file name has at most 24, as
 [The issue subagents of a planner](../planner.md#the-issue-subagents-of-a-planner) says.
 
-The orchestrator reads the entries `issue-draft`, `issue-review` and `issue-post` under `sessions.models` in step 1 of
+The starter reads the entries `issue-draft`, `issue-review` and `issue-post` of its role in step 1 of
 [The start](#the-start). The prompt of the planner subagent gives the three entries.
 
-After a failed read, the orchestrator follows step 2 of The start. Then, and for a key with no entry, the prompt says
-that the key has no entry. Before each start, the planner subagent takes the entry of the kind from its prompt. For no
-entry, it passes no `model` and no `effort`. For an entry, it passes the `effort` of the entry and the `model` of the
-map of [The model of the start](#the-model-of-the-start). That map also covers these three keys.
+After a failed read, the starter follows step 2 of The start. Then the three fields of the prompt are `null`. Before
+each start, the planner subagent takes the entry of the kind from its prompt. For the value `null`, it passes no `model`
+and no `effort`. For an entry, it passes the `effort` of the entry and the `model` of the map of
+[The model of the start](#the-model-of-the-start). That map also covers these three keys.
 
 The chain of a planner subagent has two layers below the orchestrator: the planner subagent and one subagent of the
 three kinds. No chain needs a third layer. No doc gives a test of a third layer.
