@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { approveCredits } from "../../src/commands/approve-credits.js";
 import { transitionTask, transitionWithReopenStart } from "../../src/state/machine.js";
+import { stubAssistantRuns } from "../helpers/assistant-run.js";
 import { runCommand, runHelp } from "../helpers/cli.js";
 import { plannedLine, resumedLine } from "../helpers/command-output.js";
+import { expectSameConfigFile } from "../helpers/config.js";
 import {
   argAfter,
   claudeApprovalWarningEvent,
@@ -11,10 +13,18 @@ import {
   withEventBeforeResult,
   withEventFirst,
 } from "../helpers/fake-claude.js";
-import { answerStream, validPlanAnswer } from "../helpers/plan.js";
+import { answerStream, seedReviewSession, validPlanAnswer } from "../helpers/plan.js";
 import { approvedCreditsLineExpected } from "../helpers/quota.js";
+import { validReviewAnswer } from "../helpers/review.js";
 import { wrongStateError } from "../helpers/state-commands.js";
-import { eventDataOf, latestTaskOf, seedCreditsApprovalIn, withDataRootStore } from "../helpers/store.js";
+import {
+  eventDataOf,
+  latestTaskOf,
+  pauseTaskFrom,
+  reviewSessionRows,
+  seedCreditsApprovalIn,
+  withDataRootStore,
+} from "../helpers/store.js";
 import {
   expectCommandRefused,
   expectNoAssistantRun,
@@ -24,6 +34,7 @@ import {
   taskBranchTipOf,
   useReopenFixture,
   usePlanFixture,
+  useReviewFixture,
 } from "../helpers/task-fixtures.js";
 import { commitInWorktree } from "../helpers/git.js";
 
@@ -162,6 +173,42 @@ describe("tasker task approve-credits", () => {
     expect(result.code).toBe(0);
     expect(eventDataOf(dataRoot, KEY, "credits_approved")).toEqual([{ resetsAt: RESETS_AT }]);
     expect(latestTaskOf(dataRoot, KEY).state).toBe("awaiting_plan_review");
+  });
+
+  it("records the approval and starts a review session with the values of the override options", async () => {
+    const inputs = stubAssistantRuns("prepareTaskPlanModeRun", validReviewAnswer());
+    const work = await useReviewFixture({ stream: [] });
+    withDataRootStore(work.dataRoot, (store) => {
+      seedReviewSession(store, work.task.id, 1);
+      pauseTaskFrom(store, work.task.id, "reviewing", "awaiting_quota_approval", {
+        utilization: 0.95,
+        resetsAt: RESETS_AT,
+      });
+    });
+
+    const result = await expectSameConfigFile(work.configPath, () => runApprove(KEY, "--effort", "low"));
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(eventDataOf(work.dataRoot, KEY, "credits_approved")).toEqual([{ resetsAt: RESETS_AT }]);
+    const rows = reviewSessionRows(work.dataRoot, work.task.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ review_number: 1, provider: "claude", model: "opus", effort: "low" });
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]).toMatchObject({ role: "review", effort: "low" });
+  });
+
+  it("refuses override options for a pause from planning and records no approval", async () => {
+    const fixture = await usePlanFixture({ stream: answerStream(validPlanAnswer()) });
+    pausePlanFixtureTask(fixture, "planning", "awaiting_quota_approval", { utilization: 0.95, resetsAt: RESETS_AT });
+
+    await expectCommandRefused(
+      fixture.started,
+      () => runApprove(KEY, "--effort", "low"),
+      `tasker task approve-credits cannot use --effort: the run continues the plan session of ${KEY}\n`,
+    );
+
+    expect(eventDataOf(fixture.started.dataRoot, KEY, "credits_approved")).toEqual([]);
+    expectNoAssistantRun(fixture);
   });
 
   it("lets a later approval replace an earlier one", async () => {

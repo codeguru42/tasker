@@ -7,6 +7,8 @@ import { canonicalPath } from "../../src/real-path.js";
 import { transitionWithMergeStart, transitionWithReopenStart, type TransitionDetail } from "../../src/state/machine.js";
 import { GitError } from "../../src/vcs/git/run.js";
 import { removeTaskWorktree } from "../../src/vcs/git/worktree.js";
+import type { TaskStore } from "../../src/store/store.js";
+import { stubAssistantRuns } from "../helpers/assistant-run.js";
 import { runCommand, runHelp } from "../helpers/cli.js";
 import {
   installForgeGh,
@@ -14,6 +16,7 @@ import {
   openPrTokenAnswer,
   OPEN_PR_FORGE_ACCOUNT as FORGE_ACCOUNT,
 } from "../helpers/forge-gh.js";
+import { expectSameConfigFile } from "../helpers/config.js";
 import { failureOf } from "../helpers/errors.js";
 import { commitInWorktree, copyCloneBranchToOrigin, gitOutput } from "../helpers/git.js";
 import {
@@ -52,6 +55,7 @@ import {
 } from "../helpers/store.js";
 import {
   expectCommandRefused,
+  expectNoAssistantRun,
   unacceptedTipError,
   pausePlanFixtureTask,
   taskBranchTipOf,
@@ -538,6 +542,20 @@ describe("tasker task resume", () => {
       expect(eventsOf(work.dataRoot, KEY)).toHaveLength(count);
     });
 
+    it("refuses override options before it restores the worktree", async () => {
+      const work = await useWorkReviewTask();
+      pauseUpdate(work, { head: await taskBranchTipOf(work) });
+      const moved = await commitInWorktree(String(work.task.worktreePath), work.env, { file: "moved.txt" });
+
+      await expectCommandRefused(
+        { dataRoot: work.dataRoot, key: KEY },
+        () => runResume(KEY, "--effort", "low"),
+        "tasker task resume cannot use --effort: the run starts no assistant session\n",
+      );
+
+      expect(await taskBranchTipOf(work)).toBe(moved);
+    });
+
     it("writes nothing when the restore fails", async () => {
       const work = await useWorkReviewTask();
       const path = String(work.task.worktreePath);
@@ -737,5 +755,108 @@ describe("tasker task resume", () => {
       "Move a task in quota_blocked or interrupted back to the state before the run that stopped, and run the same command again. A resume from updating_branch runs nothing",
     );
     expect(help).toContain("Use the repo with this key when two repos share the project of the issue");
+  });
+});
+
+describe("tasker task resume with override options", () => {
+  it("starts a review session with the given values for a task paused from reviewing", async () => {
+    const inputs = stubAssistantRuns("prepareTaskPlanModeRun", validReviewAnswer());
+    const work = await useReviewFixture({ stream: [] });
+    withDataRootStore(work.dataRoot, (store) => {
+      seedReviewSession(store, work.task.id, 1);
+      pauseTaskFrom(store, work.task.id, "reviewing", "quota_blocked");
+    });
+
+    const result = await expectSameConfigFile(work.configPath, () =>
+      runResume(KEY, "--provider", "codex", "--model", "gpt-5"),
+    );
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("reviewed");
+    const rows = reviewSessionRows(work.dataRoot, work.task.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ review_number: 1, provider: "codex", model: "gpt-5", effort: "high" });
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]).toMatchObject({ role: "review", model: "gpt-5" });
+  });
+
+  const continued = (session: string) => `the run continues the ${session} session of ${KEY}`;
+  const refusals: { origin: string; pause: (store: TaskStore, taskId: number) => unknown; reason: string }[] = [
+    {
+      origin: "planning",
+      pause: (store, id) => pauseTaskFrom(store, id, "planning", "quota_blocked"),
+      reason: continued("plan"),
+    },
+    {
+      origin: "refining",
+      pause: (store, id) => pauseRefineFrom(store, id, "awaiting_plan_review", "quota_blocked", FEEDBACK),
+      reason: continued("plan"),
+    },
+    {
+      origin: "executing",
+      pause: (store, id) => pauseTaskFrom(store, id, "executing", "quota_blocked"),
+      reason: continued("execute"),
+    },
+    {
+      origin: "verifying",
+      pause: (store, id) => pauseTaskFrom(store, id, "verifying", "interrupted"),
+      reason: "the next command, tasker task verify, runs no assistant session",
+    },
+  ];
+
+  it.each(refusals)("refuses the options for a task paused from $origin", async ({ pause, reason }) => {
+    const fixture = await useExecuteFixture({ stream: turnResultStream("done") });
+    const { dataRoot } = fixture.started;
+    const session = withDataRootStore(dataRoot, (store) => {
+      const seeded = seedExecuteSession(store, fixture.task.id, 1);
+      pause(store, fixture.task.id);
+      return seeded;
+    });
+
+    await expectCommandRefused(
+      fixture.started,
+      () => runResume(KEY, "--provider", "codex"),
+      `tasker task resume cannot use --provider: ${reason}\n`,
+    );
+
+    expectNoAssistantRun(fixture);
+    expect(withDataRootStore(dataRoot, (store) => store.executeSession(fixture.task.id, 1))).toEqual(session);
+  });
+
+  describe("a task with a dead run in executing", () => {
+    const useDeadExecute = async () => {
+      const fixture = await useExecuteFixture({ stream: turnResultStream("done") });
+      withDataRootStore(fixture.started.dataRoot, (store) => seedExecuteSession(store, fixture.task.id, 1));
+      seedDeadRun(fixture.started.dataRoot, fixture.task.id, "executing");
+      return fixture;
+    };
+
+    it("moves to interrupted before the refusal", async () => {
+      const fixture = await useDeadExecute();
+
+      const result = await runResume(KEY, "--effort", "low");
+
+      expect(result).toEqual({
+        code: 1,
+        out: "",
+        err: `${deadRunNote(KEY, "executing")}\n` + `tasker task resume cannot use --effort: ${continued("execute")}\n`,
+      });
+      expect(latestTaskOf(fixture.started.dataRoot, KEY).state).toBe("interrupted");
+      expect(eventDataOf(fixture.started.dataRoot, KEY, "resume")).toEqual([]);
+      expectNoAssistantRun(fixture);
+    });
+
+    it("stays in executing when --config is not valid JSON", async () => {
+      const fixture = await useDeadExecute();
+
+      await expectCommandRefused(
+        fixture.started,
+        () => runResume(KEY, "--config", "x"),
+        /^--config is not valid JSON: .+\n$/,
+      );
+
+      expect(latestTaskOf(fixture.started.dataRoot, KEY).state).toBe("executing");
+      expectNoAssistantRun(fixture);
+    });
   });
 });
