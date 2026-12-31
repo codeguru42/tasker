@@ -816,7 +816,9 @@ describe("question-pane prompt workflow", () => {
     const sessions = flat(markdownSection(readDoc("docs/config.md"), "`sessions`"));
 
     expect.soft(sessions).toContain("sessions.<role>");
-    expect.soft(sessions).toMatch(/each start.{0,200}`question`/i);
+    expect.soft(sessions).toContain(
+      "Each of the commands `tasker orchestrator start`, `tasker ticket-planner start` and `tasker spec-planner start` needs the entry of its own role and the entry `question`.",
+    );
     expect.soft(sessions).toContain("subagents.issue-planner.subagents.issue-draft");
     expect.soft(sessions).not.toMatch(/sessions\.(?:kind|models)/);
   });
