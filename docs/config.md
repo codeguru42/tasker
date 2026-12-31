@@ -391,7 +391,7 @@ keys:
 
 | Key                   | Type                                                | Default  | Notes                                                                                                                                      |
 | --------------------- | --------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `provider`            | `"claude"` or `"pi"`                                | required | The program that runs the session and each of its subagents.                                                                               |
+| `provider`            | `"claude"` or `"pi"`                                | required | The program that runs the session and its subagents. A start can override it with `--provider`.                                            |
 | `model`               | non-empty string                                    | required | The model of the session. It must have a form that the provider accepts.                                                                   |
 | `effort`              | `"low"`, `"medium"`, `"high"`, `"xhigh"` or `"max"` | required | The effort of the session.                                                                                                                 |
 | `config`              | object                                              | `{}`     | The configuration of the provider. Only `pi` has keys.                                                                                     |
@@ -404,10 +404,11 @@ For `pi`, `config` takes the keys `trustedExtensions` and `correctiveTurns`. The
 key.
 
 A subagent entry is an object with the required keys `model` and `effort`. They have the types of the keys of the
-session role. A subagent runs under the provider of its role, so its entry has no `provider` and no `config`. The entry
-`issue-planner` also requires the key `subagents`, with the entries `issue-draft`, `issue-review` and `issue-post`. An
-example of a full path is `repos.<key>.sessions.orchestrator.subagents.issue-planner.subagents.issue-draft`. The
-`issue-planner` entries of `orchestrator` and `ticket-planner` are independent of each other.
+session role. A subagent runs under the provider with which its session started, so its entry has no `provider` and no
+`config`. The entry `issue-planner` also requires the key `subagents`, with the entries `issue-draft`, `issue-review`
+and `issue-post`. An example of a full path is
+`repos.<key>.sessions.orchestrator.subagents.issue-planner.subagents.issue-draft`. The `issue-planner` entries of
+`orchestrator` and `ticket-planner` are independent of each other.
 
 Each subagent entry sets the model and the effort of one kind of subagent:
 
@@ -436,6 +437,21 @@ If a read works and finds no entry of a session role, the session does not start
 example `repos.<key>.sessions.question`. If a read works and gives no subagent entry, the subagent does not start. The
 reader names the missing path, for example `repos.<key>.sessions.orchestrator.subagents.task`. This is a failed start.
 
+The options `--provider`, `--model`, `--effort`, `--config` and `--subagents` of a start command apply only to this
+start. They change the values of the new session and of its subagents. They do not change the configuration file.
+[The overrides of a start](sessions.md#the-overrides-of-a-start) gives the rules for the running session. With
+`--no-session`, `tasker spec-planner start` accepts only `--subagents` of these options.
+
+A start needs the entry of its role also when the options give each value, because the entry holds the limits. No option
+of a start changes a limit. The options `--config` and `--subagents` change the entry in the same way as the options of
+`tasker model` with these names.
+
+The loader tests the values of a start as it tests an entry. If they do not fit together, the command stops. A new
+provider needs a model that fits it for the session and for each subagent of both levels. The second level holds the
+subagents of `issue-planner`. If the old `config` does not fit the new provider, the start also needs `--config '{}'`.
+
+The option `--provider` of a start command is not the flag `--provider` of pi, which takes the upstream.
+
 The keys `maxTaskSubagents` and `maxPlannerSubagents` have no default. A read that gives no value counts as a failed
 read. A value of 0, a negative number, a fraction or a string fails with an error at the path of the key.
 [The count of planner subagents](dev/planner-subagent/planner-subagent.md#the-count-of-planner-subagents) gives the
@@ -460,26 +476,29 @@ subagent of the role. If the repo has no key `sessions`, the command adds it.
 The user or an agent starts an orchestrator with
 [`tasker orchestrator start`](../skills/tasker/references/orchestrator.md), as
 [The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator) says. The command uses the entry
-`orchestrator`. The user still starts an orchestrator with the prompt of a handoff file by hand. The same holds for the
-new session of a topic handoff, except a ticket planner. [The steps of the user](orchestrator.md#the-steps-of-the-user)
-gives both starts. In a handoff, the old orchestrator starts the new orchestrator.
+`orchestrator`, with the overrides of the start on top. The user still starts an orchestrator with the prompt of a
+handoff file by hand. The same holds for the new session of a topic handoff, except a ticket planner.
+[The steps of the user](orchestrator.md#the-steps-of-the-user) gives both starts. In a handoff, the old orchestrator
+starts the new orchestrator.
 
 The command [`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md) starts the first session of a
 milestone planner. After a forced end, it starts a new run. With `--handoff`, it starts the new session in a handoff.
 Without an initial name, it starts a ticket set planner.
 [The start of a herdr session](sessions.md#the-start-of-a-herdr-session) gives the start of each other later session,
-for example after a crash. Each of these starts of a ticket planner uses the entry `ticket-planner`.
+for example after a crash. Each of these starts of a ticket planner uses the entry `ticket-planner`, and a start with
+the command puts its overrides on top.
 
 Only an orchestrator with the provider `claude` starts each planner subagent with the Claude Code Agent tool for each
-item of planning work. The ticket planner starts each planner subagent under the provider of the entry `ticket-planner`,
-as [The start](dev/planner-subagent/planner-subagent.md#the-start) says. A planner subagent is not a session role. Its
-start uses the entry `issue-planner` of the role of its starter. Each pane owner starts its opener, reuse and write
-subagents under [The actor of each write action](dev/question-pane/question-pane.md#the-actor-of-each-write-action). The
-orchestrator starts each question session, as [Start](dev/question-pane/question-pane.md#start) says.
+item of planning work. The ticket planner starts each planner subagent under the provider with which its own session
+started, as [The start](dev/planner-subagent/planner-subagent.md#the-start) says. A planner subagent is not a session
+role. Its start uses the entry `issue-planner` of the role of its starter. Each pane owner starts its opener, reuse and
+write subagents under
+[The actor of each write action](dev/question-pane/question-pane.md#the-actor-of-each-write-action). The orchestrator
+starts each question session, as [Start](dev/question-pane/question-pane.md#start) says.
 
-`tasker spec-planner start` uses the provider, the model and the effort of the entry `spec-planner` only when it
-launches a session. With `--no-session`, tasker prints the start prompt for the current session. The current session
-keeps its own name, provider, model and effort. See
+When `tasker spec-planner start` launches a session, it uses the entry `spec-planner`, with the overrides of the start
+on top. With `--no-session`, tasker prints the start prompt for the current session. The current session keeps its own
+name, provider, model and effort. See
 [`tasker spec-planner start`](../skills/tasker/references/spec-planner.md#tasker-spec-planner) for its startup behavior.
 
 The session role `question` is for a [question session](dev/shared/GLOSSARY.md). A question session has no role in the
@@ -487,8 +506,9 @@ terms of [docs/dev/shared/GLOSSARY.md](dev/shared/GLOSSARY.md), so `question` na
 session runs under the provider of the entry `question`, for each pane owner.
 
 The provider of a session is the program that runs the session, for example `claude` or `pi`. For a session of a role,
-the key is `sessions.<role>.provider`. For a task run, the key is `assistant.<role>.provider`. The value of the flag
-`--kind` of `herdr agent start` is the provider of the session.
+the option `--provider` of its start gives the provider, or else the key `sessions.<role>.provider`. A question session
+has only the key. For a task run, the key is `assistant.<role>.provider`. The value of the flag `--kind` of
+`herdr agent start` is the provider of the session.
 
 In the rules about the provider, a session of a role is an orchestrator, a ticket planner, a spec planner or a question
 session. A question session counts here, although it has no role in the terms of the glossary. A task run is a plan,
@@ -591,9 +611,10 @@ measured the cause. No one measured the efforts `low`, `medium` and `high`.
 
 ### The seam of a provider
 
-This section covers a session of a role, not a task run. The provider of such a session is the `provider` of its entry
-in `sessions`. The table has one row for each provider that the entry accepts. Name gives the flags of the session name.
-Messages names the tools that send and list messages between sessions.
+This section covers a session of a role, not a task run. The provider of such a session is the value of `--provider` of
+its start, or else the `provider` of its entry in `sessions`. The table has one row for each provider that the entry
+accepts. Name gives the flags of the session name. Messages names the tools that send and list messages between
+sessions.
 
 | Provider | Name        | Model                                   | Effort                | First prompt      | Messages                       |
 | -------- | ----------- | --------------------------------------- | --------------------- | ----------------- | ------------------------------ |

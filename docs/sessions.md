@@ -7,8 +7,9 @@ description: Load this document when you start, name or close a tasker session.
 
 This page gives the terms that name the sessions of a slug, and the steps with which a session reads its own name. It
 also gives the sections "The start of a session by the user", "The start of a herdr session" with "The facts of a herdr
-start", "The herdr agent name in a handoff", "The start gate of a pi session", "Two sessions with one name" and "A
-blocked session". [The glossary](dev/shared/GLOSSARY.md) gives the other terms that the sessions use.
+start", "The overrides of a start", "The herdr agent name in a handoff", "The start gate of a pi session", "Two sessions
+with one name" and "A blocked session". [The glossary](dev/shared/GLOSSARY.md) gives the other terms that the sessions
+use.
 
 The session of a slug is `orchestrator-<slug>`. The slug is the slug of a milestone or of a set scope, as
 [The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator) says. The sessions of a milestone slug are
@@ -71,8 +72,9 @@ its start prompt. The command takes this pane from the option `--report-to`. If 
 no acknowledgment.
 
 A ticket set planner also has the role `ticket-planner`. After `tasker ticket-planner name`, it takes its own name from
-the line `name:` of the output. With the provider `pi`, tasker does not rename the session, so the session file keeps
-the first name.
+the line `name:` of the output. The provider with which the session started decides the rename of
+`tasker ticket-planner name`. The command takes this provider from its option `--start-values`, and not from the
+configuration. With the provider `pi`, tasker does not rename the session, so the session file keeps the first name.
 
 In a handoff, the new session of a ticket set planner starts with the own name `ticket-planner-<name slug>`. This holds
 for each provider of the session. The new session reads its own name with the steps of this section, and not from the
@@ -81,7 +83,8 @@ start prompt.
 
 ## The start of a session by the user
 
-This section gives the step with which the user opens a session.
+This section gives the step with which the user opens a session. This start uses the configuration and no override of an
+earlier session. It stores no start values. [The overrides of a start](#the-overrides-of-a-start) defines an override.
 
 2. The user runs `tasker show-config --repo <key>` and reads the entry of the role in `sessions.<role>`. The role
    `ticket-planner` uses the entry of its own name. `<key>` is the repo key of the repo of the local clone, for example
@@ -109,9 +112,9 @@ planner. After a forced end, the same command starts a new run with a new sessio
 after a normal end, the command without `--handoff` stops with an error. In a handoff,
 `tasker ticket-planner start <name> --handoff <file>` starts the new session. For a new session after a crash, the steps
 of this section hold. The prompt of such a session gives the fields of
-[the start prompt](../prompt-templates/start/ticket-planner.md), with `null` in `session_handoff_path`.
-`tasker ticket-planner show` gives the run number for the path in `run_folder`. The field `older_run_folders` gives the
-folders with a lower run number. It leaves out the folder of a ticket set planner.
+[the start prompt](../prompt-templates/start/ticket-planner.md), with `null` in `session_handoff_path` and in
+`subagent_overrides`. `tasker ticket-planner show` gives the run number for the path in `run_folder`. The field
+`older_run_folders` gives the folders with a lower run number. It leaves out the folder of a ticket set planner.
 
 Without an initial name, `tasker ticket-planner start` starts a ticket set planner. In a handoff,
 `tasker ticket-planner start <name> --handoff <file>` also starts the new session of this ticket planner.
@@ -127,6 +130,9 @@ another tab. [Limits of the end](../skills/tasker/references/ticket-planner.md#l
 For a start of an orchestrator outside a handoff, use
 [`tasker orchestrator start`](../skills/tasker/references/orchestrator.md). In a handoff, the old orchestrator uses the
 steps of this section.
+
+The steps that follow start a session by hand. This start uses the configuration and no override of an earlier session.
+It stores no start values. [The overrides of a start](#the-overrides-of-a-start) defines an override.
 
 2. The starting session runs `herdr tab create` in its shell. The folder of `--cwd` is the local clone.
 
@@ -216,6 +222,33 @@ The facts that follow are facts of a session with the provider `claude`.
 - The tool `SendMessage` works in both directions, and `ListAgents` lists the session.
 - The model flag and the effort flag of [the seam of a provider](config.md#the-seam-of-a-provider) reach the new
   session. The new session runs with the model and the effort of these flags.
+
+## The overrides of a start
+
+This section gives the rules for the values that a start command gives to one session. The start commands are
+`tasker orchestrator start`, `tasker ticket-planner start` and `tasker spec-planner start`.
+
+An override is a value that an option of a start command gives for one start. The options are `--provider`, `--model`,
+`--effort`, `--config` and `--subagents`. An override does not change the configuration file.
+[`sessions`](config.md#sessions) gives the rules for the values.
+
+The first rule is for the subagents of the session. The field `subagent_overrides` of the start prompt gives the values
+of `--subagents`, or `null`. The values are JSON text in the shape of the key `subagents` of the role. They apply to the
+running session and to all its subagents, for the whole session. The session follows these points:
+
+- At each subagent start, the session reads the configuration and puts the given values on top. A value that the field
+  does not give comes from this read.
+- After a failed read, the session uses the given values and passes no other value.
+- A missing entry stays a failed start, also with an override.
+- The session keeps the field through a compaction. A compaction replaces the old context of a session with a summary.
+- A session with no such field in its start prompt has no override. For example, a start by hand can give a prompt with
+  no such field.
+
+The second rule is for the provider. The provider of a running session is the provider with which it started, and not
+the configured provider. The option `--provider` or a later change of the configuration can make the two differ. The
+subagents of the session run under the provider of the running session.
+
+An override does not reach a question session. A question session uses the entry `question`.
 
 ## The herdr agent name in a handoff
 
