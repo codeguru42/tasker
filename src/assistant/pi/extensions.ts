@@ -179,7 +179,8 @@ const SOURCE_LABELS: Readonly<Record<PiExtensionSource, string>> = {
 
 // The reason why pi must not start with the extensions that it finds, or undefined. role names the key in the reason.
 // A continued pi session can belong to a role that now has another provider, and the loader then refuses the key. For
-// this case, the reason gives its step with a condition.
+// this case, the reason gives its step with a condition. An override option can also start a pi session for a role with
+// another provider. There the list comes only from --config, so the reason names that step too.
 export function piExtensionRefusal(
   agentDir: string,
   worktree: string,
@@ -193,7 +194,7 @@ export function piExtensionRefusal(
   if (untrusted.length === 0) return undefined;
   const details = untrusted.map(({ key, source }) => `${maskExtensionKey(key)} (${SOURCE_LABELS[source]})`).join(", ");
   const roleKey = `assistant.${role}.config.trustedExtensions`;
-  return `pi can load extensions that ${roleKey} does not list: ${details}. If the role has the provider pi, add each key to ${roleKey} of the repo.`;
+  return `pi can load extensions that ${roleKey} does not list: ${details}. If the role has the provider pi, add each key to ${roleKey} of the repo. If the run starts a new session with override options, give the whole list as trustedExtensions in --config.`;
 }
 
 export function maskExtensionKey(key: string): string {
