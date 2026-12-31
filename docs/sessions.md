@@ -18,7 +18,7 @@ The session of a slug is `orchestrator-<slug>`. The slug is the slug of a milest
 
 ## The read of the own name
 
-The [own name](dev/shared/GLOSSARY.md) of a session of the kind `claude` is in the first line of the output of
+The [own name](dev/shared/GLOSSARY.md) of a session with the provider `claude` is in the first line of the output of
 `ListAgents`, in the form "This session is <name>". The own session ref comes from the first line of `ListAgents`. The
 role and slug of the session come from its own name, as [the glossary](dev/shared/GLOSSARY.md) says.
 
@@ -50,7 +50,7 @@ tool other than `bash`.
 For every spec planner start, take the repo key and milestone slug from the start prompt. The prompt identifies the role
 as `spec-planner`. When the current session uses a prompt from a `planner` request, use `spec-planner-<milestone_slug>`
 as the own name in spec planner role rules. Do not reject the current session because its actual name does not match the
-general role and slug form. Keep the current session’s actual name, kind, model and effort. Use the prompt’s planner
+general role and slug form. Keep the current session’s actual name, provider, model and effort. Use the prompt’s planner
 number and folder for workspace operations. See the Own name entry in the [glossary](dev/shared/GLOSSARY.md).
 
 When tasker launches a spec planner session, it uses `spec-planner-<milestone slug>` as the full own name.
@@ -71,12 +71,13 @@ its start prompt. The command takes this pane from the option `--report-to`. If 
 no acknowledgment.
 
 A ticket set planner also has the role `ticket-planner`. After `tasker ticket-planner name`, it takes its own name from
-the line `name:` of the output. For the kind `pi`, tasker does not rename the session, so the session file keeps the
-first name.
+the line `name:` of the output. With the provider `pi`, tasker does not rename the session, so the session file keeps
+the first name.
 
 In a handoff, the new session of a ticket set planner starts with the own name `ticket-planner-<name slug>`. This holds
-for each session kind. The new session reads its own name with the steps of this section, and not from the output of
-`tasker ticket-planner name`. It sends its acknowledgment to the pane of the field `report_pane_id` of its start prompt.
+for each provider of the session. The new session reads its own name with the steps of this section, and not from the
+output of `tasker ticket-planner name`. It sends its acknowledgment to the pane of the field `report_pane_id` of its
+start prompt.
 
 ## The start of a session by the user
 
@@ -139,8 +140,8 @@ steps of this section.
 
 3. Before the command, the starting session joins the lines of the prompt into one line, with one space between two
    lines. herdr refuses a prompt with a newline, with the error "agent arguments cannot be encoded safely for the target
-   shell". Then the starting session runs `herdr agent start` in its shell. The command starts the agent of the kind in
-   the new pane.
+   shell". Then the starting session runs `herdr agent start` in its shell. The command starts the new session in the
+   new pane. The value of `--kind` is the provider of the session.
 
    ```sh
    herdr agent start <name> --kind <kind> --pane <pane id> -- -n <name> <model flags> "<prompt>"
@@ -150,10 +151,10 @@ steps of this section.
    [The herdr agent name in a handoff](#the-herdr-agent-name-in-a-handoff) says.
 
    The entry of the role is `sessions.<role>` in the output of `tasker show-config --repo <key>`. `<kind>` is the
-   `provider` of this entry. `<model flags>` is the model flag and the effort flag of the kind in
-   [the seam of a provider](config.md#the-seam-of-a-provider), with the model and the effort of the entry. The role
-   `ticket-planner` uses the entry of its own name. Under `pi`, the `<model flags>` are the pi cells of the seam. A
-   planner and an orchestrator have the same text for the herdr agent name and the own name.
+   `provider` of this entry. `<model flags>` is the model flag and the effort flag of the provider.
+   [The seam of a provider](config.md#the-seam-of-a-provider) gives these flags. They take the model and the effort of
+   the entry. The role `ticket-planner` uses the entry of its own name. Under `pi`, the `<model flags>` are the pi cells
+   of the seam. A planner and an orchestrator have the same text for the herdr agent name and the own name.
 
    If the read works and finds no entry of the role, the session does not start. The starting session names the missing
    path, for example `repos.<key>.sessions.ticket-planner`.
@@ -175,7 +176,7 @@ steps of this section.
    If the command fails in another way, or the new session does not run, the starting session tells the user the command
    and the error. The new tab stays open. The starting session does not close the tab without the user.
 
-   If the kind is `pi` and the start returned, the starting session goes on to
+   If the provider is `pi` and the start returned, the starting session goes on to
    [The start gate of a pi session](#the-start-gate-of-a-pi-session).
 
 ### The herdr scripts
@@ -191,13 +192,13 @@ file that the matching row names. A missing row, path, file or record stays pend
 another read error fails. After a failure, the planner keeps the tab open.
 
 `tasker ticket-planner start` does not use `wait-session-name.js`. If the starting session waits for the acknowledgment,
-it does not use the script either. The acknowledgment gate takes its place for both kinds.
+it does not use the script either. The acknowledgment gate takes its place for both providers.
 [Approval and handoff](dev/spec-planner/spec-planner.md#approval-and-handoff) gives the checks of this gate. For a start
 without the command, the pane ID in these checks is the ID of the new pane.
 
 ### The facts of a herdr start
 
-The facts that follow are facts of the kind `claude`.
+The facts that follow are facts of a session with the provider `claude`.
 
 - Herdr sets `HERDR_WORKSPACE_ID` in each pane that it manages. As a result, the new tab opens in the workspace of the
   starting session.
@@ -227,8 +228,8 @@ This section gives the herdr agent name of the new session in a handoff.
    herdr agent start <own name>-<time> --kind <kind> --pane <pane id> -- -n <own name> <model flags> "<prompt>"
    ```
 
-   The error text of step 3 names the herdr agent name. Under `pi`, the `<model flags>` are the pi cells of
-   [the seam of a provider](config.md#the-seam-of-a-provider).
+   The value of `--kind` is the provider of the session. The error text of step 3 names the herdr agent name. Under
+   `pi`, the `<model flags>` are the pi cells of [the seam of a provider](config.md#the-seam-of-a-provider).
 
 `herdr agent start` refuses a herdr agent name that already runs. With no suffix `-<time>`, the start of the third
 session of the name fails, because the second session still runs.
@@ -244,7 +245,7 @@ This gate applies to a pi session started by the regular herdr session flow. It 
 with the expected own name before the starting session goes on. The starting session is the actor of each step and each
 read. This gate does not apply to `tasker ticket-planner start`. It does not apply to `tasker orchestrator start`
 either. It also does not apply to a later session whose start waits for the acknowledgment, because the acknowledgment
-gate takes its place for both kinds.
+gate takes its place for both providers.
 
 - Pending: the time from `herdr agent start` until the read gives a result, or until the limit ends. The flag `-n` makes
   the name exist right after the start. So the starting session starts to read as soon as `herdr agent start` returns.
