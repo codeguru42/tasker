@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { flat, markdownSection, markdownSubsection, readDoc } from "./helpers/doc-text.js";
+import { flat, markdownSection, markdownSubsection, readDoc, sharedWordRuns } from "./helpers/doc-text.js";
 
 const HEADING = "The overrides of a start";
 const sessionsDoc = readDoc("docs/sessions.md");
 const configDoc = readDoc("docs/config.md");
+const OPTIONS_LINK = "(../skills/tasker/references/ticket-planner.md#the-override-options)";
 const sectionOf = (heading: string) => flat(markdownSection(sessionsDoc, heading));
 
 describe("the overrides of a start in docs/sessions.md", () => {
   it.each([
     // The term
     "An override is a value that an option of a start command gives for one start.",
-    "An override does not change the configuration file.",
+    OPTIONS_LINK,
     // The rule for the subagents
     "The field `subagent_overrides` of the start prompt gives the values of `--subagents`, or `null`.",
     "They apply to the running session and to all its subagents, for the whole session.",
@@ -24,6 +25,10 @@ describe("the overrides of a start in docs/sessions.md", () => {
     "The provider of a running session is the provider with which it started, and not the configured provider.",
   ])("have their home in the section: %s", (words) => {
     expect(sectionOf(HEADING)).toContain(words);
+  });
+
+  it("leave the rule for the configuration file to the home of the options", () => {
+    expect(sectionOf(HEADING)).not.toContain("An override does not change the configuration file.");
   });
 
   it("are in the list of the sections at the start of the page", () => {
@@ -58,19 +63,21 @@ describe("the overrides of a start in docs/config.md", () => {
 
   it.each([
     `[${HEADING}](sessions.md#the-overrides-of-a-start)`,
-    // The scope
-    "The options `--provider`, `--model`, `--effort`, `--config` and `--subagents` of a start command apply only to this start.",
-    "They do not change the configuration file.",
+    OPTIONS_LINK,
     // The entry
     "A start needs the entry of its role also when the options give each value, because the entry holds the limits.",
     // The values
     "The loader tests the values of a start as it tests an entry.",
-    "A new provider needs a model that fits it for the session and for each subagent of both levels.",
-    "If the old `config` does not fit the new provider, the start also needs `--config '{}'`.",
-    // The two flags with one name
-    "The option `--provider` of a start command is not the flag `--provider` of pi, which takes the upstream.",
   ])("are in the section of the key sessions: %s", (words) => {
     expect(sessions).toContain(words);
+  });
+
+  it.each([
+    "which takes the upstream",
+    "the start also needs `--config '{}'`",
+    "accepts only `--subagents` of these options",
+  ])("leave this rule to the home of the options: %s", (words) => {
+    expect(sessions).not.toContain(words);
   });
 
   it("are in the row of the key provider", () => {
@@ -269,27 +276,54 @@ describe("the override options in the references of the tasker skill", () => {
   const OPTIONS_HEADING = "The override options";
   const optionsPart = (name: string) => flat(markdownSection(reference(name), OPTIONS_HEADING));
 
-  describe.each(["orchestrator", "ticket-planner", "spec-planner"])("%s.md", (role) => {
+  const HOME = "ticket-planner";
+
+  it.each([
+    "--provider <provider>",
+    "--model <model>",
+    "--effort <effort>",
+    "--config <json>",
+    "--subagents <json>",
+    // The scope
+    "`tasker orchestrator start`",
+    "`tasker ticket-planner start`",
+    "`tasker spec-planner start`",
+    "They do not change the configuration file.",
+    // The limits of the values
+    "tasker tests and stores the config, but it has no effect on the session yet.",
+    "The option `--provider` is not the flag `--provider` of pi, which takes the upstream.",
+    "`--config '{}'`",
+    // The running session
+    "`subagent_overrides`",
+    "(../../../docs/sessions.md#the-overrides-of-a-start)",
+    // The errors
+    "`--config is not valid JSON: <error>`",
+    "`--config must be a JSON object`",
+    "`--subagents is not valid JSON: <error>`",
+    "`--subagents must be a JSON object`",
+    "`the start values of the role <role> are not valid:`",
+    // The stored values
+    "tasker stores the start values and the session ID of the session in the role database.",
+    "(../../../docs/dev/code/data-root.md#the-role-database)",
+  ])("have their home in ticket-planner.md: %s", (words) => {
+    expect(optionsPart(HOME)).toContain(words);
+  });
+
+  describe.each(["orchestrator", "spec-planner"])("%s.md", (name) => {
     it.each([
-      "--provider <provider>",
-      "--model <model>",
-      "--effort <effort>",
-      "--config <json>",
-      "--subagents <json>",
-      "They do not change the configuration file.",
-      "(../../../docs/sessions.md#the-overrides-of-a-start)",
-      // The errors
-      "`--config is not valid JSON: <error>`",
-      "`--config must be a JSON object`",
-      "`--subagents is not valid JSON: <error>`",
-      "`--subagents must be a JSON object`",
-      `\`the start values of the role ${role} are not valid:\``,
-      // The stored values
-      "tasker stores the start values and the session ID of the session in the role database.",
-      "(../../../docs/dev/code/data-root.md#the-role-database)",
+      ...["`--provider`", "`--model`", "`--effort`", "`--config`", "`--subagents`"],
+      "(ticket-planner.md#the-override-options)",
     ])("has in its section of the options: %s", (words) => {
-      expect(optionsPart(role)).toContain(words);
+      expect(optionsPart(name)).toContain(words);
     });
+
+    it("has no copy of the text of the home", () => {
+      expect(sharedWordRuns(optionsPart(name), optionsPart(HOME))).toEqual([]);
+    });
+  });
+
+  it("are in the usage text of tasker ticket-planner start", () => {
+    expect(markdownSection(reference(HOME), "`tasker ticket-planner`")).toContain("[<override options>]");
   });
 
   it("say that a handoff of an orchestrator has no override and no stored values", () => {
@@ -372,6 +406,12 @@ describe("the override options in skills/tasker/SKILL.md", () => {
   it("are named for the three start commands", () => {
     expect(flat(markdownSubsection(skill, "Override options"))).toContain(
       "The commands `tasker orchestrator start`, `tasker ticket-planner start` and `tasker spec-planner start` take `--provider`, `--model`, `--effort`, `--config` and `--subagents`.",
+    );
+  });
+
+  it("have a link to their home", () => {
+    expect(flat(markdownSubsection(skill, "Override options"))).toContain(
+      "(references/ticket-planner.md#the-override-options)",
     );
   });
 
