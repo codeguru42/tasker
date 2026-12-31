@@ -1,10 +1,18 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { model } from "../../src/commands/model.js";
+import { showConfig } from "../../src/commands/show-config.js";
 import { loadConfig } from "../../src/config/load.js";
-import { ConfigError, parseConfig } from "../../src/config/schema.js";
+import { ConfigError, parseConfig, SESSION_ROLES } from "../../src/config/schema.js";
 import { runCommand, runHelp } from "../helpers/cli.js";
-import { mixedAssistant, providerIssue, threeRepoConfig, useConfigFile, validConfig } from "../helpers/config.js";
+import {
+  mixedAssistant,
+  mixedAssistantWithDefaults,
+  providerIssue,
+  threeRepoConfig,
+  useConfigFile,
+  validConfig,
+} from "../helpers/config.js";
 import { configIssuesOf } from "../helpers/errors.js";
 import { printedJson } from "../helpers/command-output.js";
 
@@ -15,13 +23,29 @@ const PI_MODEL = "openrouter/deepseek/deepseek-v4.1-flash";
 const NOTE =
   "note: the new model and effort apply only to new sessions. A continued session keeps the model and the effort that it started with. A continued pi session runs on the model that pi reported, if pi reported one.\n";
 
-// The report lines of the session roles in a file with no entry for them.
-const NONE_SESSIONS =
-  "ticket-planner: none\norchestrator: none\nquestion: none\nspec-planner: none\n" +
-  "issue-planner: none\nticket-list: none\nticket-list-review: none\n" +
-  "issue-draft: none\nissue-review: none\nissue-post: none\nwrite: none\nopener: none\nreuse: none\ntask: none\n";
-
 const runModel = (...args: string[]) => runCommand(model, "model", ...args);
+
+// The assistant roles of validConfig() as the command prints them.
+const ASSISTANT = {
+  plan: { provider: "claude", model: "opus", effort: "high", config: {} },
+  execute: { provider: "claude", model: "sonnet", effort: "medium", config: {} },
+  review: { provider: "claude", model: "opus", effort: "high", config: {} },
+};
+
+// The printed sessions.models: null for each role, with the given entries on top.
+function sessionModels(entries: Record<string, unknown> = {}): Record<string, unknown> {
+  return { ...Object.fromEntries(SESSION_ROLES.map((role) => [role, null])), ...entries };
+}
+
+// The output for one assistant role.
+function assistantOutput(role: string, entry: unknown): string {
+  return printedJson({ assistant: { [role]: entry } });
+}
+
+// The output for one session role or subagent role.
+function sessionOutput(role: string, entry: unknown): string {
+  return printedJson({ sessions: { models: { [role]: entry } } });
+}
 
 // Makes sure that the file still holds before and that its folder holds no other file.
 function expectNothingChanged({ dir, path }: { dir: string; path: string }, before: string): void {
@@ -59,7 +83,7 @@ function threeRepoWithPlan(
 
 describe("model", () => {
   describe("report", () => {
-    it("prints the model and the effort of each role", async () => {
+    it("prints each assistant role, and null for each session role with no entry", async () => {
       const file = useConfigFile((dataRoot) => printedJson(rawWithProject(dataRoot)));
       const before = readFileSync(file.path, "utf8");
 
@@ -67,32 +91,38 @@ describe("model", () => {
 
       expect(result).toEqual({
         code: 0,
-        out: `plan: opus (effort high)\nexecute: sonnet (effort medium)\nreview: opus (effort high)\n${NONE_SESSIONS}`,
+        out: printedJson({ assistant: ASSISTANT, sessions: { models: sessionModels() } }),
         err: "",
       });
       expectNothingChanged(file, before);
     });
 
     it("prints only the role that --role names", async () => {
-      useConfigFile((dataRoot) => printedJson(rawWithProject(dataRoot)));
+      const file = useConfigFile((dataRoot) => printedJson(rawWithProject(dataRoot)));
+      const before = readFileSync(file.path, "utf8");
 
       const result = await runModel(REPO, "--role", "plan");
 
-      expect(result).toEqual({ code: 0, out: "plan: opus (effort high)\n", err: "" });
+      expect(result).toEqual({ code: 0, out: assistantOutput("plan", ASSISTANT.plan), err: "" });
+      expectNothingChanged(file, before);
     });
 
-    it("prints the entries of the session roles after the assistant roles", async () => {
+    it.each([
+      ["one session role", { orchestrator: { model: "opus", effort: "xhigh" } }],
+      [
+        "some session roles and a subagent role",
+        {
+          "ticket-planner": { model: "opus", effort: "xhigh" },
+          orchestrator: { model: "sonnet", effort: "max" },
+          question: { model: "opus", effort: "max" },
+          "spec-planner": { model: "sonnet", effort: "high" },
+          write: { model: "opus", effort: "max" },
+        },
+      ],
+    ])("prints the entries of %s after the assistant roles", async (_name, models) => {
       useConfigFile((dataRoot) => {
         const raw = rawWithProject(dataRoot);
-        raw.repos.tasker.sessions = {
-          models: {
-            "ticket-planner": { model: "opus", effort: "xhigh" },
-            orchestrator: { model: "sonnet", effort: "max" },
-            question: { model: "opus", effort: "max" },
-            "spec-planner": { model: "sonnet", effort: "high" },
-            write: { model: "opus", effort: "max" },
-          },
-        };
+        raw.repos.tasker.sessions = { models };
         return printedJson(raw);
       });
 
@@ -100,15 +130,44 @@ describe("model", () => {
 
       expect(result).toEqual({
         code: 0,
-        out:
-          "plan: opus (effort high)\nexecute: sonnet (effort medium)\nreview: opus (effort high)\n" +
-          "ticket-planner: opus (effort xhigh)\norchestrator: sonnet (effort max)\n" +
-          "question: opus (effort max)\nspec-planner: sonnet (effort high)\n" +
-          "issue-planner: none\nticket-list: none\nticket-list-review: none\n" +
-          "issue-draft: none\nissue-review: none\nissue-post: none\nwrite: opus (effort max)\nopener: none\nreuse: none\ntask: none\n",
+        out: printedJson({ assistant: ASSISTANT, sessions: { models: sessionModels(models) } }),
         err: "",
       });
-      expect(result.out).not.toMatch(/^operator:/m);
+    });
+
+    it("prints the provider and the config with the defaults of each assistant role", async () => {
+      useConfigFile((dataRoot) => {
+        const raw = rawWithProject(dataRoot);
+        raw.repos.tasker.assistant = mixedAssistant();
+        return printedJson(raw);
+      });
+
+      const result = await runModel(REPO);
+
+      expect(result).toEqual({
+        code: 0,
+        out: printedJson({ assistant: mixedAssistantWithDefaults(), sessions: { models: sessionModels() } }),
+        err: "",
+      });
+    });
+
+    it("prints the same values as show-config --all", async () => {
+      useConfigFile((dataRoot) => {
+        const raw = rawWithProject(dataRoot);
+        raw.repos.tasker.assistant = mixedAssistant();
+        raw.repos.tasker.sessions = { models: { orchestrator: { model: "opus", effort: "xhigh" } } };
+        return printedJson(raw);
+      });
+
+      const shown = await runCommand(showConfig, "show-config", "--repo", REPO, "--all");
+      const result = await runModel(REPO);
+
+      const { assistant, sessions } = JSON.parse(shown.out);
+      expect(result).toEqual({
+        code: 0,
+        out: printedJson({ assistant, sessions: { models: sessions.models } }),
+        err: "",
+      });
     });
 
     it.each(["operator", "planner"])("rejects the role %s as not a choice", async (role) => {
@@ -160,11 +219,19 @@ describe("model", () => {
       const specPlanner = await runModel(REPO, "--role", "spec-planner");
       const subagent = await runModel(REPO, "--role", "issue-post");
 
-      expect(none).toEqual({ code: 0, out: "ticket-planner: none\n", err: "" });
-      expect(entry).toEqual({ code: 0, out: "orchestrator: opus (effort xhigh)\n", err: "" });
-      expect(question).toEqual({ code: 0, out: "question: none\n", err: "" });
-      expect(specPlanner).toEqual({ code: 0, out: "spec-planner: opus (effort high)\n", err: "" });
-      expect(subagent).toEqual({ code: 0, out: "issue-post: none\n", err: "" });
+      expect(none).toEqual({ code: 0, out: sessionOutput("ticket-planner", null), err: "" });
+      expect(entry).toEqual({
+        code: 0,
+        out: sessionOutput("orchestrator", { model: "opus", effort: "xhigh" }),
+        err: "",
+      });
+      expect(question).toEqual({ code: 0, out: sessionOutput("question", null), err: "" });
+      expect(specPlanner).toEqual({
+        code: 0,
+        out: sessionOutput("spec-planner", { model: "opus", effort: "high" }),
+        err: "",
+      });
+      expect(subagent).toEqual({ code: 0, out: sessionOutput("issue-post", null), err: "" });
     });
 
     it("prints the loader errors for an invalid configuration", async () => {
@@ -196,8 +263,6 @@ describe("model", () => {
   });
 
   describe("repo key", () => {
-    const THREE_REPO_TASKER_REPORT = `plan: opus (effort high)\nexecute: sonnet (effort medium)\nreview: opus (effort high)\n${NONE_SESSIONS}`;
-
     it("prints the report of the repo whose key contains a slash", async () => {
       useConfigFile((dataRoot) => {
         const raw = threeRepoConfig();
@@ -211,7 +276,11 @@ describe("model", () => {
 
       const result = await runModel("codeguru42/tasker");
 
-      expect(result).toEqual({ code: 0, out: THREE_REPO_TASKER_REPORT, err: "" });
+      expect(result).toEqual({
+        code: 0,
+        out: printedJson({ assistant: ASSISTANT, sessions: { models: sessionModels() } }),
+        err: "",
+      });
     });
 
     it("sets the model and the effort of a role of the repo that the key names", async () => {
@@ -222,7 +291,11 @@ describe("model", () => {
 
       const result = await runModel("codeguru42/tasker", "opus", "--role", "plan", "--effort", "high");
 
-      expect(result).toEqual({ code: 0, out: "plan: opus (effort high)\n", err: NOTE });
+      expect(result).toEqual({
+        code: 0,
+        out: assistantOutput("plan", { provider: "claude", model: "opus", effort: "high", config: {} }),
+        err: NOTE,
+      });
       expect(readFileSync(file.path, "utf8")).toBe(printedJson(expected));
     });
 
@@ -278,20 +351,28 @@ describe("model", () => {
       const set = await runModel(REPO, "sonnet", "--role", "plan", "--effort", "low");
 
       expect(printed.code).toBe(0);
-      expect(set).toEqual({ code: 0, out: "plan: sonnet (effort low)\n", err: NOTE });
+      expect(set).toEqual({
+        code: 0,
+        out: assistantOutput("plan", { provider: "claude", model: "sonnet", effort: "low", config: {} }),
+        err: NOTE,
+      });
       expect(existsSync(file.dataRoot)).toBe(false);
     });
   });
 
   describe("set", () => {
-    it("sets the model and the effort of the role and prints the new line and the note", async () => {
+    it("sets the model and the effort of the role and prints the new entry and the note", async () => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
       const expected = rawFile(file.dataRoot);
       expected.repos.tasker.assistant.plan = { provider: "claude", model: "claude-opus-5-5", effort: "low" };
 
       const result = await runModel(REPO, "--role", "plan", "claude-opus-5-5", "--effort", "low");
 
-      expect(result).toEqual({ code: 0, out: "plan: claude-opus-5-5 (effort low)\n", err: NOTE });
+      expect(result).toEqual({
+        code: 0,
+        out: assistantOutput("plan", { provider: "claude", model: "claude-opus-5-5", effort: "low", config: {} }),
+        err: NOTE,
+      });
       expectNothingChanged(file, printedJson(expected));
     });
 
@@ -310,7 +391,16 @@ describe("model", () => {
 
       const result = await runModel(REPO, "--role", "execute", PI_MODEL);
 
-      expect(result).toEqual({ code: 0, out: `execute: ${PI_MODEL} (effort medium)\n`, err: NOTE });
+      expect(result).toEqual({
+        code: 0,
+        out: assistantOutput("execute", {
+          provider: "pi",
+          model: PI_MODEL,
+          effort: "medium",
+          config: { trustedExtensions: ["builtin:codemode"], correctiveTurns: 2 },
+        }),
+        err: NOTE,
+      });
       expectNothingChanged(file, printedJson(expected));
     });
 
@@ -333,7 +423,11 @@ describe("model", () => {
 
       const result = await runModel(REPO, "--role", "review", "--effort", "low");
 
-      expect(result).toEqual({ code: 0, out: "review: opus (effort low)\n", err: NOTE });
+      expect(result).toEqual({
+        code: 0,
+        out: assistantOutput("review", { provider: "claude", model: "opus", effort: "low", config: {} }),
+        err: NOTE,
+      });
       expectNothingChanged(file, printedJson(expected));
     });
 
@@ -370,7 +464,7 @@ describe("model", () => {
 
       const result = await runModel(REPO, "--role", role, "opus", "--effort", "high");
 
-      expect(result).toEqual({ code: 0, out: `${role}: opus (effort high)\n`, err: NOTE });
+      expect(result).toEqual({ code: 0, out: sessionOutput(role, { model: "opus", effort: "high" }), err: NOTE });
       expectNothingChanged(file, printedJson(expected));
     });
 
@@ -388,7 +482,11 @@ describe("model", () => {
 
       const result = await runModel(REPO, "--role", "ticket-planner", "claude-opus-5-5", "--effort", "xhigh");
 
-      expect(result).toEqual({ code: 0, out: "ticket-planner: claude-opus-5-5 (effort xhigh)\n", err: NOTE });
+      expect(result).toEqual({
+        code: 0,
+        out: sessionOutput("ticket-planner", { model: "claude-opus-5-5", effort: "xhigh" }),
+        err: NOTE,
+      });
       expectNothingChanged(file, printedJson(expected));
     });
 
@@ -406,7 +504,11 @@ describe("model", () => {
 
       const result = await runModel(REPO, "--role", "ticket-planner", PI_MODEL, "--effort", "xhigh");
 
-      expect(result).toEqual({ code: 0, out: `ticket-planner: ${PI_MODEL} (effort xhigh)\n`, err: NOTE });
+      expect(result).toEqual({
+        code: 0,
+        out: sessionOutput("ticket-planner", { model: PI_MODEL, effort: "xhigh" }),
+        err: NOTE,
+      });
       expectNothingChanged(file, printedJson(expected));
     });
 
@@ -421,7 +523,7 @@ describe("model", () => {
 
       const result = await runModel(REPO, "--role", "reuse", "--effort", "max");
 
-      expect(result).toEqual({ code: 0, out: "reuse: opus (effort max)\n", err: NOTE });
+      expect(result).toEqual({ code: 0, out: sessionOutput("reuse", { model: "opus", effort: "max" }), err: NOTE });
       expectNothingChanged(file, printedJson(expected));
     });
 
@@ -439,7 +541,7 @@ describe("model", () => {
 
       const result = await runModel(REPO, "--role", role, "--effort", effort);
 
-      expect(result).toEqual({ code: 0, out: `${role}: opus (effort ${effort})\n`, err: NOTE });
+      expect(result).toEqual({ code: 0, out: sessionOutput(role, { model: "opus", effort }), err: NOTE });
       expectNothingChanged(file, printedJson(expected));
     });
 
@@ -454,7 +556,11 @@ describe("model", () => {
 
       const result = await runModel(REPO, "--role", "issue-review", "sonnet");
 
-      expect(result).toEqual({ code: 0, out: "issue-review: sonnet (effort high)\n", err: NOTE });
+      expect(result).toEqual({
+        code: 0,
+        out: sessionOutput("issue-review", { model: "sonnet", effort: "high" }),
+        err: NOTE,
+      });
       expectNothingChanged(file, printedJson(expected));
     });
 
@@ -469,7 +575,11 @@ describe("model", () => {
 
       const result = await runModel(REPO, "--role", "orchestrator", "sonnet");
 
-      expect(result).toEqual({ code: 0, out: "orchestrator: sonnet (effort xhigh)\n", err: NOTE });
+      expect(result).toEqual({
+        code: 0,
+        out: sessionOutput("orchestrator", { model: "sonnet", effort: "xhigh" }),
+        err: NOTE,
+      });
       expectNothingChanged(file, printedJson(expected));
     });
   });
@@ -593,13 +703,13 @@ describe("model", () => {
     });
 
     it.each(["issue-planner", "ticket-list", "ticket-list-review", "task", "opener", "reuse", "spec-planner"])(
-      "prints the none line for the role %s with no entry",
+      "prints null for the role %s with no entry",
       async (role) => {
         useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
 
         const result = await runModel(REPO, "--role", role);
 
-        expect(result).toEqual({ code: 0, out: `${role}: none\n`, err: "" });
+        expect(result).toEqual({ code: 0, out: sessionOutput(role, null), err: "" });
       },
     );
 
