@@ -27,6 +27,7 @@ const ROLE_HELP =
 
 interface ModelOptions {
   role?: Role;
+  model?: string;
   effort?: (typeof SESSION_EFFORTS)[number];
 }
 
@@ -58,16 +59,16 @@ export const model: RegisterCommand = (program, io) => {
       "Print as JSON, or set, the model and the effort of each assistant role, each session role and each subagent role for a repo",
     )
     .argument("<repo>", "The key of a repo in repos of the configuration, for example codeguru42/tasker")
-    .argument("[model]", "The new model of the role. It must pass the model check of the provider")
     .addOption(new Option("--role <role>", ROLE_HELP).choices(ROLES))
+    .option("--model <model>", "The new model of the role. It must pass the model check of the provider")
     .addOption(
       new Option(
         "--effort <effort>",
         "The new effort of the role. xhigh and max are for a session role or a subagent role only",
       ).choices(SESSION_EFFORTS),
     )
-    .action((repoKey: string, newModel: string | undefined, options: ModelOptions) => {
-      const { role, effort } = options;
+    .action((repoKey: string, options: ModelOptions) => {
+      const { role, model: newModel, effort } = options;
       const set = newModel !== undefined || effort !== undefined;
       if (set && role === undefined) fail(io, "name the role with --role");
       const { path, text, config } = orFail(io, () => loadConfigFile());
@@ -78,7 +79,7 @@ export const model: RegisterCommand = (program, io) => {
       }
       if (isSessionRole(role) && config.repos[repoKey].sessions.models[role] === undefined) {
         if (newModel === undefined || effort === undefined) {
-          fail(io, `the role ${role} has no entry: give the model and --effort`);
+          fail(io, `the role ${role} has no entry: give --model and --effort`);
         }
       }
       const change = { model: newModel, effort };
