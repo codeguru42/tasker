@@ -20,8 +20,8 @@ export function upstreamOf(model: string): string | undefined {
 // A provider with no model rule accepts every model.
 export function modelIssue(provider: AssistantProviderId, model: string): string | undefined {
   switch (provider) {
-    case "claude-code":
-      return CLAUDE_CODE_MODEL.test(model) ? undefined : `is not a claude-code model: ${model}`;
+    case "claude":
+      return CLAUDE_CODE_MODEL.test(model) ? undefined : `is not a claude model: ${model}`;
     case "pi": {
       const parts = piModelParts(model);
       if (!parts) return `is not a pi model in the form <provider>/<model-id>: ${model}`;

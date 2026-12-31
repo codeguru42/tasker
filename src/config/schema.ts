@@ -216,7 +216,7 @@ const ModelsSchema = z.strictObject({
 // The assistant roles, in the order of the report of tasker model.
 export const ASSISTANT_ROLES = ModelsSchema.keyof().options;
 
-const AssistantProviderSchema = z.enum(["claude-code", "pi", "codex"]);
+const AssistantProviderSchema = z.enum(["claude", "pi", "codex"]);
 
 function checkTrustedExtensions(assistant: unknown, ctx: z.RefinementCtx): void {
   if (!isObject(assistant) || !Object.hasOwn(assistant, "trustedExtensions")) return;
@@ -347,18 +347,13 @@ export const SUBAGENT_ROLES = z.strictObject(subagentRoleShape).keyof().options;
 // The values of the effort of a session role or a subagent role. They hold each effort of an assistant role.
 export const SESSION_EFFORTS = SessionRoleSchema.shape.effort.options;
 
-// The provider whose model forms an agent kind uses.
-const SESSION_KIND_PROVIDERS: Record<z.output<typeof SessionKindSchema>, AssistantProviderId> = {
-  claude: "claude-code",
-  pi: "pi",
-};
-
 // Same rule as checkModels: this check runs with when, so sessions is raw input.
+// Each agent kind is also the id of the provider whose model forms it uses.
 function checkSessionModels(sessions: unknown, ctx: z.RefinementCtx): void {
   if (!isObject(sessions)) return;
   const kind = SessionKindSchema.safeParse(sessions.kind);
   if (!kind.success) return;
-  addModelIssues(sessions.models, SESSION_ROLES, SESSION_KIND_PROVIDERS[kind.data], ["models"], ctx);
+  addModelIssues(sessions.models, SESSION_ROLES, kind.data, ["models"], ctx);
 }
 
 const SessionsSchema = z

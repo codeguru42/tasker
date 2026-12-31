@@ -214,7 +214,7 @@ describe("claudeModelCheck", () => {
     });
   });
 
-  it("gives ok for a claude-code model", async () => {
+  it("gives ok for a claude model", async () => {
     expect(await claudeModelCheck("opus").run({})).toEqual({
       status: "ok",
       detail: "opus is a claude model",
@@ -229,7 +229,7 @@ describe("claudeModelCheck", () => {
   });
 });
 
-describe("the claude-code provider checks", () => {
+describe("the claude provider checks", () => {
   const repos = [{ key: "tasker", assistant: validConfig().repos.tasker.assistant }];
 
   it("gives no check for no repo", () => {

@@ -5,7 +5,7 @@ import { checkSummaries } from "../helpers/doctor.js";
 import { validConfig } from "../helpers/config.js";
 import { REPORTED_PI_MODEL, ROUTER_PI_MODEL } from "../helpers/pi-provider.js";
 
-type Id = "claude-code" | "codex" | "pi";
+type Id = "claude" | "codex" | "pi";
 
 function repoWith(provider: Id) {
   const raw = validConfig();
@@ -19,10 +19,10 @@ function repoWith(provider: Id) {
 }
 
 describe("createAssistantProvider", () => {
-  it("gives the claude-code provider with the model and the effort of the role", () => {
-    const selected = createAssistantProvider(repoWith("claude-code"), "execute");
+  it("gives the claude provider with the model and the effort of the role", () => {
+    const selected = createAssistantProvider(repoWith("claude"), "execute");
 
-    expect(selected.provider.id).toBe("claude-code");
+    expect(selected.provider.id).toBe("claude");
     expect({ model: selected.model, effort: selected.effort }).toEqual({ model: "sonnet", effort: "medium" });
   });
 
@@ -41,15 +41,15 @@ describe("createAssistantProvider", () => {
 });
 
 describe("createSessionProvider", () => {
-  it("gives the claude-code provider with the recorded model and effort", () => {
+  it("gives the claude provider with the recorded model and effort", () => {
     const selected = createSessionProvider({
-      provider: "claude-code",
+      provider: "claude",
       model: "opus[1m]",
       effort: "low",
       trustedExtensions: [],
     });
 
-    expect(selected.provider.id).toBe("claude-code");
+    expect(selected.provider.id).toBe("claude");
     expect({ model: selected.model, effort: selected.effort }).toEqual({ model: "opus[1m]", effort: "low" });
   });
 });
@@ -78,7 +78,7 @@ it("gives the pi provider for a recorded session", () => {
 });
 
 describe("createSessionProvider with a reported model", () => {
-  const recorded = (provider: "claude-code" | "codex" | "pi", model: string, reportedModel?: string) => ({
+  const recorded = (provider: "claude" | "codex" | "pi", model: string, reportedModel?: string) => ({
     provider,
     model,
     effort: "low" as const,
@@ -95,7 +95,7 @@ describe("createSessionProvider with a reported model", () => {
   });
 
   it.each([
-    ["claude-code", "opus"],
+    ["claude", "opus"],
     ["codex", "gpt-5"],
   ] as const)("gives %s the recorded model", (provider, model) => {
     expect(createSessionProvider(recorded(provider, model, "other-model")).model).toBe(model);
@@ -111,8 +111,8 @@ function configWith(providers: Record<string, Id>) {
 }
 
 describe("assistantDoctorChecks", () => {
-  it("gives the claude checks once for two claude-code repos", () => {
-    const checks = assistantDoctorChecks(configWith({ a: "claude-code", b: "claude-code" }));
+  it("gives the claude checks once for two claude repos", () => {
+    const checks = assistantDoctorChecks(configWith({ a: "claude", b: "claude" }));
 
     expect(checks.map((check) => check.name)).toEqual([
       "claude version",

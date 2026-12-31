@@ -218,7 +218,7 @@ export function seedExecuteSession(
 ): StoredSession {
   return store.recordExecuteSession(taskId, version, {
     sessionId: TEST_EXECUTE_SESSION_ID,
-    provider: "claude-code",
+    provider: "claude",
     model: "sonnet",
     effort: "medium",
     ...change,
@@ -255,7 +255,7 @@ export function seedExecuteFixTurn(
 export function seedPlanSession(store: TaskStore, taskId: number, change: Partial<NewSession> = {}): StoredSession {
   return store.recordPlanSession(taskId, {
     sessionId: TEST_SESSION_ID,
-    provider: "claude-code",
+    provider: "claude",
     model: "opus",
     effort: "high",
     ...change,
@@ -273,7 +273,7 @@ export function seedReviewSession(
 ): StoredSession {
   return store.recordReviewSession(taskId, number, {
     sessionId: TEST_REVIEW_SESSION_ID,
-    provider: "claude-code",
+    provider: "claude",
     model: "opus",
     effort: "high",
     ...change,

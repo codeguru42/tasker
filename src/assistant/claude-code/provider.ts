@@ -106,7 +106,7 @@ export function createClaudeCodeProvider(
 ): AssistantProvider {
   const platform = options.platform ?? process.platform;
   return {
-    id: "claude-code",
+    id: "claude",
     async run(input) {
       const env = childEnv(input.env, []);
       const { sandbox } = input;

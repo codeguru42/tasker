@@ -549,7 +549,7 @@ describe("parseConfig assistant", () => {
 
   it("rejects an assistant given as a bare string", () => {
     const raw = validConfig();
-    raw.repos.tasker.assistant = "claude-code";
+    raw.repos.tasker.assistant = "claude";
     expectIssueAt(issuesOf(raw), "repos.tasker.assistant");
   });
 
@@ -559,7 +559,7 @@ describe("parseConfig assistant", () => {
     expect(issuesOf(raw)).toContain("repos.tasker.assistant.model: unrecognized key");
   });
 
-  it.each(["plan", "execute", "review"])("rejects a claude-code model of an unknown form in %s", (role) => {
+  it.each(["plan", "execute", "review"])("rejects a claude model of an unknown form in %s", (role) => {
     const raw = validConfig();
     raw.repos.tasker.assistant.models[role].model = "gpt-5";
     expect(issuesOf(raw)).toEqual([`repos.tasker.assistant.models.${role}.model: is not a claude model: gpt-5`]);
@@ -633,7 +633,7 @@ describe("parseConfig assistant", () => {
 
     it("adds no model issue when assistant is a string", () => {
       const raw = validConfig();
-      raw.repos.tasker.assistant = "claude-code";
+      raw.repos.tasker.assistant = "claude";
       expect(issuesOf(raw)).toEqual(["repos.tasker.assistant: Invalid input: expected object, received string"]);
     });
 

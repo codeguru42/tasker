@@ -636,7 +636,7 @@ describe("prepareTaskPlanModeRun", () => {
     const fixture = await useAssistantRunFixture({ claude: { stream: claudeSample("resume") } });
     const { claude } = fixture;
     const recorded: RecordedSession = {
-      provider: "claude-code",
+      provider: "claude",
       model: "haiku",
       effort: "low",
       trustedExtensions: [] as string[],
@@ -661,7 +661,7 @@ describe("prepareTaskPlanModeRun", () => {
     const fixture = await useAssistantRunFixture({ claude: { stream: claudeSample("resume") } });
     const trustedExtensions = ["old-package", "builtin:codemode"];
     const recorded: RecordedSession = {
-      provider: "claude-code",
+      provider: "claude",
       model: "haiku",
       effort: "low",
       trustedExtensions,
@@ -989,7 +989,7 @@ describe("prepareTaskExecuteRun", () => {
 
   it("continues a recorded session with --resume on every start", async () => {
     const recorded = {
-      provider: "claude-code",
+      provider: "claude",
       model: "haiku",
       effort: "low",
       trustedExtensions: [] as string[],
@@ -1010,7 +1010,7 @@ describe("prepareTaskExecuteRun", () => {
     }
   });
 
-  it("denies the credentials of Codex to the shell of a claude-code run", async () => {
+  it("denies the credentials of Codex to the shell of a claude run", async () => {
     const { claude } = await prepareAndStartExecute(
       { claude: { stream: claudeSample("plain") } },
       { env: (env) => ({ ...env, CODEX_HOME: "/cx" }) },
@@ -1021,7 +1021,7 @@ describe("prepareTaskExecuteRun", () => {
     });
   });
 
-  it("denies each pi credential file to the shell of a claude-code run", async () => {
+  it("denies each pi credential file to the shell of a claude run", async () => {
     const { claude } = await prepareAndStartExecute(
       { claude: { stream: claudeSample("plain") } },
       { env: (env) => ({ ...env, TASKER_PI_CODING_AGENT_DIR: "/pi/custom" }) },
@@ -1040,7 +1040,7 @@ describe("prepareTaskExecuteRun", () => {
     });
   });
 
-  it("denies PI_CODING_AGENT_DIR files to the shell of a claude-code run", async () => {
+  it("denies PI_CODING_AGENT_DIR files to the shell of a claude run", async () => {
     const { claude } = await prepareAndStartExecute(
       { claude: { stream: claudeSample("plain") } },
       { env: (env) => ({ ...env, PI_CODING_AGENT_DIR: "/u" }) },
@@ -1212,7 +1212,7 @@ describe("the values of a session in an execute run", () => {
     expect(outcome.usage).toEqual(CODEX_RESUME_USAGE);
   });
 
-  it("leaves the five columns NULL for a claude-code run", async () => {
+  it("leaves the five columns NULL for a claude run", async () => {
     const { started, prepared } = await prepareAndStartExecute(
       { claude: { stream: claudeSample("plain") } },
       {
@@ -1227,7 +1227,7 @@ describe("the values of a session in an execute run", () => {
 });
 
 describe("the model of a continued session", () => {
-  const continuedRun = async (provider: "pi" | "claude-code", model: string) => {
+  const continuedRun = async (provider: "pi" | "claude", model: string) => {
     const fixture = await useAssistantRunFixture({ claude: { stream: claudeSample("resume") } });
     const piConfig = structuredClone(fixture.config);
     if (provider === "pi") piConfig.repos[fixture.started.repoKey].assistant.provider = "pi";
@@ -1265,8 +1265,8 @@ describe("the model of a continued session", () => {
     expect(prepared.session.model).toBe(ROUTER_PI_MODEL);
   });
 
-  it("runs a continued claude-code session on the recorded model", async () => {
-    const { captured, prepared } = await continuedRun("claude-code", "haiku");
+  it("runs a continued claude session on the recorded model", async () => {
+    const { captured, prepared } = await continuedRun("claude", "haiku");
 
     expect(captured?.model).toBe("haiku");
     expect(prepared.session.model).toBe("haiku");

@@ -42,5 +42,5 @@ export function claudeLoginCheck(timeoutMs = 5000): Check {
 
 // The model forms have one home, modelIssue().
 export function claudeModelCheck(model: string): Check {
-  return assistantModelCheck("claude-code", `claude model: ${model}`, model);
+  return assistantModelCheck("claude", `claude model: ${model}`, model);
 }

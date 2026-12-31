@@ -18,7 +18,7 @@ export function validConfig(): Record<string, any> {
         remote: "git@github.com:codeguru42/tasker.git",
         issueTracker: { provider: "github", account: "codeguru42" },
         assistant: {
-          provider: "claude-code",
+          provider: "claude",
           models: {
             plan: { model: "opus", effort: "high" },
             execute: { model: "sonnet", effort: "medium" },
@@ -50,7 +50,7 @@ export function writeTempConfig(raw: unknown): { dir: string; path: string } {
 export function splitRoleModelsRepo() {
   return {
     assistant: {
-      provider: "claude-code",
+      provider: "claude",
       models: {
         plan: { model: "sonnet", effort: "low" },
         execute: { model: "sonnet", effort: "medium" },

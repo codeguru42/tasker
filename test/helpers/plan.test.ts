@@ -315,7 +315,7 @@ describe("seedPlanSession", () => {
 
       expect(session).toEqual({
         sessionId: TEST_SESSION_ID,
-        provider: "claude-code",
+        provider: "claude",
         model: "opus",
         effort: "high",
         trustedExtensions: defaultTrustedExtensions(),
@@ -330,7 +330,7 @@ describe("seedPlanSession", () => {
 
       const session = seedPlanSession(store, task.id, { sessionId: "x", effort: "low" });
 
-      expect(session).toMatchObject({ sessionId: "x", effort: "low", model: "opus", provider: "claude-code" });
+      expect(session).toMatchObject({ sessionId: "x", effort: "low", model: "opus", provider: "claude" });
     });
   });
 });
@@ -345,7 +345,7 @@ describe("seedReviewSession", () => {
 
       expect(session).toEqual({
         sessionId: TEST_REVIEW_SESSION_ID,
-        provider: "claude-code",
+        provider: "claude",
         model: "opus",
         effort: "high",
         trustedExtensions: defaultTrustedExtensions(),
@@ -364,7 +364,7 @@ describe("seedReviewSession", () => {
 
       const session = seedReviewSession(store, task.id, 1, { sessionId: "x", effort: "low" });
 
-      expect(session).toMatchObject({ sessionId: "x", effort: "low", model: "opus", provider: "claude-code" });
+      expect(session).toMatchObject({ sessionId: "x", effort: "low", model: "opus", provider: "claude" });
     });
   });
 });
@@ -379,7 +379,7 @@ describe("seedExecuteSession", () => {
 
       expect(session).toEqual({
         sessionId: TEST_EXECUTE_SESSION_ID,
-        provider: "claude-code",
+        provider: "claude",
         model: "sonnet",
         effort: "medium",
         trustedExtensions: defaultTrustedExtensions(),
@@ -395,7 +395,7 @@ describe("seedExecuteSession", () => {
 
       const session = seedExecuteSession(store, task.id, 1, { sessionId: "x", effort: "low" });
 
-      expect(session).toMatchObject({ sessionId: "x", effort: "low", model: "sonnet", provider: "claude-code" });
+      expect(session).toMatchObject({ sessionId: "x", effort: "low", model: "sonnet", provider: "claude" });
     });
   });
 });

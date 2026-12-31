@@ -231,4 +231,6 @@ SET pr_url = (
   LIMIT 1
 )
 WHERE pr_number IS NOT NULL;`,
+  `UPDATE sessions SET provider = 'claude' WHERE provider = 'claude-code';
+UPDATE quota_events SET provider = 'claude' WHERE provider = 'claude-code';`,
 ];

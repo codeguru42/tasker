@@ -13,8 +13,8 @@ describe("modelIssue", () => {
     "claude-3-5-haiku-20241022",
     "opus[1m]",
     "claude-sonnet-5-5[1m]",
-  ])("accepts the claude-code model %s", (model) => {
-    expect(modelIssue("claude-code", model)).toBeUndefined();
+  ])("accepts the claude model %s", (model) => {
+    expect(modelIssue("claude", model)).toBeUndefined();
   });
 
   it.each([
@@ -28,8 +28,8 @@ describe("modelIssue", () => {
     "opus[1m][1m]",
     "[1m]",
     " opus",
-  ])("rejects the claude-code model %j", (model) => {
-    expect(modelIssue("claude-code", model)).toBe(`is not a claude model: ${model}`);
+  ])("rejects the claude model %j", (model) => {
+    expect(modelIssue("claude", model)).toBe(`is not a claude model: ${model}`);
   });
 
   it("accepts every model for codex", () => {

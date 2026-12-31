@@ -804,7 +804,7 @@ export function seedCreditsApprovalIn(dataRoot: string, taskId: number, resetsAt
   return withDataRootStore(dataRoot, (store) => seedCreditsApproval(store, taskId, resetsAt));
 }
 
-// Records event as the last quota event of repoKey, with the provider claude-code, in the store of dataRoot. It gives
+// Records event as the last quota event of repoKey, with the provider claude, in the store of dataRoot. It gives
 // back the record as the store holds it.
 export function seedQuotaEvent(
   dataRoot: string,
@@ -812,7 +812,7 @@ export function seedQuotaEvent(
   event: AssistantEvent = claudeRateLimitEvent(),
 ): QuotaEventRecord {
   return withDataRootStore(dataRoot, (store) => {
-    store.recordQuotaEvent(repoKey, "claude-code", event);
+    store.recordQuotaEvent(repoKey, "claude", event);
     return store.listQuotaEvents(repoKey)[0];
   });
 }

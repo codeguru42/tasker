@@ -38,7 +38,7 @@ function planningTask(): { dataRoot: string; task: Task } {
 }
 
 // The quota check of a run: the policy of the repo, the threshold 0.9 and a prepared-like object with the
-// claude-code provider and the approved window, if any.
+// claude provider and the approved window, if any.
 function quotaOf(overagePolicy: "decline" | "ask", approvedResetsAt?: number) {
   return {
     repo: { overagePolicy, quotaApprovalThreshold: 0.9 },

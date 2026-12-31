@@ -405,7 +405,7 @@ describe("useRefineFixture", () => {
   it("records the plan session", async () => {
     const fixture = await useRefineFixture({});
 
-    expect(fixture.session).toMatchObject({ sessionId: TEST_SESSION_ID, provider: "claude-code", model: "opus" });
+    expect(fixture.session).toMatchObject({ sessionId: TEST_SESSION_ID, provider: "claude", model: "opus" });
     expect(withDataRootStore(fixture.started.dataRoot, (store) => store.planSession(fixture.task.id))).toEqual(
       fixture.session,
     );
@@ -431,7 +431,7 @@ describe("useReviewedRefineFixture", () => {
 
     expect(latestTaskOf(dataRoot, key).state).toBe("reviewed");
     expect(fixture.task.state).toBe("reviewed");
-    expect(fixture.session).toMatchObject({ sessionId: TEST_SESSION_ID, provider: "claude-code", model: "opus" });
+    expect(fixture.session).toMatchObject({ sessionId: TEST_SESSION_ID, provider: "claude", model: "opus" });
     expect(fixture.verifyRun?.number).toBe(1);
     expect(fixture.review?.number).toBe(1);
     expect(fixture.review?.findings.map((entry) => entry.dismissed)).toEqual([null, null]);

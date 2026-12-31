@@ -252,7 +252,7 @@ describe("noResetsAt", () => {
 });
 
 describe("claudeApprovalWarningEvent", () => {
-  it("gives a warning of the claude-code provider at the default threshold 0.9", () => {
+  it("gives a warning of the claude provider at the default threshold 0.9", () => {
     expect(detect(claudeApprovalWarningEvent(), 0.9)).toEqual({ utilization: 0.95, resetsAt: 1792206000 });
   });
 

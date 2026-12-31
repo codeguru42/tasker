@@ -76,11 +76,11 @@ export const LINUX_SANDBOX_PROGRAMS = [
 // The reason that this host cannot build the sandbox, or undefined. env is the env that claude gets.
 export function sandboxHostRefusal(platform: NodeJS.Platform, env: NodeJS.ProcessEnv): string | undefined {
   if (platform !== "linux" && platform !== "darwin") {
-    return `the claude-code provider cannot enforce a sandbox on ${platform}`;
+    return `the claude provider cannot enforce a sandbox on ${platform}`;
   }
   if (platform === "darwin") return undefined;
   for (const { program } of LINUX_SANDBOX_PROGRAMS) {
-    if (!isOnPath(program, env)) return `the claude-code sandbox needs ${program}, and ${program} is not on PATH`;
+    if (!isOnPath(program, env)) return `the claude sandbox needs ${program}, and ${program} is not on PATH`;
   }
   return undefined;
 }

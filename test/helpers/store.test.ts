@@ -1525,12 +1525,12 @@ describe("seedCreditsApprovalIn", () => {
 });
 
 describe("seedQuotaEvent", () => {
-  it("records the default event of the repo with the provider claude-code and gives the record", () => {
+  it("records the default event of the repo with the provider claude and gives the record", () => {
     const dataRoot = join(useTempDir("tasker-seed-quota-"), "data");
 
     const record = seedQuotaEvent(dataRoot, "a/b");
 
-    expect(record).toMatchObject({ repoKey: "a/b", provider: "claude-code", event: claudeRateLimitEvent() });
+    expect(record).toMatchObject({ repoKey: "a/b", provider: "claude", event: claudeRateLimitEvent() });
     expect(quotaEventsOf(dataRoot)).toEqual([record]);
   });
 

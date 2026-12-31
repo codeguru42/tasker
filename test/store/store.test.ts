@@ -202,7 +202,7 @@ describe("task store", () => {
   const recordReview = (taskId: number, number: number, change: Partial<NewSession> = {}) =>
     store.recordReviewSession(taskId, number, {
       sessionId: "r-1",
-      provider: "claude-code",
+      provider: "claude",
       model: "opus",
       effort: "high",
       ...change,
@@ -2065,7 +2065,7 @@ describe("task store", () => {
     ) =>
       db
         .prepare(
-          "INSERT INTO sessions (task_id, role, session_id, provider, model, effort, created_at, plan_version, review_number) VALUES (?, ?, ?, 'claude-code', 'opus', 'high', 't', ?, ?)",
+          "INSERT INTO sessions (task_id, role, session_id, provider, model, effort, created_at, plan_version, review_number) VALUES (?, ?, ?, 'claude', 'opus', 'high', 't', ?, ?)",
         )
         .run(taskId, role, sessionId, planVersion, reviewNumber);
 
@@ -2818,7 +2818,7 @@ describe("task store", () => {
       const task = store.createTask(newTask);
       const expected = {
         sessionId: "s-1",
-        provider: "claude-code",
+        provider: "claude",
         model: "opus",
         effort: "low",
         trustedExtensions: [],
@@ -2830,7 +2830,7 @@ describe("task store", () => {
           task_id: task.id,
           role: "plan",
           session_id: "s-1",
-          provider: "claude-code",
+          provider: "claude",
           model: "opus",
           effort: "low",
           created_at: "2026-01-01T00:00:00.000Z",
@@ -2848,7 +2848,7 @@ describe("task store", () => {
       const trustedExtensions = ["pkg", "builtin:codemode"];
       const session = store.recordPlanSession(task.id, {
         sessionId: "s-trusted",
-        provider: "claude-code",
+        provider: "claude",
         model: "opus",
         effort: "low",
         trustedExtensions,
@@ -2863,7 +2863,7 @@ describe("task store", () => {
       const key = "https://user:token@host/path";
       const session = store.recordPlanSession(task.id, {
         sessionId: "s-url",
-        provider: "claude-code",
+        provider: "claude",
         model: "opus",
         effort: "low",
         trustedExtensions: [key],
@@ -2941,7 +2941,7 @@ describe("task store", () => {
       seedPlanRevision(store, task.id);
       const expected = {
         sessionId: "s-1",
-        provider: "claude-code",
+        provider: "claude",
         model: "sonnet",
         effort: "medium",
         trustedExtensions: [],
@@ -2953,7 +2953,7 @@ describe("task store", () => {
           task_id: task.id,
           role: "execute",
           session_id: "s-1",
-          provider: "claude-code",
+          provider: "claude",
           model: "sonnet",
           effort: "medium",
           created_at: "2026-01-01T00:00:00.000Z",
@@ -3043,7 +3043,7 @@ describe("task store", () => {
       const task = store.createTask(newTask);
       expect(recordReview(task.id, 1)).toEqual({
         sessionId: "r-1",
-        provider: "claude-code",
+        provider: "claude",
         model: "opus",
         effort: "high",
         trustedExtensions: [],
@@ -3054,7 +3054,7 @@ describe("task store", () => {
           task_id: task.id,
           role: "review",
           session_id: "r-1",
-          provider: "claude-code",
+          provider: "claude",
           model: "opus",
           effort: "high",
           created_at: "2026-01-01T00:00:00.000Z",
@@ -3552,33 +3552,33 @@ describe("task store", () => {
 
     it("keeps the event as it came, with the provider and the injected time", () => {
       const event = { ...claudeRateLimitEvent(), unknown_field: { kept: true } };
-      store.recordQuotaEvent("a/repo", "claude-code", event);
+      store.recordQuotaEvent("a/repo", "claude", event);
       expect(store.listQuotaEvents()).toEqual([
-        { repoKey: "a/repo", provider: "claude-code", receivedAt: "2026-01-01T00:00:00.000Z", event },
+        { repoKey: "a/repo", provider: "claude", receivedAt: "2026-01-01T00:00:00.000Z", event },
       ]);
     });
 
     it("replaces the record of the same repo with a newer event", () => {
-      store.recordQuotaEvent("a/repo", "claude-code", claudeRateLimitEvent());
+      store.recordQuotaEvent("a/repo", "claude", claudeRateLimitEvent());
       clock = new Date("2026-01-02T00:00:00.000Z");
       const newer = claudeRateLimitEvent((info) => {
         info.utilization = 0.9;
       });
-      store.recordQuotaEvent("a/repo", "claude-code", newer);
+      store.recordQuotaEvent("a/repo", "claude", newer);
       expect(store.listQuotaEvents()).toEqual([
-        { repoKey: "a/repo", provider: "claude-code", receivedAt: "2026-01-02T00:00:00.000Z", event: newer },
+        { repoKey: "a/repo", provider: "claude", receivedAt: "2026-01-02T00:00:00.000Z", event: newer },
       ]);
     });
 
     it("lists the records sorted by repo key", () => {
-      store.recordQuotaEvent("b/repo", "claude-code", claudeRateLimitEvent());
-      store.recordQuotaEvent("a/repo", "claude-code", claudeRateLimitEvent());
+      store.recordQuotaEvent("b/repo", "claude", claudeRateLimitEvent());
+      store.recordQuotaEvent("a/repo", "claude", claudeRateLimitEvent());
       expect(store.listQuotaEvents().map((record) => record.repoKey)).toEqual(["a/repo", "b/repo"]);
     });
 
     it("lists only the record of the repo key that it gets", () => {
-      store.recordQuotaEvent("b/repo", "claude-code", claudeRateLimitEvent());
-      store.recordQuotaEvent("a/repo", "claude-code", claudeRateLimitEvent());
+      store.recordQuotaEvent("b/repo", "claude", claudeRateLimitEvent());
+      store.recordQuotaEvent("a/repo", "claude", claudeRateLimitEvent());
       expect(store.listQuotaEvents("b/repo").map((record) => record.repoKey)).toEqual(["b/repo"]);
       expect(store.listQuotaEvents("missing/repo")).toEqual([]);
     });

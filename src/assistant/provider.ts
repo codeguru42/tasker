@@ -185,7 +185,7 @@ export interface AssistantProvider {
 // The one switch on the provider id.
 function providerFor(id: AssistantProviderId): AssistantProvider {
   switch (id) {
-    case "claude-code":
+    case "claude":
       return createClaudeCodeProvider();
     case "codex":
       return createCodexProvider();
