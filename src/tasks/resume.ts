@@ -15,6 +15,7 @@ import { withRepoLock, withTaskLock } from "../store/locks.js";
 import type { NewEvent, ResumeWrites, Task, TaskEvent, TaskStore } from "../store/store.js";
 import type { RetryNext } from "./retry.js";
 import { originRow, type OriginTables } from "./origin-row.js";
+import { configForRun, type SessionOverride, type SessionUse } from "./session-override.js";
 import { vcsForRepo } from "../vcs/provider.js";
 import { requireBranch, requireWorktree, taskInState } from "./task-state.js";
 
@@ -31,6 +32,8 @@ export interface ResumeRequest {
   env: NodeJS.ProcessEnv;
   // How long the resume of an update waits for the repo lock, in milliseconds.
   repoLockWaitMs: number;
+  // The values for the new session of the next command. The resume refuses them when that command starts none.
+  override?: SessionOverride;
 }
 
 export interface ResumeResult {
@@ -125,7 +128,7 @@ async function resumeLocked(store: TaskStore, request: ResumeRequest): Promise<R
   const task = taskInState(store, request.taskId, "resume");
   const events = store.listEvents(request.taskId);
   // The guard comes first, so an update with no record needs no worktree.
-  const move = resumeMoveOf(task, events, "resume");
+  const move = resumeMoveOf(task, events, "resume", request);
   if (move.origin !== "updating_branch") {
     return restorePendingReopen(store, request, task, (restored) =>
       applyResumeMove(store, task, events, move, [], {}, restored),
@@ -175,9 +178,35 @@ interface ResumeMove {
 
 const REOPEN_ORIGINS = new Set<TaskState>(["accepted", "pushed", "in_peer_review"]);
 
+// The assistant session of the command that runs after the move. Only a review starts a new one.
+function sessionUseOf(next: ResumeNext): SessionUse {
+  switch (next) {
+    case "review":
+      return { kind: "new", role: "review" };
+    case "plan":
+    case "refine":
+    case "reopen":
+    case "review-feedback":
+      return { kind: "continued", session: "plan" };
+    case "execute":
+      return { kind: "continued", session: "execute" };
+    case "update-branch":
+      // No command runs after the move of this row.
+      return { kind: "none" };
+    default:
+      return { kind: "none", next };
+  }
+}
+
 // Finds the move of a task in a pause back to the state before the run that stopped. The caller holds the task lock and
-// made sure that the task is in a pause that command accepts. It refuses an origin with no row. It writes nothing.
-function resumeMoveOf(task: Task, events: readonly TaskEvent[], command: "resume" | "approve-credits"): ResumeMove {
+// made sure that the task is in a pause that command accepts. It refuses an origin with no row, and an override that
+// the next command cannot use. It writes nothing.
+function resumeMoveOf(
+  task: Task,
+  events: readonly TaskEvent[],
+  command: "resume" | "approve-credits",
+  request: Pick<ResumeRequest, "config" | "override">,
+): ResumeMove {
   // The state check made sure that the task is in a pause, so its state is a task state.
   const pause = task.state as TaskState;
   const origin = transitionFromEvents(events, pause);
@@ -206,6 +235,13 @@ function resumeMoveOf(task: Task, events: readonly TaskEvent[], command: "resume
       `the task of ${task.issueKey} was paused from ${originText(events, pause)}; tasker task ${command} has no step for it`,
     );
   }
+  // The next command makes this check again, but only after the move. A refused command must not move the task.
+  configForRun(request.config, request.override, {
+    repoKey: task.repoKey,
+    issueKey: task.issueKey,
+    command,
+    use: sessionUseOf(row.next),
+  });
   return { origin, row };
 }
 
@@ -238,10 +274,10 @@ export async function moveFromPause(
   events: readonly TaskEvent[],
   command: "resume" | "approve-credits",
   extra: readonly NewEvent[],
-  recoveryRequest: Pick<ResumeRequest, "config" | "env" | "repoLockWaitMs">,
+  request: Pick<ResumeRequest, "config" | "env" | "repoLockWaitMs" | "override">,
 ): Promise<ResumeResult> {
-  const move = resumeMoveOf(task, events, command);
-  return restorePendingReopen(store, recoveryRequest, task, (restored) =>
+  const move = resumeMoveOf(task, events, command, request);
+  return restorePendingReopen(store, request, task, (restored) =>
     applyResumeMove(store, task, events, move, extra, {}, restored),
   );
 }

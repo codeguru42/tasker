@@ -4,7 +4,10 @@ import type { TaskStore } from "../store/store.js";
 import { moveFromPause, type ResumeRequest, type ResumeResult } from "./resume.js";
 import { taskInState } from "./task-state.js";
 
-export type ApproveCreditsRequest = Pick<ResumeRequest, "ref" | "taskId" | "config" | "env" | "repoLockWaitMs">;
+export type ApproveCreditsRequest = Pick<
+  ResumeRequest,
+  "ref" | "taskId" | "config" | "env" | "repoLockWaitMs" | "override"
+>;
 
 export interface ApproveCreditsResult extends ResumeResult {
   // The reset time of the approved quota window. The pause record gives it, and a pause can have none.
