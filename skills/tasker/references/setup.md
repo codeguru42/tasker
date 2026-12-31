@@ -62,9 +62,9 @@ The command runs these checks one at a time, in this order:
   repo. The board check runs after the project and label checks for each repo that sets `board`. For `jira`, `acli auth`
   runs once, and `jira token: <repo key>` runs for each repo that sets `baseBranchFieldName`.
 - Once for each assistant provider that the configuration uses, in the order of first use: the checks of the provider.
-  For `claude-code`, these are `claude version` and `claude login`, and on Linux also `sandbox: bwrap` and
-  `sandbox: socat`. For `codex`, these are `codex version` and `codex login`. For `pi`, these are `pi version`, on Linux
-  also `sandbox: bwrap`, `pi-auth:<upstream>` for each upstream, `superpowers:pi` and `simple-english:pi`.
+  For `claude`, these are `claude version` and `claude login`, and on Linux also `sandbox: bwrap` and `sandbox: socat`.
+  For `codex`, these are `codex version` and `codex login`. For `pi`, these are `pi version`, on Linux also
+  `sandbox: bwrap`, `pi-auth:<upstream>` for each upstream, `superpowers:pi` and `simple-english:pi`.
 
 After the version line, the command prints one line for each check. Each line, also the version line, has a status
 (`ok`, `warn` or `error`), a name and the first line of the detail. The other lines of the detail and the remediation
@@ -72,7 +72,7 @@ follow with an indent. The command prints the lines of a check before the next c
 
 The command exits with these codes:
 
-- 1 when the configuration does not load or the list of checks cannot be built. No check runs.
+- 1 when the configuration does not load. No check runs.
 - 1 when a required check gives `error`. The later checks still run.
 - 0 in all other cases. A `warn` never changes the exit code.
 

@@ -48,7 +48,7 @@ The command prints a JSON list. The list has one entry for each repo that has a 
 this order:
 
 - `repo`: the repo key.
-- `provider`: the id of the assistant, for example `claude-code`.
+- `provider`: the id of the assistant, for example `claude`.
 - `receivedAt`: the time when tasker got the event, as an ISO time.
 - `event`: the quota event, as the assistant sent it.
 
