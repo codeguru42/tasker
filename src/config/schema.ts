@@ -397,7 +397,7 @@ const RepoSchema = z
       maxPlannerSubagents: 3,
       maxTaskSubagents: 3,
     }).describe(
-      "The agent kind and models of ticket planner and orchestrator sessions, the models of question and spec planner sessions, and the models of the planner, draft, review, post, write, opener, reuse and task subagents. Also the highest counts of planner subagents and task subagents that run at the same time.",
+      "The agent kind and models of ticket planner and orchestrator sessions, the models of question and spec planner sessions, and the models of the planner, ticket list, ticket list review, draft, review, post, write, opener, reuse and task subagents. Also the highest counts of planner subagents and task subagents that run at the same time.",
     ),
     verify: VerifySchema.describe("The commands and environment for the verify phase."),
     bootstrap: BootstrapSchema.default({ commands: [], env: [] }).describe(
