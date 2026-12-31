@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { execute } from "../../src/commands/execute.js";
 import { plan } from "../../src/commands/plan.js";
+import { retry } from "../../src/commands/retry.js";
 import { review } from "../../src/commands/review.js";
 import { runHelp } from "../helpers/cli.js";
 
@@ -11,6 +12,7 @@ const COMMANDS = [
   ["plan", plan],
   ["execute", execute],
   ["review", review],
+  ["retry", retry],
 ] as const;
 
 describe("the override options", () => {

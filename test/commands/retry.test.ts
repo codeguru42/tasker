@@ -5,7 +5,10 @@ import { push } from "../../src/commands/push.js";
 import { openPr } from "../../src/commands/open-pr.js";
 import { updateBranch } from "../../src/commands/update-branch.js";
 import { failedFrom, type TaskState } from "../../src/state/machine.js";
+import type { TaskStore } from "../../src/store/store.js";
+import { stubAssistantRuns } from "../helpers/assistant-run.js";
 import { runCommand, runHelp } from "../helpers/cli.js";
+import { expectSameConfigFile } from "../helpers/config.js";
 import {
   installForgeGh,
   openPrListArgs,
@@ -20,6 +23,7 @@ import {
   seedExecuteSession,
   seedExecuteTodoStates,
   seedPlanSession,
+  seedReviewSession,
   turnResultStream,
   validPlanAnswer,
 } from "../helpers/plan.js";
@@ -40,6 +44,7 @@ import {
 } from "../helpers/store.js";
 import {
   expectCommandRefused,
+  expectNoAssistantRun,
   landAcceptedTask,
   unacceptedTipError,
   useAcceptedTask,
@@ -580,5 +585,145 @@ describe("tasker task retry", () => {
     expect(help).toContain("--resume-execute");
     expect(help).toContain("For a task that failed in verifying");
     expect(help).toContain("hint-only recovery for a failed reopen");
+  });
+});
+
+describe("tasker task retry with override options", () => {
+  const PI_MODEL = "openrouter/anthropic/claude-sonnet-5";
+
+  it("starts an execute session with the given values for a task that failed in executing", async () => {
+    const inputs = stubAssistantRuns("prepareTaskExecuteRun", { result: "done", reason: null });
+    const fixture = await useExecuteFixture({ stream: [] }, { answer: { todos: TODOS } });
+    const { dataRoot, configPath } = fixture.started;
+    withDataRootStore(dataRoot, (store) => {
+      seedExecuteSession(store, fixture.task.id, 1);
+      failTaskFrom(store, fixture.task.id, "executing");
+    });
+
+    const result = await expectSameConfigFile(configPath, () =>
+      runRetry(KEY, "--provider", "pi", "--model", PI_MODEL, "--config", '{"trustedExtensions":["a"]}'),
+    );
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(result.out.startsWith(firstLine("executing", "approved"))).toBe(true);
+    expect(latestTaskOf(dataRoot, KEY).state).toBe("executed");
+    const session = withDataRootStore(dataRoot, (store) => store.executeSession(fixture.task.id, 1));
+    expect(session).toMatchObject({ provider: "pi", model: PI_MODEL, effort: "medium", trustedExtensions: ["a"] });
+    expect(session?.sessionId).not.toBe(TEST_EXECUTE_SESSION_ID);
+    expect(inputs.map((input) => input.model)).toEqual([PI_MODEL, PI_MODEL]);
+  });
+
+  it("starts a plan session with the given values for a task that failed in planning", async () => {
+    const inputs = stubAssistantRuns("prepareTaskPlanModeRun", validPlanAnswer());
+    const fixture = await usePlanFixture({ stream: [] });
+    const { dataRoot } = fixture.started;
+    const { id } = latestTaskOf(dataRoot, KEY);
+    withDataRootStore(dataRoot, (store) => {
+      seedPlanSession(store, id);
+      failTaskFrom(store, id, "planning");
+    });
+
+    const result = await runRetry(KEY, "--effort", "low");
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(withDataRootStore(dataRoot, (store) => store.planSession(id))).toMatchObject({
+      provider: "claude",
+      model: "opus",
+      effort: "low",
+    });
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]).toMatchObject({ role: "plan", resume: false, effort: "low" });
+  });
+
+  it("starts a review session with the given values for a task that failed in reviewing", async () => {
+    const inputs = stubAssistantRuns("prepareTaskPlanModeRun", validReviewAnswer());
+    const work = await useReviewFixture({ stream: [] });
+    withDataRootStore(work.dataRoot, (store) => failTaskFrom(store, work.task.id, "reviewing"));
+
+    const result = await runRetry(KEY, "--provider", "codex", "--model", "gpt-5");
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    const rows = reviewSessionRows(work.dataRoot, work.task.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ provider: "codex", model: "gpt-5", effort: "high" });
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]).toMatchObject({ role: "review", model: "gpt-5" });
+  });
+
+  it("uses the values of the configuration when a retry after a codex review gives no option", async () => {
+    const work = await useReviewFixture({ stream: answerStream(validReviewAnswer()) });
+    withDataRootStore(work.dataRoot, (store) => {
+      seedReviewSession(store, work.task.id, 1, { provider: "codex", model: "gpt-5" });
+      failTaskFrom(store, work.task.id, "reviewing");
+    });
+
+    const result = await runRetry();
+
+    expect(result.code).toBe(0);
+    expect(reviewSessionRows(work.dataRoot, work.task.id)).toMatchObject([
+      { review_number: 1, provider: "codex", model: "gpt-5" },
+      { review_number: 2, provider: "claude", model: "opus", effort: "high" },
+    ]);
+  });
+
+  const failFrom = (origin: TaskState) => (store: TaskStore, taskId: number) => failTaskFrom(store, taskId, origin);
+  const refusals: {
+    name: string;
+    fail: (store: TaskStore, taskId: number) => unknown;
+    options: string[];
+    error: string;
+  }[] = [
+    {
+      name: "values that do not fit, for a task that failed in executing",
+      fail: failFrom("executing"),
+      options: ["--provider", "pi"],
+      error:
+        "--provider: the resulting values of the role execute are not valid:\n" +
+        `  - repos.${REPO}.assistant.execute.model: is not a pi model in the form <provider>/<model-id>: sonnet`,
+    },
+    {
+      name: "the options for a task that failed in verifying",
+      fail: failFrom("verifying"),
+      options: ["--effort", "low"],
+      error: "--effort: the next command, tasker task verify, runs no assistant session",
+    },
+    {
+      name: "the options with --resume-execute",
+      fail: failFrom("verifying"),
+      options: ["--resume-execute", "--effort", "low"],
+      error: `--effort: the run continues the execute session of ${KEY}`,
+    },
+    {
+      name: "the options for a task that failed in refining, with no hint",
+      fail: (store, taskId) => failRefineFrom(store, taskId, "awaiting_plan_review"),
+      options: ["--effort", "low"],
+      error: "--effort: the run starts no assistant session",
+    },
+    {
+      name: "the options for a task that failed in provisioning, with no retry event",
+      fail: failFrom("provisioning"),
+      options: ["--effort", "low"],
+      error: "--effort: the next command, tasker task start, runs no assistant session",
+    },
+  ];
+
+  it.each(refusals)("refuses $name", async ({ fail, options, error }) => {
+    const fixture = await useExecuteFixture({ stream: turnResultStream("done") }, { answer: { todos: TODOS } });
+    const { dataRoot } = fixture.started;
+    const session = withDataRootStore(dataRoot, (store) => {
+      const seeded = seedExecuteSession(store, fixture.task.id, 1);
+      fail(store, fixture.task.id);
+      return seeded;
+    });
+
+    await expectCommandRefused(
+      fixture.started,
+      () => runRetry(KEY, ...options),
+      `tasker task retry cannot use ${error}\n`,
+    );
+
+    expect(latestTaskOf(dataRoot, KEY).state).toBe("failed");
+    expectNoAssistantRun(fixture);
+    expect(withDataRootStore(dataRoot, (store) => store.executeSession(fixture.task.id, 1))).toEqual(session);
   });
 });
