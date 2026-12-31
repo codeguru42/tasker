@@ -144,7 +144,7 @@ the open issues of the milestone on GitHub, and no file holds it. For a set scop
 names.
 
 The first prompt is the last argument of the start command of a session. The column "First prompt" of
-[the seam of an agent kind](config.md#the-seam-of-an-agent-kind) gives this form.
+[the seam of a provider](config.md#the-seam-of-a-provider) gives this form.
 
 Several orchestrators run at the same time, one for each scope. A milestone scope and a set scope can run at the same
 time. No rule limits the count of orchestrators.
@@ -210,8 +210,8 @@ For the provider `pi`, the start command is:
 pi -n orchestrator-<slug> --provider <upstream> --model <model> --thinking <effort> "<first prompt>"
 ```
 
-The row of the kind in [the seam of an agent kind](config.md#the-seam-of-an-agent-kind) gives each flag and the place of
-the first prompt.
+The row of the kind in [the seam of a provider](config.md#the-seam-of-a-provider) gives each flag and the place of the
+first prompt.
 
 The user stops an orchestrator that the user started. The user stops an orchestrator that a ticket planner started in
 the same way as one that the user started. For this stop, the user asks the orchestrator in its pane to run its rounds.

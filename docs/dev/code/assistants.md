@@ -898,6 +898,9 @@ a read of the package code of `pi`. No one ran `pi` to test this fact.
 tasker splits a `pi` model at its first `/`. The part before it is the upstream. The upstream is the model service that
 `pi` calls and that bills the task. The part after it is the model id.
 
+In the rest of this section, the provider of a model is the upstream. This also holds for `<provider>` in a model form
+and for the column `provider`.
+
 tasker gives pi the arguments `--provider <upstream> --model <upstream>/<model>`. Here `<model>` is the whole configured
 model, with its upstream. For example, the configured model `openrouter/openrouter/auto` gives
 `--model openrouter/openrouter/openrouter/auto`.
@@ -1247,8 +1250,8 @@ whole session. It ignores `RunInput.usageTotal` and never calls `onUsageTotal`.
 Each outcome of a run with an assistant message gives `reportedModel`. An assistant message is a `message_end` event
 whose `message.role` is `"assistant"`. The provider takes the first assistant message of the run whose `stopReason` is
 not `"error"` or `"aborted"`. A failed request can have no `responseModel`, and its model is the router. The value is
-`<provider>/<id>`. `<provider>` is `message.provider`, and `<id>` is `message.responseModel`, or `message.model` if the
-message has no `responseModel`.
+`<provider>/<id>`. `<provider>` is `message.provider`, which is the upstream, and `<id>` is `message.responseModel`, or
+`message.model` if the message has no `responseModel`.
 
 If stdout lacks the assistant messages, the provider reads them from the part of the session file that the run added. A
 run with corrective turns starts several `pi` processes.
@@ -1315,8 +1318,8 @@ No one measured these facts with a real model. In an empty agent folder, pi make
   with no HTTP status and no rate-limit text, pi can end the turn with no retry. No one measured which other errors pi
   retries.
 - After pi removes the prefix `<provider>/` from `--model`, it matches first a model whose `<provider>/<id>` equals the
-  pattern, then a model whose id equals the pattern. `findExactModelReferenceMatch()` in `dist/core/model-resolver.js`
-  of pi does this match.
+  pattern, then a model whose id equals the pattern. Here `<provider>` is the upstream. `findExactModelReferenceMatch()`
+  in `dist/core/model-resolver.js` of pi does this match.
 
 ### The guard extension
 

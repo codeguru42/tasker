@@ -226,7 +226,8 @@ an error at `repos.<key>.assistant.<role>.provider`. For that role, the loader t
 nor the form of the model. It still reports the other errors of the role in the same run.
 
 A new session uses the provider, the model, the effort and the `config` of its role, unless the command gives override
-options. The override options are `--provider`, `--model`, `--effort` and `--config`. They change the values of one new
+options. The override options are `--provider`, `--model`, `--effort` and `--config`. Here `--provider` is a flag of a
+`tasker` command, and its value is the provider of the session. The override options change the values of one new
 session and do not change the file. The commands `plan`, `execute`, `review`, `retry`, `resume` and `approve-credits` of
 `tasker task` take them. A continued session keeps the provider, the model and the effort that it started with. A
 continued `pi` session runs on the model that pi reported, if pi reported one.
@@ -265,8 +266,9 @@ Any other model gives the error `repos.<key>.assistant.<role>.model: is not a cl
 
 For the `pi` provider, `model` must have the form `<provider>/<model-id>`. tasker splits the model at its first `/`.
 Both parts must not be empty, and the model must hold no white space. The part before the first `/` is the upstream. The
-upstream is the model service that `pi` calls and that bills the task. For example, `openrouter/openrouter/auto` has the
-upstream `openrouter` and the model id `openrouter/auto`.
+upstream is the model service that `pi` calls and that bills the task. So `<provider>` in this form means the upstream,
+not the provider of the session. For example, `openrouter/openrouter/auto` has the upstream `openrouter` and the model
+id `openrouter/auto`.
 
 Configure a model id that the catalog of `pi` holds. The catalog is the list of models that `pi` knows. For another id,
 `pi` picks a model other than the configured one. For example, with the upstream `openrouter`, the resolver of `pi` can
@@ -275,7 +277,7 @@ catalog id `openrouter/auto-beta` for the model id `auto-be`. No one measured a 
 id, follow these steps:
 
 1. Run `pi --offline --list-models <upstream>`.
-2. Keep only the rows whose `provider` column is `<upstream>`.
+2. Keep only the rows whose `provider` column is `<upstream>`. In this output of `pi`, `provider` means the upstream.
 3. If the `model` column of such a row equals the id, the catalog holds the id.
 
 The list of this test can differ from the catalog of a task run. No one tested whether the catalog changes without an
@@ -284,7 +286,8 @@ upgrade of `pi`, for example from the remote catalog of `pi`.
 A `pi` model must not end in a thinking level of `pi`. The levels are `:off`, `:minimal`, `:low`, `:medium`, `:high`,
 `:xhigh` and `:max`. Another `:` suffix passes, for example `:free`. The reasons:
 
-- The default provider of pi must never choose the service that runs and bills the task.
+- The default provider of pi must never choose the service that runs and bills the task. Here, the default provider of
+  pi is its default upstream.
 - The effort of the role is the one source of the thinking level, because two sources can disagree.
 
 A model in another form gives the error
@@ -388,7 +391,7 @@ keys:
 
 | Key                   | Type                                                | Default  | Notes                                                                                                                                      |
 | --------------------- | --------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `provider`            | `"claude"` or `"pi"`                                | required | The agent kind of the session and of each of its subagents.                                                                                |
+| `provider`            | `"claude"` or `"pi"`                                | required | The program that runs the session and each of its subagents.                                                                               |
 | `model`               | non-empty string                                    | required | The model of the session. It must have a form that the provider accepts.                                                                   |
 | `effort`              | `"low"`, `"medium"`, `"high"`, `"xhigh"` or `"max"` | required | The effort of the session.                                                                                                                 |
 | `config`              | object                                              | `{}`     | The configuration of the provider. Only `pi` has keys.                                                                                     |
@@ -467,27 +470,35 @@ Without an initial name, it starts a ticket set planner.
 [The start of a herdr session](sessions.md#the-start-of-a-herdr-session) gives the start of each other later session,
 for example after a crash. Each of these starts of a ticket planner uses the entry `ticket-planner`.
 
-Only an orchestrator of the kind `claude` starts each planner subagent with the Claude Code Agent tool for each item of
-planning work. The ticket planner starts each planner subagent under the provider of the entry `ticket-planner`, as
-[The start](dev/planner-subagent/planner-subagent.md#the-start) says. A planner subagent is not a session role. Its
+Only an orchestrator with the provider `claude` starts each planner subagent with the Claude Code Agent tool for each
+item of planning work. The ticket planner starts each planner subagent under the provider of the entry `ticket-planner`,
+as [The start](dev/planner-subagent/planner-subagent.md#the-start) says. A planner subagent is not a session role. Its
 start uses the entry `issue-planner` of the role of its starter. Each pane owner starts its opener, reuse and write
 subagents under [The actor of each write action](dev/question-pane/question-pane.md#the-actor-of-each-write-action). The
 orchestrator starts each question session, as [Start](dev/question-pane/question-pane.md#start) says.
 
 `tasker spec-planner start` uses the provider, the model and the effort of the entry `spec-planner` only when it
 launches a session. With `--no-session`, tasker prints the start prompt for the current session. The current session
-keeps its own name, kind, model and effort. See
+keeps its own name, provider, model and effort. See
 [`tasker spec-planner start`](../skills/tasker/references/spec-planner.md#tasker-spec-planner) for its startup behavior.
 
 The session role `question` is for a [question session](dev/shared/GLOSSARY.md). A question session has no role in the
 terms of [docs/dev/shared/GLOSSARY.md](dev/shared/GLOSSARY.md), so `question` names only a key of `sessions`. A question
-session runs under the provider of the entry `question`, for each pane owner. The agent kind is the program of a
-session, in the form that herdr names it in `herdr agent start --kind`.
+session runs under the provider of the entry `question`, for each pane owner.
+
+The provider of a session is the program that runs the session, for example `claude` or `pi`. For a session of a role,
+the key is `sessions.<role>.provider`. For a task run, the key is `assistant.<role>.provider`. The value of the flag
+`--kind` of `herdr agent start` is the provider of the session.
+
+In the rules about the provider, a session of a role is an orchestrator, a ticket planner, a spec planner or a question
+session. A question session counts here, although it has no role in the terms of the glossary. A task run is a plan,
+execute or review session that tasker starts for a task. The docs also name `codex` as the provider of an orchestrator,
+but `sessions.<role>.provider` does not accept `codex` yet.
 
 The `spec-planner` role is for a session that builds the spec for one scope with the user. The ticket planner has the
 role `ticket-planner` and uses the key of the same name. See [The ticket planner](dev/planner.md#the-ticket-planner).
 
-A subagent is a helper that runs inside the session that starts it. An orchestrator of the kind `claude` starts a
+A subagent is a helper that runs inside the session that starts it. An orchestrator with the provider `claude` starts a
 planner subagent with the Claude Code Agent tool. The ticket planner uses the start path of its provider. The
 orchestrator starts one planner subagent for each
 [item of planning work](dev/planner-subagent/planner-subagent.md#the-start).
@@ -510,7 +521,7 @@ Each pane owner starts the write subagent for approved write actions, as
 approved change of the metadata of an issue or of a user-level file, as
 [the actor table](dev/question-pane/question-pane.md#the-actor-of-each-write-action) says.
 
-The orchestrator starts a task subagent for each ticket and for each task change. Only an orchestrator of the kind
+The orchestrator starts a task subagent for each ticket and for each task change. Only an orchestrator with the provider
 `claude` reads the key `task`. A read of the tool schema of the Claude Code `Agent` tool gives the parameters `model`
 and `effort`. No one measured a model parameter or an effort parameter of a native Codex subagent start. No one measured
 a pi session that starts a subagent.
@@ -520,8 +531,8 @@ start.
 Each pane owner can start an opener and reuse subagent for its own question pane. The orchestrator starts its own opener
 and reuse subagents, as [Start](dev/question-pane/question-pane.md#start) and
 [Close and continue](dev/question-pane/question-pane.md#close-and-continue) say. The keys `opener` and `reuse` set only
-these subagents, not the question session of the key `question`. Only an orchestrator of the kind `claude` reads the
-entries `opener` and `reuse`. The entry of each planner must also have these two entries. Planner pane owners do not
+these subagents, not the question session of the key `question`. Only an orchestrator with the provider `claude` reads
+the entries `opener` and `reuse`. The entry of each planner must also have these two entries. Planner pane owners do not
 enter the permission table or command lists. For Claude starts, the parameters `model` and `effort` come from the tool
 schema of the Claude Code `Agent` tool.
 [The model of an opener subagent or a reuse subagent](dev/question-pane/question-pane.md#the-model-of-an-opener-subagent-or-a-reuse-subagent)
@@ -565,8 +576,9 @@ planner, task, opener or reuse subagent with a model that the `Agent` tool does 
 such a model makes a start fail.
 
 For the provider `pi`, `model` must have the form `<provider>/<model-id>`, for example
-`openrouter/deepseek/deepseek-v4.1-flash`. It must not end in a pi thinking level, because the effort gives the level.
-Two errors are possible, both at the path of the model:
+`openrouter/deepseek/deepseek-v4.1-flash`. In this form, `<provider>` means the upstream, not the provider of the
+session. The model must not end in a pi thinking level, because the effort gives the level. Two errors are possible,
+both at the path of the model:
 
 - `is not a pi model in the form <provider>/<model-id>: <value>`
 - `ends in the pi thinking level <level>: <value>`
@@ -577,34 +589,42 @@ The loader accepts each of the five efforts under `pi`. Only `xhigh` and `max` w
 `openrouter/deepseek/deepseek-v4.1-flash`. For that model, pi can use the level `max` after `--thinking xhigh`. No one
 measured the cause. No one measured the efforts `low`, `medium` and `high`.
 
-### The seam of an agent kind
+### The seam of a provider
 
-The agent kind of a session is the provider of its role. The table has one row for each agent kind. Name gives the flags
-of the session name. Messages names the tools that send and list messages between sessions.
+This section covers a session of a role, not a task run. The provider of such a session is the `provider` of its entry
+in `sessions`. The table has one row for each provider that the entry accepts. Name gives the flags of the session name.
+Messages names the tools that send and list messages between sessions.
 
-| Kind     | Name        | Model                                   | Effort                | First prompt      | Messages                       |
+| Provider | Name        | Model                                   | Effort                | First prompt      | Messages                       |
 | -------- | ----------- | --------------------------------------- | --------------------- | ----------------- | ------------------------------ |
 | `claude` | `-n <name>` | `--model <model>`                       | `--effort <effort>`   | The last argument | `SendMessage` and `ListAgents` |
 | `pi`     | `-n <name>` | `--provider <upstream> --model <model>` | `--thinking <effort>` | The last argument | None                           |
 
-For `pi`, `<upstream>` is the part of the model before the first `/`. The flag `--provider` makes sure that the default
-provider of pi does not choose the service that bills the session. The Messages cell is "None", because a pi session
-with only the tool `bash` has no tool that sends or lists messages.
+For `pi`, `<upstream>` is the part of the model before the first `/`. Two flags have the name `--provider`. The flag in
+the table belongs to `pi`, and its value is the upstream. The flag of a `tasker` command, for example `tasker model`,
+has the provider of a session as its value. The flag of `pi` makes sure that the default provider of pi does not choose
+the service that bills the session. Here, the default provider of pi is its default upstream.
 
-A question pane sends its messages with `herdr pane send-text` and `herdr pane send-keys` for each kind, as
+The Messages cell of `pi` is "None", because a pi session with only the tool `bash` has no tool that sends or lists
+messages.
+
+A question pane sends its messages with `herdr pane send-text` and `herdr pane send-keys` for each provider, as
 [question-pane/question-pane.md](dev/question-pane/question-pane.md) says. The Messages cell stays "None" for `pi`,
-because it names the tools of the kind. No one measured a send with these two commands into a pi pane.
+because it names the tools of the provider. No one measured a send with these two commands into a pi pane.
 
-A pi session has these limits:
+A pi session of a role has these limits:
 
-- The shell tool of pi runs with the rights of the user. No guard extension and no sandbox of tasker applies.
+- The shell tool of pi runs with the rights of the user. No guard extension and no sandbox of tasker applies. A task run
+  with the provider `pi` has a guard extension, as [The guard extension](dev/code/assistants.md#the-guard-extension)
+  says.
 - The start gives no permission flag, because no one measured a permission mode.
 - No one measured whether pi asks before a tool call after a start without `--no-approve`.
 - The default tool set of pi is not measured.
-- A valid kind does not show that each procedure after the start supports the kind. For example, the messages outside a
-  question pane, the session list and the closure of a session are not shown for `pi`.
+- A valid provider does not show that each procedure after the start supports the provider. For example, the messages
+  outside a question pane, the session list and the closure of a session are not shown for `pi`.
 
-A new kind needs its own row and its own ticket, because each kind has its own flags and its own message tools.
+A new provider for a session of a role needs its own row and its own ticket. The reason: each provider has its own flags
+and its own message tools.
 
 ## `forge`
 

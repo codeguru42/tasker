@@ -1405,7 +1405,7 @@ templates give the command order and quoting.
 The three files are the only place of the words of the three prompts. The rules of "A question pane" stay the home of
 each rule that the files state. Step 3 of
 [The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session),
-[the seam of an agent kind](../../config.md#the-seam-of-an-agent-kind), [`sessions`](../../config.md#sessions),
+[the seam of a provider](../../config.md#the-seam-of-a-provider), [`sessions`](../../config.md#sessions),
 [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) and `AGENTS.md` are also such homes. An issue that changes
 such a rule also changes the file that states it. The files are the exception that
 [The family issues](../code/prompt-templates.md#the-family-issues) gives to

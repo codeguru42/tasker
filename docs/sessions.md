@@ -90,7 +90,7 @@ This section gives the step with which the user opens a session.
 
    The `provider` of the entry gives the program of the session. If the `provider` is `claude`, the user opens the
    session in `claude` and names it `<role>-<slug>`. The user passes the model and the effort of the entry with the
-   flags of [the seam of an agent kind](config.md#the-seam-of-an-agent-kind), for example
+   flags of [the seam of a provider](config.md#the-seam-of-a-provider), for example
    `claude -n orchestrator-m9 --model opus --effort high`.
 
    If the `provider` is `pi`, the user opens the session with
@@ -151,8 +151,8 @@ steps of this section.
 
    The entry of the role is `sessions.<role>` in the output of `tasker show-config --repo <key>`. `<kind>` is the
    `provider` of this entry. `<model flags>` is the model flag and the effort flag of the kind in
-   [the seam of an agent kind](config.md#the-seam-of-an-agent-kind), with the model and the effort of the entry. The
-   role `ticket-planner` uses the entry of its own name. Under `pi`, the `<model flags>` are the pi cells of the seam. A
+   [the seam of a provider](config.md#the-seam-of-a-provider), with the model and the effort of the entry. The role
+   `ticket-planner` uses the entry of its own name. Under `pi`, the `<model flags>` are the pi cells of the seam. A
    planner and an orchestrator have the same text for the herdr agent name and the own name.
 
    If the read works and finds no entry of the role, the session does not start. The starting session names the missing
@@ -202,7 +202,7 @@ The facts that follow are facts of the kind `claude`.
 - Herdr sets `HERDR_WORKSPACE_ID` in each pane that it manages. As a result, the new tab opens in the workspace of the
   starting session.
 - The flag `-n` sets the session name, and the last argument is the first prompt of the session.
-  [The seam of an agent kind](config.md#the-seam-of-an-agent-kind) is the home of these flags.
+  [The seam of a provider](config.md#the-seam-of-a-provider) is the home of these flags.
 - Soon after a `herdr agent start` that exits with 0, the row of that session can have the field `name`, with the herdr
   agent name. The row for a pane that `herdr pane report-agent` reported, with no `herdr agent start` in that pane, has
   no `name` field.
@@ -213,7 +213,7 @@ The facts that follow are facts of the kind `claude`.
   `agent_name_taken`.
 - The new session is a top-level session, not a subagent of the starting session.
 - The tool `SendMessage` works in both directions, and `ListAgents` lists the session.
-- The model flag and the effort flag of [the seam of an agent kind](config.md#the-seam-of-an-agent-kind) reach the new
+- The model flag and the effort flag of [the seam of a provider](config.md#the-seam-of-a-provider) reach the new
   session. The new session runs with the model and the effort of these flags.
 
 ## The herdr agent name in a handoff
@@ -228,7 +228,7 @@ This section gives the herdr agent name of the new session in a handoff.
    ```
 
    The error text of step 3 names the herdr agent name. Under `pi`, the `<model flags>` are the pi cells of
-   [the seam of an agent kind](config.md#the-seam-of-an-agent-kind).
+   [the seam of a provider](config.md#the-seam-of-a-provider).
 
 `herdr agent start` refuses a herdr agent name that already runs. With no suffix `-<time>`, the start of the third
 session of the name fails, because the second session still runs.

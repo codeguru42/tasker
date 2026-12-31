@@ -139,7 +139,7 @@ definitions where the doc has no statement.
 Each rule of an orchestration actor is "docs only". The classifier of auto mode decides each call that no rule of Claude
 Code matches. The rules of the parent session reach a subagent of the Agent tool, with no flag of the subagent. A
 session of the kind `pi` gets only the docs, because its shell runs with the rights of the user. See
-[The seam of an agent kind](../../config.md#the-seam-of-an-agent-kind).
+[The seam of a provider](../../config.md#the-seam-of-a-provider).
 
 The ask rules of [Claude Code](setup.md#claude-code) live in the user file. They reach each actor, because the rules of
 the parent reach a subagent. The ask rules make single commands ask inside a list, for example `tasker task abort` and

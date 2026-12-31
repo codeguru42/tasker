@@ -41,7 +41,7 @@ planner.
 
 Only an orchestrator of the kind `claude` starts a planner subagent through its current Agent path. The ticket planner
 uses the planner subagent start path of the provider of its role. It does not use a new tool or change
-`maxPlannerSubagents`. See [The seam of an agent kind](../../config.md#the-seam-of-an-agent-kind).
+`maxPlannerSubagents`. See [The seam of a provider](../../config.md#the-seam-of-a-provider).
 
 ## The planning requests
 
