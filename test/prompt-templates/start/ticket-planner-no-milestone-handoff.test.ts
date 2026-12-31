@@ -14,6 +14,7 @@ const placeholders = [
   "REPORT_PANE_ID",
   "SCRIPTS_DIR",
   "SESSION_HANDOFF_PATH",
+  "SUBAGENT_OVERRIDES",
 ];
 const values = {
   REPO_KEY: "codeguru42/tasker",
@@ -22,6 +23,7 @@ const values = {
   REPORT_PANE_ID: "w11:pG",
   SCRIPTS_DIR: "/opt/tasker/herdr-scripts",
   SESSION_HANDOFF_PATH: "/data/handoffs/2026-12-25-1530-say-hi-it-s-ticket-planner.md",
+  SUBAGENT_OVERRIDES: '{"task":{"model":"opus"}}',
 };
 const expected = {
   repo_key: "codeguru42/tasker",
@@ -30,6 +32,7 @@ const expected = {
   report_pane_id: "w11:pG",
   scripts_dir: "/opt/tasker/herdr-scripts",
   session_handoff_path: "/data/handoffs/2026-12-25-1530-say-hi-it-s-ticket-planner.md",
+  subagent_overrides: '{"task":{"model":"opus"}}',
 };
 
 // The body on one line, so that a line break does not matter.

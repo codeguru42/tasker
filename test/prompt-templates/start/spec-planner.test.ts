@@ -17,6 +17,7 @@ const placeholders = [
   "REPORT_PANE_ID",
   "SCRIPTS_DIR",
   "POINTS_PATH",
+  "SUBAGENT_OVERRIDES",
 ];
 
 const INTERVIEW_EXCEPTION =
@@ -39,6 +40,7 @@ function values(initialName: string, tab: string | null, reportPaneId: string | 
     REPORT_PANE_ID: reportPaneId,
     SCRIPTS_DIR: "/opt/tasker/herdr-scripts",
     POINTS_PATH: null,
+    SUBAGENT_OVERRIDES: null,
   };
 }
 
@@ -54,6 +56,7 @@ function expected(initialName: string, tab: string | null, reportPaneId: string 
     report_pane_id: reportPaneId,
     scripts_dir: "/opt/tasker/herdr-scripts",
     points_path: null,
+    subagent_overrides: null,
   };
 }
 

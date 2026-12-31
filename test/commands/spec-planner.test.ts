@@ -850,6 +850,7 @@ describe("spec-planner start", () => {
       report_pane_id: null,
       scripts_dir: herdrScriptsDir,
       points_path: null,
+      subagent_overrides: null,
     });
     const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
     for (const folder of startFolders(layout)) {
@@ -1473,6 +1474,7 @@ describe("spec-planner start", () => {
         report_pane_id: "w11:p20",
         scripts_dir: herdrScriptsDir,
         points_path: null,
+        subagent_overrides: null,
       });
     });
 
@@ -2429,6 +2431,29 @@ describe("the session entry of a spec planner", () => {
       });
 
       expect(existsSync(dataRoot)).toBe(false);
+    });
+
+    describe.each(START_FORMS)("for %s", (_form, options) => {
+      it.each([
+        { name: "null without --subagents", subagents: [], field: null },
+        { name: "an empty object", subagents: ["--subagents", "{}"], field: "{}" },
+        {
+          name: "only the given values",
+          subagents: ["--subagents", '{"write": {"effort": "high"}}'],
+          field: '{"write":{"effort":"high"}}',
+        },
+      ])("give $name to the prompt", async ({ subagents, field }) => {
+        const { calls, start } = useSessions(completeSessions());
+
+        const result = await start(...options, ...subagents);
+
+        expect(result).toMatchObject({ code: 0, err: "" });
+        // One of the three places holds the prompt: a call of claude, a start in the new tab or stdout.
+        const [call] = calls().claude;
+        const [newTab] = vi.mocked(startHerdrSession).mock.calls;
+        const prompt = call?.at(-1) ?? newTab?.[0].prompt ?? result.out;
+        expect(readPromptFields(prompt)).toHaveProperty("subagent_overrides", field);
+      });
     });
 
     it("give only the values of the subagents to a start with --no-session", async () => {

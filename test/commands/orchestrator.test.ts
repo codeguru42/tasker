@@ -293,6 +293,7 @@ describe("orchestrator start", () => {
       orchestrator_folder: folder,
       scripts_dir: herdrScriptsDir,
       report_pane_id: reportPaneId ?? null,
+      subagent_overrides: null,
     });
     expect(rows().roleSessions).toMatchObject([{ report_pane_id: reportPaneId ?? null }]);
   });

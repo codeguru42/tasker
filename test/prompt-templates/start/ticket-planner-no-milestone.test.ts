@@ -6,16 +6,18 @@ import { familyTemplateBody, familyTemplatePath, fillFamilyTemplate } from "../.
 
 const NAME = "ticket-planner-no-milestone";
 const path = familyTemplatePath("start", NAME);
-const placeholders = ["REPO_KEY", "REPORT_PANE_ID", "SCRIPTS_DIR"];
+const placeholders = ["REPO_KEY", "REPORT_PANE_ID", "SCRIPTS_DIR", "SUBAGENT_OVERRIDES"];
 const values = {
   REPO_KEY: "codeguru42/tasker",
   REPORT_PANE_ID: "w11:pG",
   SCRIPTS_DIR: "/opt/tasker/herdr-scripts",
+  SUBAGENT_OVERRIDES: '{"task":{"model":"opus"}}',
 };
 const expected = {
   repo_key: "codeguru42/tasker",
   report_pane_id: "w11:pG",
   scripts_dir: "/opt/tasker/herdr-scripts",
+  subagent_overrides: '{"task":{"model":"opus"}}',
 };
 
 // The body on one line, so that a line break does not matter.

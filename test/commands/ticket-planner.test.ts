@@ -673,6 +673,7 @@ describe("ticket-planner start with no initial name", () => {
       repo_key: REPO_KEY,
       report_pane_id: reportPaneId ?? null,
       scripts_dir: herdrScriptsDir,
+      subagent_overrides: null,
     });
     expect(existsSync(join(String(fields.scripts_dir), "send-pane-message.js"))).toBe(true);
   });
@@ -1643,6 +1644,7 @@ describe("ticket-planner start --handoff", () => {
         report_pane_id: null,
         scripts_dir: herdrScriptsDir,
         session_handoff_path: join(process.cwd(), "handoffs", REQUEST_HANDOFF_FILE),
+        subagent_overrides: null,
       });
     });
   });

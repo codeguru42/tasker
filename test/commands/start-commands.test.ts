@@ -26,6 +26,7 @@ import {
   UUID,
 } from "../helpers/herdr.js";
 import { withPlannerStoreAt, writeApprovedSpec } from "../helpers/planner-store.js";
+import { readPromptFields } from "../helpers/prompt-blocks.js";
 import {
   firstSpecPlannerPrompt,
   orchestratorMilestonePrompt,
@@ -216,15 +217,17 @@ const ERROR_END = `${NEW_TAB_ID_LINES}The session can still run in pane w1:p2.\n
 
 // Runs the start command with a fake herdr. The start of the session gives startAnswer. The fake also has an answer for
 // a read of the new pane, so a test can show that the command reads no pane.
-async function runStart(row: StartCommandCase, startAnswer: Omit<HerdrAnswer, "args">) {
+async function runStart(row: StartCommandCase, startAnswer: Omit<HerdrAnswer, "args">, options: string[] = []) {
   const { dataRoot } = useOneRepoConfig("tasker", { sessions: completeSessions() });
   const { label, agentName, sessionArgs } = row;
   const tabAnswer = newTabAnswer(label);
-  const sessionAnswer = sessionStartAnswer({ agentName, sessionArgs, prompt: row.prompt(dataRoot) }, startAnswer);
+  // An option can change the prompt.
+  const prompt = options.length === 0 ? row.prompt(dataRoot) : ANY_ARG;
+  const sessionAnswer = sessionStartAnswer({ agentName, sessionArgs, prompt }, startAnswer);
   const herdr = fakeHerdrInTemp([tabAnswer, sessionAnswer, { args: ["pane", "read", "w1:p2"], stdout: "SCREEN-TEXT" }]);
   const env = await row.setup?.(dataRoot);
   useProcessEnv({ ...env, HERDR_PANE_ID: "w1:p1", HERDR_TAB_ID: "w1:t1", PATH: herdr.env.PATH });
-  const result = await runCommand(commands, ...row.argv);
+  const result = await runCommand(commands, ...row.argv, ...options);
   return {
     result,
     dataRoot,
@@ -260,6 +263,21 @@ describe.each(startCommands)("$name in a new tab", (row) => {
 
     expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
     expect(calls).toEqual(startCalls);
+  });
+
+  it.each([
+    { name: "null without --subagents", options: [], field: null },
+    { name: "an empty object", options: ["--subagents", "{}"], field: "{}" },
+    {
+      name: "only the given values",
+      options: ["--subagents", '{"write": {"effort": "high"}}'],
+      field: '{"write":{"effort":"high"}}',
+    },
+  ])("gives $name to the prompt as the subagent overrides", async ({ options, field }) => {
+    const { result, calls } = await runStart(row, {}, options);
+
+    expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+    expect(readPromptFields(calls[1].at(-1) ?? "")).toHaveProperty("subagent_overrides", field);
   });
 
   it("gives each start its own UUID as the session ID", async () => {
