@@ -1093,7 +1093,7 @@ describe("ticket-planner name", () => {
 
     const { result, herdrCalls } = await runName(REQUEST_NAME);
 
-    expect(result).toEqual({ code: 1, out: "", err: `the folder ${fixture.nameFolder} exists\n` });
+    expect(result).toEqual({ code: 1, out: "", err: 'this session already has a name: "Fix Login"\n' });
     expect(herdrCalls).toEqual([]);
     expect(treeSnapshot(fixture.nameFolder)).toEqual(files);
     expect(fixture.rows()).toEqual(rows);
@@ -1337,16 +1337,19 @@ describe("ticket-planner name", () => {
       expect(roleSessions).toMatchObject([{ role_id: roles[0].id, session_id: SESSION_ID }]);
     });
 
-    it("stop the command for a session ID that a row has, and the name folder is gone", async () => {
+    it.each([REQUEST_NAME, 'Fix "Login"'])("refuse a second name for a session with the name %s", async (first) => {
       const fixture = useRequest();
-      expect((await runName(REQUEST_NAME)).result.code).toBe(0);
+      expect((await runName(first)).result.code).toBe(0);
       const before = fixture.rows();
 
-      const { result, herdrCalls } = await runName("Fix Logout");
+      const { result, ghCalls, herdrCalls } = await runName("Fix Logout");
 
-      expect(result).toMatchObject({ code: 1, out: "" });
-      expect(result.err).toContain("role_sessions.session_id");
-      expect(herdrCalls).toEqual([]);
+      expect(result).toEqual({
+        code: 1,
+        out: "",
+        err: `this session already has a name: ${JSON.stringify(first)}\n`,
+      });
+      expect([ghCalls, herdrCalls]).toEqual([[], []]);
       expect(existsSync(join(fixture.dataRoot, "codeguru42-tasker", "fix-logout"))).toBe(false);
       expect(fixture.rows()).toEqual(before);
     });
