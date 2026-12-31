@@ -42,7 +42,7 @@ async function milestoneTitleOrFail(io: Io, start: RoleStart, initialName: strin
 async function startOrchestrator(io: Io, initialName: string, options: StartOptions): Promise<void> {
   const start = await resolveRoleStart(io, initialName, options);
   const { config, repoKey, slug, repoFolder, currentPane, reportPaneId } = start;
-  const { orchestrator: entry } = sessionEntriesOrFail(io, start, ["orchestrator"]);
+  const { orchestrator: entry } = sessionEntriesOrFail(io, start, ["orchestrator", "question"]);
   const { issues } = options;
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));

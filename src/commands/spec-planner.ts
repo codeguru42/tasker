@@ -96,8 +96,8 @@ function noOpenSpecPlannerOrFail(io: Io, newest: SpecPlannerRecord | undefined):
 async function startSpec(io: Io, initialName: string, options: StartOptions): Promise<void> {
   const start = await resolveRoleStart(io, initialName, options);
   const { config, repoKey, slug, repoFolder, currentPane, reportPaneId } = start;
-  // A start with --no-session also needs the entry, but it does not use it.
-  const { "spec-planner": entry } = sessionEntriesOrFail(io, start, ["spec-planner"]);
+  // A start with --no-session also needs both entries, but it does not use them.
+  const { "spec-planner": entry } = sessionEntriesOrFail(io, start, ["spec-planner", "question"]);
   let store: PlannerStore | undefined = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
     const newest = store.newestSpecPlanner(repoKey, slug);

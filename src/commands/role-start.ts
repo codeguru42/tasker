@@ -126,6 +126,7 @@ interface SessionEntry {
 }
 
 // The entries of the session roles. It stops the command with one line for each missing entry.
+// Each start also names question here, because each of its sessions starts question sessions.
 export function sessionEntriesOrFail<R extends SessionRole>(
   io: Io,
   { repoKey, repo }: Pick<RepoTarget, "repoKey" | "repo">,

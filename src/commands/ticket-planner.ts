@@ -149,7 +149,7 @@ function handoffPrompt(
 async function startTicketPlanner(io: Io, initialName: string, options: RoleStartOptions): Promise<void> {
   const start = await resolveRoleStart(io, initialName, options);
   const { config, repoKey, repo, slug, repoFolder, reportPaneId } = start;
-  const { "ticket-planner": entry } = sessionEntriesOrFail(io, start, ["ticket-planner"]);
+  const { "ticket-planner": entry } = sessionEntriesOrFail(io, start, ["ticket-planner", "question"]);
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
@@ -211,7 +211,7 @@ function firstName(): string {
 async function startWithNoMilestone(io: Io, options: RoleStartOptions): Promise<void> {
   const start = await resolveRepoStart(io, options);
   const { repoKey, currentPane, reportPaneId } = start;
-  const { "ticket-planner": entry } = sessionEntriesOrFail(io, start, ["ticket-planner"]);
+  const { "ticket-planner": entry } = sessionEntriesOrFail(io, start, ["ticket-planner", "question"]);
   const template = orFail(io, () =>
     readPromptTemplate(packagePath("prompt-templates/start/ticket-planner-no-milestone.md")),
   );
@@ -383,7 +383,7 @@ async function handOffTicketPlanner(
   const sessionHandoffPath = resolve(handoffFile);
   const start = await resolveRoleStart(io, initialName, options);
   const { config, repoKey, slug, reportPaneId } = start;
-  const { "ticket-planner": entry } = sessionEntriesOrFail(io, start, ["ticket-planner"]);
+  const { "ticket-planner": entry } = sessionEntriesOrFail(io, start, ["ticket-planner", "question"]);
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
