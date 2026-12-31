@@ -72,7 +72,7 @@ function useMilestone(repoFields: Record<string, unknown> = {}) {
           noMilestone: false,
           ...first,
         });
-        for (const session of later) store.addTicketPlannerSession({ roleId: id, ...session });
+        for (const session of later) store.addRoleSession({ roleId: id, ...session });
         return id;
       });
       withRawDatabase(dbPath, (db) => {

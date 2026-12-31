@@ -972,10 +972,10 @@ describe("the ticket planners of the store", () => {
     store: PlannerStore,
     roleId: number,
     fields: Partial<typeof LATER_SESSION & { startValues: StoredStartValues }> = {},
-  ): number => store.addTicketPlannerSession({ roleId, ...LATER_SESSION, ...fields });
+  ): number => store.addRoleSession({ roleId, ...LATER_SESSION, ...fields });
 
   const removeSession = (store: PlannerStore, sessionId: number): void => {
-    store.removeTicketPlannerSession(sessionId);
+    store.removeRoleSession(sessionId);
   };
 
   it.each(["w1:p9", null])("stores one role and one session with the report pane %j", async (reportPaneId) => {
@@ -1540,6 +1540,25 @@ describe("the orchestrators of the store", () => {
 
     expect(roleDatabaseTables(path)).toEqual(before);
     expect(find(store)).toEqual(START);
+  });
+
+  it("adds a session to the role and removes only this session", async () => {
+    const { store, path } = await useStore();
+    const firstId = insert(store);
+    const before = roleDatabaseTables(path);
+    const { tabId, paneId, reportPaneId } = SECOND_START;
+
+    const sessionId = store.addRoleSession({ roleId: 1, tabId, paneId, reportPaneId });
+
+    expect(roleDatabaseTables(path)).toMatchObject({
+      roles: before.roles,
+      roleSessions: [{ id: firstId }, { id: sessionId, role_id: 1, tab_id: "w1:t2", pane_id: "w1:p2" }],
+    });
+    expect(find(store)).toEqual(SECOND_START);
+
+    store.removeRoleSession(sessionId);
+
+    expect(roleDatabaseTables(path)).toEqual(before);
   });
 
   it("stores no role when it cannot store the session", async () => {

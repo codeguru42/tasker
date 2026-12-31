@@ -2288,7 +2288,7 @@ describe("ticket-planner close-tab", () => {
     const fixture = useHandoff(repoFields);
     const roleId = await fixture.seedTicketPlanner();
     await withPlannerStoreAt(fixture.dataRoot, (store) =>
-      store.addTicketPlannerSession({ roleId, ...NEW_SESSION, reportPaneId: OLD_SESSION.paneId }),
+      store.addRoleSession({ roleId, ...NEW_SESSION, reportPaneId: OLD_SESSION.paneId }),
     );
     if (sql !== undefined) withRawDatabase(fixture.dbPath, (db) => db.exec(sql));
     return fixture;

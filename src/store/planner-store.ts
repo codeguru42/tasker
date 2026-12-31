@@ -112,11 +112,11 @@ export interface PlannerStore {
   // Removes the role row and its session rows.
   removeTicketPlanner(roleId: number): void;
   // Adds a session to the role and gives the ID of the session row. It changes no other row.
-  addTicketPlannerSession(
+  addRoleSession(
     input: { roleId: number; tabId: string; paneId: string; reportPaneId: string | null } & WithStartValues,
   ): number;
   // Removes only the session row. The role row always stays.
-  removeTicketPlannerSession(sessionId: number): void;
+  removeRoleSession(sessionId: number): void;
   // All sessions of the role, the oldest first. The last one is the current session.
   ticketPlannerSessions(roleId: number): TicketPlannerSession[];
   // Whether the role has a session with this pane.
@@ -378,10 +378,10 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
         statements.removeRole.run(roleId);
       });
     },
-    addTicketPlannerSession(input) {
+    addRoleSession(input) {
       return immediateTransaction(db, () => storeSession(statements.insertSession, input));
     },
-    removeTicketPlannerSession(sessionId) {
+    removeRoleSession(sessionId) {
       immediateTransaction(db, () => {
         statements.removeSession.run(sessionId);
       });

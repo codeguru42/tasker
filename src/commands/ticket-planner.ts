@@ -451,7 +451,7 @@ async function handOffTicketPlanner(
       ...session,
       agentNameSuffix: `-${time}`,
       prepare: (tab) => {
-        const sessionRowId = store.addTicketPlannerSession({
+        const sessionRowId = store.addRoleSession({
           roleId: found.roleId,
           tabId: tab.tabId,
           paneId: tab.paneId,
@@ -461,7 +461,7 @@ async function handOffTicketPlanner(
         return {
           prompt,
           rows: {
-            remove: () => store.removeTicketPlannerSession(sessionRowId),
+            remove: () => store.removeRoleSession(sessionRowId),
             removalError: "cannot remove the new session from the role database",
           },
         };
