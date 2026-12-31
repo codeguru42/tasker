@@ -21,8 +21,11 @@ other later session, for example after a crash.
 A ticket planner prints its report with [`tasker ticket-planner report`](report.md#tasker-ticket-planner-report).
 
 ```text
-tasker ticket-planner start [initial name] [--repo <key>] [--report-to <workspace:pane>] [--handoff <file>]
+tasker ticket-planner start [initial name] [--repo <key>] [--report-to <workspace:pane>] [--handoff <file>] [<override options>]
 ```
+
+[The override options](#the-override-options) change the provider, the model and the other values for one start. Each
+form of the start takes them: a start with an initial name, a start with `--handoff` and a start with no initial name.
 
 The initial name is the name that you gave to the spec planner, for example `M32 — Initial Planner`. The milestone slug
 is the initial name in lower case, with one `-` for each run of other characters. For example, `M32 — Initial Planner`
@@ -65,19 +68,26 @@ The session name and the label of the tab are `ticket-planner-<milestone slug>`.
 
 ## The override options
 
-These options change the values of the entry `ticket-planner` for one start. They do not change the configuration file.
+This section gives the rules of the override options for `tasker orchestrator start`, `tasker ticket-planner start` and
+`tasker spec-planner start`. In this section, `<role>` is the role of the command: `orchestrator`, `ticket-planner` or
+`spec-planner`.
+
+These options change the values of the entry `<role>` for one start. They do not change the configuration file.
 
 - `--provider <provider>`: the provider of the session and its subagents, `claude` or `pi`.
 - `--model <model>`: the model of the session.
 - `--effort <effort>`: the effort of the session, `low`, `medium`, `high`, `xhigh` or `max`.
 - `--config <json>`: a JSON object. Its keys go on top of the `config` of the entry, and `null` as a value removes the
-  key. If the provider changes, the keys are the whole new `config`.
+  key. If the provider changes, the keys are the whole new `config`. tasker tests and stores the config, but it has no
+  effect on the session yet. [`sessions`](../../../docs/config.md#sessions) gives the keys.
 - `--subagents <json>`: a JSON object in the shape of the key `subagents` of the entry. It can name only some subagents.
   Each value that it does not give stays.
 
 The option `--provider` is not the flag `--provider` of pi, which takes the upstream. A new provider needs a fitting
-model for the session and for each subagent. If the old `config` does not fit the new provider, also give
-`--config '{}'`. For example, this value of `--subagents` changes only the effort of the write subagent:
+model for the session and for each subagent. If the role has the subagent `issue-planner`, this also holds for the
+subagents of `issue-planner`. If the old `config` does not fit the new provider, also give `--config '{}'`.
+
+For example, this value of `--subagents` changes only the effort of the write subagent:
 
 ```text
 --subagents '{"write": {"effort": "high"}}'
@@ -87,12 +97,12 @@ The start prompt gives the values of `--subagents` in the field `subagent_overri
 the configuration at each subagent start, as
 [The overrides of a start](../../../docs/sessions.md#the-overrides-of-a-start) says.
 
-Each form of the start takes these options: a start with an initial name, a start with `--handoff` and a start with no
-initial name.
-
 tasker stores the start values and the session ID of the session in the role database.
-[The role database](../../../docs/dev/code/data-root.md#the-role-database) gives the columns. A start with no initial
-name stores nothing. [`tasker ticket-planner name`](#tasker-ticket-planner-name) then stores the values.
+[The role database](../../../docs/dev/code/data-root.md#the-role-database) gives the columns. Two starts store less:
+
+- The start of a ticket planner in [Start with no initial name](#start-with-no-initial-name).
+- The start of a spec planner with `--no-session`, as
+  [the options of a spec planner](spec-planner.md#the-override-options) says.
 
 Each of these errors stops the command with exit code 1, before it makes a milestone, a folder, a tab or a row:
 
@@ -100,8 +110,8 @@ Each of these errors stops the command with exit code 1, before it makes a miles
 - `--config must be a JSON object`
 - `--subagents is not valid JSON: <error>`
 - `--subagents must be a JSON object`
-- `the start values of the role ticket-planner are not valid:`: the values do not fit together. One line for each
-  problem follows, in the form `  - <problem>`.
+- `the start values of the role <role> are not valid:`: the values do not fit together. One line for each problem
+  follows, in the form `  - <problem>`.
 
 An unknown provider or an unknown effort gives an error that lists the allowed values.
 

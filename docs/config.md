@@ -437,20 +437,16 @@ If a read works and finds no entry of a session role, the session does not start
 example `repos.<key>.sessions.question`. If a read works and gives no subagent entry, the subagent does not start. The
 reader names the missing path, for example `repos.<key>.sessions.orchestrator.subagents.task`. This is a failed start.
 
-The options `--provider`, `--model`, `--effort`, `--config` and `--subagents` of a start command apply only to this
-start. They change the values of the new session and of its subagents. They do not change the configuration file.
-[The overrides of a start](sessions.md#the-overrides-of-a-start) gives the rules for the running session. With
-`--no-session`, `tasker spec-planner start` accepts only `--subagents` of these options.
+For one start, the options `--provider`, `--model`, `--effort`, `--config` and `--subagents` of a start command change
+the values of the new session and of its subagents.
+[The override options](../skills/tasker/references/ticket-planner.md#the-override-options) gives the rules of the
+options. [The overrides of a start](sessions.md#the-overrides-of-a-start) gives the rules for the running session.
 
 A start needs the entry of its role also when the options give each value, because the entry holds the limits. No option
 of a start changes a limit. The options `--config` and `--subagents` change the entry in the same way as the options of
 `tasker model` with these names.
 
-The loader tests the values of a start as it tests an entry. If they do not fit together, the command stops. A new
-provider needs a model that fits it for the session and for each subagent of both levels. The second level holds the
-subagents of `issue-planner`. If the old `config` does not fit the new provider, the start also needs `--config '{}'`.
-
-The option `--provider` of a start command is not the flag `--provider` of pi, which takes the upstream.
+The loader tests the values of a start as it tests an entry. If they do not fit together, the command stops.
 
 The keys `maxTaskSubagents` and `maxPlannerSubagents` have no default. A read that gives no value counts as a failed
 read. A value of 0, a negative number, a fraction or a string fails with an error at the path of the key.

@@ -228,9 +228,9 @@ The facts that follow are facts of a session with the provider `claude`.
 This section gives the rules for the values that a start command gives to one session. The start commands are
 `tasker orchestrator start`, `tasker ticket-planner start` and `tasker spec-planner start`.
 
-An override is a value that an option of a start command gives for one start. The options are `--provider`, `--model`,
-`--effort`, `--config` and `--subagents`. An override does not change the configuration file.
-[`sessions`](config.md#sessions) gives the rules for the values.
+An override is a value that an option of a start command gives for one start.
+[The override options](../skills/tasker/references/ticket-planner.md#the-override-options) gives the options and their
+rules. [`sessions`](config.md#sessions) gives the rules for the values.
 
 The first rule is for the subagents of the session. The field `subagent_overrides` of the start prompt gives the values
 of `--subagents`, or `null`. The values are JSON text in the shape of the key `subagents` of the role. They apply to the

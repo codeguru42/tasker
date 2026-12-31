@@ -241,8 +241,8 @@ of its runs start a new session.
 
 The commands `tasker orchestrator start`, `tasker ticket-planner start` and `tasker spec-planner start` take
 `--provider`, `--model`, `--effort`, `--config` and `--subagents`. These options change the values of a session of a
-role for one start. The reference of each of these commands gives their values and their errors. The rest of this
-section is about `tasker task`.
+role for one start. [The override options](references/ticket-planner.md#the-override-options) gives their rules and
+their errors. The reference of each command gives its own rules. The rest of this section is about `tasker task`.
 
 The values are `claude`, `pi` or `codex` for `--provider`, and `low`, `medium` or `high` for `--effort`. The value of
 `--config` is a JSON object with keys of the `config` of the role:

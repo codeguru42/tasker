@@ -55,41 +55,11 @@ title in lower case, for example `orchestrator-m31`. For a ticket set, it is the
 
 ## The override options
 
-These options change the values of the entry `orchestrator` for one start. They do not change the configuration file.
+`tasker orchestrator start` takes `--provider`, `--model`, `--effort`, `--config` and `--subagents`. They apply to the
+entry `orchestrator`. [The override options](ticket-planner.md#the-override-options) of the ticket planner reference
+gives their values, their rules and their errors for each role.
 
-- `--provider <provider>`: the provider of the session and its subagents, `claude` or `pi`.
-- `--model <model>`: the model of the session.
-- `--effort <effort>`: the effort of the session, `low`, `medium`, `high`, `xhigh` or `max`.
-- `--config <json>`: a JSON object. Its keys go on top of the `config` of the entry, and `null` as a value removes the
-  key. If the provider changes, the keys are the whole new `config`.
-- `--subagents <json>`: a JSON object in the shape of the key `subagents` of the entry. It can name only some subagents.
-  Each value that it does not give stays.
-
-The option `--provider` is not the flag `--provider` of pi, which takes the upstream. A new provider needs a fitting
-model for the session and for each subagent. If the old `config` does not fit the new provider, also give
-`--config '{}'`. For example, this value of `--subagents` changes only the effort of the write subagent:
-
-```text
---subagents '{"write": {"effort": "high"}}'
-```
-
-The start prompt gives the values of `--subagents` in the field `subagent_overrides`. The session puts them on top of
-the configuration at each subagent start, as
-[The overrides of a start](../../../docs/sessions.md#the-overrides-of-a-start) says.
-
-tasker stores the start values and the session ID of the session in the role database.
-[The role database](../../../docs/dev/code/data-root.md#the-role-database) gives the columns.
-
-Each of these errors stops the command with exit code 1, before it makes a folder, a tab or a row:
-
-- `--config is not valid JSON: <error>`
-- `--config must be a JSON object`
-- `--subagents is not valid JSON: <error>`
-- `--subagents must be a JSON object`
-- `the start values of the role orchestrator are not valid:`: the values do not fit together. One line for each problem
-  follows, in the form `  - <problem>`.
-
-An unknown provider or an unknown effort gives an error that lists the allowed values.
+A handoff takes none of these options, as [Limits](#limits) says.
 
 ## The tickets
 
