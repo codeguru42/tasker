@@ -109,6 +109,11 @@ The command makes its move before it runs the next command. If the guard of a st
 task stays in the target state. The refusal is the error of that command. Run `tasker task update-branch <issue key>`.
 Then read the state and the `next:` or `commands:` line that it prints. Run a command that the state allows.
 
+If the next command is `tasker task plan`, `tasker task execute` or `tasker task review`, it starts a new session. The
+session uses the values of its role in the configuration. To change these values for one run, give the options
+`--provider`, `--model`, `--effort` and `--config`. [Override options](../SKILL.md#override-options) gives their rules
+and their errors. With `--resume-execute`, the execute session continues, so the command refuses the options.
+
 The command stops with exit code 1 and prints the error on stderr in these cases. In each case, the task keeps its state
 and the command writes no task data or event. The shared errors of no task, of
 [the wrong state](../SKILL.md#shared-errors) and of the task lock belong to this group:
@@ -125,6 +130,15 @@ and the command writes no task data or event. The shared errors of no task, of
   `mark-landed` for this failure origin.
 - You gave `--resume-execute` for a task that did not fail in `verifying`. The error is
   `--resume-execute applies only to a task that failed in verifying`.
+- You gave an override option with `--resume-execute`. The error is
+  `tasker task retry cannot use <options>: the run continues the execute session of <issue key>`. Run the command again
+  without the override options.
+- You gave an override option, and the next command is `start`, `verify`, `merge`, `push` or `open-pr`. The error is
+  `tasker task retry cannot use <options>: the next command, tasker task <next>, runs no assistant session`. Run the
+  command again without the options.
+- You gave an override option for a task that failed in `refining`. Retry prints only a hint for this origin. The error
+  is `tasker task retry cannot use <options>: the run starts no assistant session`. Run the command again without the
+  options.
 - The repo lock is busy, or Git cannot restore the saved reopen head. Retry leaves the task in `failed` and keeps
   `reopen_start_head`. It prints no retry line or hint. The error names the lock or gives Git's restore error and
   recovery commands. A failed restore can leave the worktree partly changed.
@@ -214,6 +228,11 @@ The first PR status check detects a merge that completed before the stop, so res
 The command does not wait for the reset time of a quota limit. You decide when to run it. If the run of the task is
 dead, the note of the dead run comes on stderr first. See [A dead run](../SKILL.md#a-dead-run).
 
+Only a run that stopped in `reviewing` starts a new session, so only that run takes the options `--provider`, `--model`,
+`--effort` and `--config`. They change the values of the role `review` for one run.
+[Override options](../SKILL.md#override-options) gives their rules and their errors. For each other origin, the command
+refuses the options.
+
 The command stops with exit code 1 and prints the error on stderr in these cases. In each case, the task keeps its state
 and the command writes nothing. If the run of the task is dead, the task moves to `interrupted` before the checks (see
 [A dead run](../SKILL.md#a-dead-run)). The shared errors of no task, of [the wrong state](../SKILL.md#shared-errors) and
@@ -231,6 +250,16 @@ of the task lock belong to this group:
 - The task paused in `merging`, but `merge_origin` is NULL or is not `accepted` or `in_peer_review`. Resume makes no
   recovery move and reports
   `the task of <issue key> has no valid stored merge origin; use tasker task mark-landed to record an external landing`.
+- You gave an override option for a task that stopped in `planning` or `refining`. The error is
+  `tasker task resume cannot use <options>: the run continues the plan session of <issue key>`. For a task that stopped
+  in `executing`, the error names the `execute` session. Run the command again without the options.
+- You gave an override option for a task that stopped in `verifying`, `merging`, `pushing`, `opening_pr` or `finishing`.
+  The error is
+  `tasker task resume cannot use <options>: the next command, tasker task <next>, runs no assistant session`. Run the
+  command again without the options.
+- You gave an override option for a task that stopped in `updating_branch`. The error is
+  `tasker task resume cannot use <options>: the run starts no assistant session`. The command does not restore the
+  worktree. Run the command again without the options.
 - The move into `updating_branch` recorded no start head. The error is
   `the update of <issue key> recorded no start head; tasker task resume cannot restore the worktree`. The task stays in
   `interrupted` and the command writes nothing.
@@ -274,6 +303,10 @@ The command makes its move before it runs the next command. If the guard of a st
 task stays in the target state. The refusal is the error of that command. Run `tasker task update-branch <issue key>`.
 Then read the state and the `next:` or `commands:` line that it prints. Run a command that the state allows.
 
+The command takes the options `--provider`, `--model`, `--effort` and `--config` only for a run that stopped in
+`reviewing`, as [`tasker task resume`](#tasker-task-resume) does. [Override options](../SKILL.md#override-options) gives
+their rules and their errors.
+
 The command stops with exit code 1 and prints the error on stderr in these cases. In each case, the task keeps its state
 and the command writes nothing. If the run of the task is dead, the task moves to `interrupted` before the checks (see
 [A dead run](../SKILL.md#a-dead-run)). The shared errors of no task, of [the wrong state](../SKILL.md#shared-errors) and
@@ -290,6 +323,9 @@ of the task lock belong to this group:
 - The task paused from a state that this command has no step for. The error is
   `the task of <issue key> was paused from <state>; tasker task approve-credits has no step for it`. A refine pause from
   `accepted`, `pushed` or `in_peer_review` has a route when the refine transition recorded feedback.
+- You gave an override option for a task that stopped in `planning`, `refining` or `executing`. The error is
+  `tasker task approve-credits cannot use <options>: the run continues the <plan or execute> session of <issue key>`.
+  The command records no approval. Run the command again without the options.
 
 ## `tasker task abort`
 
