@@ -1454,8 +1454,9 @@ describe("the start of each session of the ticket planner in the docs", () => {
   it.each([
     "starts the first session of a milestone planner.",
     "After a forced end, the same command starts a new run with a new session.",
-    "While the ticket planner is open, and after a normal end, the command without `--handoff` stops with an error.",
-    "In a handoff, `tasker ticket-planner start <name> --handoff <file>` starts the new session.",
+    "While the ticket planner is open, and after a normal end, the command stops with an error.",
+    "In a handoff, `tasker ticket-planner handoff <name> <file>` starts the new session.",
+    "(../prompt-templates/start/ticket-planner-handoff.md)",
     "For a new session after a crash, the steps of this section hold.",
     "(../prompt-templates/start/ticket-planner.md)",
     "The role `ticket-planner` uses the entry of its own name.",
@@ -1500,20 +1501,29 @@ describe("the start of each session of the ticket planner in the docs", () => {
   });
 
   it.each([
-    "- A ticket planner of `tasker ticket-planner start` without `--handoff` has the first 32 characters of its own name as its herdr agent name.",
-    "- In a handoff, the herdr agent name of the new session ends with the time, as [The herdr agent name in a handoff](#the-herdr-agent-name-in-a-handoff) says. This also holds for `tasker ticket-planner start --handoff`.",
+    "- A ticket planner of `tasker ticket-planner start` has the first 32 characters of its own name as its herdr agent name.",
+    "- In a handoff, the herdr agent name of the new session ends with a suffix, as [The herdr agent name in a handoff](#the-herdr-agent-name-in-a-handoff) says. This also holds for `tasker ticket-planner handoff`.",
     "- In each other start, a spec planner, a ticket planner, an orchestrator and a session of a topic handoff have the same text for both.",
     "- An orchestrator of `tasker orchestrator start` has the first 32 characters of its own name as its herdr agent name.",
   ])("gives this relation of the own name and the herdr agent name: %s", (item) => {
     expect(sessionsSection("The read of the own name")).toContain(item);
   });
 
-  it.each(["`ticket-planner-m36-ticket-p-1530`", "The cut shortens the own name and keeps the time."])(
-    "gives the herdr agent name of a ticket planner in a handoff: %s",
-    (words) => {
-      expect(sessionsSection("The herdr agent name in a handoff")).toContain(words);
-    },
-  );
+  it("takes the own name after a handoff of a ticket planner from the start prompt", () => {
+    expect(sessionsSection("The read of the own name")).toContain(
+      "In a handoff, the new session of a ticket planner takes its own name from the field `own_name` of its start prompt.",
+    );
+  });
+
+  it.each([
+    "For a ticket planner, `tasker ticket-planner handoff` makes the name `<own name>-<number>`.",
+    "`ticket-planner-m36-ticket-plan-2`",
+    "The cut shortens the own name and keeps the number.",
+    // An orchestrator
+    "For an orchestrator, the herdr agent name is `<own name>-<time>`.",
+  ])("gives the herdr agent name in a handoff: %s", (words) => {
+    expect(sessionsSection("The herdr agent name in a handoff")).toContain(words);
+  });
 
   it("leaves out the pi gate only for a start that waits for the ack", () => {
     const section = sessionsSection("The start gate of a pi session");
@@ -1525,7 +1535,7 @@ describe("the start of each session of the ticket planner in the docs", () => {
     const text = flat(readDoc("docs/config.md"));
     expect(text).toContain("starts the first session of a milestone planner.");
     expect(text).toContain("After a forced end, it starts a new run.");
-    expect(text).toMatch(/With `--handoff`, (?:it|the command) starts the new session in a handoff\./);
+    expect(text).toContain("In a handoff, `tasker ticket-planner handoff` starts the new session.");
     expect(text).toContain(`(${homeLink})`);
     expect(text).toContain("gives the start of each other later session, for example after a crash.");
     expect(text).not.toContain("gives the start of each later session");
@@ -1537,7 +1547,7 @@ describe("the start of each session of the ticket planner in the docs", () => {
       .find((block) => block.startsWith("**Milestone planner**:"));
     expect(flat(entry)).toContain("starts the first session of a milestone");
     expect(flat(entry)).toContain("After a forced end, it starts a new run.");
-    expect(flat(entry)).toMatch(/With `--handoff`, (?:it|the command) starts the new session in a handoff\./);
+    expect(flat(entry)).toContain("In a handoff, `tasker ticket-planner handoff` starts the new session.");
     expect(flat(entry)).toContain(`(../../${homeLink})`);
   });
 
@@ -1613,6 +1623,7 @@ describe("the start of each session of the ticket planner in the docs", () => {
       const section = flat(markdownSection(readDoc("skills/tasker/references/spec-planner.md"), heading));
       expect(section).toContain("`tasker ticket-planner start`");
       expect(section).toContain("`tasker ticket-planner name`");
+      expect(section).toContain("`tasker ticket-planner handoff`");
       expect(section).toContain("`tasker ticket-planner close-tab`");
       expect(section).toContain("`tasker ticket-planner end`");
       expect(section).toContain("`tasker ticket-planner show`");
@@ -1747,7 +1758,8 @@ describe("the start of each session of the ticket planner in the docs", () => {
     "gives the exception of a handoff in the issue tracker doc: %s",
     (heading) => {
       const section = markdownSubsection(readDoc("docs/dev/code/issue-trackers.md"), heading);
-      expect(section).toContain("`--handoff`");
+      expect(section).toContain("`tasker ticket-planner handoff`");
+      expect(section).not.toContain("`--handoff`");
     },
   );
 
@@ -1825,6 +1837,7 @@ describe("the handoff of the ticket planner in the docs", () => {
     "(shared/pane-proposals.md#the-wait-and-the-item-before-a-handoff)",
     "(question-pane/question-pane.md#terms)",
     "(spec-planner/spec-planner.md#approval-and-handoff)",
+    "(../../skills/tasker/references/ticket-planner.md#tasker-ticket-planner-handoff)",
   ])("gives this part of the handoff: %s", (words) => {
     expect(steps()).toContain(words);
   });
@@ -1833,7 +1846,7 @@ describe("the handoff of the ticket planner in the docs", () => {
     assertOrder(steps(), [
       "1. Write the handoff file",
       "2. ",
-      'tasker ticket-planner start <initial name> --handoff <file> --repo <repo key> --report-to "$HERDR_PANE_ID"',
+      'tasker ticket-planner handoff <initial name> <file> --repo <repo key> --report-to "$HERDR_PANE_ID"',
       "3. Wait for the ack",
       "4. ",
       "tasker ticket-planner close-tab <initial name> --repo <repo key>",

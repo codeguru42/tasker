@@ -17,7 +17,8 @@ const sectionOf = (heading: string) => flat(markdownSection(sessionsDoc, heading
 describe("the overrides of a start in docs/sessions.md", () => {
   it.each([
     // The term
-    "An override is a value that an option of a start command gives for one start.",
+    "An override is a value that an option of a start command gives to the session of that start.",
+    "The start commands are `tasker orchestrator start`, `tasker ticket-planner start`, `tasker ticket-planner handoff` and `tasker spec-planner start`.",
     OPTIONS_LINK,
     // The rule for the subagents
     "The field `subagent_overrides` of the start prompt gives the values of `--subagents`, or `null`.",
@@ -70,7 +71,7 @@ describe("the overrides of a start in docs/config.md", () => {
 
   it.each([
     `[${HEADING}](sessions.md#the-overrides-of-a-start)`,
-    OPTIONS_LINK,
+    `[The override options]${OPTIONS_LINK} gives the rules of the options, also for the values after a later handoff.`,
     // The entry
     "A start needs the entry of its role also when the options give each value, because the entry holds the limits.",
     // The values
@@ -85,6 +86,10 @@ describe("the overrides of a start in docs/config.md", () => {
     "accepts only `--subagents` of these options",
   ])("leave this rule to the home of the options: %s", (words) => {
     expect(sessions).not.toContain(words);
+  });
+
+  it("have no limit to one start", () => {
+    expect(sessions).not.toContain("For one start, the options");
   });
 
   it("are in the row of the key provider", () => {
@@ -153,14 +158,16 @@ describe("the stored start values in docs/dev/code/data-root.md", () => {
 
   it.each([
     "Schema version 6 adds the seven columns of the start values to `role_sessions`.",
-    "The start values of a session are the values of its role entry with the overrides of the start on top.",
+    "The start values of a session are its base values with the overrides of the start on top.",
+    "The base values are the values of the role entry.",
+    "For `tasker ticket-planner handoff`, they are the start values of the newest row of the role, if none of the five values is NULL.",
     "(../../sessions.md#the-overrides-of-a-start)",
     // The rows with NULL
     "A row that an older schema version stored has NULL in each of these columns.",
     "With `--no-session`, `tasker spec-planner start` stores only `subagents`, and the other six columns are NULL.",
     // The commands of a ticket planner
     "`tasker ticket-planner name` stores the values of its option `--start-values`.",
-    "`tasker ticket-planner start --handoff` stores the values of the new session, and not those of the old session.",
+    "`tasker ticket-planner handoff` stores the values of the new session, and not those of the old session.",
     // One set of values for the subagents
     "The row holds one set of subagent values, as they were at the start.",
     "The row is a history of the start, so a later change of the configuration does not change it.",
