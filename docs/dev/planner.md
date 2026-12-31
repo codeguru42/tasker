@@ -199,7 +199,7 @@ The old session does these steps in this order. It quotes the initial name as on
 2. Run the start in the folder where the session must work:
 
    ```sh
-   tasker ticket-planner start <initial name> --handoff <file> --repo <repo key> --report-to "$HERDR_PANE_ID"
+   tasker ticket-planner handoff <initial name> <file> --repo <repo key> --report-to "$HERDR_PANE_ID"
    ```
 
 3. Wait for the ack of the new session.
@@ -209,10 +209,12 @@ The old session does these steps in this order. It quotes the initial name as on
    tasker ticket-planner close-tab <initial name> --repo <repo key>
    ```
 
-[The command reference](../../skills/tasker/references/ticket-planner.md#start-after-a-handoff) gives the errors of both
-commands. The old session waits for the ack after a good start. It also waits after each start error that keeps the new
-session in the role database, for example `timeout`. Then it does not run the start again. The wait has no time limit.
-After each other error, the old session reports the command and the error in its tab and waits for no ack.
+The command reference gives the errors of
+[the handoff](../../skills/tasker/references/ticket-planner.md#tasker-ticket-planner-handoff) and of
+[the close](../../skills/tasker/references/ticket-planner.md#tasker-ticket-planner-close-tab). The old session waits for
+the ack after a good start. It also waits after each start error that keeps the new session in the role database, for
+example `timeout`. Then it does not run the start again. The wait has no time limit. After each other error, the old
+session reports the command and the error in its tab and waits for no ack.
 
 The old session accepts only an ack with the milestone slug, the own name and the pane ID that the start printed. The
 ack of a ticket set planner has no milestone slug. The old session accepts this ack by the own name and the pane ID.

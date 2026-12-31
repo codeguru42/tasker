@@ -437,10 +437,11 @@ If a read works and finds no entry of a session role, the session does not start
 example `repos.<key>.sessions.question`. If a read works and gives no subagent entry, the subagent does not start. The
 reader names the missing path, for example `repos.<key>.sessions.orchestrator.subagents.task`. This is a failed start.
 
-For one start, the options `--provider`, `--model`, `--effort`, `--config` and `--subagents` of a start command change
-the values of the new session and of its subagents.
+The options `--provider`, `--model`, `--effort`, `--config` and `--subagents` of a start command change the values of
+the new session and of its subagents.
 [The override options](../skills/tasker/references/ticket-planner.md#the-override-options) gives the rules of the
-options. [The overrides of a start](sessions.md#the-overrides-of-a-start) gives the rules for the running session.
+options, also for the values after a later handoff. [The overrides of a start](sessions.md#the-overrides-of-a-start)
+gives the rules for the running session.
 
 A start needs the entry of its role also when the options give each value, because the entry holds the limits. No option
 of a start changes a limit. The options `--config` and `--subagents` change the entry in the same way as the options of
@@ -478,11 +479,17 @@ handoff file by hand. The same holds for the new session of a topic handoff, exc
 starts the new orchestrator.
 
 The command [`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md) starts the first session of a
-milestone planner. After a forced end, it starts a new run. With `--handoff`, it starts the new session in a handoff.
-Without an initial name, it starts a ticket set planner.
+milestone planner. After a forced end, it starts a new run. Without an initial name, it starts a ticket set planner. In
+a handoff, `tasker ticket-planner handoff` starts the new session.
 [The start of a herdr session](sessions.md#the-start-of-a-herdr-session) gives the start of each other later session,
 for example after a crash. Each of these starts of a ticket planner uses the entry `ticket-planner`, and a start with
 the command puts its overrides on top.
+
+A handoff of a ticket planner uses the stored start values of the old session in place of the values of the entry. The
+entry must still exist, because it gives the limits. The entry `question` gives the values of the question sessions. If
+a start value of the old session is NULL, the entry gives all values.
+[The start values of the handoff](../skills/tasker/references/ticket-planner.md#the-start-values-of-the-handoff) gives
+the rules.
 
 Only an orchestrator with the provider `claude` starts each planner subagent with the Claude Code Agent tool for each
 item of planning work. The ticket planner starts each planner subagent under the provider with which its own session

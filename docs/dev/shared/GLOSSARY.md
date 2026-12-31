@@ -76,7 +76,7 @@ work. The ticket planner starts a fresh planner subagent for each ticket and eac
 milestone from an approved spec. The command
 [`tasker ticket-planner start <initial name>`](../../../skills/tasker/references/ticket-planner.md) starts the first
 session of a milestone planner, as [The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) says.
-After a forced end, it starts a new run. With `--handoff`, it starts the new session in a handoff.
+After a forced end, it starts a new run. In a handoff, `tasker ticket-planner handoff` starts the new session.
 
 <a id="milestone-slug"></a>
 
