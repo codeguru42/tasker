@@ -23,6 +23,11 @@ a queued fix turn for the revision, the command runs it after the last todo. The
 commands. Run `tasker task verify` after it. If the tasker process of a run in `executing` dies, the next command that
 reads the task moves it to `interrupted`. See [A dead run](../SKILL.md#a-dead-run).
 
+A new execute session uses the values of the role `execute` in the configuration. To change these values for one run,
+give the options `--provider`, `--model`, `--effort` and `--config`. They hold for each turn of the run.
+[Override options](../SKILL.md#override-options) gives their rules and their errors. If the pinned plan revision already
+has an execute session, the command continues it and refuses the options.
+
 tasker records the state of each todo. A todo is `in_progress` when its turn starts, and `done` when the turn reports
 `done`. A todo with a blocked turn, a failed turn or no result stays `in_progress`. A todo that no turn reached has no
 state. A done todo stays done, also when a later turn fails.
@@ -55,6 +60,9 @@ of no task, of [the wrong state](../SKILL.md#shared-errors) and of the task lock
   [`tasker task update-branch`](keeping-current.md#errors).
 - The task is approved, but no revision is pinned. The error is
   `the task of <issue key> is approved, but no revision is pinned`.
+- You gave an override option, and the pinned plan revision already has an execute session. The error is
+  `tasker task execute cannot use <options>: the run continues the execute session of <issue key>`. Run the command
+  again without the options.
 - The plan file of the pinned revision cannot be read. The error is
   `cannot read the plan file <path> of revision v<N>: <error>`.
 - The todos hold a dependency cycle. The error names the todos of the cycle.
