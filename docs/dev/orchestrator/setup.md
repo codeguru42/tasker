@@ -54,15 +54,57 @@ The orchestrator runs the tickets with the installed `tasker`, as [docs/orchestr
        "review": { "provider": "claude", "model": "claude-opus-5-5", "effort": "medium" }
      },
      "sessions": {
-       "models": {
-         "ticket-planner": { "model": "claude-opus-5-5", "effort": "high" },
-         "orchestrator": { "model": "claude-sonnet-5-5", "effort": "medium" },
-         "issue-planner": { "model": "claude-opus-5-5", "effort": "high" },
-         "ticket-list": { "model": "claude-opus-5-5", "effort": "high" }
-       }
+       "orchestrator": {
+         "provider": "claude",
+         "model": "claude-sonnet-5-5",
+         "effort": "medium",
+         "maxTaskSubagents": 3,
+         "maxPlannerSubagents": 3,
+         "subagents": {
+           "issue-planner": {
+             "model": "claude-opus-5-5",
+             "effort": "high",
+             "subagents": {
+               "issue-draft": { "model": "claude-opus-5-5", "effort": "high" },
+               "issue-review": { "model": "claude-opus-5-5", "effort": "high" },
+               "issue-post": { "model": "claude-sonnet-5-5", "effort": "low" }
+             }
+           },
+           "write": { "model": "claude-sonnet-5-5", "effort": "low" },
+           "opener": { "model": "claude-sonnet-5-5", "effort": "low" },
+           "reuse": { "model": "claude-sonnet-5-5", "effort": "low" },
+           "task": { "model": "claude-sonnet-5-5", "effort": "medium" }
+         }
+       },
+       "ticket-planner": {
+         "provider": "claude",
+         "model": "claude-opus-5-5",
+         "effort": "high",
+         "maxPlannerSubagents": 3,
+         "subagents": {
+           "issue-planner": {
+             "model": "claude-opus-5-5",
+             "effort": "high",
+             "subagents": {
+               "issue-draft": { "model": "claude-opus-5-5", "effort": "high" },
+               "issue-review": { "model": "claude-opus-5-5", "effort": "high" },
+               "issue-post": { "model": "claude-sonnet-5-5", "effort": "low" }
+             }
+           },
+           "write": { "model": "claude-sonnet-5-5", "effort": "low" },
+           "opener": { "model": "claude-sonnet-5-5", "effort": "low" },
+           "reuse": { "model": "claude-sonnet-5-5", "effort": "low" },
+           "ticket-list": { "model": "claude-opus-5-5", "effort": "high" },
+           "ticket-list-review": { "model": "claude-opus-5-5", "effort": "high" }
+         }
+       },
+       "question": { "provider": "claude", "model": "claude-sonnet-5-5", "effort": "high" }
      }
    }
    ```
+
+   A start of an orchestrator needs the entries `orchestrator` and `question`.
+   [The section `sessions` of docs/config.md](../../config.md#sessions) gives the keys of each entry.
 
 2. In the local clone, do the steps of [the Install section of README.md](../../../README.md#install). The steps run
    `npm run install:global`. The script never checks out another commit. The script runs `tasker install-skills`. That
