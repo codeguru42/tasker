@@ -203,3 +203,48 @@ describe("the start values of a ticket set planner in docs/dev/planner.md", () =
     expect(partOf("docs/dev/planner.md", "### The ticket set planner")).toContain(words);
   });
 });
+
+describe("the provider of a running session in the docs", () => {
+  // One sentence names the provider with which a session started, and it links to the rule.
+  const RUNNING_PROVIDER =
+    /the provider with which [^.]{1,80} started, as \[The overrides of a start\]\(\.\.\/\.\.\/sessions\.md#the-overrides-of-a-start\) says/i;
+  const PLANNER_SUBAGENT = "docs/dev/planner-subagent/planner-subagent.md";
+  const QUESTION_PANE = "docs/dev/question-pane/question-pane.md";
+  const PANE_PROPOSALS = "docs/dev/shared/pane-proposals.md";
+  const DOC_READS = "docs/dev/shared/doc-reads.md";
+  const GLOSSARY = "docs/dev/shared/GLOSSARY.md";
+
+  it.each([
+    [PLANNER_SUBAGENT, "## The provider of the orchestrator"],
+    [PLANNER_SUBAGENT, "## The start"],
+    [QUESTION_PANE, "#### The model of an opener subagent or a reuse subagent"],
+    [QUESTION_PANE, "### The check of the pane owner"],
+    [QUESTION_PANE, "### Close and continue"],
+    [QUESTION_PANE, "### State table"],
+    [DOC_READS, "### The covered sessions"],
+    [PANE_PROPOSALS, "## The providers"],
+  ])("is the provider of the start in %s, %s", (path, heading) => {
+    expect(partOf(path, heading)).toMatch(RUNNING_PROVIDER);
+  });
+
+  it("holds for the orchestrator and for the ticket planner", () => {
+    const part = partOf(PLANNER_SUBAGENT, "## The provider of the orchestrator");
+    expect(part).toMatch(/the provider with which the orchestrator or the ticket planner started/i);
+  });
+
+  it("is the provider of the start in the glossary entry of the planner subagent", () => {
+    const entry = readDoc(GLOSSARY)
+      .split(/\n\s*\n/)
+      .find((block) => block.startsWith("**Planner subagent**"));
+    expect(flat(entry)).toMatch(RUNNING_PROVIDER);
+  });
+
+  it.each([
+    [PLANNER_SUBAGENT, "the provider of its role"],
+    [DOC_READS, "entry `sessions.orchestrator`"],
+    [PANE_PROPOSALS, "its configured provider"],
+    [GLOSSARY, "the configured planner-subagent start path"],
+  ])("takes the place of the old text in %s: %s", (path, old) => {
+    expect(flat(readDoc(path))).not.toContain(old);
+  });
+});
