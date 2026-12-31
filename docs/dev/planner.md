@@ -121,7 +121,9 @@ the steps.
 The ticket planner gives each post or drop report in its tab. It includes the issue link or drop, draft path and report
 parts in The post of a draft section, [The post of a draft](#the-post-of-a-draft). It asks worker questions in its pane.
 It sends recurrence comment recommendations to the pane. During review rounds, it sends summaries with a waiting
-decision or new open question to the pane. It gives other summaries and the round report in its tab.
+decision or new open question to the pane. It gives other summaries and the round report in its tab. In the rounds
+before a handoff, each summary goes in the tab, as
+[The rounds before a handoff](shared/session-review-rounds.md#the-rounds-before-a-handoff) says.
 
 The milestone planner picks its next question from two groups. [Start](question-pane/question-pane.md#start) gives the
 groups and their order.
@@ -194,16 +196,23 @@ handoff, the field `initial_name` of the start prompt gives it.
 
 The old session does these steps in this order. It quotes the initial name as one shell argument.
 
-1. Write the handoff file, as [The handoff file](shared/handoff.md#the-handoff-file) and
+1. Do the present waits, as the limits above say.
+2. Run the rounds of `/session-review` until a round finds nothing new.
+   [The rounds before a handoff](shared/session-review-rounds.md#the-rounds-before-a-handoff) gives the rules.
+3. Do the steps of [The states of the outside proposals](shared/pane-proposals.md#the-states-of-the-outside-proposals).
+   A ticket set planner skips these steps. Then write the handoff file, as
+   [The handoff file](shared/handoff.md#the-handoff-file) and
    [The items of a handoff file](shared/handoff.md#the-items-of-a-handoff-file) say.
-2. Run the start in the folder where the session must work:
+4. Run the start in the folder where the session must work. Give the command an override option only if the user asked
+   for this override. [The override options](../../skills/tasker/references/ticket-planner.md#the-override-options)
+   gives the options.
 
    ```sh
    tasker ticket-planner handoff <initial name> <file> --repo <repo key> --report-to "$HERDR_PANE_ID"
    ```
 
-3. Wait for the ack of the new session.
-4. Right after the accepted ack, run this command as the last step. Ask the user no question about it.
+5. Wait for the ack of the new session.
+6. Right after the accepted ack, run this command as the last step. Ask the user no question about it.
 
    ```sh
    tasker ticket-planner close-tab <initial name> --repo <repo key>

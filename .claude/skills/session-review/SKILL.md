@@ -1,6 +1,6 @@
 ---
 name: session-review
-description: Load this skill when requested, for rounds of a ticket planner before session ends without a separate request, or for spec planner rounds before the spec approval, with /session-review.
+description: Load this skill when requested, for rounds of a ticket planner before a handoff or before session ends without a separate request, or for spec planner rounds before the spec approval, with /session-review.
 ---
 
 # session-review
@@ -9,14 +9,16 @@ This skill reviews the transcript of the session before the session ends.
 
 ## When to use
 
-Run the skill on a direct request, for a ticket planner's ending rounds, or for a spec planner's rounds before
-the approval question. A ticket planner runs its rounds before it ends, without another request. The spec
+Run the skill on a direct request, for a ticket planner's rounds, or for a spec planner's rounds before
+the approval question. A ticket planner runs its rounds before a handoff and before it ends, without another request. The spec
 planner runs its rounds before the approval question, without another request. For other sessions, a request such as
 `/session-review` before `/clear` or before the end of a session starts the skill.
 
 The skill runs in a loop with the user before the clear. In the loop, the session answers the questions of the user and refines the proposed issues. In some cases, the session also writes a handoff file. The clear can come only after the loop ends. A session with no role that works with the user directly follows the bullet about a fresh subagent in [The tools of a session](../../../docs/dev/shared/working-with-the-user.md#the-tools-of-a-session).
 
 A question session runs this skill in the rounds of [The rounds before the close](../../../docs/dev/question-pane/question-pane.md#the-rounds-before-the-close). That subsection gives the steps that a question session skips and the target of its proposals. For a question session, it wins over each step of this skill.
+
+A ticket planner also runs this skill in the rounds of [The rounds before a handoff](../../../docs/dev/shared/session-review-rounds.md#the-rounds-before-a-handoff). For these rounds, that section wins over each step of this skill. In the rounds before a handoff, the handoff file is the target of each finding. Such a finding is a proposal or a candidate that needs a decision of the user. The session writes this file after the last round. Delete the lines of a memory note only after the write of the handoff file works. This rule covers the lines that step 5 (e) deletes. If the write fails, keep the note as it was.
 
 ## Steps
 
@@ -107,7 +109,7 @@ A question session runs this skill in the rounds of [The rounds before the close
 | The session skips the doc check of the existing notes. | Do the doc check of step 2, and step 5 for each kept note. |
 | The session edits a tracked doc. | Make a proposal, as step 6 says. |
 | The session writes a candidate to memory. | Write no memory. Give the candidate to step 6 or to the summary of step 8, as step 3 says. |
-| The session waits for a request before its automatic rounds. | Other sessions run the skill on request. The spec planner runs it before the approval question. The ticket planner runs rounds before its session ends, without a separate request. |
+| The session waits for a request before its automatic rounds. | Other sessions run the skill on request. The spec planner runs it before the approval question. The ticket planner runs rounds before a handoff and before its session ends, without a separate request. |
 | The session keeps a proposal only in its reply, but the docs give a target for its role. | Send the proposal to that target, as step 6 says. |
 | The session ends the review, but a question or an offer of the session still has no answer. | List the open work, as steps 7 and 8 say. |
 | The session writes a summary that says that nothing is open, or that gives a waiting decision only in prose, while a decision waits. | Find each waiting decision as step 7 says. List it as its own numbered item, as step 8 says. |

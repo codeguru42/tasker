@@ -534,8 +534,10 @@ for each pane proposal file of its folder with the state `waiting`. See
 ## The wait and the item before a handoff
 
 This section applies to the ticket planner. A planner subagent ends with its session. So the session waits before it
-writes its handoff file. The wait covers only the planner subagents of pane proposal files. It does not cover other
-planner subagents, for example a planner subagent for a ticket of the milestone.
+writes its handoff file. The session does this wait before the rounds of
+[The rounds before a handoff](session-review-rounds.md#the-rounds-before-a-handoff). The wait covers only the planner
+subagents of pane proposal files. It does not cover other planner subagents, for example a planner subagent for a ticket
+of the milestone.
 
 The spec planner does no such wait, because it starts no planner.
 

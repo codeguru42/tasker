@@ -6,8 +6,9 @@ description: Load this document when a session runs review rounds.
 # Session-review rounds
 
 This page gives the rounds of `/session-review` that a session runs before it stops. A spec planner runs them before the
-approval question and the handoff. A ticket planner runs them before it ends, without a separate request. An
-orchestrator runs them before its end reads and the close, as
+approval question and the handoff. A ticket planner runs them before it ends, without a separate request. It also runs
+rounds before each handoff, as [The rounds before a handoff](#the-rounds-before-a-handoff) says. An orchestrator runs
+them before its end reads and the close, as
 [The end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) says.
 [The close of a milestone](../orchestrator/milestone-close.md) gives the order of the rounds of each session at the end
 of a milestone. The orchestrator runs its rounds first. This page covers an orchestrator, a spec planner, a ticket
@@ -197,3 +198,23 @@ orchestrator runs a round by the rule of
 A start of the end whose transcript has nothing new since the last rounds runs no new round and sends no second report
 of the rounds. [The end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) gives this
 rule.
+
+## The rounds before a handoff
+
+The ticket planner runs these rounds before each handoff, without a separate request. The rounds end when a round finds
+nothing new. For these rounds, this section wins over the other rules of this page. The rounds at the end of the work
+keep the other rules.
+
+These rules hold:
+
+- In these rounds, the session settles no finding and asks the user no question.
+- A waiting decision does not hold the next round.
+- The summary of each round goes in the tab as a report, also with a waiting decision or a new open question.
+- An approved finding that waits does not hold the end of these rounds.
+- The session writes no pane proposal file for a finding of these rounds and starts no planner subagent for it.
+- Each finding that is not settled goes in the handoff file, as
+  [The items of a handoff file](handoff.md#the-items-of-a-handoff-file) says.
+
+The steps of [The states of the outside proposals](pane-proposals.md#the-states-of-the-outside-proposals) come after
+these rounds and right before the write of the handoff file. A milestone planner does not do them before these rounds.
+[The handoff of the ticket planner](../planner.md#the-handoff-of-the-ticket-planner) gives all steps of the handoff.

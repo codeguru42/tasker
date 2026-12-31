@@ -223,8 +223,9 @@ round summaries and the report in its own tab. Its final report goes to the targ
 [the spec planner handoff rules](../spec-planner/spec-planner.md#approval-and-handoff) give.
 
 The ticket planner gives worker questions and review summaries with a waiting decision or new open question in its pane.
-It gives other review summaries and the report of the rounds in its tab. Its role rules give the report and worker paths
-in [planner.md](../planner.md#the-ticket-planner).
+It gives other review summaries and the report of the rounds in its tab. In the rounds before a handoff, each summary
+goes in the tab, as [The rounds before a handoff](session-review-rounds.md#the-rounds-before-a-handoff) says. Its role
+rules give the report and worker paths in [planner.md](../planner.md#the-ticket-planner).
 
 ## A decision of the user
 
