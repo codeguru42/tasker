@@ -1,4 +1,4 @@
-import { ASSISTANT_ROLES, type Config, type RepoConfig } from "../config/schema.js";
+import { ASSISTANT_ROLES, type ASSISTANT_PROVIDER_IDS, type Config, type RepoConfig } from "../config/schema.js";
 import type { ReviewRange } from "../vcs/provider.js";
 import { groupById } from "../config/repo-groups.js";
 import type { Check } from "../doctor/check.js";
@@ -6,10 +6,11 @@ import { createClaudeCodeProvider } from "./claude-code/provider.js";
 import { createCodexProvider } from "./codex/provider.js";
 import { createPiProvider } from "./pi/provider.js";
 
-// The id of an assistant: the value of assistant.provider.
-export type AssistantProviderId = RepoConfig["assistant"]["provider"];
-export type AssistantRole = keyof RepoConfig["assistant"]["models"];
-export type Effort = RepoConfig["assistant"]["models"]["plan"]["effort"];
+// The id of an assistant: the value of assistant.<role>.provider. The type does not come from RepoConfig, because the
+// schema uses it, and the schema type would then be circular.
+export type AssistantProviderId = (typeof ASSISTANT_PROVIDER_IDS)[number];
+export type AssistantRole = (typeof ASSISTANT_ROLES)[number];
+export type Effort = RepoConfig["assistant"]["plan"]["effort"];
 
 // The result of the check of an answer. Each problem has the form "<path>: <message>".
 export type AnswerCheck = { ok: true } | { ok: false; problems: string[] };
@@ -191,11 +192,11 @@ function providerFor(id: AssistantProviderId): AssistantProvider {
   }
 }
 
-// The only place that picks the provider of a new session. It reads assistant.provider and the
-// model and the effort of assistant.models.<role>.
+// The only place that picks the provider of a new session. It reads the provider, the
+// model and the effort of assistant.<role>.
 export function createAssistantProvider(repo: Pick<RepoConfig, "assistant">, role: AssistantRole): SelectedAssistant {
-  const { model, effort } = repo.assistant.models[role];
-  return { provider: providerFor(repo.assistant.provider), model, effort };
+  const { provider, model, effort } = repo.assistant[role];
+  return { provider: providerFor(provider), model, effort };
 }
 
 // Picks the provider of a continued session from what the session recorded when it started.
@@ -210,9 +211,7 @@ export function createSessionProvider(recorded: ContinuedSession): SelectedAssis
 // all repos by provider id with groupById(), and calls doctorChecks() once for each id with the models of
 // its roles. A configuration with no repo gives [].
 export function assistantDoctorChecks(config: Config): Check[] {
-  const roles = Object.values(config.repos).flatMap(({ assistant }) =>
-    ASSISTANT_ROLES.map((role) => ({ provider: assistant.provider, model: assistant.models[role].model })),
-  );
+  const roles = Object.values(config.repos).flatMap(({ assistant }) => ASSISTANT_ROLES.map((role) => assistant[role]));
   return groupById(roles, ({ provider }) => provider).flatMap(([id, group]) =>
     providerFor(id).doctorChecks(group.map(({ model }) => model)),
   );

@@ -45,7 +45,7 @@ function isSessionRole(role: Role): role is SessionRole {
 
 // The report line of a role of the repo. A session role or a subagent role with no entry prints none.
 function lineOf(repo: RepoConfig, role: Role): string {
-  if (!isSessionRole(role)) return roleLine(role, repo.assistant.models[role]);
+  if (!isSessionRole(role)) return roleLine(role, repo.assistant[role]);
   const entry = repo.sessions.models[role];
   return entry === undefined ? `${role}: none\n` : roleLine(role, entry);
 }

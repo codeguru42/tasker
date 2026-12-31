@@ -1,6 +1,8 @@
 import { copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, onTestFinished } from "vitest";
+import { type PiConfig, PiConfigSchema } from "../../src/assistant/pi/config.js";
+import type { AssistantRole } from "../../src/assistant/provider.js";
 import { loadConfig } from "../../src/config/load.js";
 import { type Config, parseConfig } from "../../src/config/schema.js";
 import { IssueKeyError } from "../../src/issue-key/ref.js";
@@ -18,12 +20,9 @@ export function validConfig(): Record<string, any> {
         remote: "git@github.com:codeguru42/tasker.git",
         issueTracker: { provider: "github", account: "codeguru42" },
         assistant: {
-          provider: "claude",
-          models: {
-            plan: { model: "opus", effort: "high" },
-            execute: { model: "sonnet", effort: "medium" },
-            review: { model: "opus", effort: "high" },
-          },
+          plan: { provider: "claude", model: "opus", effort: "high" },
+          execute: { provider: "claude", model: "sonnet", effort: "medium" },
+          review: { provider: "claude", model: "opus", effort: "high" },
         },
         verify: { commands: ["npm run check"] },
       },
@@ -50,12 +49,9 @@ export function writeTempConfig(raw: unknown): { dir: string; path: string } {
 export function splitRoleModelsRepo() {
   return {
     assistant: {
-      provider: "claude",
-      models: {
-        plan: { model: "sonnet", effort: "low" },
-        execute: { model: "sonnet", effort: "medium" },
-        review: { model: "opus", effort: "high" },
-      },
+      plan: { provider: "claude", model: "sonnet", effort: "low" },
+      execute: { provider: "claude", model: "sonnet", effort: "medium" },
+      review: { provider: "claude", model: "opus", effort: "high" },
     },
   };
 }
@@ -162,18 +158,24 @@ export function configWithTrackers(trackers: Trackers): Config {
   return parseConfig(raw, {}, "/home/test");
 }
 
-// Returns a new configuration with a new trust list for one repo.
-export function withTrustedExtensions(config: Config, repoKey: string, trustedExtensions: readonly string[]): Config {
+// Returns a new configuration in which one role of one repo has the provider pi. The role keeps its effort. piConfig
+// gives the keys of config that differ from their defaults.
+export function withPiRole(
+  config: Config,
+  repoKey: string,
+  role: AssistantRole,
+  piConfig: Partial<PiConfig> = {},
+): Config {
   const repo = config.repos[repoKey];
+  const piRole = {
+    provider: "pi" as const,
+    model: "openrouter/auto",
+    effort: repo.assistant[role].effort,
+    config: PiConfigSchema.parse(piConfig),
+  };
   return {
     ...config,
-    repos: {
-      ...config.repos,
-      [repoKey]: {
-        ...repo,
-        assistant: { ...repo.assistant, trustedExtensions: [...trustedExtensions] },
-      },
-    },
+    repos: { ...config.repos, [repoKey]: { ...repo, assistant: { ...repo.assistant, [role]: piRole } } },
   };
 }
 

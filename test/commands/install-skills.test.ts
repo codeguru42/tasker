@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { installSkillsFrom } from "../../src/commands/install-skills.js";
 import { runCommand } from "../helpers/cli.js";
-import { OLD_LAYOUT_ISSUES, oldAssistantLayout, useConfigFile, validConfig } from "../helpers/config.js";
+import { OLD_LAYOUT_ISSUES, oldAssistantLayout, providerIssue, useConfigFile, validConfig } from "../helpers/config.js";
 import { treeSnapshot, useTempDir, writeFileWithParents } from "../helpers/temp.js";
 
 function makeSource(source = useTempDir("tasker-skills-source-")): string {
@@ -149,16 +149,14 @@ describe("install-skills", () => {
     const dir = join(useTempDir("tasker-skills-target-"), "good");
     useConfigFile(() => {
       const raw = validConfig();
-      raw.repos.tasker.assistant.provider = "claude-code";
+      raw.repos.tasker.assistant.plan.provider = "claude-code";
       return JSON.stringify({ ...raw, skillsDirs: [dir] });
     });
 
     const { code, out, err } = await install(source);
 
     expect(code).toBe(1);
-    expect(err).toBe(
-      'Invalid configuration:\n  - repos.tasker.assistant.provider: Invalid option: expected one of "claude"|"pi"|"codex"\n',
-    );
+    expect(err).toBe(`Invalid configuration:\n  - ${providerIssue("plan")}\n`);
     expect(out).toBe("");
     expect(existsSync(dir)).toBe(false);
   });

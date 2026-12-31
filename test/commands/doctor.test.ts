@@ -5,7 +5,7 @@ import { doctor } from "../../src/commands/doctor.js";
 import { repoPaths } from "../../src/vcs/git/repo-paths.js";
 import { createVcsProvider } from "../../src/vcs/provider.js";
 import { runCommand } from "../helpers/cli.js";
-import { mixedAssistant, validConfig, writeTempConfig } from "../helpers/config.js";
+import { mixedAssistant, providerIssue, validConfig, writeTempConfig } from "../helpers/config.js";
 import { useFakeClaude } from "../helpers/fake-claude.js";
 import { usePathWithout, writeFakeSandboxPrograms } from "../helpers/fake-commands.js";
 import {
@@ -210,14 +210,14 @@ describe("doctor", () => {
     "gives 1, prints the loader error and runs no check for a %s repo",
     async (id) => {
       const { fake } = await setUp(GOOD_GH, (raw) => {
-        raw.repos.tasker.assistant.provider = id;
+        raw.repos.tasker.assistant.plan.provider = id;
       });
 
       const { code, out, err } = await runCommand(doctor, "doctor");
 
       expect(code).toBe(1);
       expect(out).toBe(`${versionLine()}\n`);
-      expect(err).toContain('repos.tasker.assistant.provider: Invalid option: expected one of "claude"|"pi"|"codex"');
+      expect(err).toContain(providerIssue("plan"));
       expect(fake.calls()).toEqual([]);
     },
   );

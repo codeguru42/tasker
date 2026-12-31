@@ -22,7 +22,7 @@ import {
   useThreeRepoDataRoot,
   validConfig,
   withAssistant,
-  withTrustedExtensions,
+  withPiRole,
   writeDataRootConfig,
 } from "./config.js";
 
@@ -91,20 +91,32 @@ describe("configWithTrackers", () => {
   });
 });
 
-describe("withTrustedExtensions", () => {
-  it("copies the configuration and trust list without changing the input", () => {
+describe("withPiRole", () => {
+  it("gives one role pi with its old effort and the filled config, and does not change the input", () => {
     const config = parseConfig(validConfig(), {}, "/home/me");
+    const before = structuredClone(config);
     const trustedExtensions = ["package", "builtin:codemode"];
-    const changed = withTrustedExtensions(config, "tasker", trustedExtensions);
 
-    expect(changed.repos.tasker.assistant.trustedExtensions).toEqual(trustedExtensions);
-    expect(changed.dataRoot).toBe(config.dataRoot);
-    expect(changed.limits).toEqual(config.limits);
-    expect(changed.repos.tasker.remote).toBe(config.repos.tasker.remote);
-    expect(config.repos.tasker.assistant.trustedExtensions).toEqual([]);
-    changed.repos.tasker.assistant.trustedExtensions.push("changed");
-    expect(trustedExtensions).toEqual(["package", "builtin:codemode"]);
-    expect(config.repos.tasker.assistant.trustedExtensions).toEqual([]);
+    const changed = withPiRole(config, "tasker", "execute", { trustedExtensions });
+
+    const execute = {
+      provider: "pi",
+      model: "openrouter/auto",
+      effort: "medium",
+      config: { trustedExtensions, correctiveTurns: 1 },
+    };
+    const { tasker } = before.repos;
+    expect(changed).toEqual({
+      ...before,
+      repos: { tasker: { ...tasker, assistant: { ...tasker.assistant, execute } } },
+    });
+    expect(config).toEqual(before);
+  });
+
+  it("uses the defaults of config when the caller gives no key", () => {
+    const changed = withPiRole(parseConfig(validConfig(), {}, "/home/me"), "tasker", "plan");
+
+    expect(changed.repos.tasker.assistant.plan.config).toEqual({ trustedExtensions: [], correctiveTurns: 1 });
   });
 });
 
@@ -187,16 +199,18 @@ describe("splitRoleModelsRepo", () => {
 
     const { assistant } = parseConfig(raw, {}, "/home/me").repos.tasker;
 
-    expect(assistant.models.plan).toEqual({ model: "sonnet", effort: "low" });
-    expect(assistant.models.execute).toEqual({ model: "sonnet", effort: "medium" });
-    expect(assistant.models.review).toEqual({ model: "opus", effort: "high" });
+    expect(assistant).toEqual({
+      plan: { provider: "claude", model: "sonnet", effort: "low", config: {} },
+      execute: { provider: "claude", model: "sonnet", effort: "medium", config: {} },
+      review: { provider: "claude", model: "opus", effort: "high", config: {} },
+    });
   });
 
   it("gives a new object for each call", () => {
     const first = splitRoleModelsRepo();
-    first.assistant.models.plan.model = "changed";
+    first.assistant.plan.model = "changed";
 
-    expect(splitRoleModelsRepo().assistant.models.plan.model).toBe("sonnet");
+    expect(splitRoleModelsRepo().assistant.plan.model).toBe("sonnet");
   });
 });
 

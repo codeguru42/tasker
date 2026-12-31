@@ -1,5 +1,6 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { CommanderError } from "commander";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { checkPlanAnswer } from "../../src/plan/answer.js";
 import { plan, planIssue } from "../../src/commands/plan.js";
@@ -11,7 +12,8 @@ import { planRevisionPath, planTranscriptPath, taskPlansDir } from "../../src/st
 import { taskLockName } from "../../src/store/locks.js";
 import { captureIo, runCommand } from "../helpers/cli.js";
 import { captureAssistantStartInputs } from "../helpers/assistant-run.js";
-import { mixedAssistant, withAssistant, withTrustedExtensions } from "../helpers/config.js";
+import { mixedAssistant, withAssistant, withPiRole } from "../helpers/config.js";
+import { failureOf } from "../helpers/errors.js";
 import {
   TEST_SESSION_ID,
   useFakeClaudeOnPath,
@@ -59,7 +61,7 @@ import {
   type StartFixture,
 } from "../helpers/task-fixtures.js";
 import { wrongStateError } from "../helpers/state-commands.js";
-import { writeFileWithParents } from "../helpers/temp.js";
+import { useProcessEnv, writeFileWithParents } from "../helpers/temp.js";
 import { plannedLine } from "../helpers/command-output.js";
 import {
   moveBranch,
@@ -193,8 +195,10 @@ describe("plan", () => {
     const repoKey = fixture.started.repoKey;
     const baseConfig = fixture.started.config;
     const trustedExtensions = ["configured-plan-key"];
-    const config = withTrustedExtensions(baseConfig, repoKey, trustedExtensions);
-    await planIssue(captureIo(), config, KEY, {});
+    const config = withPiRole(baseConfig, repoKey, "plan", { trustedExtensions });
+    // The missing program makes sure that the test starts no real pi. tasker records the session before the start.
+    useProcessEnv({ TASKER_PI_BIN: "/missing/pi" });
+    await failureOf(planIssue(captureIo(), config, KEY, {}), CommanderError);
     const task = latestTaskOf(fixture.started.dataRoot, KEY);
     const session = withDataRootStore(fixture.started.dataRoot, (store) => store.planSession(task.id));
     expect(session).toMatchObject({ trustedExtensions });

@@ -37,7 +37,7 @@ import {
   useFakeCodexRun,
 } from "../helpers/fake-codex.js";
 import { seedPlanSession, turnResultStream } from "../helpers/plan.js";
-import { mixedAssistant, withAssistant, withTrustedExtensions } from "../helpers/config.js";
+import { mixedAssistant, withAssistant, withPiRole } from "../helpers/config.js";
 import { REPORTED_PI_MODEL, ROUTER_PI_MODEL } from "../helpers/pi-provider.js";
 import {
   databasePathOf,
@@ -101,8 +101,8 @@ const expectTaskSandbox = async (
   });
 };
 
-// The models of the task repo in the configuration of a fixture.
-const modelsOf = (fixture: AssistantRunFixture) => fixture.config.repos[fixture.started.repoKey].assistant.models;
+// The assistant roles of the task repo in the configuration of a fixture.
+const rolesOf = (fixture: AssistantRunFixture) => fixture.config.repos[fixture.started.repoKey].assistant;
 
 // The call helper of prepareTaskPlanModeRun(). The test builds the fixture, so that it can still read the
 // fake claude when the prepare throws. task changes the task of the fixture, for example to drop its worktree.
@@ -153,7 +153,7 @@ type ExecuteStart = Parameters<Awaited<ReturnType<typeof prepareTaskExecuteRun>>
 // The call helper of prepareTaskExecuteRun(): the fixture in the executing state, the prepare, the starts
 // (one start { prompt: "p" } unless run.starts gives others), and the surface of the task repo.
 // run.session changes the session request, and run.env edits the env of the fixture.
-// run.codex makes a fake codex, puts it first on PATH and sets the provider of the task repo to codex.
+// run.codex makes a fake codex, puts it first on PATH and gives the execute role of the task repo codex.
 // run.beforeStart runs after the prepare and before the first start, for example to record the session row.
 const prepareAndStartExecute = async (
   options: Parameters<typeof useAssistantRunFixture>[0],
@@ -175,7 +175,13 @@ const prepareAndStartExecute = async (
         ...fixture.config,
         repos: {
           ...fixture.config.repos,
-          [started.repoKey]: { ...taskRepo, assistant: { ...taskRepo.assistant, provider: "codex" as const } },
+          [started.repoKey]: {
+            ...taskRepo,
+            assistant: {
+              ...taskRepo.assistant,
+              execute: { ...taskRepo.assistant.execute, provider: "codex" as const, config: {} },
+            },
+          },
         },
       }
     : fixture.config;
@@ -202,7 +208,7 @@ const prepareAndStartExecute = async (
     env,
     ...result,
     surface: surfaceOf({ ...fixture, config }, env),
-    models: modelsOf(fixture),
+    roles: rolesOf(fixture),
   };
 };
 
@@ -463,15 +469,15 @@ describe("prepareTaskPlanModeRun", () => {
   it("runs the assistant in the plan mode with the plan model, the sandbox and the deny rules", async () => {
     const fixture = await useAssistantRunFixture({ claude: { stream: claudeSample("json-schema") } });
     const { claude, config, task, started } = fixture;
-    const models = modelsOf(fixture);
+    const roles = rolesOf(fixture);
     const { prepared, outcome, events } = await runPlanMode(fixture, { jsonSchema: schema });
 
     expect(outcome.kind).toBe("success");
     const call = claude.calls()[0];
     expect(flagValues(call.argv, "--session-id")).toEqual([prepared.sessionId]);
     expect(prepared.sessionId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
-    expect(flagValues(call.argv, "--model")).toEqual([models.plan.model]);
-    expect(flagValues(call.argv, "--effort")).toEqual([models.plan.effort]);
+    expect(flagValues(call.argv, "--model")).toEqual([roles.plan.model]);
+    expect(flagValues(call.argv, "--effort")).toEqual([roles.plan.effort]);
     expect(flagValues(call.argv, "--permission-mode")).toEqual(["plan"]);
     expect(flagValues(call.argv, "--json-schema")).toEqual([JSON.stringify(schema)]);
     expect(flagValues(call.argv, "--disallowedTools")).toEqual(["Bash(git push:*)", "Bash(herdr:*)"]);
@@ -486,8 +492,8 @@ describe("prepareTaskPlanModeRun", () => {
     expect(events.length).toBeGreaterThan(0);
     expect(prepared.session).toEqual({
       provider: "claude",
-      model: models.plan.model,
-      effort: models.plan.effort,
+      model: roles.plan.model,
+      effort: roles.plan.effort,
       trustedExtensions: [],
     });
     expect(prepared).not.toHaveProperty("executeCommitText");
@@ -495,7 +501,7 @@ describe("prepareTaskPlanModeRun", () => {
 
   it("runs the review role with the review model and the same limits", async () => {
     const fixture = await useAssistantRunFixture({ claude: { stream: claudeSample("json-schema") } });
-    const models = modelsOf(fixture);
+    const roles = rolesOf(fixture);
     const logs = join(repoPaths(fixture.started.dataRoot, fixture.started.repoKey).clone, "logs");
     rmSync(logs, { recursive: true, force: true });
     await runPlanMode(fixture, {
@@ -506,8 +512,8 @@ describe("prepareTaskPlanModeRun", () => {
     const { claude } = fixture;
 
     const call = claude.calls()[0];
-    expect(flagValues(call.argv, "--model")).toEqual([models.review.model]);
-    expect(flagValues(call.argv, "--effort")).toEqual([models.review.effort]);
+    expect(flagValues(call.argv, "--model")).toEqual([roles.review.model]);
+    expect(flagValues(call.argv, "--effort")).toEqual([roles.review.effort]);
     expect(flagValues(call.argv, "--permission-mode")).toEqual(["plan"]);
     expect(flagValues(call.argv, "--disallowedTools")).toEqual(["Bash(git push:*)", "Bash(herdr:*)"]);
     expect(call.argv).not.toContain("--allowedTools");
@@ -550,7 +556,7 @@ describe("prepareTaskPlanModeRun", () => {
 
   it("pins the whole argument list of the plan role", async () => {
     const fixture = await useAssistantRunFixture({ claude: { stream: claudeSample("json-schema") } });
-    const models = modelsOf(fixture);
+    const roles = rolesOf(fixture);
     const { prepared } = await runPlanMode(fixture, { jsonSchema: schema });
 
     expect(fixture.claude.calls()[0].argv).toEqual([
@@ -561,9 +567,9 @@ describe("prepareTaskPlanModeRun", () => {
       "--session-id",
       prepared.sessionId,
       "--model",
-      models.plan.model,
+      roles.plan.model,
       "--effort",
-      models.plan.effort,
+      roles.plan.effort,
       "--json-schema",
       JSON.stringify(schema),
       "--permission-mode",
@@ -578,7 +584,7 @@ describe("prepareTaskPlanModeRun", () => {
 
   it("pins the whole argument list of the review role", async () => {
     const fixture = await useAssistantRunFixture({ claude: { stream: claudeSample("json-schema") } });
-    const models = modelsOf(fixture);
+    const roles = rolesOf(fixture);
     const { prepared } = await runPlanMode(fixture, {
       role: "review",
       jsonSchema: schema,
@@ -593,9 +599,9 @@ describe("prepareTaskPlanModeRun", () => {
       "--session-id",
       prepared.sessionId,
       "--model",
-      models.review.model,
+      roles.review.model,
       "--effort",
-      models.review.effort,
+      roles.review.effort,
       "--json-schema",
       JSON.stringify(schema),
       "--permission-mode",
@@ -641,7 +647,7 @@ describe("prepareTaskPlanModeRun", () => {
       effort: "low",
       trustedExtensions: [] as string[],
     } as const;
-    expect(modelsOf(fixture).plan).not.toMatchObject({ model: "haiku" });
+    expect(rolesOf(fixture).plan).not.toMatchObject({ model: "haiku" });
 
     const { prepared } = await runPlanMode(fixture, {
       session: { resume: true, sessionId: TEST_SESSION_ID, recorded },
@@ -675,29 +681,13 @@ describe("prepareTaskPlanModeRun", () => {
   it("passes repo trust on a new pi session and the ordered union on a continued session", async () => {
     const makeRun = async (continued: boolean, nullBacked = false) => {
       const fixture = await useAssistantRunFixture({ claude: { stream: claudeSample("json-schema") } });
-      const repo = fixture.config.repos[fixture.started.repoKey];
       const configuredTrust = continued
         ? ["current", "builtin:llama.cpp", "current", "builtin:codemode"]
         : ["current", "builtin:llama.cpp", "builtin:codemode"];
-      const piConfig: Config = {
-        ...fixture.config,
-        repos: {
-          ...fixture.config.repos,
-          [fixture.started.repoKey]: {
-            ...repo,
-            assistant: {
-              ...repo.assistant,
-              provider: "pi",
-              correctiveTurns: 2,
-              models: {
-                ...repo.assistant.models,
-                plan: { ...repo.assistant.models.plan, model: "openrouter/auto" },
-              },
-            },
-          },
-        },
-      };
-      const runConfig = withTrustedExtensions(piConfig, fixture.started.repoKey, configuredTrust);
+      const runConfig = withPiRole(fixture.config, fixture.started.repoKey, "plan", {
+        trustedExtensions: configuredTrust,
+        correctiveTurns: 2,
+      });
       let trustedExtensions = ["old", "builtin:codemode"];
       let captured: RunInput | undefined;
       const recorded: RecordedSession = {
@@ -825,15 +815,15 @@ describe("prepareTaskExecuteRun", () => {
   });
 
   it("runs the assistant in the default mode with the execute model and the file tools of the worktree", async () => {
-    const { claude, env, models, started } = await prepareAndStartExecute({
+    const { claude, env, roles, started } = await prepareAndStartExecute({
       claude: { stream: claudeSample("plain") },
     });
 
     const { argv } = claude.calls()[0];
     const wt = started.worktree;
     expect(flagValues(argv, "--permission-mode")).toEqual(["default"]);
-    expect(flagValues(argv, "--model")).toEqual([models.execute.model]);
-    expect(flagValues(argv, "--effort")).toEqual([models.execute.effort]);
+    expect(flagValues(argv, "--model")).toEqual([roles.execute.model]);
+    expect(flagValues(argv, "--effort")).toEqual([roles.execute.effort]);
     expect(argv).not.toContain("--json-schema");
     expect(flagValues(argv, "--allowedTools")).toEqual([
       expectedRule("Read", `${wt}/**`),
@@ -860,7 +850,7 @@ describe("prepareTaskExecuteRun", () => {
   });
 
   it("pins the whole argument list of the execute role", async () => {
-    const { claude, env, models, prepared, started } = await prepareAndStartExecute({
+    const { claude, env, roles, prepared, started } = await prepareAndStartExecute({
       claude: { stream: claudeSample("plain") },
     });
     const wt = started.worktree;
@@ -873,9 +863,9 @@ describe("prepareTaskExecuteRun", () => {
       "--session-id",
       prepared.sessionId,
       "--model",
-      models.execute.model,
+      roles.execute.model,
       "--effort",
-      models.execute.effort,
+      roles.execute.effort,
       "--permission-mode",
       "default",
       "--settings",
@@ -1390,8 +1380,7 @@ describe("the provider and the configuration of a role", () => {
 describe("the model of a continued session", () => {
   const continuedRun = async (provider: "pi" | "claude", model: string) => {
     const fixture = await useAssistantRunFixture({ claude: { stream: claudeSample("resume") } });
-    const piConfig = structuredClone(fixture.config);
-    if (provider === "pi") piConfig.repos[fixture.started.repoKey].assistant.provider = "pi";
+    const runConfig = provider === "pi" ? withPiRole(fixture.config, fixture.started.repoKey, "plan") : fixture.config;
     const recorded: ContinuedSession = {
       provider,
       model,
@@ -1401,7 +1390,7 @@ describe("the model of a continued session", () => {
     };
     let captured: RunInput | undefined;
     const { prepared } = await runPlanMode(fixture, {
-      runConfig: piConfig,
+      runConfig,
       session: { resume: true, sessionId: TEST_SESSION_ID, recorded },
       beforeStart: (prepared) => {
         prepared.provider.run = async (input) => {

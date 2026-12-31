@@ -464,95 +464,22 @@ describe("parseConfig issueTracker", () => {
 });
 
 describe("parseConfig assistant", () => {
-  it("fills in the defaults", () => {
-    const assistant = parsedRepo(validConfig()).assistant;
-    expect(assistant.trustedExtensions).toEqual([]);
-    expect(assistant.correctiveTurns).toBe(1);
-  });
-
-  it("rejects an unknown provider", () => {
-    const raw = validConfig();
-    raw.repos.tasker.assistant.provider = "gpt";
-    expectIssueAt(issuesOf(raw), "repos.tasker.assistant.provider");
-  });
-
-  it("accepts the provider claude with the model opus", () => {
-    const raw = validConfig();
-    raw.repos.tasker.assistant.provider = "claude";
-    raw.repos.tasker.assistant.models.plan.model = "opus";
-    expect(parsedRepo(raw).assistant).toMatchObject({ provider: "claude", models: { plan: { model: "opus" } } });
-  });
-
   it.each(["claude-code", "copilot"])("rejects the provider %s and names the accepted values", (provider) => {
     const raw = validConfig();
-    raw.repos.tasker.assistant.provider = provider;
-    expect(issuesOf(raw)).toEqual([
-      'repos.tasker.assistant.provider: Invalid option: expected one of "claude"|"pi"|"codex"',
-    ]);
+    raw.repos.tasker.assistant.plan.provider = provider;
+    expect(issuesOf(raw)).toEqual([providerIssue("plan")]);
   });
 
-  it.each(["claude", "codex"])("rejects trustedExtensions for %s, even when empty", (provider) => {
+  it("rejects a missing review role", () => {
     const raw = validConfig();
-    raw.repos.tasker.assistant.provider = provider;
-    raw.repos.tasker.assistant.trustedExtensions = [];
-    expect(issuesOf(raw)).toContain("repos.tasker.assistant.trustedExtensions: only the pi provider accepts this key");
-  });
-
-  it("accepts trustedExtensions for pi", () => {
-    const raw = validConfig();
-    raw.repos.tasker.assistant.provider = "pi";
-    raw.repos.tasker.assistant.trustedExtensions = [];
-    raw.repos.tasker.assistant.models.plan.model = "openrouter/auto";
-    raw.repos.tasker.assistant.models.execute.model = "openrouter/auto";
-    raw.repos.tasker.assistant.models.review.model = "openrouter/auto";
-    expect(() => parseConfig(raw, {}, home)).not.toThrow();
-  });
-
-  it.each(["missing", "invalid"] as const)("does not add a trustedExtensions issue for a %s provider", (state) => {
-    const raw = validConfig();
-    raw.repos.tasker.assistant.trustedExtensions = [];
-    if (state === "missing") {
-      delete raw.repos.tasker.assistant.provider;
-    } else {
-      raw.repos.tasker.assistant.provider = "gpt";
-    }
-    const issues = issuesOf(raw);
-    expect(issues.some((line) => line.startsWith("repos.tasker.assistant.trustedExtensions:"))).toBe(false);
-    expectIssueAt(issues, "repos.tasker.assistant.provider");
-  });
-
-  it("reports trustedExtensions with a model error", () => {
-    const raw = validConfig();
-    raw.repos.tasker.assistant.provider = "claude";
-    raw.repos.tasker.assistant.models.plan.model = "gpt-5";
-    raw.repos.tasker.assistant.trustedExtensions = [];
-    const issues = issuesOf(raw);
-    expect(issues).toContain("repos.tasker.assistant.models.plan.model: is not a claude model: gpt-5");
-    expect(issues).toContain("repos.tasker.assistant.trustedExtensions: only the pi provider accepts this key");
-  });
-
-  it("rejects a missing review model", () => {
-    const raw = validConfig();
-    delete raw.repos.tasker.assistant.models.review;
-    expectIssueAt(issuesOf(raw), "repos.tasker.assistant.models.review");
-  });
-
-  it("rejects a model given as a bare string", () => {
-    const raw = validConfig();
-    raw.repos.tasker.assistant.models.plan = "opus";
-    expectIssueAt(issuesOf(raw), "repos.tasker.assistant.models.plan");
+    delete raw.repos.tasker.assistant.review;
+    expectIssueAt(issuesOf(raw), "repos.tasker.assistant.review");
   });
 
   it("rejects an unknown effort", () => {
     const raw = validConfig();
-    raw.repos.tasker.assistant.models.plan.effort = "max";
-    expectIssueAt(issuesOf(raw), "repos.tasker.assistant.models.plan.effort");
-  });
-
-  it.each([-1, 1.5])("rejects correctiveTurns %j", (value) => {
-    const raw = validConfig();
-    raw.repos.tasker.assistant.correctiveTurns = value;
-    expectIssueAt(issuesOf(raw), "repos.tasker.assistant.correctiveTurns");
+    raw.repos.tasker.assistant.plan.effort = "max";
+    expectIssueAt(issuesOf(raw), "repos.tasker.assistant.plan.effort");
   });
 
   it("rejects an assistant given as a bare string", () => {
@@ -569,21 +496,20 @@ describe("parseConfig assistant", () => {
 
   it.each(["plan", "execute", "review"])("rejects a claude model of an unknown form in %s", (role) => {
     const raw = validConfig();
-    raw.repos.tasker.assistant.models[role].model = "gpt-5";
-    expect(issuesOf(raw)).toEqual([`repos.tasker.assistant.models.${role}.model: is not a claude model: gpt-5`]);
+    raw.repos.tasker.assistant[role].model = "gpt-5";
+    expect(issuesOf(raw)).toEqual([`repos.tasker.assistant.${role}.model: is not a claude model: gpt-5`]);
   });
 
   it("accepts an alias with the 1m suffix and a full id", () => {
     const raw = validConfig();
-    raw.repos.tasker.assistant.models.plan.model = "opus[1m]";
-    raw.repos.tasker.assistant.models.execute.model = "claude-opus-5-5";
+    raw.repos.tasker.assistant.plan.model = "opus[1m]";
+    raw.repos.tasker.assistant.execute.model = "claude-opus-5-5";
     expect(() => parseConfig(raw, {}, home)).not.toThrow();
   });
 
   it("accepts any model for codex", () => {
     const raw = validConfig();
-    raw.repos.tasker.assistant.provider = "codex";
-    raw.repos.tasker.assistant.models.plan.model = "gpt-5";
+    raw.repos.tasker.assistant.plan = { provider: "codex", model: "gpt-5", effort: "high" };
     expect(() => parseConfig(raw, {}, home)).not.toThrow();
   });
 
@@ -600,36 +526,33 @@ describe("parseConfig assistant", () => {
     ["openrouter/auto:high", "ends in the pi thinking level :high: openrouter/auto:high"],
   ])("applies the pi model rule to %s", (model, error) => {
     const raw = validConfig();
-    raw.repos.tasker.assistant.provider = "pi";
-    raw.repos.tasker.assistant.models.plan.model = model;
-    raw.repos.tasker.assistant.models.execute.model = "openrouter/auto";
-    raw.repos.tasker.assistant.models.review.model = "openrouter/auto";
+    raw.repos.tasker.assistant.plan = { provider: "pi", model, effort: "high" };
     if (error === undefined) {
       expect(() => parseConfig(raw, {}, home)).not.toThrow();
     } else {
       const issues = issuesOf(raw);
-      expect(issues).toEqual([`repos.tasker.assistant.models.plan.model: ${error}`]);
+      expect(issues).toEqual([`repos.tasker.assistant.plan.model: ${error}`]);
     }
   });
 
   it("reports a bad model together with the other errors of the repo", () => {
     const raw = validConfig();
     delete raw.repos.tasker.verify;
-    raw.repos.tasker.assistant.models.plan.effort = "max";
-    raw.repos.tasker.assistant.models.execute.model = "gpt-5";
+    raw.repos.tasker.assistant.plan.effort = "max";
+    raw.repos.tasker.assistant.execute.model = "gpt-5";
     raw.repos.tasker.bogus = 1;
     const issues = issuesOf(raw);
     expectIssueAt(issues, "repos.tasker.verify");
-    expectIssueAt(issues, "repos.tasker.assistant.models.plan.effort");
-    expect(issues).toContain("repos.tasker.assistant.models.execute.model: is not a claude model: gpt-5");
+    expectIssueAt(issues, "repos.tasker.assistant.plan.effort");
+    expect(issues).toContain("repos.tasker.assistant.execute.model: is not a claude model: gpt-5");
     expect(issues).toContain("repos.tasker.bogus: unrecognized key");
   });
 
   it("reports a bad model in a second repo under its own key", () => {
     const raw = validConfig();
     raw.repos.other = structuredClone(raw.repos.tasker);
-    raw.repos.other.assistant.models.plan.model = "gpt-5";
-    expect(issuesOf(raw)).toEqual(["repos.other.assistant.models.plan.model: is not a claude model: gpt-5"]);
+    raw.repos.other.assistant.plan.model = "gpt-5";
+    expect(issuesOf(raw)).toEqual(["repos.other.assistant.plan.model: is not a claude model: gpt-5"]);
   });
 
   describe("model check on a partly valid repo", () => {
@@ -645,36 +568,11 @@ describe("parseConfig assistant", () => {
       expect(issuesOf(raw)).toEqual(["repos.tasker.assistant: Invalid input: expected object, received string"]);
     });
 
-    it("adds no model issue when models is missing", () => {
-      const raw = validConfig();
-      delete raw.repos.tasker.assistant.models;
-      expect(issuesOf(raw)).toEqual([
-        "repos.tasker.assistant.models: Invalid input: expected object, received undefined",
-      ]);
-    });
-
-    it("adds no model issue when plan is a string", () => {
-      const raw = validConfig();
-      raw.repos.tasker.assistant.models.plan = "opus";
-      expect(issuesOf(raw)).toEqual([
-        "repos.tasker.assistant.models.plan: Invalid input: expected object, received string",
-      ]);
-    });
-
     it("adds no model issue when the model is empty", () => {
       const raw = validConfig();
-      raw.repos.tasker.assistant.models.plan.model = "";
+      raw.repos.tasker.assistant.plan.model = "";
       expect(issuesOf(raw)).toEqual([
-        "repos.tasker.assistant.models.plan.model: Too small: expected string to have >=1 characters",
-      ]);
-    });
-
-    it("adds no model issue when the provider is bad", () => {
-      const raw = validConfig();
-      raw.repos.tasker.assistant.provider = "gpt";
-      raw.repos.tasker.assistant.models.plan.model = "gpt-5";
-      expect(issuesOf(raw)).toEqual([
-        'repos.tasker.assistant.provider: Invalid option: expected one of "claude"|"pi"|"codex"',
+        "repos.tasker.assistant.plan.model: Too small: expected string to have >=1 characters",
       ]);
     });
   });
@@ -738,8 +636,36 @@ describe("parseConfig assistant roles", () => {
     ]);
   });
 
-  it("rejects negative correctiveTurns of a pi role", () => {
-    const issues = issuesOf(rawWith((assistant) => (assistant.execute.config = { correctiveTurns: -1 })));
+  it("keeps the values that config of a pi role gives", () => {
+    const config = { trustedExtensions: ["builtin:codemode"], correctiveTurns: 0 };
+
+    expect(parsedRepo(rawWith((assistant) => (assistant.execute.config = config))).assistant).toMatchObject({
+      execute: { config },
+    });
+  });
+
+  it("reports a bad model, a missing effort and an unknown key of config in one run", () => {
+    const issues = issuesOf(
+      rawWith((assistant) => {
+        assistant.plan = { provider: "claude", model: "gpt-5", config: { trustedExtensions: [] } };
+      }),
+    );
+
+    expect(issues).toHaveLength(3);
+    expect(issues).toContain("repos.tasker.assistant.plan.model: is not a claude model: gpt-5");
+    expect(issues).toContain("repos.tasker.assistant.plan.config.trustedExtensions: unrecognized key");
+    expectIssueAt(issues, "repos.tasker.assistant.plan.effort");
+  });
+
+  it("rejects an empty trusted extension of a pi role", () => {
+    expectIssueAt(
+      issuesOf(rawWith((assistant) => (assistant.execute.config = { trustedExtensions: [""] }))),
+      "repos.tasker.assistant.execute.config.trustedExtensions.0",
+    );
+  });
+
+  it.each([-1, 1.5])("rejects the value %j for correctiveTurns of a pi role", (correctiveTurns) => {
+    const issues = issuesOf(rawWith((assistant) => (assistant.execute.config = { correctiveTurns })));
 
     expect(issues).toHaveLength(1);
     expectIssueAt(issues, "repos.tasker.assistant.execute.config.correctiveTurns");
@@ -1194,10 +1120,10 @@ describe("parseConfig sessions", () => {
 
   it("reports a bad assistant model and a bad session model together", () => {
     const raw = validConfig();
-    raw.repos.tasker.assistant.models.plan.model = "gpt-5";
+    raw.repos.tasker.assistant.plan.model = "gpt-5";
     raw.repos.tasker.sessions = { models: { orchestrator: { model: "gpt-5", effort: "high" } } };
     const issues = issuesOf(raw);
-    expect(issues).toContain("repos.tasker.assistant.models.plan.model: is not a claude model: gpt-5");
+    expect(issues).toContain("repos.tasker.assistant.plan.model: is not a claude model: gpt-5");
     expect(issues).toContain("repos.tasker.sessions.models.orchestrator.model: is not a claude model: gpt-5");
   });
 });

@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { plan } from "../../src/commands/plan.js";
 import { resume } from "../../src/commands/resume.js";
-import { withTrustedExtensions } from "../helpers/config.js";
 import { useFakePi } from "../helpers/fake-pi.js";
 import { piQuotaStream } from "../helpers/pi-quota-streams.js";
 import { eventDataOf, latestTaskOf, withDataRootStore } from "../helpers/store.js";
@@ -32,23 +31,19 @@ describe("pi plan quota pause", () => {
     writeFileSync(providerFiles.guardFile, "export default function guard() {}\n");
     writeFileSync(providerFiles.answerFile, "export default function answer() {}\n");
 
+    const piRole = { provider: "pi", model: "openrouter/auto", effort: "low" };
     const fixture = await usePlanFixture(
       {},
       {
         repo: {
           assistant: {
-            provider: "pi",
-            models: {
-              plan: { model: "openrouter/auto", effort: "low" },
-              execute: { model: "openrouter/auto", effort: "low" },
-              review: { model: "openrouter/auto", effort: "low" },
-            },
+            plan: { ...piRole, config: { trustedExtensions: TRUSTED } },
+            execute: piRole,
+            review: piRole,
           },
         },
       },
     );
-    const trusted = withTrustedExtensions(fixture.started.config, REPO, TRUSTED);
-    writeFileSync(fixture.started.configPath, JSON.stringify(trusted));
     const record = piQuotaStream("quotaDelay");
     const fake = useFakePi([
       { args: [], stream: record.stdout, session: record.session },

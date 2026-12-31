@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
+import { type PiConfig, PiConfigSchema } from "../assistant/pi/config.js";
 import { claudeConfigDir, codexHome, piAgentDirs } from "../assistant/config-folders.js";
 import {
   type AssistantEvent,
@@ -118,7 +119,11 @@ function prepareCommonRun(req: TaskRunRequest, role: AssistantRole): CommonRun {
     ? createSessionProvider(request.recorded)
     : createAssistantProvider(config.repos[task.repoKey], role);
   const sessionId = request.resume ? request.sessionId : randomUUID();
-  const configuredExtensions = config.repos[task.repoKey].assistant.trustedExtensions;
+  // A role with another provider has no pi key. A continued pi session of that role then gets the defaults: no more
+  // trusted extensions and one corrective turn. The other providers ignore both values.
+  const configured = config.repos[task.repoKey].assistant[role];
+  const piConfig: PiConfig = configured.provider === "pi" ? configured.config : PiConfigSchema.parse({});
+  const configuredExtensions = piConfig.trustedExtensions;
   const sessionTrustedExtensions = request.resume ? request.recorded.trustedExtensions : [...configuredExtensions];
   const trustedExtensions: readonly string[] = request.resume
     ? [...new Set([...request.recorded.trustedExtensions, ...configuredExtensions])]
@@ -150,7 +155,7 @@ function prepareCommonRun(req: TaskRunRequest, role: AssistantRole): CommonRun {
         readRange: input.readRange,
         jsonSchema: input.jsonSchema,
         checkAnswer: input.checkAnswer,
-        correctiveTurns: config.repos[task.repoKey].assistant.correctiveTurns,
+        correctiveTurns: piConfig.correctiveTurns,
         sessionId,
         resume,
         providerSessionId: store.providerSessionId(task.id, sessionId),

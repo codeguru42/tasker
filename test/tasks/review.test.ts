@@ -10,7 +10,7 @@ import { reviewTask } from "../../src/tasks/review.js";
 import type { TaskStore } from "../../src/store/store.js";
 import { captureIo } from "../helpers/cli.js";
 import { captureAssistantStartInputs } from "../helpers/assistant-run.js";
-import { mixedAssistant, withAssistant, withTrustedExtensions } from "../helpers/config.js";
+import { mixedAssistant, withAssistant, withPiRole } from "../helpers/config.js";
 import { answerStream, seedPlanRevision, seedReviewSession } from "../helpers/plan.js";
 import {
   claudeApprovalWarningEvent,
@@ -345,7 +345,9 @@ describe("reviewTask checks", () => {
   it("records the trusted extension list for a new review session", async () => {
     const target = await useReviewFixture(CONTROL);
     const trustedExtensions = ["configured-review-key"];
-    target.config = withTrustedExtensions(target.config, REPO, trustedExtensions);
+    target.config = withPiRole(target.config, REPO, "review", { trustedExtensions });
+    // The missing program makes sure that the test starts no real pi. tasker records the session before the start.
+    useProcessEnv({ TASKER_PI_BIN: "/missing/pi" });
     await callReview(target);
     const task = latestTaskOf(target.dataRoot, KEY);
     expect(reviewSessionRows(target.dataRoot, task.id)[0]).toMatchObject({

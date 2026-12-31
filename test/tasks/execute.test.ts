@@ -21,7 +21,7 @@ import { resumeTask } from "../../src/tasks/resume.js";
 import { requireBaseRevision } from "../../src/tasks/task-state.js";
 import { executeTask, type ExecuteRequest } from "../../src/tasks/execute.js";
 import { captureIo } from "../helpers/cli.js";
-import { mixedAssistant, withAssistant, withTrustedExtensions } from "../helpers/config.js";
+import { mixedAssistant, withAssistant, withPiRole } from "../helpers/config.js";
 import {
   moveOrigin,
   pushBranch,
@@ -276,7 +276,8 @@ describe("executeTask turns", () => {
     const fixture = await useExecuteFixture({ stream: doneStream }, { answer: { todos: TODOS } });
     const repoKey = fixture.started.repoKey;
     const trustedExtensions = ["configured-execute-key"];
-    fixture.config = withTrustedExtensions(fixture.config, repoKey, trustedExtensions);
+    fixture.config = withPiRole(fixture.config, repoKey, "execute", { trustedExtensions });
+    fixture.env = { ...fixture.env, TASKER_PI_BIN: "/missing/pi" };
     await runExecute(fixture);
     expect(
       withDataRootStore(fixture.started.dataRoot, (store) => store.executeSession(fixture.task.id, 1)),

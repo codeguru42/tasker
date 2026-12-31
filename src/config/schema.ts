@@ -7,6 +7,7 @@ import { expandPath } from "./expand.js";
 import { isObject } from "../object.js";
 import { errorMessage } from "../error-message.js";
 import { modelIssue } from "../assistant/models.js";
+import { PiConfigSchema } from "../assistant/pi/config.js";
 import type { AssistantProviderId } from "../assistant/provider.js";
 import { formatIssues } from "../zod-issues.js";
 import { asciiFold } from "../ascii-fold.js";
@@ -202,86 +203,68 @@ const TrackerDefinitionSchema = IssueTrackerSchema.omit({ project: true, tracker
   .strict()
   .describe("A named issue tracker definition that repos share.");
 
-const RoleSchema = z.strictObject({
-  model: nonEmpty.describe("The model to use for this assistant role. It must belong to the assistant provider."),
-  effort: z.enum(["low", "medium", "high"]).describe("The effort level to use for this assistant role."),
-});
+// The ids of the assistant providers, in the order of the error for an unknown provider.
+export const ASSISTANT_PROVIDER_IDS = ["claude", "pi", "codex"] as const;
 
-const ModelsSchema = z.strictObject({
-  plan: RoleSchema.describe("The model and effort for plan sessions."),
-  execute: RoleSchema.describe("The model and effort for execute sessions."),
-  review: RoleSchema.describe("The model and effort for review sessions."),
-});
+const AssistantProviderSchema = z.enum(ASSISTANT_PROVIDER_IDS);
+const AssistantEffortSchema = z.enum(["low", "medium", "high"]);
 
-// The assistant roles, in the order of the report of tasker model.
-export const ASSISTANT_ROLES = ModelsSchema.keyof().options;
+// The config of a provider that has no key of its own.
+const NoConfigSchema = z.strictObject({});
 
-const AssistantProviderSchema = z.enum(["claude", "pi", "codex"]);
-
-function checkTrustedExtensions(assistant: unknown, ctx: z.RefinementCtx): void {
-  if (!isObject(assistant) || !Object.hasOwn(assistant, "trustedExtensions")) return;
-  const provider = AssistantProviderSchema.safeParse(assistant.provider);
-  if (!provider.success || provider.data === "pi") return;
-  ctx.addIssue({
-    code: "custom",
-    path: ["trustedExtensions"],
-    message: "only the pi provider accepts this key",
+// The form of an assistant role with one provider. config is the schema of the keys that only this provider has.
+function roleForm<P extends AssistantProviderId, C extends z.ZodType>(provider: P, config: C) {
+  return z.strictObject({
+    provider: z.literal(provider).describe("The assistant that runs this role."),
+    model: nonEmpty
+      .superRefine((model, ctx) => {
+        const message = model === "" ? undefined : modelIssue(provider, model);
+        if (message !== undefined) ctx.addIssue({ code: "custom", message });
+      })
+      .describe("The model to use for this assistant role. It must be a model of the provider of the role."),
+    effort: AssistantEffortSchema.describe("The effort level to use for this assistant role."),
+    config: config.describe("The configuration keys of the provider of the role. Only pi has keys."),
   });
 }
 
-const AssistantSchema = z
-  .strictObject({
-    provider: AssistantProviderSchema.describe("The assistant to run."),
-    models: ModelsSchema.describe("The models and effort levels for the assistant roles."),
-    trustedExtensions: z
-      .array(nonEmpty)
-      .optional()
-      .describe("Extensions that a pi session can trust. Only pi accepts this field.")
-      .meta({ provider: "pi", default: [] }),
-    account: nonEmpty.optional().describe("The account to use."),
-    correctiveTurns: z
-      .number()
-      .int()
-      .min(0)
-      .default(1)
-      .describe("The maximum corrective turns that pi starts for a refused answer.")
-      .meta({ provider: "pi" }),
-  })
-  .superRefine(checkTrustedExtensions, { when: () => true })
-  .transform((assistant) => ({ ...assistant, trustedExtensions: assistant.trustedExtensions ?? [] }));
+// The keys of a role without the rules of a provider.
+const RoleBesideProviderSchema = z.strictObject({
+  provider: z.unknown().optional(),
+  model: nonEmpty,
+  effort: AssistantEffortSchema,
+  config: z.unknown().optional(),
+});
 
-// Adds an issue for each role whose model is not a model of the provider. models is raw input,
-// so each read goes through a guard. at is the path of models from the object that zod refines.
-function addModelIssues(
-  models: unknown,
-  roles: readonly string[],
-  provider: AssistantProviderId,
-  at: readonly string[],
-  ctx: z.RefinementCtx,
-): void {
-  if (!isObject(models)) return;
-  for (const role of roles) {
-    const entry = models[role];
-    if (!isObject(entry) || typeof entry.model !== "string" || entry.model === "") continue;
-    const message = modelIssue(provider, entry.model);
-    if (message !== undefined) {
-      ctx.addIssue({ code: "custom", path: [...at, role, "model"], message });
-    }
-  }
+// With a missing or unknown provider, the union gives only the error of provider. This check adds the other errors of
+// the role, so the loader reports every error in one run. It adds no error for config or for the form of the model,
+// because both rules depend on the provider. role is raw input.
+function checkBesideProvider(role: unknown, ctx: z.RefinementCtx): void {
+  if (!isObject(role) || AssistantProviderSchema.safeParse(role.provider).success) return;
+  for (const issue of RoleBesideProviderSchema.safeParse(role).error?.issues ?? []) ctx.addIssue({ ...issue });
 }
 
-// The model of each role must be a model of the provider. Without when, zod skips this check
-// when another key of the repo fails with a wrong type, a missing key or a bad enum value, so
-// the loader does not report every error in one run. With when, the check runs in all cases.
-// As a result, repo can be null, a string or a partly valid object, and the check reads each
-// field through a guard.
-function checkModels(repo: unknown, ctx: z.RefinementCtx): void {
-  if (!isObject(repo) || !isObject(repo.assistant)) return;
-  const { assistant } = repo;
-  const provider = AssistantProviderSchema.safeParse(assistant.provider);
-  if (!provider.success) return;
-  addModelIssues(assistant.models, ASSISTANT_ROLES, provider.data, ["assistant", "models"], ctx);
-}
+const PROVIDER_MESSAGE = `Invalid option: expected one of ${ASSISTANT_PROVIDER_IDS.map((id) => JSON.stringify(id)).join("|")}`;
+
+const RoleSchema = z
+  .discriminatedUnion(
+    "provider",
+    [
+      roleForm("claude", NoConfigSchema.prefault({})),
+      roleForm("pi", PiConfigSchema.prefault({})),
+      roleForm("codex", NoConfigSchema.prefault({})),
+    ],
+    { error: (issue) => (issue.code === "invalid_union" ? PROVIDER_MESSAGE : undefined) },
+  )
+  .superRefine(checkBesideProvider, { when: () => true });
+
+const AssistantSchema = z.strictObject({
+  plan: RoleSchema.describe("The provider, the model, the effort and the configuration of plan sessions."),
+  execute: RoleSchema.describe("The provider, the model, the effort and the configuration of execute sessions."),
+  review: RoleSchema.describe("The provider, the model, the effort and the configuration of review sessions."),
+});
+
+// The assistant roles, in the order of the report of tasker model.
+export const ASSISTANT_ROLES = AssistantSchema.keyof().options;
 
 // The kind is the name that herdr gives in herdr agent start --kind.
 const SessionKindSchema = z.enum(["claude", "pi"]).default("claude");
@@ -347,13 +330,21 @@ export const SUBAGENT_ROLES = z.strictObject(subagentRoleShape).keyof().options;
 // The values of the effort of a session role or a subagent role. They hold each effort of an assistant role.
 export const SESSION_EFFORTS = SessionRoleSchema.shape.effort.options;
 
-// Same rule as checkModels: this check runs with when, so sessions is raw input.
+// The model of each role must be a model of the provider. Without when, zod skips this check
+// when another key of sessions fails with a wrong type, a missing key or a bad enum value, so
+// the loader does not report every error in one run. With when, the check runs in all cases.
+// As a result, sessions is raw input, and the check reads each field through a guard.
 // Each agent kind is also the id of the provider whose model forms it uses.
 function checkSessionModels(sessions: unknown, ctx: z.RefinementCtx): void {
-  if (!isObject(sessions)) return;
+  if (!isObject(sessions) || !isObject(sessions.models)) return;
   const kind = SessionKindSchema.safeParse(sessions.kind);
   if (!kind.success) return;
-  addModelIssues(sessions.models, SESSION_ROLES, kind.data, ["models"], ctx);
+  for (const role of SESSION_ROLES) {
+    const entry = sessions.models[role];
+    if (!isObject(entry) || typeof entry.model !== "string" || entry.model === "") continue;
+    const message = modelIssue(kind.data, entry.model);
+    if (message !== undefined) ctx.addIssue({ code: "custom", path: ["models", role, "model"], message });
+  }
 }
 
 const SessionsSchema = z
@@ -385,7 +376,9 @@ const RepoSchema = z
   .strictObject({
     remote: nonEmpty.describe("The remote address of the repo."),
     issueTracker: IssueTrackerSchema.describe("The issue tracker for this repo."),
-    assistant: AssistantSchema.describe("The assistant and role models for this repo."),
+    assistant: AssistantSchema.describe(
+      "The provider, the model, the effort and the configuration of each assistant role of this repo.",
+    ),
     sessions: SessionsSchema.default({
       kind: "claude",
       models: {},
@@ -422,7 +415,6 @@ const RepoSchema = z
       .describe("The version control provider and its configuration.")
       .meta({ effectiveDefault: { provider: "git", config: {} } }),
   })
-  .superRefine(checkModels, { when: () => true })
   .describe("Configuration for one repo.");
 
 // The github writes pass these values to a gh flag that splits on commas.

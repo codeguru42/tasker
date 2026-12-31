@@ -9,11 +9,11 @@ export interface RoleChange {
 
 // The text of a configuration file with the model, the effort or both of one assistant role changed. It keeps
 // every other key and the key order, writes an indent of two spaces and keeps the line end at the end of text.
-// The loader requires models.plan, .execute and .review, each with model and effort, and the command loads the
+// The loader requires assistant.plan, .execute and .review, each with provider, model and effort, and the command loads the
 // file before the edit. As a result, the role always exists in text. The function throws when the path is not an
 // object. It never makes the key, so it never writes a default.
 export function setRoleModel(text: string, repoKey: string, role: AssistantRole, change: RoleChange): string {
-  return editChoice(text, ["repos", repoKey, "assistant", "models", role], 0, change);
+  return editChoice(text, ["repos", repoKey, "assistant", role], 0, change);
 }
 
 // Same as setRoleModel for a session role or a subagent role. The keys sessions, models and the role are optional in a

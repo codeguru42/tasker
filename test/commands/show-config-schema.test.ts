@@ -37,7 +37,8 @@ function expectedPaths(schema: SchemaLike, path = ""): string[] {
   }
   if (type === "union" || type === "discriminatedUnion") {
     const options = (def.options ?? []) as SchemaLike[];
-    return options.flatMap((option) => expectedPaths(option, path));
+    // Two branches of a union can hold the same key.
+    return [...new Set(options.flatMap((option) => expectedPaths(option, path)))];
   }
   return [];
 }
@@ -90,15 +91,6 @@ describe("show-config-schema", () => {
     expect(byPath.get("repos.<key>.issueTracker.doneStatus")?.description).toContain("tasker task finish");
     expect(byPath.get("repos.<key>.issueTracker.reviewStatus")?.description).toContain("tasker task open-pr");
     expect(byPath.get("repos.<key>.issueTracker.reviewLabel")?.description).toContain("tasker task open-pr");
-  });
-
-  it("prints the accepted values of the assistant provider", async () => {
-    const path = "repos.<key>.assistant.provider";
-    const result = await showConfigSchemaRun(path);
-    expect(result.code).toBe(0);
-    const entries = entriesOf(result.out);
-    expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({ path, acceptedValues: ["claude", "pi", "codex"] });
   });
 
   it("prints the keys of each assistant role, with the pi keys marked", async () => {
@@ -239,7 +231,7 @@ describe("show-config-schema", () => {
     for (const path of [
       "repos.<key>.issueTracker.match.labels",
       "repos.<key>.issueTracker.match.components",
-      "repos.<key>.assistant.trustedExtensions",
+      "repos.<key>.assistant.plan.config.trustedExtensions",
     ]) {
       expect(byPath.get(path)).toMatchObject({ constraints: { items: { minLength: 1 } } });
     }
@@ -256,7 +248,7 @@ describe("show-config-schema", () => {
     );
     expect(byPath.get("trackers")?.default).toEqual({});
     expect(byPath.get("repos.<key>.vcs")?.default).toEqual({ provider: "git", config: {} });
-    expect(byPath.get("repos.<key>.assistant.trustedExtensions")?.default).toEqual([]);
+    expect(byPath.get("repos.<key>.assistant.plan.config.trustedExtensions")?.default).toEqual([]);
     expect(byPath.get("repos.<key>.issueTracker.assignee")?.description).toMatch(/GitHub.*comma/i);
     expect(byPath.get("repos.<key>.issueTracker.inProgressLabel")?.description).toMatch(/GitHub.*comma/i);
     expect(byPath.get("repos.<key>.issueTracker.doneLabel")?.description).toMatch(/GitHub.*comma/i);
@@ -327,8 +319,8 @@ describe("show-config-schema", () => {
     ]) {
       expect(byPath.get(path)?.description).toMatch(/subagent role/i);
     }
-    expect(byPath.get("repos.<key>.assistant.trustedExtensions")?.description).toMatch(/only pi/i);
-    expect(byPath.get("repos.<key>.assistant.models.plan.model")?.description).toMatch(/provider/i);
+    expect(byPath.get("repos.<key>.assistant.plan.config.trustedExtensions")?.description).toMatch(/only pi/i);
+    expect(byPath.get("repos.<key>.assistant.plan.model")?.description).toMatch(/provider/i);
     expect(byPath.get("repos.<key>.sessions")?.description).toMatch(
       /models of ticket planner and orchestrator sessions.*models of question and spec planner sessions/i,
     );
@@ -342,7 +334,7 @@ describe("show-config-schema", () => {
     ).toEqual([]);
     expect(byPath.get("repos.<key>.issueTracker.site")?.description).toMatch(/site of the tracker/i);
     expect(byPath.get("repos.<key>.issueTracker.abortStatus")?.provider).toBe("jira");
-    expect(byPath.get("repos.<key>.assistant.trustedExtensions")?.provider).toBe("pi");
+    expect(byPath.get("repos.<key>.assistant.plan.config.trustedExtensions")?.provider).toBe("pi");
     expect(byPath.get("repos.<key>.vcs.provider")).toMatchObject({ required: false, default: "git" });
   });
 

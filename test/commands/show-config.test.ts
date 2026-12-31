@@ -258,7 +258,6 @@ describe("show-config", () => {
       expect(repo.issueTracker.inProgressStatus).toBeNull();
       expect(repo.issueTracker.apiToken).toBeNull();
       expect(repo.issueTracker.email).toBeNull();
-      expect(repo.assistant.account).toBeNull();
       expect(repo.vcs.config).toEqual({ authorName: null, authorEmail: null, sshKey: null });
       expect(repo.sessions.models).toEqual(Object.fromEntries(SESSION_ROLES.map((role) => [role, null])));
     });

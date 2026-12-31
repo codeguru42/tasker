@@ -9,11 +9,12 @@ type Id = "claude" | "codex" | "pi";
 
 function repoWith(provider: Id) {
   const raw = validConfig();
-  raw.repos.tasker.assistant.provider = provider;
+  const { assistant } = raw.repos.tasker;
+  for (const role of ["plan", "execute", "review"]) assistant[role].provider = provider;
   if (provider === "pi") {
-    raw.repos.tasker.assistant.models.plan.model = "openrouter/auto";
-    raw.repos.tasker.assistant.models.execute.model = "openrouter/auto";
-    raw.repos.tasker.assistant.models.review.model = "openrouter/review";
+    assistant.plan.model = "openrouter/auto";
+    assistant.execute.model = "openrouter/auto";
+    assistant.review.model = "openrouter/review";
   }
   return parseConfig(raw, {}, "/home/me").repos.tasker;
 }

@@ -17,7 +17,7 @@ function pretty(raw: unknown, end = "\n"): string {
 describe("setRoleModel", () => {
   it("changes the model and the effort of one role only", () => {
     const expected = rawConfig();
-    expected.repos.tasker.assistant.models.plan = { model: "claude-opus-5-5", effort: "low" };
+    expected.repos.tasker.assistant.plan = { provider: "claude", model: "claude-opus-5-5", effort: "low" };
 
     const result = setRoleModel(pretty(rawConfig()), "tasker", "plan", {
       model: "claude-opus-5-5",
@@ -29,7 +29,7 @@ describe("setRoleModel", () => {
 
   it("keeps the model when only the effort is given", () => {
     const expected = rawConfig();
-    expected.repos.tasker.assistant.models.review.effort = "low";
+    expected.repos.tasker.assistant.review.effort = "low";
 
     const result = setRoleModel(pretty(rawConfig()), "tasker", "review", { effort: "low" });
 
@@ -38,7 +38,7 @@ describe("setRoleModel", () => {
 
   it("keeps the effort when only the model is given", () => {
     const expected = rawConfig();
-    expected.repos.tasker.assistant.models.execute.model = "haiku";
+    expected.repos.tasker.assistant.execute.model = "haiku";
 
     const result = setRoleModel(pretty(rawConfig()), "tasker", "execute", { model: "haiku" });
 
@@ -63,6 +63,7 @@ describe("setRoleModel", () => {
     const result = JSON.parse(setRoleModel(text, "tasker", "plan", { effort: "low" }));
 
     expect(Object.keys(result)).toEqual(Object.keys(validConfig()));
+    expect(result.repos.tasker.assistant.plan).not.toHaveProperty("config");
     expect(result).not.toHaveProperty("bootstrap");
     expect(result).not.toHaveProperty("retentionDays");
   });

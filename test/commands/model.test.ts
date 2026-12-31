@@ -4,7 +4,7 @@ import { model } from "../../src/commands/model.js";
 import { loadConfig } from "../../src/config/load.js";
 import { ConfigError, parseConfig } from "../../src/config/schema.js";
 import { runCommand, runHelp } from "../helpers/cli.js";
-import { mixedAssistant, threeRepoConfig, useConfigFile, validConfig } from "../helpers/config.js";
+import { mixedAssistant, providerIssue, threeRepoConfig, useConfigFile, validConfig } from "../helpers/config.js";
 import { configIssuesOf } from "../helpers/errors.js";
 import { printedJson } from "../helpers/command-output.js";
 
@@ -43,14 +43,14 @@ function rawFile(dataRoot: string): Record<string, any> {
 // The three-repo configuration with the plan of codeguru42/tasker set to plan. Each change makes a new object,
 // because the repos of threeRepoConfig() share one assistant object.
 function threeRepoWithPlan(
-  plan: { model: string; effort: string },
+  plan: { provider: string; model: string; effort: string },
   dataRoot: string,
 ): ReturnType<typeof threeRepoConfig> {
   const raw = threeRepoConfig();
   const repo = raw.repos["codeguru42/tasker"];
   raw.repos["codeguru42/tasker"] = {
     ...repo,
-    assistant: { ...repo.assistant, models: { ...repo.assistant.models, plan } },
+    assistant: { ...repo.assistant, plan },
   };
   return { ...raw, dataRoot };
 }
@@ -202,7 +202,7 @@ describe("model", () => {
         // The fork has another plan model, so a report of the fork differs from the report of codeguru42/tasker.
         raw.repos.fork.assistant = {
           ...raw.repos.fork.assistant,
-          models: { ...raw.repos.fork.assistant.models, plan: { model: "haiku", effort: "low" } },
+          plan: { provider: "claude", model: "haiku", effort: "low" },
         };
         return printedJson({ ...raw, dataRoot });
       });
@@ -214,9 +214,9 @@ describe("model", () => {
 
     it("sets the model and the effort of a role of the repo that the key names", async () => {
       const file = useConfigFile((dataRoot) =>
-        printedJson(threeRepoWithPlan({ model: "sonnet", effort: "low" }, dataRoot)),
+        printedJson(threeRepoWithPlan({ provider: "claude", model: "sonnet", effort: "low" }, dataRoot)),
       );
-      const expected = threeRepoWithPlan({ model: "opus", effort: "high" }, file.dataRoot);
+      const expected = threeRepoWithPlan({ provider: "claude", model: "opus", effort: "high" }, file.dataRoot);
 
       const result = await runCommand(
         model,
@@ -294,7 +294,7 @@ describe("model", () => {
     it("sets the model and the effort of the role and prints the new line and the note", async () => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
       const expected = rawFile(file.dataRoot);
-      expected.repos.tasker.assistant.models.plan = { model: "claude-opus-5-5", effort: "low" };
+      expected.repos.tasker.assistant.plan = { provider: "claude", model: "claude-opus-5-5", effort: "low" };
 
       const result = await runCommand(model, "model", REPO, "--role", "plan", "claude-opus-5-5", "--effort", "low");
 
@@ -336,7 +336,7 @@ describe("model", () => {
     it("keeps the model when only the effort is given", async () => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
       const expected = rawFile(file.dataRoot);
-      expected.repos.tasker.assistant.models.review.effort = "low";
+      expected.repos.tasker.assistant.review.effort = "low";
 
       const result = await runCommand(model, "model", REPO, "--role", "review", "--effort", "low");
 
@@ -347,7 +347,7 @@ describe("model", () => {
     it("keeps a file without a final line end without one", async () => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)).trimEnd());
       const expected = rawFile(file.dataRoot);
-      expected.repos.tasker.assistant.models.execute.effort = "high";
+      expected.repos.tasker.assistant.execute.effort = "high";
 
       const result = await runCommand(model, "model", REPO, "--role", "execute", "--effort", "high");
 
@@ -530,13 +530,13 @@ describe("model", () => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
       const before = readFileSync(file.path, "utf8");
       const badRaw = rawFile(file.dataRoot);
-      badRaw.repos.tasker.assistant.models.plan.model = "gpt-5";
+      badRaw.repos.tasker.assistant.plan.model = "gpt-5";
       const message = new ConfigError(configIssuesOf(() => parseConfig(badRaw, {}, "/home/test"))).message;
 
       const result = await runCommand(model, "model", REPO, "--role", "plan", "gpt-5");
 
       expect(result).toEqual({ code: 1, out: "", err: `${message}\n` });
-      expect(result.err).toContain("repos.tasker.assistant.models.plan.model: is not a claude model: gpt-5");
+      expect(result.err).toContain("repos.tasker.assistant.plan.model: is not a claude model: gpt-5");
       expectNothingChanged(file, before);
     });
 
@@ -545,7 +545,7 @@ describe("model", () => {
       async (id) => {
         const file = useConfigFile((dataRoot) => {
           const raw = rawFile(dataRoot);
-          raw.repos.tasker.assistant.provider = id;
+          raw.repos.tasker.assistant.plan.provider = id;
           return printedJson(raw);
         });
         const before = readFileSync(file.path, "utf8");
@@ -554,9 +554,7 @@ describe("model", () => {
 
         expect(result.code).toBe(1);
         expect(result.out).toBe("");
-        expect(result.err).toContain(
-          'repos.tasker.assistant.provider: Invalid option: expected one of "claude"|"pi"|"codex"',
-        );
+        expect(result.err).toContain(providerIssue("plan"));
         expectNothingChanged(file, before);
       },
     );
@@ -680,13 +678,13 @@ describe("model", () => {
       const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
       const before = readFileSync(file.path, "utf8");
       const badRaw = rawFile(file.dataRoot);
-      badRaw.repos.tasker.assistant.models.plan.effort = "xhigh";
+      badRaw.repos.tasker.assistant.plan.effort = "xhigh";
       const message = new ConfigError(configIssuesOf(() => parseConfig(badRaw, {}, "/home/test"))).message;
 
       const result = await runCommand(model, "model", REPO, "--role", "plan", "--effort", "xhigh");
 
       expect(result).toEqual({ code: 1, out: "", err: `${message}\n` });
-      expect(result.err).toContain("repos.tasker.assistant.models.plan.effort");
+      expect(result.err).toContain("repos.tasker.assistant.plan.effort");
       expectNothingChanged(file, before);
     });
 
