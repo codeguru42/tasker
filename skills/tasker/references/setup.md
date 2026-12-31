@@ -188,7 +188,8 @@ A print gives no note.
 
 In each of these cases, the command prints an error on stderr, exits with code 1 and does not change the file. The
 command finds the first four cases before it reads the configuration. If a run has more than one of the first three
-problems, the command prints each one on its own line.
+problems, the command prints each one on its own line. For a session role or a subagent role, the command does not read
+the value of `--config`. As a result, it reports no problem of that value.
 
 - A set has no `--role`. The error is `name the role with --role`.
 - You give `--provider` or `--config` for a session role or a subagent role. The error is
