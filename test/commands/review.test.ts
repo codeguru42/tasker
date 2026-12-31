@@ -17,8 +17,9 @@ import { archivePrompt } from "../../src/prompts/archive.js";
 import { REVIEW_PROMPT_NAME } from "../../src/prompts/review.js";
 import { taskerPrompt } from "../../src/prompts/tasker-template.js";
 import { formatFindings } from "../../src/review/findings-text.js";
+import { stubAssistantRuns } from "../helpers/assistant-run.js";
 import { runCommand, runHelp } from "../helpers/cli.js";
-import { splitRoleModelsRepo } from "../helpers/config.js";
+import { expectSameConfigFile, splitRoleModelsRepo } from "../helpers/config.js";
 import {
   TEST_SESSION_ID,
   argAfter,
@@ -1254,6 +1255,40 @@ describe("review with feedback", () => {
     expect(latestTaskOf(dataRoot, KEY).state).toBe("awaiting_work_review");
     expect(eventsOf(dataRoot, KEY)).toEqual(before);
     expectNoAssistantRun({ claude: fixture.claude, started: { dataRoot } });
+  });
+});
+
+describe("review with override options", () => {
+  it("starts a review session with the given provider and model, and the effort of the role", async () => {
+    const inputs = stubAssistantRuns("prepareTaskPlanModeRun", validReviewAnswer());
+    const work = await useReviewFixture({ stream: [] });
+
+    const result = await expectSameConfigFile(work.configPath, () =>
+      runReview(KEY, "--provider", "codex", "--model", "gpt-5"),
+    );
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(latestTaskOf(work.dataRoot, KEY).state).toBe("reviewed");
+    const rows = reviewSessionRows(work.dataRoot, work.task.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ review_number: 1, provider: "codex", model: "gpt-5", effort: "high" });
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]).toMatchObject({ role: "review", model: "gpt-5", effort: "high" });
+  });
+
+  it("refuses the options with feedback, because the run continues the plan session", async () => {
+    const fixture = await startFeedback({ stream: answerStream(V2_ANSWER) });
+    const { dataRoot } = fixture.started;
+
+    await expectCommandRefused(
+      fixture.started,
+      () => runReviewFeedback(FEEDBACK, KEY, "--effort", "low"),
+      `tasker task review cannot use --effort: the run continues the plan session of ${KEY}\n`,
+    );
+
+    expectNoAssistantRun(fixture);
+    expect(planRevisionOf(dataRoot, fixture.task.id, 2)).toBeUndefined();
+    expect(withDataRootStore(dataRoot, (store) => store.planSession(fixture.task.id))).toEqual(fixture.session);
   });
 });
 
