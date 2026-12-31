@@ -38,7 +38,7 @@ describe("show-config", () => {
 
   it("prints the sessions of the repo that --repo names with the defaults filled in", async () => {
     const raw = validConfig();
-    raw.repos.tasker.sessions = { models: { planner: { model: "opus", effort: "high" } } };
+    raw.repos.tasker.sessions = { models: { "ticket-planner": { model: "opus", effort: "high" } } };
     useConfigFile(() => JSON.stringify(raw));
     const io = captureIo();
 
@@ -47,13 +47,13 @@ describe("show-config", () => {
     expect(code).toBe(0);
     expect(JSON.parse(io.out.join("")).sessions).toEqual({
       kind: "claude",
-      models: { planner: { model: "opus", effort: "high" } },
+      models: { "ticket-planner": { model: "opus", effort: "high" } },
       maxPlannerSubagents: 3,
       maxTaskSubagents: 3,
     });
   });
 
-  it.each(["task", "opener", "reuse", "spec-planner"])(
+  it.each(["issue-planner", "ticket-list", "ticket-list-review", "task", "opener", "reuse", "spec-planner"])(
     "prints the %s entry of the repo that --repo names",
     async (role) => {
       const raw = validConfig();

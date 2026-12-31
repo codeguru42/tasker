@@ -107,7 +107,9 @@ describe("orchestrator start", () => {
     },
   ])("starts a $kind session with the orchestrator model", async ({ kind, model, sessionArgs }) => {
     const other = { model: kind === "pi" ? "openai-codex/other" : "sonnet", effort: "low" };
-    const { sessionAnswer } = useOrchestrator({ sessions: { kind, models: { orchestrator: model, planner: other } } });
+    const { sessionAnswer } = useOrchestrator({
+      sessions: { kind, models: { orchestrator: model, "ticket-planner": other } },
+    });
     const session = sessionAnswer({}, { kind, sessionArgs });
 
     const { result, herdrCalls } = await runStartCommand(

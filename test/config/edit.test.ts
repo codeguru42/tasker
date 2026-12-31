@@ -97,10 +97,10 @@ describe("setSessionRoleModel", () => {
     const expected = rawConfig();
     expected.repos.tasker.sessions = {
       kind: "claude",
-      models: { planner: { model: "opus", effort: "high" } },
+      models: { orchestrator: { model: "opus", effort: "high" } },
     };
 
-    const result = setSessionRoleModel(pretty(input), "tasker", "planner", { model: "opus", effort: "high" });
+    const result = setSessionRoleModel(pretty(input), "tasker", "orchestrator", { model: "opus", effort: "high" });
 
     expect(result).toBe(pretty(expected));
   });

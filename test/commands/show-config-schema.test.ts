@@ -132,6 +132,18 @@ describe("show-config-schema", () => {
     expect(entries[0]?.description).toMatch(/spec planner/i);
   });
 
+  it("prints a key for each planner role and no key planner", async () => {
+    const result = await showConfigSchemaRun("repos.<key>.sessions.models");
+    expect(result.code).toBe(0);
+    const paths = entriesOf(result.out).map((entry) => String(entry.path));
+
+    for (const role of ["ticket-planner", "issue-planner", "ticket-list", "ticket-list-review"]) {
+      expect(paths).toContain(`repos.<key>.sessions.models.${role}`);
+    }
+    const oldPath = "repos.<key>.sessions.models.planner";
+    expect(paths.filter((path) => path === oldPath || path.startsWith(`${oldPath}.`))).toEqual([]);
+  });
+
   it("prints the counts of planner subagents and task subagents", async () => {
     const entries = entriesOf((await showConfigSchemaRun("repos.<key>.sessions")).out);
     const byPath = new Map(entries.map((entry) => [entry.path, entry]));
@@ -219,15 +231,31 @@ describe("show-config-schema", () => {
     expect(byPath.get("repos.<key>.issueTracker.site")?.description).toMatch(/ASCII.*uppercase.*lowercase/i);
     expect(byPath.get("repos.<key>.issueTracker.provider")?.description).toMatch(/^The kind of tracker\./);
     expect(byPath.get("repos.<key>.issueTracker.project")?.description).toMatch(/If it is absent.*repo key/i);
-    expect(byPath.get("repos.<key>.sessions.models.planner.model")?.description).toMatch(/model of the agent kind/i);
+    expect(byPath.get("repos.<key>.sessions.models.ticket-planner.model")?.description).toMatch(
+      /model of the agent kind/i,
+    );
     expect(byPath.has("repos.<key>.sessions.models.question.model")).toBe(true);
     expect(byPath.has("repos.<key>.sessions.models.question.effort")).toBe(true);
     expect(byPath.get("repos.<key>.sessions.models.question")?.description).toMatch(/question sessions/i);
-    for (const role of ["issue-draft", "issue-review", "issue-post", "write", "opener", "reuse", "task"]) {
+    for (const role of [
+      "issue-planner",
+      "ticket-list",
+      "ticket-list-review",
+      "issue-draft",
+      "issue-review",
+      "issue-post",
+      "write",
+      "opener",
+      "reuse",
+      "task",
+    ]) {
       expect(byPath.has(`repos.<key>.sessions.models.${role}.model`)).toBe(true);
       expect(byPath.has(`repos.<key>.sessions.models.${role}.effort`)).toBe(true);
     }
     const subagentWords: Record<string, RegExp> = {
+      "issue-planner": /planner subagents/i,
+      "ticket-list": /ticket list subagents/i,
+      "ticket-list-review": /ticket list review subagents/i,
       "issue-draft": /draft subagent/i,
       "issue-review": /review subagent/i,
       "issue-post": /post subagent/i,
@@ -239,17 +267,16 @@ describe("show-config-schema", () => {
     for (const [role, pattern] of Object.entries(subagentWords)) {
       expect(byPath.get(`repos.<key>.sessions.models.${role}`)?.description).toMatch(pattern);
     }
-    expect(byPath.get("repos.<key>.sessions.models.planner")?.description).toMatch(/planner subagent/i);
-    expect(byPath.get("repos.<key>.sessions.models.planner")?.description).toMatch(/and for ticket planner sessions/i);
-    expect(byPath.get("repos.<key>.sessions.models.planner")?.description).not.toMatch(/for planner sessions/i);
+    expect(byPath.get("repos.<key>.sessions.models.ticket-planner")?.description).toMatch(/ticket planner sessions/i);
+    expect(byPath.get("repos.<key>.sessions.models.ticket-planner")?.description).not.toMatch(/subagent/i);
     expect(byPath.get("repos.<key>.sessions")?.description).toMatch(
       /draft, review, post, write, opener, reuse and task subagents/i,
     );
     for (const path of [
       "repos.<key>.sessions.kind",
       "repos.<key>.sessions.models",
-      "repos.<key>.sessions.models.planner.model",
-      "repos.<key>.sessions.models.planner.effort",
+      "repos.<key>.sessions.models.ticket-planner.model",
+      "repos.<key>.sessions.models.ticket-planner.effort",
     ]) {
       expect(byPath.get(path)?.description).toMatch(/subagent role/i);
     }
@@ -258,7 +285,7 @@ describe("show-config-schema", () => {
     expect(byPath.get("repos.<key>.sessions")?.description).toMatch(
       /models of ticket planner and orchestrator sessions.*models of question and spec planner sessions/i,
     );
-    expect(byPath.get("repos.<key>.sessions.models.planner.model")?.description).toMatch(/provider/i);
+    expect(byPath.get("repos.<key>.sessions.models.ticket-planner.model")?.description).toMatch(/provider/i);
     expect(
       [...byPath.keys()].filter((path) => String(path).startsWith("repos.<key>.sessions.models.operator")),
     ).toEqual([]);
