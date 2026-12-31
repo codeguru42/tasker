@@ -28,6 +28,10 @@ const CHANGED_DOCS = [
   "docs/dev/orchestrator/pick-the-tickets.md",
   "docs/dev/shared/handoff.md",
   "docs/dev/shared/issues.md",
+  "docs/dev/question-pane/question-pane.md",
+  "docs/dev/shared/pane-proposals.md",
+  "docs/dev/shared/working-with-the-user.md",
+  "docs/dev/shared/doc-reads.md",
 ];
 
 const HEADINGS = [
@@ -45,6 +49,16 @@ const HEADINGS = [
     path: "docs/dev/orchestrator/handoff-orchestrator.md",
     heading: "### The providers of an orchestrator",
     oldLink: "#the-kinds-of-orchestrator)",
+  },
+  {
+    path: "docs/dev/question-pane/question-pane.md",
+    heading: "#### The link-removal request for each provider of an orchestrator",
+    oldLink: "#the-link-removal-request-for-each-kind-of-orchestrator)",
+  },
+  {
+    path: "docs/dev/shared/pane-proposals.md",
+    heading: "## The providers",
+    oldLink: "#the-kinds)",
   },
 ];
 
@@ -182,5 +196,43 @@ describe("the provider in the orchestrator docs", () => {
     const permissions = flat(readDoc("docs/dev/orchestrator/permissions.md"));
     expect.soft(permissions).toContain("A session of a role with the provider `pi` gets only the docs");
     expect.soft(permissions).toContain("This rule does not hold for a task run.");
+  });
+});
+
+describe("the provider in the question pane docs", () => {
+  const proposals = flat(readDoc("docs/dev/shared/pane-proposals.md"));
+
+  it("gives the rules of a question pane for each provider", () => {
+    const pane = flat(readDoc("docs/dev/question-pane/question-pane.md"));
+    expect.soft(pane).toContain("It works for each provider of a session.");
+    expect.soft(pane).toContain("The rule holds for each provider of an orchestrator");
+    // The row of the table and the list below the table that names the row.
+    expect.soft(pane.split("An orchestrator with the provider `pi` or `codex` gets a check request")).toHaveLength(3);
+    expect.soft(pane).not.toContain("does not cover its kind");
+  });
+
+  it("treats no provider differently in the rule for pane proposals", () => {
+    expect.soft(proposals).toContain("This rule names no provider of a session and treats no provider differently.");
+    expect.soft(proposals).toContain("It is also not the provider of a session.");
+    expect
+      .soft(proposals)
+      .toContain('[The providers](#the-providers) says what the word "kind" means in the quotes there.');
+  });
+
+  it("keeps the two quotes of the user word for word", () => {
+    expect
+      .soft(proposals)
+      .toContain('"Do not prevent or exclude other kinds, but do not impelement them specifically, either."');
+    expect.soft(proposals).toContain('"every kind must always be treated the same for now."');
+  });
+
+  it("says one time what the word kind means in the two quotes", () => {
+    expect(proposals.split('In these two quotes, "kind" means the provider of a session.')).toHaveLength(2);
+  });
+
+  it("covers no task run in the exceptions of the doc reads", () => {
+    const reads = flat(readDoc("docs/dev/shared/doc-reads.md"));
+    expect.soft(reads).toContain("A session with a provider other than `claude`");
+    expect.soft(reads).toContain("but no task run");
   });
 });
