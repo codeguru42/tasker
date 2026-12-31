@@ -21,7 +21,7 @@ const REPO = "tasker";
 const PI_MODEL = "openrouter/deepseek/deepseek-v4.1-flash";
 
 const NOTE =
-  "note: the new model and effort apply only to new sessions. A continued session keeps the model and the effort that it started with. A continued pi session runs on the model that pi reported, if pi reported one.\n";
+  "note: the new provider, model and effort apply only to new sessions. A continued session keeps the provider, the model and the effort that it started with. A continued pi session runs on the model that pi reported, if pi reported one.\n";
 
 const runModel = (...args: string[]) => runCommand(model, "model", ...args);
 
@@ -601,6 +601,230 @@ describe("model", () => {
         err: NOTE,
       });
       expectNothingChanged(file, printedJson(expected));
+    });
+  });
+
+  describe("provider and config", () => {
+    const CLAUDE_PLAN = { provider: "claude", model: "opus", effort: "high" };
+    const PI_EXECUTE = { provider: "pi", model: "openrouter/auto", effort: "medium" };
+
+    // rawFile() with entry as the assistant role.
+    function rawWithRole(dataRoot: string, role: string, entry: unknown): ReturnType<typeof rawFile> {
+      const raw = rawFile(dataRoot);
+      raw.repos.tasker.assistant[role] = entry;
+      return raw;
+    }
+
+    it.each([
+      {
+        name: "changes the provider and the model and writes no default config",
+        role: "plan",
+        before: CLAUDE_PLAN,
+        args: ["--provider", "pi", "--model", PI_MODEL],
+        after: { provider: "pi", model: PI_MODEL, effort: "high" },
+        config: { trustedExtensions: [], correctiveTurns: 1 },
+      },
+      {
+        name: "changes only the provider",
+        role: "plan",
+        before: CLAUDE_PLAN,
+        args: ["--provider", "codex"],
+        after: { provider: "codex", model: "opus", effort: "high" },
+        config: {},
+      },
+      {
+        name: "sets the provider, the model and the effort in one run",
+        role: "execute",
+        before: { provider: "claude", model: "sonnet", effort: "high" },
+        args: ["--provider", "pi", "--model", "openrouter/anthropic/claude-sonnet-5", "--effort", "medium"],
+        after: { provider: "pi", model: "openrouter/anthropic/claude-sonnet-5", effort: "medium" },
+        config: { trustedExtensions: [], correctiveTurns: 1 },
+      },
+      {
+        name: "adds a key to the config when no provider is given",
+        role: "execute",
+        before: { ...PI_EXECUTE, config: { trustedExtensions: ["a", "b"] } },
+        args: ["--config", '{"correctiveTurns": 2}'],
+        after: { ...PI_EXECUTE, config: { trustedExtensions: ["a", "b"], correctiveTurns: 2 } },
+        config: { trustedExtensions: ["a", "b"], correctiveTurns: 2 },
+      },
+      {
+        name: "adds a key to the config when the provider stays the same",
+        role: "execute",
+        before: { ...PI_EXECUTE, config: { trustedExtensions: ["a", "b"] } },
+        args: ["--provider", "pi", "--config", '{"correctiveTurns": 2}'],
+        after: { ...PI_EXECUTE, config: { trustedExtensions: ["a", "b"], correctiveTurns: 2 } },
+        config: { trustedExtensions: ["a", "b"], correctiveTurns: 2 },
+      },
+      {
+        name: "replaces a list as a whole",
+        role: "execute",
+        before: { ...PI_EXECUTE, config: { trustedExtensions: ["a", "b"] } },
+        args: ["--config", '{"trustedExtensions": ["c"]}'],
+        after: { ...PI_EXECUTE, config: { trustedExtensions: ["c"] } },
+        config: { trustedExtensions: ["c"], correctiveTurns: 1 },
+      },
+      {
+        name: "removes a key whose new value is null",
+        role: "execute",
+        before: { ...PI_EXECUTE, config: { trustedExtensions: ["a", "b"], correctiveTurns: 2 } },
+        args: ["--config", '{"correctiveTurns": null}'],
+        after: { ...PI_EXECUTE, config: { trustedExtensions: ["a", "b"] } },
+        config: { trustedExtensions: ["a", "b"], correctiveTurns: 1 },
+      },
+      {
+        name: "removes config when null removes its last key",
+        role: "execute",
+        before: { ...PI_EXECUTE, config: { correctiveTurns: 2 } },
+        args: ["--config", '{"correctiveTurns": null}'],
+        after: PI_EXECUTE,
+        config: { trustedExtensions: [], correctiveTurns: 1 },
+      },
+      {
+        name: "adds no config for a null key that the role does not have",
+        role: "execute",
+        before: PI_EXECUTE,
+        args: ["--config", '{"correctiveTurns": null}'],
+        after: PI_EXECUTE,
+        config: { trustedExtensions: [], correctiveTurns: 1 },
+      },
+      {
+        name: "removes the old config when the provider changes with an empty object",
+        role: "execute",
+        before: { ...PI_EXECUTE, config: { trustedExtensions: ["a"] } },
+        args: ["--provider", "claude", "--model", "opus", "--config", "{}"],
+        after: { provider: "claude", model: "opus", effort: "medium" },
+        config: {},
+      },
+      {
+        name: "writes no null key into the config of a new provider",
+        role: "plan",
+        before: CLAUDE_PLAN,
+        args: [
+          "--provider",
+          "pi",
+          "--model",
+          PI_MODEL,
+          "--config",
+          '{"trustedExtensions": ["builtin:codemode"], "correctiveTurns": null}',
+        ],
+        after: { provider: "pi", model: PI_MODEL, effort: "high", config: { trustedExtensions: ["builtin:codemode"] } },
+        config: { trustedExtensions: ["builtin:codemode"], correctiveTurns: 1 },
+      },
+    ])("$name", async ({ role, before, args, after, config }) => {
+      const file = useConfigFile((dataRoot) => printedJson(rawWithRole(dataRoot, role, before)));
+
+      const result = await runModel(REPO, "--role", role, ...args);
+
+      expect(result).toEqual({ code: 0, out: assistantOutput(role, { ...after, config }), err: NOTE });
+      expectNothingChanged(file, printedJson(rawWithRole(file.dataRoot, role, after)));
+    });
+
+    it.each([
+      {
+        name: "a model that the new provider refuses",
+        role: "plan",
+        before: CLAUDE_PLAN,
+        args: ["--provider", "pi"],
+        error: "plan.model: is not a pi model in the form <provider>/<model-id>: opus",
+      },
+      {
+        name: "an old config that does not fit the new provider",
+        role: "execute",
+        before: { ...PI_EXECUTE, config: { trustedExtensions: ["a"] } },
+        args: ["--provider", "claude", "--model", "opus"],
+        error: "execute.config.trustedExtensions: unrecognized key",
+      },
+      {
+        name: "a config key that the provider does not have",
+        role: "plan",
+        before: CLAUDE_PLAN,
+        args: ["--config", '{"correctiveTurns": 2}'],
+        error: "plan.config.correctiveTurns: unrecognized key",
+      },
+      {
+        name: "the config key __proto__",
+        role: "plan",
+        before: CLAUDE_PLAN,
+        args: ["--config", '{"__proto__": 1}'],
+        error: "plan.config.__proto__: unrecognized key",
+      },
+    ])("prints the loader error and changes nothing for $name", async ({ role, before, args, error }) => {
+      const file = useConfigFile((dataRoot) => printedJson(rawWithRole(dataRoot, role, before)));
+      const text = readFileSync(file.path, "utf8");
+
+      const result = await runModel(REPO, "--role", role, ...args);
+
+      expect(result.code).toBe(1);
+      expect(result.out).toBe("");
+      expect(result.err).toContain(`repos.tasker.assistant.${error}`);
+      expectNothingChanged(file, text);
+    });
+
+    it.each([
+      [["--role", "plan", "--config", "[]"], "--config must be a JSON object\n"],
+      [["--role", "plan", "--config", "null"], "--config must be a JSON object\n"],
+      [["--provider", "pi"], "name the role with --role\n"],
+      [["--config", "{}"], "name the role with --role\n"],
+      ...["orchestrator", "task"].flatMap((role): [string[], string][] => [
+        [["--role", role, "--provider", "pi"], `--provider is only for an assistant role, not for the role ${role}\n`],
+        [["--role", role, "--config", "{}"], `--config is only for an assistant role, not for the role ${role}\n`],
+      ]),
+      [
+        ["--role", "orchestrator", "--provider", "pi", "--config", "[]"],
+        "--provider is only for an assistant role, not for the role orchestrator\n" +
+          "--config is only for an assistant role, not for the role orchestrator\n",
+      ],
+    ] as [string[], string][])("refuses the options %j", async (args, err) => {
+      const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
+      const before = readFileSync(file.path, "utf8");
+
+      const result = await runModel(REPO, ...args);
+
+      expect(result).toEqual({ code: 1, out: "", err });
+      expectNothingChanged(file, before);
+    });
+
+    it.each([
+      ["x with a role", ["--role", "plan", "--config", "x"], /^--config is not valid JSON: .+\n$/],
+      ["an empty string", ["--role", "plan", "--config", ""], /^--config is not valid JSON: .+\n$/],
+      ["x with no role", ["--config", "x"], /^name the role with --role\n--config is not valid JSON: .+\n$/],
+    ])("refuses a --config that is not valid JSON: %s", async (_name, args, err) => {
+      const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
+      const before = readFileSync(file.path, "utf8");
+
+      const result = await runModel(REPO, ...args);
+
+      expect(result.code).toBe(1);
+      expect(result.out).toBe("");
+      expect(result.err).toMatch(err);
+      expectNothingChanged(file, before);
+    });
+
+    it("refuses a provider that does not exist", async () => {
+      const file = useConfigFile((dataRoot) => printedJson(rawFile(dataRoot)));
+      const before = readFileSync(file.path, "utf8");
+
+      const result = await runModel(REPO, "--role", "plan", "--provider", "copilot");
+
+      expect(result.code).toBe(1);
+      expect(result.out).toBe("");
+      expect(result.err).toContain("Allowed choices are claude, pi, codex.");
+      expectNothingChanged(file, before);
+    });
+
+    it("names the assistant roles in the help of --provider and --config", async () => {
+      const { code, help } = await runHelp(model, "model");
+
+      expect(code).toBe(0);
+      for (const option of ["--provider <provider>", "--config <json>"]) {
+        const start = help.indexOf(option);
+        expect(start).toBeGreaterThan(-1);
+        // The help text of the option ends at the next option.
+        const [text] = help.slice(start + option.length).split(/ --?[a-z]+[ ,]/);
+        expect(text).toContain("Only for an assistant role (plan, execute, review)");
+      }
+      expect(help).toContain("null as the value of a key removes the key");
     });
   });
 
