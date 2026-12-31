@@ -12,11 +12,11 @@ import {
   type SessionRole,
 } from "../config/schema.js";
 import { replaceFile } from "../replace-file.js";
-import { fail, orFail, repoKeyOrFail } from "./shared.js";
+import { fail, orFail, printJson, repoKeyOrFail } from "./shared.js";
 
 type Role = AssistantRole | SessionRole;
 
-// The roles in the order of the report: the assistant roles, then the keys of sessions.models.
+// The roles in the order of the output: the assistant roles, then the keys of sessions.models.
 const ROLES: readonly Role[] = [...ASSISTANT_ROLES, ...SESSION_ROLES];
 
 // The session roles that are not subagent roles, for the help of --role.
@@ -33,28 +33,29 @@ interface ModelOptions {
 const NEW_SESSIONS_NOTE =
   "note: the new model and effort apply only to new sessions. A continued session keeps the model and the effort that it started with. A continued pi session runs on the model that pi reported, if pi reported one.\n";
 
-// The report line of a role.
-function roleLine(role: string, choice: { model: string; effort: string }): string {
-  return `${role}: ${choice.model} (effort ${choice.effort})\n`;
-}
-
 // A key of sessions.models: a session role or a subagent role.
 function isSessionRole(role: Role): role is SessionRole {
   return (SESSION_ROLES as readonly string[]).includes(role);
 }
 
-// The report line of a role of the repo. A session role or a subagent role with no entry prints none.
-function lineOf(repo: RepoConfig, role: Role): string {
-  if (!isSessionRole(role)) return roleLine(role, repo.assistant[role]);
-  const entry = repo.sessions.models[role];
-  return entry === undefined ? `${role}: none\n` : roleLine(role, entry);
+// The output for the given roles of the repo, in the order of roles. A session role or a subagent role with no entry is
+// null. The output has a part only if roles holds a role of that part.
+function roleEntries(repo: RepoConfig, roles: readonly Role[]): Record<string, unknown> {
+  const assistantRoles = roles.filter((role) => !isSessionRole(role));
+  const sessionRoles = roles.filter(isSessionRole);
+  const assistant = Object.fromEntries(assistantRoles.map((role) => [role, repo.assistant[role]]));
+  const models = Object.fromEntries(sessionRoles.map((role) => [role, repo.sessions.models[role] ?? null]));
+  return {
+    ...(assistantRoles.length === 0 ? {} : { assistant }),
+    ...(sessionRoles.length === 0 ? {} : { sessions: { models } }),
+  };
 }
 
 export const model: RegisterCommand = (program, io) => {
   program
     .command("model")
     .description(
-      "Print or set the model and the effort of each assistant role, each session role and each subagent role for a repo",
+      "Print as JSON, or set, the model and the effort of each assistant role, each session role and each subagent role for a repo",
     )
     .argument("<repo>", "The key of a repo in repos of the configuration, for example codeguru42/tasker")
     .argument("[model]", "The new model of the role. It must pass the model check of the provider")
@@ -72,9 +73,7 @@ export const model: RegisterCommand = (program, io) => {
       const { path, text, config } = orFail(io, () => loadConfigFile());
       repoKeyOrFail(io, config, repoKey);
       if (role === undefined || !set) {
-        for (const each of role === undefined ? ROLES : [role]) {
-          io.stdout(lineOf(config.repos[repoKey], each));
-        }
+        printJson(io, roleEntries(config.repos[repoKey], role === undefined ? ROLES : [role]));
         return;
       }
       if (isSessionRole(role) && config.repos[repoKey].sessions.models[role] === undefined) {
@@ -88,7 +87,7 @@ export const model: RegisterCommand = (program, io) => {
         : setAssistantRole(text, repoKey, role, change);
       const updated = orFail(io, () => parseConfigText(next, path));
       orFail(io, () => replaceFile(path, next));
-      io.stdout(lineOf(updated.repos[repoKey], role));
+      printJson(io, roleEntries(updated.repos[repoKey], [role]));
       io.stderr(NEW_SESSIONS_NOTE);
     });
 };
