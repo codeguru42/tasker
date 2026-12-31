@@ -43,7 +43,7 @@ import {
 } from "../helpers/prompt-templates.js";
 import { EMPTY_STATE_TABLE } from "../helpers/question-files.js";
 import { runStartCommand } from "../helpers/start-commands.js";
-import { makeOldPlannerDatabase, roleDatabaseTables, withRawDatabase } from "../helpers/store.js";
+import { makeOldPlannerDatabase, NO_START_VALUES, roleDatabaseTables, withRawDatabase } from "../helpers/store.js";
 import { treeSnapshot, useProcessEnv, useTempDir, writeFileWithParents } from "../helpers/temp.js";
 
 const REPO_KEY = "codeguru42/tasker";
@@ -1368,6 +1368,7 @@ describe("ticket-planner start --handoff", () => {
         pane_id: NEW_SESSION.paneId,
         report_pane_id: reportPaneId,
         started_at: expect.any(String) as string,
+        ...NO_START_VALUES,
       },
     ],
   });

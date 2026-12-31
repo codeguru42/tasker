@@ -186,6 +186,17 @@ export function roleDatabaseTables(dbPath: string) {
   }));
 }
 
+// The start value columns of a row in role_sessions that holds no start values.
+export const NO_START_VALUES = {
+  session_id: null,
+  provider_session_id: null,
+  provider: null,
+  model: null,
+  effort: null,
+  subagents: null,
+  config: null,
+};
+
 // The rows of the layout steps that ran, in the order of their number. It does not open the planner store, so it runs
 // no migration.
 export function layoutStepRows(dbPath: string): { number: number; ran_at: string }[] {
