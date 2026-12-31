@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { errnoCode } from "../../errno.js";
 import { isInside, realPathWithMissingParents } from "../../real-path.js";
+import type { AssistantRole } from "../provider.js";
 
 export type PiExtensionSource = "folder" | "settings-extensions" | "settings-packages" | "builtin";
 
@@ -176,14 +177,23 @@ const SOURCE_LABELS: Readonly<Record<PiExtensionSource, string>> = {
   builtin: "built-in",
 };
 
-export function piExtensionRefusal(agentDir: string, worktree: string, trusted: readonly string[]): string | undefined {
+// The reason why pi must not start with the extensions that it finds, or undefined. role names the key in the reason.
+// A continued pi session can belong to a role that now has another provider, and the loader then refuses the key. For
+// this case, the reason gives its step with a condition.
+export function piExtensionRefusal(
+  agentDir: string,
+  worktree: string,
+  trusted: readonly string[],
+  role: AssistantRole,
+): string | undefined {
   const listed = listPiExtensions(agentDir, worktree);
   if ("reason" in listed) return listed.reason;
   const trustedKeys = new Set(trusted);
   const untrusted = listed.extensions.filter(({ key }) => !trustedKeys.has(key));
   if (untrusted.length === 0) return undefined;
   const details = untrusted.map(({ key, source }) => `${maskExtensionKey(key)} (${SOURCE_LABELS[source]})`).join(", ");
-  return `pi can load extensions that assistant.trustedExtensions does not list: ${details}. Add each key to assistant.trustedExtensions of the repo.`;
+  const roleKey = `assistant.${role}.config.trustedExtensions`;
+  return `pi can load extensions that ${roleKey} does not list: ${details}. If the role has the provider pi, add each key to ${roleKey} of the repo.`;
 }
 
 export function maskExtensionKey(key: string): string {

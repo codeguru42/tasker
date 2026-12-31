@@ -762,7 +762,7 @@ describe("createPiProvider execute runs", () => {
     const outcome = await callPi(setup.input, setup.files);
 
     expect(refusalOf(outcome).reason).toBe(
-      `pi can load extensions that assistant.trustedExtensions does not list: ${extension} (the extensions folder of the agent folder). Add each key to assistant.trustedExtensions of the repo.`,
+      untrustedExtensionReason("plan", `${extension} (the extensions folder of the agent folder)`),
     );
     expectNothingStarted(setup, onSpawn);
   });

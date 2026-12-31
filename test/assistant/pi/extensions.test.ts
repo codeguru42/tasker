@@ -1,6 +1,7 @@
 import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { untrustedExtensionReason } from "../../helpers/pi-reasons.js";
 import { useTempDir } from "../../helpers/temp.js";
 import {
   listPiExtensions,
@@ -24,7 +25,7 @@ function callListPiExtensions(
 }
 
 function callPiExtensionRefusal(agentDir: string, worktree: string, trusted: readonly string[]) {
-  return piExtensionRefusal(agentDir, worktree, trusted);
+  return piExtensionRefusal(agentDir, worktree, trusted, "review");
 }
 
 function callMaskExtensionKey(key: string) {
@@ -173,7 +174,10 @@ describe("pi extension keys", () => {
       ]),
     ).toBeUndefined();
     expect(callPiExtensionRefusal(agentDir, join(root, "repo"), ["local-prefix"])).toBe(
-      `pi can load extensions that assistant.trustedExtensions does not list: ${join(agentDir, "extensions", "local")} (the extensions folder of the agent folder), https://***@example.com/path (packages of settings.json), builtin:llama.cpp (built-in), builtin:codemode (built-in), builtin:tool-search (built-in). Add each key to assistant.trustedExtensions of the repo.`,
+      untrustedExtensionReason(
+        "review",
+        `${join(agentDir, "extensions", "local")} (the extensions folder of the agent folder), https://***@example.com/path (packages of settings.json), builtin:llama.cpp (built-in), builtin:codemode (built-in), builtin:tool-search (built-in)`,
+      ),
     );
     expect(
       callPiExtensionRefusal(agentDir, join(root, "repo"), [
@@ -183,14 +187,18 @@ describe("pi extension keys", () => {
         "builtin:codemode",
         "builtin:tool-search",
       ]),
-    ).toBe(
-      "pi can load extensions that assistant.trustedExtensions does not list: https://***@example.com/path (packages of settings.json). Add each key to assistant.trustedExtensions of the repo.",
-    );
+    ).toBe(untrustedExtensionReason("review", "https://***@example.com/path (packages of settings.json)"));
     expect(callPiExtensionRefusal(agentDir, join(root, "repo"), ["BUILTIN:CODEMODE"])).toBe(
-      `pi can load extensions that assistant.trustedExtensions does not list: ${join(agentDir, "extensions", "local")} (the extensions folder of the agent folder), https://***@example.com/path (packages of settings.json), builtin:llama.cpp (built-in), builtin:codemode (built-in), builtin:tool-search (built-in). Add each key to assistant.trustedExtensions of the repo.`,
+      untrustedExtensionReason(
+        "review",
+        `${join(agentDir, "extensions", "local")} (the extensions folder of the agent folder), https://***@example.com/path (packages of settings.json), builtin:llama.cpp (built-in), builtin:codemode (built-in), builtin:tool-search (built-in)`,
+      ),
     );
     expect(callPiExtensionRefusal(agentDir, join(root, "repo"), ["https://alice:secret@example.com/Path"])).toBe(
-      `pi can load extensions that assistant.trustedExtensions does not list: ${join(agentDir, "extensions", "local")} (the extensions folder of the agent folder), https://***@example.com/path (packages of settings.json), builtin:llama.cpp (built-in), builtin:codemode (built-in), builtin:tool-search (built-in). Add each key to assistant.trustedExtensions of the repo.`,
+      untrustedExtensionReason(
+        "review",
+        `${join(agentDir, "extensions", "local")} (the extensions folder of the agent folder), https://***@example.com/path (packages of settings.json), builtin:llama.cpp (built-in), builtin:codemode (built-in), builtin:tool-search (built-in)`,
+      ),
     );
     expect(
       callPiExtensionRefusal(agentDir, join(root, "repo"), [
@@ -199,13 +207,14 @@ describe("pi extension keys", () => {
         "builtin:llama.cpp",
         "builtin:tool-search",
       ]),
-    ).toBe(
-      "pi can load extensions that assistant.trustedExtensions does not list: builtin:codemode (built-in). Add each key to assistant.trustedExtensions of the repo.",
-    );
+    ).toBe(untrustedExtensionReason("review", "builtin:codemode (built-in)"));
     expect(extensions).toHaveLength(5);
     const refusal = callPiExtensionRefusal(agentDir, join(root, "repo"), []);
     expect(refusal).toBe(
-      `pi can load extensions that assistant.trustedExtensions does not list: ${join(agentDir, "extensions", "local")} (the extensions folder of the agent folder), https://***@example.com/path (packages of settings.json), builtin:llama.cpp (built-in), builtin:codemode (built-in), builtin:tool-search (built-in). Add each key to assistant.trustedExtensions of the repo.`,
+      untrustedExtensionReason(
+        "review",
+        `${join(agentDir, "extensions", "local")} (the extensions folder of the agent folder), https://***@example.com/path (packages of settings.json), builtin:llama.cpp (built-in), builtin:codemode (built-in), builtin:tool-search (built-in)`,
+      ),
     );
     expect(refusal).not.toContain("secret");
     expect(callMaskExtensionKey("https://alice:secret@example.com/path")).toBe("https://***@example.com/path");

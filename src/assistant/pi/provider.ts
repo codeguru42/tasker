@@ -152,6 +152,7 @@ export function createPiProvider(
           childEnvironment.env.PI_CODING_AGENT_DIR,
           processInput.cwd,
           processInput.trustedExtensions,
+          processInput.role,
         );
         if (extensionReason !== undefined) return { failure: failed(input, extensionReason) };
 
