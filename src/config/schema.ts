@@ -216,7 +216,7 @@ const ModelsSchema = z.strictObject({
 // The assistant roles, in the order of the report of tasker model.
 export const ASSISTANT_ROLES = ModelsSchema.keyof().options;
 
-const AssistantProviderSchema = z.enum(["claude-code", "copilot", "pi", "codex"]);
+const AssistantProviderSchema = z.enum(["claude-code", "pi", "codex"]);
 
 function checkTrustedExtensions(assistant: unknown, ctx: z.RefinementCtx): void {
   if (!isObject(assistant) || !Object.hasOwn(assistant, "trustedExtensions")) return;

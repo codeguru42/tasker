@@ -29,7 +29,6 @@ export function modelIssue(provider: AssistantProviderId, model: string): string
       if (thinkingLevel) return `ends in the pi thinking level ${thinkingLevel}: ${model}`;
       return undefined;
     }
-    case "copilot":
     case "codex":
       return undefined;
   }

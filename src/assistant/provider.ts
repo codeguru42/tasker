@@ -1,4 +1,4 @@
-import { type Config, ConfigError, type RepoConfig } from "../config/schema.js";
+import type { Config, RepoConfig } from "../config/schema.js";
 import type { ReviewRange } from "../vcs/provider.js";
 import { reposByProvider } from "../config/repo-groups.js";
 import type { Check } from "../doctor/check.js";
@@ -183,17 +183,13 @@ export interface AssistantProvider {
   shouldSuppressQuotaApprovalPause(warning: QuotaApprovalWarning, approvedResetsAt: number | undefined): boolean;
 }
 
-// The one switch on the provider id. The copilot provider is not available yet.
-function providerFor(repoKey: string, id: AssistantProviderId): AssistantProvider {
+// The one switch on the provider id.
+function providerFor(id: AssistantProviderId): AssistantProvider {
   switch (id) {
     case "claude-code":
       return createClaudeCodeProvider();
     case "codex":
       return createCodexProvider();
-    case "copilot":
-      throw new ConfigError([
-        `repos.${repoKey}.assistant.provider: the ${id} assistant is not available in this version`,
-      ]);
     case "pi":
       return createPiProvider();
   }
@@ -207,25 +203,24 @@ export function createAssistantProvider(
   role: AssistantRole,
 ): SelectedAssistant {
   const { model, effort } = repo.assistant.models[role];
-  return { provider: providerFor(repoKey, repo.assistant.provider), model, effort };
+  return { provider: providerFor(repo.assistant.provider), model, effort };
 }
 
 // Picks the provider of a continued session from what the session recorded when it started.
 // A continued session keeps its provider and effort, also after the configuration changed. Its provider picks its model.
 export function createSessionProvider(recorded: ContinuedSession): SelectedAssistant {
-  const { repoKey, provider, effort } = recorded;
-  const selected = providerFor(repoKey, provider);
+  const { provider, effort } = recorded;
+  const selected = providerFor(provider);
   return { provider: selected, model: selected.continuedModel(recorded), effort };
 }
 
 // The doctor checks of the assistant providers that the configuration uses. It groups the repos by
 // provider id with reposByProvider(), and calls doctorChecks() once for each id with all the repos
-// of that id. A repo with a provider that is not available gives the ConfigError of the pick.
-// A configuration with no repo gives [].
+// of that id. A configuration with no repo gives [].
 export function assistantDoctorChecks(config: Config): Check[] {
   return reposByProvider(
     config,
     (repo) => repo.assistant.provider,
     (key, repo): AssistantDoctorRepo => ({ key, assistant: repo.assistant }),
-  ).flatMap(([id, repos]) => providerFor(repos[0].key, id).doctorChecks(repos));
+  ).flatMap(([id, repos]) => providerFor(id).doctorChecks(repos));
 }

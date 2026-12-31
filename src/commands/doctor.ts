@@ -9,9 +9,9 @@ import { assistantDoctorChecks } from "../assistant/provider.js";
 import { issueDoctorChecks } from "../issues/provider.js";
 import { vcsDoctorChecks } from "../vcs/provider.js";
 import { readVersion } from "../version.js";
-import { loadConfigOrFail, orFail } from "./shared.js";
+import { loadConfigOrFail } from "./shared.js";
 
-// The checks of tasker doctor, in order. It only builds the checks. A provider can throw here.
+// The checks of tasker doctor, in order. It only builds the checks.
 function doctorChecks(config: Config): Check[] {
   return [
     dataRootCheck(config.dataRoot),
@@ -32,7 +32,7 @@ export const doctor: RegisterCommand = (program, io) => {
       io.stdout(formatResult({ name: "tasker version" }, { status: "ok", detail: readVersion() }));
       const config = loadConfigOrFail(io);
       const env = process.env;
-      const checks = orFail(io, () => doctorChecks(config));
+      const checks = doctorChecks(config);
       const code = await runChecks(checks, env, io.stdout);
       if (code !== 0) {
         throw new CommanderError(code, "tasker.doctor", "a required doctor check failed");
