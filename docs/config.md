@@ -291,10 +291,24 @@ If a model has both faults, only the first error shows.
 
 Only the provider `codex` has no model check.
 
-The command `tasker model` changes the model and the effort of one assistant role, one session role or one subagent
-role. It changes them in the file that "Where the file is" names. It keeps the other keys and their order, also
-`provider` and `config` of an assistant role. It writes an indent of two spaces and keeps the line end at the end of the
-file. It does not write the defaults. The command has two limits:
+The command `tasker model` changes the `provider`, the `model`, the `effort` and the `config` of one assistant role. For
+a session role or a subagent role, it changes the model and the effort. A key with no option keeps its value.
+
+The option `--config` takes a JSON object. The provider of the role decides what tasker does with this object:
+
+- If the provider stays the same, tasker merges the keys of the object into the `config` of the role. A new value
+  replaces the old value as a whole, also a list.
+- If the provider changes, the object is the whole new `config`.
+
+In both cases, `null` as the value of a key removes the key. Tasker never writes this `null` to the file. If no key
+stays, tasker removes `config` from the file.
+
+If the provider changes with no `--config`, the old `config` stays. If the old `config` does not fit the new provider,
+the command fails and does not change the file. To remove the old `config`, give `--config '{}'` with the new provider.
+
+The command changes the file that "Where the file is" names. It keeps the other keys and their order. It writes an
+indent of two spaces and keeps the line end at the end of the file. It does not write the defaults. The command has two
+limits:
 
 - Integer-like keys move to the front of their object, in number order.
 - If a key appears twice in one object, the command keeps only the last copy.
@@ -459,9 +473,10 @@ Each key of `models` sets the model and the effort of one role:
 | `reuse`              | The model and the effort of a reuse subagent.                     |
 | `task`               | The model and the effort of a task subagent.                      |
 
-The command `tasker model` also changes `sessions.models.<role>` in the file, with the same rules as the paragraph in
-[`assistant`](#assistant). It adds the keys `sessions` and `models` when the file has none. A role with no entry needs
-both the model and the effort.
+The command `tasker model` also changes `sessions.models.<role>` in the file. It writes the file with the rules and the
+limits that [`assistant`](#assistant) gives. It adds the keys `sessions` and `models` when the file has none. A role
+with no entry needs both `--model` and `--effort`. The options `--provider` and `--config` are only for the assistant
+roles, not for these roles.
 
 A session role with no entry in `models` gets no model and no effort. The session then uses the defaults of the agent.
 
