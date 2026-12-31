@@ -490,20 +490,23 @@ These rules hold:
 - The record is written once. A second record with the same id writes nothing, also when the model, the effort or the
   trust list differ. A second record with another id is an error that names both ids. A second id hides the conversation
   that the task must continue.
+- The column `provider` holds the id of the provider that ran the session. Schema version 29 changes the stored value
+  `claude-code` to `claude` in this table and in `quota_events`. It changes no other value and no row of another
+  provider. A stored error text of an old run can still hold `claude-code`.
 - The column `provider_session_id` holds the id that a provider gives to a session. It is NULL until a provider gives an
-  id. tasker stores no such id for `claude-code`, so the column stays NULL in each of its rows. A run sets this column
-  once, after the record. The rule of the record covers the columns of the record. Schema version 18 adds it, and the
+  id. tasker stores no such id for `claude`, so the column stays NULL in each of its rows. A run sets this column once,
+  after the record. The rule of the record covers the columns of the record. Schema version 18 adds it, and the
   migration fills no row.
 - The `usage_total_` columns hold the last usage total of a session, in the four counters of `TokenUsage`. They are NULL
-  until a provider gives a total. tasker stores no total for `claude-code` and `pi`, so they stay NULL in each of their
-  rows. Each new total replaces them. Schema version 18 adds them, and the migration fills no row.
+  until a provider gives a total. tasker stores no total for `claude` and `pi`, so they stay NULL in each of their rows.
+  Each new total replaces them. Schema version 18 adds them, and the migration fills no row.
 - The `trusted_extensions` column holds the trust list that the session recorded at its start. NULL reads as an empty
   list. Schema version 23 adds the column. The column stores each key as written, with no mask;
   [The precheck of extensions](assistants.md#the-precheck-of-extensions) gives this known limit.
 - The `reported_model` column holds the reported model of a session. It is NULL until the first reported model of a run
   sets it, and a later run does not change it. A failed write does not stop the run. Each provider that gives
   `reportedModel` fills it, because the code that stores the column has no case for one provider. Today these are
-  `claude-code` and `pi`. The migration that adds the column fills no row.
+  `claude` and `pi`. The migration that adds the column fills no row.
 - A task has one plan session at most.
 - A task has one execute session at most for each version of its plan. The execute runs of the pinned revision work in
   that session.
@@ -635,7 +638,8 @@ saved in the meantime stays.
 ## `quota_events` table
 
 The table holds one row for each repo. The row holds the last quota event of the repo as it came, the provider and the
-time when tasker got the event.
+time when tasker got the event. The rule for the column `provider` in [the `sessions` table](#sessions-table) also
+covers the provider of this table.
 
 A new quota event of the repo replaces the row. No task owns the row. As a result, the end of a session, the stop of a
 task and the finish of a task do not delete it. No store function deletes a row.

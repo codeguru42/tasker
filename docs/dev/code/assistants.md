@@ -99,7 +99,7 @@ limits.
 ### The plan and review roles
 
 The plan and review roles run in plan mode. Plan shell limits follow the execute sandbox write paths and read deny list.
-Under `claude-code`, the plan shell also gets deny rules for `git push` and `herdr`. Under `codex`, these roles get no
+Under `claude`, the plan shell also gets deny rules for `git push` and `herdr`. Under `codex`, these roles get no
 command deny rule. Their deadline is the plan deadline of the configuration.
 
 Review uses stricter provider limits than plan. Claude Code and Codex close shell networking for review. Claude Code
@@ -296,7 +296,7 @@ The limits of the filter:
 - A program that needs a Unix socket fails in pi. Examples are `gpg-agent` for the signature of a commit,
   `git credential-cache`, the keyring and Docker.
 
-## The claude-code provider
+## The claude provider
 
 The provider runs Claude Code in print mode. It sends the prompt on stdin and reads one event from each line of stdout.
 It makes no budget in money, because a money budget means nothing on a subscription.
@@ -583,7 +583,7 @@ from `src/store/layout.ts`.
 
 ### The outcome
 
-The rules differ from `claude-code` in these points.
+The rules differ from `claude` in these points.
 
 - There is no quota outcome. `overageStop` has no effect.
 - A top-level `error` or `turn.failed` event gives a `failure` outcome with its message. An `item.completed` event with
@@ -656,7 +656,7 @@ a dynamic `import()`, and prints a literal deny line in the `catch`. The provide
 before the spawn, and gives a `failure` outcome if not. The timeout is 10 seconds, and the hook is fast. A timeout of
 the hook allows the patch.
 
-| Limit                 | `claude-code`                          | `codex`                                                                     |
+| Limit                 | `claude`                               | `codex`                                                                     |
 | --------------------- | -------------------------------------- | --------------------------------------------------------------------------- |
 | Edit of a denied path | The deny rules of the edit tools       | The hook, for `apply_patch` only                                            |
 | `deniedCommands`      | Deny rules (layer 1 of the push guard) | No rule. The sandbox is the only limit                                      |
@@ -1068,9 +1068,9 @@ The check refuses a trusted extension that is equal to, under or above the workt
 folder. A trusted extension that one start can change can bring new code into a later start. The reason masks the user
 part of a URL.
 
-Development needs to update `.claude`, `.codex`, `.agents` and `.pi` in the worktree. The `claude-code` provider allows
-edits only under `<worktree>/.claude/skills/`. The codex sandbox protects `.codex` and `.agents`. Pi execute can edit
-all four folders. The guard and the sandbox give these four folders no separate rule.
+Development needs to update `.claude`, `.codex`, `.agents` and `.pi` in the worktree. The `claude` provider allows edits
+only under `<worktree>/.claude/skills/`. The codex sandbox protects `.codex` and `.agents`. Pi execute can edit all four
+folders. The guard and the sandbox give these four folders no separate rule.
 
 A Bash write path that equals, lies under or contains a pi folder can write there. A path that equals or contains the
 agent folder can write `settings.json` and `sessions`. It can also make a missing `auth.json`. The folder `$HOME/.pi`
@@ -1256,7 +1256,7 @@ provider reads only the final assistant message of each pi process. That message
 
 In json mode, pi exits 0 after a failed turn. So the provider looks for the quota stop before it looks at the exit code.
 The quota outcome wins over a failure. If tasker passed a signal, the quota outcome also wins over the interrupted
-outcome. If tasker passed no signal, a timeout wins over the quota outcome, as for `claude-code`.
+outcome. If tasker passed no signal, a timeout wins over the quota outcome, as for `claude`.
 
 The reset time comes only from a `Retry-After` value, as seconds or as an HTTP date. A guessed reset time resumes the
 task too early or too late. So the provider reads no prose of the body and no field of another provider. In a body that

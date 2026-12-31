@@ -148,8 +148,7 @@ git function with no operation adds the operation in the same change.
 2. Add the model forms of the id to `src/assistant/models.ts`. Give the forms to the user in `docs/config.md`.
 3. Create `src/assistant/<id>/provider.ts`. It implements the interface in `src/assistant/provider.ts`, and it imports
    the types of the interface from there.
-4. Add a branch for the id to the pick switch in `src/assistant/provider.ts`, in place of the "not available in this
-   version" error.
+4. Add a case for the id to the pick switch in `src/assistant/provider.ts`.
 5. Follow the rule "refuse, never drop" in the doc comment of the interface.
 6. Turn each neutral limit of `RunInput` into a rule of the assistant, or refuse the run.
 7. Give the doctor checks of the provider from `doctorChecks()`.
