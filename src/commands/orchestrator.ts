@@ -16,10 +16,10 @@ import {
   type RoleStart,
   type RoleStartOptions,
   sessionArgs,
-  startEntryOrFail,
   startSessionInNewTab,
 } from "./role-start.js";
 import { fail, orFail, orFailAsync } from "./shared.js";
+import { startValuesOrFail } from "./start-values.js";
 
 interface StartOptions extends RoleStartOptions {
   issues?: string[];
@@ -43,7 +43,7 @@ async function milestoneTitleOrFail(io: Io, start: RoleStart, initialName: strin
 async function startOrchestrator(io: Io, initialName: string, options: StartOptions): Promise<void> {
   const start = await resolveRoleStart(io, initialName, options);
   const { config, repoKey, slug, repoFolder, currentPane, reportPaneId } = start;
-  const entry = startEntryOrFail(io, start, "orchestrator");
+  const values = startValuesOrFail(io, start, "orchestrator");
   const { issues } = options;
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
@@ -64,7 +64,8 @@ async function startOrchestrator(io: Io, initialName: string, options: StartOpti
       scope = { ISSUE_KEYS: keyListText(issues) };
     }
     const ownName = `orchestrator-${word}`;
-    const args = orFail(io, () => sessionArgs(ownName, entry, randomUUID()));
+    const sessionId = randomUUID();
+    const args = orFail(io, () => sessionArgs(ownName, values, sessionId));
     const layout = orFail(io, () => orchestratorLayout(config.dataRoot, repoFolder, slug));
     const prompt = orFail(io, () =>
       fillTemplate(`start/${templateName}`, template.body, {
@@ -80,14 +81,22 @@ async function startOrchestrator(io: Io, initialName: string, options: StartOpti
     await startSessionInNewTab(io, {
       workspaceId: currentPane.workspaceId,
       ownName,
-      kind: entry.provider,
+      kind: values.provider,
       args,
       prepare: ({ tabId, paneId }) => {
-        const sessionId = store.insertOrchestratorStart({ repoKey, slug, initialName, tabId, paneId, reportPaneId });
+        const sessionRowId = store.insertOrchestratorStart({
+          repoKey,
+          slug,
+          initialName,
+          tabId,
+          paneId,
+          reportPaneId,
+          startValues: { sessionId, ...values },
+        });
         return {
           prompt,
           rows: {
-            remove: () => store.removeOrchestratorStart(sessionId),
+            remove: () => store.removeOrchestratorStart(sessionRowId),
             removalError: "cannot remove the start of the orchestrator from the role database",
           },
         };

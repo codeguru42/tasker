@@ -39,15 +39,14 @@ import {
   resolveRoleTarget,
   sessionArgs,
   sessionEntriesOrFail,
-  startEntryOrFail,
   startSessionInNewTab,
   type NewTabStart,
   type RoleStart,
   type RoleStartOptions,
-  type SessionEntry,
 } from "./role-start.js";
 import { fail, formatFields, oneLine, orFail, orFailAsync } from "./shared.js";
 import { readApprovedSpecOrFail } from "./spec-planner-files.js";
+import { type StartValues, startValuesOrFail } from "./start-values.js";
 import { ticketPlannerName, ticketPlannerOrFail, withTicketPlanner } from "./ticket-planner-lookup.js";
 import { showProposals, showTicketPlanner } from "./ticket-planner-show.js";
 
@@ -81,11 +80,12 @@ function ticketPlannerOwnName(slug: string): string {
 function namedSession(
   io: Io,
   { slug, currentPane }: RoleStart,
-  entry: SessionEntry,
+  values: StartValues,
+  sessionId: string,
 ): Pick<NewTabStart, "workspaceId" | "ownName" | "kind" | "args"> {
   const ownName = ticketPlannerOwnName(slug);
-  const args = orFail(io, () => sessionArgs(ownName, entry, randomUUID()));
-  return { workspaceId: currentPane.workspaceId, ownName, kind: entry.provider, args };
+  const args = orFail(io, () => sessionArgs(ownName, values, sessionId));
+  return { workspaceId: currentPane.workspaceId, ownName, kind: values.provider, args };
 }
 
 // Gives the fill function of the start prompt of a milestone planner. It reads the template at once.
@@ -151,7 +151,7 @@ function handoffPrompt(
 async function startTicketPlanner(io: Io, initialName: string, options: RoleStartOptions): Promise<void> {
   const start = await resolveRoleStart(io, initialName, options);
   const { config, repoKey, repo, slug, repoFolder, reportPaneId } = start;
-  const entry = startEntryOrFail(io, start, "ticket-planner");
+  const values = startValuesOrFail(io, start, "ticket-planner");
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
@@ -161,7 +161,8 @@ async function startTicketPlanner(io: Io, initialName: string, options: RoleStar
     // These steps can fail and make nothing, so they come before the milestone.
     const run = orFail(io, () => store.nextTicketPlannerRun(repoKey, slug));
     const prompt = milestonePrompt(io, store, start, run);
-    const session = namedSession(io, start, entry);
+    const sessionId = randomUUID();
+    const session = namedSession(io, start, values, sessionId);
 
     const title = await orFailAsync(io, () =>
       findOrMakeMilestone(
@@ -185,6 +186,7 @@ async function startTicketPlanner(io: Io, initialName: string, options: RoleStar
           tabId: tab.tabId,
           paneId: tab.paneId,
           reportPaneId,
+          startValues: { sessionId, ...values },
         });
         return {
           prompt: text,
@@ -213,16 +215,16 @@ function firstName(): string {
 async function startWithNoMilestone(io: Io, options: RoleStartOptions): Promise<void> {
   const start = await resolveRepoStart(io, options);
   const { repoKey, currentPane, reportPaneId } = start;
-  const entry = startEntryOrFail(io, start, "ticket-planner");
+  const values = startValuesOrFail(io, start, "ticket-planner");
   const template = orFail(io, () =>
     readPromptTemplate(packagePath("prompt-templates/start/ticket-planner-no-milestone.md")),
   );
   const ownName = firstName();
-  const args = orFail(io, () => sessionArgs(ownName, entry, randomUUID()));
+  const args = orFail(io, () => sessionArgs(ownName, values, randomUUID()));
   await startSessionInNewTab(io, {
     workspaceId: currentPane.workspaceId,
     ownName,
-    kind: entry.provider,
+    kind: values.provider,
     args,
     prepare: () => ({
       prompt: fillTemplate("start/ticket-planner-no-milestone", template.body, {
@@ -385,7 +387,7 @@ async function handOffTicketPlanner(
   const sessionHandoffPath = resolve(handoffFile);
   const start = await resolveRoleStart(io, initialName, options);
   const { config, repoKey, slug, reportPaneId } = start;
-  const entry = startEntryOrFail(io, start, "ticket-planner");
+  const values = startValuesOrFail(io, start, "ticket-planner");
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
@@ -401,21 +403,23 @@ async function handOffTicketPlanner(
     }
 
     const prompt = handoffPrompt(io, store, start, found, sessionHandoffPath);
-    const session = namedSession(io, start, entry);
+    const sessionId = randomUUID();
+    const session = namedSession(io, start, values, sessionId);
     await startSessionInNewTab(io, {
       ...session,
       agentNameSuffix: `-${time}`,
       prepare: (tab) => {
-        const sessionId = store.addTicketPlannerSession({
+        const sessionRowId = store.addTicketPlannerSession({
           roleId: found.roleId,
           tabId: tab.tabId,
           paneId: tab.paneId,
           reportPaneId,
+          startValues: { sessionId, ...values },
         });
         return {
           prompt,
           rows: {
-            remove: () => store.removeTicketPlannerSession(sessionId),
+            remove: () => store.removeTicketPlannerSession(sessionRowId),
             removalError: "cannot remove the new session from the role database",
           },
         };

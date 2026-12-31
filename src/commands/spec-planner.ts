@@ -19,7 +19,6 @@ import {
   makeRoleFolders,
   resolveRoleStart,
   sessionArgs,
-  startEntryOrFail,
   tabStartErrorText,
   type RoleStartOptions,
 } from "./role-start.js";
@@ -34,6 +33,7 @@ import {
 } from "./spec-planner-files.js";
 import { exactNewestSpecPlannerOrFail } from "./spec-planner-newest.js";
 import { fail, orFailAsync } from "./shared.js";
+import { startValuesOrFail } from "./start-values.js";
 import { errorMessage } from "../error-message.js";
 import { shellQuote } from "../shell-quote.js";
 import { packagePath } from "../package-path.js";
@@ -45,6 +45,7 @@ import {
   openPlannerStore,
   type PlannerStore,
   type SpecPlannerRecord,
+  type StoredStartValues,
   ticketPlannerStarted,
 } from "../store/planner-store.js";
 
@@ -97,8 +98,7 @@ function noOpenSpecPlannerOrFail(io: Io, newest: SpecPlannerRecord | undefined):
 async function startSpec(io: Io, initialName: string, options: StartOptions): Promise<void> {
   const start = await resolveRoleStart(io, initialName, options);
   const { config, repoKey, slug, repoFolder, currentPane, reportPaneId } = start;
-  // A start with --no-session also needs both entries, but it does not use them.
-  const entry = startEntryOrFail(io, start, "spec-planner");
+  const values = startValuesOrFail(io, start, "spec-planner");
   let store: PlannerStore | undefined = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
     const newest = store.newestSpecPlanner(repoKey, slug);
@@ -132,11 +132,22 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       POINTS_PATH: options.points === undefined ? null : resolve(options.points),
     });
 
-    let launch: { kind: typeof entry.provider; args: string[] } | undefined;
+    let launch: { kind: typeof values.provider; args: string[] } | undefined;
+    // With --no-session, the current session goes on with its own values, and only the subagents use the entry.
+    let startValues: StoredStartValues = {
+      sessionId: null,
+      provider: null,
+      model: null,
+      effort: null,
+      config: null,
+      subagents: values.subagents,
+    };
     if (options.session !== false) {
-      const args = sessionArgs(fullName, entry, randomUUID());
+      const sessionId = randomUUID();
+      const args = sessionArgs(fullName, values, sessionId);
       if (tab === undefined) args.push(prompt);
-      launch = { kind: entry.provider, args };
+      launch = { kind: values.provider, args };
+      startValues = { sessionId, ...values };
     }
     const { tabId, paneId } = tab ?? { tabId: ownTabId(), paneId: currentPane.paneId };
     store.insertSpecPlanner({
@@ -147,6 +158,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       tabId,
       paneId,
       parentPaneId: reportPaneId,
+      startValues,
     });
     store.close();
     store = undefined;

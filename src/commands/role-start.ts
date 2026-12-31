@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import type { Io } from "../cli.js";
 import { upstreamOf } from "../assistant/models.js";
+import { loadConfigFile } from "../config/load.js";
 import type { Config, SessionRole } from "../config/schema.js";
 import { createMissingFile } from "../create-missing-file.js";
 import { errorMessage } from "../error-message.js";
@@ -9,7 +10,7 @@ import { openHerdrTab, startHerdrSession, type HerdrTab } from "../herdr/tabs.js
 import { milestoneSlug, repoSlug } from "../issue-key/path-slug.js";
 import type { RoleFolders } from "../store/layout.js";
 import { createVcsProvider } from "../vcs/provider.js";
-import { fail, loadConfigOrFail, orFail, orFailAsync, repoKeyOrFail } from "./shared.js";
+import { fail, orFail, orFailAsync, repoKeyOrFail } from "./shared.js";
 
 const EMPTY_QUESTION_STATES = "| Question ID | State |\n| --- | --- |\n";
 
@@ -61,6 +62,8 @@ export interface RepoTarget {
   config: Config;
   repoKey: string;
   repo: Config["repos"][string];
+  // The configuration file. config holds its parsed text.
+  file: { path: string; text: string };
 }
 
 // The repo and the milestone of a role.
@@ -77,9 +80,9 @@ export interface StartPanes {
 export interface RoleStart extends RoleTarget, StartPanes {}
 
 async function resolveRepoTarget(io: Io, { repo }: Pick<RoleStartOptions, "repo">): Promise<RepoTarget> {
-  const config = loadConfigOrFail(io);
+  const { config, ...file } = orFail(io, () => loadConfigFile());
   const repoKey = await resolveRoleRepo(io, config, repo);
-  return { config, repoKey, repo: config.repos[repoKey] };
+  return { config, repoKey, repo: config.repos[repoKey], file };
 }
 
 // Reads the configuration and finds the repo and the milestone of the role. It reads no HERDR_PANE_ID, so a command

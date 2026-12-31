@@ -11,6 +11,21 @@ import { renamePlannerDatabase } from "./role-database-file.js";
 import { configureSqlite, explainBusy } from "./sqlite.js";
 import { immediateTransaction } from "./transaction.js";
 
+// What a start gave its session. Each value is null for a session that started without it.
+export interface StoredStartValues {
+  sessionId: string | null;
+  provider: string | null;
+  model: string | null;
+  effort: string | null;
+  config: Record<string, unknown> | null;
+  subagents: Record<string, unknown> | null;
+}
+
+// The part of an insert that stores the start values. An insert without it stores NULL in each of their columns.
+interface WithStartValues {
+  startValues?: StoredStartValues;
+}
+
 export interface NewSpecPlannerRecord {
   repoKey: string;
   slug: string;
@@ -71,7 +86,7 @@ export interface Orchestrator {
 
 export interface PlannerStore {
   findSpecPlanner(repoKey: string, initialName: string): SpecPlannerRecord | undefined;
-  insertSpecPlanner(record: NewSpecPlannerRecord): void;
+  insertSpecPlanner(record: NewSpecPlannerRecord & WithStartValues): void;
   newestSpecPlanner(repoKey: string, slug: string): SpecPlannerRecord | undefined;
   // The open spec planner with the newest start. An ended one does not count.
   findOpenSpecPlanner(repoKey: string, slug: string): SpecPlannerRecord | undefined;
@@ -92,17 +107,14 @@ export interface PlannerStore {
   ticketPlannerRunsBefore(repoKey: string, milestoneSlug: string, run: number): number[];
   // Stores the ticket planner and its first session. It gives the ID of the role row.
   insertTicketPlanner(
-    input: Omit<TicketPlanner, "roleId" | "ended" | "endKind"> & { tabId: string; paneId: string },
+    input: Omit<TicketPlanner, "roleId" | "ended" | "endKind"> & { tabId: string; paneId: string } & WithStartValues,
   ): number;
   // Removes the role row and its session rows.
   removeTicketPlanner(roleId: number): void;
   // Adds a session to the role and gives the ID of the session row. It changes no other row.
-  addTicketPlannerSession(input: {
-    roleId: number;
-    tabId: string;
-    paneId: string;
-    reportPaneId: string | null;
-  }): number;
+  addTicketPlannerSession(
+    input: { roleId: number; tabId: string; paneId: string; reportPaneId: string | null } & WithStartValues,
+  ): number;
   // Removes only the session row. The role row always stays.
   removeTicketPlannerSession(sessionId: number): void;
   // All sessions of the role, the oldest first. The last one is the current session.
@@ -113,7 +125,7 @@ export interface PlannerStore {
   findOrchestrator(repoKey: string, slug: string): Orchestrator | undefined;
   // Stores one session. It uses the open role of the orchestrator, which keeps its first initial name, or makes a role.
   // It gives the ID of the session row.
-  insertOrchestratorStart(start: Orchestrator & { tabId: string; paneId: string }): number;
+  insertOrchestratorStart(start: Orchestrator & { tabId: string; paneId: string } & WithStartValues): number;
   // Removes the session row, and also the role row when the role has no other session.
   removeOrchestratorStart(sessionId: number): void;
   close(): void;
@@ -191,8 +203,9 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
       VALUES ('spec-planner', ?, ?, ?, ?)
       RETURNING id`),
     insertSession: db.prepare(`INSERT INTO role_sessions
-      (role_id, tab_id, pane_id, report_pane_id, started_at)
-      VALUES (?, ?, ?, ?, ?)`),
+      (role_id, tab_id, pane_id, report_pane_id, started_at,
+        session_id, provider_session_id, provider, model, effort, config, subagents)
+      VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)`),
     find: db.prepare(newestStart("r.repo_key = ? AND r.initial_name = ?")),
     newest: db.prepare(newestStart("r.repo_key = ? AND r.milestone_slug = ?")),
     findOpen: db.prepare(newestStart("r.repo_key = ? AND r.milestone_slug = ? AND r.ended = 0")),
@@ -241,6 +254,36 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
   };
 }
 
+const jsonOrNull = (value: Record<string, unknown> | null | undefined): string | null =>
+  value == null ? null : JSON.stringify(value);
+
+// Stores a session that starts at this moment, and gives the ID of its row.
+function storeSession(
+  insertSession: StatementSync,
+  session: {
+    roleId: number;
+    tabId: string | null;
+    paneId: string | null;
+    reportPaneId: string | null;
+  } & WithStartValues,
+): number {
+  const { roleId, tabId, paneId, reportPaneId, startValues } = session;
+  const { lastInsertRowid } = insertSession.run(
+    roleId,
+    tabId,
+    paneId,
+    reportPaneId,
+    new Date().toISOString(),
+    startValues?.sessionId ?? null,
+    startValues?.provider ?? null,
+    startValues?.model ?? null,
+    startValues?.effort ?? null,
+    jsonOrNull(startValues?.config),
+    jsonOrNull(startValues?.subagents),
+  );
+  return Number(lastInsertRowid);
+}
+
 async function openPlannerStoreFile(path: string, context: LayoutStepContext): Promise<PlannerStore> {
   const db = new DatabaseSync(path);
   let statements: Awaited<ReturnType<typeof setUp>>;
@@ -260,8 +303,8 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
         const role = statements.insertRole.get(record.repoKey, record.slug, record.initialName, record.number) as {
           id: number;
         };
-        const startedAt = new Date().toISOString();
-        statements.insertSession.run(role.id, record.tabId, record.paneId, record.parentPaneId, startedAt);
+        const { tabId, paneId, parentPaneId: reportPaneId, startValues } = record;
+        storeSession(statements.insertSession, { roleId: role.id, tabId, paneId, reportPaneId, startValues });
       });
     },
     newestSpecPlanner(repoKey, slug) {
@@ -321,8 +364,7 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
           input.runNumber,
           input.noMilestone ? 1 : 0,
         ) as { id: number };
-        const startedAt = new Date().toISOString();
-        statements.insertSession.run(role.id, input.tabId, input.paneId, input.reportPaneId, startedAt);
+        storeSession(statements.insertSession, { ...input, roleId: role.id });
         return role.id;
       });
     },
@@ -333,17 +375,7 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
       });
     },
     addTicketPlannerSession(input) {
-      return immediateTransaction(db, () => {
-        const startedAt = new Date().toISOString();
-        const session = statements.insertSession.run(
-          input.roleId,
-          input.tabId,
-          input.paneId,
-          input.reportPaneId,
-          startedAt,
-        );
-        return Number(session.lastInsertRowid);
-      });
+      return immediateTransaction(db, () => storeSession(statements.insertSession, input));
     },
     removeTicketPlannerSession(sessionId) {
       immediateTransaction(db, () => {
@@ -373,9 +405,7 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
       return immediateTransaction(db, () => {
         const { roleId } = (statements.findOrchestrator.get(start.repoKey, start.slug) ??
           statements.insertOrchestrator.get(start.repoKey, start.slug, start.initialName)) as { roleId: number };
-        const startedAt = new Date().toISOString();
-        const session = statements.insertSession.run(roleId, start.tabId, start.paneId, start.reportPaneId, startedAt);
-        return Number(session.lastInsertRowid);
+        return storeSession(statements.insertSession, { ...start, roleId });
       });
     },
     removeOrchestratorStart(sessionId) {
