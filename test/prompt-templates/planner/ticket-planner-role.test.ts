@@ -92,17 +92,21 @@ describe("the rules after the removal of the older planner role", () => {
   it.each([
     "The session roles are `orchestrator`, `ticket-planner`, `spec-planner` and `question`.",
     "The order is plan, execute, review, orchestrator, ticket-planner, spec-planner, question.",
-    "the role <role> is a session role, and tasker model does not change it: edit the configuration file by hand",
+    "A set changes one role and needs `--role`.",
+    "the role <role> does not accept <option>",
+    "--subagents must be a JSON object",
   ])("says in the setup page of the tasker skill: %s", (words) => {
     expect(flat(readDoc("skills/tasker/references/setup.md"))).toContain(words);
   });
 
-  it.each(["The subagent roles are", "has no entry: give --model and --effort"])(
-    "does not say in the setup page of the tasker skill: %s",
-    (words) => {
-      expect(flat(readDoc("skills/tasker/references/setup.md"))).not.toContain(words);
-    },
-  );
+  it.each([
+    "The subagent roles are",
+    "has no entry: give --model and --effort",
+    "tasker model does not change it",
+    "sets one assistant role",
+  ])("does not say in the setup page of the tasker skill: %s", (words) => {
+    expect(flat(readDoc("skills/tasker/references/setup.md"))).not.toContain(words);
+  });
 
   describe("the old layout of sessions in the configuration page", () => {
     const page = readDoc("docs/config.md");
