@@ -37,7 +37,8 @@ that gets one ack from the orchestrator. Without this option, the session sends 
 
 The start does these steps in this order. If a step fails, the command stops.
 
-1. It opens the role database. [The change from `planner.db`](spec-planner.md#the-change-from-plannerdb) and
+1. It makes sure that the entries `orchestrator` and `question` of [`sessions`](../../../docs/config.md#sessions) exist.
+   Then it opens the role database. [The change from `planner.db`](spec-planner.md#the-change-from-plannerdb) and
    [the layout migration](spec-planner.md#the-layout-migration) run at this step.
 2. For a milestone, it finds the milestone in the issue tracker.
 3. It makes the missing folders of the orchestrator and its question state file. It keeps each file that exists. See
@@ -48,8 +49,7 @@ The start does these steps in this order. If a step fails, the command stops.
 
 The session name and the label of the tab are `orchestrator-<word>`. For a milestone, the word is the first word of its
 title in lower case, for example `orchestrator-m31`. For a ticket set, it is the name slug, for example
-`orchestrator-docs-fix`. The session has the kind of `sessions.kind`. It uses the model and the effort of
-`sessions.models.orchestrator` when present.
+`orchestrator-docs-fix`. The session uses the provider, the model and the effort of `sessions.orchestrator`.
 
 ## The tickets
 
@@ -72,6 +72,8 @@ folder or a tab:
 
 - The errors of `--report-to`, `HERDR_PANE_ID`, `--repo` and the initial name, as [Errors](ticket-planner.md#errors) of
   the ticket planner gives them.
+- `repos.<key>.sessions.<role> is missing: add this entry to the configuration file`: `<role>` is `orchestrator` or
+  `question`. tasker prints one line for each missing entry.
 - `no milestone has the slug <slug>`: make the milestone first, or correct the initial name.
 - `the milestone "<title>" is closed`: the only milestone that matches is closed.
 - `more than one milestone has the slug <slug>: "<title>" (<state>), ...`: the list names each milestone that matches.
