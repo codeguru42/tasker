@@ -2,7 +2,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { run } from "../../src/cli.js";
 import { showConfig } from "../../src/commands/show-config.js";
-import { SESSION_ROLES } from "../../src/config/schema.js";
 import { loadConfig } from "../../src/config/load.js";
 import { captureIo, runCommand, runHelp } from "../helpers/cli.js";
 import { printedJson } from "../helpers/command-output.js";
@@ -35,12 +34,6 @@ describe("show-config", () => {
     expect(printed.limits.planTimeoutMin).toBe(30);
     expect(printed.repos.tasker.vcs).toEqual({ provider: "git", config: {} });
     expect(printed.repos.tasker.issueTracker.assignee).toBe("@me");
-    expect(printed.repos.tasker.sessions).toEqual({
-      kind: "claude",
-      models: {},
-      maxPlannerSubagents: 3,
-      maxTaskSubagents: 3,
-    });
   });
 
   it.each([[[]], [["--all"]]])(
@@ -56,69 +49,6 @@ describe("show-config", () => {
       expect(JSON.parse(result.out).repos.tasker.assistant).toEqual(mixedAssistantWithDefaults());
     },
   );
-
-  it("prints the sessions of the repo that --repo names with the defaults filled in", async () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { models: { "ticket-planner": { model: "opus", effort: "high" } } };
-    useConfigFile(() => JSON.stringify(raw));
-    const io = captureIo();
-
-    const code = await run(["show-config", "--repo", "tasker"], { commands: [showConfig], io });
-
-    expect(code).toBe(0);
-    expect(JSON.parse(io.out.join("")).sessions).toEqual({
-      kind: "claude",
-      models: { "ticket-planner": { model: "opus", effort: "high" } },
-      maxPlannerSubagents: 3,
-      maxTaskSubagents: 3,
-    });
-  });
-
-  it.each(["issue-planner", "ticket-list", "ticket-list-review", "task", "opener", "reuse", "spec-planner"])(
-    "prints the %s entry of the repo that --repo names",
-    async (role) => {
-      const raw = validConfig();
-      raw.repos.tasker.sessions = { models: { [role]: { model: "opus", effort: "high" } } };
-      useConfigFile(() => JSON.stringify(raw));
-      const io = captureIo();
-
-      const code = await run(["show-config", "--repo", "tasker"], { commands: [showConfig], io });
-
-      expect(code).toBe(0);
-      expect(JSON.parse(io.out.join("")).sessions.models).toEqual({ [role]: { model: "opus", effort: "high" } });
-    },
-  );
-
-  it("prints the counts that the file sets for the repo that --repo names", async () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { maxPlannerSubagents: 1, maxTaskSubagents: 5 };
-    useConfigFile(() => JSON.stringify(raw));
-    const io = captureIo();
-
-    const code = await run(["show-config", "--repo", "tasker"], { commands: [showConfig], io });
-
-    expect(code).toBe(0);
-    expect(JSON.parse(io.out.join("")).sessions).toEqual({
-      kind: "claude",
-      models: {},
-      maxPlannerSubagents: 1,
-      maxTaskSubagents: 5,
-    });
-  });
-
-  it("prints the error for a count of 0", async () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { maxTaskSubagents: 0 };
-    useConfigFile(() => JSON.stringify(raw));
-    const io = captureIo();
-
-    const code = await run(["show-config", "--repo", "tasker"], { commands: [showConfig], io });
-
-    expect(code).toBe(1);
-    expect(io.out).toEqual([]);
-    expect(io.err.join("")).toContain("Invalid configuration:");
-    expect(io.err.join("")).toContain("repos.tasker.sessions.maxTaskSubagents");
-  });
 
   it("prints each session role with its limits, its subagents and the defaults of config", async () => {
     const providers = { "ticket-planner": "pi" } as const;
@@ -289,7 +219,7 @@ describe("show-config", () => {
       expect(repo.issueTracker.apiToken).toBeNull();
       expect(repo.issueTracker.email).toBeNull();
       expect(repo.vcs.config).toEqual({ authorName: null, authorEmail: null, sshKey: null });
-      expect(repo.sessions.models).toEqual(Object.fromEntries(SESSION_ROLES.map((role) => [role, null])));
+      expect(repo.sessions).toBeNull();
     });
 
     it("keeps the output for each key that the file sets", async () => {

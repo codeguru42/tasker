@@ -63,6 +63,8 @@ const createAnswer = githubMilestoneCreateAnswer({ project: REPO_KEY, title: INI
 const NEW_MILESTONE = [readAnswer(), createAnswer];
 
 const tabAnswer = newTabAnswer(OWN_NAME);
+// The model and the effort of ticket-planner in completeSessions().
+const MODEL_ARGS = ["--model", "sonnet", "--effort", "xhigh"];
 
 interface FixtureOptions {
   sessions?: Record<string, unknown>;
@@ -84,7 +86,7 @@ function runFolders(milestone: string, { run = 1, olderRuns }: ExpectedRuns = {}
 }
 
 function useTicketPlanner({ spec = true, ...repoFields }: FixtureOptions = {}) {
-  const { dataRoot } = useOneRepoConfig(REPO_KEY, repoFields);
+  const { dataRoot } = useOneRepoConfig(REPO_KEY, { sessions: completeSessions(), ...repoFields });
   const milestone = join(dataRoot, "codeguru42-tasker", SLUG);
   const finalPath = join(milestone, "spec-planners", "final");
   if (spec) writeApprovedSpec(dataRoot, "codeguru42-tasker", SLUG);
@@ -99,7 +101,7 @@ function useTicketPlanner({ spec = true, ...repoFields }: FixtureOptions = {}) {
       {
         agentName: AGENT_NAME,
         kind: expected.kind,
-        sessionArgs: ["-n", OWN_NAME, ...(expected.sessionArgs ?? [])],
+        sessionArgs: ["-n", OWN_NAME, ...(expected.sessionArgs ?? MODEL_ARGS)],
         prompt: ticketPlannerPrompt({
           repoKey: REPO_KEY,
           initialName: INITIAL_NAME,
@@ -211,7 +213,7 @@ describe("ticket-planner start", () => {
     const fixture = useTicketPlanner();
     const session = sessionStartAnswer({
       agentName: AGENT_NAME,
-      sessionArgs: ["-n", OWN_NAME],
+      sessionArgs: ["-n", OWN_NAME, ...MODEL_ARGS],
       prompt: ANY_ARG,
     });
 
@@ -222,43 +224,6 @@ describe("ticket-planner start", () => {
       run_folder: fixture.runFolder,
       older_run_folders: null,
     });
-  });
-
-  // Case 3
-  it.each([
-    {
-      kind: "claude" as const,
-      model: { model: "opus", effort: "high" },
-      sessionArgs: ["--model", "opus", "--effort", "high"],
-    },
-    {
-      kind: "pi" as const,
-      model: { model: "openai-codex/gpt-5", effort: "high" },
-      sessionArgs: ["--provider", "openai-codex", "--model", "openai-codex/gpt-5", "--thinking", "high"],
-    },
-  ])("starts a $kind session with its names and the ticket planner model", async ({ kind, model, sessionArgs }) => {
-    const other = { model: kind === "pi" ? "openai-codex/other" : "sonnet", effort: "low" };
-    const fixture = useTicketPlanner({
-      sessions: { kind, models: { "ticket-planner": model, "issue-planner": other, "spec-planner": other } },
-    });
-    const session = fixture.sessionAnswer({}, { kind, sessionArgs });
-
-    const { result, herdrCalls } = await runStartCommand({ gh: NEW_MILESTONE, herdr: [tabAnswer, session] }, ...START);
-
-    expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
-    expect(herdrCalls).toEqual([tabAnswer.args, session.args]);
-  });
-
-  it("starts a session with no model when only issue-planner has an entry", async () => {
-    const fixture = useTicketPlanner({
-      sessions: { kind: "claude", models: { "issue-planner": { model: "opus", effort: "high" } } },
-    });
-    const session = fixture.sessionAnswer();
-
-    const { result, herdrCalls } = await runStartCommand({ gh: NEW_MILESTONE, herdr: [tabAnswer, session] }, ...START);
-
-    expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
-    expect(herdrCalls).toEqual([tabAnswer.args, session.args]);
   });
 
   // Case 4
@@ -600,7 +565,7 @@ function noNameAnswers(session: { kind?: string; sessionArgs?: string[]; reportP
     sessionStartAnswer({
       agentName: ANY_ARG,
       kind: session.kind,
-      sessionArgs: ["-n", ANY_ARG, ...(session.sessionArgs ?? [])],
+      sessionArgs: ["-n", ANY_ARG, ...(session.sessionArgs ?? MODEL_ARGS)],
       prompt: ticketPlannerNoMilestonePrompt({ repoKey: REPO_KEY, reportPaneId: session.reportPaneId }),
     }),
   ];
@@ -612,50 +577,6 @@ function startNames([tabCall, sessionCall]: string[][]): string[] {
 }
 
 describe("ticket-planner start with no initial name", () => {
-  it.each([
-    {
-      kind: "claude" as const,
-      model: { model: "opus", effort: "high" },
-      sessionArgs: ["--model", "opus", "--effort", "high"],
-    },
-    {
-      kind: "pi" as const,
-      model: { model: "openai-codex/gpt-5", effort: "high" },
-      sessionArgs: ["--provider", "openai-codex", "--model", "openai-codex/gpt-5", "--thinking", "high"],
-    },
-  ])(
-    "starts a $kind session with one random name and the ticket planner model",
-    async ({ kind, model, sessionArgs }) => {
-      const other = { model: kind === "pi" ? "openai-codex/other" : "sonnet", effort: "low" };
-      useTicketPlanner({
-        spec: false,
-        sessions: { kind, models: { "ticket-planner": model, "issue-planner": other } },
-      });
-      const answers = noNameAnswers({ kind, sessionArgs });
-
-      const { result, herdrCalls } = await runStartCommand({ herdr: answers }, ...START_NO_NAME);
-
-      expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
-      expect(herdrCalls).toEqual(answers.map(({ args }) => expectedCall(args)));
-      const [label, ...otherNames] = startNames(herdrCalls);
-      expect(label).toMatch(FIRST_NAME);
-      expect(otherNames).toEqual([label, label]);
-    },
-  );
-
-  it("starts a session with no model when only issue-planner has an entry", async () => {
-    useTicketPlanner({
-      spec: false,
-      sessions: { kind: "claude", models: { "issue-planner": { model: "opus", effort: "high" } } },
-    });
-    const answers = noNameAnswers();
-
-    const { result, herdrCalls } = await runStartCommand({ herdr: answers }, ...START_NO_NAME);
-
-    expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
-    expect(herdrCalls).toEqual(answers.map(({ args }) => expectedCall(args)));
-  });
-
   it("sends no request to the issue tracker and makes no folder and no role database", async () => {
     const { dataRoot, dbPath } = useTicketPlanner({ spec: false });
 
@@ -1005,7 +926,7 @@ describe("ticket-planner name", () => {
       agentName: "ticket-planner-fix-login",
     },
   ])("renames the tab, the agent and the session for the $kind request $name", async (row) => {
-    useRequest({ sessions: { kind: row.kind, models: {} } });
+    useRequest({ sessions: completeSessions({ "ticket-planner": row.kind }) });
 
     const { result, herdrCalls } = await runName(row.name);
 
@@ -1297,7 +1218,11 @@ describe("ticket-planner start after a forced end", () => {
     writeApprovedSpec(fixture.dataRoot, "codeguru42-tasker", REQUEST_SLUG);
     const before = fixture.rows();
     const ownName = "ticket-planner-fix-login";
-    const session = sessionStartAnswer({ agentName: ownName, sessionArgs: ["-n", ownName], prompt: ANY_ARG });
+    const session = sessionStartAnswer({
+      agentName: ownName,
+      sessionArgs: ["-n", ownName, ...MODEL_ARGS],
+      prompt: ANY_ARG,
+    });
 
     const { result, herdrCalls } = await runStartCommand(
       { gh: [readAnswer({ title: REQUEST_NAME, state: "open" })], herdr: [newTabAnswer(ownName), session] },
@@ -1351,7 +1276,7 @@ const HANDOFF_START = ["ticket-planner", "start", HANDOFF_NAME, "--repo", REPO_K
 
 // A data root for the handoff of a ticket planner. It has no approved spec.
 function useHandoff(repoFields: Pick<FixtureOptions, "sessions"> & { remote?: string } = {}) {
-  const { dataRoot } = useOneRepoConfig(REPO_KEY, repoFields);
+  const { dataRoot } = useOneRepoConfig(REPO_KEY, { sessions: completeSessions(), ...repoFields });
   const milestone = join(dataRoot, "codeguru42-tasker", HANDOFF_SLUG);
   const dbPath = roleDatabasePath(dataRoot);
 
@@ -1407,7 +1332,7 @@ function useHandoff(repoFields: Pick<FixtureOptions, "sessions"> & { remote?: st
           agentName: "ticket-planner-m36-ticket-p-1530",
           kind: expected.kind,
           paneId: NEW_SESSION.paneId,
-          sessionArgs: ["-n", HANDOFF_OWN_NAME, ...(expected.sessionArgs ?? [])],
+          sessionArgs: ["-n", HANDOFF_OWN_NAME, ...(expected.sessionArgs ?? MODEL_ARGS)],
           prompt: ticketPlannerPrompt({
             repoKey: REPO_KEY,
             initialName: HANDOFF_NAME,
@@ -1482,7 +1407,7 @@ describe("ticket-planner start --handoff", () => {
     const session = sessionStartAnswer({
       agentName: "ticket-planner-m36-ticket-p-1530",
       paneId: NEW_SESSION.paneId,
-      sessionArgs: ["-n", HANDOFF_OWN_NAME],
+      sessionArgs: ["-n", HANDOFF_OWN_NAME, ...MODEL_ARGS],
       prompt: ANY_ARG,
     });
 
@@ -1532,7 +1457,7 @@ describe("ticket-planner start --handoff", () => {
     const session = sessionStartAnswer({
       agentName: "ticket-planner-fix-login-1530",
       paneId: NEW_SESSION.paneId,
-      sessionArgs: ["-n", "ticket-planner-fix-login"],
+      sessionArgs: ["-n", "ticket-planner-fix-login", ...MODEL_ARGS],
       prompt: ANY_ARG,
     });
 
@@ -1737,7 +1662,7 @@ describe("ticket-planner start --handoff", () => {
     const session = sessionStartAnswer({
       agentName: "ticket-planner-m1-1530",
       paneId: NEW_SESSION.paneId,
-      sessionArgs: ["-n", "ticket-planner-m1"],
+      sessionArgs: ["-n", "ticket-planner-m1", ...MODEL_ARGS],
       prompt: ticketPlannerPrompt({
         repoKey: REPO_KEY,
         initialName: "M1",
@@ -1757,44 +1682,6 @@ describe("ticket-planner start --handoff", () => {
 
     expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
     expect(herdrCalls).toEqual([tab.args, session.args]);
-  });
-
-  it("starts a pi session with the ticket planner model", async () => {
-    const fixture = useHandoff({
-      sessions: {
-        kind: "pi",
-        models: {
-          "ticket-planner": { model: "openai-codex/gpt-5", effort: "high" },
-          "issue-planner": { model: "openai-codex/other", effort: "low" },
-        },
-      },
-    });
-    await fixture.seedTicketPlanner();
-    const session = fixture.sessionAnswer(
-      {},
-      {
-        kind: "pi",
-        sessionArgs: ["--provider", "openai-codex", "--model", "openai-codex/gpt-5", "--thinking", "high"],
-      },
-    );
-
-    const { result, herdrCalls } = await runStartCommand({ herdr: [newTab, session], env: OLD_PANE }, ...HANDOFF_START);
-
-    expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
-    expect(herdrCalls).toEqual([newTab.args, session.args]);
-  });
-
-  it("starts a session with no model when only issue-planner has an entry", async () => {
-    const fixture = useHandoff({
-      sessions: { kind: "claude", models: { "issue-planner": { model: "opus", effort: "high" } } },
-    });
-    await fixture.seedTicketPlanner();
-    const session = fixture.sessionAnswer();
-
-    const { result, herdrCalls } = await runStartCommand({ herdr: [newTab, session], env: OLD_PANE }, ...HANDOFF_START);
-
-    expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
-    expect(herdrCalls).toEqual([newTab.args, session.args]);
   });
 
   it("stops when the role database is no SQLite file", async () => {
@@ -1867,7 +1754,7 @@ describe("the session entry of a ticket planner", () => {
   const withoutEntry = () => ({ ...completeSessions(), "ticket-planner": undefined });
 
   describe.each([
-    { provider: "claude", other: "pi", args: ["--model", "sonnet", "--effort", "xhigh"] },
+    { provider: "claude", other: "pi", args: MODEL_ARGS },
     {
       provider: "pi",
       other: "claude",
@@ -1902,6 +1789,9 @@ describe("the session entry of a ticket planner", () => {
 
       expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
       expect(herdrCalls).toEqual(answers.map((answer) => expectedCall(answer.args)));
+      const [label, ...otherNames] = startNames(herdrCalls);
+      expect(label).toMatch(FIRST_NAME);
+      expect(otherNames).toEqual([label, label]);
     });
 
     it("gives the provider, the model and the effort to a start with --handoff", async () => {
@@ -2305,7 +2195,6 @@ describe("ticket-planner end", () => {
     expect(fixture.rows()).toEqual(before);
   });
 
-  // Case 3
   it("lists only the proposal file without a done state and ends after its drop", async () => {
     const fixture = await useEnd();
     fixture.addProposals("1.md", "2.md");

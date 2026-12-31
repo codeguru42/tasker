@@ -64,11 +64,11 @@ describe("the old names of the ticket planner", () => {
     expect(quotes).toContain(parts.join(" "));
   });
 
-  it("are only in the name of a milestone and in the test of an unknown key: initial + planner", () => {
+  it("are only in the name of a milestone: initial + planner", () => {
     const words = ["initial", "planner"].join("[ -](?:milestone )?");
     const template = ["planner", "initial"].join("-");
     // The milestone name puts the words right after `M32` and at most 4 other characters.
-    expect(filesWith(`(?<!m32.{0,4})(?:${words}|${template})`)).toEqual(["test/config/schema.test.ts: 3"]);
+    expect(filesWith(`(?<!m32.{0,4})(?:${words}|${template})`)).toEqual([]);
   });
 
   it.each(["prompt-templates/start/%.md", "test/prompt-templates/start/%.test.ts"])(

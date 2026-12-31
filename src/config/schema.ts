@@ -215,16 +215,21 @@ export const ASSISTANT_EFFORTS = AssistantEffortSchema.options;
 // The config of a provider that has no key of its own.
 const NoConfigSchema = z.strictObject({});
 
+// The schema of a model of the provider.
+function modelOf(provider: AssistantProviderId) {
+  return nonEmpty.superRefine((model, ctx) => {
+    const message = model === "" ? undefined : modelIssue(provider, model);
+    if (message !== undefined) ctx.addIssue({ code: "custom", message });
+  });
+}
+
 // The form of an assistant role with one provider. config is the schema of the keys that only this provider has.
 function roleForm<P extends AssistantProviderId, C extends z.ZodType>(provider: P, config: C) {
   return z.strictObject({
     provider: z.literal(provider).describe("The assistant that runs this role."),
-    model: nonEmpty
-      .superRefine((model, ctx) => {
-        const message = model === "" ? undefined : modelIssue(provider, model);
-        if (message !== undefined) ctx.addIssue({ code: "custom", message });
-      })
-      .describe("The model to use for this assistant role. It must be a model of the provider of the role."),
+    model: modelOf(provider).describe(
+      "The model to use for this assistant role. It must be a model of the provider of the role.",
+    ),
     effort: AssistantEffortSchema.describe("The effort level to use for this assistant role."),
     config: config.describe("The configuration keys of the provider of the role. Only pi has keys."),
   });
@@ -239,14 +244,20 @@ const RoleBesideProviderSchema = z.strictObject({
 });
 
 // With a missing or unknown provider, the union gives only the error of provider. This check adds the other errors of
-// the role, so the loader reports every error in one run. It adds no error for config or for the form of the model,
-// because both rules depend on the provider. role is raw input.
-function checkBesideProvider(role: unknown, ctx: z.RefinementCtx): void {
-  if (!isObject(role) || AssistantProviderSchema.safeParse(role.provider).success) return;
-  for (const issue of RoleBesideProviderSchema.safeParse(role).error?.issues ?? []) ctx.addIssue({ ...issue });
+// the role, so the loader reports every error in one run. It adds no error for config or for the form of a model,
+// because these rules depend on the provider. beside is the schema of the keys without these rules. role is raw input.
+function checkBesideProvider(provider: z.ZodType, beside: z.ZodType) {
+  return (role: unknown, ctx: z.RefinementCtx): void => {
+    if (!isObject(role) || provider.safeParse(role.provider).success) return;
+    for (const issue of beside.safeParse(role).error?.issues ?? []) ctx.addIssue({ ...issue });
+  };
 }
 
-const PROVIDER_MESSAGE = `Invalid option: expected one of ${ASSISTANT_PROVIDER_IDS.map((id) => JSON.stringify(id)).join("|")}`;
+// The error of a union of the forms of a role, for a missing or unknown provider.
+function providerError(ids: readonly AssistantProviderId[]) {
+  const message = `Invalid option: expected one of ${ids.map((id) => JSON.stringify(id)).join("|")}`;
+  return (issue: { code?: string }) => (issue.code === "invalid_union" ? message : undefined);
+}
 
 const RoleSchema = z
   .discriminatedUnion(
@@ -256,9 +267,9 @@ const RoleSchema = z
       roleForm("pi", PiConfigSchema.prefault({})),
       roleForm("codex", NoConfigSchema.prefault({})),
     ],
-    { error: (issue) => (issue.code === "invalid_union" ? PROVIDER_MESSAGE : undefined) },
+    { error: providerError(ASSISTANT_PROVIDER_IDS) },
   )
-  .superRefine(checkBesideProvider, { when: () => true });
+  .superRefine(checkBesideProvider(AssistantProviderSchema, RoleBesideProviderSchema), { when: () => true });
 
 const AssistantSchema = z.strictObject({
   plan: RoleSchema.describe("The provider, the model, the effort and the configuration of plan sessions."),
@@ -269,111 +280,156 @@ const AssistantSchema = z.strictObject({
 // The assistant roles, in the order of the report of tasker model.
 export const ASSISTANT_ROLES = AssistantSchema.keyof().options;
 
-// The kind is the name that herdr gives in herdr agent start --kind.
-const SessionKindSchema = z.enum(["claude", "pi"]).default("claude");
+// Each id is also the kind that herdr gives in herdr agent start --kind.
+const SESSION_PROVIDER_IDS = ["claude", "pi"] as const;
 
-const SessionRoleSchema = z.strictObject({
-  model: nonEmpty.describe(
-    "The model to use for this session role or subagent role. It must be a model of the agent kind's provider.",
-  ),
-  effort: z
-    .enum(["low", "medium", "high", "xhigh", "max"])
-    .describe("The effort level to use for this session role or subagent role."),
-});
+const SessionEffortSchema = z.enum(["low", "medium", "high", "xhigh", "max"]);
 
-// The subagent roles. A subagent is a helper that a Claude Code session starts with its Agent tool.
-const subagentRoleShape = {
-  "issue-planner": SessionRoleSchema.optional().describe(
-    "The model and effort for planner subagents, which an orchestrator or a ticket planner starts for each item of planning work.",
-  ),
-  "ticket-list": SessionRoleSchema.optional().describe(
-    "The model and effort for ticket list subagents, which a ticket planner starts to make its ticket list.",
-  ),
-  "ticket-list-review": SessionRoleSchema.optional().describe(
-    "The model and effort for ticket list review subagents, which a ticket planner starts to review its ticket list.",
-  ),
-  "issue-draft": SessionRoleSchema.optional().describe(
-    "The model and effort for draft subagents, which a planner subagent starts to draft an issue.",
-  ),
-  "issue-review": SessionRoleSchema.optional().describe(
-    "The model and effort for review subagents, which a planner subagent starts to review a draft.",
-  ),
-  "issue-post": SessionRoleSchema.optional().describe(
-    "The model and effort for post subagents, which a planner subagent starts to post an approved issue.",
-  ),
-  write: SessionRoleSchema.optional().describe(
-    "The model and effort for write subagents, which an orchestrator starts to run approved changes.",
-  ),
-  opener: SessionRoleSchema.optional().describe(
-    "The model and effort for opener subagents, which an orchestrator starts to open a question pane and start its question session.",
-  ),
-  reuse: SessionRoleSchema.optional().describe(
-    "The model and effort for reuse subagents, which an orchestrator starts to clear the question session of a question pane and send it the next question.",
-  ),
-  task: SessionRoleSchema.optional().describe(
-    "The model and effort for task subagents, which an orchestrator starts for each ticket and for each task change.",
-  ),
-};
+// The efforts of a session role and of its subagents. They hold each effort of an assistant role.
+export const SESSION_EFFORTS = SessionEffortSchema.options;
 
-const SessionModelsSchema = z.strictObject({
-  "ticket-planner": SessionRoleSchema.optional().describe("The model and effort for ticket planner sessions."),
-  orchestrator: SessionRoleSchema.optional().describe("The model and effort for orchestrator sessions."),
-  question: SessionRoleSchema.optional().describe("The model and effort for question sessions."),
-  "spec-planner": SessionRoleSchema.optional().describe("The model and effort for the spec planner."),
-  ...subagentRoleShape,
-});
+const limit = z.number().int().positive();
 
-// The keys of sessions.models: the session roles, then the subagent roles, in the order of the report of tasker model.
-export const SESSION_ROLES = SessionModelsSchema.keyof().options;
-export type SessionRole = (typeof SESSION_ROLES)[number];
-
-// The subagent roles, a part of SESSION_ROLES.
-export const SUBAGENT_ROLES = z.strictObject(subagentRoleShape).keyof().options;
-
-// The values of the effort of a session role or a subagent role. They hold each effort of an assistant role.
-export const SESSION_EFFORTS = SessionRoleSchema.shape.effort.options;
-
-// The model of each role must be a model of the provider. Without when, zod skips this check
-// when another key of sessions fails with a wrong type, a missing key or a bad enum value, so
-// the loader does not report every error in one run. With when, the check runs in all cases.
-// As a result, sessions is raw input, and the check reads each field through a guard.
-// Each agent kind is also the id of the provider whose model forms it uses.
-function checkSessionModels(sessions: unknown, ctx: z.RefinementCtx): void {
-  if (!isObject(sessions) || !isObject(sessions.models)) return;
-  const kind = SessionKindSchema.safeParse(sessions.kind);
-  if (!kind.success) return;
-  for (const role of SESSION_ROLES) {
-    const entry = sessions.models[role];
-    if (!isObject(entry) || typeof entry.model !== "string" || entry.model === "") continue;
-    const message = modelIssue(kind.data, entry.model);
-    if (message !== undefined) ctx.addIssue({ code: "custom", path: ["models", role, "model"], message });
-  }
+// The keys of each subagent entry. A subagent runs under the provider of its role, so it has no provider and no config.
+function subagentShape(model: typeof nonEmpty) {
+  return {
+    model: model.describe("The model to use for this subagent. It must be a model of the provider of its role."),
+    effort: SessionEffortSchema.describe("The effort level to use for this subagent."),
+  };
 }
 
-const SessionsSchema = z
-  .strictObject({
-    kind: SessionKindSchema.describe("The agent kind used for each session role and each subagent role."),
-    models: SessionModelsSchema.default({}).describe(
-      "The optional models and effort levels for session roles and subagent roles.",
+function subagent(model: typeof nonEmpty, description: string) {
+  return z.strictObject(subagentShape(model)).describe(description);
+}
+
+function issuePlanner(model: typeof nonEmpty) {
+  return z
+    .strictObject({
+      ...subagentShape(model),
+      subagents: z
+        .strictObject({
+          "issue-draft": subagent(model, "The model and the effort of draft subagents, which draft an issue."),
+          "issue-review": subagent(model, "The model and the effort of review subagents, which review a draft."),
+          "issue-post": subagent(model, "The model and the effort of post subagents, which post an approved issue."),
+        })
+        .describe("The subagents that a planner subagent starts."),
+    })
+    .describe(
+      "The model and the effort of planner subagents, which this role starts for each item of planning work, and of their own subagents.",
+    );
+}
+
+// The subagents of each role that owns a question pane.
+function paneSubagents(model: typeof nonEmpty) {
+  return {
+    write: subagent(model, "The model and the effort of write subagents, which run approved changes."),
+    opener: subagent(
+      model,
+      "The model and the effort of opener subagents, which open a question pane and start its question session.",
     ),
-    maxPlannerSubagents: z
-      .number()
-      .int()
-      .positive()
-      .default(3)
-      .describe(
-        "The highest count of planner subagents of one orchestrator, or of one ticket planner, that run at the same time. A whole number above 0.",
+    reuse: subagent(
+      model,
+      "The model and the effort of reuse subagents, which clear the question session of a question pane and send it the next question.",
+    ),
+  };
+}
+
+const SUBAGENTS_DESCRIPTION = "The model and the effort of each subagent of this role. Each entry is required.";
+
+function maxPlannerSubagents(role: string) {
+  return limit.describe(
+    `The highest count of planner subagents of one ${role} that run at the same time. A whole number above 0.`,
+  );
+}
+
+function orchestratorKeys(model: typeof nonEmpty) {
+  return {
+    maxTaskSubagents: limit.describe(
+      "The highest count of task subagents of one orchestrator that run at the same time. A whole number above 0.",
+    ),
+    maxPlannerSubagents: maxPlannerSubagents("orchestrator"),
+    subagents: z
+      .strictObject({
+        "issue-planner": issuePlanner(model),
+        ...paneSubagents(model),
+        task: subagent(
+          model,
+          "The model and the effort of task subagents, which this role starts for each ticket and for each task change.",
+        ),
+      })
+      .describe(SUBAGENTS_DESCRIPTION),
+  };
+}
+
+function ticketPlannerKeys(model: typeof nonEmpty) {
+  return {
+    maxPlannerSubagents: maxPlannerSubagents("ticket planner"),
+    subagents: z
+      .strictObject({
+        "issue-planner": issuePlanner(model),
+        ...paneSubagents(model),
+        "ticket-list": subagent(model, "The model and the effort of ticket list subagents, which make a ticket list."),
+        "ticket-list-review": subagent(
+          model,
+          "The model and the effort of ticket list review subagents, which review a ticket list.",
+        ),
+      })
+      .describe(SUBAGENTS_DESCRIPTION),
+  };
+}
+
+function specPlannerKeys(model: typeof nonEmpty) {
+  return { subagents: z.strictObject(paneSubagents(model)).describe(SUBAGENTS_DESCRIPTION) };
+}
+
+// The schema of a session role. ownKeys gives the limits and the subagents of the role for a schema of a model.
+function sessionRole<S extends z.ZodRawShape>(ownKeys: (model: typeof nonEmpty) => S) {
+  const form = <P extends (typeof SESSION_PROVIDER_IDS)[number], C extends z.ZodType>(provider: P, config: C) =>
+    z.strictObject({
+      provider: z.literal(provider).describe("The assistant that runs this role and its subagents."),
+      model: modelOf(provider).describe(
+        "The model to use for this session role. It must be a model of the provider of the role.",
       ),
-    maxTaskSubagents: z
-      .number()
-      .int()
-      .positive()
-      .default(3)
-      .describe(
-        "The highest count of task subagents of one orchestrator that run at the same time. A whole number above 0.",
+      effort: SessionEffortSchema.describe("The effort level to use for this session role."),
+      config: config.describe(
+        "The configuration keys of the provider of the role. Only pi has keys. They have no effect on a session role yet.",
       ),
-  })
-  .superRefine(checkSessionModels, { when: () => true });
+      ...ownKeys(modelOf(provider)),
+    });
+  const besideProvider = z.strictObject({
+    provider: z.unknown().optional(),
+    model: nonEmpty,
+    effort: SessionEffortSchema,
+    config: z.unknown().optional(),
+    ...ownKeys(nonEmpty),
+  });
+  return z
+    .discriminatedUnion(
+      "provider",
+      [form("claude", NoConfigSchema.prefault({})), form("pi", PiConfigSchema.prefault({}))],
+      { error: providerError(SESSION_PROVIDER_IDS) },
+    )
+    .superRefine(checkBesideProvider(z.enum(SESSION_PROVIDER_IDS), besideProvider), { when: () => true });
+}
+
+const SessionsSchema = z.strictObject({
+  orchestrator: sessionRole(orchestratorKeys)
+    .optional()
+    .describe("The provider, the model, the effort, the limits and the subagents of orchestrator sessions."),
+  "ticket-planner": sessionRole(ticketPlannerKeys)
+    .optional()
+    .describe("The provider, the model, the effort, the limit and the subagents of ticket planner sessions."),
+  "spec-planner": sessionRole(specPlannerKeys)
+    .optional()
+    .describe("The provider, the model, the effort and the subagents of spec planner sessions."),
+  question: sessionRole(() => ({}))
+    .optional()
+    .describe("The provider, the model and the effort of question sessions."),
+});
+
+// The session roles, in the order of the report of tasker model.
+export const SESSION_ROLES = SessionsSchema.keyof().options;
+export type SessionRole = (typeof SESSION_ROLES)[number];
 
 const RepoSchema = z
   .strictObject({
@@ -382,13 +438,8 @@ const RepoSchema = z
     assistant: AssistantSchema.describe(
       "The provider, the model, the effort and the configuration of each assistant role of this repo.",
     ),
-    sessions: SessionsSchema.default({
-      kind: "claude",
-      models: {},
-      maxPlannerSubagents: 3,
-      maxTaskSubagents: 3,
-    }).describe(
-      "The agent kind and models of ticket planner and orchestrator sessions, the models of question and spec planner sessions, and the models of the planner, ticket list, ticket list review, draft, review, post, write, opener, reuse and task subagents. Also the highest counts of planner subagents and task subagents that run at the same time.",
+    sessions: SessionsSchema.optional().describe(
+      "The session roles of this repo: orchestrator, ticket planner, spec planner and question. A role with no entry does not start.",
     ),
     verify: VerifySchema.describe("The commands and environment for the verify phase."),
     bootstrap: BootstrapSchema.default({ commands: [], env: [] }).describe(

@@ -12,7 +12,7 @@ import { dirname, join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { commands } from "../../src/commands/index.js";
 import { runCommand } from "../helpers/cli.js";
-import { useOneRepoConfig } from "../helpers/config.js";
+import { completeSessions, useOneRepoConfig } from "../helpers/config.js";
 import { useMissingFile, useProcessEnv, useTempDir, useTempFile, writeFileWithParents } from "../helpers/temp.js";
 
 const REPO_KEY = "codeguru42/tasker";
@@ -27,7 +27,7 @@ const failed = (err: string) => ({ code: 1, out: "", err });
 
 // The milestone of INITIAL_NAME with no spec planner. The real commands change its state.
 function useMilestone() {
-  const { dataRoot } = useOneRepoConfig(REPO_KEY);
+  const { dataRoot } = useOneRepoConfig(REPO_KEY, { sessions: completeSessions() });
   // With no tab ID, the end command calls no herdr command.
   useProcessEnv({ HERDR_PANE_ID: "w1:p1", HERDR_TAB_ID: undefined });
   const specPlanners = join(dataRoot, "codeguru42-tasker", "m32-initial-planner", "spec-planners");

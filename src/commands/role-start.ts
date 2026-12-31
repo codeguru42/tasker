@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import type { Io } from "../cli.js";
 import { upstreamOf } from "../assistant/models.js";
-import type { Config } from "../config/schema.js";
+import type { Config, SessionRole } from "../config/schema.js";
 import { createMissingFile } from "../create-missing-file.js";
 import { errorMessage } from "../error-message.js";
 import { HerdrCommandError, provesNoSession } from "../herdr/command.js";
@@ -118,22 +118,42 @@ export async function resolveRepoStart(io: Io, options: RoleStartOptions): Promi
   return withStartPanes(io, options, () => resolveRepoTarget(io, options));
 }
 
-function launchArgs(kind: "claude" | "pi", model: string, effort: string): string[] {
-  if (kind === "claude") return ["--model", model, "--effort", effort];
+// The values of an entry of repos.<key>.sessions that a start uses.
+interface SessionEntry {
+  provider: "claude" | "pi";
+  model: string;
+  effort: string;
+}
+
+// The entries of the session roles. It stops the command with one line for each missing entry.
+export function sessionEntriesOrFail<R extends SessionRole>(
+  io: Io,
+  { repoKey, repo }: Pick<RepoTarget, "repoKey" | "repo">,
+  roles: readonly R[],
+): Record<R, SessionEntry> {
+  const entries = roles.map((role): [R, SessionEntry | undefined] => [role, repo.sessions?.[role]]);
+  const missing = entries.filter(([, entry]) => entry === undefined);
+  if (missing.length > 0) {
+    fail(
+      io,
+      missing
+        .map(([role]) => `repos.${repoKey}.sessions.${role} is missing: add this entry to the configuration file`)
+        .join("\n"),
+    );
+  }
+  return Object.fromEntries(entries) as Record<R, SessionEntry>;
+}
+
+function launchArgs({ provider, model, effort }: SessionEntry): string[] {
+  if (provider === "claude") return ["--model", model, "--effort", effort];
   const upstream = upstreamOf(model);
   if (upstream === undefined) throw new Error(`invalid pi model: ${model}`);
   return ["--provider", upstream, "--model", model, "--thinking", effort];
 }
 
 // The arguments that give the session its own name, its model and its effort. The start prompt is not one of them.
-export function sessionArgs(
-  ownName: string,
-  kind: "claude" | "pi",
-  model: { model: string; effort: string } | undefined,
-): string[] {
-  const args = ["-n", ownName];
-  if (model !== undefined) args.push(...launchArgs(kind, model.model, model.effort));
-  return args;
+export function sessionArgs(ownName: string, entry: SessionEntry): string[] {
+  return ["-n", ownName, ...launchArgs(entry)];
 }
 
 // The herdr agent name of a session: the start of its own name and then the suffix, with at most 32 characters.

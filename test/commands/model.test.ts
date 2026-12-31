@@ -34,21 +34,14 @@ const ASSISTANT = {
   review: { provider: "claude", model: "opus", effort: "high", config: {} },
 };
 
-const ROLES_OF_SESSIONS = ["ticket-planner", "orchestrator", "question", "spec-planner"];
+const ROLES_OF_SESSIONS = ["orchestrator", "ticket-planner", "spec-planner", "question"];
 
-// The printed sessions.models: null for each role, with the given entries on top.
-function sessionModels(entries: Record<string, unknown> = {}): Record<string, unknown> {
-  return { ...Object.fromEntries(ROLES_OF_SESSIONS.map((role) => [role, null])), ...entries };
-}
+// The printed sessions of a repo with no entry of a session role.
+const NO_SESSION_ROLE = Object.fromEntries(ROLES_OF_SESSIONS.map((role) => [role, null]));
 
 // The output for one assistant role.
 function assistantOutput(role: string, entry: unknown): string {
   return printedJson({ assistant: { [role]: entry } });
-}
-
-// The output for one session role.
-function sessionOutput(role: string, entry: unknown): string {
-  return printedJson({ sessions: { models: { [role]: entry } } });
 }
 
 // Makes sure that the file still holds before and that its folder holds no other file.
@@ -95,7 +88,7 @@ describe("model", () => {
 
       expect(result).toEqual({
         code: 0,
-        out: printedJson({ assistant: ASSISTANT, sessions: { models: sessionModels() } }),
+        out: printedJson({ assistant: ASSISTANT, sessions: NO_SESSION_ROLE }),
         err: "",
       });
       expectNothingChanged(file, before);
@@ -111,33 +104,6 @@ describe("model", () => {
       expectNothingChanged(file, before);
     });
 
-    it.each([
-      ["one session role", { orchestrator: { model: "opus", effort: "xhigh" } }],
-      [
-        "all session roles",
-        {
-          "ticket-planner": { model: "opus", effort: "xhigh" },
-          orchestrator: { model: "sonnet", effort: "max" },
-          question: { model: "opus", effort: "max" },
-          "spec-planner": { model: "sonnet", effort: "high" },
-        },
-      ],
-    ])("prints the entries of %s after the assistant roles", async (_name, models) => {
-      useConfigFile((dataRoot) => {
-        const raw = rawWithProject(dataRoot);
-        raw.repos.tasker.sessions = { models };
-        return printedJson(raw);
-      });
-
-      const result = await runModel(REPO);
-
-      expect(result).toEqual({
-        code: 0,
-        out: printedJson({ assistant: ASSISTANT, sessions: { models: sessionModels(models) } }),
-        err: "",
-      });
-    });
-
     it("prints the provider and the config with the defaults of each assistant role", async () => {
       useConfigFile((dataRoot) => {
         const raw = rawWithProject(dataRoot);
@@ -149,7 +115,7 @@ describe("model", () => {
 
       expect(result).toEqual({
         code: 0,
-        out: printedJson({ assistant: mixedAssistantWithDefaults(), sessions: { models: sessionModels() } }),
+        out: printedJson({ assistant: mixedAssistantWithDefaults(), sessions: NO_SESSION_ROLE }),
         err: "",
       });
     });
@@ -158,7 +124,7 @@ describe("model", () => {
       useConfigFile((dataRoot) => {
         const raw = rawWithProject(dataRoot);
         raw.repos.tasker.assistant = mixedAssistant();
-        raw.repos.tasker.sessions = { models: { orchestrator: { model: "opus", effort: "xhigh" } } };
+        raw.repos.tasker.sessions = { question: completeSessions().question };
         return printedJson(raw);
       });
 
@@ -167,10 +133,7 @@ describe("model", () => {
 
       const { assistant, sessions } = JSON.parse(shown.out);
       // show-config prints the keys of the file first, so the two outputs can differ in the key order.
-      expect(JSON.parse(result.out)).toEqual({
-        assistant,
-        sessions: { models: Object.fromEntries(ROLES_OF_SESSIONS.map((role) => [role, sessions.models[role]])) },
-      });
+      expect(JSON.parse(result.out)).toEqual({ assistant, sessions });
     });
 
     it.each(["operator", "planner"])("rejects the role %s as not a choice", async (role) => {
@@ -183,7 +146,7 @@ describe("model", () => {
       expect(result.out).toBe("");
       expect(result.err).toContain(`argument '${role}' is invalid`);
       expect(result.err).toContain(
-        "Allowed choices are plan, execute, review, ticket-planner, orchestrator, question, spec-planner.",
+        "Allowed choices are plan, execute, review, orchestrator, ticket-planner, spec-planner, question.",
       );
       expectNothingChanged(file, before);
     });
@@ -191,7 +154,7 @@ describe("model", () => {
     it("leaves a file with the key planner unchanged", async () => {
       const file = useConfigFile((dataRoot) => {
         const raw = rawWithProject(dataRoot);
-        raw.repos.tasker.sessions = { models: { planner: { model: "opus", effort: "high" } } };
+        raw.repos.tasker.sessions = { planner: { model: "opus", effort: "high" } };
         return printedJson(raw);
       });
       const before = readFileSync(file.path, "utf8");
@@ -200,39 +163,8 @@ describe("model", () => {
 
       expect(result.code).toBe(1);
       expect(result.out).toBe("");
-      expect(result.err).toContain("repos.tasker.sessions.models.planner: unrecognized key");
+      expect(result.err).toContain("repos.tasker.sessions.planner: unrecognized key");
       expectNothingChanged(file, before);
-    });
-
-    it("prints only the session role that --role names", async () => {
-      useConfigFile((dataRoot) => {
-        const raw = rawWithProject(dataRoot);
-        raw.repos.tasker.sessions = {
-          models: {
-            orchestrator: { model: "opus", effort: "xhigh" },
-            "spec-planner": { model: "opus", effort: "high" },
-          },
-        };
-        return printedJson(raw);
-      });
-
-      const none = await runModel(REPO, "--role", "ticket-planner");
-      const entry = await runModel(REPO, "--role", "orchestrator");
-      const question = await runModel(REPO, "--role", "question");
-      const specPlanner = await runModel(REPO, "--role", "spec-planner");
-
-      expect(none).toEqual({ code: 0, out: sessionOutput("ticket-planner", null), err: "" });
-      expect(entry).toEqual({
-        code: 0,
-        out: sessionOutput("orchestrator", { model: "opus", effort: "xhigh" }),
-        err: "",
-      });
-      expect(question).toEqual({ code: 0, out: sessionOutput("question", null), err: "" });
-      expect(specPlanner).toEqual({
-        code: 0,
-        out: sessionOutput("spec-planner", { model: "opus", effort: "high" }),
-        err: "",
-      });
     });
 
     it("prints the loader errors for an invalid configuration", async () => {
@@ -264,8 +196,6 @@ describe("model", () => {
   });
 
   describe("the session roles in the report", () => {
-    const NO_SESSION_ROLE = { orchestrator: null, "ticket-planner": null, "spec-planner": null, question: null };
-
     // The raw file of the set tests with these sessions.
     const useSessions = (sessions: Record<string, unknown> | undefined) =>
       useConfigFile((dataRoot) => {
@@ -314,16 +244,6 @@ describe("model", () => {
       expect(one).toEqual({ code: 0, out: printedJson({ sessions: { "spec-planner": null } }), err: "" });
     });
 
-    it("prints null for each session role of a repo with no sessions", async () => {
-      useSessions(undefined);
-
-      expect(await runModel(REPO)).toEqual({
-        code: 0,
-        out: printedJson({ assistant: ASSISTANT, sessions: NO_SESSION_ROLE }),
-        err: "",
-      });
-    });
-
     it("prints the loader errors when orchestrator has no opener", async () => {
       const sessions = completeSessions();
       delete (sessions.orchestrator.subagents as Record<string, unknown>).opener;
@@ -368,7 +288,7 @@ describe("model", () => {
 
       expect(result).toEqual({
         code: 0,
-        out: printedJson({ assistant: ASSISTANT, sessions: { models: sessionModels() } }),
+        out: printedJson({ assistant: ASSISTANT, sessions: NO_SESSION_ROLE }),
         err: "",
       });
     });
@@ -767,8 +687,7 @@ describe("model", () => {
     // rawFile() with an entry of each session role, so that a missing entry is not the reason of a refusal.
     function rawWithSessionRoles(dataRoot: string): ReturnType<typeof rawFile> {
       const raw = rawFile(dataRoot);
-      const entry = { model: "sonnet", effort: "low" };
-      raw.repos.tasker.sessions = { models: Object.fromEntries(ROLES_OF_SESSIONS.map((role) => [role, entry])) };
+      raw.repos.tasker.sessions = completeSessions();
       return raw;
     }
 

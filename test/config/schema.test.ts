@@ -320,12 +320,7 @@ describe("parseConfig repos", () => {
 interface Repo {
   issueTracker: Record<string, unknown>;
   assistant: Record<string, unknown>;
-  sessions: {
-    kind: string;
-    models: Record<string, unknown>;
-    maxPlannerSubagents: number;
-    maxTaskSubagents: number;
-  };
+  sessions?: Record<string, unknown>;
 }
 
 function parsedRepo(raw: unknown): Repo {
@@ -706,432 +701,6 @@ describe("parseConfig assistant roles", () => {
 });
 
 describe("parseConfig sessions", () => {
-  const sessionRoles = ["ticket-planner", "orchestrator", "question", "spec-planner"];
-
-  it("fills in the defaults when sessions is missing", () => {
-    expect(parsedRepo(validConfig()).sessions).toEqual({
-      kind: "claude",
-      models: {},
-      maxPlannerSubagents: 3,
-      maxTaskSubagents: 3,
-    });
-  });
-
-  it("fills in kind and models when sessions is empty", () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = {};
-    expect(parsedRepo(raw).sessions).toEqual({
-      kind: "claude",
-      models: {},
-      maxPlannerSubagents: 3,
-      maxTaskSubagents: 3,
-    });
-  });
-
-  it("fills in both counts when sessions has only kind", () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { kind: "claude" };
-    const sessions = parsedRepo(raw).sessions;
-    expect(sessions.maxPlannerSubagents).toBe(3);
-    expect(sessions.maxTaskSubagents).toBe(3);
-  });
-
-  it("keeps both counts that the file sets", () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { maxPlannerSubagents: 1, maxTaskSubagents: 5 };
-    expect(parsedRepo(raw).sessions).toEqual({
-      kind: "claude",
-      models: {},
-      maxPlannerSubagents: 1,
-      maxTaskSubagents: 5,
-    });
-  });
-
-  it("fills in both counts next to a models entry", () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { models: { "ticket-planner": { model: "opus", effort: "high" } } };
-    expect(parsedRepo(raw).sessions).toEqual({
-      kind: "claude",
-      models: { "ticket-planner": { model: "opus", effort: "high" } },
-      maxPlannerSubagents: 3,
-      maxTaskSubagents: 3,
-    });
-  });
-
-  describe.each(["maxPlannerSubagents", "maxTaskSubagents"])("%s", (key) => {
-    it.each([0, -1, 2.5, "3"])("rejects the value %j", (value) => {
-      const raw = validConfig();
-      raw.repos.tasker.sessions = { [key]: value };
-      expectIssueAt(issuesOf(raw), `repos.tasker.sessions.${key}`);
-    });
-  });
-
-  it("reports a bad value at both keys in one run", () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { maxPlannerSubagents: 0, maxTaskSubagents: "3" };
-    const issues = issuesOf(raw);
-    expectIssueAt(issues, "repos.tasker.sessions.maxPlannerSubagents");
-    expectIssueAt(issues, "repos.tasker.sessions.maxTaskSubagents");
-  });
-
-  it("keeps the model and the effort of each role", () => {
-    const raw = validConfig();
-    const models = {
-      "ticket-planner": { model: "claude-opus-5-5", effort: "xhigh" },
-      orchestrator: { model: "sonnet[1m]", effort: "low" },
-      question: { model: "opus", effort: "max" },
-    };
-    raw.repos.tasker.sessions = { models };
-    expect(parsedRepo(raw).sessions.models).toEqual(models);
-  });
-
-  it("keeps the spec planner model next to a distinct ticket planner model under claude", () => {
-    const raw = validConfig();
-    const models = {
-      "ticket-planner": { model: "sonnet", effort: "low" },
-      "spec-planner": { model: "opus", effort: "high" },
-    };
-    raw.repos.tasker.sessions = { kind: "claude", models };
-    expect(parsedRepo(raw).sessions.models).toEqual(models);
-  });
-
-  it("keeps the model and the effort of each subagent role", () => {
-    const raw = validConfig();
-    const models = {
-      "issue-planner": { model: "opus", effort: "high" },
-      "ticket-list": { model: "sonnet", effort: "high" },
-      "ticket-list-review": { model: "opus", effort: "xhigh" },
-      "issue-draft": { model: "opus", effort: "max" },
-      "issue-review": { model: "opus", effort: "max" },
-      "issue-post": { model: "opus", effort: "max" },
-      write: { model: "opus", effort: "max" },
-      opener: { model: "sonnet", effort: "low" },
-      reuse: { model: "haiku", effort: "max" },
-      task: { model: "opus", effort: "max" },
-    };
-    raw.repos.tasker.sessions = { models };
-    expect(parsedRepo(raw).sessions.models).toEqual(models);
-  });
-
-  it("rejects a gpt model in the subagent role issue-review", () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { models: { "issue-review": { model: "gpt-5", effort: "high" } } };
-    expect(issuesOf(raw)).toContain("repos.tasker.sessions.models.issue-review.model: is not a claude model: gpt-5");
-  });
-
-  it("rejects a gpt model in the subagent role task", () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { models: { task: { model: "gpt-5", effort: "high" } } };
-    expect(issuesOf(raw)).toContain("repos.tasker.sessions.models.task.model: is not a claude model: gpt-5");
-  });
-
-  it.each(["issue-planner", "ticket-list", "ticket-list-review", "opener", "reuse"])(
-    "rejects a gpt model in the subagent role %s",
-    (role) => {
-      const raw = validConfig();
-      raw.repos.tasker.sessions = { models: { [role]: { model: "gpt-5", effort: "low" } } };
-      expect(issuesOf(raw)).toContain(`repos.tasker.sessions.models.${role}.model: is not a claude model: gpt-5`);
-    },
-  );
-
-  it.each(["issue-planner", "ticket-list", "ticket-list-review", "opener", "reuse"])(
-    "rejects a claude model of the subagent role %s under the kind pi",
-    (role) => {
-      const raw = validConfig();
-      raw.repos.tasker.sessions = { kind: "pi", models: { [role]: { model: "opus", effort: "low" } } };
-      expect(issuesOf(raw)).toContain(
-        `repos.tasker.sessions.models.${role}.model: is not a pi model in the form <provider>/<model-id>: opus`,
-      );
-    },
-  );
-
-  it.each(["issue-planner", "ticket-list", "ticket-list-review", "opener", "reuse"])(
-    "reports entry faults of the subagent role %s at their paths",
-    (role) => {
-      const missing = validConfig();
-      missing.repos.tasker.sessions = { models: { [role]: { model: "opus" } } };
-      expectIssueAt(issuesOf(missing), `repos.tasker.sessions.models.${role}.effort`);
-
-      const extra = validConfig();
-      extra.repos.tasker.sessions = { models: { [role]: { model: "opus", effort: "low", x: 1 } } };
-      expect(issuesOf(extra)).toContain(`repos.tasker.sessions.models.${role}.x: unrecognized key`);
-    },
-  );
-
-  it("reports write entry faults at their paths", () => {
-    const extra = validConfig();
-    extra.repos.tasker.sessions = { models: { write: { model: "opus", effort: "high", extra: 1 } } };
-    expect(issuesOf(extra)).toContain("repos.tasker.sessions.models.write.extra: unrecognized key");
-
-    const missing = validConfig();
-    missing.repos.tasker.sessions = { models: { write: {} } };
-    const missingIssues = issuesOf(missing);
-    expectIssueAt(missingIssues, "repos.tasker.sessions.models.write.model");
-    expectIssueAt(missingIssues, "repos.tasker.sessions.models.write.effort");
-
-    const effort = validConfig();
-    effort.repos.tasker.sessions = { models: { write: { model: "opus", effort: "extreme" } } };
-    expectIssueAt(issuesOf(effort), "repos.tasker.sessions.models.write.effort");
-  });
-
-  it("reports a bad subagent model together with the other errors of the file", () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { models: { "issue-draft": { model: "gpt-5", effort: "high" } } };
-    raw.bogus = 1;
-    const issues = issuesOf(raw);
-    expect(issues).toContain("repos.tasker.sessions.models.issue-draft.model: is not a claude model: gpt-5");
-    expect(issues).toContain("bogus: unrecognized key");
-  });
-
-  it("rejects the unknown key initial-planner", () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { models: { "initial-planner": { model: "opus", effort: "high" } } };
-    expect(issuesOf(raw)).toContain("repos.tasker.sessions.models.initial-planner: unrecognized key");
-  });
-
-  it.each(["ticket-planner", "issue-planner", "ticket-list", "ticket-list-review", "issue-review"])(
-    "gives only the entry %s when the file has only this entry",
-    (role) => {
-      const raw = validConfig();
-      raw.repos.tasker.sessions = { models: { [role]: { model: "opus", effort: "high" } } };
-      expect(Object.keys(parsedRepo(raw).sessions.models)).toEqual([role]);
-    },
-  );
-
-  it.each([
-    ["alone", []],
-    ["next to the new keys", ["ticket-planner", "issue-planner", "ticket-list", "ticket-list-review"]],
-  ])("rejects the key planner as an unknown key: %s", (_name, others) => {
-    const raw = validConfig();
-    const entry = { model: "opus", effort: "high" };
-    raw.repos.tasker.sessions = {
-      models: Object.fromEntries(["planner", ...others].map((role) => [role, entry])),
-    };
-    expect(issuesOf(raw)).toEqual(["repos.tasker.sessions.models.planner: unrecognized key"]);
-  });
-
-  it("rejects the key operator as an unknown key", () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { models: { operator: { model: "opus", effort: "high" } } };
-    expect(issuesOf(raw)).toEqual(["repos.tasker.sessions.models.operator: unrecognized key"]);
-  });
-
-  it("rejects an unknown kind", () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { kind: "codex" };
-    expectIssueAt(issuesOf(raw), "repos.tasker.sessions.kind");
-  });
-
-  it("rejects an unknown key", () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = {
-      bogus: 1,
-      models: {
-        reviewer: { model: "opus", effort: "high" },
-        "ticket-planner": { model: "opus", effort: "high", extra: 1 },
-      },
-    };
-    const issues = issuesOf(raw);
-    expect(issues).toContain("repos.tasker.sessions.bogus: unrecognized key");
-    expect(issues).toContain("repos.tasker.sessions.models.reviewer: unrecognized key");
-    expect(issues).toContain("repos.tasker.sessions.models.ticket-planner.extra: unrecognized key");
-  });
-
-  it("rejects a missing model and a missing effort", () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { models: { "ticket-planner": {} } };
-    const issues = issuesOf(raw);
-    expectIssueAt(issues, "repos.tasker.sessions.models.ticket-planner.model");
-    expectIssueAt(issues, "repos.tasker.sessions.models.ticket-planner.effort");
-  });
-
-  it("rejects an empty model", () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { models: { "ticket-planner": { model: "", effort: "high" } } };
-    expect(issuesOf(raw)).toEqual([
-      "repos.tasker.sessions.models.ticket-planner.model: Too small: expected string to have >=1 characters",
-    ]);
-  });
-
-  it.each(sessionRoles)("reports entry faults of the session role %s at their paths", (role) => {
-    const missingModel = validConfig();
-    missingModel.repos.tasker.sessions = { models: { [role]: { effort: "high" } } };
-    expectIssueAt(issuesOf(missingModel), `repos.tasker.sessions.models.${role}.model`);
-
-    const missingEffort = validConfig();
-    missingEffort.repos.tasker.sessions = { models: { [role]: { model: "opus" } } };
-    expectIssueAt(issuesOf(missingEffort), `repos.tasker.sessions.models.${role}.effort`);
-
-    const effort = validConfig();
-    effort.repos.tasker.sessions = { models: { [role]: { model: "opus", effort: "extreme" } } };
-    expectIssueAt(issuesOf(effort), `repos.tasker.sessions.models.${role}.effort`);
-
-    const extra = validConfig();
-    extra.repos.tasker.sessions = { models: { [role]: { model: "opus", effort: "low", x: 1 } } };
-    expect(issuesOf(extra)).toContain(`repos.tasker.sessions.models.${role}.x: unrecognized key`);
-  });
-
-  it("rejects a role given as a bare string", () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { models: { "ticket-planner": "opus" } };
-    expect(issuesOf(raw)).toEqual([
-      "repos.tasker.sessions.models.ticket-planner: Invalid input: expected object, received string",
-    ]);
-  });
-
-  it("rejects sessions given as a bare string", () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = "claude";
-    expect(issuesOf(raw)).toEqual(["repos.tasker.sessions: Invalid input: expected object, received string"]);
-  });
-
-  it.each(sessionRoles)("rejects a claude model of an unknown form in %s", (role) => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { kind: "claude", models: { [role]: { model: "gpt-5", effort: "high" } } };
-    expect(issuesOf(raw)).toEqual([`repos.tasker.sessions.models.${role}.model: is not a claude model: gpt-5`]);
-  });
-
-  it("adds no model issue when the kind is bad", () => {
-    const raw = validConfig();
-    raw.repos.tasker.sessions = { kind: "codex", models: { "ticket-planner": { model: "gpt-5", effort: "high" } } };
-    const issues = issuesOf(raw);
-    expect(issues).toHaveLength(1);
-    expectIssueAt(issues, "repos.tasker.sessions.kind");
-  });
-
-  describe("kind pi", () => {
-    const PI_MODEL = "openrouter/deepseek/deepseek-v4.1-flash";
-
-    it("accepts the kind pi with no models", () => {
-      const raw = validConfig();
-      raw.repos.tasker.sessions = { kind: "pi" };
-      expect(parsedRepo(raw).sessions).toEqual({
-        kind: "pi",
-        models: {},
-        maxPlannerSubagents: 3,
-        maxTaskSubagents: 3,
-      });
-    });
-
-    it.each(sessionRoles)("accepts a pi model in %s under the kind pi", (role) => {
-      const raw = validConfig();
-      raw.repos.tasker.sessions = { kind: "pi", models: { [role]: { model: PI_MODEL, effort: "high" } } };
-      expect(parsedRepo(raw).sessions.models).toEqual({ [role]: { model: PI_MODEL, effort: "high" } });
-    });
-
-    it.each(sessionRoles)("rejects a pi model with no slash in %s", (role) => {
-      const raw = validConfig();
-      raw.repos.tasker.sessions = { kind: "pi", models: { [role]: { model: "opus", effort: "high" } } };
-      expect(issuesOf(raw)).toEqual([
-        `repos.tasker.sessions.models.${role}.model: is not a pi model in the form <provider>/<model-id>: opus`,
-      ]);
-    });
-
-    it.each(sessionRoles)("rejects a pi model that ends in a thinking level in %s", (role) => {
-      const raw = validConfig();
-      raw.repos.tasker.sessions = { kind: "pi", models: { [role]: { model: "openrouter/auto:high", effort: "high" } } };
-      expect(issuesOf(raw)).toEqual([
-        `repos.tasker.sessions.models.${role}.model: ends in the pi thinking level :high: openrouter/auto:high`,
-      ]);
-    });
-
-    it("gives only the first pi error for a model with both faults", () => {
-      const raw = validConfig();
-      raw.repos.tasker.sessions = { kind: "pi", models: { "ticket-planner": { model: "opus:high", effort: "high" } } };
-      expect(issuesOf(raw)).toEqual([
-        "repos.tasker.sessions.models.ticket-planner.model: is not a pi model in the form <provider>/<model-id>: opus:high",
-      ]);
-    });
-
-    it.each(["low", "medium", "high", "xhigh", "max"])("accepts the effort %s under the kind pi", (effort) => {
-      const raw = validConfig();
-      raw.repos.tasker.sessions = { kind: "pi", models: { "ticket-planner": { model: PI_MODEL, effort } } };
-      expect(parsedRepo(raw).sessions.models).toEqual({ "ticket-planner": { model: PI_MODEL, effort } });
-    });
-
-    it("adds no pi model issue when the kind is bad", () => {
-      const raw = validConfig();
-      raw.repos.tasker.sessions = { kind: "codex", models: { "ticket-planner": { model: "opus", effort: "high" } } };
-      const issues = issuesOf(raw);
-      expect(issues).toHaveLength(1);
-      expectIssueAt(issues, "repos.tasker.sessions.kind");
-    });
-
-    it("rejects a claude model of the subagent role write under the kind pi", () => {
-      const raw = validConfig();
-      raw.repos.tasker.sessions = { kind: "pi", models: { write: { model: "opus", effort: "high" } } };
-      expect(issuesOf(raw)).toContain(
-        "repos.tasker.sessions.models.write.model: is not a pi model in the form <provider>/<model-id>: opus",
-      );
-    });
-
-    it("rejects a claude model of the subagent role task under the kind pi", () => {
-      const raw = validConfig();
-      raw.repos.tasker.sessions = { kind: "pi", models: { task: { model: "opus", effort: "high" } } };
-      expect(issuesOf(raw)).toContain(
-        "repos.tasker.sessions.models.task.model: is not a pi model in the form <provider>/<model-id>: opus",
-      );
-    });
-
-    it("rejects a pi model that ends in a thinking level in the subagent role task", () => {
-      const raw = validConfig();
-      raw.repos.tasker.sessions = { kind: "pi", models: { task: { model: "openrouter/auto:high", effort: "high" } } };
-      expect(issuesOf(raw)).toEqual([
-        "repos.tasker.sessions.models.task.model: ends in the pi thinking level :high: openrouter/auto:high",
-      ]);
-    });
-
-    it("reports a bad pi session model together with the other errors of the file", () => {
-      const raw = validConfig();
-      delete raw.repos.tasker.verify;
-      raw.repos.tasker.sessions = { kind: "pi", models: { question: { model: "opus", effort: "high" } } };
-      raw.bogus = 1;
-      const issues = issuesOf(raw);
-      expectIssueAt(issues, "repos.tasker.verify");
-      expect(issues).toContain("bogus: unrecognized key");
-      expect(issues).toContain(
-        "repos.tasker.sessions.models.question.model: is not a pi model in the form <provider>/<model-id>: opus",
-      );
-    });
-  });
-
-  it("reports a bad session model together with the other errors of the file", () => {
-    const raw = validConfig();
-    delete raw.repos.tasker.verify;
-    raw.repos.tasker.sessions = {
-      models: {
-        orchestrator: { model: "opus", effort: "huge" },
-        "ticket-planner": { model: "gpt-5", effort: "high" },
-        question: { model: "gpt-5", effort: "high" },
-      },
-    };
-    raw.bogus = 1;
-    const issues = issuesOf(raw);
-    expectIssueAt(issues, "repos.tasker.verify");
-    expectIssueAt(issues, "repos.tasker.sessions.models.orchestrator.effort");
-    expect(issues).toContain("repos.tasker.sessions.models.ticket-planner.model: is not a claude model: gpt-5");
-    expect(issues).toContain("repos.tasker.sessions.models.question.model: is not a claude model: gpt-5");
-    expect(issues).toContain("bogus: unrecognized key");
-  });
-
-  it("reports a bad session model in a second repo under its own key", () => {
-    const raw = validConfig();
-    raw.repos.other = structuredClone(raw.repos.tasker);
-    raw.repos.other.sessions = { models: { "ticket-planner": { model: "gpt-5", effort: "high" } } };
-    expect(issuesOf(raw)).toEqual(["repos.other.sessions.models.ticket-planner.model: is not a claude model: gpt-5"]);
-  });
-
-  it("reports a bad assistant model and a bad session model together", () => {
-    const raw = validConfig();
-    raw.repos.tasker.assistant.plan.model = "gpt-5";
-    raw.repos.tasker.sessions = { models: { orchestrator: { model: "gpt-5", effort: "high" } } };
-    const issues = issuesOf(raw);
-    expect(issues).toContain("repos.tasker.assistant.plan.model: is not a claude model: gpt-5");
-    expect(issues).toContain("repos.tasker.sessions.models.orchestrator.model: is not a claude model: gpt-5");
-  });
-});
-
-describe("parseConfig session roles", () => {
   const ROOT = "repos.tasker.sessions";
   const MISSING_OBJECT = "Invalid input: expected object, received undefined";
   const PROVIDER_ERROR = 'Invalid option: expected one of "claude"|"pi"';
@@ -1396,6 +965,40 @@ describe("parseConfig session roles", () => {
     });
 
     expect(sessionIssues(raw)).toEqual([`question.provider: ${PROVIDER_ERROR}`]);
+  });
+
+  it("rejects sessions that is a string", () => {
+    const raw = validConfig();
+    raw.repos.tasker.sessions = "claude";
+
+    expect(issuesOf(raw)).toEqual([`${ROOT}: Invalid input: expected object, received string`]);
+  });
+
+  it("rejects an empty model and a pi model that ends in a thinking level", () => {
+    const raw = withSessions(
+      (sessions) => {
+        sessions.orchestrator.model = "";
+        sessions.question.model = "openrouter/auto:high";
+      },
+      { question: "pi" },
+    );
+
+    expect(sessionIssues(raw)).toEqual([
+      "orchestrator.model: Too small: expected string to have >=1 characters",
+      "question.model: ends in the pi thinking level :high: openrouter/auto:high",
+    ]);
+  });
+
+  it("reports a bad session model of a second repo and a bad assistant model in one run", () => {
+    const raw = validConfig();
+    raw.repos.other = structuredClone(raw.repos.tasker);
+    raw.repos.other.sessions = { question: { ...sessionRole("question"), model: "gpt-5" } };
+    raw.repos.tasker.assistant.plan.model = "gpt-5";
+
+    expect(issuesOf(raw).sort()).toEqual([
+      "repos.other.sessions.question.model: is not a claude model: gpt-5",
+      "repos.tasker.assistant.plan.model: is not a claude model: gpt-5",
+    ]);
   });
 
   it("reports the errors of two roles and of the rest of the file in one run", () => {

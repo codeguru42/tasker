@@ -33,7 +33,7 @@ import {
 import { logLine, pathWithFirst, readArgLog, writeFakeCommand } from "../helpers/fake-commands.js";
 import { fakeGh, type FakeGhAnswer, ghTokenAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
 import { runCommand } from "../helpers/cli.js";
-import { completeSessions, useDataRootConfig, validConfig } from "../helpers/config.js";
+import { completeSessions, useDataRootConfig, useOneRepoConfig, validConfig } from "../helpers/config.js";
 import { herdrScriptsDir } from "../helpers/herdr.js";
 import { endNewestSpecPlanner, openPlannerStoreAt, withPlannerStoreAt } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
@@ -50,6 +50,9 @@ import { firstSpecPlannerPrompt } from "../helpers/prompt-templates.js";
 import { commandsInHelp } from "../skill-coverage.js";
 
 const STATE_TABLE_WITH_ROW = `${EMPTY_STATE_TABLE}| sp-1.1 | open |\n`;
+
+// The model and the effort of spec-planner in completeSessions().
+const MODEL_ARGS = ["--model", "haiku", "--effort", "max"];
 
 // The name and the options of each form of a start.
 const START_FORMS: [string, string[]][] = [
@@ -116,6 +119,7 @@ function readSingleClaudeCall(argLog: string): string[] {
 function planConfig(remote: string, addRepo?: (repos: Record<string, unknown>) => void) {
   const config = validConfig();
   config.repos.tasker.remote = remote;
+  config.repos.tasker.sessions = completeSessions();
   addRepo?.(config.repos);
   return useDataRootConfig(config);
 }
@@ -150,15 +154,9 @@ function setHerdrStubs() {
   vi.mocked(startHerdrSession).mockReset();
 }
 
-function useNewTabFixture(
-  initialName: string,
-  paneId: string | null = "w11:p20",
-  specPlannerModel?: { model: string; effort: string },
-) {
+function useNewTabFixture(initialName: string, paneId: string | null = "w11:p20") {
   const config = validConfig();
-  if (specPlannerModel) {
-    config.repos.tasker.sessions = { kind: "claude", models: { "spec-planner": specPlannerModel } };
-  }
+  config.repos.tasker.sessions = completeSessions();
   const fixture = useDataRootConfig(config);
   const bin = useTempDir("tasker-spec-planner-new-tab-bin-");
   const terminalMarker = join(bin, "terminal.called");
@@ -179,8 +177,6 @@ function useNewTabFixture(
 function useTerminalFixture(
   options: {
     repoKey?: string;
-    specPlannerModel?: { model: string; effort: string } | null;
-    // The whole entry sessions of the repo. specPlannerModel then has no effect.
     sessions?: Record<string, unknown>;
     // The issueTracker of each other repo. Such a repo copies the base repo and has its own remote.
     otherRepos?: Record<string, Record<string, unknown>>;
@@ -193,12 +189,7 @@ function useTerminalFixture(
     config.repos[repoKey] = repo;
     delete config.repos.tasker;
   }
-  const sessions = (config.repos[repoKey].sessions ??= { kind: "claude", models: {} });
-  sessions.kind ??= "claude";
-  sessions.models ??= {};
-  if (options.specPlannerModel === null) delete sessions.models["spec-planner"];
-  else sessions.models["spec-planner"] = options.specPlannerModel ?? { model: "opus", effort: "high" };
-  if (options.sessions !== undefined) config.repos[repoKey].sessions = options.sessions;
+  config.repos[repoKey].sessions = options.sessions ?? completeSessions();
   for (const [key, issueTracker] of Object.entries(options.otherRepos ?? {})) {
     config.repos[key] = { ...config.repos[repoKey], remote: `git@example.com:${key}.git`, issueTracker };
   }
@@ -278,10 +269,7 @@ describe("spec-planner end", () => {
   const endConfig = (remote = "remote", kind?: "claude" | "pi") =>
     planConfig(remote, (repos) => {
       if (kind) {
-        (repos.tasker as { sessions?: { kind: "claude" | "pi"; models: Record<string, never> } }).sessions = {
-          kind,
-          models: {},
-        };
+        (repos.tasker as { sessions?: unknown }).sessions = completeSessions({ "spec-planner": kind });
       }
       repos[repoKey] = repos.tasker;
       delete repos.tasker;
@@ -599,9 +587,9 @@ describe("spec-planner start", () => {
     expect(startHerdrSession).not.toHaveBeenCalled();
   });
 
-  it("prints the prompt without a configured spec planner model", async () => {
+  it("prints the exact prompt and starts no session", async () => {
     setHerdrStubs();
-    const fixture = useTerminalFixture({ specPlannerModel: null });
+    const fixture = useTerminalFixture();
     const result = await runSpecPlanner("start", "M32 — Initial Planner", "--repo", fixture.repoKey, "--no-session");
     const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), "M32 — Initial Planner", 1);
     expect(result).toMatchObject({ code: 0, err: "" });
@@ -835,14 +823,7 @@ describe("spec-planner start", () => {
 
     expect(result.code).toBe(0);
     const args = readSingleClaudeCall(fixture.argLog);
-    expect(args.slice(0, -1)).toEqual([
-      "-n",
-      "spec-planner-m32-initial-planner",
-      "--model",
-      "opus",
-      "--effort",
-      "high",
-    ]);
+    expect(args.slice(0, -1)).toEqual(["-n", "spec-planner-m32-initial-planner", ...MODEL_ARGS]);
     const prompt = args.at(-1)!;
     expect(readPromptFields(prompt)).toEqual({
       repo_key: "codeguru42/tasker",
@@ -871,17 +852,6 @@ describe("spec-planner start", () => {
         report_pane_id: null,
       },
     ]);
-  });
-
-  it("omits model arguments when the spec-planner model is not configured", async () => {
-    const fixture = useTerminalFixture({ specPlannerModel: null });
-
-    const result = await runSpecPlanner("start", "M32 — Initial Planner", "--repo", "tasker");
-
-    expect(result.code).toBe(0);
-    const args = readSingleClaudeCall(fixture.argLog);
-    expect(args.slice(0, -1)).toEqual(["-n", "spec-planner-m32-initial-planner"]);
-    expect(readPromptFields(args.at(-1)!)).toMatchObject({ initial_name: "M32 — Initial Planner" });
   });
 
   it("stores the requested report pane in the row and terminal prompt", async () => {
@@ -1236,7 +1206,7 @@ describe("spec-planner start", () => {
 
   it("keeps the spec planner open when the terminal program cannot start", async () => {
     useProcessEnv({ HERDR_PANE_ID: "w11:p20", HERDR_TAB_ID: "old-tab", PATH: "" });
-    const fixture = useDataRootConfig(validConfig());
+    const fixture = useOneRepoConfig("tasker", { sessions: completeSessions() });
     const name = "M32 — Initial Planner";
     const run = () => runSpecPlanner("start", name, "--repo", "tasker");
 
@@ -1475,7 +1445,7 @@ describe("spec-planner start", () => {
       expect(input.agentName).toBe("spec-planner-m33-spec-planner-re");
       expect(input.kind).toBe("claude");
       expect(input.paneId).toBe("p20");
-      expect(input.args).toEqual(["-n", "spec-planner-m33-spec-planner-resume"]);
+      expect(input.args).toEqual(["-n", "spec-planner-m33-spec-planner-resume", ...MODEL_ARGS]);
       expect(readPromptFields(input.prompt)).toEqual({
         repo_key: "tasker",
         initial_name: initialName,
@@ -1515,7 +1485,7 @@ describe("spec-planner start", () => {
     expectOpenBeforeInsert(fixture.dataRoot, initialName, events, process.cwd());
     vi.mocked(startHerdrSession).mockImplementation(async (input) => {
       expect(readPromptFields(input.prompt)).toMatchObject({ initial_name: initialName, milestone_slug: "say-hi-now" });
-      expect(input.args).toEqual(["-n", "spec-planner-say-hi-now"]);
+      expect(input.args).toEqual(["-n", "spec-planner-say-hi-now", ...MODEL_ARGS]);
     });
 
     const result = await runSpecPlanner("start", initialName, "--repo", "tasker", "--new-tab");
@@ -1523,22 +1493,6 @@ describe("spec-planner start", () => {
     expect(result.code).toBe(0);
     expect(await specPlannerRecord(fixture.dataRoot, initialName)).toMatchObject({ tabId: "t9", paneId: "p20" });
     expect(existsSync(fixture.terminalMarker)).toBe(false);
-  });
-
-  it("passes the configured model arguments to a new-tab session", async () => {
-    setHerdrStubs();
-    const initialName = "M32 — Initial Planner";
-    const fixture = useNewTabFixture(initialName, "w11:p20", { model: "opus", effort: "high" });
-    expectOpenBeforeInsert(fixture.dataRoot, initialName, [], process.cwd());
-    vi.mocked(startHerdrSession).mockImplementation(async (input) => {
-      expect(input.args).toEqual(["-n", "spec-planner-m32-initial-planner", "--model", "opus", "--effort", "high"]);
-      expect(readPromptFields(input.prompt)).toMatchObject({ initial_name: initialName });
-    });
-
-    const result = await runSpecPlanner("start", initialName, "--repo", "tasker", "--new-tab");
-
-    expect(result.code).toBe(0);
-    expect(startHerdrSession).toHaveBeenCalledTimes(1);
   });
 
   it("requires the caller pane for a new-tab start", async () => {
@@ -2241,7 +2195,7 @@ describe("the session entry of a spec planner", () => {
   }
 
   describe.each([
-    { provider: "claude", other: "pi", args: ["--model", "haiku", "--effort", "max"] },
+    { provider: "claude", other: "pi", args: MODEL_ARGS },
     {
       provider: "pi",
       other: "claude",

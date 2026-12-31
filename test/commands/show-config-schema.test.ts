@@ -13,6 +13,18 @@ interface SchemaLike {
   shape?: Record<string, SchemaLike>;
 }
 
+// Joins the paths of two branches of a union. A path of only the second branch comes after the last path of its parent.
+function joinPaths(first: string[], second: string[]): string[] {
+  const joined = [...first];
+  for (const path of second) {
+    if (joined.includes(path)) continue;
+    const parent = path.slice(0, path.lastIndexOf("."));
+    const relatives = joined.filter((other) => other === parent || other.startsWith(`${parent}.`));
+    joined.splice(joined.indexOf(relatives[relatives.length - 1]) + 1, 0, path);
+  }
+  return joined;
+}
+
 function expectedPaths(schema: SchemaLike, path = ""): string[] {
   const def = schema._def;
   const type = def.type;
@@ -38,7 +50,7 @@ function expectedPaths(schema: SchemaLike, path = ""): string[] {
   if (type === "union" || type === "discriminatedUnion") {
     const options = (def.options ?? []) as SchemaLike[];
     // Two branches of a union can hold the same key.
-    return [...new Set(options.flatMap((option) => expectedPaths(option, path)))];
+    return options.map((option) => expectedPaths(option, path)).reduce(joinPaths);
   }
   return [];
 }
@@ -180,6 +192,23 @@ describe("show-config-schema", () => {
       });
       expect(byPath.get(`${root}.${name}`)?.description).toMatch(new RegExp(name.replace("-", " "), "i"));
     }
+    for (const [path, words] of [
+      ["orchestrator.maxTaskSubagents", /task subagents of one orchestrator/],
+      ["orchestrator.maxPlannerSubagents", /planner subagents of one orchestrator/],
+      ["ticket-planner.maxPlannerSubagents", /planner subagents of one ticket planner/],
+      ["orchestrator.subagents.issue-planner", /planner subagents/],
+      ["orchestrator.subagents.issue-planner.subagents.issue-draft", /draft subagents/],
+      ["orchestrator.subagents.issue-planner.subagents.issue-review", /review subagents/],
+      ["orchestrator.subagents.issue-planner.subagents.issue-post", /post subagents/],
+      ["orchestrator.subagents.write", /write subagents/],
+      ["orchestrator.subagents.opener", /opener subagents/],
+      ["orchestrator.subagents.reuse", /reuse subagents/],
+      ["orchestrator.subagents.task", /task subagents/],
+      ["ticket-planner.subagents.ticket-list", /ticket list subagents/],
+      ["ticket-planner.subagents.ticket-list-review", /ticket list review subagents/],
+    ] as const) {
+      expect(byPath.get(`${root}.${path}`)?.description, path).toMatch(words);
+    }
   });
 
   it("prints the selected path and all descendants in schema order", async () => {
@@ -192,77 +221,6 @@ describe("show-config-schema", () => {
       "repos.<key>.forge.mergeMethod",
       "repos.<key>.forge.draftPr",
     ]);
-  });
-
-  it.each(["task", "opener", "reuse"])("prints the entries of the subagent role %s", async (role) => {
-    const entries = entriesOf((await showConfigSchemaRun(`repos.<key>.sessions.models.${role}`)).out);
-
-    expect(entries.map((entry) => entry.path)).toEqual([
-      `repos.<key>.sessions.models.${role}`,
-      `repos.<key>.sessions.models.${role}.model`,
-      `repos.<key>.sessions.models.${role}.effort`,
-    ]);
-    for (const entry of entries) expect(entry.description).not.toBe("");
-  });
-
-  it("prints the optional spec-planner role and its required fields", async () => {
-    const result = await showConfigSchemaRun("repos.<key>.sessions.models.spec-planner");
-    expect(result.code).toBe(0);
-    expect(result.err).toBe("");
-    const entries = entriesOf(result.out);
-
-    expect(entries.map((entry) => entry.path)).toEqual([
-      "repos.<key>.sessions.models.spec-planner",
-      "repos.<key>.sessions.models.spec-planner.model",
-      "repos.<key>.sessions.models.spec-planner.effort",
-    ]);
-    expect(entries[0]).toMatchObject({ required: false });
-    expect(entries[1]).toMatchObject({ required: true });
-    expect(entries[2]).toMatchObject({ required: true, acceptedValues: ["low", "medium", "high", "xhigh", "max"] });
-    expect(entries[0]?.description).toMatch(/spec planner/i);
-  });
-
-  it("prints a key for each planner role and no key planner", async () => {
-    const result = await showConfigSchemaRun("repos.<key>.sessions.models");
-    expect(result.code).toBe(0);
-    const paths = entriesOf(result.out).map((entry) => String(entry.path));
-
-    for (const role of ["ticket-planner", "issue-planner", "ticket-list", "ticket-list-review"]) {
-      expect(paths).toContain(`repos.<key>.sessions.models.${role}`);
-    }
-    const oldPath = "repos.<key>.sessions.models.planner";
-    expect(paths.filter((path) => path === oldPath || path.startsWith(`${oldPath}.`))).toEqual([]);
-  });
-
-  it("prints the counts of planner subagents and task subagents", async () => {
-    const entries = entriesOf((await showConfigSchemaRun("repos.<key>.sessions")).out);
-    const byPath = new Map(entries.map((entry) => [entry.path, entry]));
-
-    expect(byPath.get("repos.<key>.sessions.maxPlannerSubagents")).toMatchObject({ default: 3 });
-    expect(byPath.get("repos.<key>.sessions.maxTaskSubagents")).toMatchObject({ default: 3 });
-    expect(byPath.get("repos.<key>.sessions.maxPlannerSubagents")?.description).toMatch(/planner subagents/i);
-    expect(byPath.get("repos.<key>.sessions.maxTaskSubagents")?.description).toMatch(/task subagents/i);
-    expect(byPath.get("repos.<key>.sessions")?.description).toMatch(/planner subagents.*task subagents/i);
-  });
-
-  it("names each kind of subagent in the description of sessions", async () => {
-    const path = "repos.<key>.sessions";
-    const result = await showConfigSchemaRun(path);
-    expect(result.code).toBe(0);
-    const entry = entriesOf(result.out).find((item) => item.path === path);
-    expect(entry?.description).toMatch(
-      /planner, ticket list, ticket list review, draft, review, post, write, opener, reuse and task subagents/,
-    );
-  });
-
-  it("names the orchestrator and the ticket planner in the description of maxPlannerSubagents", async () => {
-    const path = "repos.<key>.sessions.maxPlannerSubagents";
-    const result = await showConfigSchemaRun(path);
-    expect(result.code).toBe(0);
-    const entries = entriesOf(result.out);
-    expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({ path, default: 3 });
-    expect(entries[0]?.description).toMatch(/one orchestrator.*one ticket planner/i);
   });
 
   it("prints tracker provider metadata and field defaults", async () => {
@@ -331,68 +289,8 @@ describe("show-config-schema", () => {
     expect(byPath.get("repos.<key>.issueTracker.site")?.description).toMatch(/ASCII.*uppercase.*lowercase/i);
     expect(byPath.get("repos.<key>.issueTracker.provider")?.description).toMatch(/^The kind of tracker\./);
     expect(byPath.get("repos.<key>.issueTracker.project")?.description).toMatch(/If it is absent.*repo key/i);
-    expect(byPath.get("repos.<key>.sessions.models.ticket-planner.model")?.description).toMatch(
-      /model of the agent kind/i,
-    );
-    expect(byPath.has("repos.<key>.sessions.models.question.model")).toBe(true);
-    expect(byPath.has("repos.<key>.sessions.models.question.effort")).toBe(true);
-    expect(byPath.get("repos.<key>.sessions.models.question")?.description).toMatch(/question sessions/i);
-    for (const role of [
-      "issue-planner",
-      "ticket-list",
-      "ticket-list-review",
-      "issue-draft",
-      "issue-review",
-      "issue-post",
-      "write",
-      "opener",
-      "reuse",
-      "task",
-    ]) {
-      expect(byPath.has(`repos.<key>.sessions.models.${role}.model`)).toBe(true);
-      expect(byPath.has(`repos.<key>.sessions.models.${role}.effort`)).toBe(true);
-    }
-    const subagentWords: Record<string, RegExp> = {
-      "issue-planner": /planner subagents/i,
-      "ticket-list": /ticket list subagents/i,
-      "ticket-list-review": /ticket list review subagents/i,
-      "issue-draft": /draft subagent/i,
-      "issue-review": /review subagent/i,
-      "issue-post": /post subagent/i,
-      write: /write subagent/i,
-      opener: /opener subagent.*question pane/i,
-      reuse: /reuse subagent.*question pane/i,
-      task: /task subagent/i,
-    };
-    for (const [role, pattern] of Object.entries(subagentWords)) {
-      expect(byPath.get(`repos.<key>.sessions.models.${role}`)?.description).toMatch(pattern);
-    }
-    expect(byPath.get("repos.<key>.sessions.models.ticket-planner")?.description).toMatch(/ticket planner sessions/i);
-    expect(byPath.get("repos.<key>.sessions.models.ticket-planner")?.description).not.toMatch(/subagent/i);
-    expect(byPath.get("repos.<key>.sessions")?.description).toMatch(
-      /draft, review, post, write, opener, reuse and task subagents/i,
-    );
-    for (const path of [
-      "repos.<key>.sessions.kind",
-      "repos.<key>.sessions.models",
-      "repos.<key>.sessions.models.ticket-planner.model",
-      "repos.<key>.sessions.models.ticket-planner.effort",
-    ]) {
-      expect(byPath.get(path)?.description).toMatch(/subagent role/i);
-    }
     expect(byPath.get("repos.<key>.assistant.plan.config.trustedExtensions")?.description).toMatch(/only pi/i);
     expect(byPath.get("repos.<key>.assistant.plan.model")?.description).toMatch(/provider/i);
-    expect(byPath.get("repos.<key>.sessions")?.description).toMatch(
-      /models of ticket planner and orchestrator sessions.*models of question and spec planner sessions/i,
-    );
-    expect(byPath.get("repos.<key>.sessions.models.ticket-planner.model")?.description).toMatch(/provider/i);
-    expect(
-      [...byPath.keys()].filter((path) => String(path).startsWith("repos.<key>.sessions.models.operator")),
-    ).toEqual([]);
-    expect(byPath.get("repos.<key>.sessions")?.description).not.toMatch(/operator/i);
-    expect(
-      [...byPath.keys()].filter((path) => /operator session/i.test(String(byPath.get(path)?.description))),
-    ).toEqual([]);
     expect(byPath.get("repos.<key>.issueTracker.site")?.description).toMatch(/site of the tracker/i);
     expect(byPath.get("repos.<key>.issueTracker.abortStatus")?.provider).toBe("jira");
     expect(byPath.get("repos.<key>.assistant.plan.config.trustedExtensions")?.provider).toBe("pi");

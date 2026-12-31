@@ -33,9 +33,11 @@ const START = ["orchestrator", "start", TITLE, "--repo", REPO_KEY];
 const readAnswer = (...milestones: Milestone[]) => githubMilestonesAnswer({ project: REPO_KEY, milestones });
 const OPEN_MILESTONE = readAnswer({ title: TITLE, state: "open" });
 const tabAnswer = newTabAnswer(OWN_NAME);
+// The model and the effort of orchestrator in completeSessions().
+const MODEL_ARGS = ["--model", "opus", "--effort", "high"];
 
 function useOrchestrator(repoFields: Record<string, unknown> = {}) {
-  const { dataRoot } = useOneRepoConfig(REPO_KEY, repoFields);
+  const { dataRoot } = useOneRepoConfig(REPO_KEY, { sessions: completeSessions(), ...repoFields });
   const dbPath = roleDatabasePath(dataRoot);
   const folderOf = (slug: string) => join(dataRoot, "codeguru42-tasker", slug, "orchestrator");
   const folder = folderOf(SLUG);
@@ -54,7 +56,7 @@ function useOrchestrator(repoFields: Record<string, unknown> = {}) {
         {
           agentName: OWN_NAME,
           kind: expected.kind,
-          sessionArgs: ["-n", OWN_NAME, ...(expected.sessionArgs ?? [])],
+          sessionArgs: ["-n", OWN_NAME, ...(expected.sessionArgs ?? MODEL_ARGS)],
           prompt: orchestratorMilestonePrompt({
             slug: "m31",
             milestoneTitle: TITLE,
@@ -94,39 +96,12 @@ describe("orchestrator start", () => {
     expect(existsSync(join(folder, "handoffs"))).toBe(false);
   });
 
-  it.each([
-    {
-      kind: "claude" as const,
-      model: { model: "opus", effort: "high" },
-      sessionArgs: ["--model", "opus", "--effort", "high"],
-    },
-    {
-      kind: "pi" as const,
-      model: { model: "openai-codex/gpt-5", effort: "high" },
-      sessionArgs: ["--provider", "openai-codex", "--model", "openai-codex/gpt-5", "--thinking", "high"],
-    },
-  ])("starts a $kind session with the orchestrator model", async ({ kind, model, sessionArgs }) => {
-    const other = { model: kind === "pi" ? "openai-codex/other" : "sonnet", effort: "low" };
-    const { sessionAnswer } = useOrchestrator({
-      sessions: { kind, models: { orchestrator: model, "ticket-planner": other } },
-    });
-    const session = sessionAnswer({}, { kind, sessionArgs });
-
-    const { result, herdrCalls } = await runStartCommand(
-      { gh: [OPEN_MILESTONE], herdr: [tabAnswer, session] },
-      ...START,
-    );
-
-    expect(result.code).toBe(0);
-    expect(herdrCalls).toEqual([tabAnswer.args, session.args]);
-  });
-
   describe("the session entry", () => {
     const SET_NAME = "orchestrator-docs-fix";
     const START_SET = ["orchestrator", "start", "Docs fix", "--repo", REPO_KEY, "--issues", `${REPO_KEY}#756`];
 
     it.each([
-      { provider: "claude", other: "pi", args: ["--model", "opus", "--effort", "high"] },
+      { provider: "claude", other: "pi", args: MODEL_ARGS },
       {
         provider: "pi",
         other: "claude",
@@ -262,7 +237,7 @@ describe("orchestrator start", () => {
     const tab = newTabAnswer(ownName);
     const session = sessionStartAnswer({
       agentName: ownName,
-      sessionArgs: ["-n", ownName],
+      sessionArgs: ["-n", ownName, ...MODEL_ARGS],
       prompt: orchestratorSetPrompt({ slug: "docs-fix", issueKeys, folder }),
     });
 

@@ -18,6 +18,7 @@ import {
   makeRoleFolders,
   resolveRoleStart,
   sessionArgs,
+  sessionEntriesOrFail,
   tabStartErrorText,
   type RoleStartOptions,
 } from "./role-start.js";
@@ -93,11 +94,10 @@ function noOpenSpecPlannerOrFail(io: Io, newest: SpecPlannerRecord | undefined):
 }
 
 async function startSpec(io: Io, initialName: string, options: StartOptions): Promise<void> {
-  const { config, repoKey, repo, slug, repoFolder, currentPane, reportPaneId } = await resolveRoleStart(
-    io,
-    initialName,
-    options,
-  );
+  const start = await resolveRoleStart(io, initialName, options);
+  const { config, repoKey, slug, repoFolder, currentPane, reportPaneId } = start;
+  // A start with --no-session also needs the entry, but it does not use it.
+  const { "spec-planner": entry } = sessionEntriesOrFail(io, start, ["spec-planner"]);
   let store: PlannerStore | undefined = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
     const newest = store.newestSpecPlanner(repoKey, slug);
@@ -131,12 +131,11 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       POINTS_PATH: options.points === undefined ? null : resolve(options.points),
     });
 
-    let launch: { kind: typeof repo.sessions.kind; args: string[] } | undefined;
+    let launch: { kind: typeof entry.provider; args: string[] } | undefined;
     if (options.session !== false) {
-      const kind = repo.sessions.kind;
-      const args = sessionArgs(fullName, kind, repo.sessions.models["spec-planner"]);
+      const args = sessionArgs(fullName, entry);
       if (tab === undefined) args.push(prompt);
-      launch = { kind, args };
+      launch = { kind: entry.provider, args };
     }
     const { tabId, paneId } = tab ?? { tabId: ownTabId(), paneId: currentPane.paneId };
     store.insertSpecPlanner({

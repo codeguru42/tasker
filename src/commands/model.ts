@@ -8,7 +8,6 @@ import {
   ASSISTANT_ROLES,
   SESSION_EFFORTS,
   SESSION_ROLES,
-  SUBAGENT_ROLES,
   type RepoConfig,
   type SessionRole,
 } from "../config/schema.js";
@@ -18,15 +17,12 @@ import { fail, orFail, printJson, repoKeyOrFail } from "./shared.js";
 
 type Role = AssistantRole | SessionRole;
 
-// The session roles that the command prints: the keys of sessions.models that are not subagent roles.
-const PRINTED_SESSION_ROLES = SESSION_ROLES.filter((role) => !(SUBAGENT_ROLES as readonly string[]).includes(role));
-
 // The roles in the order of the output.
-const ROLES: readonly Role[] = [...ASSISTANT_ROLES, ...PRINTED_SESSION_ROLES];
+const ROLES: readonly Role[] = [...ASSISTANT_ROLES, ...SESSION_ROLES];
 
 const ROLE_HELP =
   `The role to print: an assistant role (${ASSISTANT_ROLES.join(", ")}) ` +
-  `or a session role (${PRINTED_SESSION_ROLES.join(", ")}). ` +
+  `or a session role (${SESSION_ROLES.join(", ")}). ` +
   `A set accepts only an assistant role (${ASSISTANT_ROLES.join(", ")})`;
 
 const ASSISTANT_ONLY_HELP = `Only for an assistant role (${ASSISTANT_ROLES.join(", ")})`;
@@ -52,10 +48,10 @@ function roleEntries(repo: RepoConfig, roles: readonly Role[]): Record<string, u
   const assistantRoles = roles.filter((role) => !isSessionRole(role));
   const sessionRoles = roles.filter(isSessionRole);
   const assistant = Object.fromEntries(assistantRoles.map((role) => [role, repo.assistant[role]]));
-  const models = Object.fromEntries(sessionRoles.map((role) => [role, repo.sessions.models[role] ?? null]));
+  const sessions = Object.fromEntries(sessionRoles.map((role) => [role, repo.sessions?.[role] ?? null]));
   return {
     ...(assistantRoles.length === 0 ? {} : { assistant }),
-    ...(sessionRoles.length === 0 ? {} : { sessions: { models } }),
+    ...(sessionRoles.length === 0 ? {} : { sessions }),
   };
 }
 
@@ -88,7 +84,7 @@ export const model: RegisterCommand = (program, io) => {
   program
     .command("model")
     .description(
-      "Print as JSON the provider, the model, the effort and the config of each assistant role, and the model and the effort of each session role for a repo, or set one assistant role",
+      "Print as JSON the provider, the model, the effort and the config of each assistant role and each session role for a repo, with the limits and the subagents of each session role, or set one assistant role",
     )
     .argument("<repo>", "The key of a repo in repos of the configuration, for example codeguru42/tasker")
     .addOption(new Option("--role <role>", ROLE_HELP).choices(ROLES))

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { commands } from "../../src/commands/index.js";
 import { roleDatabasePath } from "../../src/store/layout.js";
 import { runCommand } from "../helpers/cli.js";
-import { useDataRootConfig } from "../helpers/config.js";
+import { completeSessions, useOneRepoConfig } from "../helpers/config.js";
 import {
   fakeGh,
   type FakeGhAnswer,
@@ -68,7 +68,7 @@ const startCommands: StartCommandCase[] = [
     argv: ["spec-planner", "start", "M32 — Initial Planner", "--repo", "tasker", "--new-tab", "--report-to", "w11:p20"],
     label: "spec-planner-m32-initial-planner",
     agentName: "spec-planner-m32-initial-planner",
-    sessionArgs: ["-n", "spec-planner-m32-initial-planner"],
+    sessionArgs: ["-n", "spec-planner-m32-initial-planner", "--model", "haiku", "--effort", "max"],
     prompt: (dataRoot) =>
       firstSpecPlannerPrompt({
         repoKey: "tasker",
@@ -85,7 +85,7 @@ const startCommands: StartCommandCase[] = [
     argv: ["ticket-planner", "start", "M32 — Initial Planner", "--repo", "tasker", "--report-to", "w11:p20"],
     label: "ticket-planner-m32-initial-planner",
     agentName: "ticket-planner-m32-initial-plann",
-    sessionArgs: ["-n", "ticket-planner-m32-initial-planner"],
+    sessionArgs: ["-n", "ticket-planner-m32-initial-planner", "--model", "sonnet", "--effort", "xhigh"],
     prompt: (dataRoot) =>
       ticketPlannerPrompt({
         repoKey: "tasker",
@@ -114,7 +114,7 @@ const startCommands: StartCommandCase[] = [
     ],
     label: "ticket-planner-m32-initial-planner",
     agentName: "ticket-planner-m32-initial--1530",
-    sessionArgs: ["-n", "ticket-planner-m32-initial-planner"],
+    sessionArgs: ["-n", "ticket-planner-m32-initial-planner", "--model", "sonnet", "--effort", "xhigh"],
     prompt: (dataRoot) =>
       ticketPlannerPrompt({
         repoKey: "tasker",
@@ -149,7 +149,7 @@ const startCommands: StartCommandCase[] = [
     argv: ["ticket-planner", "start", "--repo", "tasker", "--report-to", "w11:p20"],
     label: ANY_ARG,
     agentName: ANY_ARG,
-    sessionArgs: ["-n", ANY_ARG],
+    sessionArgs: ["-n", ANY_ARG, "--model", "sonnet", "--effort", "xhigh"],
     prompt: () => ticketPlannerNoMilestonePrompt({ repoKey: "tasker", reportPaneId: "w11:p20" }),
     rows: "none",
   },
@@ -158,7 +158,7 @@ const startCommands: StartCommandCase[] = [
     argv: ["orchestrator", "start", "M31 — Orchestrator", "--repo", "tasker", "--report-to", "w11:p20"],
     label: "orchestrator-m31",
     agentName: "orchestrator-m31",
-    sessionArgs: ["-n", "orchestrator-m31"],
+    sessionArgs: ["-n", "orchestrator-m31", "--model", "opus", "--effort", "high"],
     prompt: (dataRoot) =>
       orchestratorMilestonePrompt({
         slug: "m31",
@@ -180,7 +180,7 @@ const startCommands: StartCommandCase[] = [
     ],
     label: "orchestrator-docs-fix",
     agentName: "orchestrator-docs-fix",
-    sessionArgs: ["-n", "orchestrator-docs-fix"],
+    sessionArgs: ["-n", "orchestrator-docs-fix", "--model", "opus", "--effort", "high"],
     prompt: (dataRoot) =>
       orchestratorSetPrompt({
         slug: "docs-fix",
@@ -197,7 +197,7 @@ const ERROR_END = `${NEW_TAB_ID_LINES}The session can still run in pane w1:p2.\n
 // Runs the start command with a fake herdr. The start of the session gives startAnswer. The fake also has an answer for
 // a read of the new pane, so a test can show that the command reads no pane.
 async function runStart(row: StartCommandCase, startAnswer: Omit<HerdrAnswer, "args">) {
-  const { dataRoot } = useDataRootConfig();
+  const { dataRoot } = useOneRepoConfig("tasker", { sessions: completeSessions() });
   const { label, agentName, sessionArgs } = row;
   const tabAnswer = newTabAnswer(label);
   const sessionAnswer = sessionStartAnswer({ agentName, sessionArgs, prompt: row.prompt(dataRoot) }, startAnswer);

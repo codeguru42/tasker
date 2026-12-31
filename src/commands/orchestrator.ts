@@ -15,6 +15,7 @@ import {
   type RoleStart,
   type RoleStartOptions,
   sessionArgs,
+  sessionEntriesOrFail,
   startSessionInNewTab,
 } from "./role-start.js";
 import { fail, orFail, orFailAsync } from "./shared.js";
@@ -40,7 +41,8 @@ async function milestoneTitleOrFail(io: Io, start: RoleStart, initialName: strin
 
 async function startOrchestrator(io: Io, initialName: string, options: StartOptions): Promise<void> {
   const start = await resolveRoleStart(io, initialName, options);
-  const { config, repoKey, repo, slug, repoFolder, currentPane, reportPaneId } = start;
+  const { config, repoKey, slug, repoFolder, currentPane, reportPaneId } = start;
+  const { orchestrator: entry } = sessionEntriesOrFail(io, start, ["orchestrator"]);
   const { issues } = options;
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
@@ -61,8 +63,7 @@ async function startOrchestrator(io: Io, initialName: string, options: StartOpti
       scope = { ISSUE_KEYS: keyListText(issues) };
     }
     const ownName = `orchestrator-${word}`;
-    const { kind, models } = repo.sessions;
-    const args = orFail(io, () => sessionArgs(ownName, kind, models.orchestrator));
+    const args = orFail(io, () => sessionArgs(ownName, entry));
     const layout = orFail(io, () => orchestratorLayout(config.dataRoot, repoFolder, slug));
     const prompt = orFail(io, () =>
       fillTemplate(`start/${templateName}`, template.body, {
@@ -78,7 +79,7 @@ async function startOrchestrator(io: Io, initialName: string, options: StartOpti
     await startSessionInNewTab(io, {
       workspaceId: currentPane.workspaceId,
       ownName,
-      kind,
+      kind: entry.provider,
       args,
       prepare: ({ tabId, paneId }) => {
         const sessionId = store.insertOrchestratorStart({ repoKey, slug, initialName, tabId, paneId, reportPaneId });

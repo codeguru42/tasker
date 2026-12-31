@@ -38,6 +38,7 @@ import {
   resolveRoleStart,
   resolveRoleTarget,
   sessionArgs,
+  sessionEntriesOrFail,
   startSessionInNewTab,
   type NewTabStart,
   type RoleStart,
@@ -77,12 +78,12 @@ function ticketPlannerOwnName(slug: string): string {
 // The parts of a session start that each start with a name shares. It makes nothing.
 function namedSession(
   io: Io,
-  { repo, slug, currentPane }: RoleStart,
+  { slug, currentPane }: RoleStart,
+  entry: Parameters<typeof sessionArgs>[1],
 ): Pick<NewTabStart, "workspaceId" | "ownName" | "kind" | "args"> {
   const ownName = ticketPlannerOwnName(slug);
-  const { kind, models } = repo.sessions;
-  const args = orFail(io, () => sessionArgs(ownName, kind, models["ticket-planner"]));
-  return { workspaceId: currentPane.workspaceId, ownName, kind, args };
+  const args = orFail(io, () => sessionArgs(ownName, entry));
+  return { workspaceId: currentPane.workspaceId, ownName, kind: entry.provider, args };
 }
 
 // Gives the fill function of the start prompt of a milestone planner. It reads the template at once.
@@ -148,6 +149,7 @@ function handoffPrompt(
 async function startTicketPlanner(io: Io, initialName: string, options: RoleStartOptions): Promise<void> {
   const start = await resolveRoleStart(io, initialName, options);
   const { config, repoKey, repo, slug, repoFolder, reportPaneId } = start;
+  const { "ticket-planner": entry } = sessionEntriesOrFail(io, start, ["ticket-planner"]);
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
@@ -157,7 +159,7 @@ async function startTicketPlanner(io: Io, initialName: string, options: RoleStar
     // These steps can fail and make nothing, so they come before the milestone.
     const run = orFail(io, () => store.nextTicketPlannerRun(repoKey, slug));
     const prompt = milestonePrompt(io, store, start, run);
-    const session = namedSession(io, start);
+    const session = namedSession(io, start, entry);
 
     const title = await orFailAsync(io, () =>
       findOrMakeMilestone(
@@ -207,17 +209,18 @@ function firstName(): string {
 // Starts a ticket set planner for one request. It opens no role database, sends no request to the issue tracker and
 // makes no folder.
 async function startWithNoMilestone(io: Io, options: RoleStartOptions): Promise<void> {
-  const { repoKey, repo, currentPane, reportPaneId } = await resolveRepoStart(io, options);
+  const start = await resolveRepoStart(io, options);
+  const { repoKey, currentPane, reportPaneId } = start;
+  const { "ticket-planner": entry } = sessionEntriesOrFail(io, start, ["ticket-planner"]);
   const template = orFail(io, () =>
     readPromptTemplate(packagePath("prompt-templates/start/ticket-planner-no-milestone.md")),
   );
   const ownName = firstName();
-  const { kind, models } = repo.sessions;
-  const args = orFail(io, () => sessionArgs(ownName, kind, models["ticket-planner"]));
+  const args = orFail(io, () => sessionArgs(ownName, entry));
   await startSessionInNewTab(io, {
     workspaceId: currentPane.workspaceId,
     ownName,
-    kind,
+    kind: entry.provider,
     args,
     prepare: () => ({
       prompt: fillTemplate("start/ticket-planner-no-milestone", template.body, {
@@ -314,6 +317,7 @@ async function nameTicketPlanner(io: Io, name: string, { repo }: { repo?: string
   const { tabId, paneId } = nameInputOrFail(io, name);
   const target = await resolveRoleTarget(io, name, { repo });
   const { config, repoKey, slug, repoFolder } = target;
+  const { "ticket-planner": entry } = sessionEntriesOrFail(io, target, ["ticket-planner"]);
   const layout = orFail(io, () => ticketPlannerRunLayout(config.dataRoot, repoFolder, slug, RUN));
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
@@ -351,7 +355,7 @@ async function nameTicketPlanner(io: Io, name: string, { repo }: { repo?: string
 
   // The renames come after the store closes. A failed rename does not change the stored name.
   const finalName = ticketPlannerOwnName(slug);
-  const problems = await renameProblems({ kind: target.repo.sessions.kind, tabId, paneId, finalName });
+  const problems = await renameProblems({ kind: entry.provider, tabId, paneId, finalName });
   const fields = formatFields([
     ["name", finalName],
     ["folder", layout.root],
@@ -379,6 +383,7 @@ async function handOffTicketPlanner(
   const sessionHandoffPath = resolve(handoffFile);
   const start = await resolveRoleStart(io, initialName, options);
   const { config, repoKey, slug, reportPaneId } = start;
+  const { "ticket-planner": entry } = sessionEntriesOrFail(io, start, ["ticket-planner"]);
 
   const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
   try {
@@ -394,7 +399,7 @@ async function handOffTicketPlanner(
     }
 
     const prompt = handoffPrompt(io, store, start, found, sessionHandoffPath);
-    const session = namedSession(io, start);
+    const session = namedSession(io, start, entry);
     await startSessionInNewTab(io, {
       ...session,
       agentNameSuffix: `-${time}`,

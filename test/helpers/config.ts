@@ -4,7 +4,7 @@ import { expect, onTestFinished } from "vitest";
 import { type PiConfig, PiConfigSchema } from "../../src/assistant/pi/config.js";
 import type { AssistantRole } from "../../src/assistant/provider.js";
 import { loadConfig } from "../../src/config/load.js";
-import { type Config, parseConfig } from "../../src/config/schema.js";
+import { type Config, parseConfig, type SessionRole } from "../../src/config/schema.js";
 import { IssueKeyError } from "../../src/issue-key/ref.js";
 import { resolveIssueKey } from "../../src/issue-key/resolve.js";
 import { makeTempDir, useProcessEnv, useTempHome } from "./temp.js";
@@ -217,7 +217,6 @@ export function withAssistant(config: Config, repoKey: string, assistant: unknow
   return { ...config, repos: { ...config.repos, [repoKey]: { ...config.repos[repoKey], assistant: parsed } } };
 }
 
-type SessionRole = "orchestrator" | "ticket-planner" | "spec-planner" | "question";
 type SessionProvider = "claude" | "pi";
 
 // The model and the effort of each session role. No two roles share a model or an effort, so a test finds a read of the
