@@ -143,18 +143,20 @@ git function with no operation adds the operation in the same change.
 
 ## Add an assistant provider
 
-1. Add the id to the `assistant.provider` enum in `src/config/schema.ts`, and to the `provider` row of the `assistant`
-   table in `docs/config.md`.
-2. Add the model forms of the id to `src/assistant/models.ts`. Give the forms to the user in `docs/config.md`.
-3. Create `src/assistant/<id>/provider.ts`. It implements the interface in `src/assistant/provider.ts`, and it imports
+1. Add the id to `ASSISTANT_PROVIDER_IDS` and a `roleForm` to the union `RoleSchema`, both in `src/config/schema.ts`.
+   Add the id to the `provider` row of the role table in `docs/config.md`.
+2. If the provider has configuration keys, put their schema in `src/assistant/<id>/config.ts`. Give each key the
+   metadata `provider` with the id. Describe the keys in `docs/config.md`.
+3. Add the model forms of the id to `src/assistant/models.ts`. Give the forms to the user in `docs/config.md`.
+4. Create `src/assistant/<id>/provider.ts`. It implements the interface in `src/assistant/provider.ts`, and it imports
    the types of the interface from there.
-4. Add a case for the id to the pick switch in `src/assistant/provider.ts`.
-5. Follow the rule "refuse, never drop" in the doc comment of the interface.
-6. Turn each neutral limit of `RunInput` into a rule of the assistant, or refuse the run.
-7. Give the doctor checks of the provider from `doctorChecks()`.
-8. Give the model of a continued session from `continuedModel()`, and the extra checks of a reported model from
+5. Add a case for the id to the pick switch in `src/assistant/provider.ts`.
+6. Follow the rule "refuse, never drop" in the doc comment of the interface.
+7. Turn each neutral limit of `RunInput` into a rule of the assistant, or refuse the run.
+8. Give the doctor checks of the provider from `doctorChecks()`.
+9. Give the model of a continued session from `continuedModel()`, and the extra checks of a reported model from
    `reportedModelChecks()`.
-9. Write the tests first (see "Tests").
+10. Write the tests first (see "Tests").
 
 ## Imports
 
