@@ -225,9 +225,11 @@ The roles of one repo can have different providers. If the `provider` of a role 
 an error at `repos.<key>.assistant.<role>.provider`. For that role, the loader then tests neither the keys of `config`
 nor the form of the model. It still reports the other errors of the role in the same run.
 
-A new session uses the provider, the model, the effort and the `config` of its role. A continued session keeps the
-provider, the model and the effort that it started with. A continued `pi` session runs on the model that pi reported, if
-pi reported one.
+A new session uses the provider, the model, the effort and the `config` of its role, unless the command gives override
+options. The override options are `--provider`, `--model`, `--effort` and `--config`. They change the values of one new
+session and do not change the file. The commands `plan`, `execute`, `review`, `retry`, `resume` and `approve-credits` of
+`tasker task` take them. A continued session keeps the provider, the model and the effort that it started with. A
+continued `pi` session runs on the model that pi reported, if pi reported one.
 
 A continued `pi` session trusts the extensions that it recorded. If its role has the provider `pi`, the session also
 trusts the extensions of the role and uses the `correctiveTurns` of the role. If its role has another provider, the
@@ -236,7 +238,8 @@ session trusts only the recorded extensions and has one corrective turn.
 `trustedExtensions` lists the keys of extensions that a pi session can trust. An extension is a code file that pi loads
 into its own process. A key matches only an equal string. A continued session keeps its recorded list and adds keys from
 the current list of its role, if the role has the provider `pi`. Before a pi task run starts pi, it checks this list in
-a precheck.
+a precheck. If a run changes the provider of the role to `pi`, give the whole list as `trustedExtensions` in `--config`,
+because the role has no list.
 
 The key of each source:
 
