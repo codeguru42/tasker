@@ -128,9 +128,8 @@ one prompt or of one report of a session. [prompt-templates.md](../code/prompt-t
 
 **Question queue**: The ordered set of planner questions that wait for the user.
 
-**Question session**: The configured-kind session in a
-[question pane](../question-pane/question-pane.md#a-question-pane). It has no role and no slug, although its name starts
-with `question-`.
+**Question session**: The session in a [question pane](../question-pane/question-pane.md#a-question-pane). It runs under
+the provider of the entry `sessions.question`. It has no role and no slug, although its name starts with `question-`.
 
 **Role code**: The short form of a role in a name or a number. It is `sp` for the spec planner, `tp` for the ticket
 planner or `or` for the orchestrator. The [question id](../question-pane/question-pane.md#terms) holds it.
