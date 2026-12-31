@@ -207,7 +207,8 @@ Sources: [Limits](../shared/limits.md#limits), [the own-worktree rule](../shared
   `tasker task approve`, `tasker task execute`, `tasker task verify`, `tasker task review`, `tasker task accept`,
   `tasker task merge` and `tasker task finish`. It never runs `tasker task approve-credits`. `tasker task abort` and
   `tasker task update-branch` with `--undo` ask the user. The K2 cell says "runs", because most task changes run with no
-  word of the user. A cell says "asks the user" only when each command of the list asks.
+  word of the user. A cell says "asks the user" only when each command of the list asks. A task change has no override
+  option. [The plain-form rule](../shared/tasker-commands.md#the-plain-form-rule) lists these options.
 - K3: `git log`, `git show` and `git diff` on `tasker/<task branch>`, `git show origin/main:<path>`, and the other `git`
   reads of [Limits](../shared/limits.md#limits). It also has these reads, each named by its source:
   - The base check `git cat-file -e <base commit>^{commit}`
@@ -246,8 +247,8 @@ Sources: [the orchestrator-command rule](../shared/tasker-commands.md#the-orches
 [The prompt of a task subagent](pick-the-tickets.md#the-prompt-of-a-task-subagent) and
 [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule).
 
-- K2: the one `tasker` command that the orchestrator sent, in the plain form of
-  [the plain-form rule](../shared/tasker-commands.md#the-plain-form-rule).
+- K2: the one `tasker` command that the orchestrator sent, in the plain form. The command has no override option.
+  [The plain-form rule](../shared/tasker-commands.md#the-plain-form-rule) gives the form and lists these options.
 - K3: `git show origin/main:<path>`.
 - K4: `git fetch origin`.
 - Named other commands: a Read call on a saved output of its own tool call, and `timeout 20 bash -c 'sleep 5'`.
