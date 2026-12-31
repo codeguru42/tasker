@@ -110,8 +110,8 @@ The command exits with these codes:
 
 ## `tasker model`
 
-Prints or sets the roles of a repo. For an assistant role, the command prints or sets the provider, the model, the
-effort and the `config`. For a session role or a subagent role, it prints or sets the model and the effort. The form is:
+Prints the assistant roles and the session roles of a repo, or sets one assistant role. A set changes the provider, the
+model, the effort and the `config` of the role. The form is:
 
 ```bash
 tasker model <repo> [--role <role>] [--provider <provider>] [--model <model>] [--effort <effort>] [--config <json>]
@@ -122,27 +122,24 @@ The command needs no task and changes no task. For the configuration file, see
 
 `<repo>` is a key of `repos` in the configuration, for example `codeguru42/tasker`. An issue key is not a repo key.
 
-A run with `--provider`, `--model`, `--effort` or `--config` is a set. A set changes one role and needs `--role`. Each
-other run is a print.
+A run with `--provider`, `--model`, `--effort` or `--config` is a set. A set changes one assistant role and needs
+`--role`. Each other run is a print.
 
-The assistant roles are `plan`, `execute` and `review`. The session roles are `ticket-planner`, `orchestrator`,
-`question` and `spec-planner`. The subagent roles are `issue-planner`, `ticket-list`, `ticket-list-review`,
-`issue-draft`, `issue-review`, `issue-post`, `write`, `opener`, `reuse` and `task`.
+The assistant roles are `plan`, `execute` and `review`. The session roles are `orchestrator`, `ticket-planner`,
+`spec-planner` and `question`. `--role` does not accept the name of a subagent.
 
-The providers are `claude`, `pi` and `codex`. The options `--provider` and `--config` are only for the assistant roles.
-The efforts are `low`, `medium`, `high`, `xhigh` and `max`. The efforts `xhigh` and `max` are for a session role or a
-subagent role only.
+The providers are `claude`, `pi` and `codex`. A set changes only an assistant role, with each of the options
+`--provider`, `--model`, `--effort` and `--config`. An assistant role takes only the efforts `low`, `medium` and `high`.
 
 ### The output
 
 The command prints one JSON object on stdout. The entry `assistant.<role>` has the keys `provider`, `model`, `effort`
-and `config`. The entry `sessions.models.<role>` has the keys `model` and `effort`. If a session role or a subagent role
-has no entry in the file, its value is `null`. The values are those of the loaded configuration, so `config` also shows
-the defaults that the file does not have.
+and `config`. The entry `sessions.<role>` has the values that `tasker show-config` prints for the role. They include
+`config`, the limits and the nested subagents. If a session role has no entry in the file, its value is `null`. The
+values are those of the loaded configuration, so `config` also shows the defaults that the file does not have.
 
-A print with no `--role` gives each role. The order is plan, execute, review, ticket-planner, orchestrator, question,
-spec-planner, issue-planner, ticket-list, ticket-list-review, issue-draft, issue-review, issue-post, write, opener,
-reuse, task. With `--role`, the object has only the entry of that role. For example,
+A print with no `--role` gives each role. The order is plan, execute, review, orchestrator, ticket-planner,
+spec-planner, question. With `--role`, the object has only the entry of that role. For example,
 `tasker model codeguru42/tasker --role execute` prints this object:
 
 ```json
@@ -163,10 +160,7 @@ reuse, task. With `--role`, the object has only the entry of that role. For exam
 
 ### A set
 
-For an assistant role, a set changes `repos.<key>.assistant.<role>`. For a session role or a subagent role, it changes
-`repos.<key>.sessions.models.<role>`. It adds the keys `sessions`, `models` and the role when the file has no such key.
-A session role or a subagent role with no entry needs both `--model` and `--effort`. A key with no option keeps its
-value.
+A set changes `repos.<key>.assistant.<role>`. A key with no option keeps its value.
 
 The value of `--config` is a JSON object with keys for the `config` of the role:
 
@@ -187,13 +181,22 @@ A print gives no note.
 ### The errors
 
 In each of these cases, the command prints an error on stderr, exits with code 1 and does not change the file. The
-command finds the first four cases before it reads the configuration. If a run has more than one of the first three
-problems, the command prints each one on its own line. For a session role or a subagent role, the command does not read
-the value of `--config`. As a result, it reports no problem of that value.
+command finds these cases before it reads the configuration:
+
+- A set with no `--role`
+- A set of a session role
+- A bad value of `--config`
+- An unknown role, provider or effort, or a second argument
+
+If a run has no `--role` and a bad value of `--config`, the command prints both errors, one line each. For a session
+role, the command does not read the value of `--config`. As a result, it reports no problem of that value.
+
+These are the errors:
 
 - A set has no `--role`. The error is `name the role with --role`.
-- You give `--provider` or `--config` for a session role or a subagent role. The error is
-  `--provider is only for an assistant role, not for the role <role>`, or the same text with `--config`.
+- A set names a session role. The error is
+  `the role <role> is a session role, and tasker model does not change it: edit the configuration file by hand`. To
+  change a session role, edit the configuration file.
 - The value of `--config` is not a JSON object. The error is `--config must be a JSON object`. If the value is not valid
   JSON, the error is `--config is not valid JSON: <reason>`.
 - You give an unknown role, provider or effort, or a second argument after `<repo>`. For example, the model as a second
@@ -201,7 +204,5 @@ the value of `--config`. As a result, it reports no problem of that value.
 - The configuration does not load. The command prints the loader errors. It does not check the repo key.
 - `<repo>` is not a key of `repos`. The error is `repo key not found: <key>`. The check is exact-case. For example,
   `CodeGuru42/Tasker` gives this error.
-- A session role or a subagent role has no entry, and you do not give both options. The error is
-  `the role <role> has no entry: give --model and --effort`.
 - The new configuration is not valid. For example, the model fails the model check of the provider, the `config` has a
   key that the provider does not have, or an assistant role gets `xhigh` or `max`. The error lists the problems.
