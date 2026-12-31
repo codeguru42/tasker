@@ -120,8 +120,9 @@ it with a value. [prompt-templates.md](../code/prompt-templates.md) gives the fo
 
 **Planner subagent**: A subagent that handles one item of planning work. It starts the issue-draft, issue-review and
 issue-post subagents as its work needs, and it returns one result. Only an orchestrator with the provider `claude`
-starts it with the Agent tool. The ticket planner uses the configured planner-subagent start path for each ticket and
-each pane proposal. [planner-subagent/planner-subagent.md](../planner-subagent/planner-subagent.md) gives its rules.
+starts it with the Agent tool. For each ticket and each pane proposal, the ticket planner uses the start path of the
+provider with which its session started, as [The overrides of a start](../../sessions.md#the-overrides-of-a-start) says.
+[planner-subagent/planner-subagent.md](../planner-subagent/planner-subagent.md) gives its rules.
 
 **Prompt template**: A file `prompt-templates/<family>/<name>.md` with front matter and a body. The body is the words of
 one prompt or of one report of a session. [prompt-templates.md](../code/prompt-templates.md) gives the rules.

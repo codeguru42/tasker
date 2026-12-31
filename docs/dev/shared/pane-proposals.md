@@ -682,10 +682,11 @@ For a failed start of a planner subagent by the ticket planner, see
 ## The providers
 
 This rule names no provider of a session and treats no provider differently. The start and handoff steps of this page
-follow the same rule, and they name no provider. A pane owner starts a planner subagent through its configured provider.
-This page adds no rule for one provider and excludes no provider. The reasons: on 2026-12-09, the user said: "Do not
-prevent or exclude other kinds, but do not impelement them specifically, either." On 2026-12-11, the user said: "every
-kind must always be treated the same for now." In these two quotes, "kind" means the provider of a session.
+follow the same rule, and they name no provider. A pane owner starts a planner subagent through the provider with which
+its session started, as [The overrides of a start](../../sessions.md#the-overrides-of-a-start) says. This page adds no
+rule for one provider and excludes no provider. The reasons: on 2026-12-09, the user said: "Do not prevent or exclude
+other kinds, but do not impelement them specifically, either." On 2026-12-11, the user said: "every kind must always be
+treated the same for now." In these two quotes, "kind" means the provider of a session.
 
 ## The gate of the data folder
 

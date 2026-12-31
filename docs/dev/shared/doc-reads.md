@@ -236,7 +236,9 @@ lists of [the allowed commands](../orchestrator/allowed-commands.md).
 
 ### The covered sessions
 
-Only a session with the provider `claude` is covered. The covered sessions are:
+Only a session with the provider `claude` is covered. The provider of a session of a role is the provider with which the
+session started, as [The overrides of a start](../../sessions.md#the-overrides-of-a-start) says. The covered sessions
+are:
 
 - The orchestrator, the spec planner, each ticket planner and the
   [question session](../question-pane/question-pane.md#a-question-pane).
@@ -248,9 +250,9 @@ Only a session with the provider `claude` is covered. The covered sessions are:
 These sessions keep the old read, also for a doc that they reach by a link:
 
 - Each task subagent, for a whole ticket or for one task change. A task subagent never pulls in the shared local clone.
-- A planner subagent started by an orchestrator, and each covered helper it starts. This holds if the `provider` of the
-  entry `sessions.orchestrator` is `claude` and the actor reads a doc. This covers each linked doc. It excludes issue
-  subagents. A planner subagent started by the ticket planner, and each covered helper it starts, keep this same read.
+- A planner subagent started by an orchestrator, and each covered helper it starts. This holds if the orchestrator has
+  the provider `claude` and the actor reads a doc. This covers each linked doc. It excludes issue subagents. A planner
+  subagent started by the ticket planner, and each covered helper it starts, keep this same read.
 - A read subagent that a session with no role starts for a read of code or docs.
 - A ticket list subagent and a ticket list review subagent of the ticket planner.
 - A session with a provider other than `claude`, for example `pi`. This item covers a session of a role and a session

@@ -39,8 +39,11 @@ planner.
 
 ## The provider of the orchestrator
 
+On this page, the provider is the provider with which the orchestrator or the ticket planner started, as
+[The overrides of a start](../../sessions.md#the-overrides-of-a-start) says.
+
 Only an orchestrator with the provider `claude` starts a planner subagent through its current Agent path. The ticket
-planner uses the planner subagent start path of the provider of its role. It does not use a new tool or change
+planner uses the planner subagent start path of its provider. It does not use a new tool or change
 `maxPlannerSubagents`. See [The seam of a provider](../../config.md#the-seam-of-a-provider).
 
 ## The planning requests
@@ -85,8 +88,9 @@ message is no item of planning work.
 For an orchestrator and for the ticket planner, [The count of planner subagents](#the-count-of-planner-subagents) gives
 the running limit.
 
-The starter uses the subagent start path of the provider of its role. Both starters do these steps for each planner
-subagent start:
+The starter uses the subagent start path of the provider with which its session started, as
+[The overrides of a start](../../sessions.md#the-overrides-of-a-start) says. Both starters do these steps for each
+planner subagent start:
 
 1. Run `tasker show-config --repo <key>` and read the entry `sessions.<role>.subagents.issue-planner`. Read also its
    three nested entries `sessions.<role>.subagents.issue-planner.subagents.issue-draft`,

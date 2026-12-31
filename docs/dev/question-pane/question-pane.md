@@ -602,6 +602,9 @@ The orchestrator leaves the pane open and stops the run until the user speaks.
 
 #### The model of an opener subagent or a reuse subagent
 
+The provider of the orchestrator is the provider with which its session started, as
+[The overrides of a start](../../sessions.md#the-overrides-of-a-start) says.
+
 An orchestrator with the provider `claude` does these steps at each start of an opener subagent or a reuse subagent:
 
 1. Run `tasker show-config --repo <repo key>`. See [`sessions`](../../config.md#sessions).
@@ -2345,6 +2348,9 @@ This check applies only to an orchestrator pane. A planner pane keeps the search
 the proposal and available search facts to the user, and follows the normal accept, change or drop step. It sends no
 check request and waits for no check answer.
 
+The provider of the pane owner is the provider with which its session started, as
+[The overrides of a start](../../sessions.md#the-overrides-of-a-start) says.
+
 The folder of the draft files is each folder in which the planner subagents of the orchestrator write new draft files.
 Today that is `drafts/` of [the orchestrator folder](../shared/limits.md#the-orchestrator-folder), as
 [The prompt](../planner-subagent/planner-subagent.md#the-prompt) says. The old folder `/tmp/tasker/<own name>/drafts/`
@@ -2602,6 +2608,9 @@ After a settled answer or **No decision**, the pane owner gets the final report 
 [The rounds before the close](#the-rounds-before-the-close). Then it gives the pane a reuse or closes it, as the next
 paragraphs say.
 
+In the conditions below, a session runs under the provider with which it started, as
+[The overrides of a start](../../sessions.md#the-overrides-of-a-start) says.
+
 For an orchestrator, the pane owner makes a reuse only when all these conditions hold:
 
 - The pane owner and the question session both run under `claude`. No one measured a context clear in a pi session.
@@ -2748,7 +2757,9 @@ The reason: on 2026-11-21, the user said: "don't wait for me to tell you to run 
 
 ### State table
 
-The user holds no state of its own in this table. The column "Who tells whom" gives each step of the user.
+The user holds no state of its own in this table. The column "Who tells whom" gives each step of the user. The provider
+of an orchestrator in this table is the provider with which its session started, as
+[The overrides of a start](../../sessions.md#the-overrides-of-a-start) says.
 
 | Event                                                                                                                                                    | Question session                        | Pane owner                                                                                                                                                                                                                                                                                                                                                                                                                                        | Sender               | Who tells whom                                                   |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------- |
