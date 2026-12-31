@@ -238,7 +238,7 @@ describe("the planner docs and the start templates", () => {
     expect(listText).toContain("Right after the acknowledgment step, also when you send no acknowledgment, list");
     expect(listText).not.toContain("milestone title");
     expect(listText).toContain("run_folder");
-    expect(listText).toContain(handoffPath);
+    expect(listText).not.toContain(handoffPath);
     expect(listText).not.toContain("end of your start steps");
     const sendAt = text.indexOf("After the start reads, get");
     const listAt = text.indexOf(listPath);

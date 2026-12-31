@@ -1554,23 +1554,22 @@ describe("the start of each session of the ticket planner in the docs", () => {
   it("says in the command reference which session the command starts", () => {
     const text = readDoc("skills/tasker/references/ticket-planner.md");
     const intro = flat(markdownSection(text, "`tasker ticket-planner`"));
-    expect(intro).toContain("Without `--handoff`, this command starts the first session of a run.");
-    expect(intro).toContain("With `--handoff`, it starts a new session of the open ticket planner.");
-    expect(intro).toContain("[--handoff <file>]");
+    expect(intro).toContain("This command starts the first session of a run.");
+    expect(intro).toContain(
+      "In a handoff, [`tasker ticket-planner handoff`](#tasker-ticket-planner-handoff) starts the new session.",
+    );
     expect(intro).toContain(`(../../../docs/${homeLink})`);
     expect(flat(markdownSection(text, "Errors"))).toContain("If that session ended, start a later session");
   });
 
-  it.each([
-    "--handoff must name a file <date>-<time>-<role>.md, for example 2026-12-25-1530-m36-ticket-planner-ticket-planner.md: <value>",
-    "the milestone <slug> has no open ticket planner",
-    "the milestone <slug> has the open spec planner <number>, so its ticket planner cannot hand off",
-    "initial name: <initial name>",
-    "cannot remove the new session from the role database: <error>",
-  ])("gives this error of a handoff start in the command reference: %s", (error) => {
-    const text = readDoc("skills/tasker/references/ticket-planner.md");
-    expect(flat(markdownSection(text, "Start after a handoff"))).toContain(error);
-  });
+  it.each(["skills/tasker/references/ticket-planner.md", "skills/tasker/SKILL.md"])(
+    "names no option --handoff of the start in %s",
+    (path) => {
+      expect(readDoc(path)).not.toContain("--handoff");
+      expect(readDoc(path)).not.toContain("start-after-a-handoff");
+      expect(markdownSection(readDoc(path), "Start after a handoff")).toBeUndefined();
+    },
+  );
 
   it.each([
     'the name of the handoff file must be <number>.md, with a number from 1 and no leading zero: "<value>"',
@@ -1650,11 +1649,10 @@ describe("the start of each session of the ticket planner in the docs", () => {
   });
 
   it.each([
-    "`--handoff needs an initial name`",
-    "The start prompt matches the kind of the open ticket planner.",
-    "For a ticket set planner, use the name that you gave to `tasker ticket-planner name`.",
+    "It works for each kind of ticket planner.",
+    "A ticket set planner has the name that you gave to `tasker ticket-planner name`.",
   ])("describes the handoff of both kinds in the command reference: %s", (words) => {
-    expect(flat(markdownSection(ticketPlannerReference(), "Start after a handoff"))).toContain(words);
+    expect(flat(markdownSection(ticketPlannerReference(), "`tasker ticket-planner handoff`"))).toContain(words);
   });
 
   it.each(["`ticket-planner-set-<id>`", "(#tasker-ticket-planner-name)"])(

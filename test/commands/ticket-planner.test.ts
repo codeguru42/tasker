@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { join, relative } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { commands } from "../../src/commands/index.js";
 import type { Milestone } from "../../src/issues/milestone.js";
@@ -48,7 +48,7 @@ import {
 } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { writeOutsideProposals, writeProposalStates } from "../helpers/proposal-files.js";
-import { ticketPlannerNoMilestoneHandoffPrompt, ticketPlannerPrompt } from "../helpers/prompt-templates.js";
+import { ticketPlannerPrompt } from "../helpers/prompt-templates.js";
 import { EMPTY_STATE_TABLE } from "../helpers/question-files.js";
 import { runStartCommand } from "../helpers/start-commands.js";
 import {
@@ -66,7 +66,7 @@ const SLUG = "m32-initial-planner";
 const OWN_NAME = "ticket-planner-m32-initial-planner";
 const AGENT_NAME = "ticket-planner-m32-initial-plann";
 const STILL_RUNS = "The session can still run in pane w1:p2.\n";
-const HANDOFF_FILE = "2026-12-25-1530-m36-ticket-planner-ticket-planner.md";
+
 const OPEN_ERROR = `the milestone ${SLUG} already has an open ticket planner in tab w1:t2\n`;
 
 // The command line of the start. A test adds its other options.
@@ -607,7 +607,7 @@ describe("ticket-planner start", () => {
     expect(out).toContain("[initial name]");
     expect(out).toContain("--repo <key>");
     expect(out).toContain("--report-to <pane-id>");
-    expect(out).toContain("--handoff <file>");
+    expect(out).not.toContain("--handoff");
     expect(out).not.toContain("--new-tab");
     expect(out).not.toContain("--no-session");
   });
@@ -741,15 +741,20 @@ describe("ticket-planner start with no initial name", () => {
     expect(result.err).toContain(err);
     expect(herdrCalls).toEqual([]);
   });
+});
 
-  it.each([HANDOFF_FILE, "notes.md"])("stops for --handoff %s", async (file) => {
-    useTicketPlanner({ spec: false });
+it.each([
+  ["an initial name", START],
+  ["no initial name", START_NO_NAME],
+])("ticket-planner start with %s has no option --handoff", async (_name, argv) => {
+  const fixture = useTicketPlanner();
 
-    const { result, ghCalls, herdrCalls } = await runStartCommand({}, ...START_NO_NAME, "--handoff", file);
+  const { result, ghCalls, herdrCalls } = await runStartCommand({}, ...argv, "--handoff", "1.md");
 
-    expect(result).toEqual({ code: 1, out: "", err: "--handoff needs an initial name\n" });
-    expect([ghCalls, herdrCalls]).toEqual([[], []]);
-  });
+  expect(result).toMatchObject({ code: 1, out: "" });
+  expect(result.err).toContain("error: unknown option '--handoff'");
+  expect([ghCalls, herdrCalls]).toEqual([[], []]);
+  expect(existsSync(fixture.dbPath)).toBe(false);
 });
 
 const REQUEST_NAME = "Fix Login";
@@ -1543,14 +1548,11 @@ describe("ticket-planner start after a forced end", () => {
 const HANDOFF_NAME = "M36 — Ticket Planner";
 const HANDOFF_SLUG = "m36-ticket-planner";
 const HANDOFF_OWN_NAME = "ticket-planner-m36-ticket-planner";
-const HANDOFF_PATH = join(sep, "handoffs", HANDOFF_FILE);
 const OLD_SESSION = { tabId: "w1:t2", paneId: "w1:p3" };
 const NEW_SESSION = { tabId: "w1:t5", paneId: "w1:p6" };
 const NEW_SESSION_ID_LINES = "tab: w1:t5\npane: w1:p6\n";
 const NEW_SESSION_STILL_RUNS = "The session can still run in pane w1:p6.\n";
 const OLD_PANE = { HERDR_PANE_ID: OLD_SESSION.paneId };
-
-const HANDOFF_START = ["ticket-planner", "start", HANDOFF_NAME, "--repo", REPO_KEY, "--handoff", HANDOFF_PATH];
 
 // A data root for the handoff of a ticket planner. It has no approved spec.
 function useHandoff(repoFields: Pick<FixtureOptions, "sessions"> & { remote?: string } = {}) {
@@ -1602,35 +1604,6 @@ function useHandoff(repoFields: Pick<FixtureOptions, "sessions"> & { remote?: st
     // Ends the spec planner with the newest start.
     endSpecPlanner: (): Promise<void> =>
       withPlannerStoreAt(dataRoot, (store) => endNewestSpecPlanner(store, REPO_KEY, HANDOFF_SLUG)),
-    // The answer of the start of the new session. fields holds the output of herdr.
-    sessionAnswer: (
-      fields: Omit<HerdrAnswer, "args"> = {},
-      expected: ExpectedRuns & {
-        reportPaneId?: string;
-        handoffPath?: string;
-        kind?: string;
-        sessionArgs?: string[];
-      } = {},
-    ): HerdrAnswer =>
-      sessionStartAnswer(
-        {
-          agentName: "ticket-planner-m36-ticket-p-1530",
-          kind: expected.kind,
-          paneId: NEW_SESSION.paneId,
-          sessionArgs: ["-n", HANDOFF_OWN_NAME, ...SESSION_ID_ARGS, ...(expected.sessionArgs ?? MODEL_ARGS)],
-          prompt: ticketPlannerPrompt({
-            repoKey: REPO_KEY,
-            initialName: HANDOFF_NAME,
-            milestoneSlug: HANDOFF_SLUG,
-            milestoneTitle: null,
-            finalPath: join(milestone, "spec-planners", "final"),
-            ...runFolders(milestone, expected),
-            reportPaneId: expected.reportPaneId,
-            sessionHandoffPath: expected.handoffPath ?? HANDOFF_PATH,
-          }),
-        },
-        fields,
-      ),
   };
 }
 
@@ -1937,6 +1910,16 @@ describe("ticket-planner handoff", () => {
       expect(await stoppedHandoff(fixture, () => handOff(fixture, file))).toBe(missingEntries(REPO_KEY, [role]));
     });
 
+    it("stop the command with one line for each missing entry of a repo with no sessions", async () => {
+      const fixture = useHandoff({ sessions: undefined });
+      await fixture.seedTicketPlanner({ startValues: storedValues(STORED) });
+      const file = writeHandoff(fixture);
+
+      expect(await stoppedHandoff(fixture, () => handOff(fixture, file))).toBe(
+        missingEntries(REPO_KEY, ["ticket-planner", "question"]),
+      );
+    });
+
     it("stop the command before it makes a role database", async () => {
       const fixture = useHandoff({ sessions: { ...completeSessions(), "ticket-planner": undefined } });
       const file = writeHandoff(fixture);
@@ -2037,20 +2020,73 @@ describe("ticket-planner handoff", () => {
       expect(await stoppedHandoff(fixture, () => handOff(fixture, file))).toBe(NO_OPEN_TICKET_PLANNER);
     });
 
-    it("stop the command with an open spec planner", async () => {
+    it.each([
+      { name: "the newest one", endFirst: true, number: 2 },
+      { name: "one behind a newer ended one", endFirst: false, number: 1 },
+    ])("stop the command with an open spec planner that is $name", async ({ endFirst, number }) => {
       const fixture = useHandoff();
       await fixture.seedTicketPlanner({ startValues: storedValues(STORED) });
       await fixture.seedSpecPlanner(1);
+      if (endFirst) await fixture.endSpecPlanner();
+      await fixture.seedSpecPlanner(2);
+      if (!endFirst) await fixture.endSpecPlanner();
       const file = writeHandoff(fixture);
 
       expect(await stoppedHandoff(fixture, () => handOff(fixture, file))).toBe(
-        `the milestone ${HANDOFF_SLUG} has the open spec planner 1, so its ticket planner cannot hand off\n` +
-          'initial name: "M36: \\"Ticket\\" Planner 1"\n',
+        `the milestone ${HANDOFF_SLUG} has the open spec planner ${number}, so its ticket planner cannot hand off\n` +
+          `initial name: "M36: \\"Ticket\\" Planner ${number}"\n`,
       );
+    });
+
+    it("let the command start a session when all spec planners ended", async () => {
+      const fixture = useHandoff();
+      const roleId = await fixture.seedTicketPlanner({ startValues: storedValues(STORED) });
+      for (const number of [1, 2]) {
+        await fixture.seedSpecPlanner(number);
+        await fixture.endSpecPlanner();
+      }
+      const before = fixture.rows();
+
+      const { call } = await goodHandoff(fixture, writeHandoff(fixture));
+
+      expectNewSession(fixture, before, { roleId, entry: STORED, sessionId: sessionIdOf(call) });
+    });
+
+    it("stop the command when the role database is no SQLite file", async () => {
+      const fixture = useHandoff();
+      writeFileWithParents(fixture.dbPath, "not sqlite");
+
+      const { result, herdrCalls } = await handOff(fixture, writeHandoff(fixture));
+
+      expect(result).toMatchObject({ code: 1, out: "" });
+      expect(result.err).toContain("file is not a database");
+      expect(herdrCalls).toEqual([]);
     });
   });
 
   describe("a failed start", () => {
+    it("gives the start error and the removal error when it cannot remove the row", async () => {
+      const fixture = useHandoff();
+      const roleId = await fixture.seedTicketPlanner({ startValues: storedValues(STORED) });
+      withRawDatabase(fixture.dbPath, (db) =>
+        db.exec(
+          "CREATE TRIGGER refuse BEFORE DELETE ON role_sessions BEGIN SELECT RAISE(ABORT, 'removal refused'); END",
+        ),
+      );
+      const before = fixture.rows();
+
+      const { result, herdrCalls } = await handOff(fixture, writeHandoff(fixture), {
+        herdr: [newTab, sessionAnswer(sessionStartFailure("agent_name_taken"))],
+      });
+
+      expect(result).toEqual({
+        code: 1,
+        out: "",
+        err: `Herdr start failed: agent_name_taken\nthe start failed\n${NEW_SESSION_ID_LINES}${NEW_SESSION_STILL_RUNS}cannot remove the new session from the role database: removal refused\n`,
+      });
+      expectNewSession(fixture, before, { roleId, entry: STORED, sessionId: sessionIdOf(herdrCalls[1]) });
+    });
+
     it("stores no row when the tab does not open", async () => {
       const fixture = useHandoff();
       await fixture.seedTicketPlanner({ startValues: storedValues(STORED) });
@@ -2109,6 +2145,17 @@ describe("ticket-planner handoff", () => {
   });
 
   describe("the prompt", () => {
+    it("leaves a run with no milestone out of the older runs", async () => {
+      const fixture = useHandoff();
+      const oldRoleId = await fixture.seedTicketPlanner({ noMilestone: true });
+      await withPlannerStoreAt(fixture.dataRoot, (store) => store.endRole(oldRoleId, "forced"));
+      await fixture.seedTicketPlanner({ runNumber: 2, startValues: storedValues(STORED) });
+
+      const { fields } = await goodHandoff(fixture, writeHandoff(fixture, "1.md", { run: 2 }));
+
+      expect(fields).toMatchObject({ run_folder: runFolderOf(fixture, { run: 2 }), older_run_folders: null });
+    });
+
     it("gives the data of run 2 after a forced end of run 1", async () => {
       const fixture = useHandoff();
       const oldRoleId = await fixture.seedTicketPlanner({ startValues: storedValues(STORED) });
@@ -2198,480 +2245,35 @@ describe("ticket-planner handoff", () => {
 
     expect(agentName).toHaveLength(32);
   });
-});
 
-describe("ticket-planner start --handoff", () => {
-  const newTab = newTabAnswer(HANDOFF_OWN_NAME, NEW_SESSION);
-
-  // The rows after a start that stored the new session of the role.
-  const withNewSession = (
-    before: ReturnType<typeof roleDatabaseTables>,
-    roleId: number,
-    reportPaneId: string | null = null,
-  ) => ({
-    ...before,
-    roleSessions: [
-      ...before.roleSessions,
-      {
-        id: expect.any(Number) as number,
-        role_id: roleId,
-        tab_id: NEW_SESSION.tabId,
-        pane_id: NEW_SESSION.paneId,
-        report_pane_id: reportPaneId,
-        started_at: expect.any(String) as string,
-        // The model and the effort of ticket-planner in completeSessions().
-        session_id: expect.stringMatching(UUID) as string,
-        provider_session_id: null,
-        provider: "claude",
-        model: "sonnet",
-        effort: "xhigh",
-        subagents: expect.any(String) as string,
-        config: "{}",
-      },
-    ],
-  });
-
-  it.each([
-    { name: "the pane of --report-to", args: ["--report-to", "w1:p3"], reportPaneId: "w1:p3" },
-    { name: "no report pane", args: [], reportPaneId: undefined },
-  ])("starts a new session with $name, adds its row and changes no old row", async ({ args, reportPaneId }) => {
+  it("keeps a short own name whole before the number in the herdr agent name", async () => {
     const fixture = useHandoff();
-    const roleId = await fixture.seedTicketPlanner();
-    const before = fixture.rows();
-    const session = fixture.sessionAnswer({}, { reportPaneId });
+    const ownName = "ticket-planner-m1";
+    await fixture.seedTicketPlanner({ milestoneSlug: "m1", initialName: "M1", startValues: storedValues(STORED) });
 
-    const { result, ghCalls, herdrCalls } = await runStartCommand(
-      { herdr: [newTab, session], env: OLD_PANE },
-      ...HANDOFF_START,
-      ...args,
-    );
-
-    expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
-    expect(herdrCalls).toEqual([newTab.args, expectedCall(session.args)]);
-    expect(ghCalls).toEqual([]);
-    expect(readPromptFields(herdrCalls[1].at(-1) ?? "")).toMatchObject({
-      milestone_title: null,
-      report_pane_id: reportPaneId ?? null,
-      session_handoff_path: HANDOFF_PATH,
-    });
-    expect(fixture.rows()).toEqual(withNewSession(before, roleId, reportPaneId));
-    expect(existsSync(fixture.milestone)).toBe(false);
-  });
-
-  it.each([
-    {
-      name: "the configured values after a start with none",
-      startOptions: [],
-      handoffOptions: [],
-      firstValues: {},
-      secondValues: {},
-    },
-    {
-      name: "the configured model after a start with --model",
-      startOptions: ["--model", "opus"],
-      handoffOptions: [],
-      firstValues: { model: "opus" },
-      secondValues: {},
-    },
-    {
-      name: "the values of its own options",
-      startOptions: [],
-      handoffOptions: ["--model", "opus", "--effort", "low"],
-      firstValues: {},
-      secondValues: { model: "opus", effort: "low" },
-    },
-  ])("stores $name with a new session ID and does not change the old row", async (row) => {
-    const fixture = useTicketPlanner();
-    const configured = completeSessions()["ticket-planner"];
-    const modelArgs = ({ model = "sonnet", effort = "xhigh" }: { model?: string; effort?: string }) => [
-      ...["--model", model, "--effort", effort],
-    ];
-    const first = await runStartCommand(
-      {
-        gh: NEW_MILESTONE,
-        herdr: [tabAnswer, fixture.sessionAnswer({}, { sessionArgs: modelArgs(row.firstValues) })],
-      },
-      ...START,
-      ...row.startOptions,
-    );
-    expect(first.result).toMatchObject({ code: 0, err: "" });
-    const before = fixture.rows();
-    const session = sessionStartAnswer({
-      agentName: ANY_ARG,
-      paneId: NEW_SESSION.paneId,
-      sessionArgs: ["-n", OWN_NAME, ...SESSION_ID_ARGS, ...modelArgs(row.secondValues)],
-      prompt: ANY_ARG,
+    const { fields } = await goodHandoff(fixture, writeHandoff(fixture, "1.md", { slug: "m1" }), {
+      name: "M1",
+      tab: newTabAnswer(ownName, NEW_SESSION),
+      session: sessionAnswer({}, { ownName, agentName: `${ownName}-1` }),
     });
 
-    const second = await expectSameConfigFile(fixture.path, () =>
-      runStartCommand(
-        { herdr: [newTabAnswer(OWN_NAME, NEW_SESSION), session], env: { HERDR_PANE_ID: "w1:p2" } },
-        ...START,
-        ...["--handoff", join(sep, "handoffs", `2026-12-25-1530-${SLUG}-ticket-planner.md`)],
-        ...row.handoffOptions,
-      ),
-    );
-
-    expect(second.result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
-    const { roleSessions } = fixture.rows();
-    expect(roleSessions).toHaveLength(2);
-    expect(roleSessions[0]).toEqual(before.roleSessions[0]);
-    const [firstId, secondId] = [first, second].map(({ herdrCalls }) => sessionIdOf(herdrCalls[1]));
-    expect(roleSessions.map(startValueColumns)).toEqual([
-      storedStartValues({ ...configured, ...row.firstValues }, firstId),
-      storedStartValues({ ...configured, ...row.secondValues }, secondId),
-    ]);
-    expect(secondId).not.toBe(firstId);
+    expect(fields.own_name).toBe(ownName);
   });
 
-  // Hands off the open run 2 after a forced end of run 1. It gives the fields of the start prompt.
-  const handOffRun2 = async (fixture: ReturnType<typeof useHandoff>, run1: { noMilestone: boolean }) => {
-    const roleId = await fixture.seedTicketPlanner({ runNumber: 1, ...run1 });
-    await withPlannerStoreAt(fixture.dataRoot, (store) => store.endRole(roleId, "forced"));
-    await fixture.seedTicketPlanner({ runNumber: 2 });
-    const session = sessionStartAnswer({
-      agentName: "ticket-planner-m36-ticket-p-1530",
-      paneId: NEW_SESSION.paneId,
-      sessionArgs: ["-n", HANDOFF_OWN_NAME, ...SESSION_ID_ARGS, ...MODEL_ARGS],
-      prompt: ANY_ARG,
-    });
-
-    const { result, herdrCalls } = await runStartCommand({ herdr: [newTab, session], env: OLD_PANE }, ...HANDOFF_START);
-
-    expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
-    return readPromptFields(herdrCalls[1].at(-1) ?? "");
-  };
-
-  it("gives the folders of the open run and of its older run in the prompt", async () => {
+  it("changes no file of the milestone folder and makes no other entry", async () => {
     const fixture = useHandoff();
+    await fixture.seedTicketPlanner({ startValues: storedValues(STORED) });
+    const run = runFolderOf(fixture);
+    writeFileWithParents(join(run, "drafts", "a.md"), "draft\n");
+    writeFileWithParents(join(run, "questions", "question-states.md"), `${EMPTY_STATE_TABLE}| tp-1.1 | open |\n`);
+    const file = writeHandoff(fixture);
+    const files = [join(run, "drafts", "a.md"), join(run, "questions", "question-states.md"), file];
+    const contents = () => [treeSnapshot(fixture.milestone), ...files.map((path) => readFileSync(path, "utf8"))];
+    const before = contents();
 
-    expect(await handOffRun2(fixture, { noMilestone: false })).toMatchObject({
-      run_folder: join(fixture.milestone, "ticket-planner", "2"),
-      older_run_folders: join(fixture.milestone, "ticket-planner", "1"),
-    });
-  });
+    await goodHandoff(fixture, file);
 
-  it("leaves a run with no milestone out of the older runs in the prompt", async () => {
-    const fixture = useHandoff();
-
-    expect(await handOffRun2(fixture, { noMilestone: true })).toMatchObject({
-      run_folder: join(fixture.milestone, "ticket-planner", "2"),
-      older_run_folders: null,
-    });
-  });
-
-  it("gives the absolute path of a relative file and the stored initial name", async () => {
-    const fixture = useHandoff();
-    await fixture.seedTicketPlanner();
-    const session = fixture.sessionAnswer({}, { handoffPath: join(process.cwd(), "handoffs", HANDOFF_FILE) });
-
-    const { result, herdrCalls } = await runStartCommand(
-      { herdr: [newTab, session], env: OLD_PANE },
-      ...["ticket-planner", "start", "m36: ticket planner", "--repo", REPO_KEY],
-      ...["--handoff", join("handoffs", HANDOFF_FILE)],
-    );
-
-    expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
-    expect(herdrCalls).toEqual([newTab.args, expectedCall(session.args)]);
-  });
-
-  describe("for a ticket set planner", () => {
-    const REQUEST = { milestoneSlug: REQUEST_SLUG, initialName: REQUEST_NAME, noMilestone: true };
-    const REQUEST_HANDOFF_FILE = "2026-12-25-1530-fix-login-ticket-planner.md";
-    const tab = newTabAnswer("ticket-planner-fix-login", NEW_SESSION);
-    const session = sessionStartAnswer({
-      agentName: "ticket-planner-fix-login-1530",
-      paneId: NEW_SESSION.paneId,
-      sessionArgs: ["-n", "ticket-planner-fix-login", ...SESSION_ID_ARGS, ...MODEL_ARGS],
-      prompt: ANY_ARG,
-    });
-
-    const nameFolder = (fixture: ReturnType<typeof useHandoff>) =>
-      join(fixture.dataRoot, "codeguru42-tasker", REQUEST_SLUG);
-
-    const handOff = (name: string, handoffPath: string, ...args: string[]) =>
-      runStartCommand(
-        { herdr: [tab, session], env: OLD_PANE },
-        ...["ticket-planner", "start", name, "--repo", REPO_KEY, "--handoff", handoffPath, ...args],
-      );
-
-    it.each([
-      { name: "the pane of --report-to", args: ["--report-to", "w1:p3"], reportPaneId: "w1:p3" },
-      { name: "no report pane", args: [], reportPaneId: undefined },
-    ])("gives the handoff prompt of a ticket set planner, with $name", async ({ args, reportPaneId }) => {
-      const fixture = useHandoff();
-      const roleId = await fixture.seedTicketPlanner(REQUEST);
-      const before = fixture.rows();
-      const handoffPath = join(sep, "handoffs", REQUEST_HANDOFF_FILE);
-
-      const { result, ghCalls, herdrCalls } = await handOff(REQUEST_NAME, handoffPath, ...args);
-
-      expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
-      expect(herdrCalls).toHaveLength(2);
-      const prompt = ticketPlannerNoMilestoneHandoffPrompt({
-        repoKey: REPO_KEY,
-        initialName: REQUEST_NAME,
-        runFolder: join(nameFolder(fixture), "ticket-planner", "1"),
-        reportPaneId,
-        sessionHandoffPath: handoffPath,
-      });
-      // The start joins the lines of the prompt.
-      expect(herdrCalls[1].at(-1)).toBe(prompt.replaceAll("\n", " "));
-      expect(ghCalls).toEqual([]);
-      expect(fixture.rows()).toEqual(withNewSession(before, roleId, reportPaneId));
-      expect(existsSync(nameFolder(fixture))).toBe(false);
-    });
-
-    it("gives the stored name, the stored run and an absolute path", async () => {
-      const fixture = useHandoff();
-      await fixture.seedTicketPlanner({ ...REQUEST, runNumber: 2 });
-
-      const { result, herdrCalls } = await handOff("fix login", join("handoffs", REQUEST_HANDOFF_FILE));
-
-      expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
-      expect(readPromptFields(herdrCalls[1].at(-1) ?? "")).toEqual({
-        repo_key: REPO_KEY,
-        initial_name: REQUEST_NAME,
-        run_folder: join(nameFolder(fixture), "ticket-planner", "2"),
-        report_pane_id: null,
-        scripts_dir: herdrScriptsDir,
-        session_handoff_path: join(process.cwd(), "handoffs", REQUEST_HANDOFF_FILE),
-        subagent_overrides: null,
-      });
-    });
-  });
-
-  it("changes no file of the run folder and makes no other entry", async () => {
-    const fixture = useHandoff();
-    await fixture.seedTicketPlanner();
-    const run = join(fixture.milestone, "ticket-planner", "1");
-    const draft = join(run, "drafts", "a.md");
-    const states = join(run, "questions", "question-states.md");
-    const statesText = `${EMPTY_STATE_TABLE}| tp-1.1 | open |\n`;
-    writeFileWithParents(draft, "draft\n");
-    writeFileWithParents(states, statesText);
-    const before = treeSnapshot(fixture.milestone);
-
-    const { result } = await runStartCommand(
-      { herdr: [newTab, fixture.sessionAnswer()], env: OLD_PANE },
-      ...HANDOFF_START,
-    );
-
-    expect(result.code).toBe(0);
-    expect(treeSnapshot(fixture.milestone)).toEqual(before);
-    expect(readFileSync(draft, "utf8")).toBe("draft\n");
-    expect(readFileSync(states, "utf8")).toBe(statesText);
-  });
-
-  it.each<[string, (fixture: ReturnType<typeof useHandoff>) => Promise<unknown>]>([
-    ["no ticket planner", (fixture) => withPlannerStoreAt(fixture.dataRoot, () => undefined)],
-    [
-      "an ended ticket planner",
-      async (fixture) => {
-        await fixture.seedTicketPlanner();
-        withRawDatabase(fixture.dbPath, (db) => db.exec("UPDATE roles SET ended = 1"));
-      },
-    ],
-  ])("stops for a milestone with %s", async (_name, seed) => {
-    const fixture = useHandoff();
-    await seed(fixture);
-    const before = fixture.rows();
-
-    const { result, ghCalls, herdrCalls } = await runStartCommand({ env: OLD_PANE }, ...HANDOFF_START);
-
-    expect(result).toEqual({ code: 1, out: "", err: `the milestone ${HANDOFF_SLUG} has no open ticket planner\n` });
-    expect([ghCalls, herdrCalls]).toEqual([[], []]);
-    expect(fixture.rows()).toEqual(before);
-  });
-
-  it.each([
-    { name: "the newest one", endFirst: true, number: 2 },
-    { name: "one behind a newer ended one", endFirst: false, number: 1 },
-  ])("stops for an open spec planner that is $name", async ({ endFirst, number }) => {
-    const fixture = useHandoff();
-    await fixture.seedTicketPlanner();
-    await fixture.seedSpecPlanner(1);
-    if (endFirst) await fixture.endSpecPlanner();
-    await fixture.seedSpecPlanner(2);
-    if (!endFirst) await fixture.endSpecPlanner();
-    const before = fixture.rows();
-
-    const { result, ghCalls, herdrCalls } = await runStartCommand({ env: OLD_PANE }, ...HANDOFF_START);
-
-    expect(result).toEqual({
-      code: 1,
-      out: "",
-      err:
-        `the milestone ${HANDOFF_SLUG} has the open spec planner ${number}, so its ticket planner cannot hand off\n` +
-        `initial name: "M36: \\"Ticket\\" Planner ${number}"\n`,
-    });
-    expect([ghCalls, herdrCalls]).toEqual([[], []]);
-    expect(fixture.rows()).toEqual(before);
-  });
-
-  it("starts a new session when all spec planners ended", async () => {
-    const fixture = useHandoff();
-    const roleId = await fixture.seedTicketPlanner();
-    for (const number of [1, 2]) {
-      await fixture.seedSpecPlanner(number);
-      await fixture.endSpecPlanner();
-    }
-    const before = fixture.rows();
-
-    const { result } = await runStartCommand(
-      { herdr: [newTab, fixture.sessionAnswer()], env: OLD_PANE },
-      ...HANDOFF_START,
-    );
-
-    expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
-    expect(fixture.rows()).toEqual(withNewSession(before, roleId));
-  });
-
-  it("stores no row when the tab does not open", async () => {
-    const fixture = useHandoff();
-    await fixture.seedTicketPlanner();
-    const before = fixture.rows();
-
-    const { result, herdrCalls } = await runStartCommand(
-      { herdr: [{ args: newTab.args, stderr: "no workspace", exitCode: 1 }], env: OLD_PANE },
-      ...HANDOFF_START,
-    );
-
-    expect(result).toMatchObject({ code: 1, out: "" });
-    expect(result.err).toContain("no workspace");
-    expect(herdrCalls).toEqual([newTab.args]);
-    expect(fixture.rows()).toEqual(before);
-  });
-
-  it("removes only the new row when herdr refuses the agent name", async () => {
-    const fixture = useHandoff();
-    await fixture.seedTicketPlanner();
-    const before = fixture.rows();
-
-    const { result } = await runStartCommand(
-      { herdr: [newTab, fixture.sessionAnswer(sessionStartFailure("agent_name_taken"))], env: OLD_PANE },
-      ...HANDOFF_START,
-    );
-
-    expect(result).toEqual({
-      code: 1,
-      out: "",
-      err: `Herdr start failed: agent_name_taken\nthe start failed\n${NEW_SESSION_ID_LINES}${NEW_SESSION_STILL_RUNS}`,
-    });
-    expect(fixture.rows()).toEqual(before);
-  });
-
-  it.each([
-    ["the code timeout", sessionStartFailure("timeout"), "Herdr start failed: timeout"],
-    ["the code agent_name_not_found", sessionStartFailure("agent_name_not_found"), "agent_name_not_found"],
-    ["no code", { stderr: "herdr stopped", exitCode: 1 }, "herdr stopped"],
-  ])("keeps the new row after a start error with %s", async (_name, answer, err) => {
-    const fixture = useHandoff();
-    const roleId = await fixture.seedTicketPlanner();
-    const before = fixture.rows();
-
-    const { result } = await runStartCommand(
-      { herdr: [newTab, fixture.sessionAnswer(answer)], env: OLD_PANE },
-      ...HANDOFF_START,
-    );
-
-    expect(result).toMatchObject({ code: 1, out: "" });
-    expect(result.err).toContain(err);
-    expect(result.err.endsWith(`\n${NEW_SESSION_ID_LINES}${NEW_SESSION_STILL_RUNS}`)).toBe(true);
-    expect(fixture.rows()).toEqual(withNewSession(before, roleId));
-  });
-
-  it("keeps a short own name whole before the time in the agent name", async () => {
-    const fixture = useHandoff();
-    await fixture.seedTicketPlanner({ milestoneSlug: "m1", initialName: "M1" });
-    const tab = newTabAnswer("ticket-planner-m1", NEW_SESSION);
-    const session = sessionStartAnswer({
-      agentName: "ticket-planner-m1-1530",
-      paneId: NEW_SESSION.paneId,
-      sessionArgs: ["-n", "ticket-planner-m1", ...SESSION_ID_ARGS, ...MODEL_ARGS],
-      prompt: ticketPlannerPrompt({
-        repoKey: REPO_KEY,
-        initialName: "M1",
-        milestoneSlug: "m1",
-        milestoneTitle: null,
-        finalPath: join(fixture.dataRoot, "codeguru42-tasker", "m1", "spec-planners", "final"),
-        ...runFolders(join(fixture.dataRoot, "codeguru42-tasker", "m1")),
-        sessionHandoffPath: join(sep, "handoffs", "2026-12-25-1530-m1-ticket-planner.md"),
-      }),
-    });
-
-    const { result, herdrCalls } = await runStartCommand(
-      { herdr: [tab, session], env: OLD_PANE },
-      ...["ticket-planner", "start", "M1", "--repo", REPO_KEY],
-      ...["--handoff", join(sep, "handoffs", "2026-12-25-1530-m1-ticket-planner.md")],
-    );
-
-    expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
-    expect(herdrCalls).toEqual([tab.args, expectedCall(session.args)]);
-  });
-
-  it("stops when the role database is no SQLite file", async () => {
-    const fixture = useHandoff();
-    writeFileWithParents(fixture.dbPath, "not sqlite");
-
-    const { result, herdrCalls } = await runStartCommand({ env: OLD_PANE }, ...HANDOFF_START);
-
-    expect(result).toMatchObject({ code: 1, out: "" });
-    expect(result.err).toContain("file is not a database");
-    expect(herdrCalls).toEqual([]);
-  });
-
-  it.each(["notes.md", "2026-12-25-m36.md"])("stops for the file name %s before it reads anything", async (file) => {
-    const fixture = useHandoff();
-
-    const { result, ghCalls, herdrCalls } = await runStartCommand(
-      { env: OLD_PANE },
-      ...["ticket-planner", "start", HANDOFF_NAME, "--repo", REPO_KEY, "--handoff", file],
-    );
-
-    expect(result).toEqual({
-      code: 1,
-      out: "",
-      err: `--handoff must name a file <date>-<time>-<role>.md, for example ${HANDOFF_FILE}: "${file}"\n`,
-    });
-    expect([ghCalls, herdrCalls]).toEqual([[], []]);
-    expect(existsSync(fixture.dbPath)).toBe(false);
-  });
-
-  it("prints the IDs of the open tab and starts no session when it cannot store the row", async () => {
-    const fixture = useHandoff();
-    await fixture.seedTicketPlanner();
-    withRawDatabase(fixture.dbPath, (db) =>
-      db.exec("CREATE TRIGGER refuse BEFORE INSERT ON role_sessions BEGIN SELECT RAISE(ABORT, 'session refused'); END"),
-    );
-    const before = fixture.rows();
-
-    const { result, herdrCalls } = await runStartCommand({ herdr: [newTab], env: OLD_PANE }, ...HANDOFF_START);
-
-    expect(result).toEqual({ code: 1, out: "", err: `session refused\n${NEW_SESSION_ID_LINES}` });
-    expect(herdrCalls).toEqual([newTab.args]);
-    expect(fixture.rows()).toEqual(before);
-  });
-
-  it("gives the start error and the removal error when it cannot remove the row", async () => {
-    const fixture = useHandoff();
-    const roleId = await fixture.seedTicketPlanner();
-    withRawDatabase(fixture.dbPath, (db) =>
-      db.exec("CREATE TRIGGER refuse BEFORE DELETE ON role_sessions BEGIN SELECT RAISE(ABORT, 'removal refused'); END"),
-    );
-    const before = fixture.rows();
-
-    const { result } = await runStartCommand(
-      { herdr: [newTab, fixture.sessionAnswer(sessionStartFailure("agent_name_taken"))], env: OLD_PANE },
-      ...HANDOFF_START,
-    );
-
-    expect(result).toEqual({
-      code: 1,
-      out: "",
-      err: `Herdr start failed: agent_name_taken\nthe start failed\n${NEW_SESSION_ID_LINES}${NEW_SESSION_STILL_RUNS}cannot remove the new session from the role database: removal refused\n`,
-    });
-    expect(fixture.rows()).toEqual(withNewSession(before, roleId));
+    expect(contents()).toEqual(before);
   });
 });
 
@@ -2720,21 +2322,6 @@ describe("the session entry of a ticket planner", () => {
       expect(otherNames).toEqual([label, label]);
     });
 
-    it("gives the provider, the model and the effort to a start with --handoff", async () => {
-      const fixture = useHandoff({ sessions });
-      await fixture.seedTicketPlanner();
-      const newTab = newTabAnswer(HANDOFF_OWN_NAME, NEW_SESSION);
-      const session = fixture.sessionAnswer({}, expected);
-
-      const { result, herdrCalls } = await runStartCommand(
-        { herdr: [newTab, session], env: OLD_PANE },
-        ...HANDOFF_START,
-      );
-
-      expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
-      expect(herdrCalls).toEqual([newTab.args, expectedCall(session.args)]);
-    });
-
     it("decides the rename of the session by the provider of the start and not of the entry", async () => {
       useRequest({ sessions: completeSessions({ "ticket-planner": other }) });
       const startValues = JSON.stringify(startValuesOf(sessions["ticket-planner"]));
@@ -2768,19 +2355,6 @@ describe("the session entry of a ticket planner", () => {
     expect(existsSync(fixture.dbPath)).toBe(false);
   });
 
-  it("changes nothing in a start with --handoff when the entry is missing", async () => {
-    const fixture = useHandoff({ sessions: withoutEntry() });
-    await fixture.seedTicketPlanner();
-    const before = fixture.rows();
-
-    const { result, ghCalls, herdrCalls } = await runStartCommand({ env: OLD_PANE }, ...HANDOFF_START);
-
-    expect(result).toEqual({ code: 1, out: "", err: MISSING });
-    expect([ghCalls, herdrCalls]).toEqual([[], []]);
-    expect(existsSync(fixture.milestone)).toBe(false);
-    expect(fixture.rows()).toEqual(before);
-  });
-
   it("gives no name when the entry is missing", async () => {
     const fixture = useRequest({ sessions: withoutEntry() });
 
@@ -2808,19 +2382,6 @@ describe("the session entry of a ticket planner", () => {
       expect([ghCalls, herdrCalls]).toEqual([[], []]);
       expect(existsSync(fixture.ticketPlanner)).toBe(false);
       expect(existsSync(fixture.dbPath)).toBe(false);
-    });
-
-    it("names each missing entry and changes nothing in a start with --handoff", async () => {
-      const fixture = useHandoff({ sessions });
-      await fixture.seedTicketPlanner();
-      const before = fixture.rows();
-
-      const { result, ghCalls, herdrCalls } = await runStartCommand({ env: OLD_PANE }, ...HANDOFF_START);
-
-      expect(result).toEqual({ code: 1, out: "", err: missingEntries(REPO_KEY, missing) });
-      expect([ghCalls, herdrCalls]).toEqual([[], []]);
-      expect(existsSync(fixture.milestone)).toBe(false);
-      expect(fixture.rows()).toEqual(before);
     });
   });
 

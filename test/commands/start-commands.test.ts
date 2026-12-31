@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { join, sep } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { commands } from "../../src/commands/index.js";
 import { roleDatabasePath } from "../../src/store/layout.js";
@@ -25,7 +25,7 @@ import {
   sessionStartAnswer,
   UUID,
 } from "../helpers/herdr.js";
-import { withPlannerStoreAt, writeApprovedSpec } from "../helpers/planner-store.js";
+import { writeApprovedSpec } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import {
   firstSpecPlannerPrompt,
@@ -49,9 +49,7 @@ interface StartCommandCase {
   // The filled start prompt.
   prompt: (dataRoot: string) => string;
   // Makes the state that the command needs, and gives the environment for it.
-  setup?: (dataRoot: string) => NodeJS.ProcessEnv | Promise<NodeJS.ProcessEnv>;
-  // The session rows that setup stores, in their order.
-  earlierSessions?: { tab_id: string; pane_id: string }[];
+  setup?: (dataRoot: string) => NodeJS.ProcessEnv;
   // What happens to the rows of the start when the session does not start. With "none", the command stores no row and
   // makes no role database.
   rows: "stay" | "removed after agent_name_taken" | "none";
@@ -62,8 +60,6 @@ function useGhEnv(...answers: FakeGhAnswer[]): NodeJS.ProcessEnv {
   const gh = fakeGh(useTempDir("tasker-start-commands-gh-"), {}, [ghTokenAnswer("codeguru42", "gho_main"), ...answers]);
   return { TASKER_GH_BIN: gh.env.TASKER_GH_BIN };
 }
-
-const HANDOFF_PATH = join(sep, "handoffs", "2026-12-25-1530-m32-initial-planner-ticket-planner.md");
 
 // A later start command adds its own row.
 const startCommands: StartCommandCase[] = [
@@ -115,53 +111,6 @@ const startCommands: StartCommandCase[] = [
         githubMilestoneCreateAnswer({ project: "tasker", title: "M32 — Initial Planner" }),
       );
     },
-    rows: "removed after agent_name_taken",
-  },
-  // Case 10
-  {
-    name: "ticket-planner start --handoff",
-    argv: [
-      ...["ticket-planner", "start", "M32 — Initial Planner", "--repo", "tasker", "--report-to", "w11:p20"],
-      ...["--handoff", HANDOFF_PATH],
-    ],
-    label: "ticket-planner-m32-initial-planner",
-    agentName: "ticket-planner-m32-initial--1530",
-    sessionArgs: [
-      "-n",
-      "ticket-planner-m32-initial-planner",
-      ...SESSION_ID_ARGS,
-      "--model",
-      "sonnet",
-      "--effort",
-      "xhigh",
-    ],
-    prompt: (dataRoot) =>
-      ticketPlannerPrompt({
-        repoKey: "tasker",
-        initialName: "M32 — Initial Planner",
-        milestoneSlug: "m32-initial-planner",
-        milestoneTitle: null,
-        finalPath: join(dataRoot, "tasker", "m32-initial-planner", "spec-planners", "final"),
-        runFolder: join(dataRoot, "tasker", "m32-initial-planner", "ticket-planner", "1"),
-        reportPaneId: "w11:p20",
-        sessionHandoffPath: HANDOFF_PATH,
-      }),
-    setup: async (dataRoot) => {
-      await withPlannerStoreAt(dataRoot, (store) =>
-        store.insertTicketPlanner({
-          repoKey: "tasker",
-          milestoneSlug: "m32-initial-planner",
-          initialName: "M32 — Initial Planner",
-          runNumber: 1,
-          noMilestone: false,
-          tabId: "w1:t9",
-          paneId: "w1:p9",
-          reportPaneId: null,
-        }),
-      );
-      return {};
-    },
-    earlierSessions: [{ tab_id: "w1:t9", pane_id: "w1:p9" }],
     rows: "removed after agent_name_taken",
   },
   {
@@ -225,21 +174,20 @@ async function runStart(row: StartCommandCase, startAnswer: Omit<HerdrAnswer, "a
   const prompt = options.length === 0 ? row.prompt(dataRoot) : ANY_ARG;
   const sessionAnswer = sessionStartAnswer({ agentName, sessionArgs, prompt }, startAnswer);
   const herdr = fakeHerdrInTemp([tabAnswer, sessionAnswer, { args: ["pane", "read", "w1:p2"], stdout: "SCREEN-TEXT" }]);
-  const env = await row.setup?.(dataRoot);
+  const env = row.setup?.(dataRoot);
   useProcessEnv({ ...env, HERDR_PANE_ID: "w1:p1", HERDR_TAB_ID: "w1:t1", PATH: herdr.env.PATH });
   const result = await runCommand(commands, ...row.argv, ...options);
   return {
     result,
     dataRoot,
     rows: row.rows,
-    earlierSessions: row.earlierSessions ?? [],
     calls: herdr.calls(),
     startCalls: [tabAnswer, sessionAnswer].map(({ args }) => expectedCall(args)),
   };
 }
 
 function expectNoPaneRead(
-  { result, dataRoot, rows, earlierSessions, calls, startCalls }: Awaited<ReturnType<typeof runStart>>,
+  { result, dataRoot, rows, calls, startCalls }: Awaited<ReturnType<typeof runStart>>,
   { nameTaken }: { nameTaken: boolean },
 ) {
   expect(result.err).not.toContain("SCREEN-TEXT");
@@ -251,10 +199,7 @@ function expectNoPaneRead(
     return;
   }
   const stored = rows === "stay" || !nameTaken;
-  expect(roleDatabaseTables(dbPath).roleSessions).toMatchObject([
-    ...earlierSessions,
-    ...(stored ? [{ tab_id: "w1:t2", pane_id: "w1:p2" }] : []),
-  ]);
+  expect(roleDatabaseTables(dbPath).roleSessions).toMatchObject(stored ? [{ tab_id: "w1:t2", pane_id: "w1:p2" }] : []);
 }
 
 describe.each(startCommands)("$name in a new tab", (row) => {

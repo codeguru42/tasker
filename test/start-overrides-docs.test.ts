@@ -52,10 +52,10 @@ describe("the overrides of a start in docs/sessions.md", () => {
     },
   );
 
-  it("are null in the prompt of a new session after a crash", () => {
-    expect(sectionOf("The start of a herdr session")).toContain(
-      "with `null` in `session_handoff_path` and in `subagent_overrides`",
-    );
+  it("are the only null field of the crash rule for a new session", () => {
+    const section = sectionOf("The start of a herdr session");
+    expect(section).toContain("with `null` in `subagent_overrides`");
+    expect(section).not.toContain("session_handoff_path");
   });
 
   it("decide the rename of tasker ticket-planner name", () => {
@@ -371,10 +371,6 @@ describe("the override options in the references of the tasker skill", () => {
     [
       "Start with no initial name",
       "This start stores no start values. The start prompt gives them to the session as the value of `--start-values`.",
-    ],
-    [
-      "Start after a handoff",
-      "The values of the new session come from the configuration and from the override options of this command, so they can differ from the values of the first start.",
     ],
     [
       "`tasker ticket-planner name`",

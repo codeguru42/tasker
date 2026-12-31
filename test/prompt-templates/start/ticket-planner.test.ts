@@ -17,7 +17,6 @@ const placeholders = [
   "OLDER_RUN_FOLDERS",
   "REPORT_PANE_ID",
   "SCRIPTS_DIR",
-  "SESSION_HANDOFF_PATH",
   "SUBAGENT_OVERRIDES",
 ];
 const values = {
@@ -31,7 +30,6 @@ const values = {
     "/data/codeguru42-tasker/say-hi-its/ticket-planner/2\n/data/codeguru42-tasker/say-hi-its/ticket-planner/1",
   REPORT_PANE_ID: "w11:pG",
   SCRIPTS_DIR: "/opt/tasker/herdr-scripts",
-  SESSION_HANDOFF_PATH: "/data/codeguru42-tasker/handoffs/2026-12-25-1530-say-hi-its-ticket-planner.md",
   SUBAGENT_OVERRIDES: '{"task":{"model":"opus"}}',
 };
 const expected = {
@@ -45,7 +43,6 @@ const expected = {
     "/data/codeguru42-tasker/say-hi-its/ticket-planner/2\n/data/codeguru42-tasker/say-hi-its/ticket-planner/1",
   report_pane_id: "w11:pG",
   scripts_dir: "/opt/tasker/herdr-scripts",
-  session_handoff_path: "/data/codeguru42-tasker/handoffs/2026-12-25-1530-say-hi-its-ticket-planner.md",
   subagent_overrides: '{"task":{"model":"opus"}}',
 };
 
@@ -79,19 +76,22 @@ describe("prompt-templates/start/ticket-planner.md", () => {
 
   it.each([
     ["a start with no report pane", "REPORT_PANE_ID", "report_pane_id"],
-    ["a start with no handoff file", "SESSION_HANDOFF_PATH", "session_handoff_path"],
-    ["a start after a handoff, which has no milestone title", "MILESTONE_TITLE", "milestone_title"],
     ["a start with no older run", "OLDER_RUN_FOLDERS", "older_run_folders"],
   ])("fills null for %s", (_name, placeholder, field) => {
     const filled = fillFamilyTemplate("start", "ticket-planner", { ...values, [placeholder]: null });
     expect(readPromptFields(filled)).toEqual({ ...expected, [field]: null });
   });
 
-  it("says in the front matter when the title and the handoff file are null", () => {
+  it("always has a milestone title", () => {
     expect(readPromptTemplate(path).placeholders).toMatchObject({
-      MILESTONE_TITLE: "The exact title of the milestone in the issue tracker, or null after a handoff.",
-      SESSION_HANDOFF_PATH: "The absolute path of the handoff file of the old session, or null.",
+      MILESTONE_TITLE: "The exact title of the milestone in the issue tracker.",
     });
+  });
+
+  it("gives no start after a handoff", () => {
+    const text = readFileSync(path, "utf8");
+    expect(text).not.toMatch(/session_handoff_path/i);
+    expect(wordsOf(text).join(" ")).not.toMatch(/after a handoff|check of the handoff folder/i);
   });
 
   it("describes the folder of the run and the folders of the older runs in the front matter", () => {
@@ -100,19 +100,6 @@ describe("prompt-templates/start/ticket-planner.md", () => {
       OLDER_RUN_FOLDERS:
         "The absolute paths of the run folders of the older runs, one on each line and the newest first, or null.",
     });
-  });
-
-  it.each([
-    "The `session_handoff_path` field gives the absolute path of the handoff file that the old session of this ticket planner wrote, or `null`.",
-    "If it is not `null`, this start is a start after a handoff. Work from this file.",
-    "The handoff note of the spec is another file.",
-    "Right after the start reads and before the acknowledgment step, do [The check of the handoff folder](docs/dev/shared/handoff.md#the-check-of-the-handoff-folder).",
-    "This file is the file of the first message. Read the file right after the list of the pane proposal files.",
-    "`milestone_title` is then `null`. Take the exact title of the milestone and the first free item id from this file.",
-    "Use this title in each place that names `milestone_title`.",
-    "Do no step again that the file gives as done.",
-  ])("gives this part of a start after a handoff: %s", (words) => {
-    expect(wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ")).toContain(words);
   });
 
   it("names no spec planner as the starter of the session", () => {
