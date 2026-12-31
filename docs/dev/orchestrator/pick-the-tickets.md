@@ -433,16 +433,15 @@ The orchestrator does all the steps of this section.
   one task change takes a free slot. So does an ended task subagent whose slot the orchestrator freed. If all slots are
   in use, the command waits for a free slot.
 
-  The count of slots is the key `sessions.maxTaskSubagents` of the repo, a whole number above 0 with the default 3. The
-  orchestrator reads it with `tasker show-config --repo <key>` and takes `.sessions.maxTaskSubagents` from the output.
-  It reads it at each pass of the fill rule, at each check for a free slot before a hold of
+  The count of slots is the key `sessions.orchestrator.maxTaskSubagents` of the repo, a whole number above 0. The
+  orchestrator reads it with `tasker show-config --repo <key>` and takes `.sessions.orchestrator.maxTaskSubagents` from
+  the output. It reads it at each pass of the fill rule, at each check for a free slot before a hold of
   [the parent-hold rule](#the-parent-hold-rule), and at each pick of a slot. One read serves the decisions of one pass.
   A read fails when the exit code is not 0 or when the output is not JSON. It also fails when the output gives a value
-  of `.sessions.maxTaskSubagents` that is not a whole number above 0. After a failed read,
-  [the failure rule](../shared/limits.md#the-failure-rule) applies. Then the count for that decision is 3. A tasker that
-  is older than the key prints no such value. A missing value is no failed read, and the count is 3. A lower count stops
-  no task subagent that runs. The orchestrator starts no new task subagent until the count of task subagents that hold a
-  slot is under the new count.
+  of `.sessions.orchestrator.maxTaskSubagents` that is not a whole number above 0. The key has no default. A read that
+  gives no value counts as a failed read. After a failed read, [the failure rule](../shared/limits.md#the-failure-rule)
+  applies. Then the count for that decision is 3. A lower count stops no task subagent that runs. The orchestrator
+  starts no new task subagent until the count of task subagents that hold a slot is under the new count.
 
   The fill rule is the lower limit for the slots of the quota rules. When no task subagent holds a slot and no hold of
   [the parent-hold rule](#the-parent-hold-rule) keeps it, the slot is free. A ticket that can start is a ticket of the
@@ -1549,11 +1548,13 @@ landing rules still apply.
 
 An orchestrator of the kind `claude` does these steps at each start of a task subagent with its `Agent` tool:
 
-1. Run `tasker show-config --repo <key>` for the repo of the ticket, and read the entry `sessions.models.task`. See
-   [`sessions`](../../config.md#sessions).
+1. Run `tasker show-config --repo <key>` for the repo of the ticket, and read the entry
+   `sessions.orchestrator.subagents.task`. See [`sessions`](../../config.md#sessions).
 2. If the read fails, follow [the failure rule](../shared/limits.md#the-failure-rule). Then pass no `model` and no
    `effort`, and go on with the start.
-3. If the read gives no entry, pass no `model` and no `effort`.
+3. If the read works and gives no entry, do not start the subagent. Name the missing path
+   `repos.<key>.sessions.orchestrator.subagents.task`. This is a failed start. Follow
+   [the failure rule](../shared/limits.md#the-failure-rule).
 4. If the read gives an entry, pass the `effort` of the entry. Pass the `model` that
    [The model of the start](../planner-subagent/planner-subagent.md#the-model-of-the-start) gives for the `model` of the
    entry. If the map gives no model, pass no `model`.
@@ -1572,8 +1573,8 @@ one task change. It also includes a second session for the same ticket, with a s
 The model and the effort go in the parameters `model` and `effort` of the `Agent` call. They do not go in the text of
 the prompt or in a template of the prompt.
 
-The read holds back no start. A failed read, a missing entry and a model that the map does not name each still start the
-task subagent.
+A failed read and a model that the map does not name each still start the task subagent. A missing entry is a failed
+start, and [the failure rule](../shared/limits.md#the-failure-rule) applies.
 
 The time of the read:
 
