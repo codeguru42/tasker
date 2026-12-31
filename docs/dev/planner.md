@@ -362,8 +362,10 @@ milestone. The user starts the session with `tasker ticket-planner start` and no
 
 After the first prompt of the user, the session chooses the name of the request. If the user gives a name, the session
 uses it. If the user gives no name, the session picks a short name. Then it runs `tasker ticket-planner name` in its own
-pane. [The command reference](../../skills/tasker/references/ticket-planner.md#tasker-ticket-planner-name) gives the
-steps and the errors.
+pane. The session takes the value of `--start-values` from its start prompt. Each run of `tasker ticket-planner name`
+uses the same `--start-values` argument, also after a refused name.
+[The command reference](../../skills/tasker/references/ticket-planner.md#tasker-ticket-planner-name) gives the steps and
+the errors.
 
 A milestone or a folder can already have a name that the user gave. Then the session shows the error in its tab, asks
 the user for another name and waits. Only a name that the session picked itself changes without a question.
@@ -535,6 +537,7 @@ The session starts two kinds of subagents for the list, one subagent at a time:
 - The session reads only the entry of the key of the kind. [The configuration](../config.md#sessions) gives the key of
   each kind. The entries stand at `sessions.ticket-planner.subagents.ticket-list` and
   `sessions.ticket-planner.subagents.ticket-list-review`.
+  [The overrides of a start](../sessions.md#the-overrides-of-a-start) win over the entry, also after a failed read.
 - The prompt gives no fact about the three issue keys. The prompt gives the initial name and no path of the spec or of
   the handoff note. The subagent reads both with the two commands of [The ticket planner](#the-ticket-planner).
 - For a ticket set planner, the prompt gives the path of `request.md` in `request_path`. It gives the name of the
@@ -1214,7 +1217,9 @@ rest of the name.
 The main session runs `tasker show-config --repo <key>` and reads the entries
 `sessions.<role>.subagents.issue-planner.subagents.issue-draft` and
 `sessions.<role>.subagents.issue-planner.subagents.issue-review`. `<role>` is `orchestrator` or `ticket-planner`. It
-maps each entry as [The model of the start](planner-subagent/planner-subagent.md#the-model-of-the-start) says.
+maps each entry as [The model of the start](planner-subagent/planner-subagent.md#the-model-of-the-start) says. If the
+start prompt of the main session has the field `subagent_overrides`,
+[The overrides of a start](../sessions.md#the-overrides-of-a-start) win over the entry, also after a failed read.
 
 If the read works and gives no entry, do not start the subagent. Name the missing path, for example
 `repos.<key>.sessions.orchestrator.subagents.issue-planner.subagents.issue-draft`. This is a failed start.

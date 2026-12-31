@@ -1561,6 +1561,9 @@ An orchestrator with the provider `claude` does these steps at each start of a t
 5. Pass the subagent type `general-purpose`, as the planner subagent start does. Never pass the type `fork`, and never
    leave out the type.
 
+These steps read the entry `task`. [The overrides of a start](../../sessions.md#the-overrides-of-a-start) win over the
+entry, also after a failed read.
+
 A fork gets the context of the orchestrator, and the prompt of a task subagent gives only the context of its ticket. The
 tool schema of the `Agent` tool says that a fork ignores `model` and `effort`.
 

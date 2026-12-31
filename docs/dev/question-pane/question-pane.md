@@ -617,6 +617,9 @@ An orchestrator with the provider `claude` does these steps at each start of an 
    for the `model` of the entry. If the map gives no model, pass no `model`.
 7. Pass the subagent type `general-purpose`. Never pass the type `fork`.
 
+These steps read the entries `opener` and `reuse`.
+[The overrides of a start](../../sessions.md#the-overrides-of-a-start) win over the entry, also after a failed read.
+
 An orchestrator with another provider reads no entry `opener` or `reuse`, as [`sessions`](../../config.md#sessions)
 says.
 
@@ -1842,6 +1845,9 @@ entry of its own role:
 - An orchestrator reads `.sessions.orchestrator.subagents.write`.
 - A spec planner reads `.sessions["spec-planner"].subagents.write`.
 - A ticket planner reads `.sessions["ticket-planner"].subagents.write`.
+
+[The overrides of a start](../../sessions.md#the-overrides-of-a-start) win over the entry, also after a failed read.
+This holds for the entry `write` of each pane owner.
 
 With an entry, the `Agent` call gives the `effort` of the entry. It gives the `model` that
 [The model of the start](../planner-subagent/planner-subagent.md#the-model-of-the-start) gives for the `model` of the

@@ -95,7 +95,8 @@ subagent start:
    or `ticket-planner`. The three issue keys are `issue-draft`, `issue-review` and `issue-post`. See
    [`sessions`](../../config.md#sessions).
 2. If the read fails, follow [the failure rule](../shared/limits.md#the-failure-rule). Then pass no `model` and no
-   `effort`. The fields `model_issue_draft`, `model_issue_review` and `model_issue_post` of the prompt are then `null`.
+   `effort`. The fields `model_issue_draft`, `model_issue_review` and `model_issue_post` of the prompt are then `null`,
+   if the overrides give no value.
 3. If the read works and gives no entry, do not start the subagent. Name the missing path, for example
    `repos.<key>.sessions.orchestrator.subagents.issue-planner`. This is a failed start. This step also applies to a
    missing entry of one of the three issue keys. The paragraph "If the configured start call fails, the start failed" of
@@ -105,6 +106,10 @@ subagent start:
 5. Pass the subagent type `general-purpose`. Never pass the type `fork`.
 6. Pass the name of [The name](#the-name) with the `name` option of the Agent tool.
 7. Pass the prompt of [The prompt](#the-prompt).
+
+These steps read the entries `issue-planner`, `issue-draft`, `issue-review` and `issue-post`.
+[The overrides of a start](../../sessions.md#the-overrides-of-a-start) win over the entry, also after a failed read. The
+three fields of the prompt hold the values after the overrides.
 
 A subagent of the type `fork` gets the context of the orchestrator. The type `general-purpose` holds the Agent tool.
 
@@ -639,7 +644,7 @@ Both starters use `prompt-templates/planner/planner-subagent.md`. The prompt has
 - `subagent_name` gives the planner subagent's name.
 - `sender` and `date` give the source item details.
 - `docs_to_read` gives the paths, one per line, or `null`.
-- `model_issue_draft`, `model_issue_review` and `model_issue_post` give the configured entries or `null`.
+- `model_issue_draft`, `model_issue_review` and `model_issue_post` give the entries after the overrides, or `null`.
 - `match_states` gives each match and its state, one per line, or `null`. For a waiting match, list each open question
   with its kind and ID and say whether an answer for that draft waits.
 
@@ -668,11 +673,13 @@ question files and session. A failed or denied read of orchestrator state follow
 [The orchestrator folder](../shared/limits.md#the-orchestrator-folder). Then the state is `not known`. After a
 compaction, the session can lack a post or a drop.
 
-The fields `model_issue_draft`, `model_issue_review` and `model_issue_post` hold the configured entries as strings or
-`null`. If a field is `null`, the read of the configuration failed.
+The fields `model_issue_draft`, `model_issue_review` and `model_issue_post` hold the entries after the overrides, as
+strings or `null`. If a field is `null`, the read of the configuration failed and the overrides give no value for this
+entry.
 
 The planner subagent uses the supplied entries to set the model and effort when it starts issue subagents. If an entry
-is `null`, it passes no model and no effort.
+is `null`, it passes no model and no effort. After a failed read, an entry can have only a model or only an effort. Then
+it passes only this value.
 
 The prompt gives the sender, date and source of each item. For an answer item, it also gives the draft path, each
 question, and each answer with its source. A user answer is exact user text. A settled answer gives its reason. A fact
@@ -1636,10 +1643,10 @@ With a count below 100, a name has at most 47 characters. A planner subagent nam
 The starter reads the entries `issue-draft`, `issue-review` and `issue-post` of its role in step 1 of
 [The start](#the-start). The prompt of the planner subagent gives the three entries.
 
-After a failed read, the starter follows step 2 of The start. Then the three fields of the prompt are `null`. Before
-each start, the planner subagent takes the entry of the kind from its prompt. For the value `null`, it passes no `model`
-and no `effort`. For an entry, it passes the `effort` of the entry and the `model` of the map of
-[The model of the start](#the-model-of-the-start). That map also covers these three keys.
+After a failed read, the starter follows step 2 of The start. Then the three fields of the prompt are `null`, if the
+overrides give no value. Before each start, the planner subagent takes the entry of the kind from its prompt. For the
+value `null`, it passes no `model` and no `effort`. For an entry, it passes the `effort` of the entry and the `model` of
+the map of [The model of the start](#the-model-of-the-start). That map also covers these three keys.
 
 The chain of a planner subagent has two layers below the orchestrator: the planner subagent and one subagent of the
 three kinds. No chain needs a third layer. No doc gives a test of a third layer.
