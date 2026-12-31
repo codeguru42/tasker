@@ -6,9 +6,11 @@ import { loadConfig } from "../../src/config/load.js";
 import { ConfigError, parseConfig } from "../../src/config/schema.js";
 import { runCommand, runHelp } from "../helpers/cli.js";
 import {
+  completeSessions,
   mixedAssistant,
   mixedAssistantWithDefaults,
   providerIssue,
+  sessionsWithDefaults,
   threeRepoConfig,
   useConfigFile,
   validConfig,
@@ -258,6 +260,95 @@ describe("model", () => {
 
       expect(result.code).not.toBe(0);
       expect(result.out).toBe("");
+    });
+  });
+
+  describe("the session roles in the report", () => {
+    const NO_SESSION_ROLE = { orchestrator: null, "ticket-planner": null, "spec-planner": null, question: null };
+
+    // The raw file of the set tests with these sessions.
+    const useSessions = (sessions: Record<string, unknown> | undefined) =>
+      useConfigFile((dataRoot) => {
+        const raw = rawFile(dataRoot);
+        raw.repos.tasker.sessions = sessions;
+        return printedJson(raw);
+      });
+
+    it("prints each session role as show-config gives it, after the assistant roles", async () => {
+      const providers = { "ticket-planner": "pi" } as const;
+      useSessions(completeSessions(providers));
+
+      expect(await runModel(REPO)).toEqual({
+        code: 0,
+        out: printedJson({ assistant: ASSISTANT, sessions: sessionsWithDefaults(completeSessions(providers)) }),
+        err: "",
+      });
+    });
+
+    it("prints only orchestrator with its limits and its nested subagents for --role orchestrator", async () => {
+      useSessions(completeSessions());
+      const { orchestrator } = sessionsWithDefaults(completeSessions());
+
+      const result = await runModel(REPO, "--role", "orchestrator");
+
+      expect(result).toEqual({ code: 0, out: printedJson({ sessions: { orchestrator } }), err: "" });
+      expect(orchestrator).toHaveProperty("maxTaskSubagents");
+      expect(orchestrator).toHaveProperty("subagents.issue-planner.subagents.issue-draft");
+    });
+
+    it("prints null for each missing entry when only question has one", async () => {
+      const { question } = completeSessions();
+      useSessions({ question });
+
+      const all = await runModel(REPO);
+      const one = await runModel(REPO, "--role", "spec-planner");
+
+      expect(all).toEqual({
+        code: 0,
+        out: printedJson({
+          assistant: ASSISTANT,
+          sessions: { ...NO_SESSION_ROLE, ...sessionsWithDefaults({ question }) },
+        }),
+        err: "",
+      });
+      expect(one).toEqual({ code: 0, out: printedJson({ sessions: { "spec-planner": null } }), err: "" });
+    });
+
+    it("prints null for each session role of a repo with no sessions", async () => {
+      useSessions(undefined);
+
+      expect(await runModel(REPO)).toEqual({
+        code: 0,
+        out: printedJson({ assistant: ASSISTANT, sessions: NO_SESSION_ROLE }),
+        err: "",
+      });
+    });
+
+    it("prints the loader errors when orchestrator has no opener", async () => {
+      const sessions = completeSessions();
+      delete (sessions.orchestrator.subagents as Record<string, unknown>).opener;
+      const file = useSessions(sessions);
+      const before = readFileSync(file.path, "utf8");
+      const issues = configIssuesOf(() => parseConfig(JSON.parse(before), {}, "/home/test"));
+
+      const result = await runModel(REPO);
+
+      expect(issues).toEqual([
+        "repos.tasker.sessions.orchestrator.subagents.opener: Invalid input: expected object, received undefined",
+      ]);
+      expect(result).toEqual({ code: 1, out: "", err: `${new ConfigError(issues).message}\n` });
+      expectNothingChanged(file, before);
+    });
+
+    it("changes only the model of plan in a file with session roles", async () => {
+      const file = useSessions(completeSessions());
+      const expected = JSON.parse(readFileSync(file.path, "utf8"));
+      expected.repos.tasker.assistant.plan.model = "sonnet";
+
+      const result = await runModel(REPO, "--role", "plan", "--model", "sonnet");
+
+      expect(result).toMatchObject({ code: 0, err: NOTE });
+      expectNothingChanged(file, printedJson(expected));
     });
   });
 

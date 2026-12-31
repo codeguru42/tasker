@@ -121,6 +121,67 @@ describe("show-config-schema", () => {
     );
   });
 
+  it("prints each path of the session roles with its description and its rules", async () => {
+    const root = "repos.<key>.sessions";
+    const roles = ["orchestrator", "ticket-planner", "spec-planner", "question"];
+    const subagent = (path: string) => [path, `${path}.model`, `${path}.effort`];
+    const issuePlanner = (path: string) => [
+      ...subagent(path),
+      `${path}.subagents`,
+      ...["issue-draft", "issue-review", "issue-post"].flatMap((name) => subagent(`${path}.subagents.${name}`)),
+    ];
+    const role = (name: string, limits: string[], subagents: string[]) => {
+      const path = `${root}.${name}`;
+      return [
+        path,
+        ...["provider", "model", "effort", "config", "config.trustedExtensions", "config.correctiveTurns"].map(
+          (key) => `${path}.${key}`,
+        ),
+        ...limits.map((limit) => `${path}.${limit}`),
+        ...(subagents.length === 0 ? [] : [`${path}.subagents`]),
+        ...subagents.flatMap((key) => (key === "issue-planner" ? issuePlanner : subagent)(`${path}.subagents.${key}`)),
+      ];
+    };
+
+    const entries = entriesOf((await showConfigSchemaRun(root)).out);
+
+    expect(entries.map((entry) => entry.path)).toEqual([
+      root,
+      ...role(
+        "orchestrator",
+        ["maxTaskSubagents", "maxPlannerSubagents"],
+        ["issue-planner", "write", "opener", "reuse", "task"],
+      ),
+      ...role(
+        "ticket-planner",
+        ["maxPlannerSubagents"],
+        ["issue-planner", "write", "opener", "reuse", "ticket-list", "ticket-list-review"],
+      ),
+      ...role("spec-planner", [], ["write", "opener", "reuse"]),
+      ...role("question", [], []),
+    ]);
+    for (const entry of entries) expect(entry.description, String(entry.path)).toMatch(/\w/);
+    // Only sessions, a role and the config of a role are optional.
+    expect(entries.filter((entry) => entry.required === false).map((entry) => entry.path)).toEqual([
+      root,
+      ...roles.flatMap((name) => [
+        `${root}.${name}`,
+        ...["config", "config.trustedExtensions", "config.correctiveTurns"].map((key) => `${root}.${name}.${key}`),
+      ]),
+    ]);
+    expect(entries.filter((entry) => entry.provider === "pi").map((entry) => entry.path)).toEqual(
+      roles.flatMap((name) => [`${root}.${name}.config.trustedExtensions`, `${root}.${name}.config.correctiveTurns`]),
+    );
+    const byPath = new Map(entries.map((entry) => [entry.path, entry]));
+    for (const name of roles) {
+      expect(byPath.get(`${root}.${name}.provider`)).toMatchObject({ acceptedValues: ["claude", "pi"] });
+      expect(byPath.get(`${root}.${name}.effort`)).toMatchObject({
+        acceptedValues: ["low", "medium", "high", "xhigh", "max"],
+      });
+      expect(byPath.get(`${root}.${name}`)?.description).toMatch(new RegExp(name.replace("-", " "), "i"));
+    }
+  });
+
   it("prints the selected path and all descendants in schema order", async () => {
     const entries = entriesOf((await showConfigSchemaRun("repos.<key>.forge")).out);
 

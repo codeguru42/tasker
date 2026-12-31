@@ -217,6 +217,82 @@ export function withAssistant(config: Config, repoKey: string, assistant: unknow
   return { ...config, repos: { ...config.repos, [repoKey]: { ...config.repos[repoKey], assistant: parsed } } };
 }
 
+type SessionRole = "orchestrator" | "ticket-planner" | "spec-planner" | "question";
+type SessionProvider = "claude" | "pi";
+
+// The model and the effort of each session role. No two roles share a model or an effort, so a test finds a read of the
+// wrong role.
+const SESSION_ROLE_MODELS: Record<SessionRole, Record<SessionProvider, string> & { effort: string }> = {
+  orchestrator: { claude: "opus", pi: "openai-codex/gpt-5", effort: "high" },
+  "ticket-planner": { claude: "sonnet", pi: "openrouter/auto", effort: "xhigh" },
+  "spec-planner": { claude: "haiku", pi: "openai-codex/gpt-5-codex", effort: "max" },
+  question: { claude: "claude-opus-5-5", pi: "openrouter/openai/gpt-5", effort: "low" },
+};
+
+// The entry of a session role in the raw configuration, with each required key and without config. A new object for each
+// call, so a test can change it freely.
+export function sessionRole(role: SessionRole, provider: SessionProvider = "claude"): Record<string, unknown> {
+  const subagent = () => ({
+    model: provider === "claude" ? "claude-sonnet-5-5" : "openrouter/anthropic/claude-sonnet-5",
+    effort: "medium",
+  });
+  const issuePlanner = () => ({
+    ...subagent(),
+    subagents: { "issue-draft": subagent(), "issue-review": subagent(), "issue-post": subagent() },
+  });
+  const shared = () => ({ write: subagent(), opener: subagent(), reuse: subagent() });
+  const ownKeys: Record<SessionRole, Record<string, unknown>> = {
+    orchestrator: {
+      maxTaskSubagents: 2,
+      maxPlannerSubagents: 4,
+      subagents: { "issue-planner": issuePlanner(), ...shared(), task: subagent() },
+    },
+    "ticket-planner": {
+      maxPlannerSubagents: 5,
+      subagents: {
+        "issue-planner": issuePlanner(),
+        ...shared(),
+        "ticket-list": subagent(),
+        "ticket-list-review": subagent(),
+      },
+    },
+    "spec-planner": { subagents: shared() },
+    question: {},
+  };
+  const { [provider]: model, effort } = SESSION_ROLE_MODELS[role];
+  return { provider, model, effort, ...ownKeys[role] };
+}
+
+// The raw entry sessions with all four session roles. providers gives the provider of a role, and the default is claude.
+export function completeSessions(
+  providers: Partial<Record<SessionRole, SessionProvider>> = {},
+): Record<SessionRole, Record<string, unknown>> {
+  return {
+    orchestrator: sessionRole("orchestrator", providers.orchestrator),
+    "ticket-planner": sessionRole("ticket-planner", providers["ticket-planner"]),
+    "spec-planner": sessionRole("spec-planner", providers["spec-planner"]),
+    question: sessionRole("question", providers.question),
+  };
+}
+
+// Raw session roles after the loader filled in the defaults of config. The keys have the order of the output.
+export function sessionsWithDefaults(
+  sessions: Record<string, Record<string, unknown>>,
+): Record<string, Record<string, unknown>> {
+  return Object.fromEntries(
+    Object.entries(sessions).map(([role, { provider, model, effort, ...ownKeys }]) => [
+      role,
+      {
+        provider,
+        model,
+        effort,
+        config: provider === "pi" ? { trustedExtensions: [], correctiveTurns: 1 } : {},
+        ...ownKeys,
+      },
+    ]),
+  );
+}
+
 // The loader error for a missing or unknown provider of an assistant role in the repo tasker.
 export function providerIssue(role: string): string {
   return `repos.tasker.assistant.${role}.provider: Invalid option: expected one of "claude"|"pi"|"codex"`;

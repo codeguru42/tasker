@@ -6,7 +6,7 @@ import type { Milestone } from "../../src/issues/milestone.js";
 import { shellQuote } from "../../src/shell-quote.js";
 import { roleDatabasePath } from "../../src/store/layout.js";
 import { runCommand } from "../helpers/cli.js";
-import { useOneRepoConfig } from "../helpers/config.js";
+import { completeSessions, useOneRepoConfig } from "../helpers/config.js";
 import { pathWithFirst } from "../helpers/fake-commands.js";
 import {
   failedGhAnswer,
@@ -65,7 +65,7 @@ const NEW_MILESTONE = [readAnswer(), createAnswer];
 const tabAnswer = newTabAnswer(OWN_NAME);
 
 interface FixtureOptions {
-  sessions?: { kind: "claude" | "pi"; models: Record<string, { model: string; effort: string }> };
+  sessions?: Record<string, unknown>;
   issueTracker?: Record<string, unknown>;
   // false makes no approved spec.
   spec?: boolean;
@@ -1859,6 +1859,120 @@ describe("ticket-planner start --handoff", () => {
       err: `Herdr start failed: agent_name_taken\nthe start failed\n${NEW_SESSION_ID_LINES}${NEW_SESSION_STILL_RUNS}cannot remove the new session from the role database: removal refused\n`,
     });
     expect(fixture.rows()).toEqual(withNewSession(before, roleId));
+  });
+});
+
+describe("the session entry of a ticket planner", () => {
+  const MISSING = `repos.${REPO_KEY}.sessions.ticket-planner is missing: add this entry to the configuration file\n`;
+  const withoutEntry = () => ({ ...completeSessions(), "ticket-planner": undefined });
+
+  describe.each([
+    { provider: "claude", other: "pi", args: ["--model", "sonnet", "--effort", "xhigh"] },
+    {
+      provider: "pi",
+      other: "claude",
+      args: ["--provider", "openrouter", "--model", "openrouter/auto", "--thinking", "xhigh"],
+    },
+  ] as const)("with the provider $provider", ({ provider, other, args }) => {
+    const sessions = completeSessions({
+      orchestrator: other,
+      "ticket-planner": provider,
+      "spec-planner": other,
+      question: other,
+    });
+    const expected = { kind: provider, sessionArgs: [...args] };
+
+    it("gives the provider, the model and the effort to a start with an initial name", async () => {
+      const session = useTicketPlanner({ sessions }).sessionAnswer({}, expected);
+
+      const { result, herdrCalls } = await runStartCommand(
+        { gh: NEW_MILESTONE, herdr: [tabAnswer, session] },
+        ...START,
+      );
+
+      expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+      expect(herdrCalls).toEqual([tabAnswer.args, session.args]);
+    });
+
+    it("gives the provider, the model and the effort to a start with no initial name", async () => {
+      useTicketPlanner({ spec: false, sessions });
+      const answers = noNameAnswers(expected);
+
+      const { result, herdrCalls } = await runStartCommand({ herdr: answers }, ...START_NO_NAME);
+
+      expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+      expect(herdrCalls).toEqual(answers.map((answer) => expectedCall(answer.args)));
+    });
+
+    it("gives the provider, the model and the effort to a start with --handoff", async () => {
+      const fixture = useHandoff({ sessions });
+      await fixture.seedTicketPlanner();
+      const newTab = newTabAnswer(HANDOFF_OWN_NAME, NEW_SESSION);
+      const session = fixture.sessionAnswer({}, expected);
+
+      const { result, herdrCalls } = await runStartCommand(
+        { herdr: [newTab, session], env: OLD_PANE },
+        ...HANDOFF_START,
+      );
+
+      expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
+      expect(herdrCalls).toEqual([newTab.args, session.args]);
+    });
+
+    it("decides the rename of the session by the provider", async () => {
+      useRequest({ sessions });
+
+      const { result, herdrCalls } = await runName(REQUEST_NAME);
+
+      expect(result).toMatchObject({ code: 0, err: "" });
+      const paneCalls = herdrCalls.filter(([group]) => group === "pane");
+      expect(paneCalls).toEqual(
+        provider === "claude"
+          ? [
+              ["pane", "send-text", "w1:p2", "/rename ticket-planner-fix-login"],
+              ["pane", "send-keys", "w1:p2", "enter"],
+            ]
+          : [],
+      );
+    });
+  });
+
+  it.each([
+    ["with an initial name", START],
+    ["with no initial name", START_NO_NAME],
+  ])("makes nothing in a start %s when the entry is missing", async (_name, argv) => {
+    const fixture = useTicketPlanner({ sessions: withoutEntry() });
+
+    const { result, ghCalls, herdrCalls } = await runStartCommand({}, ...argv);
+
+    expect(result).toEqual({ code: 1, out: "", err: MISSING });
+    expect([ghCalls, herdrCalls]).toEqual([[], []]);
+    expect(existsSync(fixture.ticketPlanner)).toBe(false);
+    expect(existsSync(fixture.dbPath)).toBe(false);
+  });
+
+  it("changes nothing in a start with --handoff when the entry is missing", async () => {
+    const fixture = useHandoff({ sessions: withoutEntry() });
+    await fixture.seedTicketPlanner();
+    const before = fixture.rows();
+
+    const { result, ghCalls, herdrCalls } = await runStartCommand({ env: OLD_PANE }, ...HANDOFF_START);
+
+    expect(result).toEqual({ code: 1, out: "", err: MISSING });
+    expect([ghCalls, herdrCalls]).toEqual([[], []]);
+    expect(existsSync(fixture.milestone)).toBe(false);
+    expect(fixture.rows()).toEqual(before);
+  });
+
+  it("gives no name when the entry is missing", async () => {
+    const fixture = useRequest({ sessions: withoutEntry() });
+
+    const { result, ghCalls, herdrCalls } = await runName(REQUEST_NAME);
+
+    expect(result).toEqual({ code: 1, out: "", err: MISSING });
+    expect([ghCalls, herdrCalls]).toEqual([[], []]);
+    expect(existsSync(fixture.nameFolder)).toBe(false);
+    expect(existsSync(fixture.dbPath)).toBe(false);
   });
 });
 

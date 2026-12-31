@@ -6,6 +6,7 @@ import { parseConfig } from "../../src/config/schema.js";
 import { IssueKeyError } from "../../src/issue-key/ref.js";
 import { resolveIssueKey } from "../../src/issue-key/resolve.js";
 import {
+  completeSessions,
   configWithTrackers,
   expectSameConfigFile,
   issueKeyErrorMessage,
@@ -14,6 +15,8 @@ import {
   OLD_LAYOUT_ISSUES,
   oldAssistantLayout,
   providerIssue,
+  sessionRole,
+  sessionsWithDefaults,
   splitRoleModelsRepo,
   threeRepoConfig,
   useConfigFile,
@@ -181,6 +184,52 @@ describe("withAssistant", () => {
 
     expect(changed).toEqual({ ...before, repos: { tasker: { ...before.repos.tasker, assistant: expected } } });
     expect(config).toEqual(before);
+  });
+});
+
+describe("sessionRole", () => {
+  it("gives only provider, model and effort for question, with the default provider claude", () => {
+    expect(Object.keys(sessionRole("question"))).toEqual(["provider", "model", "effort"]);
+    expect(sessionRole("question")).toMatchObject({ provider: "claude" });
+    expect(sessionRole("question", "pi")).toMatchObject({ provider: "pi" });
+  });
+
+  it("gives a new object for each call", () => {
+    const changed = sessionRole("spec-planner").subagents as Record<string, unknown>;
+    delete changed.write;
+
+    expect(sessionRole("spec-planner").subagents).toHaveProperty("write");
+  });
+});
+
+describe("completeSessions", () => {
+  it.each(["claude", "pi"] as const)("gives each role another model and another effort for %s", (provider) => {
+    const roles = Object.values(
+      completeSessions({
+        orchestrator: provider,
+        "ticket-planner": provider,
+        "spec-planner": provider,
+        question: provider,
+      }),
+    );
+
+    expect(roles).toHaveLength(4);
+    expect(new Set(roles.map((role) => role.provider))).toEqual(new Set([provider]));
+    expect(new Set(roles.map((role) => role.model)).size).toBe(4);
+    expect(new Set(roles.map((role) => role.effort)).size).toBe(4);
+  });
+
+  it.each([
+    ["claude for each role", {}],
+    ["mixed providers", { "ticket-planner": "pi", question: "pi" }],
+    ["the other mixed providers", { orchestrator: "pi", "spec-planner": "pi" }],
+  ] as const)("passes the loader with %s, and sessionsWithDefaults gives the result", (_name, providers) => {
+    const raw = validConfig();
+    raw.repos.tasker.sessions = completeSessions(providers);
+
+    const { sessions } = parseConfig(raw, {}, "/home/me").repos.tasker;
+
+    expect(sessions).toEqual(sessionsWithDefaults(completeSessions(providers)));
   });
 });
 

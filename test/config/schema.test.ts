@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { ConfigError, parseConfig } from "../../src/config/schema.js";
 import {
+  completeSessions,
   configWithTrackers,
   mixedAssistant,
   mixedAssistantWithDefaults,
   OLD_LAYOUT_ISSUES,
   oldAssistantLayout,
   providerIssue,
+  sessionRole,
+  sessionsWithDefaults,
   validConfig,
 } from "../helpers/config.js";
 import { configIssuesOf } from "../helpers/errors.js";
@@ -1125,6 +1128,288 @@ describe("parseConfig sessions", () => {
     const issues = issuesOf(raw);
     expect(issues).toContain("repos.tasker.assistant.plan.model: is not a claude model: gpt-5");
     expect(issues).toContain("repos.tasker.sessions.models.orchestrator.model: is not a claude model: gpt-5");
+  });
+});
+
+describe("parseConfig session roles", () => {
+  const ROOT = "repos.tasker.sessions";
+  const MISSING_OBJECT = "Invalid input: expected object, received undefined";
+  const PROVIDER_ERROR = 'Invalid option: expected one of "claude"|"pi"';
+  const EFFORT_ERROR = 'Invalid option: expected one of "low"|"medium"|"high"|"xhigh"|"max"';
+  const ISSUE_SUBAGENTS = ["issue-draft", "issue-review", "issue-post"];
+  const SUBAGENTS = {
+    orchestrator: ["issue-planner", "write", "opener", "reuse", "task"],
+    "ticket-planner": ["issue-planner", "write", "opener", "reuse", "ticket-list", "ticket-list-review"],
+    "spec-planner": ["write", "opener", "reuse"],
+  };
+
+  // The raw configuration with complete sessions after change.
+  function withSessions(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    change: (sessions: Record<string, any>) => void = () => undefined,
+    providers: Parameters<typeof completeSessions>[0] = {},
+  ): Record<string, unknown> {
+    const raw = validConfig();
+    raw.repos.tasker.sessions = completeSessions(providers);
+    change(raw.repos.tasker.sessions);
+    return raw;
+  }
+
+  // The issues of the raw configuration in alphabetical order, without the start of the path of sessions.
+  const sessionIssues = (raw: unknown) =>
+    issuesOf(raw)
+      .map((line) => line.replace(`${ROOT}.`, ""))
+      .sort();
+
+  it("loads four complete roles with mixed providers and fills in only the defaults of config", () => {
+    const providers = { "ticket-planner": "pi", question: "pi" } as const;
+
+    expect(parsedRepo(withSessions(undefined, providers)).sessions).toEqual(
+      sessionsWithDefaults(completeSessions(providers)),
+    );
+  });
+
+  it("gives no value for a file with no sessions", () => {
+    expect(parsedRepo(validConfig()).sessions).toBeUndefined();
+  });
+
+  it("loads an empty sessions and adds no role", () => {
+    const raw = validConfig();
+    raw.repos.tasker.sessions = {};
+
+    expect(parsedRepo(raw).sessions).toEqual({});
+  });
+
+  it.each(["orchestrator", "ticket-planner", "spec-planner", "question"] as const)("loads only the role %s", (role) => {
+    const raw = validConfig();
+    raw.repos.tasker.sessions = { [role]: sessionRole(role) };
+
+    expect(parsedRepo(raw).sessions).toEqual(sessionsWithDefaults({ [role]: sessionRole(role) }));
+  });
+
+  it("keeps the two issue-planner entries apart", () => {
+    const raw = withSessions((sessions) => {
+      sessions.orchestrator.subagents["issue-planner"].subagents["issue-draft"].model = "opus";
+      sessions["ticket-planner"].subagents["issue-planner"].subagents["issue-draft"].model = "haiku";
+    });
+
+    expect(parsedRepo(raw).sessions).toMatchObject({
+      orchestrator: { subagents: { "issue-planner": { subagents: { "issue-draft": { model: "opus" } } } } },
+      "ticket-planner": { subagents: { "issue-planner": { subagents: { "issue-draft": { model: "haiku" } } } } },
+    });
+  });
+
+  it("loads the config of a pi role", () => {
+    const config = { trustedExtensions: ["builtin:codemode"], correctiveTurns: 2 };
+    const raw = withSessions((sessions) => (sessions.question.config = config), { question: "pi" });
+
+    expect(parsedRepo(raw).sessions).toMatchObject({ question: { config } });
+  });
+
+  it.each([
+    ["kind", "claude"],
+    ["models", {}],
+    ["maxPlannerSubagents", 3],
+    ["maxTaskSubagents", 3],
+    ["planner", {}],
+  ])("rejects the key %s of sessions", (key, value) => {
+    expect(sessionIssues(withSessions((sessions) => (sessions[key] = value)))).toEqual([`${key}: unrecognized key`]);
+  });
+
+  describe.each(["orchestrator", "ticket-planner", "spec-planner", "question"])("the role %s", (role) => {
+    it.each([undefined, "codex"])("rejects the provider %j", (provider) => {
+      expect(sessionIssues(withSessions((sessions) => (sessions[role].provider = provider)))).toEqual([
+        `${role}.provider: ${PROVIDER_ERROR}`,
+      ]);
+    });
+
+    it("requires the model and the effort", () => {
+      const raw = withSessions((sessions) => {
+        delete sessions[role].model;
+        delete sessions[role].effort;
+      });
+
+      expect(sessionIssues(raw)).toEqual([
+        `${role}.effort: ${EFFORT_ERROR}`,
+        `${role}.model: Invalid input: expected string, received undefined`,
+      ]);
+    });
+
+    it("rejects a model of another provider", () => {
+      expect(sessionIssues(withSessions((sessions) => (sessions[role].model = "gpt-5")))).toEqual([
+        `${role}.model: is not a claude model: gpt-5`,
+      ]);
+    });
+
+    it("rejects a role that is a string", () => {
+      expect(sessionIssues(withSessions((sessions) => (sessions[role] = "opus")))).toEqual([
+        `${role}: Invalid input: expected object, received string`,
+      ]);
+    });
+
+    it("rejects a pi key in the config of a claude role", () => {
+      expect(sessionIssues(withSessions((sessions) => (sessions[role].config = { correctiveTurns: 2 })))).toEqual([
+        `${role}.config.correctiveTurns: unrecognized key`,
+      ]);
+    });
+  });
+
+  it.each(Object.entries(SUBAGENTS).flatMap(([role, names]) => names.map((name) => [role, name])))(
+    "requires in %s the subagent %s",
+    (role, name) => {
+      expect(sessionIssues(withSessions((sessions) => (sessions[role].subagents[name] = undefined)))).toEqual([
+        `${role}.subagents.${name}: ${MISSING_OBJECT}`,
+      ]);
+    },
+  );
+
+  it.each(["orchestrator", "ticket-planner"].flatMap((role) => ISSUE_SUBAGENTS.map((name) => [role, name])))(
+    "requires in the issue-planner of %s the subagent %s",
+    (role, name) => {
+      const raw = withSessions((sessions) => (sessions[role].subagents["issue-planner"].subagents[name] = undefined));
+
+      expect(sessionIssues(raw)).toEqual([`${role}.subagents.issue-planner.subagents.${name}: ${MISSING_OBJECT}`]);
+    },
+  );
+
+  it.each(Object.keys(SUBAGENTS))("requires the key subagents in %s", (role) => {
+    expect(sessionIssues(withSessions((sessions) => delete sessions[role].subagents))).toEqual([
+      `${role}.subagents: ${MISSING_OBJECT}`,
+    ]);
+  });
+
+  it("requires the key subagents in an issue-planner", () => {
+    const raw = withSessions((sessions) => delete sessions.orchestrator.subagents["issue-planner"].subagents);
+
+    expect(sessionIssues(raw)).toEqual([`orchestrator.subagents.issue-planner.subagents: ${MISSING_OBJECT}`]);
+  });
+
+  it("rejects the key subagents in question", () => {
+    expect(sessionIssues(withSessions((sessions) => (sessions.question.subagents = {})))).toEqual([
+      "question.subagents: unrecognized key",
+    ]);
+  });
+
+  it.each([
+    ["orchestrator", "ticket-list"],
+    ["ticket-planner", "task"],
+    ["spec-planner", "issue-planner"],
+  ])("rejects in %s the subagent %s of another role", (role, name) => {
+    expect(sessionIssues(withSessions((sessions) => (sessions[role].subagents[name] = {})))).toEqual([
+      `${role}.subagents.${name}: unrecognized key`,
+    ]);
+  });
+
+  describe.each([
+    ["orchestrator", "maxTaskSubagents"],
+    ["orchestrator", "maxPlannerSubagents"],
+    ["ticket-planner", "maxPlannerSubagents"],
+  ])("the limit %s.%s", (role, limit) => {
+    it.each([
+      [undefined, "Invalid input: expected number, received undefined"],
+      [0, "Too small: expected number to be >0"],
+      [1.5, "Invalid input: expected int, received number"],
+      ["3", "Invalid input: expected number, received string"],
+    ])("rejects the value %j", (value, message) => {
+      expect(sessionIssues(withSessions((sessions) => (sessions[role][limit] = value)))).toEqual([
+        `${role}.${limit}: ${message}`,
+      ]);
+    });
+  });
+
+  it.each([
+    ["ticket-planner", "maxTaskSubagents"],
+    ["spec-planner", "maxPlannerSubagents"],
+    ["question", "maxPlannerSubagents"],
+  ])("rejects in %s the limit %s", (role, limit) => {
+    expect(sessionIssues(withSessions((sessions) => (sessions[role][limit] = 3)))).toEqual([
+      `${role}.${limit}: unrecognized key`,
+    ]);
+  });
+
+  it("reports a missing subagent and a missing limit in one run", () => {
+    const raw = withSessions((sessions) => {
+      delete sessions.orchestrator.subagents.opener;
+      delete sessions.orchestrator.maxTaskSubagents;
+    });
+
+    expect(sessionIssues(raw)).toEqual([
+      "orchestrator.maxTaskSubagents: Invalid input: expected number, received undefined",
+      `orchestrator.subagents.opener: ${MISSING_OBJECT}`,
+    ]);
+  });
+
+  it("rejects a nested model of another provider, also next to a missing sibling", () => {
+    const raw = withSessions((sessions) => {
+      const { subagents } = sessions.orchestrator.subagents["issue-planner"];
+      subagents["issue-draft"].model = "gpt-5";
+      delete subagents["issue-post"];
+    });
+
+    expect(issuesOf(raw).sort()).toEqual([
+      `${ROOT}.orchestrator.subagents.issue-planner.subagents.issue-draft.model: is not a claude model: gpt-5`,
+      `${ROOT}.orchestrator.subagents.issue-planner.subagents.issue-post: ${MISSING_OBJECT}`,
+    ]);
+  });
+
+  it("rejects a claude model of a subagent under a pi role", () => {
+    const raw = withSessions((sessions) => (sessions["spec-planner"].subagents.write.model = "opus"), {
+      "spec-planner": "pi",
+    });
+
+    expect(sessionIssues(raw)).toEqual([
+      "spec-planner.subagents.write.model: is not a pi model in the form <provider>/<model-id>: opus",
+    ]);
+  });
+
+  it("rejects a provider and a config in a subagent", () => {
+    const raw = withSessions((sessions) =>
+      Object.assign(sessions.orchestrator.subagents.write, { provider: "claude", config: {} }),
+    );
+
+    expect(sessionIssues(raw)).toEqual([
+      "orchestrator.subagents.write.config: unrecognized key",
+      "orchestrator.subagents.write.provider: unrecognized key",
+    ]);
+  });
+
+  it.each([undefined, "codex"])(
+    "reports the provider %j and a bad effort in a nested subagent in one run",
+    (provider) => {
+      const raw = withSessions((sessions) => {
+        sessions.orchestrator.provider = provider;
+        sessions.orchestrator.subagents["issue-planner"].subagents["issue-review"].effort = "huge";
+      });
+
+      expect(sessionIssues(raw)).toEqual([
+        `orchestrator.provider: ${PROVIDER_ERROR}`,
+        `orchestrator.subagents.issue-planner.subagents.issue-review.effort: ${EFFORT_ERROR}`,
+      ]);
+    },
+  );
+
+  it("does not test the config and the form of a model without a known provider", () => {
+    const raw = withSessions((sessions) => {
+      delete sessions.question.provider;
+      sessions.question.model = "gpt-5";
+      sessions.question.config = { bogus: 1 };
+    });
+
+    expect(sessionIssues(raw)).toEqual([`question.provider: ${PROVIDER_ERROR}`]);
+  });
+
+  it("reports the errors of two roles and of the rest of the file in one run", () => {
+    const raw = withSessions((sessions) => {
+      sessions.orchestrator.effort = "huge";
+      sessions.question.model = "gpt-5";
+    });
+    raw.bogus = 1;
+
+    expect(sessionIssues(raw)).toEqual([
+      "bogus: unrecognized key",
+      `orchestrator.effort: ${EFFORT_ERROR}`,
+      "question.model: is not a claude model: gpt-5",
+    ]);
   });
 });
 

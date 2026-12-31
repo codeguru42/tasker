@@ -5,7 +5,7 @@ import { commands } from "../../src/commands/index.js";
 import type { Milestone } from "../../src/issues/milestone.js";
 import { roleDatabasePath } from "../../src/store/layout.js";
 import { runCommand } from "../helpers/cli.js";
-import { useOneRepoConfig } from "../helpers/config.js";
+import { completeSessions, useOneRepoConfig } from "../helpers/config.js";
 import { failedGhAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
 import {
   type HerdrAnswer,
@@ -119,6 +119,66 @@ describe("orchestrator start", () => {
 
     expect(result.code).toBe(0);
     expect(herdrCalls).toEqual([tabAnswer.args, session.args]);
+  });
+
+  describe("the session entry", () => {
+    const SET_NAME = "orchestrator-docs-fix";
+    const START_SET = ["orchestrator", "start", "Docs fix", "--repo", REPO_KEY, "--issues", `${REPO_KEY}#756`];
+
+    it.each([
+      { provider: "claude", other: "pi", args: ["--model", "opus", "--effort", "high"] },
+      {
+        provider: "pi",
+        other: "claude",
+        args: ["--provider", "openai-codex", "--model", "openai-codex/gpt-5", "--thinking", "high"],
+      },
+    ] as const)("starts a $provider session with the entry of orchestrator", async ({ provider, other, args }) => {
+      const { folderOf, sessionAnswer } = useOrchestrator({
+        sessions: completeSessions({
+          orchestrator: provider,
+          "ticket-planner": other,
+          "spec-planner": other,
+          question: other,
+        }),
+      });
+      const session = sessionAnswer({}, { kind: provider, sessionArgs: [...args] });
+      const setTab = newTabAnswer(SET_NAME);
+      const setSession = sessionStartAnswer({
+        agentName: SET_NAME,
+        kind: provider,
+        sessionArgs: ["-n", SET_NAME, ...args],
+        prompt: orchestratorSetPrompt({
+          slug: "docs-fix",
+          issueKeys: `${REPO_KEY}#756`,
+          folder: folderOf("docs-fix"),
+        }),
+      });
+
+      const milestone = await runStartCommand({ gh: [OPEN_MILESTONE], herdr: [tabAnswer, session] }, ...START);
+      const set = await runStartCommand({ herdr: [setTab, setSession] }, ...START_SET);
+
+      expect(milestone.result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+      expect(milestone.herdrCalls).toEqual([tabAnswer.args, session.args]);
+      expect(set.result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+      expect(set.herdrCalls).toEqual([setTab.args, setSession.args]);
+    });
+
+    it.each([
+      ["a milestone", START],
+      ["a ticket set", START_SET],
+    ])("makes nothing for %s when the entry of orchestrator is missing", async (_name, argv) => {
+      const { dataRoot } = useOrchestrator({ sessions: { ...completeSessions(), orchestrator: undefined } });
+
+      const { result, ghCalls, herdrCalls } = await runStartCommand({}, ...argv);
+
+      expect(result).toEqual({
+        code: 1,
+        out: "",
+        err: `repos.${REPO_KEY}.sessions.orchestrator is missing: add this entry to the configuration file\n`,
+      });
+      expect([ghCalls, herdrCalls]).toEqual([[], []]);
+      expect(existsSync(dataRoot)).toBe(false);
+    });
   });
 
   it.each([

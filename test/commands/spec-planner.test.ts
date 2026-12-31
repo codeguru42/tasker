@@ -33,7 +33,7 @@ import {
 import { logLine, pathWithFirst, readArgLog, writeFakeCommand } from "../helpers/fake-commands.js";
 import { fakeGh, type FakeGhAnswer, ghTokenAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
 import { runCommand } from "../helpers/cli.js";
-import { useDataRootConfig, validConfig } from "../helpers/config.js";
+import { completeSessions, useDataRootConfig, validConfig } from "../helpers/config.js";
 import { herdrScriptsDir } from "../helpers/herdr.js";
 import { endNewestSpecPlanner, openPlannerStoreAt, withPlannerStoreAt } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
@@ -180,6 +180,8 @@ function useTerminalFixture(
   options: {
     repoKey?: string;
     specPlannerModel?: { model: string; effort: string } | null;
+    // The whole entry sessions of the repo. specPlannerModel then has no effect.
+    sessions?: Record<string, unknown>;
     // The issueTracker of each other repo. Such a repo copies the base repo and has its own remote.
     otherRepos?: Record<string, Record<string, unknown>>;
   } = {},
@@ -196,20 +198,23 @@ function useTerminalFixture(
   sessions.models ??= {};
   if (options.specPlannerModel === null) delete sessions.models["spec-planner"];
   else sessions.models["spec-planner"] = options.specPlannerModel ?? { model: "opus", effort: "high" };
+  if (options.sessions !== undefined) config.repos[repoKey].sessions = options.sessions;
   for (const [key, issueTracker] of Object.entries(options.otherRepos ?? {})) {
     config.repos[key] = { ...config.repos[repoKey], remote: `git@example.com:${key}.git`, issueTracker };
   }
   const fixture = useDataRootConfig(config);
   const bin = useTempDir("tasker-spec-planner-terminal-bin-");
   const argLog = join(bin, "claude.args");
+  const piArgLog = join(bin, "pi.args");
   writeFakeCommand(bin, "claude", logLine(argLog));
+  writeFakeCommand(bin, "pi", logLine(piArgLog));
   useProcessEnv({
     HERDR_PANE_ID: "w11:p20",
     HERDR_TAB_ID: "old-tab",
     HERDR_WORKSPACE_ID: "old-workspace",
     PATH: pathWithFirst(bin, process.env),
   });
-  return { ...fixture, repoKey, argLog };
+  return { ...fixture, repoKey, argLog, piArgLog };
 }
 
 function useSayHiFixture(options: Pick<NonNullable<Parameters<typeof useTerminalFixture>[0]>, "otherRepos"> = {}) {
@@ -2218,6 +2223,70 @@ describe("the tab and the pane of a start", () => {
     expect(await start("--no-session")).toMatchObject({ code: 0, err: "" });
 
     expect(tables().roleSessions).toMatchObject([{ tab_id: null, pane_id: "w1:p1" }]);
+  });
+});
+
+describe("the session entry of a spec planner", () => {
+  // The start of "Spec Work" with these sessions, a fake claude, a fake pi and a fake herdr.
+  function useSessions(sessions: Record<string, unknown>) {
+    setHerdrStubs();
+    vi.mocked(openHerdrTab).mockResolvedValue({ tabId: "w1:t2", paneId: "w1:p2" });
+    vi.mocked(startHerdrSession).mockResolvedValue(undefined);
+    const { dataRoot, argLog, piArgLog } = useTerminalFixture({ sessions });
+    return {
+      dataRoot,
+      calls: () => ({ claude: readArgLog(argLog), pi: readArgLog(piArgLog) }),
+      start: (...options: string[]) => runSpecPlanner("start", "Spec Work", "--repo", "tasker", ...options),
+    };
+  }
+
+  describe.each([
+    { provider: "claude", other: "pi", args: ["--model", "haiku", "--effort", "max"] },
+    {
+      provider: "pi",
+      other: "claude",
+      args: ["--provider", "openai-codex", "--model", "openai-codex/gpt-5-codex", "--thinking", "max"],
+    },
+  ] as const)("with the provider $provider", ({ provider, other, args }) => {
+    const sessions = completeSessions({
+      orchestrator: other,
+      "ticket-planner": other,
+      "spec-planner": provider,
+      question: other,
+    });
+    const sessionArgs = ["-n", "spec-planner-spec-work", ...args];
+
+    it("gives the provider, the model and the effort to a start in the current terminal", async () => {
+      const { calls, start } = useSessions(sessions);
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(calls()).toEqual({ claude: [], pi: [], [provider]: [[...sessionArgs, expect.any(String)]] });
+    });
+
+    it("gives the provider, the model and the effort to a start with --new-tab", async () => {
+      const { calls, start } = useSessions(sessions);
+
+      expect(await start("--new-tab")).toMatchObject({ code: 0, err: "" });
+
+      expect(vi.mocked(startHerdrSession).mock.calls).toMatchObject([[{ kind: provider, args: sessionArgs }]]);
+      expect(calls()).toEqual({ claude: [], pi: [] });
+    });
+  });
+
+  it.each(START_FORMS)("makes nothing for %s when the entry is missing", async (_form, options) => {
+    const { dataRoot, calls, start } = useSessions({ ...completeSessions(), "spec-planner": undefined });
+
+    expect(await start(...options)).toEqual({
+      code: 1,
+      out: "",
+      err: "repos.tasker.sessions.spec-planner is missing: add this entry to the configuration file\n",
+    });
+
+    expect(existsSync(dataRoot)).toBe(false);
+    expect(openHerdrTab).not.toHaveBeenCalled();
+    expect(startHerdrSession).not.toHaveBeenCalled();
+    expect(calls()).toEqual({ claude: [], pi: [] });
   });
 });
 

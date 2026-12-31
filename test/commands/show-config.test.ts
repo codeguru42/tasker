@@ -6,7 +6,14 @@ import { SESSION_ROLES } from "../../src/config/schema.js";
 import { loadConfig } from "../../src/config/load.js";
 import { captureIo, runCommand, runHelp } from "../helpers/cli.js";
 import { printedJson } from "../helpers/command-output.js";
-import { mixedAssistant, mixedAssistantWithDefaults, useConfigFile, validConfig } from "../helpers/config.js";
+import {
+  completeSessions,
+  mixedAssistant,
+  mixedAssistantWithDefaults,
+  sessionsWithDefaults,
+  useConfigFile,
+  validConfig,
+} from "../helpers/config.js";
 import { useProcessEnv } from "../helpers/temp.js";
 import { expectNoFakeSecret, FAKE_EMAIL, FAKE_TOKEN } from "../helpers/fake-credentials.js";
 
@@ -111,6 +118,29 @@ describe("show-config", () => {
     expect(io.out).toEqual([]);
     expect(io.err.join("")).toContain("Invalid configuration:");
     expect(io.err.join("")).toContain("repos.tasker.sessions.maxTaskSubagents");
+  });
+
+  it("prints each session role with its limits, its subagents and the defaults of config", async () => {
+    const providers = { "ticket-planner": "pi" } as const;
+    const raw = validConfig();
+    raw.repos.tasker.sessions = completeSessions(providers);
+    useConfigFile(() => JSON.stringify(raw));
+
+    const result = await showConfigRun("--repo", "tasker");
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(JSON.parse(result.out).sessions).toEqual(sessionsWithDefaults(completeSessions(providers)));
+  });
+
+  it("prints no key sessions for a repo with no sessions, and null with --all", async () => {
+    useConfigFile(() => JSON.stringify(validConfig()));
+
+    const plain = await showConfigRun("--repo", "tasker");
+    const all = await showConfigRun("--repo", "tasker", "--all");
+
+    expect(plain).toMatchObject({ code: 0, err: "" });
+    expect(JSON.parse(plain.out)).not.toHaveProperty("sessions");
+    expect(JSON.parse(all.out)).toHaveProperty("sessions", null);
   });
 
   it("prints only the repo that --repo names", async () => {
