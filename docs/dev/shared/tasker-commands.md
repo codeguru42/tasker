@@ -29,10 +29,15 @@ allowed form is `tasker task refine <issue> "$(cat <absolute path of the file>)"
 not expand backticks or `$` in the text of the file. As a result, the warning above covers only the text on the command
 line.
 
-The reason: the repo file `.claude/settings.json` allows `Bash(tasker *)`. A Bash call matches this permission rule only
-when the call is one `tasker` command. Claude Code sends a call that does not match to the classifier of its auto mode
-(the check that allows or denies a tool call). The classifier can deny the call. A form that ran before can still get a
-denial.
+The orchestrator and its task subagents never send `--provider`, `--model`, `--effort` or `--config` with a
+`tasker task` command. Each of these commands reads its values from the configuration. This rule wins over the words
+"the options of the command" in the plain form above.
+[Override options](../../../skills/tasker/SKILL.md#override-options) says what the four options do.
+
+The reason for the plain form: the repo file `.claude/settings.json` allows `Bash(tasker *)`. A Bash call matches this
+permission rule only when the call is one `tasker` command. Claude Code sends a call that does not match to the
+classifier of its auto mode (the check that allows or denies a tool call). The classifier can deny the call. A form that
+ran before can still get a denial.
 
 If the classifier denies a `tasker` command in the plain form, the task subagent does not try another form. The task
 subagent follows [the tool-block rule](#the-tool-block-rule). The command did not run.
