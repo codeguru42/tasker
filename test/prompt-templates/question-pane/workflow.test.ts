@@ -1415,6 +1415,29 @@ describe("the start of each session of the ticket planner in the docs", () => {
     );
   });
 
+  describe.each(["The start of a session by the user", "The start of a herdr session"])(
+    "the entry of the role in the section: %s",
+    (heading) => {
+      it("is at the path of the role and gives the provider", () => {
+        const section = sessionsSection(heading);
+        expect(section).toContain("sessions.<role>");
+        expect(section).toContain("`provider`");
+      });
+
+      it("stops the start if it is missing", () => {
+        const section = sessionsSection(heading);
+        expect(section).toMatch(/finds no entry.{0,120}does not (?:start|open)/i);
+        expect(section).toMatch(/names? the missing path/i);
+      });
+
+      it.each(["sessions.models", "sessions.kind"])("does not name the old key %s", (key) => {
+        const section = sessionsSection(heading);
+        expect(section).not.toBe("");
+        expect(section).not.toContain(key);
+      });
+    },
+  );
+
   it("links from the own name to the home", () => {
     const section = sessionsSection("The read of the own name");
     expect(section).toContain("starts the first session of a milestone");
