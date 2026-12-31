@@ -119,3 +119,41 @@ describe("the overrides of a start in docs/config.md", () => {
       );
   });
 });
+
+describe("the stored start values in docs/dev/code/data-root.md", () => {
+  const section = markdownSection(readDoc("docs/dev/code/data-root.md"), "The role database") ?? "";
+
+  it.each([
+    ["session_id", "The random UUID that tasker gave the session with `--session-id`."],
+    ["provider_session_id", "NULL for `claude` and for `pi`, because both use the session ID of tasker."],
+    ["provider", "The provider of the session."],
+    ["model", "The model of the session."],
+    ["effort", "The effort of the session."],
+    ["config", "The `config` of the session as JSON text, with no default filled in. `{}` if there is none."],
+    ["subagents", "The model and the effort of each subagent of both levels as JSON text."],
+  ])("have a table row for the column %s", (column, words) => {
+    const rows = section.split("\n").filter((line) => line.startsWith(`| \`${column}\` `));
+    expect(rows).toHaveLength(1);
+    expect(flat(rows[0])).toContain(words);
+  });
+
+  it.each([
+    "Schema version 6 adds the seven columns of the start values to `role_sessions`.",
+    "The start values of a session are the values of its role entry with the overrides of the start on top.",
+    "(../../sessions.md#the-overrides-of-a-start)",
+    // The rows with NULL
+    "A row that an older schema version stored has NULL in each of these columns.",
+    "With `--no-session`, `tasker spec-planner start` stores only `subagents`, and the other six columns are NULL.",
+    // The commands of a ticket planner
+    "`tasker ticket-planner name` stores the values of its option `--start-values`.",
+    "`tasker ticket-planner start --handoff` stores the values of the new session, and not those of the old session.",
+    // One set of values for the subagents
+    "The row holds one set of subagent values, as they were at the start.",
+    "The row is a history of the start, so a later change of the configuration does not change it.",
+    "tasker stores no row for a subagent.",
+    // The unique index
+    "Two rows cannot have the same session ID.",
+  ])("have their text in the section: %s", (words) => {
+    expect(flat(section)).toContain(words);
+  });
+});
