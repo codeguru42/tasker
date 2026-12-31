@@ -181,8 +181,9 @@ Sources: [the orchestrator-command rule](../shared/tasker-commands.md#the-orches
   - A read of the variables `HERDR_TAB_ID` and `HERDR_PANE_ID`, for the close of its tab or pane. The read of
     `HERDR_PANE_ID` is also for the ack of the start
 
-This list gives the forms of the kind `claude`. [The orchestrator folder](../shared/limits.md#the-orchestrator-folder)
-gives the forms of the kinds `pi` and `codex`, and no one measured them.
+This list gives the forms for an orchestrator with the provider `claude`.
+[The orchestrator folder](../shared/limits.md#the-orchestrator-folder) gives the forms for the providers `pi` and
+`codex`, and no one measured them.
 
 ## A task subagent for a whole ticket
 

@@ -37,9 +37,9 @@ The start of the close is the authority for the end of each role of the close an
 These steps of the close need no other word of the user:
 
 - The end of the role of the orchestrator, with its own close or its stop
-- The GitHub milestone closure of a milestone with no work left, by the orchestrator of the kind `claude`
+- The GitHub milestone closure of a milestone with no work left, by the orchestrator with the provider `claude`
 
-For the orchestrator of the kind `claude`, the start of the close is the authority for its own close.
+For the orchestrator with the provider `claude`, the start of the close is the authority for its own close.
 [The end of an orchestrator](pick-the-tickets.md#the-end-of-an-orchestrator) gives this rule.
 
 The user still gives each approval that only the user gives: new scope, a security decision, a permission prompt and a
@@ -56,11 +56,11 @@ A session that starts the close ends its role. It does not keep its role for the
 
 ## Missing roles
 
-The user stops a running pi orchestrator, and an orchestrator of the kind `claude` closes its own tab.
+The user stops a running pi orchestrator, and an orchestrator with the provider `claude` closes its own tab.
 
 ## The own-session closure
 
-The orchestrator of the kind `claude` uses this procedure after its last report, with no approval, as
+The orchestrator with the provider `claude` uses this procedure after its last report, with no approval, as
 [The end of an orchestrator](pick-the-tickets.md#the-end-of-an-orchestrator) says.
 
 - A session that the user resumed, restarted, or opened in a pane cannot close itself. It also cannot close if it cannot
@@ -115,6 +115,6 @@ A spec planner uses `tasker spec-planner end`, as
 
 This page gives the row of the GitHub milestone closure.
 
-| Stage                        | Session that acts                 | Change of state                                                               | Who tells whom                                                              | Outcome of a failure                                                                             |
-| ---------------------------- | --------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| The GitHub milestone closure | Orchestrator of the kind `claude` | The milestone closes, and a new read shows its number and the state `closed`. | The orchestrator gives the result in its report that the milestone is done. | A failed write or read keeps the session in its role for a recovery. The session tells the user. |
+| Stage                        | Session that acts                       | Change of state                                                               | Who tells whom                                                              | Outcome of a failure                                                                             |
+| ---------------------------- | --------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| The GitHub milestone closure | Orchestrator with the provider `claude` | The milestone closes, and a new read shows its number and the state `closed`. | The orchestrator gives the result in its report that the milestone is done. | A failed write or read keeps the session in its role for a recovery. The session tells the user. |

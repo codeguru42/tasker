@@ -360,7 +360,7 @@ is the authority for the GitHub milestone closure of a milestone with no work le
 milestone needs no other word of the user for it.
 [The end of an orchestrator](../orchestrator/pick-the-tickets.md#the-end-of-an-orchestrator) of pick-the-tickets.md
 gives the report of an orchestrator when its milestone is done. This section gives the reads and the write of the
-session that closes a milestone. That session is the orchestrator of the kind `claude` at its end.
+session that closes a milestone. That session is the orchestrator with the provider `claude` at its end.
 
 First, the session reads the milestone with `gh api repos/codeguru42/tasker/milestones/<number>`. The read gives the
 title, the state and the description of the milestone. If the state is `closed`, the session reports that state. It does

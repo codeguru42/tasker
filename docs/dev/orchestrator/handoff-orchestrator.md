@@ -115,11 +115,11 @@ after the close of that pane. Each step has one purpose and its own number, so t
 
 3. Run the rounds of [Session-review rounds](../shared/session-review-rounds.md). The user asked for this rule on
    2026-10-17.
-4. After step 3 ended with a round that found nothing new, send each fact and each lesson, as the paragraph that starts
-   "An old orchestrator of the kind `claude` starts a planner subagent" of
-   [The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file) says. Before the send, wait as
-   [The wait before the handoff file](#the-wait-before-the-handoff-file) says. Then, for an orchestrator of the kind
-   `claude`, do the steps of
+4. After step 3 ended with a round that found nothing new, send each fact and each lesson. The paragraph that starts "An
+   old orchestrator with the provider `claude` starts a planner subagent" of
+   [The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file) gives this send. Before the send,
+   wait as [The wait before the handoff file](#the-wait-before-the-handoff-file) says. Then, for an orchestrator with
+   the provider `claude`, do the steps of
    [The wait before a handoff](../planner-subagent/planner-subagent.md#the-wait-before-a-handoff). Before the write,
    wait until no subagent is in the state running and no item of planning work waits, as
    [The wait before the handoff file](#the-wait-before-the-handoff-file) says. That wait does not count an item that a
@@ -173,7 +173,7 @@ handoff file. In both cases, the new orchestrator never gets it.
   of the subagent with the same report is the report.
 - The wait notification and the end notification are the notifications that
   [The wait for a report](../planner.md#the-wait-for-a-report) defines. Neither is a report.
-- The send is the send of each fact and each lesson, as the paragraph that starts "An old orchestrator of the kind
+- The send is the send of each fact and each lesson, as the paragraph that starts "An old orchestrator with the provider
   `claude` starts a planner subagent" of [The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file)
   says.
 - The planner wait is [The wait before a handoff](../planner-subagent/planner-subagent.md#the-wait-before-a-handoff).
@@ -292,10 +292,10 @@ and its choices. No pane starts by itself for it. A word of the user can still s
 Each other part of a report follows the rule of its kind. For example, the job of a task subagent goes away after the
 final report of an abort. The judgment of the parts is open on purpose.
 
-### The kinds of orchestrator
+### The providers of an orchestrator
 
-The wait holds for an orchestrator of the kind `claude` and for an orchestrator of the kind `pi`. The send, the planner
-wait and the kinds of notification stay rules of the kind `claude`.
+The wait holds for an orchestrator with the provider `claude` and for an orchestrator with the provider `pi`. The send,
+the planner wait and the kinds of notification stay rules of an orchestrator with the provider `claude`.
 
 A pi orchestrator has no planner subagent and no send. No one measured how a pi orchestrator sees the end of a subagent.
 Issue #1038 adds that rule from the measures of #1028.
@@ -342,9 +342,9 @@ subagent, as [The wait before the start](#the-wait-before-the-start) says.
 
 A request for a handoff at the close of a milestone follows
 [The suggestion of a handoff](../shared/handoff.md#the-suggestion-of-a-handoff). Its close rule also holds for a word of
-the stopping-point case. The rules of this case hold for each kind of orchestrator that hands off. No one measured the
-message to a task subagent for a Codex or a pi orchestrator, as the next sections say. With no open pane, the pane
-handoff has nothing to do.
+the stopping-point case. The rules of this case hold for each provider of an orchestrator that hands off. No one
+measured the message to a task subagent for a Codex or a pi orchestrator, as the next sections say. With no open pane,
+the pane handoff has nothing to do.
 
 ### The stopping-point message
 
@@ -386,7 +386,7 @@ such a job fires, the old orchestrator tells the user in one line in its tab. Th
 orchestrator is idle, and a resume message starts the task subagent again after its stopping point.
 
 Each fact and each lesson of a stopping-point report goes to the send of the paragraph that starts "An old orchestrator
-of the kind `claude` starts a planner subagent" of
+with the provider `claude` starts a planner subagent" of
 [The items of a handoff file](../shared/handoff.md#the-items-of-a-handoff-file), as for each final report. The task
 keeps its state, and the old orchestrator sends no task change for it.
 
@@ -651,13 +651,13 @@ The steps of the old orchestrator. The steps are:
 5. The old orchestrator makes sure that the new orchestrator runs. It runs `herdr pane read <pane id>` with the pane id
    of step 3.
 
-   If the kind is `pi`, run the reads of
+   If the provider is `pi`, run the reads of
    [The start gate of a pi session](../../sessions.md#the-start-gate-of-a-pi-session) after the `herdr pane read`. While
    the state is Pending, the old orchestrator closes nothing.
 
 6. If the new orchestrator runs, the old orchestrator runs `herdr tab get "$HERDR_TAB_ID"` in its shell. If
    `.result.tab.pane_count` is 1, it runs `herdr tab close "$HERDR_TAB_ID"`. If the count is more than 1, it closes only
-   its own pane with `herdr pane close "$HERDR_PANE_ID"`. This close is its last action. If the kind is `pi`, step 6
+   its own pane with `herdr pane close "$HERDR_PANE_ID"`. This close is its last action. If the provider is `pi`, step 6
    starts only after the state Done.
 7. The old orchestrator closes nothing, keeps its tab open and tells the user in each of these cases:
 
@@ -683,7 +683,7 @@ In a handoff of an orchestrator, this rule wins over the bullet of "The own-sess
 user opened in a pane. That bullet says that such a session cannot close itself. So the old orchestrator that the user
 started also closes itself by its tab id.
 
-The new orchestrator is `orchestrator-<slug>`. For each kind, step 1 of
+The new orchestrator is `orchestrator-<slug>`. For each provider, step 1 of
 [the start checks](../../orchestrator.md#the-start-checks) reads the own name, so the prompt holds no name step. The new
 orchestrator does [the start checks](../../orchestrator.md#the-start-checks), with the rule for a first prompt that
 names a handoff file.

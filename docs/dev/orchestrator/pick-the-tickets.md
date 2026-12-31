@@ -1301,10 +1301,10 @@ because no close of a milestone follows. [The suggestion of a handoff](../shared
 gives what this report changes for a handoff.
 
 Each orchestrator shows the report that the close started and the report that the milestone is done as progress reports
-in its own tab. Only an orchestrator of a milestone scope and of the kind `claude` closes the GitHub milestone. It does
-the reads and the write of [Milestones](../shared/issues.md#milestones). The start of the close is the authority for
-this write, as [The start and the authority](milestone-close.md#the-start-and-the-authority) says. The orchestrator asks
-the user no question and opens no question pane for the close. If the write or the read after it fails,
+in its own tab. Only an orchestrator of a milestone scope with the provider `claude` closes the GitHub milestone. It
+does the reads and the write of [Milestones](../shared/issues.md#milestones). The start of the close is the authority
+for this write, as [The start and the authority](milestone-close.md#the-start-and-the-authority) says. The orchestrator
+asks the user no question and opens no question pane for the close. If the write or the read after it fails,
 [the failure rule](../shared/limits.md#the-failure-rule) applies, and the orchestrator keeps its role and does no own
 close. At its next read of the board, it reads the milestone again and goes on from that state.
 
@@ -1321,9 +1321,9 @@ An orchestrator of a set scope closes no milestone. Its last report is a progres
 [Reports and questions of a session](../shared/working-with-the-user.md#reports-and-questions-of-a-session) gives a
 progress report. That report names each issue of the set and its closed state.
 
-After its last report, the orchestrator of the kind `claude` closes its own tab. It asks the user no question and waits
-for no approval. For a milestone scope, the start of the close is the authority for the own close. For a set scope, the
-end reads that find no open issue of the set are the authority.
+After its last report, the orchestrator with the provider `claude` closes its own tab. It asks the user no question and
+waits for no approval. For a milestone scope, the start of the close is the authority for the own close. For a set
+scope, the end reads that find no open issue of the set are the authority.
 
 The own close has these steps:
 
@@ -1515,8 +1515,8 @@ landing rules still apply.
   rule to the planner, as the planner bullet of this section says. A rule that only one ticket needs can also go in the
   prompt of that ticket.
 - The planner bullet: the orchestrator gives each lesson of a final report, each finding of a session review, each
-  recurrence and each proposed issue only to its planner. For an orchestrator of the kind `claude`, the planner is a new
-  [planner subagent](../planner-subagent/planner-subagent.md) for each item of planning work, as
+  recurrence and each proposed issue only to its planner. For an orchestrator with the provider `claude`, the planner is
+  a new [planner subagent](../planner-subagent/planner-subagent.md) for each item of planning work, as
   [The start](../planner-subagent/planner-subagent.md#the-start) of planner-subagent.md says. The prompt gives the
   lesson, the ticket, the date, and the doc and the section that the lesson fits. For a recurrence, it also names the
   open issue. The planner drafts and posts the issue, as
@@ -1546,7 +1546,7 @@ landing rules still apply.
 
 ### The start of a task subagent
 
-An orchestrator of the kind `claude` does these steps at each start of a task subagent with its `Agent` tool:
+An orchestrator with the provider `claude` does these steps at each start of a task subagent with its `Agent` tool:
 
 1. Run `tasker show-config --repo <key>` for the repo of the ticket, and read the entry
    `sessions.orchestrator.subagents.task`. See [`sessions`](../../config.md#sessions).

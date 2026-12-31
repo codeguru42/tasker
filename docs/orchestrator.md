@@ -19,11 +19,11 @@ says. A ticket set planner starts the orchestrator of its posted tickets, as
 [The end of the work](dev/planner.md#the-end-of-the-work) says. In a handoff, the old orchestrator starts the new one.
 The user can type in the session of the orchestrator, but most words of the user reach it through its question pane. No
 one measured how a session queues a text that arrives during a turn. The user answers a permission prompt in the tab of
-the orchestrator, as [A blocked session](sessions.md#a-blocked-session) says. The orchestrator of the kind `claude`
-reads its own name and its slug from the first line of the output of `ListAgents`, as [sessions.md](sessions.md) says. A
-pi orchestrator uses the read of [sessions.md](sessions.md) that names `PI_SESSION_FILE`. A task is the record that
-tasker keeps for one ticket. tasker moves the task from state to state, for example from `awaiting_plan_review` to
-`approved`.
+the orchestrator, as [A blocked session](sessions.md#a-blocked-session) says. The orchestrator with the provider
+`claude` reads its own name and its slug from the first line of the output of `ListAgents`, as
+[sessions.md](sessions.md) says. A pi orchestrator uses the read of [sessions.md](sessions.md) that names
+`PI_SESSION_FILE`. A task is the record that tasker keeps for one ticket. tasker moves the task from state to state, for
+example from `awaiting_plan_review` to `approved`.
 
 Memory is the files where an assistant keeps notes between sessions. Memory is not in the repo. The files of the
 [orchestrator folder](dev/shared/limits.md#the-orchestrator-folder) are not memory. The docs define these files, and
@@ -39,10 +39,11 @@ goes to the pane. When a rule waits for the user, the answer of the question tha
 orchestrator gives each lesson, each finding of a session review, each recurrence and each proposed issue to its
 planner. The planner bullet of
 [The prompt of a task subagent](dev/orchestrator/pick-the-tickets.md#the-prompt-of-a-task-subagent) gives the steps. For
-an orchestrator of the kind `claude`, the planner is a new [planner subagent](dev/planner-subagent/planner-subagent.md)
-for each [item of planning work](dev/planner-subagent/planner-subagent.md#the-start). An orchestrator sends a peer only
-the seven kinds of [The kinds of peer message](#the-kinds-of-peer-message). [The request rule](#the-request-rule) gives
-the seventh kind, the request for a decision of the user that needs a peer to act.
+an orchestrator with the provider `claude`, the planner is a new
+[planner subagent](dev/planner-subagent/planner-subagent.md) for each
+[item of planning work](dev/planner-subagent/planner-subagent.md#the-start). An orchestrator sends a peer only the seven
+kinds of [The kinds of peer message](#the-kinds-of-peer-message). [The request rule](#the-request-rule) gives the
+seventh kind, the request for a decision of the user that needs a peer to act.
 
 tasker also starts its own sessions for plan, execute and review. They run in a worktree of the tasker clone. They are
 not task subagents and they do not run the steps on [the orchestration pages](orchestrator.md).
@@ -114,8 +115,8 @@ sections of its page. The orchestrator uses the list to find the page that a ste
 - [docs/dev/orchestrator/handoff-orchestrator.md](dev/orchestrator/handoff-orchestrator.md): "The long-running
   orchestrator", "The landing count", "The steps of the old orchestrator", "The wait for the subagents", "The terms of
   the wait", "The wait before the start", "The wait before the handoff file", "The end of the wait for one subagent",
-  "The reports during the handoff", "The kinds of orchestrator", "The stopping-point case", "The handoff file of the
-  orchestrator", "The task list", "The open peer requests", "The start of the new orchestrator", "The report of the
+  "The reports during the handoff", "The providers of an orchestrator", "The stopping-point case", "The handoff file of
+  the orchestrator", "The task list", "The open peer requests", "The start of the new orchestrator", "The report of the
   questions with no automatic start" and "The steps for the open peer requests".
 - [docs/dev/shared/limits.md](dev/shared/limits.md): "Limits", the own-worktree rule, "The artifact rule", "The
   orchestrator folder", the update rule, the local-commit rule, the shared-clone rule, the address rule, the answer-wait
@@ -163,9 +164,9 @@ slug keeps the role. For example, `orchestrator-docs-fix` has the role `orchestr
 of the docs that finds the orchestrator of a milestone uses the slug of that milestone.
 
 No two orchestrators that run at the same time have the same slug. The reason: two sessions with one name break each
-`SendMessage` to that name, as [Two sessions with one name](sessions.md#two-sessions-with-one-name) says. The kind `pi`
-has no tool that lists sessions, as the column "Messages" of the seam gives it. So for a pi orchestrator, the user alone
-keeps the slugs apart.
+`SendMessage` to that name, as [Two sessions with one name](sessions.md#two-sessions-with-one-name) says. An
+orchestrator with the provider `pi` has no tool that lists sessions, as the column "Messages" of the seam gives it. So
+for a pi orchestrator, the user alone keeps the slugs apart.
 
 ### The steps of the user
 
@@ -210,8 +211,8 @@ For the provider `pi`, the start command is:
 pi -n orchestrator-<slug> --provider <upstream> --model <model> --thinking <effort> "<first prompt>"
 ```
 
-The row of the kind in [the seam of a provider](config.md#the-seam-of-a-provider) gives each flag and the place of the
-first prompt.
+The row of the provider in [the seam of a provider](config.md#the-seam-of-a-provider) gives each flag and the place of
+the first prompt.
 
 The user stops an orchestrator that the user started. The user stops an orchestrator that a ticket planner started in
 the same way as one that the user started. For this stop, the user asks the orchestrator in its pane to run its rounds.
@@ -316,7 +317,7 @@ After the complete start reads and before its role work, the orchestrator does t
 the orchestrator does no role work. It tells the user in its own tab, with the error if one exists.
 
 1. Read your own name, as [docs/sessions.md](sessions.md) says.
-2. For the kind `claude`, read the output of `ListAgents`. If the read fails, stop.
+2. With the provider `claude`, read the output of `ListAgents`. If the read fails, stop.
 3. If any row of the output of `ListAgents` has your own name, stop. A second session with that name runs.
 4. Make sure that the slug of your own name is the slug of the first prompt.
 5. Make sure that the slug has only lowercase ASCII letters, digits and `-`.
@@ -370,7 +371,7 @@ A second start with the same name can have three outcomes:
   the slugs apart, as for pi and for each start tool that no one measured.
 
 Suppose that the first prompt names a handoff file, and a step of the start checks fails. The session after that step is
-"the failed session". This holds for the kinds `claude` and `pi`, and it holds if the old orchestrator or the user
+"the failed session". This holds for the providers `claude` and `pi`, and it holds if the old orchestrator or the user
 started the session. If the first prompt names no handoff file, the message stays as it is.
 
 The failed session does no role work. It tells the user in its own tab, with the error if one exists. The message also
@@ -416,13 +417,13 @@ The message gives the path and the way on for these reasons:
 
 The way on asks for the close of the failed session for these reasons:
 
-- For the kind `claude`, step 3 stops a new start while the failed session runs. The failed session has the own name,
-  and its tab id is not the tab id of the old orchestrator in the handoff file. After the close, if no other session
-  with the own name runs, step 3 of the new start finds no other row with the own name. So step 3 passes.
+- With the provider `claude`, step 3 stops a new start while the failed session runs. The failed session has the own
+  name, and its tab id is not the tab id of the old orchestrator in the handoff file. After the close, if no other
+  session with the own name runs, step 3 of the new start finds no other row with the own name. So step 3 passes.
 - The check of the handoff folder then picks the newest handoff file of the role. That is the same file, unless a newer
   file of the role exists.
-- For the kind `pi`, the reason is in [The slug](#the-slug). No two orchestrators that run at the same time have the
-  same slug, and the user alone keeps the slugs apart.
+- With the provider `pi`, the reason is in [The slug](#the-slug). No two orchestrators that run at the same time have
+  the same slug, and the user alone keeps the slugs apart.
 
 The way on adds no step for the new orchestrator. It does the start checks and the start after a handoff from the prompt
 of the handoff file.
@@ -494,7 +495,7 @@ of `tasker task status`, the read of `ListAgents`, the task list and the open pe
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | The read of the configuration | Runs `tasker orchestrator start`, which reads the configuration. For the prompt of a handoff file, runs `tasker show-config` |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |                                                |
 | The read fails                | Starts no orchestrator                                                                                                       |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | The command tells the user                     |
-| The start                     | With the command, nothing more. For the prompt of a handoff file, runs the command of the kind                               | Runs step 1 and the start reads, and makes no board watch job                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |                                                |
+| The start                     | With the command, nothing more. For the prompt of a handoff file, runs the command of the provider                           | Runs step 1 and the start reads, and makes no board watch job                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |                                                |
 | The command fails             | Reads the error. After a start error, looks at the pane, because the session can run                                         |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | The command tells the user on stderr           |
 | A start check fails           |                                                                                                                              | Does no role work and makes no board watch job. Sends no ack. With a handoff file in the first prompt, the message also gives the path and the way on                                                                                                                                                                                                                                                                                                                                                                                                            | The orchestrator tells the user in its own tab |
 | The start checks pass         |                                                                                                                              | If the first prompt names a report pane, sends the ack first. If the send fails or `HERDR_PANE_ID` is empty, reports this in its tab and goes on. A new orchestrator after a handoff does the check of the handoff folder first. Lists `questions/` and `proposals/`. An orchestrator of a milestone scope makes the board watch job, and an orchestrator of a set scope makes none. Then it starts its role work. Does [the start duties](#the-start-duties) before the pick of its first ticket, at the places that The start duties and the handoff page give |                                                |
@@ -529,8 +530,8 @@ Each statement about the job in this section covers an orchestrator of a milesto
 two fires each hour, the renewal, the delete while a ticket waits and the delete at the go of a handoff keep their
 behavior for that scope.
 
-The rule names no kind of session, so it covers each kind of session of an orchestrator of a milestone scope. No one
-measured a tool for a recurring job in a session of the kind `pi`. If a pi orchestrator of a milestone scope cannot make
+The rule names no provider, so it covers an orchestrator of a milestone scope with each provider. No one measured a tool
+for a recurring job in a session of a role with the provider `pi`. If a pi orchestrator of a milestone scope cannot make
 the job, the bullet "If CronList or CronCreate fails" of this section applies.
 
 While the orchestrator has the job, the job fires two times each hour. Each fire costs the tokens of one read of the
@@ -538,7 +539,7 @@ board. A pi orchestrator of a milestone scope that cannot make the job gets a fa
 of the board after which no ticket waits for a slot, and a failed read of the board.
 [The failure rule](dev/shared/limits.md#the-failure-rule) then tells the user each time.
 
-An orchestrator of a set scope of the kind `pi` makes no try, so no such failure reaches it.
+An orchestrator of a set scope with the provider `pi` makes no try, so no such failure reaches it.
 
 A description of the CronCreate tool gave these facts:
 
