@@ -607,15 +607,61 @@ describe("question-pane prompt workflow", () => {
     expect.soft(stateTable).toMatch(/accepted proposal file.{0,120}reuse|reuse.{0,120}accepted proposal file/i);
   });
 
-  it("reuses a planner pane only for a Claude owner", () => {
-    const pane = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8").replace(/\s+/g, " ");
-    const close = pane.slice(pane.indexOf("### Close and continue"));
-    const plannerReuse = close.slice(close.indexOf("For a planner pane owner"), close.indexOf("For the planner,"));
+  describe("the reuse between two claude sessions", () => {
+    const page = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8");
+    const close = markdownSubsection(page, "Close and continue").replace(/\s+/g, " ");
+    const plannerAt = close.indexOf("For a planner pane owner");
+    const plannerReuse = close.slice(plannerAt, close.indexOf("For the planner,", plannerAt));
+    const orchestratorReuse = close.slice(close.indexOf("For an orchestrator,"), plannerAt);
+    const condition = /the pane owner and the question session both run under `claude`/i;
+    const row = "The pane owner or the question session does not run under `claude`, and a reuse is due";
 
-    expect.soft(plannerReuse).toMatch(/kind.{0,80}`claude`/i);
-    expect.soft(plannerReuse).toMatch(/in each other case.{0,100}closes the pane/i);
-    expect.soft(plannerReuse).toMatch(/`pi` owner closes.{0,100}opens a new pane/i);
-    expect.soft(plannerReuse).toMatch(/last round.{0,100}found nothing new|round.{0,100}nothing new/i);
+    it("has the condition for both sessions for an orchestrator", () => {
+      expect(plannerAt).toBeGreaterThan(-1);
+      expect(orchestratorReuse).toMatch(condition);
+    });
+
+    it("has the condition for both sessions for a planner pane owner", () => {
+      expect(plannerAt).toBeGreaterThan(-1);
+      expect(plannerReuse).toMatch(condition);
+      expect(plannerReuse).toMatch(/in each other case.{0,100}closes the pane/i);
+      expect(plannerReuse).toMatch(/last round.{0,100}found nothing new|round.{0,100}nothing new/i);
+    });
+
+    it("closes the pane if one of the two sessions runs under pi", () => {
+      expect(close).toContain(
+        "If the pane owner or the question session runs under `pi`, the pane owner closes the current pane.",
+      );
+      expect(close).toMatch(/It opens a new pane for the next eligible question, as the State table says\./);
+    });
+
+    it("has the case in a row of the state table and in the order of the rows", () => {
+      const stateTable = markdownSubsection(page, "State table");
+      expect(stateTable.split("\n").filter((line) => line.startsWith(`| ${row} `))).toHaveLength(1);
+      expect(stateTable.replace(/\s+/g, " ")).toContain(`- The row "${row}" wins over the row`);
+    });
+  });
+
+  describe("the entries that a pane owner reads", () => {
+    const page = readFileSync(packagePath("docs/dev/question-pane/question-pane.md"), "utf8").replace(/\s+/g, " ");
+
+    it.each([
+      "sessions.question",
+      ".sessions.orchestrator.subagents.opener",
+      ".sessions.orchestrator.subagents.reuse",
+      ".sessions.orchestrator.subagents.write",
+      '.sessions["ticket-planner"].subagents.write',
+      '.sessions["spec-planner"].subagents.write',
+    ])("names the entry %s", (entry) => {
+      expect(page).toContain(entry);
+    });
+
+    it.each([
+      "also after a failed read and with no entry",
+      "A failed read or a missing entry holds back no start",
+    ])("does not contain: %s", (words) => {
+      expect(page).not.toContain(words);
+    });
   });
 
   it("documents planner pane sends, decision references, and answer relays", () => {
