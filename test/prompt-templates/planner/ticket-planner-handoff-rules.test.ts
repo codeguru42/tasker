@@ -169,6 +169,82 @@ describe("the handoff doc for a ticket planner", () => {
   });
 });
 
+describe("the handoff files of a ticket planner", () => {
+  const file = flat(markdownSection(handoff, "The handoff file"));
+  const items = flat(markdownSection(handoff, "The items of a handoff file"));
+  const check = flat(markdownSection(handoff, "The check of the handoff folder"));
+
+  it.each([
+    "A ticket planner of each kind writes its handoff file `<number>.md` in the folder `handoffs/` of its run folder.",
+    "Before the write, the old session makes this folder with `mkdir -p` and lists it with `ls`.",
+    "The number is one more than the highest number in the folder. If the folder holds no such file, the number is 1.",
+    "The older files stay in the folder.",
+    // The compare of the numbers
+    "The file with the highest number is the newest file. For example, `10.md` is newer than `9.md`.",
+    "The session compares the numbers and does not take the last line of the list.",
+    "This rule holds for the next number and for the check of the new session.",
+    // A failed list
+    "If the list fails, the old session writes no file and does not run `tasker ticket-planner handoff`.",
+  ])("have this rule for the folder and the name: %s", (words) => {
+    expect(file).toContain(words);
+  });
+
+  it("follow the failure rule after a failed list", () => {
+    expect(file).toContain("(limits.md#the-failure-rule)");
+  });
+
+  it.each([
+    "A new ticket planner lists the folder `handoffs/` of its run folder.",
+    "It compares the numbers, as [The handoff file](#the-handoff-file) says.",
+    "If the folder holds a newer file than the file of the first message, the new ticket planner tells the user.",
+  ])("have this rule for the check of the new session: %s", (words) => {
+    expect(check).toContain(words);
+  });
+
+  it.each([
+    "- For the ticket planner, one item for the kept findings.",
+    "The item gives each kept finding in full.",
+    "A proposal gives the file, the change and each open issue that overlaps with it.",
+    "A waiting decision gives the question with its choices.",
+    "A kept finding stands only in this item, and not in the item for the questions with no answer.",
+    "A kept finding that is still open at the next handoff goes in the next handoff file.",
+  ])("have this rule for the kept findings: %s", (words) => {
+    expect(items).toContain(words);
+  });
+
+  it("have no date in the name and do not lie in the shared handoff folder", () => {
+    expect(handoff).not.toContain("<slug>-ticket-planner");
+    expect(handoff).not.toContain("-m36-ticket-planner-ticket-planner.md");
+  });
+
+  it("are not named as files that only an orchestrator has", () => {
+    expect(flat(handoff)).not.toContain("only an orchestrator has its own handoff folder");
+  });
+
+  it.each(["`2026-11-22-1505-m31-orchestrator.md`", "`date +%Y-%m-%d-%H%M`"])(
+    "do not change the date and the time in the file name of an orchestrator: %s",
+    (words) => {
+      expect(file).toContain(words);
+    },
+  );
+
+  it("have their folder and its maker in the own-worktree rule", () => {
+    const rule = flat(markdownSubsection(readDoc("docs/dev/shared/limits.md"), "The own-worktree rule"));
+    expect(rule).toContain(
+      "The old session of a ticket planner makes the folder `ticket-planner/<n>/handoffs/` and writes its handoff file there.",
+    );
+  });
+
+  it("have one row with the maker of the folder in the table of the data root", () => {
+    const rows = readDoc("docs/dev/code/data-root.md")
+      .split("\n")
+      .filter((line) => line.startsWith("|") && line.includes("ticket-planner/<n>/handoffs/`"));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain("The old session of a handoff makes the folder.");
+    expect(rows[0]).toContain("(../shared/handoff.md#the-handoff-file)");
+  });
+});
+
 describe("the other docs", () => {
   it("say that the start prompts of a ticket planner give no git step", () => {
     expect(flat(markdownSubsection(readDoc("docs/dev/shared/doc-reads.md"), "The start prompts"))).toContain(
