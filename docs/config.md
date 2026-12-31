@@ -75,20 +75,20 @@ The file has no `landing` key. If it has one, tasker reports this error:
 
 The key names the repo. It can contain `/`, for example `codeguru42/tasker`. An error path uses the key as it is.
 
-| Key                      | Type                         | Default                                                                               | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------ | ---------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `remote`                 | non-empty string             | required                                                                              | The remote address of the repo. Provision writes it as `remote.origin.url` of the bare clone on each run. For a relative local path, it writes the root of the file system followed by the path.                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `issueTracker`           | object                       | required                                                                              | See [`issueTracker`](#issuetracker).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `assistant`              | object                       | required                                                                              | See [`assistant`](#assistant).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `sessions`               | object                       | `{ "kind": "claude", "models": {}, "maxPlannerSubagents": 3, "maxTaskSubagents": 3 }` | See [`sessions`](#sessions).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `verify`                 | object                       | required                                                                              | `commands`: list of non-empty strings with at least one item (required). The deadline is `limits.verifyTimeoutMin`. Each command has its own log. See [Phase commands](#phase-commands). `env`: list of names (default `[]`).                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `bootstrap`              | object                       | `{ "commands": [], "env": [] }`                                                       | `commands`: list of strings (default `[]`). The deadline is `limits.bootstrapTimeoutMin`. See [Phase commands](#phase-commands). `env`: list of names (default `[]`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `defaultBaseBranch`      | non-empty string             | optional                                                                              | The name of a branch on `origin` that tasks start from. tasker uses the value as it is and does not strip `origin/`. The form `refs/heads/<x>` fails with `repos.<key>.defaultBaseBranch: must name a remote branch, not a local branch in the form refs/heads/<x>`. tasker uses the value only when no default is learned for the repo. If the branch exists, tasker saves it as the learned default. If not, the resolve fails. See [workspaces.md](dev/code/workspaces.md#base-branch).                                                                                                                                                                            |
-| `overagePolicy`          | `"decline"` or `"ask"`       | `"decline"`                                                                           | What a run does when its use of the quota gets high. Under `"decline"`, a run stops in `quota_blocked` when paid usage starts. Under `"ask"`, the task pauses in `awaiting_quota_approval` after a run whose use of the quota window reached `quotaApprovalThreshold`. `tasker task approve-credits` approves the quota window of such a pause and continues the task. Only the `claude` assistant reports quota events. `overagePolicy: "decline"` does not stop paid usage under `codex`, because `codex` reports no quota events. `overagePolicy` has no effect under `pi`, because the `pi` provider reads no use of the quota window and no start of paid usage. |
-| `quotaApprovalThreshold` | number above 0 and at most 1 | `0.9`                                                                                 | The use of the quota window, as a share, at which the task pauses after a run under `overagePolicy: "ask"`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `updateBranchStrategy`   | `"rebase"` or `"merge"`      | `"rebase"`                                                                            | How `tasker task update-branch` brings a branch up to date. The option `--strategy` overrides it for one run.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `forge`                  | object                       | optional                                                                              | See [`forge`](#forge).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `vcs`                    | object                       | `{ "provider": "git", "config": {} }`                                                 | See [`vcs`](#vcs).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Key                      | Type                         | Default                               | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------ | ---------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `remote`                 | non-empty string             | required                              | The remote address of the repo. Provision writes it as `remote.origin.url` of the bare clone on each run. For a relative local path, it writes the root of the file system followed by the path.                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `issueTracker`           | object                       | required                              | See [`issueTracker`](#issuetracker).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `assistant`              | object                       | required                              | See [`assistant`](#assistant).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `sessions`               | object                       | optional                              | See [`sessions`](#sessions).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `verify`                 | object                       | required                              | `commands`: list of non-empty strings with at least one item (required). The deadline is `limits.verifyTimeoutMin`. Each command has its own log. See [Phase commands](#phase-commands). `env`: list of names (default `[]`).                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `bootstrap`              | object                       | `{ "commands": [], "env": [] }`       | `commands`: list of strings (default `[]`). The deadline is `limits.bootstrapTimeoutMin`. See [Phase commands](#phase-commands). `env`: list of names (default `[]`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `defaultBaseBranch`      | non-empty string             | optional                              | The name of a branch on `origin` that tasks start from. tasker uses the value as it is and does not strip `origin/`. The form `refs/heads/<x>` fails with `repos.<key>.defaultBaseBranch: must name a remote branch, not a local branch in the form refs/heads/<x>`. tasker uses the value only when no default is learned for the repo. If the branch exists, tasker saves it as the learned default. If not, the resolve fails. See [workspaces.md](dev/code/workspaces.md#base-branch).                                                                                                                                                                            |
+| `overagePolicy`          | `"decline"` or `"ask"`       | `"decline"`                           | What a run does when its use of the quota gets high. Under `"decline"`, a run stops in `quota_blocked` when paid usage starts. Under `"ask"`, the task pauses in `awaiting_quota_approval` after a run whose use of the quota window reached `quotaApprovalThreshold`. `tasker task approve-credits` approves the quota window of such a pause and continues the task. Only the `claude` assistant reports quota events. `overagePolicy: "decline"` does not stop paid usage under `codex`, because `codex` reports no quota events. `overagePolicy` has no effect under `pi`, because the `pi` provider reads no use of the quota window and no start of paid usage. |
+| `quotaApprovalThreshold` | number above 0 and at most 1 | `0.9`                                 | The use of the quota window, as a share, at which the task pauses after a run under `overagePolicy: "ask"`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `updateBranchStrategy`   | `"rebase"` or `"merge"`      | `"rebase"`                            | How `tasker task update-branch` brings a branch up to date. The option `--strategy` overrides it for one run.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `forge`                  | object                       | optional                              | See [`forge`](#forge).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `vcs`                    | object                       | `{ "provider": "git", "config": {} }` | See [`vcs`](#vcs).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 ### Phase commands
 
@@ -294,8 +294,8 @@ If a model has both faults, only the first error shows.
 
 Only the provider `codex` has no model check.
 
-The command `tasker model` changes the `provider`, the `model`, the `effort` and the `config` of one assistant role. For
-a session role or a subagent role, it changes the model and the effort. A key with no option keeps its value.
+The command `tasker model` changes the `provider`, the `model`, the `effort` and the `config` of one assistant role. A
+key with no option keeps its value.
 
 The option `--config` takes a JSON object. The provider of the role decides what tasker does with this object:
 
@@ -363,49 +363,122 @@ See [The environment of a pi child](dev/code/assistants.md#the-environment-of-a-
 
 ## `sessions`
 
+The key `sessions` configures the sessions that plan the work and run the tickets of a repo. It is optional and has no
+default. It is separate from `assistant`, because `assistant` configures task phase runs. The task commands work with no
+key `sessions`, so another project can put its own automation on top of them.
+
+The orchestrator, the spec planner and the ticket planner are optional roles on top of the task commands. The
+orchestrator works without the planners. The two planners are intended to go together with the orchestrator, because it
+runs the tickets that they plan. tasker does not enforce this.
+
+A session role is one of `orchestrator`, `ticket-planner`, `spec-planner` and `question`. Each session role has its own
+entry at `repos.<key>.sessions.<role>`. Each entry is optional. `sessions` accepts no other key.
+
+| Key              | What the entry configures | Limits                                    | Subagent entries                                                                 |
+| ---------------- | ------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------- |
+| `orchestrator`   | An orchestrator session.  | `maxTaskSubagents`, `maxPlannerSubagents` | `issue-planner`, `write`, `opener`, `reuse`, `task`                              |
+| `ticket-planner` | A ticket planner session. | `maxPlannerSubagents`                     | `issue-planner`, `write`, `opener`, `reuse`, `ticket-list`, `ticket-list-review` |
+| `spec-planner`   | A spec planner session.   | None                                      | `write`, `opener`, `reuse`                                                       |
+| `question`       | A question session.       | None                                      | None. The entry does not accept the key `subagents`.                             |
+
+If an entry of a session role exists, it requires each limit and each subagent entry of its row. The entry has these
+keys:
+
+| Key                   | Type                                                | Default  | Notes                                                                                                                                      |
+| --------------------- | --------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `provider`            | `"claude"` or `"pi"`                                | required | The agent kind of the session and of each of its subagents.                                                                                |
+| `model`               | non-empty string                                    | required | The model of the session. It must have a form that the provider accepts.                                                                   |
+| `effort`              | `"low"`, `"medium"`, `"high"`, `"xhigh"` or `"max"` | required | The effort of the session.                                                                                                                 |
+| `config`              | object                                              | `{}`     | The configuration of the provider. Only `pi` has keys.                                                                                     |
+| `maxTaskSubagents`    | whole number above 0                                | required | Only for `orchestrator`. The highest count of task subagents of one orchestrator that run at the same time.                                |
+| `maxPlannerSubagents` | whole number above 0                                | required | Only for `orchestrator` and `ticket-planner`. The highest count of planner subagents of one session of the role that run at the same time. |
+| `subagents`           | object                                              | required | Not for `question`. The subagent entries of the role.                                                                                      |
+
+For `pi`, `config` takes the keys `trustedExtensions` and `correctiveTurns`. They have the types and the defaults that
+[`assistant`](#assistant) gives. These two keys have no effect on a session role yet. For `claude`, `config` accepts no
+key.
+
+A subagent entry is an object with the required keys `model` and `effort`. They have the types of the keys of the
+session role. A subagent runs under the provider of its role, so its entry has no `provider` and no `config`. The entry
+`issue-planner` also requires the key `subagents`, with the entries `issue-draft`, `issue-review` and `issue-post`. An
+example of a full path is `repos.<key>.sessions.orchestrator.subagents.issue-planner.subagents.issue-draft`. The
+`issue-planner` entries of `orchestrator` and `ticket-planner` are independent of each other.
+
+Each subagent entry sets the model and the effort of one kind of subagent:
+
+| Key                  | What it sets                                                     | Where it is required                             |
+| -------------------- | ---------------------------------------------------------------- | ------------------------------------------------ |
+| `issue-planner`      | The model and the effort of a planner subagent.                  | `orchestrator`, `ticket-planner`                 |
+| `issue-draft`        | The model and the effort of a draft subagent.                    | Each `issue-planner`                             |
+| `issue-review`       | The model and the effort of a review subagent of an issue draft. | Each `issue-planner`                             |
+| `issue-post`         | The model and the effort of a post subagent.                     | Each `issue-planner`                             |
+| `ticket-list`        | The model and the effort of a ticket list subagent.              | `ticket-planner`                                 |
+| `ticket-list-review` | The model and the effort of a ticket list review subagent.       | `ticket-planner`                                 |
+| `write`              | The model and the effort of a write subagent.                    | `orchestrator`, `ticket-planner`, `spec-planner` |
+| `opener`             | The model and the effort of an opener subagent.                  | `orchestrator`, `ticket-planner`, `spec-planner` |
+| `reuse`              | The model and the effort of a reuse subagent.                    | `orchestrator`, `ticket-planner`, `spec-planner` |
+| `task`               | The model and the effort of a task subagent.                     | `orchestrator`                                   |
+
+Each start of an orchestrator, a ticket planner or a spec planner needs the entry of its own role and the entry
+`question`. `tasker spec-planner start` needs its two entries also with `--no-session`. A role with a missing entry does
+not start. The command names each missing path in this form:
+
+```
+repos.<key>.sessions.question is missing: add this entry to the configuration file
+```
+
+If a read works and finds no entry of a session role, the session does not start. The reader names the missing path, for
+example `repos.<key>.sessions.question`. If a read works and gives no subagent entry, the subagent does not start. The
+reader names the missing path, for example `repos.<key>.sessions.orchestrator.subagents.task`. This is a failed start.
+
+The keys `maxTaskSubagents` and `maxPlannerSubagents` have no default. A read that gives no value counts as a failed
+read. A value of 0, a negative number, a fraction or a string fails with an error at the path of the key.
+[The count of planner subagents](dev/planner-subagent/planner-subagent.md#the-count-of-planner-subagents) gives the
+rules of the count.
+
+The command `tasker model` prints the entry of a session role and does not change it. To change an entry, edit the
+configuration file by hand.
+
 The user or an agent starts an orchestrator with
 [`tasker orchestrator start`](../skills/tasker/references/orchestrator.md), as
-[The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator) says. The command uses `sessions.kind` and
-`sessions.models.orchestrator`. The user still starts an orchestrator with the prompt of a handoff file by hand. The
-same holds for the new session of a topic handoff, except a ticket planner.
-[The steps of the user](orchestrator.md#the-steps-of-the-user) gives both starts. In a handoff, the old orchestrator
-starts the new orchestrator. The command [`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md)
-starts the first session of a milestone planner. After a forced end, it starts a new run. With `--handoff`, it starts
-the new session in a handoff. Without an initial name, it starts a ticket set planner.
+[The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator) says. The command uses the entry
+`orchestrator`. The user still starts an orchestrator with the prompt of a handoff file by hand. The same holds for the
+new session of a topic handoff, except a ticket planner. [The steps of the user](orchestrator.md#the-steps-of-the-user)
+gives both starts. In a handoff, the old orchestrator starts the new orchestrator.
+
+The command [`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md) starts the first session of a
+milestone planner. After a forced end, it starts a new run. With `--handoff`, it starts the new session in a handoff.
+Without an initial name, it starts a ticket set planner.
 [The start of a herdr session](sessions.md#the-start-of-a-herdr-session) gives the start of each other later session,
-for example after a crash. Each of these starts of a ticket planner uses `sessions.kind` and
-`sessions.models.ticket-planner`. Only an orchestrator of the kind `claude` starts each planner subagent with the Claude
-Code Agent tool for each item of planning work. The ticket planner starts each planner subagent with its configured-kind
-paths, as [The start](dev/planner-subagent/planner-subagent.md#the-start) says. A planner subagent is not a session
-role. Its start uses the key `issue-planner`, for each starter. Each pane owner starts its opener, reuse and write
+for example after a crash. Each of these starts of a ticket planner uses the entry `ticket-planner`.
+
+Only an orchestrator of the kind `claude` starts each planner subagent with the Claude Code Agent tool for each item of
+planning work. The ticket planner starts each planner subagent under the provider of the entry `ticket-planner`, as
+[The start](dev/planner-subagent/planner-subagent.md#the-start) says. A planner subagent is not a session role. Its
+start uses the entry `issue-planner` of the role of its starter. Each pane owner starts its opener, reuse and write
 subagents under [The actor of each write action](dev/question-pane/question-pane.md#the-actor-of-each-write-action). The
 orchestrator starts each question session, as [Start](dev/question-pane/question-pane.md#start) says.
 
-The key `sessions` gives the agent kind of these sessions, the model and the effort of each role, and the highest counts
-of planner subagents and task subagents that run at the same time. It is separate from `assistant`, because `assistant`
-configures task phase runs. `tasker spec-planner start` uses `sessions.kind` and `sessions.models.spec-planner` only
-when it launches a session. With `--no-session`, tasker prints the start prompt for the current session. The current
-session keeps its own name, kind, model and effort. See
+`tasker spec-planner start` uses the provider, the model and the effort of the entry `spec-planner` only when it
+launches a session. With `--no-session`, tasker prints the start prompt for the current session. The current session
+keeps its own name, kind, model and effort. See
 [`tasker spec-planner start`](../skills/tasker/references/spec-planner.md#tasker-spec-planner) for its startup behavior.
 
-A session role is one of `orchestrator`, `question`, `spec-planner` and `ticket-planner`. The session role `question` is
-for a [question session](dev/shared/GLOSSARY.md). A question session has no role in the terms of
-[docs/dev/shared/GLOSSARY.md](dev/shared/GLOSSARY.md), so `question` names only a key of `models`. The agent kind is the
-program of a session, in the form that herdr names it in `herdr agent start --kind`.
+The session role `question` is for a [question session](dev/shared/GLOSSARY.md). A question session has no role in the
+terms of [docs/dev/shared/GLOSSARY.md](dev/shared/GLOSSARY.md), so `question` names only a key of `sessions`. A question
+session runs under the provider of the entry `question`, for each pane owner. The agent kind is the program of a
+session, in the form that herdr names it in `herdr agent start --kind`.
 
 The `spec-planner` role is for a session that builds the spec for one scope with the user. The ticket planner has the
 role `ticket-planner` and uses the key of the same name. See [The ticket planner](dev/planner.md#the-ticket-planner).
 
 A subagent is a helper that runs inside the session that starts it. An orchestrator of the kind `claude` starts a
-planner subagent with the Claude Code Agent tool. The ticket planner uses its configured start path. A subagent role is
-one of `issue-planner`, `ticket-list`, `ticket-list-review`, `issue-draft`, `issue-review`, `issue-post`, `write`,
-`opener`, `reuse` and `task`. Each subagent role sets the model and the effort of a subagent, not of a session. The
+planner subagent with the Claude Code Agent tool. The ticket planner uses the start path of its provider. The
 orchestrator starts one planner subagent for each
 [item of planning work](dev/planner-subagent/planner-subagent.md#the-start).
 
-The key `issue-planner` sets the model and the effort of each planner subagent, for an orchestrator and for a ticket
-planner. The key names only the planner subagent. The term [issue planner](dev/shared/GLOSSARY.md) is wider, because it
-also names a milestone planner.
+The key `issue-planner` names only the planner subagent. The term [issue planner](dev/shared/GLOSSARY.md) is wider,
+because it also names a milestone planner.
 
 The ticket planner starts two kinds of subagents for its ticket list, as
 [The ticket list](dev/planner.md#the-ticket-list) says. A ticket list subagent uses the key `ticket-list`. A ticket list
@@ -413,13 +486,14 @@ review subagent uses the key `ticket-list-review`.
 
 The planner subagent starts the issue-draft, issue-review and issue-post subagents. The main session of an ad hoc draft
 starts the draft subagent and the review subagent. They draft an issue, review a draft and post an approved issue. The
-ticket planner starts no issue helper for its work. It sends each item to a planner subagent. Each pane owner starts the
-write subagent for approved write actions, as
+ticket planner starts no issue helper for its work. It sends each item to a planner subagent. An issue subagent of a
+planner subagent uses the entries in the `issue-planner` entry of the role of the starter. For an ad hoc draft, an issue
+subagent of the main session uses the entries `issue-draft` and `issue-review` of an `issue-planner` entry.
+
+Each pane owner starts the write subagent for approved write actions, as
 [the actor table](dev/question-pane/question-pane.md#the-actor-of-each-write-action) says. The write subagent can run an
 approved change of the metadata of an issue or of a user-level file, as
-[the actor table](dev/question-pane/question-pane.md#the-actor-of-each-write-action) says. The keys `issue-draft`,
-`issue-review` and `issue-post` set the model and the effort of an issue subagent of a planner subagent. For an ad hoc
-draft, the keys `issue-draft` and `issue-review` also set them for an issue subagent of the main session.
+[the actor table](dev/question-pane/question-pane.md#the-actor-of-each-write-action) says.
 
 The orchestrator starts a task subagent for each ticket and for each task change. Only an orchestrator of the kind
 `claude` reads the key `task`. A read of the tool schema of the Claude Code `Agent` tool gives the parameters `model`
@@ -431,70 +505,37 @@ start.
 Each pane owner can start an opener and reuse subagent for its own question pane. The orchestrator starts its own opener
 and reuse subagents, as [Start](dev/question-pane/question-pane.md#start) and
 [Close and continue](dev/question-pane/question-pane.md#close-and-continue) say. The keys `opener` and `reuse` set only
-these subagents, not the question session of the key `question`. Only an orchestrator of the kind `claude` reads
-`opener` and `reuse` entries when present, and each uses the configured kind's existing start path. Planner pane owners
-do not enter the permission table or command lists. For Claude starts, the parameters `model` and `effort` come from the
-tool schema of the Claude Code `Agent` tool.
+these subagents, not the question session of the key `question`. Only an orchestrator of the kind `claude` reads the
+entries `opener` and `reuse`. The entry of each planner must also have these two entries. Planner pane owners do not
+enter the permission table or command lists. For Claude starts, the parameters `model` and `effort` come from the tool
+schema of the Claude Code `Agent` tool.
 [The model of an opener subagent or a reuse subagent](dev/question-pane/question-pane.md#the-model-of-an-opener-subagent-or-a-reuse-subagent)
 gives the steps of the start.
-
-| Key                   | Type                 | Default    | Notes                                                                                                                                                                                                                         |
-| --------------------- | -------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `kind`                | `"claude"` or `"pi"` | `"claude"` | The agent kind of each session role and each subagent role.                                                                                                                                                                   |
-| `models`              | object               | `{}`       | Has the optional keys `ticket-planner`, `orchestrator`, `question`, `spec-planner`, `issue-planner`, `ticket-list`, `ticket-list-review`, `issue-draft`, `issue-review`, `issue-post`, `write`, `opener`, `reuse` and `task`. |
-| `maxPlannerSubagents` | whole number above 0 | `3`        | The highest count of planner subagents of one orchestrator, or of one ticket planner, that run at the same time.                                                                                                              |
-| `maxTaskSubagents`    | whole number above 0 | `3`        | The highest count of task subagents of one orchestrator that run at the same time.                                                                                                                                            |
-
-The keys `maxPlannerSubagents` and `maxTaskSubagents` are not session roles, so `tasker model` does not set them. The
-names say what they limit: the planner subagents and the task subagents that run at the same time. The default 3 is the
-count that the orchestrator used before these keys existed. A value of 0, a negative number, a fraction or a string
-fails with an error at the path of the key. A tasker that does not know these keys rejects them with `unrecognized key`.
-Remove them before you use such a tasker.
-
-[The count of planner subagents](dev/planner-subagent/planner-subagent.md#the-count-of-planner-subagents) gives the
-rules of the count.
-
-Each entry of `models` is an object with the required keys `model` (non-empty string) and `effort` (`"low"`, `"medium"`,
-`"high"`, `"xhigh"` or `"max"`).
-
-Each key of `models` sets the model and the effort of one role:
-
-| Key                  | What it sets                                                      |
-| -------------------- | ----------------------------------------------------------------- |
-| `ticket-planner`     | The model and the effort of a ticket planner session.             |
-| `orchestrator`       | The model and the effort of an orchestrator session.              |
-| `question`           | The model and the effort of a question session.                   |
-| `spec-planner`       | The model and the effort of a spec planner session.               |
-| `issue-planner`      | The model and the effort of a planner subagent, for each starter. |
-| `ticket-list`        | The model and the effort of a ticket list subagent.               |
-| `ticket-list-review` | The model and the effort of a ticket list review subagent.        |
-| `issue-draft`        | The model and the effort of a draft subagent.                     |
-| `issue-review`       | The model and the effort of a review subagent of an issue draft.  |
-| `issue-post`         | The model and the effort of a post subagent.                      |
-| `write`              | The model and the effort of a write subagent.                     |
-| `opener`             | The model and the effort of an opener subagent.                   |
-| `reuse`              | The model and the effort of a reuse subagent.                     |
-| `task`               | The model and the effort of a task subagent.                      |
-
-The command `tasker model` also changes `sessions.models.<role>` in the file. It writes the file with the rules and the
-limits that [`assistant`](#assistant) gives. It adds the keys `sessions` and `models` when the file has none. A role
-with no entry needs both `--model` and `--effort`. The options `--provider` and `--config` are only for the assistant
-roles, not for these roles.
-
-A session role with no entry in `models` gets no model and no effort. The session then uses the defaults of the agent.
-
-A subagent role with no entry gets no model and no effort from tasker. The `Agent` tool then uses its default model and
-its usual effort. This rule differs from a session role with no entry, which uses the defaults of the agent.
 
 A read of the tool schema of the `Agent` tool of Claude Code gave these facts. With no model, the subagent uses the
 model of its agent definition. Without one, it uses the default, which is the model of the parent session. A configured
 default subagent model wins over the model of the parent session. With no effort, the subagent runs at its usual effort.
 
-For the kind `claude`, `model` must have one of the forms that [`assistant`](#assistant) gives for the `claude`
-provider. Any other model gives the error `repos.<key>.sessions.models.<role>.model: is not a claude model: <value>`.
+The loader tests each model against the provider of its session role, for the role and for each of its subagent entries.
+An error names the full path of the model. These paths are possible:
 
-This check is the same for each key of `models`. The `Agent` tool lists only the models `sonnet`, `opus`, `haiku` and
-`fable`. So the loader accepts a model that the `Agent` tool does not list, for example `claude-opus-5-5` or `opusplan`.
+- `repos.<key>.sessions.<role>.model`
+- `repos.<key>.sessions.<role>.subagents.<subagent>.model`
+- `repos.<key>.sessions.<role>.subagents.issue-planner.subagents.<subagent>.model`
+
+One run reports all errors. If the `provider` of a role is missing or unknown, the loader gives an error at
+`repos.<key>.sessions.<role>.provider`. For that role, the loader then tests neither the keys of `config` nor the form
+of each model. It still reports the other errors of the role in the same run.
+
+For the provider `claude`, `model` must have one of the forms that [`assistant`](#assistant) gives for the `claude`
+provider. Any other model gives the error `is not a claude model: <value>` at the path of the model. For example:
+
+```
+repos.tasker.sessions.orchestrator.subagents.issue-planner.subagents.issue-draft.model: is not a claude model: gpt-5
+```
+
+The `Agent` tool lists only the models `sonnet`, `opus`, `haiku` and `fable`. So the loader accepts a model that the
+`Agent` tool does not list, for example `claude-opus-5-5` or `opusplan`.
 
 These starts use the map of [The model of the start](dev/planner-subagent/planner-subagent.md#the-model-of-the-start):
 the start of a planner, task, opener, reuse or write subagent. They pass only a `model` that the map gives, or no
@@ -508,30 +549,23 @@ one measured a start of a task subagent, an opener subagent or a reuse subagent.
 planner, task, opener or reuse subagent with a model that the `Agent` tool does not list. So no one measured whether
 such a model makes a start fail.
 
-For the kind `pi`, `model` must have the form `<provider>/<model-id>`, for example
+For the provider `pi`, `model` must have the form `<provider>/<model-id>`, for example
 `openrouter/deepseek/deepseek-v4.1-flash`. It must not end in a pi thinking level, because the effort gives the level.
-Two errors are possible, both at `repos.<key>.sessions.models.<role>.model`:
+Two errors are possible, both at the path of the model:
 
 - `is not a pi model in the form <provider>/<model-id>: <value>`
 - `ends in the pi thinking level <level>: <value>`
 
-A model with both faults gets only the first error. One kind covers each session role and each subagent role. So under
-`pi`, the role `question` must also hold a pi model, because a question session starts under the kind of the pane owner.
-For the same reason, the subagent roles `issue-planner`, `ticket-list`, `ticket-list-review`, `issue-draft`,
-`issue-review`, `issue-post`, `write`, `opener`, `reuse` and `task` must hold a pi model under `pi`. No one measured a
-pi session that starts a subagent.
+A model with both faults gets only the first error.
 
 The loader accepts each of the five efforts under `pi`. Only `xhigh` and `max` were measured, with the model
 `openrouter/deepseek/deepseek-v4.1-flash`. For that model, pi can use the level `max` after `--thinking xhigh`. No one
 measured the cause. No one measured the efforts `low`, `medium` and `high`.
 
-Under `pi`, a role with no entry gets no model flag and no effort flag. The defaults of pi then choose the model and the
-upstream.
-
 ### The seam of an agent kind
 
-The table has one row for each agent kind. Name gives the flags of the session name. Messages names the tools that send
-and list messages between sessions.
+The agent kind of a session is the provider of its role. The table has one row for each agent kind. Name gives the flags
+of the session name. Messages names the tools that send and list messages between sessions.
 
 | Kind     | Name        | Model                                   | Effort                | First prompt      | Messages                       |
 | -------- | ----------- | --------------------------------------- | --------------------- | ----------------- | ------------------------------ |
@@ -604,33 +638,45 @@ Invalid configuration:
 The message of a built-in check can differ from this example. The path always names the bad key. A problem with no key
 uses `(config)` as its path.
 
-The key `repos.<key>.sessions.models.operator` does not exist. tasker reports it as
-`repos.<key>.sessions.models.operator: unrecognized key`. Then each tasker command that loads the configuration fails.
-This includes `tasker install-skills`, the last step of `npm run install:global`. To fix it, follow these steps:
+A configuration error stops the affected commands. The affected commands are all tasker commands that load the
+configuration. They include `tasker install-skills`, the last step of `npm run install:global`.
 
-1. Remove the entry `operator` from `sessions.models` in the configuration file.
-2. Run `tasker install-skills`.
+The keys `kind`, `models`, `maxPlannerSubagents` and `maxTaskSubagents` of `repos.<key>.sessions` do not exist. tasker
+reports each of them on its own line:
 
-The key `repos.<key>.sessions.models.planner` does not exist. tasker reports it as
-`repos.<key>.sessions.models.planner: unrecognized key`. The same commands fail as for the key `operator`. A removal of
-the key loses the model and the effort of three roles. To fix it, follow these steps:
+```
+repos.<key>.sessions.kind: unrecognized key
+repos.<key>.sessions.models: unrecognized key
+repos.<key>.sessions.maxPlannerSubagents: unrecognized key
+repos.<key>.sessions.maxTaskSubagents: unrecognized key
+```
 
-1. Rename the key `planner` to `ticket-planner`.
-2. To keep the models, copy its entry to `issue-planner` and `ticket-list`. If the file has an entry `issue-review`,
-   copy that entry to `ticket-list-review`.
-3. Run `tasker install-skills`.
+This error stops the affected commands. To fix it, follow these steps for each repo in the configuration file. The
+tables of [`sessions`](#sessions) give the keys that each role needs.
+
+1. Move the role entries from `sessions.models` to `sessions`. The role entries are `orchestrator`, `ticket-planner`,
+   `spec-planner` and `question`.
+2. Give each role entry the key `provider` with the value of the old key `sessions.kind`. If the file has no such key,
+   use the value `claude`.
+3. Copy each subagent entry from `sessions.models` to each place that needs it. The entries `issue-draft`,
+   `issue-review` and `issue-post` go into `subagents` of each `issue-planner`.
+4. Add the missing entries.
+5. Move `maxTaskSubagents` to `orchestrator`. Copy `maxPlannerSubagents` to `orchestrator` and to `ticket-planner`. If
+   the file does not have a limit, add it. The old default was 3.
+6. Remove the keys `kind`, `models`, `maxPlannerSubagents` and `maxTaskSubagents` from `sessions`.
+7. Run `tasker install-skills`.
 
 The value `claude-code` of `repos.<key>.assistant.<role>.provider` does not exist. tasker reports it as
-`repos.<key>.assistant.<role>.provider: Invalid option: expected one of "claude"|"pi"|"codex"`. The same commands fail
-as for the key `operator`. To fix it, follow these steps:
+`repos.<key>.assistant.<role>.provider: Invalid option: expected one of "claude"|"pi"|"codex"`. This error stops the
+affected commands. To fix it, follow these steps:
 
 1. Change the value `claude-code` to `claude` in the `provider` of each role in the configuration file.
 2. Run `tasker install-skills`.
 
 The keys `provider`, `models`, `trustedExtensions`, `correctiveTurns` and `account` of `repos.<key>.assistant` do not
 exist. tasker reports each of them as `repos.<key>.assistant.<name>: unrecognized key`. It also reports each missing
-role at `repos.<key>.assistant.<role>`. The same commands fail as for the key `operator`. To fix it, follow these steps
-for each repo in the configuration file:
+role at `repos.<key>.assistant.<role>`. This error stops the affected commands. To fix it, follow these steps for each
+repo in the configuration file:
 
 1. Move the entries `plan`, `execute` and `review` from `assistant.models` to `assistant`.
 2. Give each role the key `provider` with the value of the old key `assistant.provider`.
@@ -653,6 +699,63 @@ for each repo in the configuration file:
         "plan": { "provider": "claude", "model": "opus", "effort": "high" },
         "execute": { "provider": "claude", "model": "sonnet", "effort": "medium" },
         "review": { "provider": "claude", "model": "opus", "effort": "high" }
+      },
+      "sessions": {
+        "orchestrator": {
+          "provider": "claude",
+          "model": "opus",
+          "effort": "high",
+          "maxTaskSubagents": 3,
+          "maxPlannerSubagents": 3,
+          "subagents": {
+            "issue-planner": {
+              "model": "opus",
+              "effort": "high",
+              "subagents": {
+                "issue-draft": { "model": "opus", "effort": "high" },
+                "issue-review": { "model": "opus", "effort": "high" },
+                "issue-post": { "model": "sonnet", "effort": "low" }
+              }
+            },
+            "write": { "model": "sonnet", "effort": "medium" },
+            "opener": { "model": "sonnet", "effort": "low" },
+            "reuse": { "model": "sonnet", "effort": "low" },
+            "task": { "model": "sonnet", "effort": "medium" }
+          }
+        },
+        "ticket-planner": {
+          "provider": "claude",
+          "model": "opus",
+          "effort": "high",
+          "maxPlannerSubagents": 3,
+          "subagents": {
+            "issue-planner": {
+              "model": "opus",
+              "effort": "high",
+              "subagents": {
+                "issue-draft": { "model": "opus", "effort": "high" },
+                "issue-review": { "model": "opus", "effort": "high" },
+                "issue-post": { "model": "sonnet", "effort": "low" }
+              }
+            },
+            "write": { "model": "sonnet", "effort": "medium" },
+            "opener": { "model": "sonnet", "effort": "low" },
+            "reuse": { "model": "sonnet", "effort": "low" },
+            "ticket-list": { "model": "opus", "effort": "high" },
+            "ticket-list-review": { "model": "opus", "effort": "high" }
+          }
+        },
+        "spec-planner": {
+          "provider": "claude",
+          "model": "opus",
+          "effort": "high",
+          "subagents": {
+            "write": { "model": "sonnet", "effort": "medium" },
+            "opener": { "model": "sonnet", "effort": "low" },
+            "reuse": { "model": "sonnet", "effort": "low" }
+          }
+        },
+        "question": { "provider": "claude", "model": "opus", "effort": "medium" }
       },
       "verify": { "commands": ["npm run check"] }
     }
