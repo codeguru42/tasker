@@ -104,14 +104,22 @@ describe("prompt-templates/start/ticket-planner-no-milestone.md", () => {
     expect(bodyText()).toContain(words);
   });
 
-  it("waits for the user after a failed name of the Codex session, before the work on the request", () => {
+  it("runs the name command one time after a failed name of the Codex session", () => {
     expectOrder(bodyText(), [
       "If the command exits with 1 and says that the name is stored, stderr gives the same two values.",
-      "If stderr has a line that starts with `name the Codex session:`, do no work on the request.",
-      "Report the error in this tab and wait for the user.",
-      "The user can ask for `tasker name-codex-session <final name>`.",
+      "If stderr has a line that starts with `name the Codex session:`, run `tasker name-codex-session <final name>` one time.",
       "If this command exits with 0, start the work on the request.",
+      "If it fails, do no work on the request. Report the command and the error in this tab and wait for the user.",
+      "The user can ask for the same command again.",
       "Then work on the request of the user.",
+    ]);
+  });
+
+  it("runs the command again after a block by the sandbox of Codex", () => {
+    expectOrder(bodyText(), [
+      "you have no final name.",
+      "If the sandbox of Codex blocks the command, run it again as [The name step of a Codex session](docs/sessions.md#the-name-step-of-a-codex-session) says.",
+      "For each other error, report the error in this tab and wait for the user.",
     ]);
   });
 

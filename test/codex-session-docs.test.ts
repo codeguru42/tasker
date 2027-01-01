@@ -60,6 +60,24 @@ describe("the name step in docs/sessions.md", () => {
     expect(section).toContain("Only a failure after this review counts.");
   });
 
+  it("lets the rule for the sandbox hold for the name of a ticket set planner until the name is stored", () => {
+    expect(sectionOf(PAGE, NAME_STEP)).toContain(
+      "The same rule holds for `tasker ticket-planner name` until the name is stored.",
+    );
+  });
+
+  it("gives the retry of a ticket set planner after a failed rename in Codex", () => {
+    expectOrder(sectionOf(PAGE, NAME_STEP), [
+      "After the name is stored, a ticket set planner does not run `tasker ticket-planner name` again.",
+      "If stderr has a line that starts with `name the Codex session:`, the session runs " +
+        "`tasker name-codex-session <final name>` one time.",
+      "The rule for the sandbox and the automatic review also holds for this run.",
+      "After exit code 0 of this run, the name has its proof, and the session starts the work on the request.",
+      "If this run fails, the session does no work on the request.",
+      "The user can ask for the same command again.",
+    ]);
+  });
+
   it("does not stop the session for a failed store after the proof", () => {
     expect(sectionOf(PAGE, NAME_STEP)).toContain(
       "If stderr says that the name is set and proved but the Codex ID is not stored, the session tells the user the " +
@@ -105,6 +123,29 @@ describe("the name step in docs/sessions.md", () => {
     const texts = afterLinks.map((text) => text.split("](")[0]);
 
     expect(texts.filter((text) => text.includes("the name step of a Codex session"))).toHaveLength(1);
+  });
+});
+
+describe("the retry of a failed Codex rename in the docs of the ticket planner", () => {
+  const part = (path: string, heading: string) => flat(markdownSubsection(readDoc(path), heading));
+
+  it("comes before the wait for the user in docs/dev/planner.md", () => {
+    expectOrder(part("docs/dev/planner.md", "The ticket set planner"), [
+      "If this rename fails, the session runs `tasker name-codex-session <final name>` one time.",
+      "](../sessions.md#the-name-step-of-a-codex-session) gives the rules for this run",
+      "After exit code 0, the session starts the work on the request.",
+      "If the run fails, the session does no work on the request.",
+    ]);
+  });
+
+  it("comes before the part of the user in the reference", () => {
+    expectOrder(part("skills/tasker/references/ticket-planner.md", "A failed rename"), [
+      "`name the Codex session:`",
+      "with the final name one time",
+      "](../../../docs/sessions.md#the-name-step-of-a-codex-session)",
+      "If this run fails, the session does no work on the request.",
+      "Then ask the session to run the same command again.",
+    ]);
   });
 });
 
