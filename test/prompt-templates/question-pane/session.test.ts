@@ -61,16 +61,16 @@ describe("prompt-templates/question-pane/session.md", () => {
 
   it("gives a Codex session its name in a fourth start step", () => {
     expectOrder(body(), [
-      "do only the four steps that follow",
+      "do only these four steps in order",
       "Third, after a pull that worked,",
-      "Fourth, only in Codex, run tasker name-codex-session {{NAME}}.",
+      "Fourth, in Codex only, run tasker name-codex-session {{NAME}}.",
       "FIRST-REPLY {{FIRST_REPLY}}",
     ]);
   });
 
   it("stops only if the name command still fails after the automatic review", () => {
     expect(body()).toContain(
-      "If it still fails after the automatic review, show the command and the error, and stop.",
+      "If it still fails after the automatic review, show the command and error. Then stop.",
     );
   });
 

@@ -51,7 +51,7 @@ describe("prompt-templates/question-pane/opener.md", () => {
 
     const step6 = orchestrator.slice(
       orchestrator.indexOf("\n6. Run `herdr agent start"),
-      orchestrator.indexOf("\n7. Run `herdr pane read"),
+      orchestrator.indexOf("\n7. "),
     );
 
     it("keeps the read of the pane after each start error of Claude and pi", () => {
