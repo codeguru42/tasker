@@ -45,6 +45,23 @@ describe("the name step in docs/sessions.md", () => {
     ]);
   });
 
+  it("counts the check of the handoff folder as a start read", () => {
+    expectOrder(sectionOf(PAGE, NAME_STEP), [
+      "Before the name step, the session does only its start reads.",
+      "The start reads are the reads of docs and files before the role work.",
+      "[The check of the handoff folder](dev/shared/handoff.md#the-check-of-the-handoff-folder) counts as a start read " +
+        "if its place is before the name step.",
+      "Its message to the user about a newer file is a part of this check.",
+    ]);
+  });
+
+  it("lets a question session show its start line before the name step", () => {
+    expect(sectionOf(PAGE, NAME_STEP)).toContain(
+      "A question session also shows its start line, as " +
+        "[The question session](dev/question-pane/question-pane.md#the-question-session) says.",
+    );
+  });
+
   it("says what the session does after a failure", () => {
     const section = sectionOf(PAGE, NAME_STEP);
 
