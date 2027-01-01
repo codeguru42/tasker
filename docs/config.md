@@ -391,7 +391,7 @@ keys:
 
 | Key                   | Type                                                | Default  | Notes                                                                                                                                      |
 | --------------------- | --------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `provider`            | `"claude"` or `"pi"`                                | required | The program that runs the session and its subagents. A start can override it with `--provider`.                                            |
+| `provider`            | `"claude"`, `"pi"` or `"codex"`                     | required | The program that runs the session and its subagents. A start can override it with `--provider`.                                            |
 | `model`               | non-empty string                                    | required | The model of the session. It must have a form that the provider accepts.                                                                   |
 | `effort`              | `"low"`, `"medium"`, `"high"`, `"xhigh"` or `"max"` | required | The effort of the session.                                                                                                                 |
 | `config`              | object                                              | `{}`     | The configuration of the provider. Only `pi` has keys.                                                                                     |
@@ -400,8 +400,8 @@ keys:
 | `subagents`           | object                                              | required | Not for `question`. The subagent entries of the role.                                                                                      |
 
 For `pi`, `config` takes the keys `trustedExtensions` and `correctiveTurns`. They have the types and the defaults that
-[`assistant`](#assistant) gives. These two keys have no effect on a session role yet. For `claude`, `config` accepts no
-key.
+[`assistant`](#assistant) gives. These two keys have no effect on a session role yet. For `claude` and `codex`, `config`
+accepts no key.
 
 A subagent entry is an object with the required keys `model` and `effort`. They have the types of the keys of the
 session role. A subagent runs under the provider with which its session started, so its entry has no `provider` and no
@@ -508,15 +508,15 @@ The session role `question` is for a [question session](dev/shared/GLOSSARY.md).
 terms of [docs/dev/shared/GLOSSARY.md](dev/shared/GLOSSARY.md), so `question` names only a key of `sessions`. A question
 session runs under the provider of the entry `question`, for each pane owner.
 
-The provider of a session is the program that runs the session, for example `claude` or `pi`. For a session of a role,
-the option `--provider` of its start gives the provider, or else the key `sessions.<role>.provider`. A question session
-has only the key. For a task run, the key is `assistant.<role>.provider`. The value of the flag `--kind` of
+The provider of a session is the program that runs the session: `claude`, `pi` or `codex`. For a session of a role, the
+option `--provider` of its start gives the provider, or else the key `sessions.<role>.provider`. A question session has
+only the key. For a task run, the key is `assistant.<role>.provider`. The value of the flag `--kind` of
 `herdr agent start` is the provider of the session.
 
 In the rules about the provider, a session of a role is an orchestrator, a ticket planner, a spec planner or a question
 session. A question session counts here, although it has no role in the terms of the glossary. A task run is a plan,
-execute or review session that tasker starts for a task. The docs also name `codex` as the provider of an orchestrator,
-but `sessions.<role>.provider` does not accept `codex` yet.
+execute or review session that tasker starts for a task. Each of these two kinds of session can have the provider
+`claude`, `pi` or `codex`.
 
 The `spec-planner` role is for a session that builds the spec for one scope with the user. The ticket planner has the
 role `ticket-planner` and uses the key of the same name. See [The ticket planner](dev/planner.md#the-ticket-planner).
@@ -612,6 +612,10 @@ The loader accepts each of the five efforts under `pi`. Only `xhigh` and `max` w
 `openrouter/deepseek/deepseek-v4.1-flash`. For that model, pi can use the level `max` after `--thinking xhigh`. No one
 measured the cause. No one measured the efforts `low`, `medium` and `high`.
 
+For the provider `codex`, tasker has no rule for the model, so the loader accepts each model. If you change a role to
+`codex`, give a model of Codex to the role and to each of its subagents. tasker gives no error for a model that does not
+fit. The loader accepts each of the five efforts under `codex`.
+
 ### The seam of a provider
 
 This section covers a session of a role, not a task run. The provider of such a session is the value of `--provider` of
@@ -619,15 +623,20 @@ its start, or else the `provider` of its entry in `sessions`. The table has one 
 accepts. Name gives the flags of the session name. Messages names the tools that send and list messages between
 sessions.
 
-| Provider | Name        | Model                                   | Effort                | First prompt      | Messages                       |
-| -------- | ----------- | --------------------------------------- | --------------------- | ----------------- | ------------------------------ |
-| `claude` | `-n <name>` | `--model <model>`                       | `--effort <effort>`   | The last argument | `SendMessage` and `ListAgents` |
-| `pi`     | `-n <name>` | `--provider <upstream> --model <model>` | `--thinking <effort>` | The last argument | None                           |
+| Provider | Name                                                                                                                | Model                                   | Effort                               | First prompt      | Messages                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------ | ----------------- | -------------------------------------------------- |
+| `claude` | `-n <name>`                                                                                                         | `--model <model>`                       | `--effort <effort>`                  | The last argument | `SendMessage` and `ListAgents`                     |
+| `pi`     | `-n <name>`                                                                                                         | `--provider <upstream> --model <model>` | `--thinking <effort>`                | The last argument | None                                               |
+| `codex`  | No start flag gives the name. See [The name step of a Codex session](sessions.md#the-name-step-of-a-codex-session). | `--model <model>`                       | `-c model_reasoning_effort=<effort>` | The last argument | `codex queue --thread <Codex ID> --message <text>` |
 
 For `pi`, `<upstream>` is the part of the model before the first `/`. Two flags have the name `--provider`. The flag in
 the table belongs to `pi`, and its value is the upstream. The flag of a `tasker` command, for example `tasker model`,
 has the provider of a session as its value. The flag of `pi` makes sure that the default provider of pi does not choose
 the service that bills the session. Here, the default provider of pi is its default upstream.
+
+Each Codex start of a session role has the `--approve-for-me` flag, also a start by hand. The full form is
+`codex --approve-for-me --model <model> -c model_reasoning_effort=<effort> "<prompt>"`. The start has no other sandbox
+or approval argument, and it has no fallback. If Codex refuses the flag, the refusal is an ordinary start error.
 
 The Messages cell of `pi` is "None", because a pi session with only the tool `bash` has no tool that sends or lists
 messages.
@@ -646,6 +655,8 @@ A pi session of a role has these limits:
 - The default tool set of pi is not measured.
 - A valid provider does not show that each procedure after the start supports the provider. For example, the messages
   outside a question pane, the session list and the closure of a session are not shown for `pi`.
+
+A start with `codex` does not show support for messages, scheduled jobs or subagents.
 
 A new provider for a session of a role needs its own row and its own ticket. The reason: each provider has its own flags
 and its own message tools.
