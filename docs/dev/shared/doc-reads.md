@@ -723,8 +723,8 @@ applies only to the old read.
 
 ### The start prompts
 
-The start prompts and the handoff prompts give the branch check, the clean-tree check and the pull with no `-C`, because
-the session starts in the local clone. The session prompt in
+The start prompts and the prompt of a topic handoff give the branch check, the clean-tree check and the pull with no
+`-C`, because the session starts in the local clone. The session prompt in
 [`prompt-templates/question-pane/session.md`](../../../prompt-templates/question-pane/session.md) keeps
 `{{LOCAL_CLONE}}`. The session has no other way to learn these commands before its first read.
 

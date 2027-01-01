@@ -155,9 +155,6 @@ It stores no start values. [The overrides of a start](#the-overrides-of-a-start)
    herdr agent start <name> --kind <kind> --pane <pane id> -- -n <name> <model flags> "<prompt>"
    ```
 
-   In a handoff, the herdr agent name and the session name differ, as
-   [The herdr agent name in a handoff](#the-herdr-agent-name-in-a-handoff) says.
-
    The entry of the role is `sessions.<role>` in the output of `tasker show-config --repo <key>`. `<kind>` is the
    `provider` of this entry. `<model flags>` is the model flag and the effort flag of the provider.
    [The seam of a provider](config.md#the-seam-of-a-provider) gives these flags. They take the model and the effort of
@@ -323,8 +320,8 @@ After Failed, the starting session tells the user the command and the error. The
 no second session and renames no other session. The user closes the tab. If the name shows up after Failed, the state
 stays Failed.
 
-In a handoff, the old and the new session hold the same own name, and pi allows this. Only the tie to the new pane id
-gives Done. The name alone is never Done.
+Two sessions can hold the same own name, and pi allows this. Only the tie to the new pane id gives Done. The name alone
+is never Done.
 
 ## Two sessions with one name
 
