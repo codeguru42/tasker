@@ -795,8 +795,15 @@ another hash, the list has no valid yes.
 
 The milestone planner never edits the spec.
 
-For a ticket set planner, this rule and the steps at a gap do not hold. [The request](#the-request) gives its steps for
-a missing point. The rules below for a ticket that the user drops after the yes hold for it.
+For a ticket set planner, the rule above does not hold. The stop of the planning, the three steps at a gap and the
+follow up spec planner also do not hold. [The request](#the-request) gives its steps for a missing point. After a valid
+yes, these rules of this section hold for a ticket set planner:
+
+- For an approved [kept finding](#the-kept-findings) that changes a ticket, the rules for an answer after the yes. They
+  give the work record for the words of the user.
+- For the item of such an answer, the rules for its start, its matches and its state.
+- For a ticket that the user drops, the rules for the drop.
+- For a change of the list from such an answer or drop, the rule that it needs no new review and no new yes.
 
 A gap is a point that a ticket needs and that the approved spec lacks. If a task cannot finish the ticket without the
 point, the point is a gap. The judgment is open on purpose. No session and no subagent fills a gap with its own guess.
