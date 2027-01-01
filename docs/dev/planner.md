@@ -342,7 +342,19 @@ proposal file, as [Pane proposal files](shared/pane-proposals.md) says. The grou
   after the yes hold. [A gap in the approved spec](#a-gap-in-the-approved-spec) gives them. It also says which of them
   hold for a ticket set planner.
 - The second group waits until the end of the work, as [The end of the ticket planner](#the-end-of-the-ticket-planner)
-  says.
+  says. A stop or an abort of a ticket set planner with no posted ticket is an exception, as the text below says.
+
+A ticket set planner can stop at [The number of the tickets](#the-number-of-the-tickets), and the user can abort its
+work, as [The abort of the work](#the-abort-of-the-work) says. If no ticket is posted at such a stop or abort, these
+rules hold for each kept finding that still waits, of either group:
+
+- The session does not settle the finding and asks the user no question about it.
+- The session tells the user in its own tab which kept findings still wait. It gives the path of the handoff file that
+  holds them.
+- At an abort, this report comes before the forced end, because the forced end is the last call.
+
+The reason: an approved finding becomes a pane proposal file, and that file waits for the yes to the ticket list. That
+yes does not come after the stop or the abort.
 
 ### The end of the ticket planner
 
@@ -528,8 +540,9 @@ After the reviews of the list end, the number of tickets in the list decides the
 To go on, the session asks for the yes to the list. If the list changes before the yes, the new number of tickets
 decides.
 
-At the stop, the session posts nothing. It tells the user to start a spec planner with another name. The row of the
-session keeps the old name, so a milestone planner cannot start with that name. Only a forced end clears the name, as
+At the stop, the session posts nothing. It tells the user to start a spec planner with another name. If kept findings
+still wait, [The kept findings](#the-kept-findings) gives the report about them. The row of the session keeps the old
+name, so a milestone planner cannot start with that name. Only a forced end clears the name, as
 [The end with no check](../../skills/tasker/references/ticket-planner.md#the-end-with-no-check) says.
 
 #### The yes and the posts
@@ -575,8 +588,9 @@ tasker ticket-planner end <name> --repo <repo key>
 
 #### The abort of the work
 
-If the user aborts the work and no ticket is posted, the session starts no orchestrator. It runs this command as its
-last call:
+If the user aborts the work and no ticket is posted, the session starts no orchestrator. If kept findings still wait,
+[The kept findings](#the-kept-findings) gives the report that comes before the last call. The session runs this command
+as its last call:
 
 ```sh
 tasker ticket-planner end <name> --repo <repo key> --force
