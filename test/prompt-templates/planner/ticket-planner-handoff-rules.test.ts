@@ -530,7 +530,7 @@ describe("the stored subagent entries after a handoff", () => {
   const LINK = "sessions.md#the-overrides-of-a-start";
 
   it.each([
-    "After a handoff of a ticket planner, the field `subagent_overrides` holds all entries of the start values.",
+    "After a handoff of a ticket planner or of an orchestrator, the field `subagent_overrides` holds all entries of the start values.",
     "It holds the entries of both levels, also when no start had an override.",
     "A later change of the configuration does not change these entries.",
     "A question session of the new session still uses the configured entry `question`.",
@@ -540,22 +540,22 @@ describe("the stored subagent entries after a handoff", () => {
   });
 
   it.each([
-    { path: "docs/dev/planner.md", heading: "#### The subagents of the list", root: "../" },
-    { path: "docs/dev/planner-subagent/planner-subagent.md", heading: "## The start", root: "../../" },
-    { path: "docs/dev/question-pane/question-pane.md", heading: "#### The actor of each write action", root: "../../" },
-  ])("win over the configuration in $path, $heading", ({ path, heading, root }) => {
+    { path: "docs/dev/planner.md", heading: "#### The subagents of the list", root: "../", start: "After a handoff of a ticket planner" },
+    { path: "docs/dev/planner-subagent/planner-subagent.md", heading: "## The start", root: "../../", start: "After a handoff of a ticket planner or of an orchestrator" },
+    { path: "docs/dev/question-pane/question-pane.md", heading: "#### The actor of each write action", root: "../../", start: "After a handoff of a ticket planner or of an orchestrator" },
+  ])("win over the configuration in $path, $heading", ({ path, heading, root, start }) => {
     const [, ...after] = readDoc(path).split(`\n${heading}\n`);
     expect(after).toHaveLength(1);
     // The part ends at the next heading of any level.
     const part = flat(after[0]?.split(/\n#{1,6} /)[0]);
     expect(part).toContain(
-      `After a handoff of a ticket planner, the stored entries win over the configuration, as [The overrides of a start](${root}${LINK}) says.`,
+      `${start}, the stored entries win over the configuration, as [The overrides of a start](${root}${LINK}) says.`,
     );
   });
 
   it("are in the three model fields of the prompt of a planner subagent", () => {
     expect(flat(familyTemplateBody("planner", "planner-subagent"))).toContain(
-      "If your starter is a ticket planner after a handoff, the three model fields hold the stored entries.",
+      "If your starter is a ticket planner or an orchestrator after a handoff, the three model fields hold the stored entries.",
     );
   });
 });

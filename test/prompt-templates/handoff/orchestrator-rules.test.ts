@@ -452,3 +452,26 @@ describe("the new orchestrator after a handoff", () => {
     );
   });
 });
+
+describe("the stored subagent entries of an orchestrator after a handoff", () => {
+  it.each([
+    {
+      path: "docs/dev/orchestrator/pick-the-tickets.md",
+      heading: "### The start of a task subagent",
+      words: "the stored entry `task` wins",
+    },
+    {
+      path: "docs/dev/question-pane/question-pane.md",
+      heading: "#### The model of an opener subagent or a reuse subagent",
+      words: "the stored entries `opener` and `reuse` win",
+    },
+  ])("win over the configuration in $path, $heading", ({ path, heading, words }) => {
+    const [, ...after] = readDoc(path).split(`\n${heading}\n`);
+    expect(after).toHaveLength(1);
+    // The part ends at the next heading of any level.
+    const part = flat(after[0]?.split(/\n#{1,6} /)[0]);
+    expect(part).toContain(
+      `After a handoff, ${words} over the configuration, as [The overrides of a start](../../sessions.md#the-overrides-of-a-start) says.`,
+    );
+  });
+});
