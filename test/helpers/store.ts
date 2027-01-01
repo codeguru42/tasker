@@ -197,6 +197,10 @@ export const NO_START_VALUES = {
   config: null,
 };
 
+// The own name column of a row in role_sessions that holds no own name of an orchestrator. An own name is no start
+// value, so it has its own constant.
+export const NO_ORCHESTRATOR_OWN_NAME = { orchestrator_own_name: null };
+
 // The start value columns of a row in role_sessions. subagents and config hold the parsed JSON.
 export function startValueColumns(row: Record<string, unknown>): Record<string, unknown> {
   const columns = Object.fromEntries(Object.keys(NO_START_VALUES).map((column) => [column, row[column]]));

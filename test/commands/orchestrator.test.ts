@@ -124,6 +124,34 @@ describe("orchestrator start", () => {
     expect(Object.keys(issuePlanner.subagents ?? {}).sort()).toEqual(["issue-draft", "issue-post", "issue-review"]);
   });
 
+  it("stores the own name of a milestone scope with the session", async () => {
+    const { rows, sessionAnswer } = useOrchestrator();
+
+    const { result } = await runStartCommand({ gh: [OPEN_MILESTONE], herdr: [tabAnswer, sessionAnswer()] }, ...START);
+
+    expect(result.code).toBe(0);
+    expect(rows().roleSessions).toMatchObject([{ orchestrator_own_name: "orchestrator-m31" }]);
+  });
+
+  it("stores the own name of a set scope with the session", async () => {
+    const { folderOf, rows } = useOrchestrator();
+    const ownName = "orchestrator-docs-fix";
+    const issueKey = `${REPO_KEY}#756`;
+    const session = sessionStartAnswer({
+      agentName: ownName,
+      sessionArgs: ["-n", ownName, ...SESSION_ID_ARGS, ...MODEL_ARGS],
+      prompt: orchestratorSetPrompt({ slug: "docs-fix", issueKeys: issueKey, folder: folderOf("docs-fix") }),
+    });
+
+    const { result } = await runStartCommand(
+      { herdr: [newTabAnswer(ownName), session] },
+      ...["orchestrator", "start", "Docs fix", "--repo", REPO_KEY, "--issues", issueKey],
+    );
+
+    expect(result.code).toBe(0);
+    expect(rows().roleSessions).toMatchObject([{ orchestrator_own_name: ownName }]);
+  });
+
   describe("the override options", () => {
     const entry = sessionRole("orchestrator");
     const piEntry = sessionRole("orchestrator", "pi");

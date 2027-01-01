@@ -2791,7 +2791,7 @@ describe("the layout migration of a command", () => {
 
   it("calls no step for a database of a newer schema version", async () => {
     const { dbPath, step, state, run } = await useOneStep();
-    withRawDatabase(dbPath, (db) => db.exec("PRAGMA user_version = 7"));
+    withRawDatabase(dbPath, (db) => db.exec("PRAGMA user_version = 8"));
     const before = state();
 
     const result = await run("start");
@@ -2799,7 +2799,7 @@ describe("the layout migration of a command", () => {
     expect(result).toEqual({
       code: 1,
       out: "",
-      err: "database schema version 7 is newer than this tasker supports (6)\n",
+      err: "database schema version 8 is newer than this tasker supports (7)\n",
     });
     expect(step).not.toHaveBeenCalled();
     expect(state()).toEqual(before);

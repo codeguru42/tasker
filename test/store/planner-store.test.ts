@@ -17,6 +17,7 @@ import { failureOf, thrownBy } from "../helpers/errors.js";
 import { endNewestSpecPlanner, openPlannerStoreAt } from "../helpers/planner-store.js";
 import {
   layoutStepRows,
+  NO_ORCHESTRATOR_OWN_NAME,
   NO_START_VALUES,
   makeOldPlannerDatabase,
   oldPlannerTables,
@@ -48,7 +49,7 @@ describe("planner store records", () => {
       version: schemaVersion(db),
       mode: db.prepare("PRAGMA journal_mode").get(),
     }));
-    expect(initialState.version).toBe(6);
+    expect(initialState.version).toBe(7);
     expect(initialState.mode).toEqual({ journal_mode: "wal" });
     const input = {
       repoKey: "R",
@@ -210,16 +211,16 @@ describe("planner store records", () => {
     approveSpec(seeded, "R", "s");
     seeded.close();
     const newerData = roleDatabaseTables(newer);
-    withRawDatabase(newer, (db) => db.exec("PRAGMA user_version = 7"));
+    withRawDatabase(newer, (db) => db.exec("PRAGMA user_version = 8"));
     let unexpectedlyOpened: PlannerStore | undefined;
     try {
       await expect(openPlannerStoreAt(newerRoot).then((store) => (unexpectedlyOpened = store))).rejects.toThrow(
-        "database schema version 7 is newer than this tasker supports",
+        "database schema version 8 is newer than this tasker supports",
       );
     } finally {
       unexpectedlyOpened?.close();
     }
-    expect(withRawDatabase(newer, schemaVersion)).toBe(7);
+    expect(withRawDatabase(newer, schemaVersion)).toBe(8);
     expect(roleDatabaseTables(newer)).toEqual(newerData);
   });
 
@@ -351,6 +352,7 @@ describe("schema version 3 of the role database", () => {
           report_pane_id: "w1:p9",
           started_at: null,
           ...NO_START_VALUES,
+          ...NO_ORCHESTRATOR_OWN_NAME,
         },
         {
           id: 2,
@@ -360,6 +362,7 @@ describe("schema version 3 of the role database", () => {
           report_pane_id: null,
           started_at: null,
           ...NO_START_VALUES,
+          ...NO_ORCHESTRATOR_OWN_NAME,
         },
         {
           id: 3,
@@ -369,8 +372,18 @@ describe("schema version 3 of the role database", () => {
           report_pane_id: "w1:p8",
           started_at: null,
           ...NO_START_VALUES,
+          ...NO_ORCHESTRATOR_OWN_NAME,
         },
-        { id: 4, role_id: 3, tab_id: null, pane_id: null, report_pane_id: null, started_at: null, ...NO_START_VALUES },
+        {
+          id: 4,
+          role_id: 3,
+          tab_id: null,
+          pane_id: null,
+          report_pane_id: null,
+          started_at: null,
+          ...NO_START_VALUES,
+          ...NO_ORCHESTRATOR_OWN_NAME,
+        },
       ],
       approvals: [
         { id: 1, role_id: 1, approved_at: "2026-01-01T00:00:00.000Z" },
@@ -379,7 +392,7 @@ describe("schema version 3 of the role database", () => {
     });
     withRawDatabase(path, (db) => {
       expect(tableNames(db)).not.toContain("spec_planner_records");
-      expect(schemaVersion(db)).toBe(6);
+      expect(schemaVersion(db)).toBe(7);
     });
   });
 
@@ -443,11 +456,11 @@ describe("schema version 4 of the role database", () => {
 
     (await openPlannerStoreAt(root)).close();
 
-    expect(withRawDatabase(path, schemaVersion)).toBe(6);
+    expect(withRawDatabase(path, schemaVersion)).toBe(7);
     expect(roleDatabaseTables(path)).toEqual({
       ...before,
       roles: [{ ...role, end_kind: null, ticket_planner_no_milestone: 0 }],
-      roleSessions: [{ ...before.roleSessions[0], ...NO_START_VALUES }],
+      roleSessions: [{ ...before.roleSessions[0], ...NO_START_VALUES, ...NO_ORCHESTRATOR_OWN_NAME }],
     });
   });
 });
@@ -467,11 +480,11 @@ describe("schema version 5 of the role database", () => {
 
     (await openPlannerStoreAt(root)).close();
 
-    expect(withRawDatabase(path, schemaVersion)).toBe(6);
+    expect(withRawDatabase(path, schemaVersion)).toBe(7);
     expect(roleDatabaseTables(path)).toEqual({
       ...before,
       roles: [{ ...before.roles[0], ticket_planner_no_milestone: 0 }],
-      roleSessions: [{ ...before.roleSessions[0], ...NO_START_VALUES }],
+      roleSessions: [{ ...before.roleSessions[0], ...NO_START_VALUES, ...NO_ORCHESTRATOR_OWN_NAME }],
     });
   });
 });
@@ -492,10 +505,14 @@ describe("schema version 6 of the role database", () => {
 
     (await openPlannerStoreAt(root)).close();
 
-    expect(withRawDatabase(path, schemaVersion)).toBe(6);
+    expect(withRawDatabase(path, schemaVersion)).toBe(7);
     expect(roleDatabaseTables(path)).toEqual({
       ...before,
-      roleSessions: before.roleSessions.map((session) => ({ ...session, ...NO_START_VALUES })),
+      roleSessions: before.roleSessions.map((session) => ({
+        ...session,
+        ...NO_START_VALUES,
+        ...NO_ORCHESTRATOR_OWN_NAME,
+      })),
     });
   });
 
@@ -616,6 +633,7 @@ describe("planner store writes", () => {
           report_pane_id: null,
           started_at: "2026-01-01T00:00:01.123Z",
           ...NO_START_VALUES,
+          ...NO_ORCHESTRATOR_OWN_NAME,
         },
       ],
       approvals: [],
@@ -1009,6 +1027,7 @@ describe("the ticket planners of the store", () => {
           report_pane_id: reportPaneId,
           started_at: "2026-01-01T00:00:01.123Z",
           ...NO_START_VALUES,
+          ...NO_ORCHESTRATOR_OWN_NAME,
         },
       ],
       approvals: [],
@@ -1265,6 +1284,7 @@ describe("the ticket planners of the store", () => {
           report_pane_id: reportPaneId,
           started_at: "2026-01-02T00:00:02.456Z",
           ...NO_START_VALUES,
+          ...NO_ORCHESTRATOR_OWN_NAME,
         },
       ],
     });
@@ -1514,6 +1534,7 @@ describe("the orchestrators of the store", () => {
           report_pane_id: "w1:p9",
           started_at: "2026-01-01T00:00:01.123Z",
           ...NO_START_VALUES,
+          ...NO_ORCHESTRATOR_OWN_NAME,
         },
       ],
       approvals: [],
