@@ -143,8 +143,12 @@ describe("the stored start values in docs/dev/code/data-root.md", () => {
   const section = markdownSection(readDoc("docs/dev/code/data-root.md"), "The role database") ?? "";
 
   it.each([
-    ["session_id", "The random UUID that tasker gave the session with `--session-id`."],
-    ["provider_session_id", "NULL for `claude` and for `pi`, because both use the session ID of tasker."],
+    ["session_id", "The random UUID that tasker made for the session. `claude` and `pi` get it with `--session-id`."],
+    [
+      "provider_session_id",
+      "NULL for `claude` and for `pi`, because both use the session ID of tasker. " +
+        "For `codex`, it is the Codex ID, or NULL until the name step stores it.",
+    ],
     ["provider", "The provider of the session."],
     ["model", "The model of the session."],
     ["effort", "The effort of the session."],
