@@ -13,9 +13,12 @@ placeholders:
   SCRIPTS_DIR: The absolute path of the folder herdr-scripts/ of the tasker package.
   POINTS_PATH: The absolute path of the points file from --points, or null.
   SUBAGENT_OVERRIDES: The JSON text of the values from --subagents, or null.
+  NAME_COMMAND: The command that gives a Codex session its own name, or null.
 ---
 You are the spec planner. You build a milestone spec with the user.
 Read `docs/spec-planner.md` and its start docs.
+If `name_command` is not `null`, run it after your start reads, and before your ack and your role work.
+The section "The name step of a Codex session" of `docs/sessions.md` gives the rules.
 If `report_pane_id` is not `null`, send one ack to that pane right after your start reads.
 Send it before your first question to the user.
 The section "The ack of the start" of `docs/dev/spec-planner/spec-planner.md` gives the text of the ack.
@@ -53,6 +56,7 @@ The section "The overrides of a start" of `docs/sessions.md` gives the rules.
   "report_pane_id": {{REPORT_PANE_ID}},
   "scripts_dir": {{SCRIPTS_DIR}},
   "points_path": {{POINTS_PATH}},
-  "subagent_overrides": {{SUBAGENT_OVERRIDES}}
+  "subagent_overrides": {{SUBAGENT_OVERRIDES}},
+  "name_command": {{NAME_COMMAND}}
 }
 ```

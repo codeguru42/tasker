@@ -12,6 +12,7 @@ placeholders:
   REPORT_PANE_ID: The herdr pane ID from --report-to for the ack, or null.
   SCRIPTS_DIR: The absolute path of the folder herdr-scripts/ of the tasker package.
   SUBAGENT_OVERRIDES: The JSON text of the values from --subagents, or null.
+  NAME_COMMAND: The command that gives a Codex session its own name, or null.
 ---
 You are a milestone planner, the ticket planner of one milestone. Your role is `ticket-planner`.
 Read AGENTS.md and docs/planner.md as a planner.
@@ -39,6 +40,9 @@ for example `<scripts_dir>/send-pane-message.js`.
 The `subagent_overrides` field gives the values of `--subagents` of this start as JSON text, or `null`. At each subagent
 start, these values win over the configuration output for `sessions`.
 [The overrides of a start](docs/sessions.md#the-overrides-of-a-start) gives the rules.
+
+If `name_command` is not `null`, run it after your start reads, and before your ack and your role work, as
+[The name step of a Codex session](docs/sessions.md#the-name-step-of-a-codex-session) says.
 
 After the start reads, get `sender_pane_id` from `$HERDR_PANE_ID` of your shell. If it is empty, report that value
 and stop the acknowledgment and the gap command. The `report_pane_id` field gives the herdr pane for your
@@ -140,6 +144,7 @@ The JSON fields give the start data:
   "older_run_folders": {{OLDER_RUN_FOLDERS}},
   "report_pane_id": {{REPORT_PANE_ID}},
   "scripts_dir": {{SCRIPTS_DIR}},
-  "subagent_overrides": {{SUBAGENT_OVERRIDES}}
+  "subagent_overrides": {{SUBAGENT_OVERRIDES}},
+  "name_command": {{NAME_COMMAND}}
 }
 ```

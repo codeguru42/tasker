@@ -272,6 +272,7 @@ describe("firstSpecPlannerPrompt", () => {
       scripts_dir: herdrScriptsDir,
       points_path: null,
       subagent_overrides: null,
+      name_command: null,
     });
   });
 
@@ -303,6 +304,7 @@ describe("ticketPlannerPrompt", () => {
       report_pane_id: null,
       scripts_dir: herdrScriptsDir,
       subagent_overrides: null,
+      name_command: null,
     });
   });
 
@@ -336,6 +338,7 @@ describe("orchestratorMilestonePrompt", () => {
       scripts_dir: herdrScriptsDir,
       report_pane_id: null,
       subagent_overrides: null,
+      name_command: null,
     });
   });
 
@@ -360,6 +363,7 @@ describe("orchestratorSetPrompt", () => {
       scripts_dir: herdrScriptsDir,
       report_pane_id: null,
       subagent_overrides: null,
+      name_command: null,
     });
   });
 
@@ -392,6 +396,7 @@ describe("orchestratorHandoffPrompt", () => {
       scripts_dir: herdrScriptsDir,
       session_handoff_path: values.handoffPath,
       subagent_overrides: '{"write":{"effort":"high"}}',
+      name_command: null,
     });
   });
 

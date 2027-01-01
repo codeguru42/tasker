@@ -13,6 +13,7 @@ import { registerHandoff } from "./role-handoff.js";
 import { registerReport } from "./role-report.js";
 import {
   makeRoleFolders,
+  nameCommand,
   resolveRoleStart,
   type RoleStart,
   type RoleStartOptions,
@@ -86,6 +87,7 @@ async function startOrchestrator(io: Io, initialName: string, options: StartOpti
         SCRIPTS_DIR: packagePath("herdr-scripts"),
         REPORT_PANE_ID: reportPaneId,
         SUBAGENT_OVERRIDES: subagentOverrides(change),
+        NAME_COMMAND: nameCommand(values.provider, ownName, sessionId),
       }),
     );
 

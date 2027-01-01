@@ -10,6 +10,7 @@ import { readPromptTemplate } from "../prompts/template-file.js";
 import { cannotRead, readTextFile } from "../read-text-file.js";
 import { openPlannerStore, type PlannerStore } from "../store/planner-store.js";
 import {
+  nameCommand,
   resolveRoleStart,
   type RoleStart,
   type RoleStartOptions,
@@ -84,6 +85,7 @@ async function handOffRole(io: Io, store: PlannerStore, start: RoleStart, handof
       SCRIPTS_DIR: packagePath("herdr-scripts"),
       SESSION_HANDOFF_PATH: file.path,
       SUBAGENT_OVERRIDES: JSON.stringify(values.subagents),
+      NAME_COMMAND: nameCommand(values.provider, ownName, sessionId),
     }),
   );
   await startSessionInNewTab(io, {

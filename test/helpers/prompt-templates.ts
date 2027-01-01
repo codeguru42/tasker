@@ -28,6 +28,8 @@ export function fillFamilyTemplate(family: string, name: string, values: Record<
   return fillTemplate(`${family}/${name}`, familyTemplateBody(family, name), values);
 }
 
+// The prompts below are for a claude or a pi session, so they have no name command.
+
 /** Give the filled start prompt of spec planner 1. */
 export function firstSpecPlannerPrompt(values: {
   repoKey: string;
@@ -53,6 +55,7 @@ export function firstSpecPlannerPrompt(values: {
     SCRIPTS_DIR: herdrScriptsDir,
     POINTS_PATH: null,
     SUBAGENT_OVERRIDES: values.subagentOverrides ?? null,
+    NAME_COMMAND: null,
   });
 }
 
@@ -82,6 +85,7 @@ export function ticketPlannerPrompt(values: {
     REPORT_PANE_ID: values.reportPaneId ?? null,
     SCRIPTS_DIR: herdrScriptsDir,
     SUBAGENT_OVERRIDES: values.subagentOverrides ?? null,
+    NAME_COMMAND: null,
   });
 }
 
@@ -107,6 +111,7 @@ function orchestratorPrompt(
     SCRIPTS_DIR: herdrScriptsDir,
     REPORT_PANE_ID: reportPaneId ?? null,
     SUBAGENT_OVERRIDES: subagentOverrides ?? null,
+    NAME_COMMAND: null,
   });
 }
 
@@ -145,6 +150,7 @@ export function orchestratorHandoffPrompt(values: {
     SCRIPTS_DIR: herdrScriptsDir,
     SESSION_HANDOFF_PATH: values.handoffPath,
     SUBAGENT_OVERRIDES: values.subagentOverrides,
+    NAME_COMMAND: null,
   });
 }
 

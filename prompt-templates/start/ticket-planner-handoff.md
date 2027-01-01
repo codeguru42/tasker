@@ -13,9 +13,12 @@ placeholders:
   SCRIPTS_DIR: The absolute path of the folder herdr-scripts/ of the tasker package.
   SESSION_HANDOFF_PATH: The absolute path of the handoff file of the old session.
   SUBAGENT_OVERRIDES: The JSON text of all subagent entries of the start values.
+  NAME_COMMAND: The command that gives a Codex session its own name, or null.
 ---
 You are a ticket planner. Your role is `ticket-planner`. This start is a start after a handoff.
 Read AGENTS.md and your role index docs/planner.md. The field `session_handoff_path` gives the path of your handoff file.
+If `name_command` is not `null`, run it after your start reads, and before your ack and your role work, as
+"The name step of a Codex session" of docs/sessions.md says.
 The JSON fields give the start data:
 
 ```json
@@ -30,6 +33,7 @@ The JSON fields give the start data:
   "report_pane_id": {{REPORT_PANE_ID}},
   "scripts_dir": {{SCRIPTS_DIR}},
   "session_handoff_path": {{SESSION_HANDOFF_PATH}},
-  "subagent_overrides": {{SUBAGENT_OVERRIDES}}
+  "subagent_overrides": {{SUBAGENT_OVERRIDES}},
+  "name_command": {{NAME_COMMAND}}
 }
 ```

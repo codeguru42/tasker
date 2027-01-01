@@ -35,6 +35,7 @@ import { registerReport } from "./role-report.js";
 import {
   herdrAgentName,
   makeRoleFolders,
+  nameCommand,
   resolveRepoStart,
   resolveRoleStart,
   resolveRoleTarget,
@@ -121,11 +122,11 @@ function milestonePrompt(
   start: RoleStart,
   run: number,
   change: SessionRoleChange,
-): (values: { initialName: string; milestoneTitle: string }) => string {
+): (values: { initialName: string; milestoneTitle: string; nameCommand: string | null }) => string {
   const template = orFail(io, () => readPromptTemplate(packagePath("prompt-templates/start/ticket-planner.md")));
   const { config, repoKey, slug, repoFolder, reportPaneId } = start;
   const folders = runFolderFields(io, store, start, run);
-  return ({ initialName, milestoneTitle }) =>
+  return ({ initialName, milestoneTitle, nameCommand }) =>
     fillTemplate("start/ticket-planner", template.body, {
       REPO_KEY: repoKey,
       INITIAL_NAME: initialName,
@@ -136,6 +137,7 @@ function milestonePrompt(
       REPORT_PANE_ID: reportPaneId,
       SCRIPTS_DIR: packagePath("herdr-scripts"),
       SUBAGENT_OVERRIDES: subagentOverrides(change),
+      NAME_COMMAND: nameCommand,
     });
 }
 
@@ -168,7 +170,11 @@ async function startTicketPlanner(io: Io, initialName: string, options: SessionS
     await startSessionInNewTab(io, {
       ...session,
       prepare: (tab) => {
-        const text = prompt({ initialName, milestoneTitle: title });
+        const text = prompt({
+          initialName,
+          milestoneTitle: title,
+          nameCommand: nameCommand(values.provider, session.ownName, sessionId),
+        });
         const roleId = store.insertTicketPlanner({
           repoKey,
           milestoneSlug: slug,
@@ -223,10 +229,13 @@ async function startWithNoMilestone(io: Io, options: SessionStartOptions): Promi
     prepare: () => ({
       prompt: fillTemplate("start/ticket-planner-no-milestone", template.body, {
         REPO_KEY: repoKey,
+        OWN_NAME: ownName,
         REPORT_PANE_ID: reportPaneId,
         SCRIPTS_DIR: packagePath("herdr-scripts"),
         START_VALUES: startValuesArgument(values, sessionId),
         SUBAGENT_OVERRIDES: subagentOverrides(change),
+        // No row has the session ID before tasker ticket-planner name runs, so the command gets no session ID.
+        NAME_COMMAND: nameCommand(values.provider, ownName),
       }),
     }),
   });

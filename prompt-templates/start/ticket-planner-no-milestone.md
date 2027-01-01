@@ -3,10 +3,12 @@ name: ticket-planner-no-milestone
 description: Load this template when you start a ticket set planner.
 placeholders:
   REPO_KEY: The repo key.
+  OWN_NAME: The own name of the session until the user names the request.
   REPORT_PANE_ID: The herdr pane ID from --report-to for the ack, or null.
   SCRIPTS_DIR: The absolute path of the folder herdr-scripts/ of the tasker package.
   START_VALUES: The values of this start for --start-values, as one quoted shell argument.
   SUBAGENT_OVERRIDES: The JSON text of the values from --subagents, or null.
+  NAME_COMMAND: The command that gives a Codex session its own name, or null.
 ---
 You are a ticket set planner. Your role is `ticket-planner`. You work on one request of the user. The
 request has no approved spec and no milestone.
@@ -22,11 +24,13 @@ The `subagent_overrides` field gives the values of `--subagents` of this start a
 start, these values win over the configuration output for `sessions`.
 [The overrides of a start](docs/sessions.md#the-overrides-of-a-start) gives the rules.
 
+If `name_command` is not `null`, run it after your start reads, and before your ack and your role work, as
+[The name step of a Codex session](docs/sessions.md#the-name-step-of-a-codex-session) says.
+
 After the start reads, get `sender_pane_id` from `$HERDR_PANE_ID` of your shell. If it is empty, report the empty value
 in this tab, send no acknowledgment, and still wait for the request of the user. If `report_pane_id` is `null`, send no
-acknowledgment. If both fields have a value, send one acknowledgment. Read your own name as
-[The read of the own name](docs/sessions.md#the-read-of-the-own-name) says. Fill the template
-`prompt-templates/planner/ticket-planner-no-milestone-ack.md` with `own_name` and `sender_pane_id`. Send it to
+acknowledgment. If both fields have a value, send one acknowledgment. The `own_name` field gives your own name. Fill the
+template `prompt-templates/planner/ticket-planner-no-milestone-ack.md` with `own_name` and `sender_pane_id`. Send it to
 `report_pane_id` with `<scripts_dir>/send-pane-message.js`. Use ` LINE-BREAK ` for each newline. If the send fails,
 report the command and the error in this tab.
 
@@ -82,8 +86,10 @@ The JSON fields give the start data:
 ```json
 {
   "repo_key": {{REPO_KEY}},
+  "own_name": {{OWN_NAME}},
   "report_pane_id": {{REPORT_PANE_ID}},
   "scripts_dir": {{SCRIPTS_DIR}},
-  "subagent_overrides": {{SUBAGENT_OVERRIDES}}
+  "subagent_overrides": {{SUBAGENT_OVERRIDES}},
+  "name_command": {{NAME_COMMAND}}
 }
 ```

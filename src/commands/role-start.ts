@@ -8,6 +8,7 @@ import { errorMessage } from "../error-message.js";
 import { HerdrCommandError, provesNoSession } from "../herdr/command.js";
 import { openHerdrTab, startHerdrSession, type HerdrTab } from "../herdr/tabs.js";
 import { milestoneSlug, repoSlug } from "../issue-key/path-slug.js";
+import { shellQuote } from "../shell-quote.js";
 import type { RoleFolders } from "../store/layout.js";
 import { createVcsProvider } from "../vcs/provider.js";
 import { fail, orFail, orFailAsync, repoKeyOrFail } from "./shared.js";
@@ -193,9 +194,11 @@ export function sessionArgs(ownName: string, { provider, model, effort }: Sessio
 
 // The command with which a session gives itself its own name, or null if the start gives the name. A start with no stored
 // session has no session ID.
-export const nameCommand: (provider: SessionProviderId, ownName: string, sessionId?: string) => string | null = () => {
-  throw new Error("not implemented");
-};
+export function nameCommand(provider: SessionProviderId, ownName: string, sessionId?: string): string | null {
+  if (provider !== "codex") return null;
+  const command = `tasker name-codex-session ${shellQuote(ownName)}`;
+  return sessionId === undefined ? command : `${command} --session-id ${shellQuote(sessionId)}`;
+}
 
 // The herdr agent name of a session: the start of its own name and then the suffix, with at most 32 characters.
 export function herdrAgentName(ownName: string, suffix = ""): string {

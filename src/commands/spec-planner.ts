@@ -17,6 +17,7 @@ import { registerReport } from "./role-report.js";
 import {
   herdrAgentName,
   makeRoleFolders,
+  nameCommand,
   resolveRoleStart,
   sessionArgs,
   tabStartErrorText,
@@ -125,6 +126,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
     if (options.session !== false && options.newTab) {
       tab = await openHerdrTab({ workspaceId: currentPane.workspaceId, cwd: process.cwd(), label: fullName });
     }
+    const sessionId = options.session === false ? null : randomUUID();
     const prompt = fillTemplate("start/spec-planner", template.body, {
       REPO_KEY: repoKey,
       INITIAL_NAME: initialName,
@@ -138,6 +140,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       SCRIPTS_DIR: packagePath("herdr-scripts"),
       POINTS_PATH: options.points === undefined ? null : resolve(options.points),
       SUBAGENT_OVERRIDES: subagentOverrides(change),
+      NAME_COMMAND: sessionId === null ? null : nameCommand(values.provider, fullName, sessionId),
     });
 
     let launch: { kind: typeof values.provider; args: string[] } | undefined;
@@ -150,8 +153,7 @@ async function startSpec(io: Io, initialName: string, options: StartOptions): Pr
       config: null,
       subagents: values.subagents,
     };
-    if (options.session !== false) {
-      const sessionId = randomUUID();
+    if (sessionId !== null) {
       const args = sessionArgs(fullName, values, sessionId);
       if (tab === undefined) args.push(prompt);
       launch = { kind: values.provider, args };
