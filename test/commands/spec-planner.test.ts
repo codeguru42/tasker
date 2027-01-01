@@ -43,7 +43,15 @@ import {
   useOneRepoConfig,
   validConfig,
 } from "../helpers/config.js";
-import { codexArgs, expectedCall, herdrScriptsDir, SESSION_ID_ARGS, sessionIdOf, UUID } from "../helpers/herdr.js";
+import {
+  codexArgs,
+  expectedCall,
+  expectedNameCommand,
+  herdrScriptsDir,
+  SESSION_ID_ARGS,
+  sessionIdOf,
+  UUID,
+} from "../helpers/herdr.js";
 import { endNewestSpecPlanner, openPlannerStoreAt, withPlannerStoreAt } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { EMPTY_STATE_TABLE, writeQuestion } from "../helpers/question-files.js";
@@ -853,6 +861,7 @@ describe("spec-planner start", () => {
       scripts_dir: herdrScriptsDir,
       points_path: null,
       subagent_overrides: null,
+      name_command: null,
     });
     const layout = milestonePlannerLayout(fixture.dataRoot, repoSlug(fixture.repoKey), initialName, 1);
     for (const folder of startFolders(layout)) {
@@ -1477,6 +1486,7 @@ describe("spec-planner start", () => {
         scripts_dir: herdrScriptsDir,
         points_path: null,
         subagent_overrides: null,
+        name_command: null,
       });
     });
 
@@ -2240,6 +2250,7 @@ describe("the session entry of a spec planner", () => {
       expect(await start()).toMatchObject({ code: 0, err: "" });
 
       expect(calls()).toEqual({ claude: [], pi: [], [provider]: [[...sessionArgs, expect.any(String)]] });
+      expect(readPromptFields(calls()[provider][0].at(-1) ?? "")).toHaveProperty("name_command", null);
     });
 
     it("gives each start in the current terminal its own UUID as the session ID", async () => {
@@ -2261,6 +2272,8 @@ describe("the session entry of a spec planner", () => {
       expect(await start("--new-tab")).toMatchObject({ code: 0, err: "" });
 
       expect(vi.mocked(startHerdrSession).mock.calls).toMatchObject([[{ kind: provider, args: sessionArgs }]]);
+      const [[input]] = vi.mocked(startHerdrSession).mock.calls;
+      expect(readPromptFields(input.prompt)).toHaveProperty("name_command", null);
       expect(calls()).toEqual({ claude: [], pi: [] });
     });
   });
@@ -2270,6 +2283,9 @@ describe("the session entry of a spec planner", () => {
     const sessions = completeSessions({ "spec-planner": "codex" });
     const sessionArgs = codexArgs("gpt-5.1", "max");
     const stored = storedStartValues(entry, expect.stringMatching(UUID) as string);
+    // The name command for the session ID of the stored row.
+    const storedNameCommand = (values: Record<string, unknown>[]) =>
+      expectedNameCommand("codex", "spec-planner-spec-work", values[0].session_id);
 
     it("gives the arguments to a start in the current terminal and stores the values", async () => {
       const { calls, codexCalls, values, start } = useSessions(sessions);
@@ -2279,6 +2295,10 @@ describe("the session entry of a spec planner", () => {
       expect(codexCalls()).toEqual([[...sessionArgs, expect.any(String)]]);
       expect(calls()).toEqual({ claude: [], pi: [] });
       expect(values()).toEqual([stored]);
+      expect(readPromptFields(codexCalls()[0].at(-1) ?? "")).toHaveProperty(
+        "name_command",
+        storedNameCommand(values()),
+      );
     });
 
     it("gives the arguments to a start with --new-tab and stores the values", async () => {
@@ -2291,6 +2311,7 @@ describe("the session entry of a spec planner", () => {
       expect(input.args).toEqual(sessionArgs);
       expect(codexCalls()).toEqual([]);
       expect(values()).toEqual([stored]);
+      expect(readPromptFields(input.prompt)).toHaveProperty("name_command", storedNameCommand(values()));
     });
 
     it("prints the prompt and stores only the subagents with --no-session", async () => {
@@ -2299,7 +2320,7 @@ describe("the session entry of a spec planner", () => {
       const result = await start("--no-session");
 
       expect(result).toMatchObject({ code: 0, err: "" });
-      expect(readPromptFields(result.out)).toMatchObject({ tab: null });
+      expect(readPromptFields(result.out)).toMatchObject({ tab: null, name_command: null });
       expect(codexCalls()).toEqual([]);
       expect(values()).toEqual([{ ...NO_START_VALUES, subagents: entry.subagents }]);
     });

@@ -191,6 +191,12 @@ export function sessionArgs(ownName: string, { provider, model, effort }: Sessio
   return SESSION_ARGS[provider]({ ownName, sessionId, model, effort });
 }
 
+// The command with which a session gives itself its own name, or null if the start gives the name. A start with no stored
+// session has no session ID.
+export const nameCommand: (provider: SessionProviderId, ownName: string, sessionId?: string) => string | null = () => {
+  throw new Error("not implemented");
+};
+
 // The herdr agent name of a session: the start of its own name and then the suffix, with at most 32 characters.
 export function herdrAgentName(ownName: string, suffix = ""): string {
   return ownName.slice(0, 32 - suffix.length) + suffix;

@@ -29,6 +29,7 @@ import {
   ANY_ARG,
   codexArgs,
   expectedCall,
+  expectedNameCommand,
   fakeHerdrInTemp,
   type HerdrAnswer,
   herdrErrorJson,
@@ -121,7 +122,8 @@ function useTicketPlanner({ spec = true, ...repoFields }: FixtureOptions = {}) {
   if (spec) writeApprovedSpec(dataRoot, "codeguru42-tasker", SLUG);
   const dbPath = roleDatabasePath(dataRoot);
 
-  // The answer of the session start. fields holds the output of herdr.
+  // The answer of the session start. fields holds the output of herdr. The prompt of a Codex start holds its random
+  // session ID, so each prompt matches.
   const sessionAnswer = (
     fields: Omit<HerdrAnswer, "args"> = {},
     expected: ExpectedRuns & {
@@ -137,16 +139,19 @@ function useTicketPlanner({ spec = true, ...repoFields }: FixtureOptions = {}) {
         agentName: AGENT_NAME,
         kind: expected.kind,
         sessionArgs: [...identityArgs(expected.kind ?? "claude", OWN_NAME), ...(expected.sessionArgs ?? MODEL_ARGS)],
-        prompt: ticketPlannerPrompt({
-          repoKey: REPO_KEY,
-          initialName: INITIAL_NAME,
-          milestoneSlug: SLUG,
-          milestoneTitle: expected.title ?? INITIAL_NAME,
-          finalPath,
-          ...runFolders(milestone, expected),
-          reportPaneId: expected.reportPaneId,
-          subagentOverrides: expected.subagentOverrides,
-        }),
+        prompt:
+          expected.kind === "codex"
+            ? ANY_ARG
+            : ticketPlannerPrompt({
+                repoKey: REPO_KEY,
+                initialName: INITIAL_NAME,
+                milestoneSlug: SLUG,
+                milestoneTitle: expected.title ?? INITIAL_NAME,
+                finalPath,
+                ...runFolders(milestone, expected),
+                reportPaneId: expected.reportPaneId,
+                subagentOverrides: expected.subagentOverrides,
+              }),
       },
       fields,
     );
@@ -701,9 +706,11 @@ describe("ticket-planner start with no initial name", () => {
     const fields = readPromptFields(herdrCalls[1].at(-1) ?? "");
     expect(fields).toEqual({
       repo_key: REPO_KEY,
+      own_name: startNames(herdrCalls)[0],
       report_pane_id: reportPaneId ?? null,
       scripts_dir: herdrScriptsDir,
       subagent_overrides: null,
+      name_command: null,
     });
     expect(existsSync(join(String(fields.scripts_dir), "send-pane-message.js"))).toBe(true);
   });
@@ -1670,7 +1677,7 @@ describe("ticket-planner handoff", () => {
       const { call, fields } = await goodHandoff(fixture, writeHandoff(fixture));
 
       const row = expectNewSession(fixture, before, { roleId, entry: STORED, sessionId: sessionIdOf(call) });
-      expect(fields.subagent_overrides).toBe(row.subagents);
+      expect(fields).toMatchObject({ subagent_overrides: row.subagents, name_command: null });
     });
 
     it("are the stored values of an old codex session", async () => {
@@ -1679,12 +1686,16 @@ describe("ticket-planner handoff", () => {
       const roleId = await fixture.seedTicketPlanner({ startValues: storedValues(stored) });
       const before = fixture.rows();
 
-      await goodHandoff(fixture, writeHandoff(fixture), {
+      const { fields } = await goodHandoff(fixture, writeHandoff(fixture), {
         session: sessionAnswer({}, { kind: "codex", launchArgs: codexArgs("gpt-5", "low") }),
       });
 
       const sessionId = String(fixture.rows().roleSessions.at(-1)?.session_id);
       expectNewSession(fixture, before, { roleId, entry: stored, sessionId });
+      expect(fields).toMatchObject({
+        own_name: HANDOFF_OWN_NAME,
+        name_command: expectedNameCommand("codex", HANDOFF_OWN_NAME, sessionId),
+      });
     });
 
     it("keep an override in a second handoff with no option", async () => {
@@ -1735,10 +1746,11 @@ describe("ticket-planner handoff", () => {
       const roleId = await fixture.seedTicketPlanner({ startValues: storedValues(STORED_PI) });
       const before = fixture.rows();
 
-      const { call } = await goodHandoff(fixture, writeHandoff(fixture), {
+      const { call, fields } = await goodHandoff(fixture, writeHandoff(fixture), {
         session: sessionAnswer({}, { kind: "pi", launchArgs: PI_ARGS }),
         options: ["--config", '{"trustedExtensions": ["a"]}'],
       });
+      expect(fields).toHaveProperty("name_command", null);
 
       expectNewSession(fixture, before, {
         roleId,
@@ -2112,6 +2124,7 @@ describe("ticket-planner handoff", () => {
         scripts_dir: herdrScriptsDir,
         session_handoff_path: file,
         subagent_overrides: JSON.stringify(STORED.subagents),
+        name_command: null,
       });
       expect(call.at(-1)).toContain("This start is a start after a handoff.");
       expectNewSession(fixture, before, {
@@ -2151,6 +2164,7 @@ describe("ticket-planner handoff", () => {
         scripts_dir: herdrScriptsDir,
         session_handoff_path: file,
         subagent_overrides: JSON.stringify(STORED.subagents),
+        name_command: null,
       });
     });
 
@@ -2230,7 +2244,8 @@ describe("the session entry of a ticket planner", () => {
     const expected = { kind: provider, sessionArgs: [...args] };
 
     it("gives the provider, the model and the effort to a start with an initial name", async () => {
-      const session = useTicketPlanner({ sessions }).sessionAnswer({}, expected);
+      const fixture = useTicketPlanner({ sessions });
+      const session = fixture.sessionAnswer({}, expected);
 
       const { result, herdrCalls } = await runStartCommand(
         { gh: NEW_MILESTONE, herdr: [tabAnswer, session] },
@@ -2239,6 +2254,10 @@ describe("the session entry of a ticket planner", () => {
 
       expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
       expect(herdrCalls).toEqual([tabAnswer.args, expectedCall(session.args)]);
+      const sessionId = fixture.rows().roleSessions[0].session_id;
+      expect(readPromptFields(herdrCalls[1].at(-1) ?? "")).toMatchObject({
+        name_command: expectedNameCommand(provider, OWN_NAME, sessionId),
+      });
     });
 
     it("gives the provider, the model and the effort to a start with no initial name", async () => {
@@ -2252,6 +2271,11 @@ describe("the session entry of a ticket planner", () => {
       const [label, ...otherNames] = startNames(herdrCalls);
       expect(label).toMatch(FIRST_NAME);
       expect(otherNames).toEqual(provider === "codex" ? [label] : [label, label]);
+      // No row has the session ID of this start.
+      expect(readPromptFields(herdrCalls[1].at(-1) ?? "")).toMatchObject({
+        own_name: label,
+        name_command: provider === "codex" ? `tasker name-codex-session '${label}'` : null,
+      });
     });
 
     it("decides the rename of the session by the provider of the start and not of the entry", async () => {

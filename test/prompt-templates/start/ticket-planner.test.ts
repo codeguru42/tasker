@@ -18,7 +18,9 @@ const placeholders = [
   "REPORT_PANE_ID",
   "SCRIPTS_DIR",
   "SUBAGENT_OVERRIDES",
+  "NAME_COMMAND",
 ];
+const NAME_COMMAND = "tasker name-codex-session 'ticket-planner-say-hi-its' --session-id '7'";
 const values = {
   REPO_KEY: "codeguru42/tasker",
   INITIAL_NAME: 'Say "hi" \\ it\'s',
@@ -31,6 +33,7 @@ const values = {
   REPORT_PANE_ID: "w11:pG",
   SCRIPTS_DIR: "/opt/tasker/herdr-scripts",
   SUBAGENT_OVERRIDES: '{"task":{"model":"opus"}}',
+  NAME_COMMAND,
 };
 const expected = {
   repo_key: "codeguru42/tasker",
@@ -44,6 +47,7 @@ const expected = {
   report_pane_id: "w11:pG",
   scripts_dir: "/opt/tasker/herdr-scripts",
   subagent_overrides: '{"task":{"model":"opus"}}',
+  name_command: NAME_COMMAND,
 };
 
 describe("prompt-templates/start/ticket-planner.md", () => {
@@ -77,6 +81,7 @@ describe("prompt-templates/start/ticket-planner.md", () => {
   it.each([
     ["a start with no report pane", "REPORT_PANE_ID", "report_pane_id"],
     ["a start with no older run", "OLDER_RUN_FOLDERS", "older_run_folders"],
+    ["a start with no name command", "NAME_COMMAND", "name_command"],
   ])("fills null for %s", (_name, placeholder, field) => {
     const filled = fillFamilyTemplate("start", "ticket-planner", { ...values, [placeholder]: null });
     expect(readPromptFields(filled)).toEqual({ ...expected, [field]: null });

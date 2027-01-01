@@ -15,8 +15,10 @@ import {
 } from "../helpers/config.js";
 import { failedGhAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
 import {
+  ANY_ARG,
   codexArgs,
   expectedCall,
+  expectedNameCommand,
   type HerdrAnswer,
   herdrScriptsDir,
   identityArgs,
@@ -78,7 +80,8 @@ function useOrchestrator(repoFields: Record<string, unknown> = {}) {
     folder,
     folderOf,
     questionStates: join(folder, "questions", "question-states.md"),
-    // The answer of the session start for the milestone. fields holds the output of herdr.
+    // The answer of the session start for the milestone. fields holds the output of herdr. The prompt of a Codex start
+    // holds its random session ID, so each prompt matches.
     sessionAnswer: (
       fields: Omit<HerdrAnswer, "args"> = {},
       expected: { reportPaneId?: string; kind?: string; sessionArgs?: string[]; subagentOverrides?: string } = {},
@@ -88,13 +91,16 @@ function useOrchestrator(repoFields: Record<string, unknown> = {}) {
           agentName: OWN_NAME,
           kind: expected.kind,
           sessionArgs: [...identityArgs(expected.kind ?? "claude", OWN_NAME), ...(expected.sessionArgs ?? MODEL_ARGS)],
-          prompt: orchestratorMilestonePrompt({
-            slug: "m31",
-            milestoneTitle: TITLE,
-            folder,
-            reportPaneId: expected.reportPaneId,
-            subagentOverrides: expected.subagentOverrides,
-          }),
+          prompt:
+            expected.kind === "codex"
+              ? ANY_ARG
+              : orchestratorMilestonePrompt({
+                  slug: "m31",
+                  milestoneTitle: TITLE,
+                  folder,
+                  reportPaneId: expected.reportPaneId,
+                  subagentOverrides: expected.subagentOverrides,
+                }),
         },
         fields,
       ),
@@ -282,7 +288,7 @@ describe("orchestrator start", () => {
       },
       { provider: "codex", other: "claude", args: codexArgs("gpt-5", "high") },
     ] as const)("starts a $provider session with the entry of orchestrator", async ({ provider, other, args }) => {
-      const { folderOf, sessionAnswer } = useOrchestrator({
+      const { folderOf, rows, sessionAnswer } = useOrchestrator({
         sessions: completeSessions({
           orchestrator: provider,
           "ticket-planner": other,
@@ -296,11 +302,14 @@ describe("orchestrator start", () => {
         agentName: SET_NAME,
         kind: provider,
         sessionArgs: [...identityArgs(provider, SET_NAME), ...args],
-        prompt: orchestratorSetPrompt({
-          slug: "docs-fix",
-          issueKeys: `${REPO_KEY}#756`,
-          folder: folderOf("docs-fix"),
-        }),
+        prompt:
+          provider === "codex"
+            ? ANY_ARG
+            : orchestratorSetPrompt({
+                slug: "docs-fix",
+                issueKeys: `${REPO_KEY}#756`,
+                folder: folderOf("docs-fix"),
+              }),
       });
 
       const milestone = await runStartCommand({ gh: [OPEN_MILESTONE], herdr: [tabAnswer, session] }, ...START);
@@ -310,6 +319,14 @@ describe("orchestrator start", () => {
       expect(milestone.herdrCalls).toEqual([tabAnswer.args, expectedCall(session.args)]);
       expect(set.result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
       expect(set.herdrCalls).toEqual([setTab.args, expectedCall(setSession.args)]);
+      const nameCommands = [milestone, set].map(
+        ({ herdrCalls }) => readPromptFields(herdrCalls[1].at(-1) ?? "").name_command,
+      );
+      const [milestoneId, setId] = rows().roleSessions.map((row) => row.session_id);
+      expect(nameCommands).toEqual([
+        expectedNameCommand(provider, OWN_NAME, milestoneId),
+        expectedNameCommand(provider, SET_NAME, setId),
+      ]);
     });
 
     it.each([
@@ -366,6 +383,7 @@ describe("orchestrator start", () => {
       scripts_dir: herdrScriptsDir,
       report_pane_id: reportPaneId ?? null,
       subagent_overrides: null,
+      name_command: null,
     });
     expect(rows().roleSessions).toMatchObject([{ report_pane_id: reportPaneId ?? null }]);
   });
@@ -623,7 +641,7 @@ describe("orchestrator handoff", () => {
 
       const row = expectNewSession(fixture, before, { roleId, entry: STORED, sessionId: sessionIdOf(call) });
       expect(row.orchestrator_own_name).toBe(OWN_NAME);
-      expect(fields.subagent_overrides).toBe(row.subagents);
+      expect(fields).toMatchObject({ subagent_overrides: row.subagents, name_command: null });
     });
 
     it("have the value of --subagents on top, and a second handoff keeps it", async () => {
@@ -664,7 +682,7 @@ describe("orchestrator handoff", () => {
       const roleId = await fixture.seed();
       const before = fixture.rows();
 
-      await goodHandoff(fixture, writeHandoffFile(fixture.folder), {
+      const { fields } = await goodHandoff(fixture, writeHandoffFile(fixture.folder), {
         session: sessionAnswer({}, { kind: "codex", launchArgs: codexArgs("gpt-5", "high") }),
         options: ["--provider", "codex", "--model", "gpt-5"],
       });
@@ -672,6 +690,10 @@ describe("orchestrator handoff", () => {
       const entry = { ...STORED, provider: "codex", model: "gpt-5" };
       const sessionId = String(fixture.rows().roleSessions.at(-1)?.session_id);
       expectNewSession(fixture, before, { roleId, entry, sessionId });
+      expect(fields).toMatchObject({
+        own_name: OWN_NAME,
+        name_command: expectedNameCommand("codex", OWN_NAME, sessionId),
+      });
     });
 
     it("are the values of a second start after a handoff", async () => {

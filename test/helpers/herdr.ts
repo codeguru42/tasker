@@ -26,6 +26,11 @@ export function identityArgs(provider: string, ownName: string): string[] {
   return provider === "codex" ? [] : ["-n", ownName, ...SESSION_ID_ARGS];
 }
 
+// The value of name_command in the start prompt of a session with a row. Only Codex needs the command.
+export function expectedNameCommand(provider: string, ownName: string, sessionId: unknown): string | null {
+  return provider === "codex" ? `tasker name-codex-session '${ownName}' --session-id '${String(sessionId)}'` : null;
+}
+
 // Each argument of a Codex start before the prompt.
 export function codexArgs(model: string, effort: string): string[] {
   return ["--approve-for-me", "--model", model, "-c", `model_reasoning_effort=${effort}`];

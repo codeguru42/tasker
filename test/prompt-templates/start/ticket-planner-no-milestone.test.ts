@@ -6,19 +6,32 @@ import { familyTemplateBody, familyTemplatePath, fillFamilyTemplate } from "../.
 
 const NAME = "ticket-planner-no-milestone";
 const path = familyTemplatePath("start", NAME);
-const placeholders = ["REPO_KEY", "REPORT_PANE_ID", "SCRIPTS_DIR", "START_VALUES", "SUBAGENT_OVERRIDES"];
+const placeholders = [
+  "REPO_KEY",
+  "OWN_NAME",
+  "REPORT_PANE_ID",
+  "SCRIPTS_DIR",
+  "START_VALUES",
+  "SUBAGENT_OVERRIDES",
+  "NAME_COMMAND",
+];
+const NAME_COMMAND = "tasker name-codex-session 'ticket-planner-set-a1b2c3'";
 const values = {
   REPO_KEY: "codeguru42/tasker",
+  OWN_NAME: "ticket-planner-set-a1b2c3",
   REPORT_PANE_ID: "w11:pG",
   SCRIPTS_DIR: "/opt/tasker/herdr-scripts",
   START_VALUES: `'{"model":"o'\\''neill"}'`,
   SUBAGENT_OVERRIDES: '{"task":{"model":"opus"}}',
+  NAME_COMMAND,
 };
 const expected = {
   repo_key: "codeguru42/tasker",
+  own_name: "ticket-planner-set-a1b2c3",
   report_pane_id: "w11:pG",
   scripts_dir: "/opt/tasker/herdr-scripts",
   subagent_overrides: '{"task":{"model":"opus"}}',
+  name_command: NAME_COMMAND,
 };
 
 // The body on one line, so that a line break does not matter.
@@ -48,9 +61,12 @@ describe("prompt-templates/start/ticket-planner-no-milestone.md", () => {
     expect(filled.split(values.START_VALUES)).toHaveLength(2);
   });
 
-  it("fills null for a start with no report pane", () => {
-    const filled = fillFamilyTemplate("start", NAME, { ...values, REPORT_PANE_ID: null });
-    expect(readPromptFields(filled)).toEqual({ ...expected, report_pane_id: null });
+  it.each([
+    ["a start with no report pane", "REPORT_PANE_ID", "report_pane_id"],
+    ["a start with no name command", "NAME_COMMAND", "name_command"],
+  ])("fills null for %s", (_name, placeholder, field) => {
+    const filled = fillFamilyTemplate("start", NAME, { ...values, [placeholder]: null });
+    expect(readPromptFields(filled)).toEqual({ ...expected, [field]: null });
   });
 
   it.each([

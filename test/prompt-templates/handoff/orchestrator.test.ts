@@ -11,6 +11,7 @@ const fill = (values: Record<string, string | null>): string => fillFamilyTempla
 
 const FOLDER = "/data/codeguru42-tasker/m31-orchestrator/orchestrator";
 const INITIAL_NAME = `M31 — "Orchestrator" \\ it's`;
+const NAME_COMMAND = "tasker name-codex-session 'orchestrator-m31' --session-id '7'";
 const VALUES = {
   REPO_KEY: "codeguru42/tasker",
   INITIAL_NAME,
@@ -20,6 +21,7 @@ const VALUES = {
   SCRIPTS_DIR: "/opt/tasker/herdr-scripts",
   SESSION_HANDOFF_PATH: `${FOLDER}/handoffs/2.md`,
   SUBAGENT_OVERRIDES: '{"task":{"model":"opus"}}',
+  NAME_COMMAND,
 };
 const FIELDS = {
   repo_key: "codeguru42/tasker",
@@ -30,6 +32,7 @@ const FIELDS = {
   scripts_dir: "/opt/tasker/herdr-scripts",
   session_handoff_path: `${FOLDER}/handoffs/2.md`,
   subagent_overrides: '{"task":{"model":"opus"}}',
+  name_command: NAME_COMMAND,
 };
 const ROLE_TEXT =
   "You are an orchestrator. Your role is `orchestrator`. This start is a start after a handoff.";
@@ -82,8 +85,11 @@ describe("prompt-templates/handoff/orchestrator.md", () => {
     expect(readPromptFields(filled.split("\n").join(" "))).toEqual(FIELDS);
   });
 
-  it("fills null for REPORT_PANE_ID", () => {
-    expect(readPromptFields(fill({ ...VALUES, REPORT_PANE_ID: null }))).toEqual({ ...FIELDS, report_pane_id: null });
+  it.each([
+    ["REPORT_PANE_ID", "report_pane_id"],
+    ["NAME_COMMAND", "name_command"],
+  ])("fills null for %s", (placeholder, field) => {
+    expect(readPromptFields(fill({ ...VALUES, [placeholder]: null }))).toEqual({ ...FIELDS, [field]: null });
   });
 
   // The handoff file gives the scope and the other items. The docs give the steps.

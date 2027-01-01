@@ -18,8 +18,10 @@ const placeholders = [
   "SCRIPTS_DIR",
   "SESSION_HANDOFF_PATH",
   "SUBAGENT_OVERRIDES",
+  "NAME_COMMAND",
 ];
 const PLANNER_FOLDER = "/data/codeguru42-tasker/say-hi-it-s/ticket-planner";
+const NAME_COMMAND = `tasker name-codex-session 'Ticket planner: Say "hi" \\ it'\\''s' --session-id '7'`;
 const values = {
   REPO_KEY: "codeguru42/tasker",
   INITIAL_NAME: `Say "hi" \\ it's`,
@@ -32,6 +34,7 @@ const values = {
   SCRIPTS_DIR: "/opt/tasker/herdr-scripts",
   SESSION_HANDOFF_PATH: `${PLANNER_FOLDER}/3/handoffs/2.md`,
   SUBAGENT_OVERRIDES: '{"task":{"model":"opus"}}',
+  NAME_COMMAND,
 };
 const expected = {
   repo_key: "codeguru42/tasker",
@@ -45,6 +48,7 @@ const expected = {
   scripts_dir: "/opt/tasker/herdr-scripts",
   session_handoff_path: `${PLANNER_FOLDER}/3/handoffs/2.md`,
   subagent_overrides: '{"task":{"model":"opus"}}',
+  name_command: NAME_COMMAND,
 };
 
 describe("prompt-templates/start/ticket-planner-handoff.md", () => {
@@ -70,6 +74,7 @@ describe("prompt-templates/start/ticket-planner-handoff.md", () => {
     ["FINAL_PATH", "final_path"],
     ["OLDER_RUN_FOLDERS", "older_run_folders"],
     ["REPORT_PANE_ID", "report_pane_id"],
+    ["NAME_COMMAND", "name_command"],
   ])("fills null for %s", (placeholder, field) => {
     const filled = fillFamilyTemplate("start", NAME, { ...values, [placeholder]: null });
     expect(readPromptFields(filled)).toEqual({ ...expected, [field]: null });
