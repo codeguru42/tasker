@@ -1,6 +1,6 @@
 /** Tests of the doc rules for the start of the new session of a ticket planner after a handoff. */
 import { describe, expect, it } from "vitest";
-import { filesUnder, flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { expectOrder, filesUnder, flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 import { familyTemplateBody } from "../../helpers/prompt-templates.js";
 import { rulesOf } from "../../helpers/prompts.js";
 
@@ -40,9 +40,7 @@ describe("the start after a handoff", () => {
       "The limit does not hold for the subagents of a question pane: the opener subagent, the reuse subagent and the write subagent.",
       "[Terms](question-pane/question-pane.md#terms) defines them.",
     ];
-    const places = steps.map((step) => section.indexOf(step));
-    expect(steps.filter((_step, index) => places[index] === -1)).toEqual([]);
-    expect(places).toEqual([...places].sort((a, b) => a - b));
+    expectOrder(section, steps);
   });
 
   it.each([
@@ -392,9 +390,7 @@ describe("the kept findings of a ticket planner handoff", () => {
       "When the ticket planner meets the four conditions, it starts its end steps at once.",
       "2. Run the rounds of `/session-review`",
     ];
-    const places = parts.map((part) => end.indexOf(part));
-    expect(parts.filter((_part, index) => places[index] === -1)).toEqual([]);
-    expect(places).toEqual([...places].sort((a, b) => a - b));
+    expectOrder(end, parts);
   });
 
   it("are a topic of the planner rules in the role index", () => {

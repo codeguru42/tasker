@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { expectOrder, flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 
 const planner = readDoc("docs/dev/planner.md");
 
@@ -58,14 +58,12 @@ describe("the rules of the ticket list", () => {
   });
 
   it("gives the list, the reviews, the yes and the planner subagents in this order", () => {
-    const places = [
+    expectOrder(section, [
       "Start a ticket list subagent",
       "Run the reviews",
       "Show the list to the user",
       "Start the planner subagents",
-    ].map((words) => section.indexOf(words));
-    expect(places).not.toContain(-1);
-    expect(places).toEqual([...places].sort((a, b) => a - b));
+    ]);
   });
 });
 

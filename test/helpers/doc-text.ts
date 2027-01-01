@@ -1,6 +1,7 @@
 /** Helpers for the text of a doc, used by the tests of the planner prompt templates. */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { expect } from "vitest";
 import { packagePath } from "../../src/package-path.js";
 
 /** Give the text of the file of the package at the path. The path starts at the package root. */
@@ -20,6 +21,16 @@ export function filesUnder(folder: string): string[] {
   };
   walk(folder);
   return found;
+}
+
+/** Assert that the text holds each of the words, each one after the end of the one before it. */
+export function expectOrder(text: string, steps: readonly string[]): void {
+  let from = 0;
+  for (const step of steps) {
+    const place = text.indexOf(step, from);
+    expect(place, `"${step}" is missing or has the wrong place`).toBeGreaterThanOrEqual(0);
+    from = place + step.length;
+  }
 }
 
 /** Give the text with each run of white space turned into one space, so that wrapped lines match. */

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
-import { markdownSection, readDoc, words as wordsOf } from "../../helpers/doc-text.js";
+import { expectOrder, markdownSection, readDoc, words as wordsOf } from "../../helpers/doc-text.js";
 import { readPromptFields } from "../../helpers/prompt-blocks.js";
 import { familyTemplateBody, familyTemplatePath, fillFamilyTemplate } from "../../helpers/prompt-templates.js";
 
@@ -198,14 +198,12 @@ describe("prompt-templates/start/ticket-planner.md", () => {
 
   it("sends the ack of a final report before the new read of both files", () => {
     const body = wordsOf(familyTemplateBody("start", "ticket-planner")).join(" ");
-    const places = [
+    expectOrder(body, [
       "When you recognize a follow up spec planner's report",
       "restore newlines from",
       "[The ack of a final report](docs/dev/planner.md#the-ack-of-a-final-report)",
       "Run both commands again.",
-    ].map((words) => body.indexOf(words));
-    expect(places).not.toContain(-1);
-    expect(places).toEqual([...places].sort((a, b) => a - b));
+    ]);
   });
 
   it("reads the approved spec and the handoff note with the commands", () => {
@@ -237,16 +235,14 @@ describe("the ticket list in prompt-templates/start/ticket-planner.md", () => {
   const body = familyTemplateBody("start", "ticket-planner").replace(/\s+/g, " ");
 
   it("gives the list, the reviews, the yes and the planner subagents in this order", () => {
-    const places = [
+    expectOrder(body, [
       "list the pane proposal files of `proposals/` in your run folder",
       "Start a ticket list subagent",
       "Run at most three reviews",
       "Show the list to the user",
       "Wait for the yes",
       "After the yes, give the milestone tickets to planner subagents",
-    ].map((words) => body.indexOf(words));
-    expect(places).not.toContain(-1);
-    expect(places).toEqual([...places].sort((a, b) => a - b));
+    ]);
   });
 
   it("names the steps for the queue that the linked section puts in order", () => {

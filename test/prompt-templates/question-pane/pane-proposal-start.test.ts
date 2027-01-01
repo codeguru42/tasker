@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filesUnder, flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { expectOrder, filesUnder, flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 
 const ruleDocPath = "docs/dev/shared/pane-proposals.md";
 
@@ -45,7 +45,7 @@ describe("the home page of the start and handoff rule", () => {
 
   it("gives the steps of the ticket planner at each start in this order", () => {
     const text = flat(section("The list at each start"));
-    const places = [
+    expectOrder(text, [
       "List `ticket-planner/<n>/proposals/`.",
       "read the handoff file.",
       "Read the state file.",
@@ -53,9 +53,7 @@ describe("the home page of the start and handoff rule", () => {
       "Handle the files with no field",
       "Give a notice in the own tab",
       "Ask for the word of the user in the own question pane.",
-    ].map((words) => text.indexOf(words));
-    expect(places).not.toContain(-1);
-    expect(places).toEqual([...places].sort((a, b) => a - b));
+    ]);
   });
 
   it("gives a start after a handoff the order", () => {

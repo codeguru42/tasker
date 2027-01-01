@@ -1,6 +1,6 @@
 /** Tests of the doc rules for a new run of a ticket planner after a forced end. */
 import { describe, expect, it } from "vitest";
-import { flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { expectOrder, flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 import { familyTemplateBody } from "../../helpers/prompt-templates.js";
 
 const planner = readDoc("docs/dev/planner.md");
@@ -96,16 +96,14 @@ describe("the older runs in prompt-templates/start/ticket-planner.md", () => {
   const body = flat(familyTemplateBody("start", "ticket-planner"));
 
   it("gives the reads and the yes of a new run before the ticket list", () => {
-    const places = [
+    expectOrder(body, [
       "The `older_run_folders` field gives the absolute paths",
-      "docs/dev/planner.md#the-reads-of-a-new-run",
+      "steps of [The reads of a new run](docs/dev/planner.md#the-reads-of-a-new-run) before",
       "docs/dev/planner.md#the-yes-in-a-new-run",
       "write a work record for each ticket that has none in any run",
       "go on with step 5",
       "Start a ticket list subagent",
-    ].map((words) => body.indexOf(words));
-    expect(places).not.toContain(-1);
-    expect(places).toEqual([...places].sort((a, b) => a - b));
+    ]);
   });
 
   it("says that null means no run before", () => {

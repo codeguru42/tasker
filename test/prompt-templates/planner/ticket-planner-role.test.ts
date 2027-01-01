@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
-import { filesUnder, flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { expectOrder, filesUnder, flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 
 const GLOSSARY = "docs/dev/shared/GLOSSARY.md";
 const PANE_PROPOSALS = "docs/dev/shared/pane-proposals.md";
@@ -124,12 +124,7 @@ describe("the rules after the removal of the older planner role", () => {
         "Remove the keys `kind`, `models`, `maxPlannerSubagents` and `maxTaskSubagents` from `sessions`.",
         "Run `tasker install-skills`.",
       ];
-      let place = errors.indexOf("repos.<key>.sessions.kind: unrecognized key");
-      expect(place).toBeGreaterThan(-1);
-      for (const step of steps) {
-        place = errors.indexOf(step, place);
-        expect(place, step).toBeGreaterThan(-1);
-      }
+      expectOrder(errors, ["repos.<key>.sessions.kind: unrecognized key", ...steps]);
     });
   });
 

@@ -1,22 +1,12 @@
 /** Tests of the doc rules for the handoff of an orchestrator. */
 import { describe, expect, it } from "vitest";
-import { filesUnder, flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { expectOrder, filesUnder, flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 import { handoffPromptRead } from "../../helpers/orchestrator-prompts.js";
 
 const handoff = readDoc("docs/dev/shared/handoff.md");
 const handoffPage = readDoc("docs/dev/orchestrator/handoff-orchestrator.md");
 const limits = readDoc("docs/dev/shared/limits.md");
 const orchestratorFolder = flat(markdownSubsection(limits, "The orchestrator folder"));
-
-/** Assert that the text holds each of the words, each one after the one before it. */
-function expectOrder(text: string, steps: string[]): void {
-  let from = 0;
-  for (const step of steps) {
-    const place = text.indexOf(step, from);
-    expect(place, `"${step}" is missing or has the wrong place`).toBeGreaterThanOrEqual(0);
-    from = place + step.length;
-  }
-}
 
 describe("tasker orchestrator handoff in the docs of the commands", () => {
   const config = flat(markdownSection(readDoc("docs/config.md"), "`sessions`"));

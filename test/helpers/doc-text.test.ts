@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   docPaths,
+  expectOrder,
   filesUnder,
   markdownSection,
   markdownSectionWithParts,
@@ -163,5 +164,25 @@ describe("words", () => {
 
   it("gives no word for an empty text", () => {
     expect(words("")).toEqual([]);
+  });
+});
+
+describe("expectOrder", () => {
+  it("passes for texts in their order, also with a text that occurs two times", () => {
+    expect(() => expectOrder("one two one three", ["one", "two", "one", "three"])).not.toThrow();
+  });
+
+  it("throws for a missing text", () => {
+    expect(() => expectOrder("one two", ["one", "three"])).toThrow('"three" is missing or has the wrong place');
+  });
+
+  it("throws for a text in the wrong place", () => {
+    expect(() => expectOrder("one two three", ["one", "three", "two"])).toThrow(
+      '"two" is missing or has the wrong place',
+    );
+  });
+
+  it("throws for a text that starts before the end of the one before it", () => {
+    expect(() => expectOrder("abcd", ["abc", "bcd"])).toThrow('"bcd" is missing or has the wrong place');
   });
 });

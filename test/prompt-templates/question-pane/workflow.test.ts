@@ -4,6 +4,7 @@ import { packagePath } from "../../../src/package-path.js";
 import { readPromptTemplate, checkPromptTemplate } from "../../../src/prompts/template-file.js";
 import { fillTemplate } from "../../../src/prompts/template.js";
 import {
+  expectOrder,
   flat,
   markdownSection,
   markdownSectionWithParts,
@@ -59,15 +60,6 @@ const reuseSteps = [
   "send-text",
   "herdr pane read",
 ];
-
-function assertOrder(text: string, terms: readonly string[]): void {
-  let last = -1;
-  for (const term of terms) {
-    const next = text.indexOf(term, last + 1);
-    expect(next, `missing or out-of-order command text: ${term}`).toBeGreaterThan(last);
-    last = next;
-  }
-}
 
 function template(name: "opener" | "reuse") {
   return readPromptTemplate(packagePath(`prompt-templates/question-pane/${name}.md`));
@@ -178,7 +170,7 @@ describe("question-pane prompt workflow", () => {
     });
 
     it("orders review rounds, open items, spec approval, handoff, and End", () => {
-      assertOrder(specPlanner, [
+      expectOrder(specPlanner, [
         "When no open spec question remains, run the full rounds of [`/session-review`]",
         "in the working spec before the approval question",
         "leaves no open finding",
@@ -247,7 +239,7 @@ describe("question-pane prompt workflow", () => {
     });
 
     it("ends the ticket planner with no session and starts it again", () => {
-      assertOrder(sectionOf("Approval and handoff"), [
+      expectOrder(sectionOf("Approval and handoff"), [
         "If the user says that no session of the ticket planner runs, do these steps",
         "tasker ticket-planner end <initial name> --repo <repo key> --force",
         "Run the start command again.",
@@ -302,7 +294,7 @@ describe("question-pane prompt workflow", () => {
     expect(specPlanner).toContain("A follow up spec planner starts no ticket planner.");
     expect(specPlanner).toContain("For a follow up spec planner, run End after the accepted ack of the final report.");
     expect(specPlanner).toContain("A failed report send of a follow up spec planner does the same.");
-    assertOrder(specPlanner, ["successful round", "no new finding", "no open finding", "write `final/handoff.md`"]);
+    expectOrder(specPlanner, ["successful round", "no new finding", "no open finding", "write `final/handoff.md`"]);
     expect(specPlanner).toMatch(/start the milestone planner.{0,120}write.{0,100}succeeds/i);
     });
 
@@ -322,7 +314,7 @@ describe("question-pane prompt workflow", () => {
 
     it("names only the earlier spec planners with a forced end as abandoned", () => {
       const handoff = sectionOf("Approval and handoff");
-      assertOrder(handoff, [
+      expectOrder(handoff, [
         "If `follow_up_spec_planner` is `false` and your number is above 1, ask the user this question in a question pane: Which earlier spec planners of the milestone had a forced end?",
         "Wait for the answer before you write the handoff note.",
         "In `final/handoff.md`, name only these spec planners as abandoned.",
@@ -344,7 +336,7 @@ describe("question-pane prompt workflow", () => {
     });
 
     it("closes the question pane before End", () => {
-      assertOrder(sectionOf("Approval and handoff"), [
+      expectOrder(sectionOf("Approval and handoff"), [
         "(../question-pane/question-pane.md#close-and-continue)",
         "For spec planner 1, run End",
       ]);
@@ -465,7 +457,7 @@ describe("question-pane prompt workflow", () => {
     expect(start).toMatch(/failed read.{0,120}command and error/i);
     expect(start).toContain("tasker spec-planner show-spec <initial_name> --repo <repo_key>");
     expect(start).toContain("tasker spec-planner show-handoff <initial_name> --repo <repo_key>");
-    assertOrder(start, ["recognize a follow up spec planner's report", "Run both commands again"]);
+    expectOrder(start, ["recognize a follow up spec planner's report", "Run both commands again"]);
     expect(start).toMatch(/spec-planner start.{0,120}--report-to/);
   });
 
@@ -990,7 +982,7 @@ describe("question-pane prompt workflow", () => {
       const loaded = template(name);
       expect(loaded.name).toBe(name);
       expect(loaded.description.startsWith("Load this template when ")).toBe(true);
-      assertOrder(orchestratorSteps(loaded.body), steps);
+      expectOrder(orchestratorSteps(loaded.body), steps);
     }
   });
 
@@ -1841,7 +1833,7 @@ describe("the handoff of the ticket planner in the docs", () => {
   });
 
   it("gives the waits, the rounds, the file, the start, the wait for the ack and the close in this order", () => {
-    assertOrder(steps(), [
+    expectOrder(steps(), [
       "1. Do the present waits",
       "2. Run the rounds of `/session-review` until a round finds nothing new",
       "(shared/session-review-rounds.md#the-rounds-before-a-handoff)",
@@ -1902,7 +1894,7 @@ describe("the end of the ticket planner in the docs", () => {
   });
 
   it("gives the rounds, the start of the orchestrator, the ack and the end command in this order", () => {
-    assertOrder(steps(), [
+    expectOrder(steps(), [
       "1. ",
       "outside proposals",
       "2. Run the rounds",

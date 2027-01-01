@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { expectOrder, flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 
 const planner = readDoc("docs/dev/planner.md");
 const plannerSubagent = readDoc("docs/dev/planner-subagent/planner-subagent.md");
@@ -117,18 +117,13 @@ describe("the close of a dropped ticket", () => {
   });
 
   it("gives the reads before the comment and again before the close", () => {
-    let from = 0;
-    for (const command of [
+    expectOrder(steps, [
       "--json comments",
       "tasker task status",
       "gh issue comment <number> -R <repo> --body",
       "tasker task status",
       CLOSE,
-    ]) {
-      const place = steps.indexOf(command, from);
-      expect(place, command).toBeGreaterThan(-1);
-      from = place + command.length;
-    }
+    ]);
   });
 
   it.each(["If the comment fails, the close does not run.", "the next write does not run"])(
