@@ -6,10 +6,10 @@ description: Load this document when you start, name or close a tasker session.
 # Sessions
 
 This page gives the terms that name the sessions of a slug, and the steps with which a session reads its own name. It
-also gives the sections "The start of a session by the user", "The start of a herdr session" with "The facts of a herdr
-start", "The overrides of a start", "The herdr agent name in a handoff", "The start gate of a pi session", "Two sessions
-with one name" and "A blocked session". [The glossary](dev/shared/GLOSSARY.md) gives the other terms that the sessions
-use.
+also gives the sections "The name step of a Codex session", "The start of a session by the user", "The start of a herdr
+session" with "The facts of a herdr start", "The overrides of a start", "The herdr agent name in a handoff", "The start
+gate of a pi session", "Two sessions with one name" and "A blocked session". [The glossary](dev/shared/GLOSSARY.md)
+gives the other terms that the sessions use.
 
 The session of a slug is `orchestrator-<slug>`. The slug is the slug of a milestone or of a set scope, as
 [The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator) says. The sessions of a milestone slug are
@@ -26,6 +26,9 @@ role and slug of the session come from its own name, as [the glossary](dev/share
 If a pi session takes its start prompt from a `planner` request, it skips the `PI_SESSION_FILE` read and its stop rule.
 It takes the repo key from `repo_key` and the milestone slug from `milestone_slug` in the prompt. Then it starts its
 spec planner role work.
+
+A session with the provider `codex` gets its own name from its start prompt and gives itself this name in Codex.
+[The name step of a Codex session](#the-name-step-of-a-codex-session) gives this step.
 
 Every other pi session gets its own name from `-n <name>` at the start. Before its role work, it reads the name with
 `grep -m1 '"type":"session_info"' "$PI_SESSION_FILE"` and takes the value of `"name"`. Its role and its slug come from
@@ -65,7 +68,7 @@ tab, it uses its own name, cut to 32 characters, as its herdr agent name. In a h
 the number of the handoff file. Each herdr agent name must match `[a-z][a-z0-9_-]{0,31}`.
 [`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md) starts the first session of a milestone,
 as [The start of a herdr session](#the-start-of-a-herdr-session) says. A start with a report pane uses the same
-acknowledgment gate for Claude and Pi. The session sends its acknowledgment to the pane of the field `report_pane_id` of
+acknowledgment gate for each provider. The session sends its acknowledgment to the pane of the field `report_pane_id` of
 its start prompt. The command takes this pane from the option `--report-to`. If the field is `null`, the session sends
 no acknowledgment.
 
@@ -73,6 +76,7 @@ A ticket set planner also has the role `ticket-planner`. After `tasker ticket-pl
 the line `name:` of the output. The provider with which the session started decides the rename of
 `tasker ticket-planner name`. The command takes this provider from its option `--start-values`, and not from the
 configuration. With the provider `pi`, tasker does not rename the session, so the session file keeps the first name.
+With the provider `codex`, `tasker ticket-planner name` names the session in Codex and proves the name.
 
 In a handoff, the new session of a ticket planner takes its own name from the field `own_name` of its start prompt. This
 holds for each kind of ticket planner and for each provider of the session. The new session does not run
@@ -81,6 +85,46 @@ holds for each kind of ticket planner and for each provider of the session. The 
 A new orchestrator after a handoff takes its own name from the field `own_name` of its start prompt, for each provider.
 If this read fails, [The start checks](orchestrator.md#the-start-checks) gives the message and the way on. The new
 orchestrator does not take its name from `ListAgents` or from `PI_SESSION_FILE`.
+
+## The name step of a Codex session
+
+This section gives the name step: the step with which a new Codex session gives itself its own name and proves it. Codex
+has no start flag for the name, so the session names itself. Only the shell of the session has the Codex ID of the
+session, in `CODEX_THREAD_ID`. The Codex ID is the ID that Codex makes for a session.
+
+A new session with the provider `codex` starts in this order:
+
+1. The session does its start reads.
+2. The session does the name step.
+3. The session sends its ack, if the start asks for one. A question session gives its first reply at this point.
+4. The session starts its role work.
+
+Before the name step, the session does only its start reads. The command of the name step is
+[`tasker name-codex-session`](../skills/tasker/references/name-codex-session.md#tasker-name-codex-session). The session
+takes the command from the first of these cases that applies:
+
+- The field `name_command` of the start prompt holds the command. The session runs it as it is. If the field is `null`,
+  the session does no name step.
+- A start prompt with no such field comes from a start by hand. The session runs `tasker name-codex-session <own name>`
+  with its quoted own name and no `--session-id`.
+
+`--session-id` also stores the Codex ID in the row of the session in the role database. A question session has no row,
+so its command has no `--session-id`. The same holds for a ticket set planner before its final name.
+
+Exit code 0 is the proof of the name. A herdr agent name, a tab label and a terminal title are no proof.
+
+The sandbox of Codex can block the command. Then the session runs it again through the automatic review of Codex. Only a
+failure after this review counts. The same rule holds for `tasker ticket-planner name`.
+
+After a failure, the session does no role work and sends no ack. It tells the user the command and the error in its own
+tab. The tab stays open. No session starts another session in its place. For an orchestrator,
+[The start checks](orchestrator.md#the-start-checks) also hold.
+
+One failure does not stop the session. If stderr says that the name is set and proved but the Codex ID is not stored,
+the session tells the user the error and goes on with its start.
+
+The name step also holds for a session that runs after an error of `herdr agent start`. A session that follows the
+output of `tasker spec-planner start --no-session` does no name step.
 
 ## The start of a session by the user
 
@@ -102,6 +146,10 @@ earlier session. It stores no start values. [The overrides of a start](#the-over
    `pi -n <role>-<slug> --provider <upstream> --model <model> --thinking <effort>`. The user does the naming step with
    `-n`. The session reads its name before its role work, as [docs/sessions.md](#the-read-of-the-own-name) says.
 
+   If the `provider` is `codex`, the user opens the session with the command for `codex` of
+   [the seam of a provider](config.md#the-seam-of-a-provider). The prompt gives the own name `<role>-<slug>`. The
+   session does [the name step](#the-name-step-of-a-codex-session) before its role work.
+
 ## The start of a herdr session
 
 This section gives the steps with which a session starts another session in a new herdr tab. The starting session is the
@@ -112,9 +160,11 @@ session that runs these steps. For spec planner starts, use
 planner. After a forced end, the same command starts a new run with a new session. While the ticket planner is open, and
 after a normal end, the command stops with an error. In a handoff, `tasker ticket-planner handoff <name> <file>` starts
 the new session. For a new session after a crash, the steps of this section hold. The prompt of such a session gives the
-fields of [the start prompt](../prompt-templates/start/ticket-planner.md), with `null` in `subagent_overrides`.
-`tasker ticket-planner show` gives the run number for the path in `run_folder`. The field `older_run_folders` gives the
-folders with a lower run number. It leaves out the folder of a ticket set planner.
+fields of [the start prompt](../prompt-templates/start/ticket-planner.md), with `null` in `subagent_overrides`. For
+`codex`, the field `name_command` holds `tasker name-codex-session` with the quoted own name and no `--session-id`. For
+each other provider, it holds `null`. `tasker ticket-planner show` gives the run number for the path in `run_folder`.
+The field `older_run_folders` gives the folders with a lower run number. It leaves out the folder of a ticket set
+planner.
 
 Without an initial name, `tasker ticket-planner start` starts a ticket set planner.
 
@@ -159,7 +209,9 @@ It stores no start values. [The overrides of a start](#the-overrides-of-a-start)
    `provider` of this entry. `<model flags>` is the model flag and the effort flag of the provider.
    [The seam of a provider](config.md#the-seam-of-a-provider) gives these flags. They take the model and the effort of
    the entry. The role `ticket-planner` uses the entry of its own name. Under `pi`, the `<model flags>` are the pi cells
-   of the seam. A planner and an orchestrator have the same text for the herdr agent name and the own name.
+   of the seam. A `codex` start has no `-n <name>`, and its `<model flags>` are all flags in the `codex` form of the
+   seam. The new session then does [the name step](#the-name-step-of-a-codex-session). A planner and an orchestrator
+   have the same text for the herdr agent name and the own name.
 
    If the read works and finds no entry of the role, the session does not start. The starting session names the missing
    path, for example `repos.<key>.sessions.ticket-planner`.
@@ -168,15 +220,21 @@ It stores no start values. [The overrides of a start](#the-overrides-of-a-start)
    startup", and "named agent `<name>` no longer owns the target terminal" with the code `agent_name_not_found`.
    `<name>` is the name of the session.
 
-   After one of these errors, the starting session first looks for the new session in `ListAgents`, or it runs
-   `herdr pane read <pane id>` in its shell. The pane id is the one that step 2 kept. If the session runs, the start
-   worked. If `ListAgents` does not list the new session, or `herdr pane read` fails or shows no running session, the
-   failure case that follows applies.
+   After one of these errors for a `claude` session, the starting session first looks for the new session in
+   `ListAgents`, or it runs `herdr pane read <pane id>` in its shell. The pane id is the one that step 2 kept. If the
+   session runs, the start worked. If `ListAgents` does not list the new session, or `herdr pane read` fails or shows no
+   running session, the failure case that follows applies.
 
    For a pi session, the starting session does not use `ListAgents` after one of these errors. It runs
    `herdr pane read <pane id>` in its shell. If the pane shows a running session, the gate of
    [The start gate of a pi session](#the-start-gate-of-a-pi-session) applies. Otherwise the failure case that follows
    applies.
+
+   With the provider `codex`, the starting session runs `herdr agent get <pane id>` after one of these errors. The pane
+   id is the one that step 2 kept. Exit code 0 means that the start worked. After each other exit code, the failure case
+   that follows applies. For this decision, the starting session does not read the pane and does not look up the herdr
+   agent name. It does not repeat the start while a session runs in the pane. After each other error of a `codex` start,
+   the failure case that follows applies with no such command.
 
    If the command fails in another way, or the new session does not run, the starting session tells the user the command
    and the error. The new tab stays open. The starting session does not close the tab without the user.
@@ -197,7 +255,7 @@ file that the matching row names. A missing row, path, file or record stays pend
 another read error fails. After a failure, the planner keeps the tab open.
 
 `tasker ticket-planner start` does not use `wait-session-name.js`. If the starting session waits for the acknowledgment,
-it does not use the script either. The acknowledgment gate takes its place for both providers.
+it does not use the script either. The acknowledgment gate takes its place for each provider.
 [Approval and handoff](dev/spec-planner/spec-planner.md#approval-and-handoff) gives the checks of this gate. For a start
 without the command, the pane ID in these checks is the ID of the new pane.
 
@@ -277,7 +335,8 @@ This gate applies to a pi session started by the regular herdr session flow. It 
 with the expected own name before the starting session goes on. The starting session is the actor of each step and each
 read. This gate does not apply to `tasker ticket-planner start`. It does not apply to `tasker orchestrator start` or
 `tasker orchestrator handoff` either. It also does not apply to a later session whose start waits for the
-acknowledgment, because the acknowledgment gate takes its place for both providers.
+acknowledgment, because the acknowledgment gate takes its place for each provider. This gate does not cover `codex`. A
+Codex session proves its own name itself, in [the name step](#the-name-step-of-a-codex-session).
 
 - Pending: the time from `herdr agent start` until the read gives a result, or until the limit ends. The flag `-n` makes
   the name exist right after the start. So the starting session starts to read as soon as `herdr agent start` returns.

@@ -11,8 +11,8 @@ role are in [docs/dev/planner.md](dev/planner.md).
 The start docs of the planner are `docs/planner.md`, the pages of the list "The pages" below,
 [docs/dev/question-pane/question-pane.md](dev/question-pane/question-pane.md),
 [docs/dev/planner-subagent/planner-subagent.md](dev/planner-subagent/planner-subagent.md),
-[docs/dev/shared/rules.md](dev/shared/rules.md), [docs/sessions.md](sessions.md), with its sections on the start of a
-session, the start gate of a pi session and a blocked session, and
+[docs/dev/shared/rules.md](dev/shared/rules.md), [docs/sessions.md](sessions.md), with its sections on the name step of
+a Codex session, the start of a session, the start gate of a pi session and a blocked session, and
 [docs/dev/shared/GLOSSARY.md](dev/shared/GLOSSARY.md). The planner reads them at its start, as
 [the doc-read rule](dev/shared/doc-reads.md#the-doc-read-rule) says.
 

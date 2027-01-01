@@ -68,8 +68,8 @@ see [the facts of the installed tasker](dev/shared/tasker-commands.md#the-facts-
 
 The start docs of the orchestrator are `docs/orchestrator.md`, [docs/dev/shared/rules.md](dev/shared/rules.md),
 [docs/dev/shared/working-with-the-user.md](dev/shared/working-with-the-user.md), [docs/sessions.md](sessions.md), with
-its sections on the start of a session, the start gate of a pi session and a blocked session, and
-[docs/dev/shared/GLOSSARY.md](dev/shared/GLOSSARY.md). After a handoff,
+its sections on the name step of a Codex session, the start of a session, the start gate of a pi session and a blocked
+session, and [docs/dev/shared/GLOSSARY.md](dev/shared/GLOSSARY.md). After a handoff,
 [docs/dev/orchestrator/handoff-orchestrator.md](dev/orchestrator/handoff-orchestrator.md) and
 [docs/dev/shared/handoff.md](dev/shared/handoff.md) are also start docs. At each other start, these two docs are not
 start docs. At its start, the orchestrator makes a complete read of each start doc before any other work, as
