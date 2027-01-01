@@ -160,3 +160,30 @@ describe("the provider codex in docs/config.md", () => {
     );
   });
 });
+
+describe("a Codex question session in docs/dev/question-pane/question-pane.md", () => {
+  const PAGE = "docs/dev/question-pane/question-pane.md";
+  const part = (heading: string) => flat(markdownSubsection(readDoc(PAGE), heading));
+
+  it("gives the check after a known start error", () => {
+    const text = part("Start");
+
+    expectOrder(text, ["With the provider `codex`", "`herdr agent get <new pane id>`"]);
+    for (const error of ["`timeout`", "`agent_name_not_found`"]) expect(text).toContain(error);
+  });
+
+  it("reads no pane after a failure", () => {
+    expect(part("Start")).toMatch(/After a failure[^.]*, the opener subagent [^.]*reads no pane/);
+  });
+
+  it("links the name step", () => {
+    expect(part("The question session")).toContain("](../../sessions.md#the-name-step-of-a-codex-session)");
+  });
+
+  it("does not number the start line shown again as a start step", () => {
+    const text = part("The question session");
+
+    expect(text).toContain("The start line shown again is not the first reply");
+    expect(text).not.toContain("is not a fourth start step");
+  });
+});

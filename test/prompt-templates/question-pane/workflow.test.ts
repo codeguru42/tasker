@@ -626,9 +626,9 @@ describe("question-pane prompt workflow", () => {
       expect(plannerReuse).toMatch(/last round.{0,100}found nothing new|round.{0,100}nothing new/i);
     });
 
-    it("closes the pane if one of the two sessions runs under pi", () => {
+    it("closes the pane if one of the two sessions runs under pi or codex", () => {
       expect(close).toContain(
-        "If the pane owner or the question session runs under `pi`, the pane owner closes the current pane.",
+        "If the pane owner or the question session runs under `pi` or `codex`, the pane owner closes the current pane.",
       );
       expect(close).toMatch(/It opens a new pane for the next eligible question, as the State table says\./);
     });
