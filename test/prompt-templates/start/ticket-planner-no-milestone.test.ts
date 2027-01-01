@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
-import { words as wordsOf } from "../../helpers/doc-text.js";
+import { expectOrder, words as wordsOf } from "../../helpers/doc-text.js";
 import { readPromptFields } from "../../helpers/prompt-blocks.js";
 import { familyTemplateBody, familyTemplatePath, fillFamilyTemplate } from "../../helpers/prompt-templates.js";
 
@@ -102,6 +102,17 @@ describe("prompt-templates/start/ticket-planner-no-milestone.md", () => {
     "question pane",
   ])("contains: %s", (words) => {
     expect(bodyText()).toContain(words);
+  });
+
+  it("waits for the user after a failed name of the Codex session, before the work on the request", () => {
+    expectOrder(bodyText(), [
+      "If the command exits with 1 and says that the name is stored, stderr gives the same two values.",
+      "If stderr has a line that starts with `name the Codex session:`, do no work on the request.",
+      "Report the error in this tab and wait for the user.",
+      "The user can ask for `tasker name-codex-session <final name>`.",
+      "If this command exits with 0, start the work on the request.",
+      "Then work on the request of the user.",
+    ]);
   });
 
   it("links the steps of the work in their order", () => {

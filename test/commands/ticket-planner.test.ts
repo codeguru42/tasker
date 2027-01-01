@@ -16,6 +16,7 @@ import {
   sessionRole,
   useOneRepoConfig,
 } from "../helpers/config.js";
+import { type FakeAppServerOptions, useFakeCodexAppServer } from "../helpers/fake-codex-app-server.js";
 import { pathWithFirst } from "../helpers/fake-commands.js";
 import {
   failedGhAnswer,
@@ -828,10 +829,30 @@ function runName(
     gh = [readAnswer()],
     herdr = RENAMES,
     env = {},
+    binDirs,
     startValues,
   }: Parameters<typeof runStartCommand>[0] & { startValues?: string } = {},
 ) {
-  return runStartCommand({ gh, herdr, env: { ...NAME_ENV, ...env } }, ...nameArgv(name, startValues));
+  return runStartCommand({ gh, herdr, env: { ...NAME_ENV, ...env }, binDirs }, ...nameArgv(name, startValues));
+}
+
+const CODEX_ID = "019b2c11-7a52-7e10-9a3c-5f0d1e2b3c4d";
+const CODEX_VALUES = JSON.stringify(startValuesOf(sessionRole("ticket-planner", "codex")));
+
+// Runs ticket-planner name in the shell of a Codex session with a fake app server. names holds each name that the fake
+// got.
+async function runCodexName(
+  name: string,
+  { server = {}, env = {} }: { server?: FakeAppServerOptions; env?: NodeJS.ProcessEnv } = {},
+) {
+  const fake = useFakeCodexAppServer(server);
+  const run = await runName(name, {
+    env: { CODEX_THREAD_ID: CODEX_ID, ...env },
+    binDirs: [fake.binDir],
+    startValues: CODEX_VALUES,
+  });
+  const names = fake.messages().filter(({ method }) => method === "thread/name/set");
+  return { ...run, codexCalls: fake.calls(), names: names.map(({ params }) => params) };
 }
 
 // The value of --start-values in the command line of a start prompt, after a shell removes the quotes.
@@ -1076,6 +1097,78 @@ describe("ticket-planner name", () => {
           ]
         : []),
     ]);
+  });
+
+  describe("for a codex session", () => {
+    it("renames the tab, the agent and the Codex session and stores the Codex ID", async () => {
+      const fixture = useRequest();
+      const slug = "fix-the-login-page-of-the-docs";
+      const finalName = `ticket-planner-${slug}`;
+
+      const { result, herdrCalls, names } = await runCodexName("Fix the login page of the docs");
+
+      const folder = join(fixture.dataRoot, "codeguru42-tasker", slug, "ticket-planner", "1");
+      expect(result).toEqual({ code: 0, out: `name: ${finalName}\nfolder: ${folder}\n`, err: "" });
+      expect(names).toEqual([{ threadId: CODEX_ID, name: finalName }]);
+      expect(herdrCalls).toEqual([
+        ["tab", "rename", "w1:t2", finalName],
+        ["agent", "rename", "w1:p2", "ticket-planner-fix-the-login-pag"],
+      ]);
+      expect(fixture.rows().roleSessions).toMatchObject([{ session_id: SESSION_ID, provider_session_id: CODEX_ID }]);
+    });
+
+    it.each([
+      { problem: "a missing CODEX_THREAD_ID", env: { CODEX_THREAD_ID: undefined }, lines: ["CODEX_THREAD_ID"] },
+      { problem: "a blank CODEX_THREAD_ID", env: { CODEX_THREAD_ID: " " }, lines: ["CODEX_THREAD_ID"] },
+      {
+        problem: "a missing CODEX_THREAD_ID and a missing HERDR_TAB_ID",
+        env: { CODEX_THREAD_ID: undefined, HERDR_TAB_ID: undefined },
+        lines: ["HERDR_TAB_ID", "CODEX_THREAD_ID"],
+      },
+    ])("stops for $problem and makes nothing", async ({ env, lines }) => {
+      const fixture = useRequest();
+
+      const { result, ghCalls, herdrCalls, codexCalls } = await runCodexName(REQUEST_NAME, { env });
+
+      const err = lines.map((variable) => `${variable} is missing or blank\n`).join("");
+      expect(result).toEqual({ code: 1, out: "", err });
+      expect([ghCalls, herdrCalls, codexCalls]).toEqual([[], [], []]);
+      expect(existsSync(fixture.nameFolder)).toBe(false);
+      expect(existsSync(fixture.dbPath)).toBe(false);
+    });
+
+    it("keeps the other names and the stored name when Codex refuses the name", async () => {
+      const fixture = useRequest();
+
+      const { result, herdrCalls } = await runCodexName(REQUEST_NAME, {
+        server: { errors: { "thread/name/set": "no\nthread" } },
+      });
+
+      expect(result).toMatchObject({ code: 1, out: "" });
+      const [codexLine, ...rest] = result.err.split("\n");
+      expect(codexLine).toMatch(/^name the Codex session: .*thread\/name\/set failed: no\\nthread$/);
+      expect(rest).toEqual(["name: ticket-planner-fix-login", `folder: ${fixture.runFolder}`, STORED_LINE, ""]);
+      expect(herdrCalls).toEqual([
+        ["tab", "rename", "w1:t2", "ticket-planner-fix-login"],
+        ["agent", "rename", "w1:p2", "ticket-planner-fix-login"],
+      ]);
+      expect(fixture.rows().roleSessions).toMatchObject([{ session_id: SESSION_ID, provider_session_id: CODEX_ID }]);
+    });
+  });
+
+  it.each([
+    { provider: "claude", state: "no CODEX_THREAD_ID", codexId: undefined },
+    { provider: "claude", state: "a CODEX_THREAD_ID", codexId: CODEX_ID },
+    { provider: "pi", state: "no CODEX_THREAD_ID", codexId: undefined },
+    { provider: "pi", state: "a CODEX_THREAD_ID", codexId: CODEX_ID },
+  ] as const)("stores no Codex ID for a $provider session with $state", async ({ provider, codexId }) => {
+    const fixture = useRequest();
+    const startValues = JSON.stringify(startValuesOf(sessionRole("ticket-planner", provider)));
+
+    const { result } = await runName(REQUEST_NAME, { env: { CODEX_THREAD_ID: codexId }, startValues });
+
+    expect(result).toMatchObject({ code: 0, err: "" });
+    expect(fixture.rows().roleSessions).toMatchObject([{ session_id: SESSION_ID, provider_session_id: null }]);
   });
 
   // Case 14
@@ -2282,7 +2375,11 @@ describe("the session entry of a ticket planner", () => {
       useRequest({ sessions: completeSessions({ "ticket-planner": other }) });
       const startValues = JSON.stringify(startValuesOf(sessions["ticket-planner"]));
 
-      const { result, herdrCalls } = await runName(REQUEST_NAME, { startValues });
+      const { result, herdrCalls } = await runName(REQUEST_NAME, {
+        env: { CODEX_THREAD_ID: CODEX_ID },
+        binDirs: [useFakeCodexAppServer().binDir],
+        startValues,
+      });
 
       expect(result).toMatchObject({ code: 0, err: "" });
       const paneCalls = herdrCalls.filter(([group]) => group === "pane");
