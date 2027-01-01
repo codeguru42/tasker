@@ -767,9 +767,11 @@ of the user. No rules file of the user existed there. No one proved that a rules
 
 - These facts are about an interactive Codex session. A help entry or a schema method shows an interface. It does not
   prove that a role session can use it.
-- `codex queue --help` describes a target by UUID or exact name, and the flag `--resume`. No one measured acceptance,
-  receipt, turn start or reply.
-- No one measured the recipient states, a bad or ambiguous target, a failed resume, discovery, pagination or limits.
+- `codex queue --help` describes a target by UUID or exact name, and the flag `--resume`.
+  [The seam of a provider](../../config.md#the-seam-of-a-provider) gives the command for a message. No one measured a
+  message during a turn or a reply.
+- No one measured the recipient states other than an idle session, a bad or ambiguous target, a failed resume,
+  discovery, pagination or limits.
 - The app-server schema has `thread/list`, `thread/read` and `thread/name/set`. `thread/read` gives `id`, `sessionId`,
   `name`, `source` and `cwd` of a thread.
 - The threads of one session tree share `sessionId`. A read can give the parent session, not the pane or own name of a
@@ -784,16 +786,20 @@ of the user. No rules file of the user existed there. No one proved that a rules
   that none exists.
 - `codex --help` lists `--model`, a `[PROMPT]` argument, `--approve-for-me`, `--sandbox` and `--ask-for-approval`. It
   does not list `--effort` or `-n`.
-- No one measured the interactive model, effort, first prompt, permission mode, approval policy or sandbox. No one
-  measured a native rename, a same-UUID read-back, an exact-name lookup or an automatic Herdr binding. No one measured
-  the Herdr binding of a new session with the name of a closed session.
+- [The seam of a provider](../../config.md#the-seam-of-a-provider) gives the start flags of a role session. No one
+  measured the first prompt as the last argument.
+- [The name step](../../sessions.md#the-name-step-of-a-codex-session) sets the name of a session and proves it. The step
+  runs inside the session, because the environment of the session gives its Codex ID.
+- No one measured an exact-name lookup or an automatic Herdr binding. No one measured the Herdr binding of a new session
+  with the name of a closed session.
 - No one measured a native skill call, persistent notes, user rules or the context-use status. A read of `SKILL.md` as
   instructions is no skill call.
 - In herdr, the row of a Codex pane can have no `agent_session` value. The terminal title is a display title, not the
   Codex session name.
 - `herdr pane current --current` uses the inherited context. No one measured a bind of a Codex UUID to a pane.
-- Automatic pane and workspace selection stays blocked until a measured current UUID joins to exactly one pane and its
-  current workspace.
+- The start commands of tasker take the workspace from `HERDR_PANE_ID`, so they need no Codex ID. The automatic
+  selection of a pane or a workspace from a Codex ID stays blocked until a measured current UUID joins to exactly one
+  pane and its current workspace.
 - No one measured how a Codex session closes itself, its pane bind or its last report. No one measured a read of the
   closed session by a session that got a message from it. No one measured a reply by name from that session. No one
   measured how to tell a new session apart from a closed session with the same name. The user declined these measures on
