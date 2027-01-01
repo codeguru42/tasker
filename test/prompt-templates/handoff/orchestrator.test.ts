@@ -1,54 +1,54 @@
-import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkPromptTemplate, readPromptTemplate } from "../../../src/prompts/template-file.js";
-import { docPaths } from "../../helpers/doc-text.js";
+import { words } from "../../helpers/doc-text.js";
 import { handoffPromptRead, orchestratorDocWordRuns, promptWordCount } from "../../helpers/orchestrator-prompts.js";
-import { repoRoot } from "../../helpers/processes.js";
+import { readPromptFields } from "../../helpers/prompt-blocks.js";
 import { familyTemplateBody, familyTemplatePath, fillFamilyTemplate } from "../../helpers/prompt-templates.js";
 
 const path = familyTemplatePath("handoff", "orchestrator");
 const body = (): string => familyTemplateBody("handoff", "orchestrator");
+const fill = (values: Record<string, string | null>): string => fillFamilyTemplate("handoff", "orchestrator", values);
 
+const FOLDER = "/data/codeguru42-tasker/m31-orchestrator/orchestrator";
+const INITIAL_NAME = `M31 — "Orchestrator" \\ it's`;
 const VALUES = {
-  SCOPE: "the milestone M31 — Orchestrator",
-  HANDOFF_PATH: "/home/u/.local/share/tasker/handoff/2026-11-25-1200-m31-orchestrator.md",
-  ORCHESTRATOR_FOLDER: "/home/u/.local/share/tasker/codeguru42-tasker/m31-orchestrator/orchestrator",
-  SESSION_NAME: "orchestrator-m31",
-  FIRST_FREE_ITEM_ID: "42",
-  EXTRA_DOCS: "",
-  OPEN_ISSUES: "",
+  REPO_KEY: "codeguru42/tasker",
+  INITIAL_NAME,
+  OWN_NAME: "orchestrator-m31",
+  ORCHESTRATOR_FOLDER: FOLDER,
+  REPORT_PANE_ID: "w11:pG",
+  SCRIPTS_DIR: "/opt/tasker/herdr-scripts",
+  SESSION_HANDOFF_PATH: `${FOLDER}/handoffs/2.md`,
+  SUBAGENT_OVERRIDES: '{"task":{"model":"opus"}}',
 };
-
-function joinPrompt(filled: string): string {
-  return filled
-    .split("\n")
-    .filter((line) => line !== "")
-    .join(" ");
-}
+const FIELDS = {
+  repo_key: "codeguru42/tasker",
+  initial_name: INITIAL_NAME,
+  own_name: "orchestrator-m31",
+  orchestrator_folder: FOLDER,
+  report_pane_id: "w11:pG",
+  scripts_dir: "/opt/tasker/herdr-scripts",
+  session_handoff_path: `${FOLDER}/handoffs/2.md`,
+  subagent_overrides: '{"task":{"model":"opus"}}',
+};
+const ROLE_TEXT =
+  "You are an orchestrator. Your role is `orchestrator`. This start is a start after a handoff.";
+const START_TEXT =
+  "Then follow the start steps of docs/orchestrator.md. The field `session_handoff_path` gives the path of your handoff file. The JSON fields give the start data:";
 
 describe("prompt-templates/handoff/orchestrator.md", () => {
   it("is a valid prompt template", () => {
     expect(checkPromptTemplate(path)).toEqual([]);
   });
 
-  it("has a description for a load", () => {
-    expect(readPromptTemplate(path).description.startsWith("Load this template when")).toBe(true);
+  it("has a description for a load at the start of the new session", () => {
+    expect(readPromptTemplate(path).description).toBe(
+      "Load this template when you start the new session of an orchestrator in a handoff.",
+    );
   });
 
   it("has the placeholders in order", () => {
-    expect(Object.keys(readPromptTemplate(path).placeholders)).toEqual([
-      "SCOPE",
-      "HANDOFF_PATH",
-      "ORCHESTRATOR_FOLDER",
-      "SESSION_NAME",
-      "FIRST_FREE_ITEM_ID",
-      "EXTRA_DOCS",
-      "OPEN_ISSUES",
-    ]);
-  });
-
-  it("fills with no {{ left", () => {
-    expect(fillFamilyTemplate("handoff", "orchestrator", VALUES)).not.toContain("{{");
+    expect(Object.keys(readPromptTemplate(path).placeholders)).toEqual(Object.keys(VALUES));
   });
 
   it("has at most 150 words besides the prompt read", () => {
@@ -63,66 +63,37 @@ describe("prompt-templates/handoff/orchestrator.md", () => {
     expect(body().toLowerCase()).not.toContain("operator");
   });
 
-  it("starts with the prompt read", () => {
-    expect(body().split("\n")[0]).toBe(handoffPromptRead("docs/orchestrator.md"));
+  it("holds the prompt read alone on a line", () => {
+    expect(body().split("\n")).toContain(handoffPromptRead("docs/orchestrator.md"));
   });
 
-  it("names the start section and the folder check", () => {
-    expect(body()).toContain("The start of the new orchestrator");
-    expect(body()).toContain("The check of the handoff folder");
+  it("gives the role, the prompt read, the start steps and the JSON block in this order", () => {
+    const text = words(body()).join(" ");
+    const parts = [ROLE_TEXT, handoffPromptRead("docs/orchestrator.md"), START_TEXT, "```json"];
+    expect(text.startsWith(parts.join(" "))).toBe(true);
   });
 
-  it("holds each optional value alone on a line", () => {
-    const lines = body().split("\n");
-    expect(lines).toContain("{{OPEN_ISSUES}}");
-    expect(lines).toContain("{{EXTRA_DOCS}}");
+  it("fills the exact JSON object before and after the prompt lines join", () => {
+    expect([...body().matchAll(/```json\n[\s\S]*?\n```/g)]).toHaveLength(1);
+    const filled = fill(VALUES);
+    const fields = readPromptFields(filled);
+    expect(fields).toEqual(FIELDS);
+    expect(Object.keys(fields)).toEqual(Object.keys(FIELDS));
+    expect(readPromptFields(filled.split("\n").join(" "))).toEqual(FIELDS);
   });
 
-  it("joins a milestone fill with no empty value", () => {
-    const joined = joinPrompt(fillFamilyTemplate("handoff", "orchestrator", VALUES));
-    expect(joined).toContain(handoffPromptRead("docs/orchestrator.md"));
-    expect(joined).toContain(VALUES.HANDOFF_PATH);
-    expect(joined).toContain(`Your orchestrator folder is ${VALUES.ORCHESTRATOR_FOLDER}.`);
-    expect(joined).toContain(VALUES.SESSION_NAME);
-    expect(joined).toContain("42");
-    expect(joined).toContain("The start of the new orchestrator");
-    expect(joined).toContain("The check of the handoff folder");
-    expect(joined).not.toContain("{{");
-    expect(joined).not.toContain("\n");
-    expect(joined).not.toContain("  ");
-    expect(joined).not.toContain("Open issues:");
-    expect(joined).not.toContain("Extra docs:");
-    expect(joined).toBe(joined.trim());
+  it("fills null for REPORT_PANE_ID", () => {
+    expect(readPromptFields(fill({ ...VALUES, REPORT_PANE_ID: null }))).toEqual({ ...FIELDS, report_pane_id: null });
   });
 
-  it("joins a set fill with the open issues", () => {
-    const keys = "codeguru42/tasker#1, codeguru42/tasker#2 and codeguru42/tasker#3";
-    const joined = joinPrompt(
-      fillFamilyTemplate("handoff", "orchestrator", {
-        ...VALUES,
-        SCOPE: "a set of issues",
-        OPEN_ISSUES: `Open issues: ${keys}.`,
-      }),
-    );
-    expect(joined).toContain(keys);
-    expect(joined).not.toContain("  ");
-  });
-
-  it("holds the extra docs after a fill", () => {
-    const joined = joinPrompt(
-      fillFamilyTemplate("handoff", "orchestrator", {
-        ...VALUES,
-        EXTRA_DOCS: "Extra docs: docs/dev/code/release.md.",
-      }),
-    );
-    expect(joined).toContain("Extra docs: docs/dev/code/release.md.");
-    const missingDocs = docPaths(joined).filter((docPath) => !existsSync(new URL(docPath, repoRoot)));
-    expect(missingDocs).toEqual([]);
-  });
-
-  it("holds no name step", () => {
-    expect(body()).not.toMatch(/read (your|its) own name/i);
-    expect(body()).not.toContain("PI_SESSION_FILE");
-    expect(body()).not.toContain("ListAgents");
+  // The handoff file gives the scope and the other items. The docs give the steps.
+  it.each([
+    ["a scope", /\bscope\b/i],
+    ["open issues", /open.issues/i],
+    ["a first free item ID", /first.free.item/i],
+    ["extra docs", /extra.docs?/i],
+    ["a step to read the own name", /read (your|its) own name|PI_SESSION_FILE|ListAgents/i],
+  ])("does not name %s", (_name, pattern) => {
+    expect(words(body()).join(" ")).not.toMatch(pattern);
   });
 });
