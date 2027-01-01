@@ -403,6 +403,68 @@ describe("the kept findings of a ticket planner handoff", () => {
     expect(link).toBeGreaterThan(-1);
     expect(link).toBeLessThan(part.indexOf("tasker ticket-planner end <name>"));
   });
+
+  it.each([
+    "No planner subagent starts for the pane proposal file of an approved finding of the first group.",
+    "This also holds right after a valid yes, when the wait for the ticket list already ended.",
+    "Before the yes, the session records the state `ended` for the file after the change is in the ticket list.",
+    "After a valid yes, the words of the user go in a work record, as [A gap in the approved spec](#a-gap-in-the-approved-spec) says.",
+    "After the write of this work record, the session records the state `ended` for the pane proposal file.",
+    "The pane proposal file of an approved finding of the second group waits for a planner subagent.",
+  ])("have the rule for the end of a pane proposal file: %s", (words) => {
+    expect(section).toContain(words);
+  });
+
+  it("are in the points of the state ended", () => {
+    const states = flat(
+      markdownSubsection(readDoc("docs/dev/planner-subagent/planner-subagent.md"), "The proposal state file"),
+    );
+    expect(states).toContain(
+      "- The change of a planned ticket by an approved kept finding, for the pane proposal file of this finding. [The kept findings](../planner.md#the-kept-findings) gives the rule.",
+    );
+  });
+
+  const paneProposals = readDoc("docs/dev/shared/pane-proposals.md");
+  const listWait = markdownSubsection(paneProposals, "The wait for the ticket list");
+
+  it.each([
+    {
+      place: "The rule",
+      text: markdownSection(paneProposals, "The rule"),
+      words:
+        "It also says which approved kept finding gets no planner for its file. For this file, that section wins over the rule above.",
+    },
+    {
+      place: "The queue and the planner",
+      text: markdownSection(paneProposals, "The queue and the planner"),
+      words: "Some files of a ticket planner get no planner, as [The kept findings](../planner.md#the-kept-findings) says.",
+    },
+    {
+      place: "The ticket planner",
+      text: markdownSubsection(paneProposals, "The ticket planner"),
+      words: "A file that gets no planner is an exception, as [The kept findings](../planner.md#the-kept-findings) says.",
+    },
+    {
+      place: "The wait for the ticket list",
+      text: listWait,
+      words:
+        "Each file that waits for a planner keeps the state `waiting`. A file that gets no planner can end before the yes, as [The kept findings](../planner.md#the-kept-findings) says.",
+    },
+    {
+      place: "Pane proposal file",
+      text: readDoc("docs/dev/shared/GLOSSARY.md")
+        .split("\n\n")
+        .find((paragraph) => paragraph.startsWith("**Pane proposal file**")),
+      words: "A planner takes the file. [The kept findings](../planner.md#the-kept-findings) gives the exception.",
+    },
+  ])("are an exception to the planner of a file in: $place", ({ text, words }) => {
+    expect(flat(text)).toContain(words);
+  });
+
+  it("do not keep the state waiting until the yes in each case", () => {
+    expect(listWait).not.toBe("");
+    expect(flat(listWait)).not.toContain("Each file keeps the state `waiting`.");
+  });
 });
 
 describe("the command of the old session", () => {
