@@ -1,12 +1,22 @@
 /** Tests of the doc rules for the handoff of an orchestrator. */
 import { describe, expect, it } from "vitest";
-import { flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { filesUnder, flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
 import { handoffPromptRead } from "../../helpers/orchestrator-prompts.js";
 
 const handoff = readDoc("docs/dev/shared/handoff.md");
 const handoffPage = readDoc("docs/dev/orchestrator/handoff-orchestrator.md");
 const limits = readDoc("docs/dev/shared/limits.md");
 const orchestratorFolder = flat(markdownSubsection(limits, "The orchestrator folder"));
+
+/** Assert that the text holds each of the words, each one after the one before it. */
+function expectOrder(text: string, steps: string[]): void {
+  let from = 0;
+  for (const step of steps) {
+    const place = text.indexOf(step, from);
+    expect(place, `"${step}" is missing or has the wrong place`).toBeGreaterThanOrEqual(0);
+    from = place + step.length;
+  }
+}
 
 describe("tasker orchestrator handoff in the docs of the commands", () => {
   const config = flat(markdownSection(readDoc("docs/config.md"), "`sessions`"));
@@ -220,16 +230,6 @@ describe("the old orchestrator in a handoff", () => {
     'tasker orchestrator handoff "<initial name>" <file> --repo <repo key> --report-to "$HERDR_PANE_ID"';
   const homeLink = "(../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator)";
 
-  /** Assert that the text holds each of the words, each one after the one before it. */
-  function expectOrder(text: string, steps: string[]): void {
-    let from = 0;
-    for (const step of steps) {
-      const place = text.indexOf(step, from);
-      expect(place, `"${step}" is missing or has the wrong place`).toBeGreaterThanOrEqual(0);
-      from = place + step.length;
-    }
-  }
-
   it("writes the file, runs the command, waits for the ack and closes its tab in this order", () => {
     expectOrder(flat(markdownSection(handoffPage, "The steps of the old orchestrator")), [
       "Then write the handoff file",
@@ -332,5 +332,123 @@ describe("the old orchestrator in a handoff", () => {
     expect(sessions).toContain("`orchestrator-m31-2`");
     expect(sessions.split("the name `<own name>-<number>`")).toHaveLength(2);
     expect(sessions).not.toContain("<own name>-<time>");
+  });
+});
+
+describe("the new orchestrator after a handoff", () => {
+  const home = flat(markdownSection(handoffPage, "The start of the new orchestrator"));
+  const roleIndex = readDoc("docs/orchestrator.md");
+  const part = (heading: string) => flat(markdownSubsection(roleIndex, heading));
+  const checks = part("The start checks");
+
+  it("does its start in this order", () => {
+    expectOrder(home, [
+      "The new orchestrator does its start in this order:",
+      "1. Run the git steps of the start prompt.",
+      "Then read `docs/dev/shared/doc-reads.md`, `AGENTS.md` and `docs/orchestrator.md`.",
+      "2. Read the handoff file of the field `session_handoff_path`.",
+      "3. Do the other start reads",
+      "each extra doc",
+      "4. Do [the start checks](../../orchestrator.md#the-start-checks).",
+      "5. Send [the ack of the start](../../orchestrator.md#the-ack-of-the-start).",
+      "6. Do [The check of the handoff folder](../shared/handoff.md#the-check-of-the-handoff-folder).",
+      "7. Do the steps of this section that follow",
+    ]);
+  });
+
+  it("has two more start docs, only after a handoff", () => {
+    const text = flat(roleIndex);
+    expect(text).toContain(
+      "After a handoff, [docs/dev/orchestrator/handoff-orchestrator.md](dev/orchestrator/handoff-orchestrator.md) and [docs/dev/shared/handoff.md](dev/shared/handoff.md) are also start docs.",
+    );
+    expect(text).toContain("At each other start, these two docs are not start docs.");
+  });
+
+  it.each([
+    // The sources of the checks
+    "After a handoff, your own name is the field `own_name` of the start prompt, for each provider.",
+    "After a handoff, the checks use the slug of `own_name` and the scope of the handoff file.",
+    "A failed read of the handoff file is a failed start check.",
+    // The message
+    "- The path of the handoff file",
+    '- The command `tasker orchestrator handoff "<initial name>" <file> --repo <repo key>`',
+    "The user runs the command in a herdr pane, in the top folder of the local clone.",
+    // A topic handoff
+    "For a topic handoff of the role orchestrator, the way on stays a new start by hand with the prompt of its file.",
+  ])("has this rule in the start checks: %s", (words) => {
+    expect(checks).toContain(words);
+  });
+
+  it("has a way on with four steps in this order", () => {
+    expectOrder(checks, [
+      "1. Close the failed session.",
+      "2. Fix the cause of the failure.",
+      "3. Run the command with the same handoff file and with no `--report-to`.",
+      "4. When the new orchestrator works, close the tab of the old orchestrator.",
+    ]);
+  });
+
+  it("sends the ack to the pane of its start prompt, and none after a failed start check", () => {
+    const ack = part("The ack of the start");
+    expect(ack).toContain("If `report_pane_id` is not `null`, the orchestrator sends one ack.");
+    expect(ack).toContain("If `report_pane_id` is `null`, it also sends no ack.");
+    expect(ack).toContain("This also holds for a new orchestrator after a handoff.");
+    expect(ack).toContain("After a failed start check, it sends no ack.");
+    expect(flat(roleIndex)).not.toContain("a new orchestrator after a handoff sends no ack");
+  });
+
+  it("takes its own name from the start prompt and leaves a failed read to the start checks", () => {
+    const name = flat(markdownSection(readDoc("docs/sessions.md"), "The read of the own name"));
+    expect(name).toContain(
+      "A new orchestrator after a handoff takes its own name from the field `own_name` of its start prompt, for each provider.",
+    );
+    expect(name).toContain(
+      "If this read fails, [The start checks](orchestrator.md#the-start-checks) gives the message and the way on.",
+    );
+    expect(name).not.toContain("Then the message also gives the path of the handoff file and the way on");
+  });
+
+  it("has its failures on the handoff page, with the way on only in the start checks", () => {
+    expect(flat(markdownSubsection(handoffPage, "The failures"))).toContain(
+      "- A start check of the new orchestrator fails, or its read of the handoff file fails.",
+    );
+    expect(flat(markdownSubsection(handoffPage, "The failures"))).toContain(
+      "[The start checks](../../orchestrator.md#the-start-checks) gives the way on.",
+    );
+  });
+
+  it("finds its start duties through the role index", () => {
+    const duties = part("The start duties");
+    expect(duties).toContain(
+      "The role index names `docs/dev/orchestrator/handoff-orchestrator.md` as a start doc of a start after a handoff.",
+    );
+    expect(duties).not.toContain("handoff prompt");
+  });
+
+  it("needs no new rounds before the user closes the old tab", () => {
+    const steps = part("The steps of the user");
+    expect(steps).toContain(
+      "The user asks for no new rounds before this close, because the old orchestrator ran its rounds before the handoff.",
+    );
+    expect(steps).not.toContain("- An orchestrator with the prompt of a handoff file");
+  });
+
+  it("gives a new task subagent a suffix with the number of the handoff file", () => {
+    expect(home).toContain("Then add the suffix `-h<number>`.");
+    expect(home).toContain("`<number>` is the number in the name of the handoff file.");
+    expect(home).toContain("`codeguru42-tasker-108-h2`");
+    const docs = filesUnder("docs").filter((path) => path.endsWith(".md"));
+    expect(docs.length).toBeGreaterThan(0);
+    expect(docs.filter((path) => readDoc(path).includes("-h<date><time>"))).toEqual([]);
+  });
+
+  it("has its start prompt and its extra docs in the rules for the doc reads", () => {
+    const docReads = readDoc("docs/dev/shared/doc-reads.md");
+    expect(flat(markdownSubsection(docReads, "The start prompts"))).toContain(
+      "[`prompt-templates/handoff/orchestrator.md`](../../../prompt-templates/handoff/orchestrator.md)",
+    );
+    expect(flat(markdownSection(docReads, "The re-read rule"))).toContain(
+      "- After a handoff, each extra doc that the handoff file names.",
+    );
   });
 });
