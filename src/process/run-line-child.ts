@@ -58,7 +58,9 @@ class LineQueue {
 }
 
 // Starts command with args and gives the child to use. timeoutMs is the time limit for all reads of use together. When
-// use ends or throws, it closes the stdin of the child, waits graceMs for its end and then kills it.
+// use ends or throws, it closes the stdin of the child and waits graceMs for its end. Then it sends SIGTERM, waits
+// graceMs again and then sends SIGKILL. SIGTERM comes first, because a launcher can pass SIGTERM on to its own child,
+// but not SIGKILL.
 //
 // It passes env as it is. The child stays in the process group of tasker.
 export async function withLineChild<T>(
@@ -101,7 +103,10 @@ export async function withLineChild<T>(
   } finally {
     clearTimeout(limit);
     child.stdin.end();
-    const grace = setTimeout(() => child.kill("SIGKILL"), graceMs);
+    let grace = setTimeout(() => {
+      child.kill("SIGTERM");
+      grace = setTimeout(() => child.kill("SIGKILL"), graceMs);
+    }, graceMs);
     await ended;
     clearTimeout(grace);
     child.stdout.destroy();
