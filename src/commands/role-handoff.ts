@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { basename, resolve } from "node:path";
+import type { Command } from "commander";
 import type { Io } from "../cli.js";
 import type { SessionRoleChange } from "../config/edit.js";
 import type { SessionRole } from "../config/schema.js";
@@ -17,7 +18,13 @@ import {
   startSessionInNewTab,
 } from "./role-start.js";
 import { orFail, orFailAsync } from "./shared.js";
-import { startChangeOrFail, type StartOverrideFlags, startValuesOrFail } from "./start-values.js";
+import {
+  addStartOverrideOptions,
+  HANDOFF_KEEPS_NOTE,
+  startChangeOrFail,
+  type StartOverrideFlags,
+  startValuesOrFail,
+} from "./start-values.js";
 
 // The options of a handoff command.
 export type HandoffOptions = RoleStartOptions & StartOverrideFlags;
@@ -140,4 +147,27 @@ export async function runRoleHandoff(
   } finally {
     store.close();
   }
+}
+
+// Adds the command handoff to the group of a role.
+export function registerHandoff(
+  group: Command,
+  io: Io,
+  handoff: {
+    description: string;
+    initialNameDescription: string;
+    handOff: (io: Io, initialName: string, file: string, options: HandoffOptions) => Promise<void>;
+  },
+): void {
+  const command = group
+    .command("handoff")
+    .description(handoff.description)
+    .argument("<initial name>", handoff.initialNameDescription)
+    .argument("<file>", "The handoff file of the old session, with the name <number>.md")
+    .option("--repo <key>", "Use the repo with this key")
+    .option("--report-to <pane-id>", "Send the ack to this herdr pane");
+  addStartOverrideOptions(command, { note: HANDOFF_KEEPS_NOTE }).action(
+    async (initialName: string, file: string, options: HandoffOptions) =>
+      handoff.handOff(io, initialName, file, options),
+  );
 }

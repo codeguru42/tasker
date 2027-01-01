@@ -30,7 +30,7 @@ import {
   orchestratorProblems,
   otherPaneProblems,
 } from "./role-end.js";
-import { type HandoffOptions, runRoleHandoff } from "./role-handoff.js";
+import { type HandoffOptions, registerHandoff, runRoleHandoff } from "./role-handoff.js";
 import { registerReport } from "./role-report.js";
 import {
   herdrAgentName,
@@ -539,17 +539,11 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
     async (initialName: string | undefined, options: SessionStartOptions) =>
       initialName === undefined ? startWithNoMilestone(io, options) : startTicketPlanner(io, initialName, options),
   );
-  const handoffCommand = group
-    .command("handoff")
-    .description("Start a new session of an open ticket planner in a new herdr tab, with its stored start values")
-    .argument("<initial name>", "The initial name of the planned work")
-    .argument("<file>", "The handoff file of the old session, with the name <number>.md")
-    .option("--repo <key>", "Use the repo with this key")
-    .option("--report-to <pane-id>", "Send the ack to this herdr pane");
-  addStartOverrideOptions(handoffCommand, { note: HANDOFF_KEEPS_NOTE }).action(
-    async (initialName: string, file: string, options: HandoffOptions) =>
-      handOffTicketPlanner(io, initialName, file, options),
-  );
+  registerHandoff(group, io, {
+    description: "Start a new session of an open ticket planner in a new herdr tab, with its stored start values",
+    initialNameDescription: "The initial name of the planned work",
+    handOff: handOffTicketPlanner,
+  });
   group
     .command("name")
     .description("Name the ticket planner of this pane, make its run folder and store it")

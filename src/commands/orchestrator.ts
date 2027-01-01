@@ -9,7 +9,7 @@ import { fillTemplate } from "../prompts/template.js";
 import { readPromptTemplate } from "../prompts/template-file.js";
 import { orchestratorLayout } from "../store/layout.js";
 import { openPlannerStore, type Orchestrator } from "../store/planner-store.js";
-import { type HandoffOptions, runRoleHandoff } from "./role-handoff.js";
+import { type HandoffOptions, registerHandoff, runRoleHandoff } from "./role-handoff.js";
 import { registerReport } from "./role-report.js";
 import {
   makeRoleFolders,
@@ -173,17 +173,11 @@ export const orchestrator: RegisterCommand = (program, io) => {
   addStartOverrideOptions(startCommand, { note: HANDOFF_KEEPS_NOTE }).action(
     async (initialName: string, options: StartOptions) => startOrchestrator(io, initialName, options),
   );
-  const handoffCommand = group
-    .command("handoff")
-    .description("Start a new session of an open orchestrator in a new herdr tab, with its stored start values")
-    .argument("<initial name>", "The initial name of the milestone or of the ticket set")
-    .argument("<file>", "The handoff file of the old session, with the name <number>.md")
-    .option("--repo <key>", "Use the repo with this key")
-    .option("--report-to <pane-id>", "Send the ack to this herdr pane");
-  addStartOverrideOptions(handoffCommand, { note: HANDOFF_KEEPS_NOTE }).action(
-    async (initialName: string, file: string, options: HandoffOptions) =>
-      handOffOrchestrator(io, initialName, file, options),
-  );
+  registerHandoff(group, io, {
+    description: "Start a new session of an open orchestrator in a new herdr tab, with its stored start values",
+    initialNameDescription: "The initial name of the milestone or of the ticket set",
+    handOff: handOffOrchestrator,
+  });
   registerReport(group, io, {
     description: "Print the report of an orchestrator",
     requiredOptions: [
