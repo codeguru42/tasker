@@ -428,7 +428,9 @@ describe("the kept findings of a ticket planner handoff", () => {
   it.each([
     // The first group
     "For an approved finding of the first group, the session does these steps in this order:",
-    "1. Make the change. Before the yes, the change goes in the ticket list.",
+    "1. Make the change. Before the yes, a new ticket list subagent puts the change in the ticket list.",
+    "[The yes to the list](#the-yes-to-the-list) gives the steps for a change that the user asks for.",
+    "For a ticket set planner, [The request](#the-request) says what goes in `request.md` first.",
     "After a valid yes, do the steps of [A gap in the approved spec](#a-gap-in-the-approved-spec) for the answer.",
     "These steps write a work record, or they drop a ticket.",
     "That section also says which steps hold for a ticket set planner.",
