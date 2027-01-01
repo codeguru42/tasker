@@ -185,9 +185,11 @@ exception to the measured facts, because its entries give the facts of the stopp
   [The wait and the item before a handoff](pane-proposals.md#the-wait-and-the-item-before-a-handoff) says.
 - For the ticket planner, one item for the kept findings. A kept finding is a finding of the rounds before the handoff
   that the old session did not settle. The item gives each kept finding in full. A proposal gives the file, the change
-  and each open issue that overlaps with it. A waiting decision gives the question with its choices. A kept finding
-  stands only in this item, and not in the item for the questions with no answer. A kept finding that is still open at
-  the next handoff goes in the next handoff file.
+  and each open issue that overlaps with it. A waiting decision gives the question with its choices. An approved finding
+  with no pane proposal file yet can still wait, as [The kept findings](../planner.md#the-kept-findings) says. For such
+  a finding, the item also gives the answer of the user with the question id. It also says whether the change is made. A
+  kept finding stands only in this item, and not in the item for the questions with no answer. A kept finding that is
+  still open at the next handoff goes in the next handoff file.
 - If the ticket list of a ticket planner of either kind has no [valid yes](../planner.md#the-record-of-the-yes), one
   item for [the reviews of the list](../planner.md#the-reviews-of-the-list). The item gives the review count (0 for
   none) and the findings of each review, with the reason of each dismissal.

@@ -98,6 +98,9 @@ When a message that gives a pane proposal arrives, the pane owner does these ste
 
 Between step 2 and step 3, the spec planner makes its decision of [The rule](#the-rule).
 
+For an approved [kept finding](../planner.md#the-kept-findings) that can change a planned ticket, step 3 comes after the
+change of the ticket. That section gives the order, and it wins over this one.
+
 This rule sets no order between the write and a step of the message that is not about a pane proposal. Examples are the
 send of the settled decision to the asking session and the close request.
 

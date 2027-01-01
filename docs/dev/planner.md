@@ -334,22 +334,27 @@ ticket. The second group holds the other findings. This judgment is open on purp
 question at the sort. The sort comes after the start steps and before each start of a subagent.
 
 To settle a kept finding, the session asks the user in its own question pane. For an approved finding, it writes a pane
-proposal file, as [Pane proposal files](shared/pane-proposals.md) says. The groups have these times:
+proposal file, as [Pane proposal files](shared/pane-proposals.md) says. The text after the list gives the time of this
+write. The groups have these times:
 
-- The session settles the first group before it gives the ticket list to the user for the yes. The changes of these
-  findings go in the list first.
-- If the list already has a valid yes, the session settles the first group right after the sort. The rules for a change
-  after the yes hold. [A gap in the approved spec](#a-gap-in-the-approved-spec) gives them. It also says which of them
-  hold for a ticket set planner.
+- The session settles the first group before it gives the ticket list to the user for the yes.
+- If the list already has a valid yes, the session settles the first group right after the sort.
 - The second group waits until the end of the work, as [The end of the ticket planner](#the-end-of-the-ticket-planner)
   says. A stop or an abort of a ticket set planner with no posted ticket is an exception, as the text below says.
 
-No planner subagent starts for the pane proposal file of an approved finding of the first group. This also holds right
-after a valid yes, when the wait for the ticket list already ended. Before the yes, the session records the state
-`ended` for the file after the change is in the ticket list. After a valid yes, the words of the user go in a work
-record, as [A gap in the approved spec](#a-gap-in-the-approved-spec) says. After the write of this work record, the
-session records the state `ended` for the pane proposal file. The pane proposal file of an approved finding of the
-second group waits for a planner subagent.
+For an approved finding of the first group, the session does these steps in this order:
+
+1. Make the change. Before the yes, the change goes in the ticket list. After a valid yes, do the steps of
+   [A gap in the approved spec](#a-gap-in-the-approved-spec) for the answer. These steps write a work record, or they
+   drop a ticket. That section also says which steps hold for a ticket set planner.
+2. Right after the change, write the pane proposal file and record the state `ended` for it at once.
+
+No planner subagent starts for this file. Before the session writes the file, the finding still waits as a kept finding.
+If a handoff comes first, the next handoff file gives the finding with the answer of the user. The new session then does
+not ask again. It goes on at the first step that is not done.
+
+For an approved finding of the second group, the session writes the file right after the answer. The file waits for a
+planner subagent.
 
 A ticket set planner can stop at [The number of the tickets](#the-number-of-the-tickets), and the user can abort its
 work, as [The abort of the work](#the-abort-of-the-work) says. If no ticket is posted at such a stop or abort, these
@@ -360,8 +365,8 @@ rules hold for each kept finding that still waits, of either group:
   holds them.
 - At an abort, this report comes before the forced end, because the forced end is the last call.
 
-The reason: an approved finding becomes a pane proposal file, and that file waits for the yes to the ticket list. That
-yes does not come after the stop or the abort.
+The reason: no planner subagent works on an approved finding before the yes to the ticket list. That yes does not come
+after the stop or the abort.
 
 ### The end of the ticket planner
 
