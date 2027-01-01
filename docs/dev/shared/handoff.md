@@ -114,26 +114,30 @@ ends, the steps of the old session of the handoff no longer hold.
 
 ## The handoff file
 
-The old session writes the handoff file `$HOME/Documents/tasker/handoff/<date>-<time>-<role>.md`. The ticket planner is
-an exception, as the text below says. An example is `2026-10-17-1505-docs-orchestrator.md`. The time is the local time
-of the machine, to the minute. The command `date +%Y-%m-%d-%H%M` prints the date and the time. Take the date and the
-time when you write the file, not at the start of the handoff.
+The name of the file of a [topic handoff](#a-topic-handoff) has the date and the time. The old session writes the file
+`$HOME/Documents/tasker/handoff/<date>-<time>-<role>.md`. An example is `2026-10-17-1505-docs-orchestrator.md`. The time
+is the local time of the machine, to the minute. The command `date +%Y-%m-%d-%H%M` prints the date and the time. Take
+the date and the time when you write the file, not at the start of the handoff.
 
-This folder is the shared handoff folder. An orchestrator writes its handoff file in its own handoff folder, `handoffs/`
-of its [orchestrator folder](limits.md#the-orchestrator-folder), with the same name form. An example is
-`2026-11-22-1505-m31-orchestrator.md`. Each [topic handoff](#a-topic-handoff) uses the shared handoff folder. No file of
-the shared handoff folder moves.
+This folder is the shared handoff folder. Each topic handoff uses it. No file of the shared handoff folder moves.
 
-A ticket planner of each kind writes its handoff file `<number>.md` in the folder `handoffs/` of its run folder. Before
-the write, the old session makes this folder with `mkdir -p` and lists it with `ls`. The number is one more than the
-highest number in the folder. If the folder holds no such file, the number is 1. The older files stay in the folder.
+A ticket planner of each kind and an orchestrator write the handoff file `<number>.md` in their own handoff folder. The
+own handoff folder of a ticket planner is `handoffs/` of its run folder. The own handoff folder of an orchestrator is
+`handoffs/` of its [orchestrator folder](limits.md#the-orchestrator-folder). Before the write, the old session makes
+this folder with `mkdir -p` and lists it with `ls`. The number is one more than the highest number in the folder. If the
+folder holds no such file, the number is 1. The older files stay in the folder.
 
 The file with the highest number is the newest file. For example, `10.md` is newer than `9.md`. The command `ls` sorts
 the names as text, so it prints `10.md` before `9.md`. The session compares the numbers and does not take the last line
 of the list. This rule holds for the next number and for the check of the new session.
 
-If the list fails, the old session writes no file and does not run `tasker ticket-planner handoff`.
-[The failure rule](limits.md#the-failure-rule) also holds for the old session of a ticket planner.
+The folder of an orchestrator can also hold older files with a dated name, for example
+`2026-11-22-1505-m31-orchestrator.md`. These files keep their name and their place. A dated file does not count for the
+number, so the first number next to dated files is 1. Each numbered file is newer than each dated file.
+
+If the list fails, the old session writes no file and does not run the handoff command of its role. The command is
+`tasker ticket-planner handoff` or `tasker orchestrator handoff`. [The failure rule](limits.md#the-failure-rule) also
+holds for the old session of each of these two roles.
 
 ## The items of a handoff file
 
@@ -142,26 +146,25 @@ history of the session, the closed questions or the measured facts. The task lis
 exception to the measured facts, because its entries give the facts of the stopping-point reports, as
 [The task list](../orchestrator/handoff-orchestrator.md#the-task-list) says. The rule is the list, not these examples:
 
-- The prompt for the new session, in a code block.
-  - The prompt names the section of the role page for its start, for example
-    [The start of the new orchestrator](../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator). It
-    does not copy the steps of that section.
+- The prompt for the new session, in a code block. Only the handoff file of a [topic handoff](#a-topic-handoff) holds a
+  prompt.
+  - The prompt names [The check of the handoff folder](#the-check-of-the-handoff-folder). It does not copy the steps of
+    that section.
   - Under `pi`, the name comes from `-n` and the session reads it before its role work, so the prompt holds no name
     step.
-  - The prompt holds only the facts of this handoff, for example the path of the file, the session name and the first
-    free item id. The first message of the new session always names the path of the handoff file.
+  - The prompt holds only the facts of this handoff, for example the path of the file and the session name. The first
+    message of the new session always names the path of the handoff file.
   - The first step of the prompt is the prompt read, in these words:
     `Run git branch --show-current. If it does not print main, read nothing and tell me. If git status --porcelain --untracked-files=no prints nothing and you have the Read tool, run git pull --ff-only origin main. After a pull that worked, read docs/dev/shared/doc-reads.md with the Read tool, in pieces to the end. Then read AGENTS.md and <role index> as its doc-read rule says. If status printed a line, the pull failed or was denied, or you have no Read tool, run git fetch origin. Then read docs/dev/shared/doc-reads.md, AGENTS.md and <role index> with git show origin/main:<path>.`
     The old session puts the role index of the new session in place of `<role index>`, for example `docs/planner.md`.
     This is the role index of the role of the own name of the new session. It is never `docs/pane-owner.md`. This
     sub-bullet wins over the sentences "The prompt holds only the facts of this handoff" and "The old session puts no
     rule in the handoff file." [The doc-read rule](doc-reads.md#the-doc-read-rule) gives the reason.
-  - For an orchestrator, the prompt is the filled template
-    [`prompt-templates/handoff/orchestrator.md`](../../../prompt-templates/handoff/orchestrator.md), as
-    [The handoff file of the orchestrator](../orchestrator/handoff-orchestrator.md#the-handoff-file-of-the-orchestrator)
-    says. The template holds the prompt read with `docs/orchestrator.md` as the role index.
   - The handoff file of the ticket planner holds no prompt, because `tasker ticket-planner handoff` fills the start
-    prompt.
+    prompt. The handoff file of an orchestrator also holds no prompt, because `tasker orchestrator handoff` fills it.
+- For an orchestrator, one item for the scope, one item for the first free item id and one item for the extra docs.
+  [The handoff file of the orchestrator](../orchestrator/handoff-orchestrator.md#the-handoff-file-of-the-orchestrator)
+  gives these items.
 - For the ticket planner, the first free item id and, for a milestone, the exact milestone title. The reason: the role
   database has only the initial name, and the title on GitHub can differ from it.
 - Each open question with its id, as [The form of a message](items.md#the-form-of-a-message) gives the id.
@@ -226,9 +229,9 @@ turn of the new session.
 
 ## The last item id
 
-The handoff file and the prompt for the new session name the first free item id. The item id is the id of a message, in
-the form that [The form of a message](items.md#the-form-of-a-message) gives. The first free item id is the number after
-the last item id that the old session used. For an orchestrator, the count also covers each question of
+The handoff file names the first free item id. The item id is the id of a message, in the form that
+[The form of a message](items.md#the-form-of-a-message) gives. The first free item id is the number after the last item
+id that the old session used. For an orchestrator, the count also covers each question of
 [Terms](../question-pane/question-pane.md#terms) and each progress report of
 [Reports and questions of a session](working-with-the-user.md#reports-and-questions-of-a-session). So the first free
 item id of an orchestrator is the number after the last id of a question or a progress report. An example is "Your first
@@ -239,7 +242,7 @@ planner-docs-5" can read as "start at planner-docs-5".
 For an orchestrator, the number of the first free item id counts for both forms. For example, the first free item id is
 `orchestrator-m31-162`. Then the next item is the progress report `orchestrator-m31-162` or the question `or-1.162`. For
 the ticket planner, the first free item id is a question id, for example `tp-1.5`. That id also carries the run number.
-The ticket planner gives the id only in the handoff file, because that file holds no prompt.
+The ticket planner and the orchestrator give the id only in the handoff file, because that file holds no prompt.
 
 When an answer names an id of the old session, a new orchestrator first takes a question of that id from its question
 file. [The start of the new orchestrator](../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator)
@@ -256,23 +259,26 @@ new session of a topic handoff is not a new orchestrator after a handoff, also f
 session lists the shared handoff folder `$HOME/Documents/tasker/handoff/` with `ls`. A new orchestrator lists its own
 handoff folder in its place, as [The handoff file](#the-handoff-file) says. Before that list, it runs `mkdir -p` on the
 folder. If its prompt gives no path of its orchestrator folder, it reads the data root first.
-[The orchestrator folder](limits.md#the-orchestrator-folder) gives both calls.
+[The orchestrator folder](limits.md#the-orchestrator-folder) gives both calls. It compares the numbers, as
+[The handoff file](#the-handoff-file) says.
 
 A new ticket planner lists the folder `handoffs/` of its run folder. It compares the numbers, as
 [The handoff file](#the-handoff-file) says. If the folder holds a newer file than the file of the first message, the new
 ticket planner tells the user. Then it works from the newest file. This paragraph does not hold for the new session of a
 topic handoff. The next two paragraphs give the file names for each other new session.
 
-The files of its role are the files whose names [The handoff file](#the-handoff-file) gives for that role. A file with a
-later date and time in its name is newer.
+The files of its role are the files whose names [The handoff file](#the-handoff-file) gives for that role. In the shared
+handoff folder, a file with a later date and time in its name is newer. [The handoff file](#the-handoff-file) gives the
+newest file of the own handoff folder of an orchestrator.
 
 A pane handoff file is not a file of a role. Its name is `pane-handoff-<question id>-<date>-<time>.md`, and it starts
-with `pane-handoff-`, so it never matches the name form of a role. It never counts as the newest file of a role. An
-example: the folder holds `2026-11-22-1500-orchestrator.md` and `pane-handoff-or-1.7-2026-11-22-1506.md`. The newest
-file of the role is still `2026-11-22-1500-orchestrator.md`.
+with `pane-handoff-`, so it never matches the name form of a role. It never counts as the newest file of a role. It also
+never counts for the number of a handoff file. An example: the folder holds `3.md` and
+`pane-handoff-or-1.7-2026-11-22-1506.md`. The newest file of the role is still `3.md`.
 
 The file of the first message is the handoff file whose path the first message names. For a new ticket planner, the
-field `session_handoff_path` of the start prompt gives the file of the first message.
+field `session_handoff_path` of the start prompt gives the file of the first message. This also holds for a new
+orchestrator after a handoff.
 
 The new session then does the case of this list that applies:
 
@@ -344,10 +350,10 @@ unless the topic needs them. The other items of [The items of a handoff file](#t
 rule of the names. The prompt names [The check of the handoff folder](#the-check-of-the-handoff-folder), not the start
 section of a role page.
 
-The file goes in the shared handoff folder of [The handoff file](#the-handoff-file), with the name form of that section.
-This also holds for a topic handoff of an orchestrator. The reason: the new session of a topic handoff can have another
-role, and the old session does not know the own handoff folder of the new session. The role part is the role of the new
-session with the topic as its slug, for example `2026-10-25-1430-npm-ticket-planner.md`. The new session does
+The file goes in the shared handoff folder of [The handoff file](#the-handoff-file), with the dated name form of that
+section. This also holds for a topic handoff of an orchestrator. The reason: the new session of a topic handoff can have
+another role, and the old session does not know the own handoff folder of the new session. The role part is the role of
+the new session with the topic as its slug, for example `2026-10-25-1430-npm-ticket-planner.md`. The new session does
 [The check of the handoff folder](#the-check-of-the-handoff-folder).
 
 A new ticket planner starts in two steps:

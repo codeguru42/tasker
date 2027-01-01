@@ -75,13 +75,13 @@ progress report `orchestrator-m31-162`. The question after it is `or-1.163`.
 
 The orchestrator gives each question the next free number of its own counter. Each progress report of an orchestrator,
 as [Reports and questions of a session](../shared/working-with-the-user.md#reports-and-questions-of-a-session) defines
-it, also takes the next number of that counter. The first free item id of the handoff file carries that counter through
-a handoff, as [The last item id](../shared/handoff.md#the-last-item-id) says.
+it, also takes the next number of that counter. After a handoff, the first free item id comes from the handoff file. It
+carries that counter through the handoff, as [The last item id](../shared/handoff.md#the-last-item-id) says.
 
-At a start with no handoff file, the orchestrator reads the highest number at the end of a question id in `questions/`
-of its [orchestrator folder](../shared/limits.md#the-orchestrator-folder). The first free item id is 1 more than that
-number. If that folder holds no question file, the first free item id is 1. So a new question file never overwrites an
-old one.
+For an orchestrator, a start with no handoff file is a start with `tasker orchestrator start`. At such a start, the
+orchestrator reads the highest number at the end of a question id in `questions/` of its
+[orchestrator folder](../shared/limits.md#the-orchestrator-folder). The first free item id is 1 more than that number.
+If that folder holds no question file, the first free item id is 1. So a new question file never overwrites an old one.
 
 If the list of `questions/` fails at such a start, the orchestrator gives item ids as usual. While the bar of the
 fallback holds, it writes no question file, so no id overwrites a file. At the first list that works, the orchestrator
@@ -90,8 +90,8 @@ raises its next item id above the highest number in `questions/`.
 After a stop with no handoff, a new item id can still repeat an id of the stopped session. Examples are the id of a
 progress report and the id of a deleted question. The reason: the count reads only the question files.
 [A stop with no handoff](../../orchestrator.md#a-stop-with-no-handoff) expects no such stop except the close of a failed
-session, and the next start after that close is a start after a handoff, so this limit covers only a start that the user
-makes outside a handoff.
+session. The next start after that close is a start after a handoff. So this limit covers only a start with
+`tasker orchestrator start`.
 
 [The glossary](../shared/GLOSSARY.md) defines a question session.
 

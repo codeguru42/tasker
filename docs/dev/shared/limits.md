@@ -261,9 +261,9 @@ The terms of this section:
 - The slug is the slug of the own name of the orchestrator, as [the glossary](GLOSSARY.md) defines it. For example,
   `orchestrator-m31` has the slug `m31`.
 - The folder name depends on the scope. For a milestone scope, it is the [milestone slug](GLOSSARY.md) of the milestone
-  title. For example, the title `M31 — Orchestrator` gives the folder name `m31-orchestrator`. The first prompt gives
-  the title. For a set scope, it is the slug of the own name, for example `qol`.
-  [The slug](../../orchestrator.md#the-slug) gives the source of this slug.
+  title. For example, the title `M31 — Orchestrator` gives the folder name `m31-orchestrator`. At a first start, the
+  first prompt gives the title. After a handoff, the handoff file gives the title. For a set scope, the folder name is
+  the slug of the own name, for example `qol`. [The slug](../../orchestrator.md#the-slug) gives the source of this slug.
 - The three folders are `questions/`, `proposals/` and `handoffs/` in the orchestrator folder.
 - The state file is `proposal-states.md` in the orchestrator folder, as
   [The proposal state file](../planner-subagent/planner-subagent.md#the-proposal-state-file) says. It is in none of the
@@ -288,7 +288,9 @@ The terms of this section:
 An example of an orchestrator folder is `$HOME/.local/share/tasker/codeguru42-tasker/m31-orchestrator/orchestrator/`, as
 a name of a folder, not as the path of a call. [The question file](../question-pane/question-pane.md#the-question-file)
 gives the files of `questions/`. [The proposal file](../planner-subagent/planner-subagent.md#the-proposal-file) gives
-the files of `proposals/`. [The handoff file](handoff.md#the-handoff-file) gives the files of `handoffs/`.
+the files of `proposals/`. [The handoff file](handoff.md#the-handoff-file) gives the files of `handoffs/`. Before the
+write of its handoff file, the old orchestrator lists `handoffs/`, as [The handoff file](handoff.md#the-handoff-file)
+says.
 
 Of the sessions, only an orchestrator with that folder name writes in its three folders and in its state file. In
 `drafts/`, the writers are the writers that the terms of this section give.
@@ -301,10 +303,13 @@ During a handoff, the old and the new orchestrator of one slug both run. After t
 orchestrator writes no new file in the three folders. It also changes no state in the state file and gives no new
 question id.
 
-The start prompt gives the path of the orchestrator folder in the field `orchestrator_folder`. The prompt of a handoff
-file gives the path in its text. If its prompt gives the path, the orchestrator uses it for each call in the folder. It
-then needs no read of the data root for such a call. If its prompt gives no path, the orchestrator reads the data root
-as the next paragraph says.
+Each start prompt of tasker for an orchestrator gives the path of the orchestrator folder in the field
+`orchestrator_folder`. The start prompt after a handoff also has the field `session_handoff_path`. The field
+`session_handoff_path` gives the path of the handoff file.
+
+If its prompt gives the path of the orchestrator folder, the orchestrator uses it for each call in the folder. It then
+needs no read of the data root for such a call. If its prompt gives no path, the orchestrator reads the data root as the
+next paragraph says.
 
 Without a path in its prompt, the orchestrator reads the data root before its first call on the three folders in a
 session, with `tasker show-config | jq -r '.dataRoot'`. This read is a K1 command. Step 1 of
@@ -438,7 +443,7 @@ such a start.
 If its prompt gives the path of the orchestrator folder, the orchestrator also runs `ls` on `decisions/` at this point.
 The list of `questions/` shows whether the question state file exists. If `decisions/` or the question state file is
 missing, this is an error. The orchestrator reports the missing path in its tab. It makes neither of them, and it goes
-on with its other work. This rule holds after a start prompt and after the prompt of a handoff file.
+on with its other work. This rule holds after each start prompt of tasker.
 
 The orchestrator folder is an exception to [the own-worktree rule](#the-own-worktree-rule). The exception covers the
 orchestrator. In `drafts/` of its own orchestrator, it also covers the planner subagents, their issue subagents and a
@@ -462,9 +467,9 @@ question session of a pane of that orchestrator. The exception has these limits:
 - The end of the start steps runs no call on `drafts/`.
 - `drafts/` only grows, because of [the artifact rule](#the-artifact-rule).
 - A read of another file of the data folder still needs the permission of the user, as the own-worktree rule says.
-- The exception also covers a Read call on the handoff file that the first prompt names, also before the read of the
-  data root. The reason: [The start checks](../../orchestrator.md#the-start-checks) read the tab id of the old
-  orchestrator from that file.
+- The exception also covers a Read call on the handoff file of the field `session_handoff_path`, also before the read of
+  the data root. The reason: [The start checks](../../orchestrator.md#the-start-checks) read the scope and the tab id of
+  the old orchestrator from that file.
 
 The files of the orchestrator folder are not memory, as [docs/orchestrator.md](../../orchestrator.md) says.
 
