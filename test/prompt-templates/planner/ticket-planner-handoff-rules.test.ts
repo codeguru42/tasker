@@ -35,7 +35,10 @@ describe("the start after a handoff", () => {
       "After both reads succeed, do the steps of [The states of the outside proposals](shared/pane-proposals.md#the-states-of-the-outside-proposals).",
       "6. Sort the kept findings, as [The kept findings](#the-kept-findings) says.",
       "7. Go on with the work.",
-      "Only now can the session start a subagent, also for a waiting pane proposal file.",
+      "Only now can the session start a planner subagent, a ticket list subagent or a ticket list review subagent.",
+      "This limit also holds for the planner subagent of a waiting pane proposal file.",
+      "The limit does not hold for the subagents of a question pane: the opener subagent, the reuse subagent and the write subagent.",
+      "[Terms](question-pane/question-pane.md#terms) defines them.",
     ];
     const places = steps.map((step) => section.indexOf(step));
     expect(steps.filter((_step, index) => places[index] === -1)).toEqual([]);
@@ -347,7 +350,7 @@ describe("the kept findings of a ticket planner handoff", () => {
     "The first group holds each finding that can change a planned ticket. The second group holds the other findings.",
     "This judgment is open on purpose.",
     "The session asks the user no question at the sort.",
-    "The sort comes after the start steps and before each start of a subagent.",
+    "[The start after a handoff](#the-start-after-a-handoff) gives the place of the sort and the subagents that wait for it.",
     // The first group
     "The session settles the first group before it gives the ticket list to the user for the yes.",
     "If the list already has a valid yes, the session settles the first group right after the sort.",
@@ -361,12 +364,16 @@ describe("the kept findings of a ticket planner handoff", () => {
     expect(section).toContain(words);
   });
 
-  it("are sorted before a waiting pane proposal file gets its planner subagent", () => {
-    const start = flat(markdownSection(readDoc("docs/dev/shared/pane-proposals.md"), "A start after a handoff"));
-    const sort = start.indexOf("Before these starts, the session sorts [the kept findings](../planner.md#the-kept-findings).");
-    expect(sort).toBeGreaterThan(-1);
-    expect(start).toContain("the session starts a planner subagent");
-  });
+  it.each(["The list at each start", "A start after a handoff"])(
+    "leave the limit for the start of a planner subagent to its home in: %s",
+    (heading) => {
+      const part = flat(markdownSection(readDoc("docs/dev/shared/pane-proposals.md"), heading));
+      expect(part).toContain(
+        "[The start after a handoff](../planner.md#the-start-after-a-handoff) gives the step at which these planner subagents can start.",
+      );
+      expect(part).not.toContain("#the-kept-findings");
+    },
+  );
 
   it("are no pane proposals before the user approves them", () => {
     const rule = flat(markdownSection(readDoc("docs/dev/shared/pane-proposals.md"), "The rule"));
