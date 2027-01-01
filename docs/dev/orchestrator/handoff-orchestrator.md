@@ -701,10 +701,11 @@ The new orchestrator does its start in this order:
 
 This is the order of a first start: the complete start reads, then the start checks, then the role work. The start
 checks need the start docs and the scope of the handoff file. For example, step 1 of the start checks reads the own name
-as [docs/sessions.md](../../sessions.md) says, and step 1 of the list above does not read `docs/sessions.md`. The start
-checks decide whether the session does role work. The check of the handoff folder picks the handoff file of the work,
-and it can tell the user about a newer file. So a check before all start checks pass gives work and a message with no
-use.
+as [docs/sessions.md](../../sessions.md) says, and step 1 of the list above does not read `docs/sessions.md`. With the
+provider `codex`, step 1 of the start checks is also
+[the name step](../../sessions.md#the-name-step-of-a-codex-session). The start checks decide whether the session does
+role work. The check of the handoff folder picks the handoff file of the work, and it can tell the user about a newer
+file. So a check before all start checks pass gives work and a message with no use.
 
 If a step of the start checks or the read of the handoff file fails, the new orchestrator is a failed session. An
 example is a stop by step 3 for a row of `herdr agent list` with the own name and a tab id that is not the tab id of the

@@ -22,9 +22,10 @@ one measured how a session queues a text that arrives during a turn. The user an
 the orchestrator, as [A blocked session](sessions.md#a-blocked-session) says. The orchestrator with the provider
 `claude` reads its own name and its slug from the first line of the output of `ListAgents`, as
 [sessions.md](sessions.md) says. A pi orchestrator uses the read of [sessions.md](sessions.md) that names
-`PI_SESSION_FILE`. After a handoff, the own name of an orchestrator with each provider comes from the field `own_name`
-of the start prompt. A task is the record that tasker keeps for one ticket. tasker moves the task from state to state,
-for example from `awaiting_plan_review` to `approved`.
+`PI_SESSION_FILE`. A Codex orchestrator gives itself its own name with
+[the name step](sessions.md#the-name-step-of-a-codex-session). After a handoff, the own name of an orchestrator with
+each provider comes from the field `own_name` of the start prompt. A task is the record that tasker keeps for one
+ticket. tasker moves the task from state to state, for example from `awaiting_plan_review` to `approved`.
 
 Memory is the files where an assistant keeps notes between sessions. Memory is not in the repo. The files of the
 [orchestrator folder](dev/shared/limits.md#the-orchestrator-folder) are not memory. The docs define these files, and
@@ -170,9 +171,9 @@ slug keeps the role. For example, `orchestrator-docs-fix` has the role `orchestr
 of the docs that finds the orchestrator of a milestone uses the slug of that milestone.
 
 No two orchestrators that run at the same time have the same slug. The reason: two sessions with one name break each
-`SendMessage` to that name, as [Two sessions with one name](sessions.md#two-sessions-with-one-name) says. An
-orchestrator with the provider `pi` has no tool that lists sessions, as the column "Messages" of the seam gives it. So
-for a pi orchestrator, the user alone keeps the slugs apart.
+`SendMessage` to that name, as [Two sessions with one name](sessions.md#two-sessions-with-one-name) says. The column
+"Messages" of the seam names no tool that lists sessions for the providers `pi` and `codex`. So for a pi orchestrator
+and for a Codex orchestrator, the user alone keeps the slugs apart.
 
 ### The steps of the user
 
@@ -214,6 +215,10 @@ For the provider `pi`, the start command is:
 ```sh
 pi -n orchestrator-<slug> --provider <upstream> --model <model> --thinking <effort> "<first prompt>"
 ```
+
+For the provider `codex`, [the seam of a provider](config.md#the-seam-of-a-provider) gives the start command. The
+command gives the session no own name, so the new orchestrator also does
+[the name step](sessions.md#the-name-step-of-a-codex-session) after a start by hand.
 
 The row of the provider in [the seam of a provider](config.md#the-seam-of-a-provider) gives each flag and the place of
 the first prompt.
@@ -322,9 +327,10 @@ The first prompt after a handoff is the template
 [`prompt-templates/handoff/orchestrator.md`](../prompt-templates/handoff/orchestrator.md). `tasker orchestrator handoff`
 fills it. It names no scope, because the handoff file gives the scope.
 
-Each of the three templates gives three JSON fields. `orchestrator_folder` is the absolute path of the
+Each of the three templates gives these JSON fields. `orchestrator_folder` is the absolute path of the
 [orchestrator folder](dev/shared/limits.md#the-orchestrator-folder). `scripts_dir` is the folder of the herdr scripts.
-`report_pane_id` is the pane for [the ack of the start](#the-ack-of-the-start), or `null`.
+`report_pane_id` is the pane for [the ack of the start](#the-ack-of-the-start), or `null`. `name_command` is the command
+of [the name step](sessions.md#the-name-step-of-a-codex-session) for a Codex orchestrator, or `null`.
 
 The template of a handoff also gives these fields:
 
@@ -342,7 +348,9 @@ For example, the slug is `m31` and the milestone title is `M31 — Orchestrator`
 After the complete start reads and before its role work, the orchestrator does these steps in order. If a step fails,
 the orchestrator does no role work. It tells the user in its own tab, with the error if one exists.
 
-1. Read your own name, as [The read of the own name](sessions.md#the-read-of-the-own-name) says.
+1. Read your own name, as [The read of the own name](sessions.md#the-read-of-the-own-name) says. With the provider
+   `codex`, this step is [the name step](sessions.md#the-name-step-of-a-codex-session). A failed name step is a failed
+   start check.
 2. With the provider `claude`, read the output of `ListAgents`. If the read fails, stop.
 3. If any row of the output of `ListAgents` has your own name, stop. A second session with that name runs.
 4. Make sure that the slug of your own name is the slug of the first prompt.
@@ -358,8 +366,8 @@ After a handoff, your own name is the field `own_name` of the start prompt, for 
 checks use the slug of `own_name` and the scope of the handoff file. They do not use a slug or a scope of the first
 prompt. A failed read of the handoff file is a failed start check.
 
-In these steps, "stop" means: do no role work, and tell the user in your own tab. A pi orchestrator does not do steps 2
-and 3. For a pi orchestrator, the user alone keeps the slugs apart.
+In these steps, "stop" means: do no role work, and tell the user in your own tab. A pi orchestrator and a Codex
+orchestrator do not do steps 2 and 3. For them, the user alone keeps the slugs apart.
 
 After these steps, the orchestrator sends [the ack of the start](#the-ack-of-the-start), if its first prompt names a
 report pane. Then it lists its folders `questions/` and `proposals/` and reads its state file.
@@ -397,12 +405,12 @@ A second start with the same name can have three outcomes:
 - `claude -n` refuses the second start: the user sees the error, and no second session runs. Step 3 stays.
 - Both sessions start, and `ListAgents` lists both: step 3 stops the new orchestrator. This outcome applies with herdr.
 - Both sessions start, and `ListAgents` lists only one: step 3 cannot see the second session. The user alone then keeps
-  the slugs apart, as for pi and for each start tool that no one measured.
+  the slugs apart, as for pi, for Codex and for each start tool that no one measured.
 
 Suppose that the first prompt names a handoff file, and a step of the start checks fails. The session after that step is
-"the failed session". This holds for the providers `claude` and `pi`, and it holds if the old orchestrator or the user
-started the session. It also holds after a failed read of the handoff file. If the first prompt names no handoff file,
-the message stays as it is.
+"the failed session". This holds for the providers `claude`, `pi` and `codex`, and it holds if the old orchestrator or
+the user started the session. It also holds after a failed read of the handoff file. If the first prompt names no
+handoff file, the message stays as it is.
 
 The failed session does no role work. It tells the user in its own tab, with the error if one exists. The message also
 gives two more things:
@@ -466,8 +474,8 @@ The way on asks for the close of the failed session for these reasons:
   session with the own name runs, step 3 of the new start finds no other row with the own name. So step 3 passes.
 - The check of the handoff folder then picks the newest handoff file of the role. That is the same file, unless a newer
   file of the role exists.
-- With the provider `pi`, the reason is in [The slug](#the-slug). No two orchestrators that run at the same time have
-  the same slug, and the user alone keeps the slugs apart.
+- With the provider `pi` or `codex`, the reason is in [The slug](#the-slug). No two orchestrators that run at the same
+  time have the same slug, and the user alone keeps the slugs apart.
 
 The way on adds no step for the new orchestrator. It does the start checks and the start after a handoff as after each
 handoff.
@@ -536,14 +544,14 @@ of `ListAgents`, the task list and the open peer requests.
 
 ### The states of a start
 
-| State                         | User                                                                                                                                                                                   | Orchestrator                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Who tells whom                                 |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| The read of the configuration | Runs `tasker orchestrator start`, which reads the configuration. In a handoff, the old orchestrator runs `tasker orchestrator handoff`. For a topic handoff, runs `tasker show-config` |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |                                                |
-| The read fails                | Starts no orchestrator                                                                                                                                                                 |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | The command tells the user                     |
-| The start                     | With the command, nothing more. For a topic handoff, runs the command of the provider with the prompt of the file                                                                      | Runs step 1 and the start reads, and makes no board watch job                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |                                                |
-| The command fails             | Reads the error. After a start error, looks at the pane, because the session can run                                                                                                   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | The command tells the user on stderr           |
-| A start check fails           |                                                                                                                                                                                        | Does no role work and makes no board watch job. Sends no ack. With a handoff file in the first prompt, the message also gives the path and the way on of [The start checks](#the-start-checks)                                                                                                                                                                                                                                                                                                                                                                  | The orchestrator tells the user in its own tab |
-| The start checks pass         |                                                                                                                                                                                        | If the first prompt names a report pane, sends the ack first. If the send fails or `HERDR_PANE_ID` is empty, reports this in its tab and goes on. A new orchestrator after a handoff then does the check of the handoff folder. Lists `questions/` and `proposals/`. An orchestrator of a milestone scope makes the board watch job, and an orchestrator of a set scope makes none. Then it starts its role work. Does [the start duties](#the-start-duties) before the pick of its first ticket, at the places that The start duties and the handoff page give |                                                |
+| State                         | User                                                                                                                                                                                                                                    | Orchestrator                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Who tells whom                                 |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| The read of the configuration | Runs `tasker orchestrator start`, which reads the configuration. In a handoff, the old orchestrator runs `tasker orchestrator handoff`. For a topic handoff, runs `tasker show-config`                                                  |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |                                                |
+| The read fails                | Starts no orchestrator                                                                                                                                                                                                                  |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | The command tells the user                     |
+| The start                     | With the command, nothing more. For a topic handoff, runs the command of the provider with the prompt of the file                                                                                                                       | Runs step 1 and the start reads, and makes no board watch job                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |                                                |
+| The command fails             | Reads the error. After a start error, looks at the pane, because the session can run. With `codex` and one of the two known start errors, the check of [The start of a herdr session](sessions.md#the-start-of-a-herdr-session) decides |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | The command tells the user on stderr           |
+| A start check fails           |                                                                                                                                                                                                                                         | Does no role work and makes no board watch job. Sends no ack. With a handoff file in the first prompt, the message also gives the path and the way on of [The start checks](#the-start-checks)                                                                                                                                                                                                                                                                                                                                                                  | The orchestrator tells the user in its own tab |
+| The start checks pass         |                                                                                                                                                                                                                                         | If the first prompt names a report pane, sends the ack first. If the send fails or `HERDR_PANE_ID` is empty, reports this in its tab and goes on. A new orchestrator after a handoff then does the check of the handoff folder. Lists `questions/` and `proposals/`. An orchestrator of a milestone scope makes the board watch job, and an orchestrator of a set scope makes none. Then it starts its role work. Does [the start duties](#the-start-duties) before the pick of its first ticket, at the places that The start duties and the handoff page give |                                                |
 
 With a first prompt that names a handoff file, the message of a failed start check also gives the path and the way on of
 [the start checks](#the-start-checks). These states follow that failed start check:
