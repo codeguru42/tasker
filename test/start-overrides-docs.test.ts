@@ -18,7 +18,7 @@ describe("the overrides of a start in docs/sessions.md", () => {
   it.each([
     // The term
     "An override is a value that an option of a start command gives to the session of that start.",
-    "The start commands are `tasker orchestrator start`, `tasker ticket-planner start`, `tasker ticket-planner handoff` and `tasker spec-planner start`.",
+    "The start commands are `tasker orchestrator start`, `tasker orchestrator handoff`, `tasker ticket-planner start`, `tasker ticket-planner handoff` and `tasker spec-planner start`.",
     OPTIONS_LINK,
     // The rule for the subagents
     "The field `subagent_overrides` of the start prompt gives the values of `--subagents`, or `null`.",
@@ -160,14 +160,14 @@ describe("the stored start values in docs/dev/code/data-root.md", () => {
     "Schema version 6 adds the seven columns of the start values to `role_sessions`.",
     "The start values of a session are its base values with the overrides of the start on top.",
     "The base values are the values of the role entry.",
-    "For `tasker ticket-planner handoff`, they are the start values of the newest row of the role, if none of the five values is NULL.",
+    "For `tasker ticket-planner handoff` and `tasker orchestrator handoff`, they are the start values of the newest row of the role, if none of the five values is NULL.",
     "(../../sessions.md#the-overrides-of-a-start)",
     // The rows with NULL
     "A row that an older schema version stored has NULL in each of these columns.",
     "With `--no-session`, `tasker spec-planner start` stores only `subagents`, and the other six columns are NULL.",
-    // The commands of a ticket planner
+    // The commands that store other values
     "`tasker ticket-planner name` stores the values of its option `--start-values`.",
-    "`tasker ticket-planner handoff` stores the values of the new session, and not those of the old session.",
+    "`tasker ticket-planner handoff` and `tasker orchestrator handoff` store the values of the new session, and not those of the old session.",
     // One set of values for the subagents
     "The row holds one set of subagent values, as they were at the start.",
     "The row is a history of the start, so a later change of the configuration does not change it.",
@@ -300,10 +300,11 @@ describe("the override options in the references of the tasker skill", () => {
     "--subagents <json>",
     // The scope
     "`tasker orchestrator start`",
+    "`tasker orchestrator handoff`",
     "`tasker ticket-planner start`",
     "`tasker ticket-planner handoff`",
     "`tasker spec-planner start`",
-    "A later handoff of a ticket planner keeps an override.",
+    "A later handoff of a ticket planner or of an orchestrator keeps an override.",
     "They do not change the configuration file.",
     // The limits of the values
     "tasker tests and stores the config, but it has no effect on the session yet.",
