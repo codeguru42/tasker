@@ -295,8 +295,11 @@ follows the prompt and sends the ack.
 
 The session name is `spec-planner-<milestone slug>`. The milestone slug is the initial name in lower case, with one `-`
 for each run of other characters. For example, `M32 — Initial Planner` gives `m32-initial-planner`. See
-[the session naming rule](../../../docs/sessions.md#the-read-of-the-own-name). Run `tasker spec-planner start --help`
-for the full option list.
+[the session naming rule](../../../docs/sessions.md#the-read-of-the-own-name). With the provider `codex`, the new
+session gives itself this name with [the name step](../../../docs/sessions.md#the-name-step-of-a-codex-session), which
+runs [`tasker name-codex-session`](name-codex-session.md#tasker-name-codex-session).
+[The seam of a provider](../../../docs/config.md#the-seam-of-a-provider) gives the start command of Codex and its
+permission flag. Run `tasker spec-planner start --help` for the full option list.
 
 ## Errors
 

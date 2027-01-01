@@ -129,8 +129,8 @@ print.
 The assistant roles are `plan`, `execute` and `review`. The session roles are `orchestrator`, `ticket-planner`,
 `spec-planner` and `question`. `--role` does not accept the name of a subagent.
 
-An assistant role accepts the providers `claude`, `pi` and `codex`. A session role accepts only `claude` and `pi`. Each
-role accepts the efforts `low`, `medium` and `high`. Only a session role also accepts `xhigh` and `max`.
+Each role accepts the providers `claude`, `pi` and `codex`. Each role accepts the efforts `low`, `medium` and `high`.
+Only a session role also accepts `xhigh` and `max`.
 
 Each role accepts `--provider`, `--model`, `--effort` and `--config`. Only some session roles accept these options:
 
@@ -244,6 +244,6 @@ These are the errors:
   `CodeGuru42/Tasker` gives this error.
 - The new configuration is not valid. For example, the model fails the model check of the provider, the `config` has a
   key that the provider does not have, or an assistant role gets `xhigh` or `max`. The error lists the problems.
-- The changed session role is not valid. For example, its provider is `codex`, the model of a subagent does not fit the
-  provider, `--subagents` names an unknown subagent, or a new entry lacks a value. The error lists the problems. For a
-  missing subagent, the error can have the form `<path>: is missing`.
+- The changed session role is not valid. For example, its `config` has a key that the new provider does not know, the
+  model of a subagent does not fit the provider, `--subagents` names an unknown subagent, or a new entry lacks a value.
+  The error lists the problems. For a missing subagent, the error can have the form `<path>: is missing`.

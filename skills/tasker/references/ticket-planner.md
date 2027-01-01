@@ -65,6 +65,12 @@ gives the other start. If a step fails, the command stops.
 The session name and the label of the tab are `ticket-planner-<milestone slug>`. The session uses the values of
 `sessions.ticket-planner`, with [the override options](#the-override-options) on top.
 
+With the provider `codex`, no start flag gives the session name. The session sets its name itself with
+[the name step](../../../docs/sessions.md#the-name-step-of-a-codex-session), which runs
+[`tasker name-codex-session`](name-codex-session.md#tasker-name-codex-session).
+[The seam of a provider](../../../docs/config.md#the-seam-of-a-provider) gives the start command of Codex and its
+permission flag.
+
 ## The override options
 
 This section gives the rules of the override options for `tasker orchestrator start`, `tasker orchestrator handoff`,
@@ -77,7 +83,7 @@ later handoff of a ticket planner or of an orchestrator keeps an override. The s
 [the same section of its reference](orchestrator.md#the-start-values-of-the-handoff). For a spec planner, an override
 holds only for one start.
 
-- `--provider <provider>`: the provider of the session and its subagents, `claude` or `pi`.
+- `--provider <provider>`: the provider of the session and its subagents, `claude`, `pi` or `codex`.
 - `--model <model>`: the model of the session.
 - `--effort <effort>`: the effort of the session, `low`, `medium`, `high`, `xhigh` or `max`.
 - `--config <json>`: a JSON object. Its keys go on top of the `config` of the entry, and `null` as a value removes the
@@ -212,6 +218,9 @@ The new tab stays open. For a start with an initial name, the error code decides
   session runs, end this ticket planner with [`tasker ticket-planner end`](#tasker-ticket-planner-end) and `--force`.
   This also closes the new tab. You can then run the start again, and it makes a new run.
 
+With the provider `codex`, a check shows whether a session runs after the error `timeout` or `agent_name_not_found`.
+[The start of a herdr session](../../../docs/sessions.md#the-start-of-a-herdr-session) gives this check.
+
 If the removal fails, tasker also prints `cannot remove the ticket planner from the role database: <error>`. The stored
 ticket planner then stays.
 
@@ -228,9 +237,10 @@ session in it. It does not open the role database, sends no request to the issue
 
 The session name and the label of the tab are `ticket-planner-set-<id>`. The `<id>` is six random characters from `a-z`
 and `0-9`. The provider, the model, the effort and the output follow the same rules as with an initial name. This start
-stores no start values. The start prompt gives them to the session as the value of `--start-values`. After the first
-prompt of the user, the session runs [`tasker ticket-planner name`](#tasker-ticket-planner-name) itself. This command
-gives the session its final name and its run folder.
+stores no start values. The start prompt gives them to the session as the value of `--start-values`. The field
+`own_name` of the start prompt gives the session name. After the first prompt of the user, the session runs
+[`tasker ticket-planner name`](#tasker-ticket-planner-name) itself. This command gives the session its final name and
+its run folder.
 
 The errors of `--report-to`, `HERDR_PANE_ID` and `--repo` are the same as in [Errors](#errors). This also holds for the
 errors of [the override options](#the-override-options) and for the error
@@ -360,7 +370,8 @@ so `Fix Login` gives `fix-login`. [Choose the repo](spec-planner.md#choose-the-r
 The command does these steps in this order. If one of the steps 1 to 8 fails, the command stops.
 
 1. It makes sure that the name gives a name slug, that `HERDR_TAB_ID` and `HERDR_PANE_ID` have a value, and that
-   `--start-values` has the correct form.
+   `--start-values` has the correct form. With the provider `codex`, it also makes sure that `CODEX_THREAD_ID` has a
+   value.
 2. It reads the configuration and finds the repo. It also makes sure that the entry `ticket-planner` exists and that the
    values of `--start-values` fit together.
 3. It opens the role database. [The change from `planner.db`](spec-planner.md#the-change-from-plannerdb) and
@@ -371,13 +382,15 @@ The command does these steps in this order. If one of the steps 1 to 8 fails, th
 7. It makes the run folder `ticket-planner/1/` in this folder, with its folders and its question state file. See
    [the data-root folders](../../../docs/dev/code/data-root.md#folders) for the paths.
 8. It stores the ticket planner in the role database, with the tab and the pane of the session and no report pane. It
-   also stores the values of `--start-values`.
+   also stores the values of `--start-values`. With the provider `codex`, it also stores the Codex ID, which is the
+   value of `CODEX_THREAD_ID`.
 9. It renames the tab, the herdr agent and the session.
 
 The session name and the label of the tab are then `ticket-planner-<name slug>`. The herdr agent name has at most 32
 characters, so it is the first 32 characters of the session name. The `provider` in `--start-values` decides the rename.
 With the provider `claude`, tasker sends `/rename <session name>` to the pane. With the provider `pi`, tasker does not
-rename the session.
+rename the session. With the provider `codex`, tasker sets the session name in Codex and reads the session back. This
+read proves the name.
 
 ### The output of the name
 
@@ -402,6 +415,8 @@ tasker prints all problems of step 1 together:
 - `cannot make a path slug from "<name>"`: the name has no ASCII letter and no digit.
 - `HERDR_TAB_ID is missing or blank`: you ran the command outside a herdr pane.
 - `HERDR_PANE_ID is missing or blank`: you ran the command outside a herdr pane.
+- `CODEX_THREAD_ID is missing or blank`: the command does not run in the shell of a Codex session. Only a session with
+  the provider `codex` can get this error.
 - `--start-values is not valid JSON: <error>`: the value is not the copy of the start prompt.
 - `--start-values must be a JSON object`: the value is JSON of another type.
 - `--start-values is not valid:`: a key is missing or unknown, or a value has the wrong form. One line for each problem
@@ -444,6 +459,11 @@ The name is stored. Do not run the command again.
 
 The folder and the stored ticket planner stay. For `/rename`, tasker knows only that herdr accepted the text. It does
 not know that the session took the name.
+
+With the provider `codex`, a failed rename of the session gives a line that starts with `name the Codex session:`. The
+session then does no work on the request and waits for you. Correct the cause of the error. Then ask the session to run
+[`tasker name-codex-session`](name-codex-session.md#tasker-name-codex-session) with the final name, for example
+`tasker name-codex-session ticket-planner-fix-login`. After exit code 0, the session starts the work.
 
 ### A resume of the session
 

@@ -54,6 +54,12 @@ The session name and the label of the tab are `orchestrator-<word>`. For a miles
 title in lower case, for example `orchestrator-m31`. For a ticket set, it is the name slug, for example
 `orchestrator-docs-fix`. The session uses the values of `sessions.orchestrator`, with the override options on top.
 
+A session with the provider `codex` gives itself this name with
+[the name step](../../../docs/sessions.md#the-name-step-of-a-codex-session), which runs
+[`tasker name-codex-session`](name-codex-session.md#tasker-name-codex-session).
+[The seam of a provider](../../../docs/config.md#the-seam-of-a-provider) gives the start command of Codex and its
+permission flag.
+
 ## The override options
 
 `tasker orchestrator start` and `tasker orchestrator handoff` take `--provider`, `--model`, `--effort`, `--config` and
@@ -101,7 +107,9 @@ folders stay. The error code decides what stays in the role database:
 - If the code is `agent_name_taken`, no session runs. tasker removes the start that it stored. Older starts of the
   orchestrator stay.
 - After each other start error, a session can run, so the stored start stays. Look at the pane before you run the
-  command again.
+  command again. With the provider `codex` and the error `timeout` or `agent_name_not_found`, the check
+  `herdr agent get <pane id>` decides whether a session runs.
+  [The start of a herdr session](../../../docs/sessions.md#the-start-of-a-herdr-session) gives this check.
 
 If the removal fails, tasker also prints `cannot remove the start of the orchestrator from the role database: <error>`.
 The stored start then stays.
