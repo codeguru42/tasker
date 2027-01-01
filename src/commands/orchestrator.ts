@@ -2,13 +2,14 @@ import { randomUUID } from "node:crypto";
 import type { Io, RegisterCommand } from "../cli.js";
 import { milestoneFirstWord } from "../issue-key/path-slug.js";
 import { projectOf } from "../issue-key/resolve.js";
-import { findMilestone } from "../issues/milestone.js";
+import { findMilestone, matchingMilestones, milestoneListText } from "../issues/milestone.js";
 import { issueProviderFor } from "../issues/provider.js";
 import { packagePath } from "../package-path.js";
 import { fillTemplate } from "../prompts/template.js";
 import { readPromptTemplate } from "../prompts/template-file.js";
 import { orchestratorLayout } from "../store/layout.js";
-import { openPlannerStore } from "../store/planner-store.js";
+import { openPlannerStore, type Orchestrator } from "../store/planner-store.js";
+import { handoffFile, handOffRole } from "./role-handoff.js";
 import { registerReport } from "./role-report.js";
 import {
   makeRoleFolders,
@@ -16,20 +17,26 @@ import {
   type RoleStart,
   type RoleStartOptions,
   sessionArgs,
+  startEntryOrFail,
   startSessionInNewTab,
 } from "./role-start.js";
 import { fail, orFail, orFailAsync } from "./shared.js";
 import {
   addStartOverrideOptions,
+  HANDOFF_KEEPS_NOTE,
   startChangeOrFail,
   type StartOverrideFlags,
   startValuesOrFail,
   subagentOverrides,
 } from "./start-values.js";
 
-interface StartOptions extends RoleStartOptions, StartOverrideFlags {
+type HandoffOptions = RoleStartOptions & StartOverrideFlags;
+
+interface StartOptions extends HandoffOptions {
   issues?: string[];
 }
+
+const ownNameOf = (word: string): string => `orchestrator-${word}`;
 
 // The keys as "A", "A and B" or "A, B and C".
 function keyListText(keys: readonly string[]): string {
@@ -70,7 +77,7 @@ async function startOrchestrator(io: Io, initialName: string, options: StartOpti
     } else {
       scope = { ISSUE_KEYS: keyListText(issues) };
     }
-    const ownName = `orchestrator-${word}`;
+    const ownName = ownNameOf(word);
     const sessionId = randomUUID();
     const args = orFail(io, () => sessionArgs(ownName, values, sessionId));
     const layout = orFail(io, () => orchestratorLayout(config.dataRoot, repoFolder, slug));
@@ -116,8 +123,60 @@ async function startOrchestrator(io: Io, initialName: string, options: StartOpti
   }
 }
 
+// The own name of the newest session. An older row has none. Then a matching milestone gives the name, also a closed one,
+// because it can close before the handoff. With no match, the name slug gives the name.
+async function ownNameOrFail(io: Io, start: RoleStart, found: Orchestrator): Promise<string> {
+  if (found.ownName !== null) return found.ownName;
+  const { config, repoKey, repo, slug } = start;
+  const provider = issueProviderFor(config, repoKey);
+  // A Jira tracker has no milestones, so each orchestrator of the repo has a ticket set.
+  if (provider.id === "jira") return ownNameOf(slug);
+  const matches = await orFailAsync(io, () =>
+    matchingMilestones(provider, projectOf(repoKey, repo.issueTracker), found.initialName, process.env),
+  );
+  const words = new Set(matches.map(({ title }) => milestoneFirstWord(title)));
+  if (words.size > 1) fail(io, `more than one milestone has the slug ${slug}: ${milestoneListText(matches)}`);
+  const [word = slug] = words;
+  return ownNameOf(word);
+}
+
+// Starts a new session of an open orchestrator with its stored start values. It makes no folder and no milestone.
+async function handOffOrchestrator(io: Io, initialName: string, file: string, options: HandoffOptions): Promise<void> {
+  const handoff = handoffFile(file);
+  if ("problem" in handoff) {
+    // This call always stops the command. It adds the problems of the options.
+    startChangeOrFail(io, options, { problems: [handoff.problem] });
+    return;
+  }
+  const change = startChangeOrFail(io, options);
+  const start = await resolveRoleStart(io, initialName, options);
+  // The role database does not exist after a stop for a missing entry, so this check comes before the store opens.
+  startEntryOrFail(io, start, "orchestrator");
+  const { config, repoKey, slug, repoFolder } = start;
+
+  const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
+  try {
+    const found =
+      orFail(io, () => store.findOrchestrator(repoKey, slug)) ??
+      fail(io, `no open orchestrator has the name slug ${slug}`);
+    const ownName = await ownNameOrFail(io, start, found);
+    const layout = orFail(io, () => orchestratorLayout(config.dataRoot, repoFolder, slug));
+    await handOffRole(io, store, start, {
+      role: "orchestrator",
+      roleId: found.roleId,
+      ownName,
+      file: handoff.file,
+      change,
+      template: "handoff/orchestrator",
+      fields: { INITIAL_NAME: found.initialName, ORCHESTRATOR_FOLDER: layout.root },
+    });
+  } finally {
+    store.close();
+  }
+}
+
 export const orchestrator: RegisterCommand = (program, io) => {
-  const group = program.command("orchestrator").description("Start an orchestrator, or print its report");
+  const group = program.command("orchestrator").description("Start or hand off an orchestrator, or print its report");
   const startCommand = group
     .command("start")
     .description("Start an orchestrator for a milestone or for a ticket set in a new herdr tab")
@@ -125,8 +184,19 @@ export const orchestrator: RegisterCommand = (program, io) => {
     .option("--issues <key...>", "Start for a ticket set with these issue keys")
     .option("--repo <key>", "Use the repo with this key")
     .option("--report-to <pane-id>", "Send the ack to this herdr pane");
-  addStartOverrideOptions(startCommand).action(async (initialName: string, options: StartOptions) =>
-    startOrchestrator(io, initialName, options),
+  addStartOverrideOptions(startCommand, { note: HANDOFF_KEEPS_NOTE }).action(
+    async (initialName: string, options: StartOptions) => startOrchestrator(io, initialName, options),
+  );
+  const handoffCommand = group
+    .command("handoff")
+    .description("Start a new session of an open orchestrator in a new herdr tab, with its stored start values")
+    .argument("<initial name>", "The initial name of the milestone or of the ticket set")
+    .argument("<file>", "The handoff file of the old session, with the name <number>.md")
+    .option("--repo <key>", "Use the repo with this key")
+    .option("--report-to <pane-id>", "Send the ack to this herdr pane");
+  addStartOverrideOptions(handoffCommand, { note: HANDOFF_KEEPS_NOTE }).action(
+    async (initialName: string, file: string, options: HandoffOptions) =>
+      handOffOrchestrator(io, initialName, file, options),
   );
   registerReport(group, io, {
     description: "Print the report of an orchestrator",

@@ -76,7 +76,14 @@ export async function handOffRole(io: Io, store: PlannerStore, start: RoleStart,
     args,
     prepare: ({ tabId, paneId }) => {
       const startValues = { sessionId, ...values };
-      const sessionRowId = store.addRoleSession({ roleId, tabId, paneId, reportPaneId, startValues });
+      const sessionRowId = store.addRoleSession({
+        roleId,
+        tabId,
+        paneId,
+        reportPaneId,
+        orchestratorOwnName: role === "orchestrator" ? ownName : undefined,
+        startValues,
+      });
       return {
         prompt,
         rows: {

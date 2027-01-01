@@ -239,11 +239,12 @@ options apply only to a run that starts a new session. They do not change the co
 uses the values of the configuration again, unless you give the options again. The reference of each command says which
 of its runs start a new session.
 
-The commands `tasker orchestrator start`, `tasker ticket-planner start`, `tasker ticket-planner handoff` and
-`tasker spec-planner start` take `--provider`, `--model`, `--effort`, `--config` and `--subagents`. These options change
-the values of the new session of a role. [The override options](references/ticket-planner.md#the-override-options) gives
-their rules and their errors, and it says how long a value holds. The reference of each command gives its own rules. The
-rest of this section is about `tasker task`.
+The commands `tasker orchestrator start`, `tasker orchestrator handoff`, `tasker ticket-planner start`,
+`tasker ticket-planner handoff` and `tasker spec-planner start` take `--provider`, `--model`, `--effort`, `--config` and
+`--subagents`. These options change the values of the new session of a role.
+[The override options](references/ticket-planner.md#the-override-options) gives their rules and their errors, and it
+says how long a value holds. The reference of each command gives its own rules. The rest of this section is about
+`tasker task`.
 
 The values are `claude`, `pi` or `codex` for `--provider`, and `low`, `medium` or `high` for `--effort`. The value of
 `--config` is a JSON object with keys of the `config` of the role:
@@ -403,8 +404,14 @@ Prints the report of a ticket planner from the values in its options, and needs 
 ### `tasker orchestrator`
 
 Start an orchestrator in a new herdr tab with `tasker orchestrator start`. It runs the tickets of a milestone or of a
-ticket set. [Override options](#override-options) change the values of one start. See
+ticket set. In a handoff, start the new session with [`tasker orchestrator handoff`](#tasker-orchestrator-handoff).
+[Override options](#override-options) change the values of the new session. See
 [the reference](references/orchestrator.md#tasker-orchestrator).
+
+### `tasker orchestrator handoff`
+
+Starts a new session of an open orchestrator from a handoff file. The new session gets the stored start values of the
+old session. See [the reference](references/orchestrator.md#tasker-orchestrator-handoff).
 
 ### `tasker orchestrator report`
 
