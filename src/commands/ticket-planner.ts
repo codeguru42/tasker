@@ -30,7 +30,7 @@ import {
   orchestratorProblems,
   otherPaneProblems,
 } from "./role-end.js";
-import { handOffRole, handoffFile } from "./role-handoff.js";
+import { type HandoffOptions, runRoleHandoff } from "./role-handoff.js";
 import { registerReport } from "./role-report.js";
 import {
   herdrAgentName,
@@ -40,7 +40,6 @@ import {
   resolveRoleTarget,
   sessionArgs,
   sessionEntriesOrFail,
-  startEntryOrFail,
   startSessionInNewTab,
   type NewTabStart,
   type RoleStart,
@@ -427,38 +426,22 @@ function handoffFields(
 
 // Starts a new session of the open ticket planner with the stored start values. It sends no request to the issue
 // tracker and makes no folder.
-async function handOffTicketPlanner(
-  io: Io,
-  initialName: string,
-  file: string,
-  options: SessionStartOptions,
-): Promise<void> {
-  const handoff = handoffFile(file);
-  if ("problem" in handoff) {
-    // This call always stops the command. It adds the problems of the options.
-    startChangeOrFail(io, options, { problems: [handoff.problem] });
-    return;
-  }
-  const change = startChangeOrFail(io, options);
-  const start = await resolveRoleStart(io, initialName, options);
-  // The role database does not exist after a stop for a missing entry, so this check comes before the store opens.
-  startEntryOrFail(io, start, "ticket-planner");
-
-  const store = await orFailAsync(io, () => openPlannerStore(start.config, process.env));
-  try {
-    const found = handoffRoleOrFail(io, store, start);
-    await handOffRole(io, store, start, {
-      role: "ticket-planner",
-      roleId: found.roleId,
-      ownName: ticketPlannerOwnName(start.slug),
-      file: handoff.file,
-      change,
-      template: "start/ticket-planner-handoff",
-      fields: handoffFields(io, store, start, found),
-    });
-  } finally {
-    store.close();
-  }
+async function handOffTicketPlanner(io: Io, initialName: string, file: string, options: HandoffOptions): Promise<void> {
+  await runRoleHandoff(io, {
+    role: "ticket-planner",
+    initialName,
+    file,
+    options,
+    openRole: (store, start) => {
+      const found = handoffRoleOrFail(io, store, start);
+      return {
+        roleId: found.roleId,
+        ownName: ticketPlannerOwnName(start.slug),
+        template: "start/ticket-planner-handoff",
+        fields: handoffFields(io, store, start, found),
+      };
+    },
+  });
 }
 
 // Stops the command when the pane holds no old session of the ticket planner.
@@ -564,7 +547,7 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
     .option("--repo <key>", "Use the repo with this key")
     .option("--report-to <pane-id>", "Send the ack to this herdr pane");
   addStartOverrideOptions(handoffCommand, { note: HANDOFF_KEEPS_NOTE }).action(
-    async (initialName: string, file: string, options: SessionStartOptions) =>
+    async (initialName: string, file: string, options: HandoffOptions) =>
       handOffTicketPlanner(io, initialName, file, options),
   );
   group

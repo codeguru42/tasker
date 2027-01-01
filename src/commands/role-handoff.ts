@@ -7,21 +7,31 @@ import { packagePath } from "../package-path.js";
 import { fillTemplate } from "../prompts/template.js";
 import { readPromptTemplate } from "../prompts/template-file.js";
 import { cannotRead, readTextFile } from "../read-text-file.js";
-import type { PlannerStore } from "../store/planner-store.js";
-import { type RoleStart, sessionArgs, startSessionInNewTab } from "./role-start.js";
-import { orFail } from "./shared.js";
-import { startValuesOrFail } from "./start-values.js";
+import { openPlannerStore, type PlannerStore } from "../store/planner-store.js";
+import {
+  resolveRoleStart,
+  type RoleStart,
+  type RoleStartOptions,
+  sessionArgs,
+  startEntryOrFail,
+  startSessionInNewTab,
+} from "./role-start.js";
+import { orFail, orFailAsync } from "./shared.js";
+import { startChangeOrFail, type StartOverrideFlags, startValuesOrFail } from "./start-values.js";
+
+// The options of a handoff command.
+export type HandoffOptions = RoleStartOptions & StartOverrideFlags;
 
 // The name of a handoff file. The group is the number.
 const HANDOFF_FILE_NAME = /^([1-9]\d*)\.md$/;
 
-export interface HandoffFile {
+interface HandoffFile {
   path: string; // absolute
   number: string;
 }
 
 // Finds the handoff file, or gives its problem. It reads the file only to make sure that the new session can read it.
-export function handoffFile(file: string): { file: HandoffFile } | { problem: string } {
+function handoffFile(file: string): { file: HandoffFile } | { problem: string } {
   const number = HANDOFF_FILE_NAME.exec(basename(file))?.[1];
   if (number === undefined) {
     return {
@@ -35,12 +45,10 @@ export function handoffFile(file: string): { file: HandoffFile } | { problem: st
   return { problem: read.missing ? `${name} does not exist` : cannotRead(name, read.error) };
 }
 
-export interface RoleHandoff {
-  role: Exclude<SessionRole, "question">;
+// The data of the open role that the handoff needs. Each command finds it in its own way.
+interface OpenRole {
   roleId: number;
   ownName: string;
-  file: HandoffFile;
-  change: SessionRoleChange;
   // The start prompt as <family>/<name>, for example "start/ticket-planner-handoff". The family is its folder in
   // prompt-templates/.
   template: string;
@@ -48,9 +56,15 @@ export interface RoleHandoff {
   fields: Record<string, string | null>;
 }
 
+interface RoleHandoff extends OpenRole {
+  role: Exclude<SessionRole, "question">;
+  file: HandoffFile;
+  change: SessionRoleChange;
+}
+
 // Starts a new session of the role in a new tab. It uses the start values of the newest session with the change on top,
 // and stores the result with the new session.
-export async function handOffRole(io: Io, store: PlannerStore, start: RoleStart, handoff: RoleHandoff): Promise<void> {
+async function handOffRole(io: Io, store: PlannerStore, start: RoleStart, handoff: RoleHandoff): Promise<void> {
   const { role, roleId, ownName, file, change, template, fields } = handoff;
   const { repoKey, currentPane, reportPaneId } = start;
   const stored = orFail(io, () => store.newestStartValues(roleId));
@@ -93,4 +107,37 @@ export async function handOffRole(io: Io, store: PlannerStore, start: RoleStart,
       };
     },
   });
+}
+
+// Does all steps of a handoff command. Only the search for the open role differs between the roles.
+export async function runRoleHandoff(
+  io: Io,
+  handoff: {
+    role: RoleHandoff["role"];
+    initialName: string;
+    file: string;
+    options: HandoffOptions;
+    // Finds the open role, or stops the command.
+    openRole: (store: PlannerStore, start: RoleStart) => OpenRole | Promise<OpenRole>;
+  },
+): Promise<void> {
+  const { role, initialName, options, openRole } = handoff;
+  const found = handoffFile(handoff.file);
+  if ("problem" in found) {
+    // This call always stops the command. It adds the problems of the options.
+    startChangeOrFail(io, options, { problems: [found.problem] });
+    return;
+  }
+  const change = startChangeOrFail(io, options);
+  const start = await resolveRoleStart(io, initialName, options);
+  // The role database does not exist after a stop for a missing entry, so this check comes before the store opens.
+  startEntryOrFail(io, start, role);
+
+  const store = await orFailAsync(io, () => openPlannerStore(start.config, process.env));
+  try {
+    const open = await openRole(store, start);
+    await handOffRole(io, store, start, { ...open, role, file: found.file, change });
+  } finally {
+    store.close();
+  }
 }

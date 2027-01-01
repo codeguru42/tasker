@@ -9,7 +9,7 @@ import { fillTemplate } from "../prompts/template.js";
 import { readPromptTemplate } from "../prompts/template-file.js";
 import { orchestratorLayout } from "../store/layout.js";
 import { openPlannerStore, type Orchestrator } from "../store/planner-store.js";
-import { handoffFile, handOffRole } from "./role-handoff.js";
+import { type HandoffOptions, runRoleHandoff } from "./role-handoff.js";
 import { registerReport } from "./role-report.js";
 import {
   makeRoleFolders,
@@ -17,7 +17,6 @@ import {
   type RoleStart,
   type RoleStartOptions,
   sessionArgs,
-  startEntryOrFail,
   startSessionInNewTab,
 } from "./role-start.js";
 import { fail, orFail, orFailAsync } from "./shared.js";
@@ -30,9 +29,7 @@ import {
   subagentOverrides,
 } from "./start-values.js";
 
-type HandoffOptions = RoleStartOptions & StartOverrideFlags;
-
-interface StartOptions extends HandoffOptions {
+interface StartOptions extends RoleStartOptions, StartOverrideFlags {
   issues?: string[];
 }
 
@@ -142,37 +139,26 @@ async function ownNameOrFail(io: Io, start: RoleStart, found: Orchestrator): Pro
 
 // Starts a new session of an open orchestrator with its stored start values. It makes no folder and no milestone.
 async function handOffOrchestrator(io: Io, initialName: string, file: string, options: HandoffOptions): Promise<void> {
-  const handoff = handoffFile(file);
-  if ("problem" in handoff) {
-    // This call always stops the command. It adds the problems of the options.
-    startChangeOrFail(io, options, { problems: [handoff.problem] });
-    return;
-  }
-  const change = startChangeOrFail(io, options);
-  const start = await resolveRoleStart(io, initialName, options);
-  // The role database does not exist after a stop for a missing entry, so this check comes before the store opens.
-  startEntryOrFail(io, start, "orchestrator");
-  const { config, repoKey, slug, repoFolder } = start;
-
-  const store = await orFailAsync(io, () => openPlannerStore(config, process.env));
-  try {
-    const found =
-      orFail(io, () => store.findOrchestrator(repoKey, slug)) ??
-      fail(io, `no open orchestrator has the name slug ${slug}`);
-    const ownName = await ownNameOrFail(io, start, found);
-    const layout = orFail(io, () => orchestratorLayout(config.dataRoot, repoFolder, slug));
-    await handOffRole(io, store, start, {
-      role: "orchestrator",
-      roleId: found.roleId,
-      ownName,
-      file: handoff.file,
-      change,
-      template: "handoff/orchestrator",
-      fields: { INITIAL_NAME: found.initialName, ORCHESTRATOR_FOLDER: layout.root },
-    });
-  } finally {
-    store.close();
-  }
+  await runRoleHandoff(io, {
+    role: "orchestrator",
+    initialName,
+    file,
+    options,
+    openRole: async (store, start) => {
+      const { config, repoKey, slug, repoFolder } = start;
+      const found =
+        orFail(io, () => store.findOrchestrator(repoKey, slug)) ??
+        fail(io, `no open orchestrator has the name slug ${slug}`);
+      const ownName = await ownNameOrFail(io, start, found);
+      const layout = orFail(io, () => orchestratorLayout(config.dataRoot, repoFolder, slug));
+      return {
+        roleId: found.roleId,
+        ownName,
+        template: "handoff/orchestrator",
+        fields: { INITIAL_NAME: found.initialName, ORCHESTRATOR_FOLDER: layout.root },
+      };
+    },
+  });
 }
 
 export const orchestrator: RegisterCommand = (program, io) => {
