@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
 import { readPromptTemplate } from "../../../src/prompts/template-file.js";
+import { expectOrder } from "../../helpers/doc-text.js";
 import { questionPaneTemplateProblems, sessionReadProblems } from "../../helpers/prompt-templates.js";
 
 const path = packagePath("prompt-templates/question-pane/opener.md");
@@ -34,11 +35,39 @@ describe("prompt-templates/question-pane/opener.md", () => {
     expect(sessionReadProblems(path)).toEqual([]);
   });
 
+  const body = readPromptTemplate(path).body;
+  const orchestratorAt = body.indexOf("For an orchestrator, keep these steps in order:");
+  const planner = body.slice(body.indexOf("For a planner,"), orchestratorAt);
+  const orchestrator = body.slice(orchestratorAt);
+
+  describe("the start of a Codex session", () => {
+    it.each([
+      ["planner", planner],
+      ["orchestrator", orchestrator],
+    ])("gives the flags of Codex and no -n: %s", (_owner, text) => {
+      expect.soft(text).toContain("`--approve-for-me --model <model> -c model_reasoning_effort=<effort>`");
+      expect.soft(text).toContain("Codex gets no `-n`");
+    });
+
+    const step6 = orchestrator.slice(
+      orchestrator.indexOf("\n6. Run `herdr agent start"),
+      orchestrator.indexOf("\n7. Run `herdr pane read"),
+    );
+
+    it("keeps the read of the pane after each start error of Claude and pi", () => {
+      expect(step6).toContain("If it fails, still do step 7");
+    });
+
+    it("looks for a Codex session after a start error before step 7", () => {
+      expectOrder(step6, [
+        "For Codex, after the start error `timeout` or `agent_name_not_found`, run `herdr agent get <new pane id>` before step 7.",
+        "After exit code 0, do step 7.",
+        "After another exit code, and after each other start error, report the failure, leave the pane open and read no pane.",
+      ]);
+    });
+  });
+
   describe("the read of the question entry", () => {
-    const body = readPromptTemplate(path).body;
-    const orchestratorAt = body.indexOf("For an orchestrator, keep these steps in order:");
-    const planner = body.slice(body.indexOf("For a planner,"), orchestratorAt);
-    const orchestrator = body.slice(orchestratorAt);
     const missingPath = "repos.<repo_key>.sessions.question";
 
     it.each([

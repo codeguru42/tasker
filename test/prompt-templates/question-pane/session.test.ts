@@ -2,6 +2,7 @@ import { statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { packagePath } from "../../../src/package-path.js";
 import { readPromptTemplate } from "../../../src/prompts/template-file.js";
+import { expectOrder } from "../../helpers/doc-text.js";
 import { questionPaneTemplateProblems } from "../../helpers/prompt-templates.js";
 
 const path = packagePath("prompt-templates/question-pane/session.md");
@@ -55,6 +56,21 @@ describe("prompt-templates/question-pane/session.md", () => {
   it("shows the start line again on a status request before the first reply", () => {
     expect(body()).toContain(
       "Each time Claude Code asks for a status before that reply, show it again, alone, and continue.",
+    );
+  });
+
+  it("gives a Codex session its name in a fourth start step", () => {
+    expectOrder(body(), [
+      "do only the four steps that follow",
+      "Third, after a pull that worked,",
+      "Fourth, only in Codex, run tasker name-codex-session {{NAME}}.",
+      "FIRST-REPLY {{FIRST_REPLY}}",
+    ]);
+  });
+
+  it("stops only if the name command still fails after the automatic review", () => {
+    expect(body()).toContain(
+      "If it still fails after the automatic review, show the command and the error, and stop.",
     );
   });
 
