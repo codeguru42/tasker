@@ -204,7 +204,8 @@ const TrackerDefinitionSchema = IssueTrackerSchema.omit({ project: true, tracker
   .strict()
   .describe("A named issue tracker definition that repos share.");
 
-// The ids of the assistant providers, in the order of the error for an unknown provider.
+// The ids of the assistant providers, in the order of the error for an unknown provider. Each id is a provider of the
+// assistant roles and of the session roles. It is also the kind that herdr takes in herdr agent start --kind.
 export const ASSISTANT_PROVIDER_IDS = ["claude", "pi", "codex"] as const;
 
 const AssistantProviderSchema = z.enum(ASSISTANT_PROVIDER_IDS);
@@ -247,16 +248,16 @@ const RoleBesideProviderSchema = z.strictObject({
 // With a missing or unknown provider, the union gives only the error of provider. This check adds the other errors of
 // the role, so the loader reports every error in one run. It adds no error for config or for the form of a model,
 // because these rules depend on the provider. beside is the schema of the keys without these rules. role is raw input.
-function checkBesideProvider(provider: z.ZodType, beside: z.ZodType) {
+function checkBesideProvider(beside: z.ZodType) {
   return (role: unknown, ctx: z.RefinementCtx): void => {
-    if (!isObject(role) || provider.safeParse(role.provider).success) return;
+    if (!isObject(role) || AssistantProviderSchema.safeParse(role.provider).success) return;
     for (const issue of beside.safeParse(role).error?.issues ?? []) ctx.addIssue({ ...issue });
   };
 }
 
 // The error of a union of the forms of a role, for a missing or unknown provider.
-function providerError(ids: readonly AssistantProviderId[]) {
-  const message = `Invalid option: expected one of ${ids.map((id) => JSON.stringify(id)).join("|")}`;
+function providerError() {
+  const message = `Invalid option: expected one of ${ASSISTANT_PROVIDER_IDS.map((id) => JSON.stringify(id)).join("|")}`;
   return (issue: { code?: string }) => (issue.code === "invalid_union" ? message : undefined);
 }
 
@@ -268,9 +269,9 @@ const RoleSchema = z
       roleForm("pi", PiConfigSchema.prefault({})),
       roleForm("codex", NoConfigSchema.prefault({})),
     ],
-    { error: providerError(ASSISTANT_PROVIDER_IDS) },
+    { error: providerError() },
   )
-  .superRefine(checkBesideProvider(AssistantProviderSchema, RoleBesideProviderSchema), { when: () => true });
+  .superRefine(checkBesideProvider(RoleBesideProviderSchema), { when: () => true });
 
 const AssistantSchema = z.strictObject({
   plan: RoleSchema.describe("The provider, the model, the effort and the configuration of plan sessions."),
@@ -280,11 +281,6 @@ const AssistantSchema = z.strictObject({
 
 // The assistant roles, in the order of the report of tasker model.
 export const ASSISTANT_ROLES = AssistantSchema.keyof().options;
-
-// Each id is also the kind that herdr gives in herdr agent start --kind.
-export const SESSION_PROVIDER_IDS = ["claude", "pi", "codex"] as const;
-
-export type SessionProviderId = (typeof SESSION_PROVIDER_IDS)[number];
 
 const SessionEffortSchema = z.enum(["low", "medium", "high", "xhigh", "max"]);
 
@@ -395,7 +391,7 @@ const SESSION_ROLE_KEYS = {
 
 // The schema of a session role. ownKeys gives the limits and the subagents of the role for a schema of a model.
 function sessionRole<S extends z.ZodRawShape>(ownKeys: (model: typeof nonEmpty) => S) {
-  const form = <P extends SessionProviderId, C extends z.ZodType>(provider: P, config: C) =>
+  const form = <P extends AssistantProviderId, C extends z.ZodType>(provider: P, config: C) =>
     z.strictObject({
       provider: z.literal(provider).describe("The assistant that runs this role and its subagents."),
       model: modelOf(provider).describe(
@@ -422,9 +418,9 @@ function sessionRole<S extends z.ZodRawShape>(ownKeys: (model: typeof nonEmpty) 
         form("pi", PiConfigSchema.prefault({})),
         form("codex", NoConfigSchema.prefault({})),
       ],
-      { error: providerError(SESSION_PROVIDER_IDS) },
+      { error: providerError() },
     )
-    .superRefine(checkBesideProvider(z.enum(SESSION_PROVIDER_IDS), besideProvider), { when: () => true });
+    .superRefine(checkBesideProvider(besideProvider), { when: () => true });
 }
 
 const SessionsSchema = z.strictObject({

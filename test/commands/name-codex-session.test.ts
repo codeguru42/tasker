@@ -1,9 +1,10 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import type { AssistantProviderId } from "../../src/assistant/provider.js";
 import { commands } from "../../src/commands/index.js";
 import { roleDatabasePath } from "../../src/store/layout.js";
 import { runCommand } from "../helpers/cli.js";
-import { completeSessions, type SessionProvider, sessionRole, useOneRepoConfig } from "../helpers/config.js";
+import { completeSessions, sessionRole, useOneRepoConfig } from "../helpers/config.js";
 import { type FakeAppServerOptions, useFakeCodexAppServer } from "../helpers/fake-codex-app-server.js";
 import { withPlannerStoreAt } from "../helpers/planner-store.js";
 import { roleDatabaseTables } from "../helpers/store.js";
@@ -43,7 +44,7 @@ function useRoles() {
     dbPath,
     rows: () => roleDatabaseTables(dbPath),
     // Stores an older session with no session ID, and then the session with SESSION_ID.
-    seed: (provider: SessionProvider = "codex") =>
+    seed: (provider: AssistantProviderId = "codex") =>
       withPlannerStoreAt(dataRoot, (store) => {
         const { model, effort, subagents } = sessionRole("ticket-planner", provider);
         const roleId = store.insertTicketPlanner({
@@ -164,7 +165,7 @@ describe("name-codex-session", () => {
   });
 
   describe("a failed store after the proof", () => {
-    it.each<[string, SessionProvider, string]>([
+    it.each<[string, AssistantProviderId, string]>([
       ["an unknown session ID", "codex", "0b0f6a52-5d0c-4c39-9d3e-0f4f8f6f2a11"],
       ["the session ID of a claude session", "claude", SESSION_ID],
     ])("gives the error and the next step for %s", async (_name, provider, sessionId) => {

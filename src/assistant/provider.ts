@@ -6,8 +6,8 @@ import { createClaudeCodeProvider } from "./claude-code/provider.js";
 import { createCodexProvider } from "./codex/provider.js";
 import { createPiProvider } from "./pi/provider.js";
 
-// The id of an assistant: the value of assistant.<role>.provider. The type does not come from RepoConfig, because the
-// schema uses it, and the schema type would then be circular.
+// The id of an assistant: the value of assistant.<role>.provider and of sessions.<role>.provider. The type does not
+// come from RepoConfig, because the schema uses it, and the schema type would then be circular.
 export type AssistantProviderId = (typeof ASSISTANT_PROVIDER_IDS)[number];
 export type AssistantRole = (typeof ASSISTANT_ROLES)[number];
 export type Effort = RepoConfig["assistant"]["plan"]["effort"];

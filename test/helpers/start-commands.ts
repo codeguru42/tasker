@@ -7,7 +7,8 @@ import { fakeHerdrInTemp, type HerdrAnswer } from "./herdr.js";
 import { useProcessEnv, useTempDir } from "./temp.js";
 
 // Runs a start command one time in pane w1:p1, with a fake gh and a fake herdr. env goes on top of the environment.
-// binDirs are the folders of other fake programs. The calls are only the calls of this run. The token call of gh runs once for each process, so ghCalls leaves it out.
+// binDirs are the folders of other fake programs. The calls are only the calls of this run. The token call of gh runs
+// once for each process, so ghCalls leaves it out.
 export async function runStartCommand(
   answers: {
     gh?: readonly FakeGhAnswer[];

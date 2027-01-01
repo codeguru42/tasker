@@ -1,8 +1,9 @@
 import { mkdirSync } from "node:fs";
 import type { Io } from "../cli.js";
 import { upstreamOf } from "../assistant/models.js";
+import type { AssistantProviderId } from "../assistant/provider.js";
 import { loadConfigFile } from "../config/load.js";
-import type { Config, SessionProviderId, SessionRole } from "../config/schema.js";
+import type { Config, SessionRole } from "../config/schema.js";
 import { createMissingFile } from "../create-missing-file.js";
 import { errorMessage } from "../error-message.js";
 import { HerdrCommandError, provesNoSession } from "../herdr/command.js";
@@ -124,7 +125,7 @@ export async function resolveRepoStart(io: Io, options: RoleStartOptions): Promi
 
 // The values of an entry of repos.<key>.sessions that a start uses.
 export interface SessionEntry {
-  provider: SessionProviderId;
+  provider: AssistantProviderId;
   model: string;
   effort: string;
 }
@@ -180,7 +181,7 @@ function codexArgs({ model, effort }: SessionArgsInput): string[] {
   return ["--approve-for-me", "--model", model, "-c", `model_reasoning_effort=${effort}`];
 }
 
-const SESSION_ARGS: Record<SessionProviderId, (input: SessionArgsInput) => string[]> = {
+const SESSION_ARGS: Record<AssistantProviderId, (input: SessionArgsInput) => string[]> = {
   claude: claudeArgs,
   pi: piArgs,
   codex: codexArgs,
@@ -194,7 +195,7 @@ export function sessionArgs(ownName: string, { provider, model, effort }: Sessio
 
 // The command with which a session gives itself its own name, or null if the start gives the name. A start with no stored
 // session has no session ID.
-export function nameCommand(provider: SessionProviderId, ownName: string, sessionId?: string): string | null {
+export function nameCommand(provider: AssistantProviderId, ownName: string, sessionId?: string): string | null {
   if (provider !== "codex") return null;
   const command = `tasker name-codex-session ${shellQuote(ownName)}`;
   return sessionId === undefined ? command : `${command} --session-id ${shellQuote(sessionId)}`;
@@ -230,7 +231,7 @@ export interface NewTabStart {
   ownName: string;
   // The end of the herdr agent name. A handoff needs it, because the old session still has the agent name without it.
   agentNameSuffix?: string;
-  kind: SessionProviderId;
+  kind: AssistantProviderId;
   args: string[];
   // Gives the prompt and stores the rows of the start, if it has rows. It runs after the tab opens and before the session
   // starts, so that a stop of tasker leaves no session whose row is missing.

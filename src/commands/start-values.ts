@@ -1,5 +1,6 @@
 import { type Command, Option } from "commander";
 import { z } from "zod";
+import type { AssistantProviderId } from "../assistant/provider.js";
 import type { Io } from "../cli.js";
 import {
   replaceSessionRoleValues,
@@ -8,7 +9,7 @@ import {
   setSessionRole,
 } from "../config/edit.js";
 import { parseConfigText } from "../config/load.js";
-import { ConfigError, SESSION_EFFORTS, SESSION_PROVIDER_IDS, type SessionRole } from "../config/schema.js";
+import { ASSISTANT_PROVIDER_IDS, ConfigError, SESSION_EFFORTS, type SessionRole } from "../config/schema.js";
 import { errorMessage } from "../error-message.js";
 import { problemLines } from "../problem-lines.js";
 import { shellQuote } from "../shell-quote.js";
@@ -24,7 +25,7 @@ export interface StartValues extends SessionEntry {
 }
 
 export interface StartOverrideFlags {
-  provider?: (typeof SESSION_PROVIDER_IDS)[number];
+  provider?: AssistantProviderId;
   model?: string;
   effort?: (typeof SESSION_EFFORTS)[number];
   config?: string;
@@ -50,7 +51,7 @@ export function addStartOverrideOptions(
   return command
     .addOption(
       new Option("--provider <provider>", sessionHelp("The provider of the session and its subagents")).choices(
-        SESSION_PROVIDER_IDS,
+        ASSISTANT_PROVIDER_IDS,
       ),
     )
     .option("--model <model>", sessionHelp("The model of the session. It must pass the model check of the provider"))
@@ -134,7 +135,7 @@ const START_VALUES_OPTION = "--start-values";
 // The object of --start-values. The loader makes sure that the model, the config and the subagents fit.
 const StartValuesSchema = z.strictObject({
   session_id: z.uuid(),
-  provider: z.enum(SESSION_PROVIDER_IDS),
+  provider: z.enum(ASSISTANT_PROVIDER_IDS),
   model: z.string(),
   effort: z.enum(SESSION_EFFORTS),
   config: z.record(z.string(), z.unknown()),

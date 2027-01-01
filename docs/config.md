@@ -658,8 +658,9 @@ A pi session of a role has these limits:
 
 A start with `codex` does not show support for messages, scheduled jobs or subagents.
 
-A new provider for a session of a role needs its own row and its own ticket. The reason: each provider has its own flags
-and its own message tools.
+A new assistant provider is also a provider of the session roles. So its ticket also adds its row to this table, as
+[Add an assistant provider](dev/code/code-conventions.md#add-an-assistant-provider) says. The reason: each provider has
+its own flags and its own message tools.
 
 ## `forge`
 

@@ -2,7 +2,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "no
 import { join } from "node:path";
 import { expect, onTestFinished } from "vitest";
 import { type PiConfig, PiConfigSchema } from "../../src/assistant/pi/config.js";
-import type { AssistantRole } from "../../src/assistant/provider.js";
+import type { AssistantProviderId, AssistantRole } from "../../src/assistant/provider.js";
 import { loadConfig } from "../../src/config/load.js";
 import { type Config, parseConfig, type SessionRole } from "../../src/config/schema.js";
 import { IssueKeyError } from "../../src/issue-key/ref.js";
@@ -217,11 +217,9 @@ export function withAssistant(config: Config, repoKey: string, assistant: unknow
   return { ...config, repos: { ...config.repos, [repoKey]: { ...config.repos[repoKey], assistant: parsed } } };
 }
 
-export type SessionProvider = "claude" | "pi" | "codex";
-
 // The model and the effort of each session role. No two roles share a model or an effort, so a test finds a read of the
 // wrong role.
-const SESSION_ROLE_MODELS: Record<SessionRole, Record<SessionProvider, string> & { effort: string }> = {
+const SESSION_ROLE_MODELS: Record<SessionRole, Record<AssistantProviderId, string> & { effort: string }> = {
   orchestrator: { claude: "opus", pi: "openai-codex/gpt-5", codex: "gpt-5", effort: "high" },
   "ticket-planner": { claude: "sonnet", pi: "openrouter/auto", codex: "gpt-5-codex", effort: "xhigh" },
   "spec-planner": { claude: "haiku", pi: "openai-codex/gpt-5-codex", codex: "gpt-5.1", effort: "max" },
@@ -229,7 +227,7 @@ const SESSION_ROLE_MODELS: Record<SessionRole, Record<SessionProvider, string> &
 };
 
 // The model of each subagent in an entry of a session role.
-const SUBAGENT_MODELS: Record<SessionProvider, string> = {
+const SUBAGENT_MODELS: Record<AssistantProviderId, string> = {
   claude: "claude-sonnet-5-5",
   pi: "openrouter/anthropic/claude-sonnet-5",
   codex: "gpt-5-mini",
@@ -237,7 +235,7 @@ const SUBAGENT_MODELS: Record<SessionProvider, string> = {
 
 // The entry of a session role in the raw configuration, with each required key and without config. A new object for each
 // call, so a test can change it freely.
-export function sessionRole(role: SessionRole, provider: SessionProvider = "claude"): Record<string, unknown> {
+export function sessionRole(role: SessionRole, provider: AssistantProviderId = "claude"): Record<string, unknown> {
   const subagent = () => ({ model: SUBAGENT_MODELS[provider], effort: "medium" });
   const issuePlanner = () => ({
     ...subagent(),
@@ -268,7 +266,7 @@ export function sessionRole(role: SessionRole, provider: SessionProvider = "clau
 
 // The raw entry sessions with all four session roles. providers gives the provider of a role, and the default is claude.
 export function completeSessions(
-  providers: Partial<Record<SessionRole, SessionProvider>> = {},
+  providers: Partial<Record<SessionRole, AssistantProviderId>> = {},
 ): Record<SessionRole, Record<string, unknown>> {
   return {
     orchestrator: sessionRole("orchestrator", providers.orchestrator),

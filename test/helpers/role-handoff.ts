@@ -1,9 +1,10 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "vitest";
+import type { AssistantProviderId } from "../../src/assistant/provider.js";
 import type { SessionRole } from "../../src/config/schema.js";
 import type { StoredStartValues } from "../../src/store/planner-store.js";
-import { expectSameConfigFile, type SessionProvider, sessionRole } from "./config.js";
+import { expectSameConfigFile, sessionRole } from "./config.js";
 import type { FakeGhAnswer } from "./fake-gh.js";
 import {
   ANY_ARG,
@@ -38,7 +39,7 @@ export const NEW_SESSION_STILL_RUNS = "The session can still run in pane w1:p6.\
 export const OLD_PANE = { HERDR_PANE_ID: OLD_SESSION.paneId };
 
 // The keys and the values of the role in completeSessions(), with the given values on top.
-export function entryWith(role: HandoffRole, fields: Entry, provider: SessionProvider = "claude"): Entry {
+export function entryWith(role: HandoffRole, fields: Entry, provider: AssistantProviderId = "claude"): Entry {
   return { ...sessionRole(role, provider), ...fields };
 }
 

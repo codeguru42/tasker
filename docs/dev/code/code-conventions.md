@@ -143,20 +143,25 @@ git function with no operation adds the operation in the same change.
 
 ## Add an assistant provider
 
-1. Add the id to `ASSISTANT_PROVIDER_IDS` and a `roleForm` to the union `RoleSchema`, both in `src/config/schema.ts`.
-   Add the id to the `provider` row of the role table in `docs/config.md`.
+1. Add the id to `ASSISTANT_PROVIDER_IDS`. Add a `roleForm` to the union `RoleSchema` and a `form` to the union in
+   `sessionRole()`, all in `src/config/schema.ts`. Add the id to each list of the providers in `docs/config.md`, for
+   example the `provider` rows of the tables of `assistant` and `sessions`.
 2. If the provider has configuration keys, put their schema in `src/assistant/<id>/config.ts`. Give each key the
    metadata `provider` with the id. Describe the keys in `docs/config.md`.
 3. Add the model forms of the id to `src/assistant/models.ts`. Give the forms to the user in `docs/config.md`.
 4. Create `src/assistant/<id>/provider.ts`. It implements the interface in `src/assistant/provider.ts`, and it imports
    the types of the interface from there.
 5. Add a case for the id to the pick switch in `src/assistant/provider.ts`.
-6. Follow the rule "refuse, never drop" in the doc comment of the interface.
-7. Turn each neutral limit of `RunInput` into a rule of the assistant, or refuse the run.
-8. Give the doctor checks of the provider from `doctorChecks()`.
-9. Give the model of a continued session from `continuedModel()`, and the extra checks of a reported model from
-   `reportedModelChecks()`.
-10. Write the tests first (see "Tests").
+6. The id is also a provider of the session roles. Make sure that herdr takes the id in `herdr agent start --kind`. Add
+   the start arguments to `SESSION_ARGS` in `src/commands/role-start.ts`. If no start flag gives the session its own
+   name, `nameCommand()` in the same file must give a command for it. Add a row for the id to the table of
+   [The seam of a provider](../../config.md#the-seam-of-a-provider).
+7. Follow the rule "refuse, never drop" in the doc comment of the interface.
+8. Turn each neutral limit of `RunInput` into a rule of the assistant, or refuse the run.
+9. Give the doctor checks of the provider from `doctorChecks()`.
+10. Give the model of a continued session from `continuedModel()`, and the extra checks of a reported model from
+    `reportedModelChecks()`.
+11. Write the tests first (see "Tests"). The model tables in `test/helpers/config.ts` need a value for the id.
 
 ## Imports
 
