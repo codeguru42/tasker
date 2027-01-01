@@ -97,16 +97,22 @@ function namedSession(
   return { workspaceId: currentPane.workspaceId, ownName, kind: values.provider, args };
 }
 
+// The run folder of one run of the ticket planner.
+function runFolderPath({ config, slug, repoFolder }: RoleStart, run: number): string {
+  return ticketPlannerRunLayout(config.dataRoot, repoFolder, slug, run).root;
+}
+
 // The run folder and the run folders of the older runs of a milestone planner, as a start prompt gives them.
 function runFolderFields(
   io: Io,
   store: PlannerStore,
-  { config, repoKey, slug, repoFolder }: RoleStart,
+  start: RoleStart,
   run: number,
 ): { RUN_FOLDER: string; OLDER_RUN_FOLDERS: string | null } {
-  const runFolder = (number: number) => ticketPlannerRunLayout(config.dataRoot, repoFolder, slug, number).root;
-  const older = orFail(io, () => store.ticketPlannerRunsBefore(repoKey, slug, run)).map(runFolder);
-  return { RUN_FOLDER: runFolder(run), OLDER_RUN_FOLDERS: older.length === 0 ? null : older.join("\n") };
+  const older = orFail(io, () => store.ticketPlannerRunsBefore(start.repoKey, start.slug, run)).map((olderRun) =>
+    runFolderPath(start, olderRun),
+  );
+  return { RUN_FOLDER: runFolderPath(start, run), OLDER_RUN_FOLDERS: older.length === 0 ? null : older.join("\n") };
 }
 
 // Gives the fill function of the start prompt of a milestone planner. It reads the template at once.
@@ -401,22 +407,21 @@ function handoffFields(
   start: RoleStart,
   { initialName, runNumber, noMilestone }: TicketPlanner,
 ): Record<string, string | null> {
-  const { config, slug, repoFolder } = start;
-  const folders = runFolderFields(io, store, start, runNumber);
   if (noMilestone) {
     return {
       INITIAL_NAME: initialName,
       MILESTONE_SLUG: null,
       FINAL_PATH: null,
-      ...folders,
+      RUN_FOLDER: runFolderPath(start, runNumber),
       OLDER_RUN_FOLDERS: null,
     };
   }
+  const { config, slug, repoFolder } = start;
   return {
     INITIAL_NAME: initialName,
     MILESTONE_SLUG: slug,
     FINAL_PATH: approvedSpecLinkPath(config.dataRoot, repoFolder, slug),
-    ...folders,
+    ...runFolderFields(io, store, start, runNumber),
   };
 }
 
