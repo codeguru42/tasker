@@ -38,7 +38,6 @@ import {
   sessionIdOf,
   sessionStartAnswer,
   sessionStartFailure,
-  UUID,
 } from "../helpers/herdr.js";
 import {
   endNewestSpecPlanner,
@@ -50,6 +49,20 @@ import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { writeOutsideProposals, writeProposalStates } from "../helpers/proposal-files.js";
 import { ticketPlannerPrompt } from "../helpers/prompt-templates.js";
 import { EMPTY_STATE_TABLE } from "../helpers/question-files.js";
+import {
+  entryWith,
+  handoffNameProblem,
+  NEW_SESSION,
+  NEW_SESSION_ID_LINES,
+  NEW_SESSION_STILL_RUNS,
+  OLD_PANE,
+  OLD_SESSION,
+  OLD_SESSION_ID,
+  roleHandoff,
+  storedValues,
+  subagentsOf,
+  writeHandoffFile,
+} from "../helpers/role-handoff.js";
 import { runStartCommand } from "../helpers/start-commands.js";
 import {
   makeOldPlannerDatabase,
@@ -1548,11 +1561,6 @@ describe("ticket-planner start after a forced end", () => {
 const HANDOFF_NAME = "M36 — Ticket Planner";
 const HANDOFF_SLUG = "m36-ticket-planner";
 const HANDOFF_OWN_NAME = "ticket-planner-m36-ticket-planner";
-const OLD_SESSION = { tabId: "w1:t2", paneId: "w1:p3" };
-const NEW_SESSION = { tabId: "w1:t5", paneId: "w1:p6" };
-const NEW_SESSION_ID_LINES = "tab: w1:t5\npane: w1:p6\n";
-const NEW_SESSION_STILL_RUNS = "The session can still run in pane w1:p6.\n";
-const OLD_PANE = { HERDR_PANE_ID: OLD_SESSION.paneId };
 
 // A data root for the handoff of a ticket planner. It has no approved spec.
 function useHandoff(repoFields: Pick<FixtureOptions, "sessions"> & { remote?: string } = {}) {
@@ -1609,142 +1617,41 @@ function useHandoff(repoFields: Pick<FixtureOptions, "sessions"> & { remote?: st
 
 describe("ticket-planner handoff", () => {
   const newTab = newTabAnswer(HANDOFF_OWN_NAME, NEW_SESSION);
-  const OLD_SESSION_ID = "5d1c7a90-3f1e-4b57-8c55-2a6f7a0d9b11";
   const REPORT_PANE = "w1:p3";
   const NO_OPEN_TICKET_PLANNER = `the milestone ${HANDOFF_SLUG} has no open ticket planner\n`;
 
-  type Entry = Record<string, unknown>;
   type HandoffFixture = ReturnType<typeof useHandoff>;
 
-  // The keys and the values of ticket-planner in completeSessions(), with the given values on top.
-  const entryWith = (fields: Entry, provider: "claude" | "pi" = "claude"): Entry => ({
-    ...sessionRole("ticket-planner", provider),
-    ...fields,
-  });
-  const subagentsOf = (entry: Entry) => entry.subagents as Record<string, Entry>;
-
   // Stored values that differ from the configured ones in the session and in one subagent.
-  const STORED = entryWith({
+  const STORED = entryWith("ticket-planner", {
     model: "opus",
     effort: "high",
-    subagents: { ...subagentsOf(entryWith({})), write: { model: "opus", effort: "high" } },
+    subagents: { ...subagentsOf(entryWith("ticket-planner", {})), write: { model: "opus", effort: "high" } },
   });
   const STORED_ARGS = ["--model", "opus", "--effort", "high"];
-  const STORED_PI = entryWith({ config: { correctiveTurns: 2 } }, "pi");
+  const STORED_PI = entryWith("ticket-planner", { config: { correctiveTurns: 2 } }, "pi");
   const PI_ARGS = ["--provider", "openrouter", "--model", "openrouter/auto", "--thinking", "xhigh"];
   // The options that change the session and each subagent of STORED_PI to claude.
   const TO_CLAUDE = [
     ...["--provider", "claude", "--model", "opus"],
-    ...["--subagents", JSON.stringify(subagentsOf(entryWith({})))],
+    ...["--subagents", JSON.stringify(subagentsOf(entryWith("ticket-planner", {})))],
   ];
 
-  const storedValues = ({ provider, model, effort, config = {}, subagents }: Entry): StoredStartValues =>
-    ({ sessionId: OLD_SESSION_ID, provider, model, effort, config, subagents }) as StoredStartValues;
+  const { sessionAnswer, handOff, goodHandoff, expectNewSession, stoppedHandoff } = roleHandoff({
+    role: "ticket-planner",
+    repoKey: REPO_KEY,
+    initialName: HANDOFF_NAME,
+    ownName: HANDOFF_OWN_NAME,
+    agentName: "ticket-planner-m36-ticket-plan-1",
+    launchArgs: STORED_ARGS,
+  });
 
   const runFolderOf = (fixture: HandoffFixture, { slug = HANDOFF_SLUG, run = 1 } = {}) =>
     join(fixture.dataRoot, "codeguru42-tasker", slug, "ticket-planner", String(run));
 
   // Writes a handoff file in the run folder and gives its path.
-  const writeHandoff = (fixture: HandoffFixture, name = "1.md", at: { slug?: string; run?: number } = {}): string => {
-    const path = join(runFolderOf(fixture, at), "handoffs", name);
-    writeFileWithParents(path, "# Handoff\n");
-    return path;
-  };
-
-  // The answer of the start of the new session. fields holds the output of herdr.
-  const sessionAnswer = (
-    fields: Omit<HerdrAnswer, "args"> = {},
-    expected: { ownName?: string; agentName?: string; kind?: string; launchArgs?: string[] } = {},
-  ): HerdrAnswer =>
-    sessionStartAnswer(
-      {
-        agentName: expected.agentName ?? "ticket-planner-m36-ticket-plan-1",
-        kind: expected.kind,
-        paneId: NEW_SESSION.paneId,
-        sessionArgs: [
-          ...["-n", expected.ownName ?? HANDOFF_OWN_NAME, ...SESSION_ID_ARGS],
-          ...(expected.launchArgs ?? STORED_ARGS),
-        ],
-        prompt: ANY_ARG,
-      },
-      fields,
-    );
-
-  // Runs the handoff in the pane of the old session. No run changes the configuration file.
-  const handOff = (
-    fixture: HandoffFixture,
-    file: string,
-    {
-      name = HANDOFF_NAME,
-      options = [],
-      herdr = [],
-      env = OLD_PANE,
-    }: { name?: string; options?: string[]; herdr?: HerdrAnswer[]; env?: NodeJS.ProcessEnv } = {},
-  ) =>
-    expectSameConfigFile(fixture.path, () =>
-      runStartCommand({ herdr, env }, ...["ticket-planner", "handoff", name, file, "--repo", REPO_KEY, ...options]),
-    );
-
-  // Hands off with success. It compares the output and the herdr arguments, and gives the start call and the fields of
-  // the prompt.
-  const goodHandoff = async (
-    fixture: HandoffFixture,
-    file: string,
-    {
-      session = sessionAnswer(),
-      tab = newTab,
-      ...input
-    }: { session?: HerdrAnswer; tab?: HerdrAnswer; name?: string; options?: string[] } = {},
-  ) => {
-    const { result, ghCalls, herdrCalls } = await handOff(fixture, file, { ...input, herdr: [tab, session] });
-
-    expect(result).toEqual({ code: 0, out: NEW_SESSION_ID_LINES, err: "" });
-    expect(herdrCalls).toEqual([tab.args, expectedCall(session.args)]);
-    expect(ghCalls).toEqual([]);
-    return { call: herdrCalls[1], fields: readPromptFields(herdrCalls[1].at(-1) ?? "") };
-  };
-
-  // Makes sure that the handoff added one session with the values of the entry and changed no other row. It gives the
-  // new row.
-  const expectNewSession = (
-    fixture: HandoffFixture,
-    before: ReturnType<typeof roleDatabaseTables>,
-    added: { roleId: number; entry: Entry; sessionId: string; reportPaneId?: string },
-  ) => {
-    const { roleSessions, ...others } = fixture.rows();
-    const { roleSessions: oldSessions, ...oldOthers } = before;
-    expect(others).toEqual(oldOthers);
-    expect(roleSessions.slice(0, -1)).toEqual(oldSessions);
-    const row = roleSessions[roleSessions.length - 1];
-    expect(row).toMatchObject({
-      role_id: added.roleId,
-      tab_id: NEW_SESSION.tabId,
-      pane_id: NEW_SESSION.paneId,
-      report_pane_id: added.reportPaneId ?? null,
-      started_at: expect.any(String) as string,
-    });
-    expect(startValueColumns(row)).toEqual(storedStartValues(added.entry, added.sessionId));
-    expect(added.sessionId).toMatch(UUID);
-    expect(added.sessionId).not.toBe(OLD_SESSION_ID);
-    return row;
-  };
-
-  // Runs a command that stops before the tab opens, and gives its error text.
-  const stoppedHandoff = async (
-    fixture: HandoffFixture,
-    run: () => ReturnType<typeof runStartCommand>,
-  ): Promise<string> => {
-    // A read with rows() makes a missing file.
-    const sessionRows = () => (existsSync(fixture.dbPath) ? fixture.rows().roleSessions : []);
-    const before = sessionRows();
-
-    const { result, herdrCalls } = await run();
-
-    expect(result).toMatchObject({ code: 1, out: "" });
-    expect(herdrCalls.filter(([group, action]) => group === "tab" && action === "create")).toEqual([]);
-    expect(sessionRows()).toEqual(before);
-    return result.err;
-  };
+  const writeHandoff = (fixture: HandoffFixture, name = "1.md", at: { slug?: string; run?: number } = {}): string =>
+    writeHandoffFile(runFolderOf(fixture, at), name);
 
   describe("the values of the new session", () => {
     it("are the stored values of the old session, and not the configured ones", async () => {
@@ -1838,7 +1745,7 @@ describe("ticket-planner handoff", () => {
         options: [...TO_CLAUDE, "--config", "{}"],
       });
 
-      const entry = entryWith({ model: "opus", config: {} });
+      const entry = entryWith("ticket-planner", { model: "opus", config: {} });
       expectNewSession(fixture, before, { roleId, entry, sessionId: sessionIdOf(call) });
     });
 
@@ -1872,7 +1779,7 @@ describe("ticket-planner handoff", () => {
       ["no stored config", { config: null }],
       ["no stored subagents", { subagents: null }],
     ])("are the configured values with the override on top after a session with %s", async (_name, missing) => {
-      const configured = entryWith({ effort: "medium" });
+      const configured = entryWith("ticket-planner", { effort: "medium" });
       const fixture = useHandoff({ sessions: { ...completeSessions(), "ticket-planner": configured } });
       const roleId = await fixture.seedTicketPlanner(
         missing === undefined ? {} : { startValues: { ...storedValues(STORED), ...missing } },
@@ -1937,8 +1844,6 @@ describe("ticket-planner handoff", () => {
       await fixture.seedTicketPlanner({ startValues: storedValues(STORED) });
       return fixture;
     };
-    const nameProblem = (value: string) =>
-      `the name of the handoff file must be <number>.md, with a number from 1 and no leading zero: ${JSON.stringify(value)}\n`;
 
     it("stop the command for a missing file", async () => {
       const fixture = await useStored();
@@ -1963,7 +1868,7 @@ describe("ticket-planner handoff", () => {
       const fixture = await useStored();
       const file = writeHandoff(fixture, name);
 
-      expect(await stoppedHandoff(fixture, () => handOff(fixture, file))).toBe(nameProblem(file));
+      expect(await stoppedHandoff(fixture, () => handOff(fixture, file))).toBe(handoffNameProblem(file));
     });
 
     it("give the problems of the file name and of --subagents in one run", async () => {
@@ -1972,7 +1877,7 @@ describe("ticket-planner handoff", () => {
 
       const err = await stoppedHandoff(fixture, () => handOff(fixture, file, { options: ["--subagents", "x"] }));
 
-      expect(err.startsWith(`${nameProblem(file)}--subagents is not valid JSON: `)).toBe(true);
+      expect(err.startsWith(`${handoffNameProblem(file)}--subagents is not valid JSON: `)).toBe(true);
       expect(err.trimEnd().split("\n")).toHaveLength(2);
     });
 
