@@ -15,6 +15,7 @@ const ROOT_COMMANDS = [
   "doctor",
   "install-skills",
   "model",
+  "name-codex-session",
   "spec-planner",
   "ticket-planner",
   "orchestrator",

@@ -37,6 +37,7 @@ import { verify } from "./verify.js";
 import { specPlanner } from "./spec-planner.js";
 import { orchestrator } from "./orchestrator.js";
 import { ticketPlanner } from "./ticket-planner.js";
+import { nameCodexSession } from "./name-codex-session.js";
 
 export const commands: RegisterCommand[] = [
   showConfig,
@@ -48,6 +49,7 @@ export const commands: RegisterCommand[] = [
   specPlanner,
   ticketPlanner,
   orchestrator,
+  nameCodexSession,
 ];
 
 export const taskCommands: RegisterCommand[] = [

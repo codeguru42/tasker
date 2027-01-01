@@ -418,6 +418,12 @@ old session. See [the reference](references/orchestrator.md#tasker-orchestrator-
 Prints the report of an orchestrator from the values in its options, and needs no task. See
 [the reference](references/report.md#tasker-orchestrator-report).
 
+### `tasker name-codex-session`
+
+Gives a new Codex session its own name and proves the name. With `--session-id`, it also stores the Codex ID of the
+session. The new session runs the command in its own shell. See
+[the reference](references/name-codex-session.md#tasker-name-codex-session).
+
 ### `tasker model`
 
 Prints the assistant roles and the session roles of a repo as JSON, or sets one role. It sets the provider, the model,
