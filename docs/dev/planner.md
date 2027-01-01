@@ -260,7 +260,10 @@ The session does these steps in this order:
    handoff note. After both reads succeed, do the steps of
    [The states of the outside proposals](shared/pane-proposals.md#the-states-of-the-outside-proposals).
 6. Sort the kept findings, as [The kept findings](#the-kept-findings) says.
-7. Go on with the work. Only now can the session start a subagent, also for a waiting pane proposal file.
+7. Go on with the work. Only now can the session start a planner subagent, a ticket list subagent or a ticket list
+   review subagent. This limit also holds for the planner subagent of a waiting pane proposal file. The limit does not
+   hold for the subagents of a question pane: the opener subagent, the reuse subagent and the write subagent.
+   [Terms](question-pane/question-pane.md#terms) defines them.
 
 The handoff file gives the work. The session does no step again that the file gives as done. The handoff note of the
 spec is another file.
@@ -331,7 +334,8 @@ old session did not settle. The handoff file gives the kept findings, as
 
 The new session sorts the kept findings into two groups. The first group holds each finding that can change a planned
 ticket. The second group holds the other findings. This judgment is open on purpose. The session asks the user no
-question at the sort. The sort comes after the start steps and before each start of a subagent.
+question at the sort. [The start after a handoff](#the-start-after-a-handoff) gives the place of the sort and the
+subagents that wait for it.
 
 To settle a kept finding, the session asks the user in its own question pane. For an approved finding, it writes a pane
 proposal file, as [Pane proposal files](shared/pane-proposals.md) says. The text after the list gives the time of this

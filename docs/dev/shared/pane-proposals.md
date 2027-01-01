@@ -498,8 +498,9 @@ these steps in this order:
 7. Ask for the word of the user in the own question pane.
 
 If no file waits for the word of the user, the session gives no notice and asks no question. After a handoff, the
-planner subagents of the files that the handoff file names start only after the files with no field. They also start
-only after the sort of [the kept findings](../planner.md#the-kept-findings).
+planner subagents of the files that the handoff file names start only after the files with no field.
+[The start after a handoff](../planner.md#the-start-after-a-handoff) gives the step at which these planner subagents can
+start.
 
 These terms have the meanings below in this section:
 
@@ -531,8 +532,8 @@ For each file with the field that the item names as waiting, the session starts 
 takes one file. Several planner subagents can run at the same time.
 [The count of planner subagents](../planner-subagent/planner-subagent.md#the-count-of-planner-subagents) limits them.
 
-Before these starts, the session sorts [the kept findings](../planner.md#the-kept-findings).
-[The wait for the ticket list](#the-wait-for-the-ticket-list) also holds before these starts.
+[The start after a handoff](../planner.md#the-start-after-a-handoff) gives the step at which these planner subagents can
+start. [The wait for the ticket list](#the-wait-for-the-ticket-list) also holds before these starts.
 
 If a file of its own folder that the item names is missing or has the state `ended`, that file is done. The new session
 does nothing for it. The same holds for the state `in spec`. The new session handles a pane proposal file with the state
