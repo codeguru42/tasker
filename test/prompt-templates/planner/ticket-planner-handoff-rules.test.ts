@@ -207,6 +207,9 @@ describe("the handoff files of a ticket planner", () => {
     "The item gives each kept finding in full.",
     "A proposal gives the file, the change and each open issue that overlaps with it.",
     "A waiting decision gives the question with its choices.",
+    "An approved finding with no pane proposal file yet can still wait, as [The kept findings](../planner.md#the-kept-findings) says.",
+    "For such a finding, the item also gives the answer of the user with the question id.",
+    "It also says whether the change is made.",
     "A kept finding stands only in this item, and not in the item for the questions with no answer.",
     "A kept finding that is still open at the next handoff goes in the next handoff file.",
   ])("have this rule for the kept findings: %s", (words) => {
@@ -328,14 +331,13 @@ describe("the kept findings of a ticket planner handoff", () => {
     "The sort comes after the start steps and before each start of a subagent.",
     // The first group
     "The session settles the first group before it gives the ticket list to the user for the yes.",
-    "The changes of these findings go in the list first.",
     "If the list already has a valid yes, the session settles the first group right after the sort.",
-    "The rules for a change after the yes hold.",
     // The second group
     "The second group waits until the end of the work, as [The end of the ticket planner](#the-end-of-the-ticket-planner) says.",
     // The settle
     "To settle a kept finding, the session asks the user in its own question pane.",
     "For an approved finding, it writes a pane proposal file, as [Pane proposal files](shared/pane-proposals.md) says.",
+    "The text after the list gives the time of this write.",
   ])("have the rule: %s", (words) => {
     expect(section).toContain(words);
   });
@@ -385,7 +387,7 @@ describe("the kept findings of a ticket planner handoff", () => {
     "- The session tells the user in its own tab which kept findings still wait.",
     "It gives the path of the handoff file that holds them.",
     "- At an abort, this report comes before the forced end, because the forced end is the last call.",
-    "The reason: an approved finding becomes a pane proposal file, and that file waits for the yes to the ticket list.",
+    "The reason: no planner subagent works on an approved finding before the yes to the ticket list.",
     "That yes does not come after the stop or the abort.",
   ])("have the rule for a stop or an abort with no posted ticket: %s", (words) => {
     expect(section).toContain(words);
@@ -405,14 +407,28 @@ describe("the kept findings of a ticket planner handoff", () => {
   });
 
   it.each([
-    "No planner subagent starts for the pane proposal file of an approved finding of the first group.",
-    "This also holds right after a valid yes, when the wait for the ticket list already ended.",
-    "Before the yes, the session records the state `ended` for the file after the change is in the ticket list.",
-    "After a valid yes, the words of the user go in a work record, as [A gap in the approved spec](#a-gap-in-the-approved-spec) says.",
-    "After the write of this work record, the session records the state `ended` for the pane proposal file.",
-    "The pane proposal file of an approved finding of the second group waits for a planner subagent.",
-  ])("have the rule for the end of a pane proposal file: %s", (words) => {
+    // The first group
+    "For an approved finding of the first group, the session does these steps in this order:",
+    "1. Make the change. Before the yes, the change goes in the ticket list.",
+    "After a valid yes, do the steps of [A gap in the approved spec](#a-gap-in-the-approved-spec) for the answer.",
+    "These steps write a work record, or they drop a ticket.",
+    "That section also says which steps hold for a ticket set planner.",
+    "2. Right after the change, write the pane proposal file and record the state `ended` for it at once.",
+    "No planner subagent starts for this file.",
+    // A handoff before the write of the file
+    "Before the session writes the file, the finding still waits as a kept finding.",
+    "If a handoff comes first, the next handoff file gives the finding with the answer of the user.",
+    "The new session then does not ask again.",
+    "It goes on at the first step that is not done.",
+    // The second group
+    "For an approved finding of the second group, the session writes the file right after the answer.",
+    "The file waits for a planner subagent.",
+  ])("have the rule for the write of a pane proposal file: %s", (words) => {
     expect(section).toContain(words);
+  });
+
+  it("do not need a work record for the end of a pane proposal file", () => {
+    expect(section).not.toContain("After the write of this work record");
   });
 
   it("are in the points of the state ended", () => {
@@ -420,7 +436,7 @@ describe("the kept findings of a ticket planner handoff", () => {
       markdownSubsection(readDoc("docs/dev/planner-subagent/planner-subagent.md"), "The proposal state file"),
     );
     expect(states).toContain(
-      "- The change of a planned ticket by an approved kept finding, for the pane proposal file of this finding. [The kept findings](../planner.md#the-kept-findings) gives the rule.",
+      "- The write of the pane proposal file of an approved kept finding that changes or drops a planned ticket. [The kept findings](../planner.md#the-kept-findings) gives the rule.",
     );
   });
 
@@ -459,6 +475,12 @@ describe("the kept findings of a ticket planner handoff", () => {
     },
   ])("are an exception to the planner of a file in: $place", ({ text, words }) => {
     expect(flat(text)).toContain(words);
+  });
+
+  it("come before the write of their file in the pane proposal rules", () => {
+    expect(flat(markdownSection(paneProposals, "The write"))).toContain(
+      "For an approved [kept finding](../planner.md#the-kept-findings) that can change a planned ticket, step 3 comes after the change of the ticket. That section gives the order, and it wins over this one.",
+    );
   });
 
   it("do not keep the state waiting until the yes in each case", () => {
