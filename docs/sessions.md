@@ -99,7 +99,13 @@ A new session with the provider `codex` starts in this order:
 3. The session sends its ack, if the start asks for one. A question session gives its first reply at this point.
 4. The session starts its role work.
 
-Before the name step, the session does only its start reads. The command of the name step is
+Before the name step, the session does only its start reads. The start reads are the reads of docs and files before the
+role work. [The check of the handoff folder](dev/shared/handoff.md#the-check-of-the-handoff-folder) counts as a start
+read if its place is before the name step. Its message to the user about a newer file is a part of this check. A
+question session also shows its start line, as
+[The question session](dev/question-pane/question-pane.md#the-question-session) says.
+
+The command of the name step is
 [`tasker name-codex-session`](../skills/tasker/references/name-codex-session.md#tasker-name-codex-session). The session
 takes the command from the first of these cases that applies:
 
