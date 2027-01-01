@@ -1562,7 +1562,8 @@ An orchestrator with the provider `claude` does these steps at each start of a t
    leave out the type.
 
 These steps read the entry `task`. [The overrides of a start](../../sessions.md#the-overrides-of-a-start) win over the
-entry, also after a failed read.
+entry, also after a failed read. After a handoff, the stored entry `task` wins over the configuration, as
+[The overrides of a start](../../sessions.md#the-overrides-of-a-start) says.
 
 A fork gets the context of the orchestrator, and the prompt of a task subagent gives only the context of its ticket. The
 tool schema of the `Agent` tool says that a fork ignores `model` and `effort`.

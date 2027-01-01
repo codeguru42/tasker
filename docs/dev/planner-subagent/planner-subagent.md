@@ -113,8 +113,9 @@ planner subagent start:
 
 These steps read the entries `issue-planner`, `issue-draft`, `issue-review` and `issue-post`.
 [The overrides of a start](../../sessions.md#the-overrides-of-a-start) win over the entry, also after a failed read. The
-three fields of the prompt hold the values after the overrides. After a handoff of a ticket planner, the stored entries
-win over the configuration, as [The overrides of a start](../../sessions.md#the-overrides-of-a-start) says.
+three fields of the prompt hold the values after the overrides. After a handoff of a ticket planner or of an
+orchestrator, the stored entries win over the configuration, as
+[The overrides of a start](../../sessions.md#the-overrides-of-a-start) says.
 
 A subagent of the type `fork` gets the context of the orchestrator. The type `general-purpose` holds the Agent tool.
 

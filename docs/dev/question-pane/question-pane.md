@@ -622,6 +622,8 @@ An orchestrator with the provider `claude` does these steps at each start of an 
 
 These steps read the entries `opener` and `reuse`.
 [The overrides of a start](../../sessions.md#the-overrides-of-a-start) win over the entry, also after a failed read.
+After a handoff, the stored entries `opener` and `reuse` win over the configuration, as
+[The overrides of a start](../../sessions.md#the-overrides-of-a-start) says.
 
 An orchestrator with another provider reads no entry `opener` or `reuse`, as [`sessions`](../../config.md#sessions)
 says.
@@ -1850,8 +1852,9 @@ entry of its own role:
 - A ticket planner reads `.sessions["ticket-planner"].subagents.write`.
 
 [The overrides of a start](../../sessions.md#the-overrides-of-a-start) win over the entry, also after a failed read.
-This holds for the entry `write` of each pane owner. After a handoff of a ticket planner, the stored entries win over
-the configuration, as [The overrides of a start](../../sessions.md#the-overrides-of-a-start) says.
+This holds for the entry `write` of each pane owner. After a handoff of a ticket planner or of an orchestrator, the
+stored entries win over the configuration, as [The overrides of a start](../../sessions.md#the-overrides-of-a-start)
+says.
 
 With an entry, the `Agent` call gives the `effort` of the entry. It gives the `model` that
 [The model of the start](../planner-subagent/planner-subagent.md#the-model-of-the-start) gives for the `model` of the
