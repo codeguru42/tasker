@@ -96,6 +96,7 @@ async function startOrchestrator(io: Io, initialName: string, options: StartOpti
           repoKey,
           slug,
           initialName,
+          ownName,
           tabId,
           paneId,
           reportPaneId,

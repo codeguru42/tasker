@@ -231,7 +231,7 @@ describe("planner store records", () => {
     const store = await openPlannerStoreAt(root);
     expect(
       withRawDatabase(path, (db) => ({ version: schemaVersion(db), mode: db.prepare("PRAGMA journal_mode").get() })),
-    ).toEqual({ version: 6, mode: { journal_mode: "wal" } });
+    ).toEqual({ version: 7, mode: { journal_mode: "wal" } });
     store.close();
   });
 
@@ -1495,7 +1495,8 @@ describe("the orchestrators of the store", () => {
   };
   const SECOND_START = { ...START, tabId: "w1:t2", paneId: "w1:p2", reportPaneId: null };
 
-  const insert = (store: PlannerStore, start: typeof START = START): number => store.insertOrchestratorStart(start);
+  const insert = (store: PlannerStore, start: typeof START & { ownName?: string } = START): number =>
+    store.insertOrchestratorStart(start);
 
   const find = (store: PlannerStore) => store.findOrchestrator(START.repoKey, START.slug);
 
@@ -1553,7 +1554,17 @@ describe("the orchestrators of the store", () => {
       { id: firstId, role_id: 1 },
       { id: secondId, role_id: 1 },
     ]);
-    expect(find(store)).toEqual(SECOND_START);
+    expect(find(store)).toEqual({ ...SECOND_START, roleId: 1, ownName: null });
+  });
+
+  it("gives the own name of the newest start", async () => {
+    const { store } = await useStore();
+    insert(store, { ...START, ownName: "orchestrator-m31" });
+    expect(find(store)).toEqual({ ...START, roleId: 1, ownName: "orchestrator-m31" });
+
+    insert(store, { ...SECOND_START, ownName: "orchestrator-m31-orchestrator" });
+
+    expect(find(store)).toEqual({ ...SECOND_START, roleId: 1, ownName: "orchestrator-m31-orchestrator" });
   });
 
   it("makes a new role when the only role ended", async () => {
@@ -1568,7 +1579,7 @@ describe("the orchestrators of the store", () => {
       { id: 1, ended: 1 },
       { id: 2, ended: 0 },
     ]);
-    expect(find(store)).toEqual(SECOND_START);
+    expect(find(store)).toEqual({ ...SECOND_START, roleId: 2, ownName: null });
   });
 
   it.each<[string, (store: PlannerStore) => void]>([
@@ -1606,7 +1617,7 @@ describe("the orchestrators of the store", () => {
     remove(store, sessionId);
 
     expect(roleDatabaseTables(path)).toEqual(before);
-    expect(find(store)).toEqual(START);
+    expect(find(store)).toEqual({ ...START, roleId: 1, ownName: null });
   });
 
   it("adds a session to the role and removes only this session", async () => {
@@ -1621,11 +1632,39 @@ describe("the orchestrators of the store", () => {
       roles: before.roles,
       roleSessions: [{ id: firstId }, { id: sessionId, role_id: 1, tab_id: "w1:t2", pane_id: "w1:p2" }],
     });
-    expect(find(store)).toEqual(SECOND_START);
+    expect(find(store)).toEqual({ ...SECOND_START, roleId: 1, ownName: null });
 
     store.removeRoleSession(sessionId);
 
     expect(roleDatabaseTables(path)).toEqual(before);
+  });
+
+  it("stores the own name of a later session", async () => {
+    const { store, path } = await useStore();
+    insert(store, { ...START, ownName: "orchestrator-m31" });
+    const { tabId, paneId, reportPaneId } = SECOND_START;
+
+    store.addRoleSession({ roleId: 1, tabId, paneId, reportPaneId, orchestratorOwnName: "orchestrator-later" });
+
+    expect(roleDatabaseTables(path).roleSessions).toMatchObject([
+      { orchestrator_own_name: "orchestrator-m31" },
+      { orchestrator_own_name: "orchestrator-later" },
+    ]);
+    expect(find(store)?.ownName).toBe("orchestrator-later");
+  });
+
+  it("stores NULL for a later session with no own name", async () => {
+    const { store, path } = await useStore();
+    insert(store, { ...START, ownName: "orchestrator-m31" });
+    const { tabId, paneId, reportPaneId } = SECOND_START;
+
+    store.addRoleSession({ roleId: 1, tabId, paneId, reportPaneId });
+
+    expect(roleDatabaseTables(path).roleSessions).toMatchObject([
+      { orchestrator_own_name: "orchestrator-m31" },
+      { orchestrator_own_name: null },
+    ]);
+    expect(find(store)?.ownName).toBeNull();
   });
 
   it("stores no role when it cannot store the session", async () => {

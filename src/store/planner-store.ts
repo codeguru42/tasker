@@ -75,11 +75,14 @@ export function ticketPlannerStarted(found: TicketPlanner | undefined): boolean 
   return found !== undefined && found.endKind !== "forced";
 }
 
-// An orchestrator with an open role. tabId, paneId and reportPaneId are from its current session, which is the newest one.
+// An orchestrator with an open role. ownName, tabId, paneId and reportPaneId are from its current session, which is the
+// newest one.
 export interface Orchestrator {
+  roleId: number;
   repoKey: string;
   slug: string; // the name slug
   initialName: string;
+  ownName: string | null; // null for a session from before the own name column
   tabId: string | null;
   paneId: string | null;
   reportPaneId: string | null;
@@ -112,9 +115,16 @@ export interface PlannerStore {
   ): number;
   // Removes the role row and its session rows.
   removeTicketPlanner(roleId: number): void;
-  // Adds a session to the role and gives the ID of the session row. It changes no other row.
+  // Adds a session to the role and gives the ID of the session row. It changes no other row. Only a session of an
+  // orchestrator has orchestratorOwnName.
   addRoleSession(
-    input: { roleId: number; tabId: string; paneId: string; reportPaneId: string | null } & WithStartValues,
+    input: {
+      roleId: number;
+      tabId: string;
+      paneId: string;
+      reportPaneId: string | null;
+      orchestratorOwnName?: string;
+    } & WithStartValues,
   ): number;
   // Removes only the session row. The role row always stays.
   removeRoleSession(sessionId: number): void;
@@ -131,7 +141,13 @@ export interface PlannerStore {
   findOrchestrator(repoKey: string, slug: string): Orchestrator | undefined;
   // Stores one session. It uses the open role of the orchestrator, which keeps its first initial name, or makes a role.
   // It gives the ID of the session row.
-  insertOrchestratorStart(start: Orchestrator & { tabId: string; paneId: string } & WithStartValues): number;
+  insertOrchestratorStart(
+    start: Omit<Orchestrator, "roleId" | "ownName"> & {
+      ownName?: string;
+      tabId: string;
+      paneId: string;
+    } & WithStartValues,
+  ): number;
   // Removes the session row, and also the role row when the role has no other session.
   removeOrchestratorStart(sessionId: number): void;
   close(): void;
@@ -213,8 +229,9 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
       RETURNING id`),
     insertSession: db.prepare(`INSERT INTO role_sessions
       (role_id, tab_id, pane_id, report_pane_id, started_at,
-        session_id, provider_session_id, provider, model, effort, config, subagents)
-      VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)`),
+        session_id, provider_session_id, provider, model, effort, config, subagents,
+        orchestrator_own_name)
+      VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)`),
     find: db.prepare(newestStart("r.repo_key = ? AND r.initial_name = ?")),
     newest: db.prepare(newestStart("r.repo_key = ? AND r.milestone_slug = ?")),
     findOpen: db.prepare(newestStart("r.repo_key = ? AND r.milestone_slug = ? AND r.ended = 0")),
@@ -255,7 +272,8 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
       VALUES ('orchestrator', ?, ?, ?)
       RETURNING id AS roleId`),
     findOrchestrator: db.prepare(`SELECT r.id AS roleId, r.repo_key AS repoKey, r.milestone_slug AS slug,
-        r.initial_name AS initialName, s.tab_id AS tabId, s.pane_id AS paneId, s.report_pane_id AS reportPaneId
+        r.initial_name AS initialName, s.orchestrator_own_name AS ownName, s.tab_id AS tabId, s.pane_id AS paneId,
+        s.report_pane_id AS reportPaneId
       FROM roles r
       LEFT JOIN role_sessions s ON s.id = (SELECT max(id) FROM role_sessions WHERE role_id = r.id)
       WHERE r.role_type = 'orchestrator' AND r.ended = 0 AND r.repo_key = ? AND r.milestone_slug = ?
@@ -278,9 +296,10 @@ function storeSession(
     tabId: string | null;
     paneId: string | null;
     reportPaneId: string | null;
+    orchestratorOwnName?: string;
   } & WithStartValues,
 ): number {
-  const { roleId, tabId, paneId, reportPaneId, startValues } = session;
+  const { roleId, tabId, paneId, reportPaneId, orchestratorOwnName, startValues } = session;
   const { lastInsertRowid } = insertSession.run(
     roleId,
     tabId,
@@ -293,6 +312,7 @@ function storeSession(
     startValues?.effort ?? null,
     jsonOrNull(startValues?.config),
     jsonOrNull(startValues?.subagents),
+    orchestratorOwnName ?? null,
   );
   return Number(lastInsertRowid);
 }
@@ -425,9 +445,11 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
       const row = statements.findOrchestrator.get(repoKey, slug) as Orchestrator | undefined;
       if (row === undefined) return undefined;
       return {
+        roleId: row.roleId,
         repoKey: row.repoKey,
         slug: row.slug,
         initialName: row.initialName,
+        ownName: row.ownName,
         tabId: row.tabId,
         paneId: row.paneId,
         reportPaneId: row.reportPaneId,
@@ -437,7 +459,7 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
       return immediateTransaction(db, () => {
         const { roleId } = (statements.findOrchestrator.get(start.repoKey, start.slug) ??
           statements.insertOrchestrator.get(start.repoKey, start.slug, start.initialName)) as { roleId: number };
-        return storeSession(statements.insertSession, { ...start, roleId });
+        return storeSession(statements.insertSession, { ...start, roleId, orchestratorOwnName: start.ownName });
       });
     },
     removeOrchestratorStart(sessionId) {

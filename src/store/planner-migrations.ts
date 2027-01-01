@@ -81,4 +81,5 @@ ALTER TABLE role_sessions ADD COLUMN effort TEXT;
 ALTER TABLE role_sessions ADD COLUMN subagents TEXT;
 CREATE UNIQUE INDEX role_sessions_session_id ON role_sessions (session_id);
 ALTER TABLE role_sessions ADD COLUMN config TEXT;`,
+  "ALTER TABLE role_sessions ADD COLUMN orchestrator_own_name TEXT;",
 ];
