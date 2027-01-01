@@ -95,11 +95,15 @@ describe("the name step in docs/sessions.md", () => {
     ]);
   });
 
-  it("does not stop the session for a failed store after the proof", () => {
-    expect(sectionOf(PAGE, NAME_STEP)).toContain(
-      "If stderr says that the name is set and proved but the Codex ID is not stored, the session tells the user the " +
-        "error and goes on with its start.",
-    );
+  it("runs the command again only for a store that the sandbox blocked, and never stops for a failed store", () => {
+    expectOrder(sectionOf(PAGE, NAME_STEP), [
+      "One failure does not stop the session: a failed store of the Codex ID after the proof of the name.",
+      "This failure is no failed name step.",
+      "If the sandbox of Codex blocked the store, the session runs the same command again through the automatic review.",
+      "After a failure with another reason, or a failure after this review, the session tells the user the error.",
+      "Then it goes on with its start.",
+      "This also holds for each other error of the second run, because the first run proved the name.",
+    ]);
   });
 
   it("gives the check after a known start error of codex", () => {
@@ -140,6 +144,35 @@ describe("the name step in docs/sessions.md", () => {
     const texts = afterLinks.map((text) => text.split("](")[0]);
 
     expect(texts.filter((text) => text.includes("the name step of a Codex session"))).toHaveLength(1);
+  });
+});
+
+describe("a failed store of the Codex ID in the other docs", () => {
+  const REFERENCE = "skills/tasker/references/name-codex-session.md";
+  const failedStore = () => markdownSubsection(readDoc(REFERENCE), "A failed store");
+
+  it("gives the line of stderr in the reference", () => {
+    expect(failedStore().split("\n")).toContain(
+      "The name is set and proved. The Codex ID is not stored. If the sandbox of Codex blocked the store, run this " +
+        "command again through the automatic review. If not, or if it fails again, tell the user this error and go on " +
+        "with the start.",
+    );
+  });
+
+  it("gives the same rule in the reference", () => {
+    expectOrder(flat(failedStore()), [
+      "This error does not stop the session.",
+      "If the sandbox of Codex blocked the store, the session runs the same command again through the automatic review.",
+      "After a failure with another reason, or a failure after this review, the session tells the user the error.",
+      "Then it goes on with its start.",
+      "](../../../docs/sessions.md#the-name-step-of-a-codex-session)",
+    ]);
+  });
+
+  it("leaves the next step of the session to the name step in docs/dev/code/data-root.md", () => {
+    expect(flat(readDoc("docs/dev/code/data-root.md"))).toContain(
+      "If the command cannot get or store the ID, the column stays NULL. The name step says what the session then does.",
+    );
   });
 });
 

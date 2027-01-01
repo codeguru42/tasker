@@ -14,7 +14,9 @@ const SESSION_ID = "5d1c7a90-3f1e-4b57-8c55-2a6f7a0d9b11";
 const OWN_NAME = "ticket-planner-m1 x y'z";
 const GOOD_RESULT = { code: 0, out: `name: ${OWN_NAME}\ncodex id: ${CODEX_ID}\n`, err: "" };
 const NOT_STORED =
-  "The name is set and proved. The Codex ID is not stored. Tell the user this error and go on with the start.\n";
+  "The name is set and proved. The Codex ID is not stored. If the sandbox of Codex blocked the store, run this " +
+  "command again through the automatic review. If not, or if it fails again, tell the user this error and go on " +
+  "with the start.\n";
 
 const WITH_SESSION_ID = ["--session-id", SESSION_ID];
 
