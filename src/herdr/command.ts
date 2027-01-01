@@ -179,8 +179,8 @@ export function makeHerdrError(
   return buildHerdrError(args, stage, result, textArgument, herdrErrorDetails(result));
 }
 
-// Builds the error of a failed `herdr agent start` of a tab. herdr can print a timeout as plain text, with no JSON
-// error. The question pane does not use this function.
+// Builds the error of a failed `herdr agent start` in a tab or in a question pane. herdr can print a timeout as plain
+// text, with no JSON error.
 export function makeHerdrTabStartError(args: readonly string[], stage: string, result: ChildResult): HerdrCommandError {
   const details =
     herdrErrorDetails(result) ??

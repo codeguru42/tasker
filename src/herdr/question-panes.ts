@@ -6,6 +6,7 @@ import {
   commandText,
   herdrErrorDetails,
   makeHerdrError,
+  makeHerdrTabStartError,
   parseHerdrJson,
   requiredFieldError,
   requiredString,
@@ -187,16 +188,26 @@ async function proveFirstReply(
   });
 }
 
-function startFailure(
-  result: ChildResult,
-  args: readonly string[],
-): { code: string; message: string; command: string } {
-  const error = makeHerdrError(args, "start question session", result, true);
+function startFailure(error: HerdrCommandError): { code: string; message: string; command: string } {
   return {
     code: error.details?.code ?? error.code,
     message: error.details?.message ?? error.message,
     command: error.command,
   };
+}
+
+// The codes of the start errors after which a codex session can run in the pane.
+const CODEX_CAN_RUN_CODES: readonly string[] = ["timeout", "agent_name_not_found"];
+
+// Makes sure that a codex session runs in the pane after a start error. It throws if herdr finds no agent there, and
+// after each other start error.
+async function findCodexSession(
+  paneId: string,
+  startError: HerdrCommandError,
+  report: HerdrCommandReport,
+): Promise<void> {
+  if (!CODEX_CAN_RUN_CODES.includes(startError.code)) throw startError;
+  await herdrStep(["agent", "get", paneId], "find question session", report);
 }
 
 export async function openHerdrQuestionPane(
@@ -221,7 +232,11 @@ export async function openHerdrQuestionPane(
       allowFailure: true,
       textArgument: true,
     });
-    if (started.code !== 0) report.startError = startFailure(started, startArgs);
+    if (started.code !== 0) {
+      const startError = makeHerdrTabStartError(startArgs, "start question session", started);
+      report.startError = startFailure(startError);
+      if (input.kind === "codex") await findCodexSession(paneId, startError, report);
+    }
     const proof = await proveFirstReply(paneId, report, judge);
     return { paneId, proof, report };
   } catch (error) {
