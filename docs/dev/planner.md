@@ -660,6 +660,8 @@ The session starts two kinds of subagents for the list, one subagent at a time:
   each kind. The entries stand at `sessions.ticket-planner.subagents.ticket-list` and
   `sessions.ticket-planner.subagents.ticket-list-review`.
   [The overrides of a start](../sessions.md#the-overrides-of-a-start) win over the entry, also after a failed read.
+  After a handoff of a ticket planner, the stored entries win over the configuration, as
+  [The overrides of a start](../sessions.md#the-overrides-of-a-start) says.
 - The prompt gives no fact about the three issue keys. The prompt gives the initial name and no path of the spec or of
   the handoff note. The subagent reads both with the two commands of [The ticket planner](#the-ticket-planner).
 - For a ticket set planner, the prompt gives the path of `request.md` in `request_path`. It gives the name of the

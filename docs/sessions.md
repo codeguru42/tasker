@@ -243,6 +243,12 @@ running session and to all its subagents, for the whole session. The session fol
 - A session with no such field in its start prompt has no override. For example, a start by hand can give a prompt with
   no such field.
 
+After a handoff of a ticket planner, the field `subagent_overrides` holds all entries of the start values. It holds the
+entries of both levels, also when no start had an override. The points above hold for these entries too. A later change
+of the configuration does not change these entries. If the configuration has no entry for a subagent, its start still
+fails. A question session of the new session still uses the configured entry `question`. A later handoff keeps an
+override, as [The override options](../skills/tasker/references/ticket-planner.md#the-override-options) says.
+
 The second rule is for the provider. The provider of a running session is the provider with which it started, and not
 the configured provider. The option `--provider` or a later change of the configuration can make the two differ. The
 subagents of the session run under the provider of the running session.
