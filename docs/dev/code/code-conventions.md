@@ -152,10 +152,35 @@ git function with no operation adds the operation in the same change.
 4. Create `src/assistant/<id>/provider.ts`. It implements the interface in `src/assistant/provider.ts`, and it imports
    the types of the interface from there.
 5. Add a case for the id to the pick switch in `src/assistant/provider.ts`.
-6. The id is also a provider of the session roles. Make sure that herdr takes the id in `herdr agent start --kind`. Add
-   the start arguments to `SESSION_ARGS` in `src/commands/role-start.ts`. If no start flag gives the session its own
-   name, `nameCommand()` in the same file must give a command for it. Add a row for the id to the table of
-   [The seam of a provider](../../config.md#the-seam-of-a-provider).
+6. The id is also a provider of the session roles. Do these parts for the session roles:
+   - Make sure that herdr takes the id in `herdr agent start --kind`.
+   - Add the start arguments to `SESSION_ARGS` in `src/commands/role-start.ts`. Add a row for the id to the table of
+     [The seam of a provider](../../config.md#the-seam-of-a-provider).
+   - If no start flag gives the session its own name, `nameCommand()` in `src/commands/role-start.ts` must give a
+     command for it.
+   - Add the id to `SESSION_RENAMES` in `src/commands/ticket-planner.ts`. This table decides how
+     `tasker ticket-planner name` renames the running session. The value `undefined` means that tasker does not rename
+     the session, so it is right only if the session needs no rename.
+   - If the provider makes its own session ID, store this ID in `provider_session_id`. The code for `codex` in
+     `src/commands/ticket-planner.ts` and `src/store/planner-store.ts` is an example.
+   - Add the start arguments to `prompt-templates/question-pane/opener.md`, in the part for a planner and in the part
+     for an orchestrator.
+   - Decide what shows after a start error whether the session runs. The new provider needs its own check only if the
+     pane read does not show this. For `codex`, the check is `findCodexSession()` in `src/herdr/question-panes.ts`, step
+     6 of the orchestrator part of `opener.md`, and
+     [The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session).
+   - Add the provider to these sections of `docs/sessions.md`: "The read of the own name", "The start of a session by
+     the user" and "The start of a herdr session".
+   - Add the id to the lists of the providers in `skills/tasker/` and in
+     [docs/dev/orchestrator/quota.md](../orchestrator/quota.md).
+   - Some rules hold only for `pi` and `codex`, for example in [limits.md](../shared/limits.md) and
+     [question-pane.md](../question-pane/question-pane.md). Decide for each such rule whether it holds for the new
+     provider.
+
+   These parts are not a full list, because no compiler error shows a missing text or a missing branch. Search `src/`,
+   `docs/`, `prompt-templates/` and `skills/` for the id of a present provider, for example `codex`. Look at each text
+   or branch that treats the providers in different ways.
+
 7. Follow the rule "refuse, never drop" in the doc comment of the interface.
 8. Turn each neutral limit of `RunInput` into a rule of the assistant, or refuse the run.
 9. Give the doctor checks of the provider from `doctorChecks()`.
