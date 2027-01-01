@@ -257,7 +257,7 @@ reads the outside proposals behind each outside link and the file `proposal-stat
 commands change none of them and make no role database.
 
 Only `tasker ticket-planner start`, `tasker ticket-planner name` and `tasker ticket-planner end` change the state of a
-ticket planner in the role database.
+ticket planner in the role database. `tasker name-codex-session` changes only a row in `role_sessions`.
 
 The row of an orchestrator in `roles` has the type `orchestrator`, its repo key, its name slug and its initial name. The
 name slug is the initial name by the rule of the milestone slug. The column `milestone_slug` holds it, also for a ticket
@@ -300,17 +300,23 @@ with the overrides of the start on top. The base values are the values of the ro
 role, if none of the five values is NULL. The five values are `provider`, `model`, `effort`, `config` and `subagents`.
 [The overrides of a start](../../sessions.md#the-overrides-of-a-start) defines an override.
 
-| Column                | What it holds                                                                                                     |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `session_id`          | The random UUID that tasker gave the session with `--session-id`.                                                 |
-| `provider_session_id` | The session ID that the provider made. NULL for `claude` and for `pi`, because both use the session ID of tasker. |
-| `provider`            | The provider of the session.                                                                                      |
-| `model`               | The model of the session.                                                                                         |
-| `effort`              | The effort of the session.                                                                                        |
-| `config`              | The `config` of the session as JSON text, with no default filled in. `{}` if there is none.                       |
-| `subagents`           | The model and the effort of each subagent of both levels as JSON text.                                            |
+| Column                | What it holds                                                                                                                                                                             |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `session_id`          | The random UUID that tasker made for the session. `claude` and `pi` get it with `--session-id`.                                                                                           |
+| `provider_session_id` | The session ID that the provider made. NULL for `claude` and for `pi`, because both use the session ID of tasker. For `codex`, it is the Codex ID, or NULL until the name step stores it. |
+| `provider`            | The provider of the session.                                                                                                                                                              |
+| `model`               | The model of the session.                                                                                                                                                                 |
+| `effort`              | The effort of the session.                                                                                                                                                                |
+| `config`              | The `config` of the session as JSON text, with no default filled in. `{}` if there is none.                                                                                               |
+| `subagents`           | The model and the effort of each subagent of both levels as JSON text.                                                                                                                    |
 
 Two rows cannot have the same session ID. A row that an older schema version stored has NULL in each of these columns.
+
+The Codex ID is the ID that Codex makes for a session. A new Codex session stores it in its row with
+`tasker name-codex-session` and the option `--session-id`. This is a part of
+[the name step](../../sessions.md#the-name-step-of-a-codex-session). If the command cannot get or store the ID, the
+column stays NULL, and the session tells the user the error. `tasker ticket-planner name` stores the ID together with
+the new row. If it cannot get the ID, it stops and stores no row.
 
 The row holds one set of subagent values, as they were at the start. The row is a history of the start, so a later
 change of the configuration does not change it. A subagent start reads the configuration again, so a subagent can run
