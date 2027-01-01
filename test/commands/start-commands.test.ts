@@ -314,7 +314,8 @@ describe("the override options of a start", () => {
   }
 
   it.each([
-    { group: "orchestrator", command: "start", note: ONE_START_NOTE, otherNote: HANDOFF_KEEPS_NOTE },
+    { group: "orchestrator", command: "start", note: HANDOFF_KEEPS_NOTE, otherNote: ONE_START_NOTE },
+    { group: "orchestrator", command: "handoff", note: HANDOFF_KEEPS_NOTE, otherNote: ONE_START_NOTE },
     { group: "spec-planner", command: "start", note: ONE_START_NOTE, otherNote: HANDOFF_KEEPS_NOTE },
     { group: "ticket-planner", command: "start", note: HANDOFF_KEEPS_NOTE, otherNote: ONE_START_NOTE },
     { group: "ticket-planner", command: "handoff", note: HANDOFF_KEEPS_NOTE, otherNote: ONE_START_NOTE },
@@ -329,6 +330,7 @@ describe("the override options of a start", () => {
 
   it.each([
     ["orchestrator", "start"],
+    ["orchestrator", "handoff"],
     ["spec-planner", "start"],
     ["ticket-planner", "start"],
     ["ticket-planner", "handoff"],

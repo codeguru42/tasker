@@ -10,6 +10,7 @@ import {
   familyTemplatePath,
   firstSpecPlannerPrompt,
   fragmentProblems,
+  orchestratorHandoffPrompt,
   orchestratorMilestonePrompt,
   orchestratorSetPrompt,
   promptFileProblems,
@@ -364,6 +365,38 @@ describe("orchestratorSetPrompt", () => {
 
   it("gives the report pane", () => {
     const prompt = orchestratorSetPrompt({ ...values, reportPaneId: "w11:p20" });
+    expect(readPromptFields(prompt)).toMatchObject({ report_pane_id: "w11:p20" });
+  });
+});
+
+describe("orchestratorHandoffPrompt", () => {
+  const folder = join(sep, "data", "orchestrator");
+  const values = {
+    repoKey: "tasker",
+    initialName: "M31 — Orchestrator",
+    ownName: "orchestrator-m31",
+    folder,
+    handoffPath: join(folder, "handoffs", "2.md"),
+    subagentOverrides: '{"write":{"effort":"high"}}',
+  };
+
+  it("gives all fields, with null for a missing report pane", () => {
+    const prompt = orchestratorHandoffPrompt(values);
+    expect(prompt).toContain("This start is a start after a handoff.");
+    expect(readPromptFields(prompt)).toEqual({
+      repo_key: "tasker",
+      initial_name: "M31 — Orchestrator",
+      own_name: "orchestrator-m31",
+      orchestrator_folder: folder,
+      report_pane_id: null,
+      scripts_dir: herdrScriptsDir,
+      session_handoff_path: values.handoffPath,
+      subagent_overrides: '{"write":{"effort":"high"}}',
+    });
+  });
+
+  it("gives the report pane", () => {
+    const prompt = orchestratorHandoffPrompt({ ...values, reportPaneId: "w11:p20" });
     expect(readPromptFields(prompt)).toMatchObject({ report_pane_id: "w11:p20" });
   });
 });

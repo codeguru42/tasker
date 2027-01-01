@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { commands } from "../../src/commands/index.js";
 import type { Milestone } from "../../src/issues/milestone.js";
@@ -25,13 +25,30 @@ import {
   sessionStartAnswer,
   sessionStartFailure,
 } from "../helpers/herdr.js";
-import { openPlannerStoreAt } from "../helpers/planner-store.js";
+import { openPlannerStoreAt, withPlannerStoreAt } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
-import { orchestratorMilestonePrompt, orchestratorSetPrompt } from "../helpers/prompt-templates.js";
+import {
+  orchestratorHandoffPrompt,
+  orchestratorMilestonePrompt,
+  orchestratorSetPrompt,
+} from "../helpers/prompt-templates.js";
 import { EMPTY_STATE_TABLE } from "../helpers/question-files.js";
+import {
+  entryWith,
+  handoffNameProblem,
+  NEW_SESSION,
+  NEW_SESSION_ID_LINES,
+  NEW_SESSION_STILL_RUNS,
+  OLD_PANE,
+  OLD_SESSION,
+  roleHandoff,
+  storedValues,
+  subagentsOf,
+  writeHandoffFile,
+} from "../helpers/role-handoff.js";
 import { runStartCommand } from "../helpers/start-commands.js";
 import { roleDatabaseTables, startValueColumns, storedStartValues, withRawDatabase } from "../helpers/store.js";
-import { writeFileWithParents } from "../helpers/temp.js";
+import { useTempDir, writeFileWithParents } from "../helpers/temp.js";
 
 const REPO_KEY = "codeguru42/tasker";
 const TITLE = "M31 — Orchestrator";
@@ -524,5 +541,425 @@ describe("orchestrator start", () => {
       expect(out).toContain(text);
     }
     for (const text of ["--new-tab", "--no-session", "--handoff"]) expect(out).not.toContain(text);
+  });
+});
+
+describe("orchestrator handoff", () => {
+  const SET_TITLE = "Docs fix";
+  const SET_SLUG = "docs-fix";
+  const SET_OWN_NAME = "orchestrator-docs-fix";
+  const REPORT_PANE = "w1:p3";
+  const newTab = newTabAnswer(OWN_NAME, NEW_SESSION);
+
+  // The configured values differ from the stored ones in the session and in one subagent.
+  const CONFIGURED = entryWith("orchestrator", { model: "sonnet", effort: "medium" });
+  const CONFIGURED_ARGS = ["--model", "sonnet", "--effort", "medium"];
+  const STORED = entryWith("orchestrator", {
+    model: "opus",
+    effort: "high",
+    subagents: { ...subagentsOf(CONFIGURED), task: { model: "opus", effort: "high" } },
+  });
+  const STORED_ARGS = ["--model", "opus", "--effort", "high"];
+
+  const { sessionAnswer, handOff, goodHandoff, expectNewSession, stoppedHandoff } = roleHandoff({
+    role: "orchestrator",
+    repoKey: REPO_KEY,
+    initialName: TITLE,
+    ownName: OWN_NAME,
+    agentName: "orchestrator-m31-1",
+    launchArgs: STORED_ARGS,
+  });
+
+  // A data root with no session. seed() stores the first session and gives the role ID.
+  function useHandoff(repoFields: Record<string, unknown> = {}) {
+    const fixture = useOrchestrator({ sessions: { ...completeSessions(), orchestrator: CONFIGURED }, ...repoFields });
+    type Start = Parameters<Awaited<ReturnType<typeof openPlannerStoreAt>>["insertOrchestratorStart"]>[0];
+    const seed = (fields: Partial<Start> = {}): Promise<number> =>
+      withPlannerStoreAt(fixture.dataRoot, (store) => {
+        const start = {
+          ...{ repoKey: REPO_KEY, slug: SLUG, initialName: TITLE, ownName: OWN_NAME, reportPaneId: null },
+          ...OLD_SESSION,
+          startValues: storedValues(STORED),
+          ...fields,
+        };
+        store.insertOrchestratorStart(start);
+        const found = store.findOrchestrator(start.repoKey, start.slug);
+        if (found === undefined) throw new Error("the store has no orchestrator");
+        return found.roleId;
+      });
+    return { ...fixture, seed };
+  }
+
+  describe("the values of the new session", () => {
+    it("are the stored values of the old session, and not the configured ones", async () => {
+      const fixture = useHandoff();
+      const roleId = await fixture.seed();
+      const before = fixture.rows();
+
+      const { call, fields } = await goodHandoff(fixture, writeHandoffFile(fixture.folder));
+
+      const row = expectNewSession(fixture, before, { roleId, entry: STORED, sessionId: sessionIdOf(call) });
+      expect(row.orchestrator_own_name).toBe(OWN_NAME);
+      expect(fields.subagent_overrides).toBe(row.subagents);
+    });
+
+    it("have the value of --subagents on top, and a second handoff keeps it", async () => {
+      const fixture = useHandoff();
+      const roleId = await fixture.seed();
+      const entry = { ...STORED, subagents: { ...subagentsOf(STORED), task: { model: "opus", effort: "low" } } };
+      const before = fixture.rows();
+
+      const first = await goodHandoff(fixture, writeHandoffFile(fixture.folder), {
+        options: ["--subagents", '{"task": {"effort": "low"}}'],
+      });
+      expectNewSession(fixture, before, { roleId, entry, sessionId: sessionIdOf(first.call) });
+      const between = fixture.rows();
+      const second = await goodHandoff(fixture, writeHandoffFile(fixture.folder, "2.md"), {
+        session: sessionAnswer({}, { agentName: "orchestrator-m31-2" }),
+      });
+
+      expectNewSession(fixture, between, { roleId, entry, sessionId: sessionIdOf(second.call) });
+      expect(JSON.parse(String(second.fields.subagent_overrides))).toEqual(entry.subagents);
+    });
+
+    it("are the configured values with the override on top after a session with no start values", async () => {
+      const fixture = useHandoff();
+      const roleId = await fixture.seed({ startValues: undefined });
+      const before = fixture.rows();
+
+      const { call } = await goodHandoff(fixture, writeHandoffFile(fixture.folder), {
+        session: sessionAnswer({}, { launchArgs: ["--model", "sonnet", "--effort", "high"] }),
+        options: ["--effort", "high"],
+      });
+
+      const entry = { ...CONFIGURED, effort: "high" };
+      expectNewSession(fixture, before, { roleId, entry, sessionId: sessionIdOf(call) });
+    });
+
+    it("are the values of a second start after a handoff", async () => {
+      const fixture = useHandoff();
+      const roleId = await fixture.seed();
+      await goodHandoff(fixture, writeHandoffFile(fixture.folder));
+      const session = fixture.sessionAnswer({}, { sessionArgs: CONFIGURED_ARGS });
+      const start = await runStartCommand({ gh: [OPEN_MILESTONE], herdr: [tabAnswer, session] }, ...START);
+      expect(start.result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+      const before = fixture.rows();
+
+      const { call } = await goodHandoff(fixture, writeHandoffFile(fixture.folder, "2.md"), {
+        session: sessionAnswer({}, { agentName: "orchestrator-m31-2", launchArgs: CONFIGURED_ARGS }),
+      });
+
+      expectNewSession(fixture, before, { roleId, entry: CONFIGURED, sessionId: sessionIdOf(call) });
+    });
+
+    it("do not change the values of orchestrator start", async () => {
+      const fixture = useHandoff();
+      await fixture.seed();
+      const session = fixture.sessionAnswer({}, { sessionArgs: CONFIGURED_ARGS });
+
+      const { result, herdrCalls } = await runStartCommand(
+        { gh: [OPEN_MILESTONE], herdr: [tabAnswer, session] },
+        ...START,
+      );
+
+      expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+      expect(startValueColumns(fixture.rows().roleSessions[1])).toEqual(
+        storedStartValues(CONFIGURED, sessionIdOf(herdrCalls[1])),
+      );
+    });
+  });
+
+  describe("the prompt", () => {
+    it.each([
+      { name: "the pane of --report-to", options: ["--report-to", REPORT_PANE], reportPaneId: REPORT_PANE },
+      { name: "null without --report-to", options: [], reportPaneId: undefined },
+    ])("gives the start data with $name", async ({ options, reportPaneId }) => {
+      const fixture = useHandoff();
+      const roleId = await fixture.seed();
+      const before = fixture.rows();
+      const file = writeHandoffFile(fixture.folder);
+
+      const { call, fields } = await goodHandoff(fixture, file, { options });
+
+      expect(fields.report_pane_id).toBe(reportPaneId ?? null);
+      expect(call.at(-1)).toBe(
+        orchestratorHandoffPrompt({
+          repoKey: REPO_KEY,
+          initialName: TITLE,
+          ownName: OWN_NAME,
+          folder: fixture.folder,
+          reportPaneId,
+          handoffPath: file,
+          subagentOverrides: JSON.stringify(STORED.subagents),
+        }).replaceAll("\n", " "),
+      );
+      expectNewSession(fixture, before, { roleId, entry: STORED, sessionId: sessionIdOf(call), reportPaneId });
+    });
+
+    it.each(["m31: orchestrator", `M31 — "Orchestrator" \\ '`])(
+      "gives the stored initial name %s for another form of the name",
+      async (initialName) => {
+        const fixture = useHandoff();
+        await fixture.seed({ initialName });
+
+        const { fields } = await goodHandoff(fixture, writeHandoffFile(fixture.folder));
+
+        expect(fields).toMatchObject({ initial_name: initialName, own_name: OWN_NAME });
+      },
+    );
+
+    it("gives the data of a ticket set from the same template", async () => {
+      const fixture = useHandoff();
+      await fixture.seed({ slug: SET_SLUG, initialName: SET_TITLE, ownName: SET_OWN_NAME });
+      const folder = fixture.folderOf(SET_SLUG);
+
+      const { call, fields } = await goodHandoff(fixture, writeHandoffFile(folder), {
+        name: SET_SLUG,
+        tab: newTabAnswer(SET_OWN_NAME, NEW_SESSION),
+        session: sessionAnswer({}, { ownName: SET_OWN_NAME, agentName: `${SET_OWN_NAME}-1` }),
+      });
+
+      expect(fields).toMatchObject({
+        initial_name: SET_TITLE,
+        own_name: SET_OWN_NAME,
+        orchestrator_folder: folder,
+      });
+      expect(call.at(-1)).toContain("This start is a start after a handoff.");
+    });
+  });
+
+  describe("the names of the new session", () => {
+    it("have the number of the file in the herdr agent name only", async () => {
+      const fixture = useHandoff();
+      await fixture.seed();
+
+      // goodHandoff compares the label of the tab and the own name.
+      const { fields } = await goodHandoff(fixture, writeHandoffFile(fixture.folder, "2.md"), {
+        session: sessionAnswer({}, { agentName: "orchestrator-m31-2" }),
+      });
+
+      expect(fields.own_name).toBe(OWN_NAME);
+    });
+
+    it("keep the number in the herdr agent name of a long own name", async () => {
+      const fixture = useHandoff();
+      const slug = "fix-every-broken-link-in-the-docs";
+      const ownName = `orchestrator-${slug}`;
+      const agentName = "orchestrator-fix-every-broken-10";
+      await fixture.seed({ slug, initialName: "Fix every broken link in the docs", ownName });
+
+      const { fields } = await goodHandoff(fixture, writeHandoffFile(fixture.folderOf(slug), "10.md"), {
+        name: slug,
+        tab: newTabAnswer(ownName, NEW_SESSION),
+        session: sessionAnswer({}, { ownName, agentName }),
+      });
+
+      expect(agentName).toHaveLength(32);
+      expect(fields.own_name).toBe(ownName);
+    });
+
+    // goodHandoff expects no gh call here, so the state of the milestone does not matter.
+    it("come from the stored own name with no search of the milestone", async () => {
+      const fixture = useHandoff();
+      const ownName = "orchestrator-old-title";
+      await fixture.seed({ ownName });
+
+      const { fields } = await goodHandoff(fixture, writeHandoffFile(fixture.folder), {
+        tab: newTabAnswer(ownName, NEW_SESSION),
+        session: sessionAnswer({}, { ownName, agentName: `${ownName}-1` }),
+      });
+
+      expect(fields.own_name).toBe(ownName);
+      expect(fixture.rows().roleSessions[1].orchestrator_own_name).toBe(ownName);
+    });
+  });
+
+  describe("the own name after a session with no own name", () => {
+    const SLUG_OWN_NAME = `orchestrator-${SLUG}`;
+    const OTHER_FORM = "M31: Orchestrator -";
+
+    it.each<{ name: string; milestones: Milestone[]; ownName: string }>([
+      { name: "one open match", milestones: [{ title: TITLE, state: "open" }], ownName: OWN_NAME },
+      { name: "one closed match", milestones: [{ title: TITLE, state: "closed" }], ownName: OWN_NAME },
+      { name: "no match", milestones: [{ title: "M32 — Other", state: "open" }], ownName: SLUG_OWN_NAME },
+      {
+        name: "two matches with one first word",
+        milestones: [
+          { title: TITLE, state: "open" },
+          { title: "m31 orchestrator", state: "closed" },
+        ],
+        ownName: OWN_NAME,
+      },
+    ])("is $ownName for $name", async ({ milestones, ownName }) => {
+      const fixture = useHandoff();
+      const roleId = await fixture.seed({ ownName: undefined });
+      const before = fixture.rows();
+
+      const { call, fields } = await goodHandoff(fixture, writeHandoffFile(fixture.folder), {
+        gh: [readAnswer(...milestones)],
+        tab: newTabAnswer(ownName, NEW_SESSION),
+        session: sessionAnswer({}, { ownName, agentName: `${ownName}-1` }),
+      });
+
+      expect(fields.own_name).toBe(ownName);
+      const row = expectNewSession(fixture, before, { roleId, entry: STORED, sessionId: sessionIdOf(call) });
+      expect(row.orchestrator_own_name).toBe(ownName);
+    });
+
+    it("stops the command for two matches with different first words", async () => {
+      const fixture = useHandoff();
+      await fixture.seed({ ownName: undefined });
+      const file = writeHandoffFile(fixture.folder);
+      const gh = [readAnswer({ title: TITLE, state: "open" }, { title: OTHER_FORM, state: "closed" })];
+
+      expect(await stoppedHandoff(fixture, () => handOff(fixture, file, { gh }))).toBe(
+        `more than one milestone has the slug ${SLUG}: "${TITLE}" (open), "${OTHER_FORM}" (closed)\n`,
+      );
+    });
+
+    it("stops the command for a failed read of the milestones", async () => {
+      const fixture = useHandoff();
+      await fixture.seed({ ownName: undefined });
+      const file = writeHandoffFile(fixture.folder);
+      const gh = [failedGhAnswer(readAnswer(), "HTTP 500\n")];
+
+      expect(await stoppedHandoff(fixture, () => handOff(fixture, file, { gh }))).toMatch(/HTTP 500/);
+    });
+
+    // A Jira tracker has no milestones, and a read of them is an error.
+    it("is the name slug for a Jira repo", async () => {
+      const fixture = useHandoff({ issueTracker: { provider: "jira", project: "TEST" } });
+      await fixture.seed({ slug: SET_SLUG, initialName: SET_TITLE, ownName: undefined });
+
+      const { fields } = await goodHandoff(fixture, writeHandoffFile(fixture.folderOf(SET_SLUG)), {
+        name: SET_TITLE,
+        tab: newTabAnswer(SET_OWN_NAME, NEW_SESSION),
+        session: sessionAnswer({}, { ownName: SET_OWN_NAME, agentName: `${SET_OWN_NAME}-1` }),
+      });
+
+      expect(fields.own_name).toBe(SET_OWN_NAME);
+    });
+  });
+
+  describe("an error before the tab", () => {
+    it("names the absolute path of a missing file", async () => {
+      const fixture = useHandoff();
+      await fixture.seed();
+      const file = join(fixture.folder, "handoffs", "1.md");
+
+      expect(await stoppedHandoff(fixture, () => handOff(fixture, relative(process.cwd(), file)))).toBe(
+        `the handoff file ${file} does not exist\n`,
+      );
+    });
+
+    it("gives the form of the name for a dated file, and also the problem of an option", async () => {
+      const fixture = useHandoff();
+      await fixture.seed();
+      const file = writeHandoffFile(fixture.folder, "2026-12-25-1530-orchestrator.md");
+
+      expect(await stoppedHandoff(fixture, () => handOff(fixture, file))).toBe(handoffNameProblem(file));
+      const err = await stoppedHandoff(fixture, () => handOff(fixture, file, { options: ["--config", "[]"] }));
+      expect(err).toBe(`${handoffNameProblem(file)}--config must be a JSON object\n`);
+    });
+
+    it("names the missing argument when the command has no file", async () => {
+      const fixture = useHandoff();
+      await fixture.seed();
+
+      const err = await stoppedHandoff(fixture, () =>
+        runStartCommand({ env: OLD_PANE }, "orchestrator", "handoff", TITLE, "--repo", REPO_KEY),
+      );
+
+      expect(err).toContain("missing required argument 'file'");
+    });
+
+    it.each(["no orchestrator", "an ended orchestrator"])("gives the name slug for %s", async (state) => {
+      const fixture = useHandoff();
+      if (state === "an ended orchestrator") {
+        const roleId = await fixture.seed();
+        await withPlannerStoreAt(fixture.dataRoot, (store) => store.endRole(roleId, "normal"));
+      }
+      const file = writeHandoffFile(fixture.folder);
+
+      expect(await stoppedHandoff(fixture, () => handOff(fixture, file))).toBe(
+        `no open orchestrator has the name slug ${SLUG}\n`,
+      );
+    });
+
+    it.each(["orchestrator", "question"])("names the missing entry %s, also with stored values", async (role) => {
+      const sessions = { ...completeSessions(), orchestrator: CONFIGURED, [role]: undefined };
+      const fixture = useHandoff({ sessions });
+      await fixture.seed();
+      const file = writeHandoffFile(fixture.folder);
+
+      expect(await stoppedHandoff(fixture, () => handOff(fixture, file))).toBe(missingEntries(REPO_KEY, [role]));
+    });
+  });
+
+  describe("a failed start", () => {
+    it.each([
+      { code: "agent_name_taken", removed: true },
+      { code: "timeout", removed: false },
+    ])("with the error $code removes the new row: $removed", async ({ code, removed }) => {
+      const fixture = useHandoff();
+      const roleId = await fixture.seed();
+      const before = fixture.rows();
+
+      const { result, herdrCalls } = await handOff(fixture, writeHandoffFile(fixture.folder), {
+        herdr: [newTab, sessionAnswer(sessionStartFailure(code))],
+      });
+
+      expect(result).toEqual({
+        code: 1,
+        out: "",
+        err: `Herdr start failed: ${code}\nthe start failed\n${NEW_SESSION_ID_LINES}${NEW_SESSION_STILL_RUNS}`,
+      });
+      if (removed) {
+        expect(fixture.rows()).toEqual(before);
+      } else {
+        expectNewSession(fixture, before, { roleId, entry: STORED, sessionId: sessionIdOf(herdrCalls[1]) });
+      }
+    });
+
+    it("stores no row and names no session when the tab does not open", async () => {
+      const fixture = useHandoff();
+      await fixture.seed();
+      const before = fixture.rows();
+
+      const { result, herdrCalls } = await handOff(fixture, writeHandoffFile(fixture.folder), {
+        herdr: [{ args: newTab.args, stderr: "no workspace", exitCode: 1 }],
+      });
+
+      expect(result).toMatchObject({ code: 1, out: "" });
+      expect(result.err).toContain("no workspace");
+      expect(result.err).not.toContain("The session can still run in pane");
+      expect(herdrCalls).toEqual([newTab.args]);
+      expect(fixture.rows()).toEqual(before);
+    });
+
+    it("starts no session and names none when it cannot store the row", async () => {
+      const fixture = useHandoff();
+      await fixture.seed();
+      await fixture.changeDatabase(
+        "CREATE TRIGGER refuse BEFORE INSERT ON role_sessions BEGIN SELECT RAISE(ABORT, 'session refused'); END",
+      );
+      const before = fixture.rows();
+
+      const { result, herdrCalls } = await handOff(fixture, writeHandoffFile(fixture.folder), { herdr: [newTab] });
+
+      expect(result).toEqual({ code: 1, out: "", err: `session refused\n${NEW_SESSION_ID_LINES}` });
+      expect(herdrCalls).toEqual([newTab.args]);
+      expect(fixture.rows()).toEqual(before);
+    });
+  });
+
+  it("makes no folder", async () => {
+    const fixture = useHandoff();
+    await fixture.seed();
+
+    const { fields } = await goodHandoff(fixture, writeHandoffFile(useTempDir("tasker-orchestrator-handoff-")));
+
+    expect(fields.orchestrator_folder).toBe(fixture.folder);
+    expect(existsSync(fixture.folder)).toBe(false);
   });
 });

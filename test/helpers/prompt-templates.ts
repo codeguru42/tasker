@@ -123,6 +123,31 @@ export function orchestratorSetPrompt(
   return orchestratorPrompt("orchestrator-set", { ISSUE_KEYS: values.issueKeys }, values);
 }
 
+/** Give the filled start prompt of the new session of an orchestrator in a handoff. */
+export function orchestratorHandoffPrompt(values: {
+  repoKey: string;
+  initialName: string;
+  ownName: string;
+  // The orchestrator folder, with no separator at its end.
+  folder: string;
+  // Without a report pane, the field is null.
+  reportPaneId?: string;
+  handoffPath: string;
+  // The JSON text of all subagent entries of the start values.
+  subagentOverrides: string;
+}): string {
+  return fillFamilyTemplate("handoff", "orchestrator", {
+    REPO_KEY: values.repoKey,
+    INITIAL_NAME: values.initialName,
+    OWN_NAME: values.ownName,
+    ORCHESTRATOR_FOLDER: values.folder,
+    REPORT_PANE_ID: values.reportPaneId ?? null,
+    SCRIPTS_DIR: herdrScriptsDir,
+    SESSION_HANDOFF_PATH: values.handoffPath,
+    SUBAGENT_OVERRIDES: values.subagentOverrides,
+  });
+}
+
 // The problems of the template folder: a .md file with a wrong path form, and a template with no test file
 // <testDir>/<family>/<name>.test.ts. The problems come sorted by the path of the template. A missing folder has none.
 export function promptTemplateTestProblems(templateDir: string, testDir: string): string[] {

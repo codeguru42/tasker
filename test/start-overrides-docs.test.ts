@@ -361,11 +361,30 @@ describe("the override options in the references of the tasker skill", () => {
     expect(markdownSection(reference(HOME), "`tasker ticket-planner`")).toContain("[<override options>]");
   });
 
-  it("say that a handoff of an orchestrator has no override and no stored values", () => {
-    expect(flat(reference("orchestrator"))).toContain(
-      "A handoff does not use this command, so the new session has no override and tasker stores no start and no start values.",
-    );
+  describe("in the section of tasker orchestrator handoff", () => {
+    const handoffPart = () => markdownSectionWithParts(reference("orchestrator"), "`tasker orchestrator handoff`");
+
+    it.each([
+      "[<override options>]",
+      "(ticket-planner.md#the-override-options)",
+      "The stored values take the place of the role entry.",
+    ])("have the text: %s", (words) => {
+      expect(flat(handoffPart())).toContain(words);
+    });
+
+    it("have no copy of the text of the home", () => {
+      const part = handoffPart();
+      expect(part).toBeDefined();
+      expect(sharedWordRuns(part ?? "", optionsPart(HOME))).toEqual([]);
+    });
   });
+
+  it.each(["A handoff does not use this command", "A handoff takes none of these options"])(
+    "no longer say of an orchestrator: %s",
+    (old) => {
+      expect(flat(reference("orchestrator"))).not.toContain(old);
+    },
+  );
 
   it.each([
     [
@@ -434,9 +453,9 @@ describe("the override options in the references of the tasker skill", () => {
 describe("the override options in skills/tasker/SKILL.md", () => {
   const skill = readDoc("skills/tasker/SKILL.md");
 
-  it("are named for the start commands and for the handoff of a ticket planner", () => {
+  it("are named for the start commands and for the handoff commands", () => {
     expect(flat(markdownSubsection(skill, "Override options"))).toContain(
-      "The commands `tasker orchestrator start`, `tasker ticket-planner start`, `tasker ticket-planner handoff` and `tasker spec-planner start` take `--provider`, `--model`, `--effort`, `--config` and `--subagents`.",
+      "The commands `tasker orchestrator start`, `tasker orchestrator handoff`, `tasker ticket-planner start`, `tasker ticket-planner handoff` and `tasker spec-planner start` take `--provider`, `--model`, `--effort`, `--config` and `--subagents`.",
     );
   });
 
