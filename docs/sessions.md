@@ -224,8 +224,8 @@ The facts that follow are facts of a session with the provider `claude`.
 ## The overrides of a start
 
 This section gives the rules for the values that a start command gives to one session. The start commands are
-`tasker orchestrator start`, `tasker ticket-planner start`, `tasker ticket-planner handoff` and
-`tasker spec-planner start`.
+`tasker orchestrator start`, `tasker orchestrator handoff`, `tasker ticket-planner start`,
+`tasker ticket-planner handoff` and `tasker spec-planner start`.
 
 An override is a value that an option of a start command gives to the session of that start.
 [The override options](../skills/tasker/references/ticket-planner.md#the-override-options) gives the options and their

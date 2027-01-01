@@ -473,10 +473,9 @@ subagent of the role. If the repo has no key `sessions`, the command adds it.
 The user or an agent starts an orchestrator with
 [`tasker orchestrator start`](../skills/tasker/references/orchestrator.md), as
 [The start of an orchestrator](orchestrator.md#the-start-of-an-orchestrator) says. The command uses the entry
-`orchestrator`, with the overrides of the start on top. The user still starts an orchestrator with the prompt of a
-handoff file by hand. The same holds for the new session of a topic handoff, except a ticket planner.
-[The steps of the user](orchestrator.md#the-steps-of-the-user) gives both starts. In a handoff, the old orchestrator
-starts the new orchestrator.
+`orchestrator`, with the overrides of the start on top. In a handoff, `tasker orchestrator handoff` starts the new
+orchestrator. The user starts the new session of a topic handoff by hand with the prompt of its handoff file, except a
+ticket planner. [The steps of the user](orchestrator.md#the-steps-of-the-user) gives the starts of the user.
 
 The command [`tasker ticket-planner start`](../skills/tasker/references/ticket-planner.md) starts the first session of a
 milestone planner. After a forced end, it starts a new run. Without an initial name, it starts a ticket set planner. In
@@ -485,11 +484,12 @@ a handoff, `tasker ticket-planner handoff` starts the new session.
 for example after a crash. Each of these starts of a ticket planner uses the entry `ticket-planner`, and a start with
 the command puts its overrides on top.
 
-A handoff of a ticket planner uses the stored start values of the old session in place of the values of the entry. The
-entry must still exist, because it gives the limits. The entry `question` gives the values of the question sessions. If
-a start value of the old session is NULL, the entry gives all values.
-[The start values of the handoff](../skills/tasker/references/ticket-planner.md#the-start-values-of-the-handoff) gives
-the rules.
+A handoff of a ticket planner or of an orchestrator uses the stored start values of the old session in place of the
+values of the entry. The entry must still exist, because it gives the limits. The entry `question` gives the values of
+the question sessions. If a start value of the old session is NULL, the entry gives all values. The section "The start
+values of the handoff" gives the rules for
+[a ticket planner](../skills/tasker/references/ticket-planner.md#the-start-values-of-the-handoff) and for
+[an orchestrator](../skills/tasker/references/orchestrator.md#the-start-values-of-the-handoff).
 
 Only an orchestrator with the provider `claude` starts each planner subagent with the Claude Code Agent tool for each
 item of planning work. The ticket planner starts each planner subagent under the provider with which its own session

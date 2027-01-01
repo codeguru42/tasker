@@ -67,13 +67,15 @@ The session name and the label of the tab are `ticket-planner-<milestone slug>`.
 
 ## The override options
 
-This section gives the rules of the override options for `tasker orchestrator start`, `tasker ticket-planner start`,
-`tasker ticket-planner handoff` and `tasker spec-planner start`. In this section, `<role>` is the role of the command:
-`orchestrator`, `ticket-planner` or `spec-planner`.
+This section gives the rules of the override options for `tasker orchestrator start`, `tasker orchestrator handoff`,
+`tasker ticket-planner start`, `tasker ticket-planner handoff` and `tasker spec-planner start`. In this section,
+`<role>` is the role of the command: `orchestrator`, `ticket-planner` or `spec-planner`.
 
 These options change the values of the entry `<role>` for the new session. They do not change the configuration file. A
-later handoff of a ticket planner keeps an override. [The start values of the handoff](#the-start-values-of-the-handoff)
-gives the source of the values. For each other role, an override holds only for one start.
+later handoff of a ticket planner or of an orchestrator keeps an override. The source of the values is in
+[The start values of the handoff](#the-start-values-of-the-handoff) for a ticket planner. For an orchestrator, it is in
+[the same section of its reference](orchestrator.md#the-start-values-of-the-handoff). For a spec planner, an override
+holds only for one start.
 
 - `--provider <provider>`: the provider of the session and its subagents, `claude` or `pi`.
 - `--model <model>`: the model of the session.

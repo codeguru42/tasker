@@ -167,12 +167,18 @@ milestone.
 `tasker ticket-planner handoff` searches no milestone. For the milestone planner, the handoff file gives the title to
 the new session. For the ticket set planner, the handoff file gives no title.
 
+`tasker orchestrator handoff` searches the milestones only if the newest row of the orchestrator has no own name. This
+search also accepts a closed milestone. More than one match is an error only if the first words of the titles differ. If
+no milestone matches, the command uses the name slug and does not stop. For a Jira repo, it makes no search.
+[The own name of the new session](../../../skills/tasker/references/orchestrator.md#the-own-name-of-the-new-session)
+gives the rules for the user.
+
 ### The make of a milestone
 
-Only `tasker ticket-planner start` with an initial name makes a milestone. `tasker ticket-planner handoff` makes none.
-The start makes one only if no milestone matches, open or closed. Its title is the initial name, and it has no
-description. GitHub makes it open. An answer with no title or no state gives a bad-output error, although GitHub made
-the milestone. The next start then finds it.
+Only `tasker ticket-planner start` with an initial name makes a milestone. `tasker ticket-planner handoff` and
+`tasker orchestrator handoff` make none. The start makes one only if no milestone matches, open or closed. Its title is
+the initial name, and it has no description. GitHub makes it open. An answer with no title or no state gives a
+bad-output error, although GitHub made the milestone. The next start then finds it.
 
 tasker never changes a milestone that it did not make. For a tracker with no milestones, the rule in
 [The issue provider](#the-issue-provider) holds for the read and for the make.

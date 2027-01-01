@@ -36,7 +36,7 @@ the milestone tree, or the approved-spec link.
 | `<dataRoot>/prompts/`                                                                                       | The prompt archive. It is outside `artifacts/` because one prompt version serves many tasks.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `<dataRoot>/prompts/<version>.md`                                                                           | One file for each prompt version.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `<dataRoot>/tasker.db`                                                                                      | The SQLite database of the task store.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `<dataRoot>/roles.db`                                                                                       | The role database, a SQLite file. If it is missing, `tasker spec-planner start`, `tasker spec-planner end`, `tasker ticket-planner start` with an initial name, `tasker ticket-planner handoff`, `tasker ticket-planner name` and `tasker orchestrator start` make it and its parent folders.                                                                                                                                                                                                                                                     |
+| `<dataRoot>/roles.db`                                                                                       | The role database, a SQLite file. If it is missing, `tasker spec-planner start`, `tasker spec-planner end`, `tasker ticket-planner start` with an initial name, `tasker ticket-planner handoff`, `tasker ticket-planner name`, `tasker orchestrator start` and `tasker orchestrator handoff` make it and its parent folders.                                                                                                                                                                                                                      |
 | `<dataRoot>/<repo slug>/<milestone slug>/`                                                                  | The milestone folder for one planned work item.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `<dataRoot>/<repo slug>/<milestone slug>/spec-planners/`                                                    | The folder for spec planners of the milestone.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `<dataRoot>/<repo slug>/<milestone slug>/spec-planners/final`                                               | `tasker spec-planner approve` makes the link to the latest approved spec in its planner's `final/` folder. It stays after the first approval. Its relative target path works after a data root move. Callers need no planner number. Path helpers give the path and make no folders or links.                                                                                                                                                                                                                                                     |
@@ -234,8 +234,8 @@ both rows. After each other start error, a session can run, so the rows stay.
 
 A handoff of a ticket planner keeps the row in `roles` and adds one row to `role_sessions`.
 `tasker ticket-planner handoff` stores this row at the same point of the start. After the code `agent_name_taken`, the
-command removes only the new row. After each other start error, the new row stays. `tasker ticket-planner handoff`
-stores the values of the new session, and not those of the old session.
+command removes only the new row. After each other start error, the new row stays. `tasker ticket-planner handoff` and
+`tasker orchestrator handoff` store the values of the new session, and not those of the old session.
 
 A later session of a ticket planner gets no row if it starts without the command.
 [The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) gives that start, for example after a
@@ -266,15 +266,28 @@ open.
 
 One orchestrator is all starts of `tasker orchestrator start` with the same repo key and the same name slug. A second
 start uses the open row in `roles` and keeps its first initial name. It adds one row to `role_sessions`, with the start
-values of the new session. The function `findOrchestrator` gives the open row with the IDs of its newest session.
+values of the new session. The function `findOrchestrator` gives the open row with the IDs and the own name of its
+newest session.
 
-The command stores the rows after it opens the tab and before it starts the session. If the session start fails with the
-code `agent_name_taken`, the command removes its row in `role_sessions`. If the orchestrator has no other row there, the
-command also removes the row in `roles`. After each other start error, a session can run, so the rows stay.
+`tasker orchestrator start` stores the rows after it opens the tab and before it starts the session. If the session
+start fails with the code `agent_name_taken`, the command removes its row in `role_sessions`. If the orchestrator has no
+other row there, the command also removes the row in `roles`. After each other start error, a session can run, so the
+rows stay.
 
-A row of an orchestrator proves a start with the command. It does not prove that a session runs. A handoff adds no row,
-because the old orchestrator starts the new one without the command. The newest row then names the tab, the pane and the
-start values of an older session.
+`tasker orchestrator handoff` needs an open row. If it finds none, it stops. A handoff of an orchestrator keeps the row
+in `roles` and adds one row to `role_sessions`. The command stores this row at the same point of the start. After the
+code `agent_name_taken`, `tasker orchestrator handoff` removes only the new row. After each other start error, the new
+row stays. The command makes no folder.
+
+The column `orchestrator_own_name` holds the own name of the session of an orchestrator. It is NULL for each other role
+and for a row that an older schema version stored. `tasker orchestrator handoff` gives the new session the own name of
+the newest row. If this name is NULL, the command finds the name as
+[The own name of the new session](../../../skills/tasker/references/orchestrator.md#the-own-name-of-the-new-session)
+says.
+
+A row of an orchestrator proves a start with one of the two commands. It does not prove that a session runs. A session
+that starts without a command gets no row. The newest row then names the tab, the pane and the start values of an older
+session.
 
 The table `role_sessions` has one row for each start of a role, with a link to the row of the role. The row has the tab
 ID, the pane ID, the report pane and the start time. The report pane is the value of `--report-to`, or NULL without this
@@ -283,8 +296,8 @@ schema version, its start time is NULL, because the old row had none.
 
 The row also has seven columns for the start values of the session. The start values of a session are its base values
 with the overrides of the start on top. The base values are the values of the role entry. For
-`tasker ticket-planner handoff`, they are the start values of the newest row of the role, if none of the five values is
-NULL. The five values are `provider`, `model`, `effort`, `config` and `subagents`.
+`tasker ticket-planner handoff` and `tasker orchestrator handoff`, they are the start values of the newest row of the
+role, if none of the five values is NULL. The five values are `provider`, `model`, `effort`, `config` and `subagents`.
 [The overrides of a start](../../sessions.md#the-overrides-of-a-start) defines an override.
 
 | Column                | What it holds                                                                                                     |
@@ -328,7 +341,7 @@ the rows of `spec_planner_records` into `roles` and `role_sessions`, links each 
 table. The end mark of a moved spec planner is the mark of its newest start. Schema version 4 gives the column
 `ticket_planner_end_kind` the name `end_kind`. Schema version 5 adds the column `ticket_planner_no_milestone`. Schema
 version 6 adds the seven columns of the start values to `role_sessions`. It also adds the index that refuses a second
-row with the same session ID.
+row with the same session ID. Schema version 7 adds the column `orchestrator_own_name` to `role_sessions`.
 
 ### The change from `planner.db`
 
@@ -935,10 +948,10 @@ approval time follows the read. These writes make no task event.
 
 A start of a spec planner stores its rows in `roles` and `role_sessions` in one `BEGIN IMMEDIATE` transaction. It reads
 the clock for the start time in this transaction. A start of a ticket planner stores its two rows in the same way.
-`tasker ticket-planner name` also stores its two rows in this way. `tasker ticket-planner handoff` stores its one row in
-the same way. The removal of these rows is also one `BEGIN IMMEDIATE` transaction. A start of an orchestrator reads its
-open row and stores the start in one `BEGIN IMMEDIATE` transaction. The removal of this start is also one such
-transaction.
+`tasker ticket-planner name` also stores its two rows in this way. `tasker ticket-planner handoff` and
+`tasker orchestrator handoff` each store their one row in the same way. The removal of these rows is also one
+`BEGIN IMMEDIATE` transaction. A start of an orchestrator reads its open row and stores the start in one
+`BEGIN IMMEDIATE` transaction. The removal of this start is also one such transaction.
 
 The end of a spec planner and the end of a ticket planner each store the mark and the kind in one `BEGIN IMMEDIATE`
 transaction. The removal of both after a failed close is also one such transaction. The lookup of the planner and the
@@ -948,6 +961,7 @@ end commands run at the same time, the second write stores nothing.
 The lookup of a ticket planner is not in the transaction that stores its rows. So two starts for one milestone at the
 same time can both find no ticket planner. Each start then stores its own ticket planner. Two runs of
 `tasker ticket-planner handoff` at the same time can both find the open ticket planner. Each of them can then add a row.
+The same holds for two runs of `tasker orchestrator handoff` and the open orchestrator.
 
 `tasker ticket-planner name` does not look for a ticket planner with the name slug. Its guard is the make of its folder,
 because only one of two commands at the same time can make it. The command looks for a session with the session ID of
