@@ -30,7 +30,7 @@ import {
   orchestratorProblems,
   otherPaneProblems,
 } from "./role-end.js";
-import { type HandoffOptions, registerHandoff, runRoleHandoff } from "./role-handoff.js";
+import { registerHandoff } from "./role-handoff.js";
 import { registerReport } from "./role-report.js";
 import {
   herdrAgentName,
@@ -424,26 +424,6 @@ function handoffFields(
   };
 }
 
-// Starts a new session of the open ticket planner with the stored start values. It sends no request to the issue
-// tracker and makes no folder.
-async function handOffTicketPlanner(io: Io, initialName: string, file: string, options: HandoffOptions): Promise<void> {
-  await runRoleHandoff(io, {
-    role: "ticket-planner",
-    initialName,
-    file,
-    options,
-    openRole: (store, start) => {
-      const found = handoffRoleOrFail(io, store, start);
-      return {
-        roleId: found.roleId,
-        ownName: ticketPlannerOwnName(start.slug),
-        template: "start/ticket-planner-handoff",
-        fields: handoffFields(io, store, start, found),
-      };
-    },
-  });
-}
-
 // Stops the command when the pane holds no old session of the ticket planner.
 function oldSessionOrFail(
   io: Io,
@@ -539,10 +519,21 @@ export const ticketPlanner: RegisterCommand = (program, io) => {
     async (initialName: string | undefined, options: SessionStartOptions) =>
       initialName === undefined ? startWithNoMilestone(io, options) : startTicketPlanner(io, initialName, options),
   );
+  // The handoff starts a new session of the open ticket planner with the stored start values. It sends no request to the
+  // issue tracker and makes no folder.
   registerHandoff(group, io, {
+    role: "ticket-planner",
     description: "Start a new session of an open ticket planner in a new herdr tab, with its stored start values",
     initialNameDescription: "The initial name of the planned work",
-    handOff: handOffTicketPlanner,
+    openRole: (store, start) => {
+      const found = handoffRoleOrFail(io, store, start);
+      return {
+        roleId: found.roleId,
+        ownName: ticketPlannerOwnName(start.slug),
+        template: "start/ticket-planner-handoff",
+        fields: handoffFields(io, store, start, found),
+      };
+    },
   });
   group
     .command("name")

@@ -26,9 +26,6 @@ import {
   startValuesOrFail,
 } from "./start-values.js";
 
-// The options of a handoff command.
-export type HandoffOptions = RoleStartOptions & StartOverrideFlags;
-
 // The name of a handoff file. The group is the number.
 const HANDOFF_FILE_NAME = /^([1-9]\d*)\.md$/;
 
@@ -116,58 +113,47 @@ async function handOffRole(io: Io, store: PlannerStore, start: RoleStart, handof
   });
 }
 
-// Does all steps of a handoff command. Only the search for the open role differs between the roles.
-export async function runRoleHandoff(
-  io: Io,
-  handoff: {
-    role: RoleHandoff["role"];
-    initialName: string;
-    file: string;
-    options: HandoffOptions;
-    // Finds the open role, or stops the command.
-    openRole: (store: PlannerStore, start: RoleStart) => OpenRole | Promise<OpenRole>;
-  },
-): Promise<void> {
-  const { role, initialName, options, openRole } = handoff;
-  const found = handoffFile(handoff.file);
-  if ("problem" in found) {
-    // This call always stops the command. It adds the problems of the options.
-    startChangeOrFail(io, options, { problems: [found.problem] });
-    return;
-  }
-  const change = startChangeOrFail(io, options);
-  const start = await resolveRoleStart(io, initialName, options);
-  // The role database does not exist after a stop for a missing entry, so this check comes before the store opens.
-  startEntryOrFail(io, start, role);
-
-  const store = await orFailAsync(io, () => openPlannerStore(start.config, process.env));
-  try {
-    const open = await openRole(store, start);
-    await handOffRole(io, store, start, { ...open, role, file: found.file, change });
-  } finally {
-    store.close();
-  }
-}
-
-// Adds the command handoff to the group of a role.
+// Adds the command handoff to the group of a role. The command does all steps of a handoff. Only the search for the open
+// role differs between the roles.
 export function registerHandoff(
   group: Command,
   io: Io,
   handoff: {
+    role: RoleHandoff["role"];
     description: string;
     initialNameDescription: string;
-    handOff: (io: Io, initialName: string, file: string, options: HandoffOptions) => Promise<void>;
+    // Finds the open role, or stops the command.
+    openRole: (store: PlannerStore, start: RoleStart) => OpenRole | Promise<OpenRole>;
   },
 ): void {
+  const { role, description, initialNameDescription, openRole } = handoff;
   const command = group
     .command("handoff")
-    .description(handoff.description)
-    .argument("<initial name>", handoff.initialNameDescription)
+    .description(description)
+    .argument("<initial name>", initialNameDescription)
     .argument("<file>", "The handoff file of the old session, with the name <number>.md")
     .option("--repo <key>", "Use the repo with this key")
     .option("--report-to <pane-id>", "Send the ack to this herdr pane");
   addStartOverrideOptions(command, { note: HANDOFF_KEEPS_NOTE }).action(
-    async (initialName: string, file: string, options: HandoffOptions) =>
-      handoff.handOff(io, initialName, file, options),
+    async (initialName: string, file: string, options: RoleStartOptions & StartOverrideFlags) => {
+      const found = handoffFile(file);
+      if ("problem" in found) {
+        // This call always stops the command. It adds the problems of the options.
+        startChangeOrFail(io, options, { problems: [found.problem] });
+        return;
+      }
+      const change = startChangeOrFail(io, options);
+      const start = await resolveRoleStart(io, initialName, options);
+      // The role database does not exist after a stop for a missing entry, so this check comes before the store opens.
+      startEntryOrFail(io, start, role);
+
+      const store = await orFailAsync(io, () => openPlannerStore(start.config, process.env));
+      try {
+        const open = await openRole(store, start);
+        await handOffRole(io, store, start, { ...open, role, file: found.file, change });
+      } finally {
+        store.close();
+      }
+    },
   );
 }
