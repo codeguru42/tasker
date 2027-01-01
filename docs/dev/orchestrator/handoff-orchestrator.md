@@ -134,11 +134,11 @@ after the close of that pane. Each step has one purpose and its own number, so t
    Then start no new orchestrator, keep your tab open and tell the user. While the bar of the fallback holds, wait for
    the next word of the user before the write.
 
-5. After step 4 wrote the file, start the new orchestrator, as
-   [The start of the new orchestrator](#the-start-of-the-new-orchestrator) says. That section also covers a failed
-   start.
-6. Close your own tab, as [The start of the new orchestrator](#the-start-of-the-new-orchestrator) says. That section
-   also covers a failed close.
+5. After step 4 wrote the file, run `tasker orchestrator handoff`. Then wait for the ack of the new orchestrator. Start
+   no new work during this wait. [The start of the new orchestrator](#the-start-of-the-new-orchestrator) gives the
+   command, the test of the ack and the steps after an error.
+6. After the accepted ack, close your own tab. [The start of the new orchestrator](#the-start-of-the-new-orchestrator)
+   gives the steps and also covers a failed close.
 
 The handoff ends after step 6. Until the end, the old orchestrator starts no new ticket, also after step 6.
 
@@ -459,8 +459,10 @@ All failures follow [the failure rule](../shared/limits.md#the-failure-rule). Ea
 - A pane fails. [The pane handoff](../question-pane/question-pane.md#the-pane-handoff) gives these failures. A failed
   close other than `pane_not_found` is in [The panes and the write subagents](#the-panes-and-the-write-subagents).
 - The list of `handoffs/` fails. [The handoff file](../shared/handoff.md#the-handoff-file) gives the steps.
-- The new orchestrator fails. [The start of the new orchestrator](#the-start-of-the-new-orchestrator) gives these
-  failures.
+- `tasker orchestrator handoff` gives an error. [The start of the new orchestrator](#the-start-of-the-new-orchestrator)
+  gives the steps.
+- A start check of the new orchestrator fails. The new orchestrator sends no ack, so the old orchestrator keeps its tab
+  open. [The start checks](../../orchestrator.md#the-start-checks) gives the way on.
 - A step of the stopping point stops. [The wait and the reports](#the-wait-and-the-reports) gives the steps.
 
 ### The events
@@ -478,7 +480,9 @@ All failures follow [the failure rule](../shared/limits.md#the-failure-rule). Ea
 | The stopping-point report says that the ticket landed                        | Does the steps of step 2 for a landing. Makes no entry                                                                                                                               | Ended                                               | Not started                                                    | The task subagent tells the old orchestrator                                                                 |
 | A task subagent ends with no report, or the user says to go on               | Deletes the jobs and frees the slot. Makes the entry "no report". Tells the user that the task subagent can still run a `tasker` command                                             | Ended, or not known                                 | Not started                                                    | Claude Code or the user tells the old orchestrator. The old orchestrator tells the user                      |
 | A settled answer arrives for a question of a task subagent after the message | Sends nothing to the task subagent. Puts the answer in the entry with the words of the user                                                                                          | Gets nothing                                        | Not started                                                    | The question session or the user tells the old orchestrator                                                  |
-| Step 3 and the write of the handoff file end                                 | Starts the new orchestrator, then closes its own tab                                                                                                                                 | Ended                                               | Starts                                                         | The old orchestrator tells the new orchestrator, with the file                                               |
+| Step 3 and the write of the handoff file end                                 | Runs `tasker orchestrator handoff`, then waits for the ack                                                                                                                           | Ended                                               | Starts                                                         | tasker gives the new orchestrator its start prompt, with the path of the file                                |
+| `tasker orchestrator handoff` gives an error                                 | Keeps its tab open and does the steps of The start of the new orchestrator                                                                                                           | Ended                                               | Not started, or its session can run                            | The old orchestrator tells the user in its tab                                                               |
+| The ack of the new orchestrator arrives                                      | Accepts the ack, then closes its own tab                                                                                                                                             | Ended                                               | Goes on with its work                                          | The new orchestrator tells the old orchestrator                                                              |
 | The new orchestrator ends its start steps                                    | Closed                                                                                                                                                                               | Ended                                               | Starts a new task subagent for each entry                      | The new orchestrator tells the new task subagent                                                             |
 | A new task subagent starts                                                   | Closed                                                                                                                                                                               | New. Follows the comeback rule                      | Gives it its own jobs and the free slot with the lowest number | The new orchestrator tells the new task subagent, with the entry in the prompt                               |
 
@@ -505,7 +509,7 @@ parts in the handoff file:
   [Session-review rounds](../shared/session-review-rounds.md) defines it, leaves the file.
 - The name, the tab id and the pane id of the old orchestrator. The tab id is `$HERDR_TAB_ID`, and the pane id is
   `$HERDR_PANE_ID`. The old orchestrator gets the two ids before it writes the file. If it cannot get the pane id, the
-  file says so. The close of step 6 of [The start of the new orchestrator](#the-start-of-the-new-orchestrator) uses the
+  file says so. The close of step 3 of [The start of the new orchestrator](#the-start-of-the-new-orchestrator) uses the
   same ids. The file gives no session ref of the old orchestrator.
 - In the stopping-point case, [the task list](#the-task-list).
 - Each open peer request, as [The open peer requests](#the-open-peer-requests) says.
@@ -627,48 +631,52 @@ The reason: the new orchestrator has no other source for an open request. Each s
 ## The start of the new orchestrator
 
 After step 4 of [The steps of the old orchestrator](#the-steps-of-the-old-orchestrator), the old orchestrator does the
-steps below. Steps 1 to 5 and 8 below are step 5 of The steps of the old orchestrator. Steps 6 and 7 below are step 6 of
-The steps of the old orchestrator. The steps are:
+steps below. Steps 1 and 2 below are step 5 of The steps of the old orchestrator. Steps 3 and 4 below are step 6 of The
+steps of the old orchestrator. The steps are:
 
-1. The old orchestrator reads the configuration, as steps 1 to 3 of
-   [The steps of the user](../../orchestrator.md#the-steps-of-the-user) say.
-2. It opens a new herdr tab with `herdr tab create`, as step 2 of
-   [The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) says. The label is
-   `orchestrator-<slug>`.
-3. It keeps `.result.tab.tab_id` and `.result.root_pane.pane_id` of the output. They are the tab id and the pane id of
-   the new orchestrator.
-4. It starts the new orchestrator in the new pane with `herdr agent start`, as step 3 of
-   [The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) says.
-5. The old orchestrator makes sure that the new orchestrator runs. It runs `herdr pane read <pane id>` with the pane id
-   of step 3.
+1. Run this command in the top folder of your local clone. Give the command an override option only if the user asked
+   for this override. [The override options](../../../skills/tasker/references/ticket-planner.md#the-override-options)
+   gives the options.
 
-   If the provider is `pi`, run the reads of
-   [The start gate of a pi session](../../sessions.md#the-start-gate-of-a-pi-session) after the `herdr pane read`. While
-   the state is Pending, the old orchestrator closes nothing.
+   ```sh
+   tasker orchestrator handoff "<initial name>" <file> --repo <repo key> --report-to "$HERDR_PANE_ID"
+   ```
 
-6. If the new orchestrator runs, the old orchestrator runs `herdr tab get "$HERDR_TAB_ID"` in its shell. If
-   `.result.tab.pane_count` is 1, it runs `herdr tab close "$HERDR_TAB_ID"`. If the count is more than 1, it closes only
-   its own pane with `herdr pane close "$HERDR_PANE_ID"`. This close is its last action. If the provider is `pi`, step 6
-   starts only after the state Done.
-7. The old orchestrator closes nothing, keeps its tab open and tells the user in each of these cases:
+2. Wait for the ack of the new orchestrator. The wait for the ack has no time limit. Start no new work during this wait.
+3. After the accepted ack, run `herdr tab get "$HERDR_TAB_ID"` in your shell. If `.result.tab.pane_count` is 1, run
+   `herdr tab close "$HERDR_TAB_ID"`. If the count is more than 1, close only your own pane with
+   `herdr pane close "$HERDR_PANE_ID"`. This close is your last action.
+4. Close nothing, keep your tab open and tell the user in each of these cases:
 
    - (a) `HERDR_TAB_ID` is not set.
-   - (b) `HERDR_PANE_ID` is not set, so the old orchestrator cannot get the id of its own pane.
+   - (b) `HERDR_PANE_ID` is not set, so you cannot get the id of your own pane.
    - (c) `herdr tab get`, `herdr tab close` or `herdr pane close` fails.
 
-8. If the new orchestrator does not run, the old orchestrator closes nothing. The same holds if a step of the start
-   fails or the state of the gate is Failed. It tells the user in its own tab, with the command and the error.
+The arguments of the command have these sources:
 
-In step 4, the herdr agent name is `orchestrator-<slug>-<time>`, and `-n` takes `orchestrator-<slug>`. `<time>` is the
-time part of the name of the handoff file.
-[The herdr agent name in a handoff](../../sessions.md#the-herdr-agent-name-in-a-handoff) gives this form and its reason.
-The first prompt is the prompt of the handoff file, in one line. Step 5 uses `herdr pane read` and not `ListAgents`,
-because two sessions have the name.
+- `<initial name>`: Take the initial name from the field `initial_name` of your start prompt. If the prompt has no such
+  field, the initial name of a milestone scope is the milestone title of the prompt. For a set scope with no such field,
+  the initial name is the slug of the own name.
+- `<file>`: Give the path of the handoff file that you wrote.
+- `<repo key>`: Take the repo key from the field `repo_key` of your start prompt. If the prompt has no such field, the
+  repo key is the key of the repo of the local clone.
 
-The old orchestrator keeps two tab ids: its own tab id, `$HERDR_TAB_ID`, and the tab id of the new orchestrator from
-step 3. It closes itself by its own tab id. It does not use
-[The own-session closure](milestone-close.md#the-own-session-closure) for this close. During a handoff, two rows have
-the own name, so the row check of that section cannot pass.
+[The ack of the start](../../orchestrator.md#the-ack-of-the-start) gives the text of the ack. The old orchestrator
+accepts only an ack with its own name and with the pane ID that the command printed. Without an accepted ack, it does
+not close its tab. It reads no pane of the new orchestrator. It does not run
+[the start gate of a pi session](../../sessions.md#the-start-gate-of-a-pi-session).
+
+After each error of the command, the old orchestrator keeps its tab open and tells the user the command and the error.
+The line `The session can still run in pane <pane id>.` marks a start error. The next step depends on the error:
+
+- After the start error `agent_name_taken`, no new session runs, and the old orchestrator waits for no ack.
+- After each other start error, the old orchestrator waits for the ack and does not run the command again. The new
+  session can still run.
+- After an error without this line, no new session runs, and the old orchestrator waits for no ack.
+
+The old orchestrator closes itself by its own tab id, `$HERDR_TAB_ID`, and not by the tab id that the command printed.
+It does not use [The own-session closure](milestone-close.md#the-own-session-closure) for this close. During a handoff,
+two rows have the own name, so the row check of that section cannot pass.
 
 In a handoff of an orchestrator, this rule wins over the bullet of "The own-session closure" about a session that the
 user opened in a pane. That bullet says that such a session cannot close itself. So the old orchestrator that the user
@@ -705,8 +713,8 @@ of `herdr agent list` with the own name and a tab id that is not the tab id of t
 gives the message of [the start checks](../../orchestrator.md#the-start-checks). After that message, it does none of the
 steps that [the start checks](../../orchestrator.md#the-start-checks) list for a failed session. The failed session
 changes no handoff file and no question file. It does none of
-[The steps for the open peer requests](#the-steps-for-the-open-peer-requests). The old orchestrator does not wait for
-this result.
+[The steps for the open peer requests](#the-steps-for-the-open-peer-requests). It sends no ack, so the old orchestrator
+keeps its tab open.
 
 The start checks can read the handoff file of the first message with a Read call. This read can come before the read of
 the data root, as [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) says.

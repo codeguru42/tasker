@@ -131,8 +131,8 @@ Sources: [the orchestrator-command rule](../shared/tasker-commands.md#the-orches
   says.
 - K8: `herdr agent list`, `herdr agent get`, `herdr agent wait`, `herdr pane read`, `herdr pane get`,
   `herdr pane current` and `herdr tab get`.
-- K9: `herdr agent start`, `herdr pane split`, `herdr pane send-text`, `herdr pane send-keys`, `herdr tab create`,
-  `herdr tab close`, `herdr pane close` and `herdr notification show`. Also `<scripts_dir>/send-pane-message.js` for
+- K9: `herdr agent start`, `herdr pane split`, `herdr pane send-text`, `herdr pane send-keys`, `herdr tab close`,
+  `herdr pane close` and `herdr notification show`. Also `<scripts_dir>/send-pane-message.js` for
   [the ack of the start](../../orchestrator.md#the-ack-of-the-start). The orchestrator takes `<scripts_dir>` from the
   field `scripts_dir` of its start prompt. It does no lookup with `command -v tasker` for this script.
 - K10: a message to a task subagent, a planner subagent or a question session, on the path that the orchestration pages
@@ -154,6 +154,8 @@ Sources: [the orchestrator-command rule](../shared/tasker-commands.md#the-orches
 
 - K13 to K15: no list.
 - Named other commands: `npm run install:global` (an installing orchestrator only, as the hold before an install says),
+  `tasker orchestrator handoff` (only in its own handoff, as
+  [The start of the new orchestrator](handoff-orchestrator.md#the-start-of-the-new-orchestrator) says),
   `timeout 20 bash -c 'sleep 1'` (the wait of [the herdr path](../question-pane/question-pane.md#terms)), a Read call on
   a file of the local clone, `wc -l <path>`, `timeout 20 bash -c 'sleep 5'`, a Read call on the saved output of its own
   tool call, `ls` on its own three folders and on its own `decisions/`, and a Read call on its state file or on a file
@@ -161,7 +163,7 @@ Sources: [the orchestrator-command rule](../shared/tasker-commands.md#the-orches
   `ls <drafts> | sed -n -E 's/^plan-([0-9]+)-.*/\1/p' | sort -n | tail -n 1`, with the absolute path of `drafts/`. For
   the check of a check request, it also runs `ls` on the folder of the draft files and a Read call on a draft file
   there. The folder is `drafts/` or the old folder. It also has these reads, each named by its source:
-  - The time read `date +%Y-%m-%d-%H%M`, for the name of a handoff file and of a pane handoff file
+  - The time read `date +%Y-%m-%d-%H%M`, for the name of the file of a topic handoff and of a pane handoff file
   - The time reads `date` and `date -d @<seconds>` of the quota jobs
   - The quota reads `tasker show-quota | jq -r '<filter>'` and `tasker show-quota | jq -c '<filter>'`, with the filters
     of [Terms](quota.md#terms)
@@ -179,7 +181,7 @@ Sources: [the orchestrator-command rule](../shared/tasker-commands.md#the-orches
   - The card wait of [A failed CI run](../task-subagent/ci-wait.md#a-failed-ci-run),
     `timeout 90 bash -c 'while :; do s=$(gh issue view <number> --json projectItems -q ".projectItems[].status.name") || exit 2; [ -n "$s" ] && exit 0; sleep 15; done'`
   - A read of the variables `HERDR_TAB_ID` and `HERDR_PANE_ID`, for the close of its tab or pane. The read of
-    `HERDR_PANE_ID` is also for the ack of the start
+    `HERDR_PANE_ID` is also for the ack of the start and for the option `--report-to` of `tasker orchestrator handoff`
 
 This list gives the forms for an orchestrator with the provider `claude`.
 [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) gives the forms for the providers `pi` and

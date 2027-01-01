@@ -126,7 +126,8 @@ that the handoff opened. So `tasker ticket-planner end` does not close the tab o
 another tab. [Limits of the end](../skills/tasker/references/ticket-planner.md#limits-of-the-end) gives this limit.
 
 For a start of an orchestrator outside a handoff, use
-[`tasker orchestrator start`](../skills/tasker/references/orchestrator.md). In a handoff, the old orchestrator uses the
+[`tasker orchestrator start`](../skills/tasker/references/orchestrator.md). In a handoff, the old orchestrator uses
+[`tasker orchestrator handoff`](../skills/tasker/references/orchestrator.md#tasker-orchestrator-handoff) and not the
 steps of this section.
 
 The steps that follow start a session by hand. This start uses the configuration and no override of an earlier session.
@@ -259,33 +260,23 @@ An override does not reach a question session. A question session uses the entry
 
 This section gives the herdr agent name of the new session in a handoff.
 
-2. For an orchestrator, the herdr agent name is `<own name>-<time>`. `<time>` is the time part of the name of the
-   handoff file, for example `1530`. So the command of step 3 of
-   [The start of a herdr session](#the-start-of-a-herdr-session) is:
-
-   ```sh
-   herdr agent start <own name>-<time> --kind <kind> --pane <pane id> -- -n <own name> <model flags> "<prompt>"
-   ```
-
-   The value of `--kind` is the provider of the session. The error text of step 3 names the herdr agent name. Under
-   `pi`, the `<model flags>` are the pi cells of [the seam of a provider](config.md#the-seam-of-a-provider).
-
 `herdr agent start` refuses a herdr agent name that already runs. With no suffix, the start of the third session of the
 name fails, because the second session still runs.
 
-For a ticket planner, `tasker ticket-planner handoff` makes the name `<own name>-<number>`. `<number>` is the number in
-the name of the handoff file. The name has at most 32 characters. The cut shortens the own name and keeps the number.
-For example, `ticket-planner-m36-ticket-planner` and the file `2.md` give `ticket-planner-m36-ticket-plan-2`. The first
-session of `tasker ticket-planner start` has a herdr agent name with no number, and it still runs in the handoff. So the
-first handoff already needs the number.
+`tasker ticket-planner handoff` and `tasker orchestrator handoff` make the name `<own name>-<number>`. `<number>` is the
+number in the name of the handoff file. The name has at most 32 characters. The cut shortens the own name and keeps the
+number. For example, `ticket-planner-m36-ticket-planner` and the file `2.md` give `ticket-planner-m36-ticket-plan-2`.
+The own name `orchestrator-m31` and the file `2.md` give `orchestrator-m31-2`. The first session of
+`tasker ticket-planner start` or of `tasker orchestrator start` has a herdr agent name with no number, and it still runs
+in the handoff. So the first handoff already needs the number.
 
 ## The start gate of a pi session
 
 This gate applies to a pi session started by the regular herdr session flow. It makes sure that the new session runs
 with the expected own name before the starting session goes on. The starting session is the actor of each step and each
-read. This gate does not apply to `tasker ticket-planner start`. It does not apply to `tasker orchestrator start`
-either. It also does not apply to a later session whose start waits for the acknowledgment, because the acknowledgment
-gate takes its place for both providers.
+read. This gate does not apply to `tasker ticket-planner start`. It does not apply to `tasker orchestrator start` or
+`tasker orchestrator handoff` either. It also does not apply to a later session whose start waits for the
+acknowledgment, because the acknowledgment gate takes its place for both providers.
 
 - Pending: the time from `herdr agent start` until the read gives a result, or until the limit ends. The flag `-n` makes
   the name exist right after the start. So the starting session starts to read as soon as `herdr agent start` returns.

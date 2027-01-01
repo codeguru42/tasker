@@ -304,7 +304,9 @@ role exists. The older file can list issues that are closed.
 ## The end of a handoff
 
 In a handoff of an orchestrator, the handoff ends after step 6 of
-[the steps of the old orchestrator](../orchestrator/handoff-orchestrator.md#the-steps-of-the-old-orchestrator).
+[the steps of the old orchestrator](../orchestrator/handoff-orchestrator.md#the-steps-of-the-old-orchestrator). This
+step is the close of the old tab, as
+[The start of the new orchestrator](../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator) says.
 
 The rule of the user of 2026-10-25 is the request of the user for these steps: "Then stop the orchestrator and start a
 new one."
@@ -318,9 +320,10 @@ close its tab, the handoff ends with its report of the error.
 
 ## The stop and the start
 
-In a handoff of an orchestrator, the old orchestrator starts the new orchestrator and closes its own tab, as
-[The start of the new orchestrator](../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator) says. The
-first message of the new orchestrator is the prompt of the handoff file, and it names the path of the handoff file.
+In a handoff of an orchestrator, the old orchestrator starts the new orchestrator with `tasker orchestrator handoff`.
+After the ack, it closes its own tab.
+[The start of the new orchestrator](../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator) gives the
+steps. The first message of the new orchestrator is the filled start prompt, and it names the path of the handoff file.
 
 In a handoff of the ticket planner, the old session starts the new session and closes its own tab with commands of
 tasker. [The handoff of the ticket planner](../planner.md#the-handoff-of-the-ticket-planner) gives the steps. The first
