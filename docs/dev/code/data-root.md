@@ -315,8 +315,8 @@ Two rows cannot have the same session ID. A row that an older schema version sto
 The Codex ID is the ID that Codex makes for a session. A new Codex session stores it in its row with
 `tasker name-codex-session` and the option `--session-id`. This is a part of
 [the name step](../../sessions.md#the-name-step-of-a-codex-session). If the command cannot get or store the ID, the
-column stays NULL, and the session tells the user the error. `tasker ticket-planner name` stores the ID together with
-the new row. If it cannot get the ID, it stops and stores no row.
+column stays NULL. The name step says what the session then does. `tasker ticket-planner name` stores the ID together
+with the new row. If it cannot get the ID, it stops and stores no row.
 
 The row holds one set of subagent values, as they were at the start. The row is a history of the start, so a later
 change of the configuration does not change it. A subagent start reads the configuration again, so a subagent can run

@@ -7,7 +7,9 @@ import { openExistingPlannerStore } from "../store/planner-store.js";
 import { fail, formatFields, orFailAsync } from "./shared.js";
 
 const NOT_STORED =
-  "The name is set and proved. The Codex ID is not stored. Tell the user this error and go on with the start.";
+  "The name is set and proved. The Codex ID is not stored. If the sandbox of Codex blocked the store, run this " +
+  "command again through the automatic review. If not, or if it fails again, tell the user this error and go on " +
+  "with the start.";
 
 // Stores the Codex ID in the row of the session. It makes no role database.
 async function storeCodexId(sessionId: string, codexId: string): Promise<void> {

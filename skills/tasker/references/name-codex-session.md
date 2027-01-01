@@ -55,9 +55,14 @@ After each of these errors, the command exits with code 1 and stores nothing. Th
 If step 3 fails, the command exits with code 1. It prints the error and then this line:
 
 ```text
-The name is set and proved. The Codex ID is not stored. Tell the user this error and go on with the start.
+The name is set and proved. The Codex ID is not stored. If the sandbox of Codex blocked the store, run this command again through the automatic review. If not, or if it fails again, tell the user this error and go on with the start.
 ```
 
-This error does not stop the session. The session tells the user the error and goes on with its start. The command gives
-this result for a session ID that is not the ID of a Codex session, and for a session that already has another Codex ID.
-A missing role database and an error in the configuration file also give it. The command makes no role database.
+This error does not stop the session. If the sandbox of Codex blocked the store, the session runs the same command again
+through the automatic review. After a failure with another reason, or a failure after this review, the session tells the
+user the error. Then it goes on with its start.
+[The name step](../../../docs/sessions.md#the-name-step-of-a-codex-session) gives the rules.
+
+The command gives this result for a session ID that is not the ID of a Codex session, and for a session that already has
+another Codex ID. A missing role database and an error in the configuration file also give it. The command makes no role
+database.

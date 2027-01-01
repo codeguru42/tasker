@@ -126,8 +126,12 @@ After a failure, the session does no role work and sends no ack. It tells the us
 tab. The tab stays open. No session starts another session in its place. For an orchestrator,
 [The start checks](orchestrator.md#the-start-checks) also hold.
 
-One failure does not stop the session. If stderr says that the name is set and proved but the Codex ID is not stored,
-the session tells the user the error and goes on with its start.
+One failure does not stop the session: a failed store of the Codex ID after the proof of the name. This failure is no
+failed name step. Stderr then says that the name is set and proved but the Codex ID is not stored.
+
+If the sandbox of Codex blocked the store, the session runs the same command again through the automatic review. After a
+failure with another reason, or a failure after this review, the session tells the user the error. Then it goes on with
+its start. This also holds for each other error of the second run, because the first run proved the name.
 
 The name step also holds for a session that runs after an error of `herdr agent start`. A session that follows the
 output of `tasker spec-planner start --no-session` does no name step.
