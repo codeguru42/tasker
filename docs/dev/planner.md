@@ -259,7 +259,8 @@ The session does these steps in this order:
 5. For a milestone planner, do [The reads of a new run](#the-reads-of-a-new-run). Then read the approved spec and its
    handoff note. After both reads succeed, do the steps of
    [The states of the outside proposals](shared/pane-proposals.md#the-states-of-the-outside-proposals).
-6. Go on with the work. Only now can the session start a subagent, also for a waiting pane proposal file.
+6. Sort the kept findings, as [The kept findings](#the-kept-findings) says.
+7. Go on with the work. Only now can the session start a subagent, also for a waiting pane proposal file.
 
 The handoff file gives the work. The session does no step again that the file gives as done. The handoff note of the
 spec is another file.
@@ -322,18 +323,44 @@ handoff file names this step. Before each step, read the linked part.
 
 If the user aborts the work, follow [The abort of the work](#the-abort-of-the-work).
 
+### The kept findings
+
+This section holds for both kinds of ticket planner. A kept finding is a finding of the rounds before a handoff that the
+old session did not settle. The handoff file gives the kept findings, as
+[The items of a handoff file](shared/handoff.md#the-items-of-a-handoff-file) says.
+
+The new session sorts the kept findings into two groups. The first group holds each finding that can change a planned
+ticket. The second group holds the other findings. This judgment is open on purpose. The session asks the user no
+question at the sort. The sort comes after the start steps and before each start of a subagent.
+
+To settle a kept finding, the session asks the user in its own question pane. For an approved finding, it writes a pane
+proposal file, as [Pane proposal files](shared/pane-proposals.md) says. The groups have these times:
+
+- The session settles the first group before it gives the ticket list to the user for the yes. The changes of these
+  findings go in the list first.
+- If the list already has a valid yes, the session settles the first group right after the sort. The rules for a change
+  after the yes hold. [A gap in the approved spec](#a-gap-in-the-approved-spec) gives them. It also says which of them
+  hold for a ticket set planner.
+- The second group waits until the end of the work, as [The end of the ticket planner](#the-end-of-the-ticket-planner)
+  says.
+
 ### The end of the ticket planner
 
-The end steps of the ticket planner need these three conditions:
+The end steps of each kind of ticket planner need these four conditions:
 
 - No planner subagent runs.
 - No ticket and no proposal file waits for a planner subagent.
 - No question is open.
+- No kept finding waits.
+
+When only the last condition is not true, the ticket planner settles the second group of
+[the kept findings](#the-kept-findings). An approved finding then brings a new pane proposal file, and the second
+condition holds for this file. Then the end steps start with their own rounds.
 
 During [the hold of the planned tickets](#the-hold-of-the-planned-tickets), the planned tickets wait, so the second
 condition is not true.
 
-When the ticket planner meets the three conditions, it starts its end steps at once. It asks the user no question about
+When the ticket planner meets the four conditions, it starts its end steps at once. It asks the user no question about
 the end and waits for no word of the user about it. A recommendation of a handoff does not hold this start. The reason:
 an idle wait can leave tokens of the quota unused before a reset of the quota. On 2026-12-25, the user said: "you must
 automatically start the end process. Don't need to wait for me".
@@ -348,7 +375,7 @@ it quotes the initial name as one shell argument.
 3. Before the start of the orchestrator, make sure that no question pane of the session is open. The session closes its
    question pane as [Close and continue](question-pane/question-pane.md#close-and-continue) says. After the last answer,
    a question pane can still run its own rounds. Its final report can bring new proposal files. The end command also
-   refuses a tab with another pane. If the rounds ended and the three conditions hold again, run the start in the top
+   refuses a tab with another pane. If the rounds ended and the four conditions hold again, run the start in the top
    folder of the local clone:
 
    ```sh
@@ -522,9 +549,9 @@ gives the `scope` of such a ticket and the rule for its issue.
 #### The end of the work
 
 The steps of [The end of the ticket planner](#the-end-of-the-ticket-planner) hold, with one change in step 3. They start
-only after the posts of the tickets of the list. If no ticket is posted, they do not start. As
-[The ticket planner](#the-ticket-planner) says, step 1 does not hold, because it needs a spec planner. In step 3, the
-session runs this command:
+only after the posts of the tickets of the list. If no ticket is posted, they do not start. The four conditions also
+hold for this session, so it settles each kept finding first. As [The ticket planner](#the-ticket-planner) says, step 1
+does not hold, because it needs a spec planner. In step 3, the session runs this command:
 
 ```sh
 tasker orchestrator start <name> --issues <key> <key> --repo <repo key> --report-to "$HERDR_PANE_ID"
@@ -685,8 +712,9 @@ after a forced end has its own count.
 
 #### The yes to the list
 
-The session asks for the yes with a question in its own question pane. The question gives the list without the file map
-and the path of the file. It also gives each remaining finding, and each dismissed finding with its reason.
+After a handoff, the session first settles the first group of [the kept findings](#the-kept-findings). The session asks
+for the yes with a question in its own question pane. The question gives the list without the file map and the path of
+the file. It also gives each remaining finding, and each dismissed finding with its reason.
 
 The wait for the yes has these states:
 

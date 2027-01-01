@@ -34,7 +34,9 @@ A pane proposal is each of these items:
 - Each accepted proposal and each recurrence of a
   [report of a round](../question-pane/question-pane.md#the-rounds-before-the-close) or of the final report.
 - Each open finding of the final report.
-- Each approved review finding of the ticket planner.
+- Each approved review finding of the ticket planner. This includes an approved
+  [kept finding](../planner.md#the-kept-findings) of a handoff. [The rule](#the-rule) says what holds before the
+  approval.
 
 A metadata request, a link-removal request and a dropped proposal are no pane proposals. A write subagent runs a
 metadata request or a link-removal request. The report that gives a dropped proposal gives it to no one. These items get
@@ -47,6 +49,9 @@ Each pane proposal goes to a planner through its file. The pane owner writes the
 [question session](../question-pane/question-pane.md#the-question-session) writes no pane proposal file. The pane owner
 drafts no new issue, no comment and no body edit for a pane proposal. It keeps no pane proposal as its own work. For a
 pane proposal, this rule wins over each doc rule that says otherwise.
+
+A kept finding of a handoff is no pane proposal before the user approves it.
+[The kept findings](../planner.md#the-kept-findings) gives the term and the time of the question.
 
 The spec planner first decides whether a pane proposal belongs to its current spec. This judgment is open on purpose. If
 the pane proposal belongs to the spec, the spec planner puts the change into the spec. Then the pane proposal gets no
@@ -486,7 +491,8 @@ these steps in this order:
 7. Ask for the word of the user in the own question pane.
 
 If no file waits for the word of the user, the session gives no notice and asks no question. After a handoff, the
-planner subagents of the files that the handoff file names start only after the files with no field.
+planner subagents of the files that the handoff file names start only after the files with no field. They also start
+only after the sort of [the kept findings](../planner.md#the-kept-findings).
 
 These terms have the meanings below in this section:
 
@@ -518,7 +524,8 @@ For each file with the field that the item names as waiting, the session starts 
 takes one file. Several planner subagents can run at the same time.
 [The count of planner subagents](../planner-subagent/planner-subagent.md#the-count-of-planner-subagents) limits them.
 
-[The wait for the ticket list](#the-wait-for-the-ticket-list) holds before these starts.
+Before these starts, the session sorts [the kept findings](../planner.md#the-kept-findings).
+[The wait for the ticket list](#the-wait-for-the-ticket-list) also holds before these starts.
 
 If a file of its own folder that the item names is missing or has the state `ended`, that file is done. The new session
 does nothing for it. The same holds for the state `in spec`. The new session handles a pane proposal file with the state

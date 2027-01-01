@@ -31,11 +31,12 @@ word of the user, the planner makes the denial records, as
 The planner pages are `docs/planner.md` and the pages of this list, "The pages":
 
 - [docs/dev/planner.md](dev/planner.md): the rules of the ticket planner: the ticket planner and its two kinds, the
-  handoff of the ticket planner, the start after a handoff, the end of the ticket planner, a new run after a forced end,
-  the ticket set planner and the steps of its work on the request, the ticket list, a gap in the approved spec, the hold
-  of the planned tickets, the final report of a follow up spec planner, the close of a dropped ticket, the reconcile,
-  the order of the work, the read of the milestones, wrong text of an open issue, the issue subagents of a planner, the
-  drafts of a session with no role, the review loop of a draft, what goes in a ticket and the work with the user.
+  handoff of the ticket planner, the start after a handoff, the kept findings, the end of the ticket planner, a new run
+  after a forced end, the ticket set planner and the steps of its work on the request, the ticket list, a gap in the
+  approved spec, the hold of the planned tickets, the final report of a follow up spec planner, the close of a dropped
+  ticket, the reconcile, the order of the work, the read of the milestones, wrong text of an open issue, the issue
+  subagents of a planner, the drafts of a session with no role, the review loop of a draft, what goes in a ticket and
+  the work with the user.
 - [docs/dev/orchestrator/milestone-close.md](dev/orchestrator/milestone-close.md): the shared parts of the close of a
   milestone and the own-session closure.
 - [docs/dev/shared/items.md](dev/shared/items.md): the form of a message, the terms of the questions and the answer.
