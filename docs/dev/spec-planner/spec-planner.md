@@ -46,8 +46,10 @@ role. It is not the final report. The ack is one line with this text:
 SPEC-PLANNER: ACK. The spec planner started. Own name: <own name>. Pane ID: <own pane id>.
 ```
 
-If `report_pane_id` is not `null`, send one ack at each start. Send it right after your start reads. Send it before your
-first question to the user. This rule also holds for a session that follows the prompt of a start with `--no-session`.
+If `report_pane_id` is not `null`, send one ack at each start. Send it right after your start reads. If the field
+`name_command` of the start prompt is not `null`, do [the name step](../../sessions.md#the-name-step-of-a-codex-session)
+between the reads and the ack. Send the ack before your first question to the user. This rule also holds for a session
+that follows the prompt of a start with `--no-session`. In that prompt, `name_command` is `null`.
 
 Send the ack with these steps:
 

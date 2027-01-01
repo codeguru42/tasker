@@ -249,7 +249,9 @@ The session does these steps in this order:
 
 1. Do the start reads. [The role index](../planner.md) names the start docs. Then do
    [The check of the handoff folder](shared/handoff.md#the-check-of-the-handoff-folder).
-2. Take the own name from the field `own_name`. Then send the ack. The rules for the ack stand below.
+2. Take the own name from the field `own_name`. If the field `name_command` is not `null`, do
+   [the name step](../sessions.md#the-name-step-of-a-codex-session). Then send the ack. The rules for the ack stand
+   below.
 3. List the pane proposal files of `proposals/` in the run folder. If the session sends no ack, it also lists them.
    Right after the list, read the handoff file. Then do the other steps of
    [The list at each start](shared/pane-proposals.md#the-list-at-each-start) and
@@ -277,6 +279,7 @@ for the field `subagent_overrides`.
 
 These rules hold for the ack:
 
+- If `name_command` is not `null`, the name step comes before the ack.
 - A milestone planner fills the template
   [`prompt-templates/planner/ticket-planner-ack.md`](../../prompt-templates/planner/ticket-planner-ack.md).
 - A ticket set planner fills the template
@@ -510,7 +513,9 @@ as an open question. If these rules ask for a yes, the new question for the yes 
 A ticket set planner works on one request of the user. [The ticket planner](#the-ticket-planner) gives the rules that
 hold for both kinds. The rules for a pane proposal file stay as they are. The request has no approved spec and no
 milestone. The user starts the session with `tasker ticket-planner start` and no initial name.
-[The start prompt](../../prompt-templates/start/ticket-planner-no-milestone.md) gives its start steps.
+[The start prompt](../../prompt-templates/start/ticket-planner-no-milestone.md) gives its start steps. The field
+`own_name` of this prompt gives the own name until the session has its final name. If the field `name_command` is not
+`null`, the session does [the name step](../sessions.md#the-name-step-of-a-codex-session) before its ack.
 
 After the first prompt of the user, the session chooses the name of the request. If the user gives a name, the session
 uses it. If the user gives no name, the session picks a short name. Then it runs `tasker ticket-planner name` in its own
@@ -519,6 +524,10 @@ before the name is stored uses the same `--start-values` argument, also after a 
 the session does not run the command again.
 [The command reference](../../skills/tasker/references/ticket-planner.md#tasker-ticket-planner-name) gives the steps and
 the errors.
+
+With the provider `codex`, `tasker ticket-planner name` also names the session in Codex. If this rename fails, the
+session does no work on the request. It reports the error in its tab and waits for the user. The user can ask the
+session to run `tasker name-codex-session <final name>`. After exit code 0, the session starts the work on the request.
 
 A milestone or a folder can already have a name that the user gave. Then the session shows the error in its tab, asks
 the user for another name and waits. Only a name that the session picked itself changes without a question.
