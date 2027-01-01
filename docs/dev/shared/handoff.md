@@ -152,6 +152,10 @@ exception to the measured facts, because its entries give the facts of the stopp
     that section.
   - Under `pi`, the name comes from `-n` and the session reads it before its role work, so the prompt holds no name
     step.
+  - Under `codex`, the prompt gives the own name and names the section
+    [The name step of a Codex session](../../sessions.md#the-name-step-of-a-codex-session) of `docs/sessions.md`. It
+    does not copy the steps of that section. The prompt for a new ticket planner is an exception, because tasker names
+    that session.
   - The prompt holds only the facts of this handoff, for example the path of the file and the session name. The first
     message of the new session always names the path of the handoff file.
   - The first step of the prompt is the prompt read, in these words:
@@ -366,8 +370,10 @@ A new ticket planner starts in two steps:
 
 A new session of another role has the name `<role>-<topic>`, for example `orchestrator-npm`. The topic is the topic of
 the file name. Under `pi`, the new session gets this name from `-n`, as
-[The read of the own name](../../sessions.md#the-read-of-the-own-name) says. [docs/dev/shared/GLOSSARY.md](GLOSSARY.md)
-gives the form of the own name of a session. The old session puts this name in the prompt of the handoff file. For a new
+[The read of the own name](../../sessions.md#the-read-of-the-own-name) says. Under `codex`, no start flag gives the
+name. The new session takes the name from the prompt and does
+[the name step](../../sessions.md#the-name-step-of-a-codex-session). [docs/dev/shared/GLOSSARY.md](GLOSSARY.md) gives
+the form of the own name of a session. The old session puts this name in the prompt of the handoff file. For a new
 ticket planner, the prompt holds no name, because tasker names that session.
 
 When the old session is an orchestrator, it gives the path of the file and the prompt to the user as a progress report

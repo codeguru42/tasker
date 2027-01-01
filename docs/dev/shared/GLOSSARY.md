@@ -107,7 +107,8 @@ is its name slug, as the entry [Slug](#slug) defines it. Before `tasker ticket-p
 names, the role is the part before the first `-`, and the rest is the slug. For example,
 `spec-planner-m32-initial-planner` has role `spec-planner` and milestone slug `m32-initial-planner`.
 `ticket-planner-m32-initial-planner` has role `ticket-planner` and the same milestone slug. `orchestrator-docs-fix` has
-role `orchestrator` and slug `docs-fix`.
+role `orchestrator` and slug `docs-fix`. A session with the provider `codex` gives itself its own name with
+[the name step](../../sessions.md#the-name-step-of-a-codex-session).
 
 **Peer**: Each other orchestrator of an orchestrator: each session whose name starts with `orchestrator-`, except the
 own session.
