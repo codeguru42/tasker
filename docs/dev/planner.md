@@ -344,6 +344,13 @@ proposal file, as [Pane proposal files](shared/pane-proposals.md) says. The grou
 - The second group waits until the end of the work, as [The end of the ticket planner](#the-end-of-the-ticket-planner)
   says. A stop or an abort of a ticket set planner with no posted ticket is an exception, as the text below says.
 
+No planner subagent starts for the pane proposal file of an approved finding of the first group. This also holds right
+after a valid yes, when the wait for the ticket list already ended. Before the yes, the session records the state
+`ended` for the file after the change is in the ticket list. After a valid yes, the words of the user go in a work
+record, as [A gap in the approved spec](#a-gap-in-the-approved-spec) says. After the write of this work record, the
+session records the state `ended` for the pane proposal file. The pane proposal file of an approved finding of the
+second group waits for a planner subagent.
+
 A ticket set planner can stop at [The number of the tickets](#the-number-of-the-tickets), and the user can abort its
 work, as [The abort of the work](#the-abort-of-the-work) says. If no ticket is posted at such a stop or abort, these
 rules hold for each kept finding that still waits, of either group:

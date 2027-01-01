@@ -571,6 +571,8 @@ The owner records the state `ended` and keeps the file at each of these points:
   [A gap in the approved spec](../planner.md#a-gap-in-the-approved-spec) gives the rule.
 - The drop of a ticket with no posted issue by the new approved spec, for its work record.
   [The reconcile](../planner.md#the-reconcile) gives the rule.
+- The change of a planned ticket by an approved kept finding, for the pane proposal file of this finding.
+  [The kept findings](../planner.md#the-kept-findings) gives the rule.
 
 The state `ended` does not say that a post exists. A result with a question also ends its file. The answer of the user
 comes as its own item with its own file. No session deletes the file, as

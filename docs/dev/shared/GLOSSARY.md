@@ -24,7 +24,8 @@ accepted proposal or recurrence, or an open finding of the final report. An appr
 planner is also a pane proposal. See [Pane proposal files](pane-proposals.md).
 
 **Pane proposal file**: The file that a pane owner writes for one pane proposal under the data root. Each new file has
-the field `File kind: pane proposal`. A planner takes the file. See [Pane proposal files](pane-proposals.md).
+the field `File kind: pane proposal`. A planner takes the file. [The kept findings](../planner.md#the-kept-findings)
+gives the exception. See [Pane proposal files](pane-proposals.md).
 
 **Work record**: A file of a queue `proposals/` that is no pane proposal file. Examples are the file of a milestone
 ticket, the file of a lesson and the work record of an outside proposal. Each new file has the field

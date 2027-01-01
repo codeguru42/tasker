@@ -51,7 +51,8 @@ drafts no new issue, no comment and no body edit for a pane proposal. It keeps n
 pane proposal, this rule wins over each doc rule that says otherwise.
 
 A kept finding of a handoff is no pane proposal before the user approves it.
-[The kept findings](../planner.md#the-kept-findings) gives the term and the time of the question.
+[The kept findings](../planner.md#the-kept-findings) gives the term and the time of the question. It also says which
+approved kept finding gets no planner for its file. For this file, that section wins over the rule above.
 
 The spec planner first decides whether a pane proposal belongs to its current spec. This judgment is open on purpose. If
 the pane proposal belongs to the spec, the spec planner puts the change into the spec. Then the pane proposal gets no
@@ -366,8 +367,9 @@ duplicate search before each post lowers this risk.
 ## The queue and the planner
 
 A pane proposal file waits in the queue of a pane owner until its planner takes it. The planner is a planner subagent.
-The pane owner starts its planners in the order of arrival. For the files of one folder, that order is the lowest number
-first. Several planners can run at the same time.
+Some files of a ticket planner get no planner, as [The kept findings](../planner.md#the-kept-findings) says. The pane
+owner starts its planners in the order of arrival. For the files of one folder, that order is the lowest number first.
+Several planners can run at the same time.
 
 ### The spec planner
 
@@ -376,7 +378,8 @@ The spec planner starts no planner for a pane proposal. The milestone planner ta
 
 ### The ticket planner
 
-The ticket planner starts one new planner subagent for each pane proposal file.
+The ticket planner starts one new planner subagent for each pane proposal file. A file that gets no planner is an
+exception, as [The kept findings](../planner.md#the-kept-findings) says.
 [The wait for the ticket list](#the-wait-for-the-ticket-list) comes first. Each planner subagent takes only one file.
 The planner subagent drafts the new issue, the comment or the body edit, with the review loop and the post rules of a
 planner. The starter rules of [the planner subagent page](../planner-subagent/planner-subagent.md#the-start) hold for
@@ -400,8 +403,9 @@ yes, it starts no planner subagent of a pane proposal file. [The ticket list](..
 terms, the yes and the times at which this order does not hold. The wait also holds for the pane proposal files of a
 ticket set planner. The wait has these states:
 
-- Not started or running: the user gave no yes. The session still writes and lists its files. Each file keeps the state
-  `waiting`.
+- Not started or running: the user gave no yes. The session still writes and lists its files. Each file that waits for a
+  planner keeps the state `waiting`. A file that gets no planner can end before the yes, as
+  [The kept findings](../planner.md#the-kept-findings) says.
 - Ended: the user gave the yes. The session starts the planner subagents of the waiting files, lowest number first,
   under the other rules of this page.
 
