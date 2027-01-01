@@ -10,7 +10,7 @@ import {
   type JudgeFirstReply,
 } from "../../src/herdr/question-panes.js";
 import { readArgLog, writeFakeCommand, logLine } from "../helpers/fake-commands.js";
-import { fakeHerdr, type HerdrAnswer, herdrErrorJson } from "../helpers/herdr.js";
+import { fakeHerdr, type HerdrAnswer, herdrErrorJson, sessionStartFailure } from "../helpers/herdr.js";
 import { useProcessEnv } from "../helpers/temp.js";
 import { shellQuote } from "../../src/shell-quote.js";
 
@@ -627,5 +627,118 @@ describe("shared herdr question-pane operations", () => {
 
     await expect(closeHerdrQuestionPane("q-pane")).rejects.toThrow();
     expect(trace.herdr.calls()).toHaveLength(1);
+  });
+});
+
+describe("the start of a session in openHerdrQuestionPane", () => {
+  const SPLIT = ["pane", "split", "owner-pane", "--direction", "right", "--cwd", "/repo"];
+  const GET = ["agent", "get", "q-pane"];
+  const READ = ["pane", "read", "q-pane"];
+  const TIMEOUT_TEXT = "timed out waiting for agent startup";
+  const startCall = (kind: string) => [
+    ...["agent", "start", "question-x", "--kind", kind, "--pane", "q-pane"],
+    ...["--", "session prompt"],
+  ];
+  const startCommand = (kind: string) => `agent start question-x --kind ${kind} --pane q-pane -- <text>`;
+
+  // Opens a question pane. start is the output of herdr for the session start, and later holds the answers after it.
+  function open(kind: string, start: Omit<HerdrAnswer, "args">, later: HerdrAnswer[]) {
+    const { herdr } = setup([
+      answer(SPLIT, JSON.stringify({ result: { pane: { pane_id: "q-pane" } } })),
+      { args: startCall(kind), ...start },
+      ...later,
+    ]);
+    const opened = openHerdrQuestionPane(
+      { ownerPaneId: "owner-pane", cwd: "/repo", agentName: "question-x", kind, args: [], prompt: "session prompt" },
+      judgeFirst,
+    );
+    return { opened, herdr };
+  }
+
+  // The start errors after which a codex session can run.
+  const KNOWN_START_ERRORS = [
+    { name: "timeout as JSON", start: sessionStartFailure("timeout"), code: "timeout", message: "the start failed" },
+    {
+      name: "agent_name_not_found as JSON",
+      start: sessionStartFailure("agent_name_not_found"),
+      code: "agent_name_not_found",
+      message: "the start failed",
+    },
+    {
+      name: "the timeout as plain text",
+      start: { stdout: TIMEOUT_TEXT, exitCode: 1 },
+      code: "timeout",
+      message: TIMEOUT_TEXT,
+    },
+  ];
+
+  it.each(KNOWN_START_ERRORS)("finds a codex session after $name", async ({ start, code, message }) => {
+    const agent = JSON.stringify({ result: { agent: { agent_status: "idle" } } });
+    const { opened, herdr } = open("codex", start, [answer(GET, agent), answer(READ, "first reply")]);
+
+    expect(await opened).toMatchObject({
+      paneId: "q-pane",
+      proof: { attempt: 1, screen: "first reply" },
+      report: { startError: { code, message, command: startCommand("codex") } },
+    });
+    expect(herdr.calls()).toEqual([SPLIT, startCall("codex"), GET, READ]);
+  });
+
+  it.each(KNOWN_START_ERRORS)("fails when no codex session runs after $name", async ({ start, code, message }) => {
+    const noAgent = answer(GET, "", herdrErrorJson("agent_not_found", "no agent in the pane"), 1);
+    const { opened, herdr } = open("codex", start, [noAgent]);
+
+    await expect(opened).rejects.toMatchObject({
+      paneId: "q-pane",
+      startError: { code, message, command: startCommand("codex") },
+      commandResults: [
+        { command: SPLIT.join(" "), exitCode: 0 },
+        { command: startCommand("codex"), exitCode: 1 },
+        { command: GET.join(" "), exitCode: 1 },
+      ],
+    });
+    expect(herdr.calls()).toEqual([SPLIT, startCall("codex"), GET]);
+  });
+
+  it.each([
+    {
+      name: "the code agent_not_ready",
+      start: sessionStartFailure("agent_not_ready"),
+      code: "agent_not_ready",
+    },
+    { name: "a plain text with no code", start: { stderr: "denied", exitCode: 1 }, code: "unknown" },
+  ])("fails at once for a codex session after $name", async ({ start, code }) => {
+    const { opened, herdr } = open("codex", start, []);
+
+    await expect(opened).rejects.toMatchObject({
+      paneId: "q-pane",
+      startError: { code, command: startCommand("codex") },
+    });
+    expect(herdr.calls()).toEqual([SPLIT, startCall("codex")]);
+  });
+
+  it("reads no agent after a good start of a codex session", async () => {
+    const { opened, herdr } = open("codex", {}, [answer(READ, "first reply")]);
+
+    expect((await opened).report.startError).toBeUndefined();
+    expect(herdr.calls()).toEqual([SPLIT, startCall("codex"), READ]);
+  });
+
+  it.each([
+    { kind: "claude", name: "timeout as JSON", start: sessionStartFailure("timeout"), code: "timeout" },
+    { kind: "pi", name: "timeout as JSON", start: sessionStartFailure("timeout"), code: "timeout" },
+    { kind: "claude", name: "a plain text with no code", start: { stderr: "denied", exitCode: 1 }, code: "unknown" },
+    { kind: "pi", name: "a plain text with no code", start: { stderr: "denied", exitCode: 1 }, code: "unknown" },
+    {
+      kind: "claude",
+      name: "the timeout as plain text",
+      start: { stdout: TIMEOUT_TEXT, exitCode: 1 },
+      code: "timeout",
+    },
+  ])("reads the pane and no agent for a $kind session after $name", async ({ kind, start, code }) => {
+    const { opened, herdr } = open(kind, start, [answer(READ, "first reply")]);
+
+    expect((await opened).report.startError?.code).toBe(code);
+    expect(herdr.calls()).toEqual([SPLIT, startCall(kind), READ]);
   });
 });
