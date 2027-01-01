@@ -125,6 +125,25 @@ describe("the follow up spec planner at a gap in the approved spec", () => {
   });
 });
 
+describe("the rules at a gap for a ticket set planner", () => {
+  const section = flat(markdownSubsection(planner, "A gap in the approved spec"));
+
+  it.each([
+    // The rules that do not hold
+    "For a ticket set planner, the rule above does not hold.",
+    "The stop of the planning, the three steps at a gap and the follow up spec planner also do not hold.",
+    "[The request](#the-request) gives its steps for a missing point.",
+    // The rules that hold
+    "After a valid yes, these rules of this section hold for a ticket set planner:",
+    "- For an approved [kept finding](#the-kept-findings) that changes a ticket, the rules for an answer after the yes. They give the work record for the words of the user.",
+    "- For the item of such an answer, the rules for its start, its matches and its state.",
+    "- For a ticket that the user drops, the rules for the drop.",
+    "- For a change of the list from such an answer or drop, the rule that it needs no new review and no new yes.",
+  ])("contain: %s", (words) => {
+    expect(section).toContain(words);
+  });
+});
+
 describe("the role index of the ticket planner", () => {
   const index = readDoc("docs/planner.md");
   const startDocs = flat(index.split("\n\n").find((part) => part.startsWith("The start docs of the planner are")));
