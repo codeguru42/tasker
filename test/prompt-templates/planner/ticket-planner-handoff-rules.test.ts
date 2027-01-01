@@ -198,7 +198,8 @@ describe("the handoff files of a ticket planner", () => {
   const check = flat(markdownSection(handoff, "The check of the handoff folder"));
 
   it.each([
-    "A ticket planner of each kind writes its handoff file `<number>.md` in the folder `handoffs/` of its run folder.",
+    "A ticket planner of each kind and an orchestrator write the handoff file `<number>.md` in their own handoff folder.",
+    "The own handoff folder of a ticket planner is `handoffs/` of its run folder.",
     "Before the write, the old session makes this folder with `mkdir -p` and lists it with `ls`.",
     "The number is one more than the highest number in the folder. If the folder holds no such file, the number is 1.",
     "The older files stay in the folder.",
@@ -207,7 +208,7 @@ describe("the handoff files of a ticket planner", () => {
     "The session compares the numbers and does not take the last line of the list.",
     "This rule holds for the next number and for the check of the new session.",
     // A failed list
-    "If the list fails, the old session writes no file and does not run `tasker ticket-planner handoff`.",
+    "If the list fails, the old session writes no file and does not run the handoff command of its role.",
   ])("have this rule for the folder and the name: %s", (words) => {
     expect(file).toContain(words);
   });
@@ -247,12 +248,12 @@ describe("the handoff files of a ticket planner", () => {
     expect(flat(handoff)).not.toContain("only an orchestrator has its own handoff folder");
   });
 
-  it.each(["`2026-11-22-1505-m31-orchestrator.md`", "`date +%Y-%m-%d-%H%M`"])(
-    "do not change the date and the time in the file name of an orchestrator: %s",
-    (words) => {
-      expect(file).toContain(words);
-    },
-  );
+  it.each([
+    "The name of the file of a [topic handoff](#a-topic-handoff) has the date and the time.",
+    "The command `date +%Y-%m-%d-%H%M` prints the date and the time.",
+  ])("do not change the date and the time in the file name of a topic handoff: %s", (words) => {
+    expect(file).toContain(words);
+  });
 
   it("have their folder and its maker in the own-worktree rule", () => {
     const rule = flat(markdownSubsection(readDoc("docs/dev/shared/limits.md"), "The own-worktree rule"));

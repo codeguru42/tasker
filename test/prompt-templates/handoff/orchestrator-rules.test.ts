@@ -1,6 +1,12 @@
 /** Tests of the doc rules for the handoff of an orchestrator. */
 import { describe, expect, it } from "vitest";
 import { flat, markdownSection, markdownSubsection, readDoc } from "../../helpers/doc-text.js";
+import { handoffPromptRead } from "../../helpers/orchestrator-prompts.js";
+
+const handoff = readDoc("docs/dev/shared/handoff.md");
+const handoffPage = readDoc("docs/dev/orchestrator/handoff-orchestrator.md");
+const limits = readDoc("docs/dev/shared/limits.md");
+const orchestratorFolder = flat(markdownSubsection(limits, "The orchestrator folder"));
 
 describe("tasker orchestrator handoff in the docs of the commands", () => {
   const config = flat(markdownSection(readDoc("docs/config.md"), "`sessions`"));
@@ -78,4 +84,132 @@ describe("tasker orchestrator handoff in the docs of the commands", () => {
       "`tasker ticket-planner handoff` and `tasker orchestrator handoff` make none.",
     );
   });
+});
+
+describe("the handoff files of an orchestrator", () => {
+  const file = flat(markdownSection(handoff, "The handoff file"));
+  const items = flat(markdownSection(handoff, "The items of a handoff file"));
+  const check = flat(markdownSection(handoff, "The check of the handoff folder"));
+  const topic = flat(markdownSection(handoff, "A topic handoff"));
+  const parts = flat(markdownSection(handoffPage, "The handoff file of the orchestrator"));
+
+  it.each([
+    "A ticket planner of each kind and an orchestrator write the handoff file `<number>.md` in their own handoff folder.",
+    "The own handoff folder of an orchestrator is `handoffs/` of its [orchestrator folder](limits.md#the-orchestrator-folder).",
+    "The number is one more than the highest number in the folder. If the folder holds no such file, the number is 1.",
+    // The files from before the numbers
+    "The folder of an orchestrator can also hold older files with a dated name, for example `2026-11-22-1505-m31-orchestrator.md`.",
+    "These files keep their name and their place.",
+    "A dated file does not count for the number, so the first number next to dated files is 1.",
+    "Each numbered file is newer than each dated file.",
+    "The file with the highest number is the newest file.",
+    // A failed list
+    "If the list fails, the old session writes no file and does not run the handoff command of its role.",
+    "[The failure rule](limits.md#the-failure-rule) also holds for the old session of each of these two roles.",
+  ])("have this rule for the folder and the name: %s", (words) => {
+    expect(file).toContain(words);
+  });
+
+  it.each([
+    "Its name is `pane-handoff-<question id>-<date>-<time>.md`",
+    "It never counts as the newest file of a role.",
+    "It also never counts for the number of a handoff file.",
+  ])("do not include a pane handoff file: %s", (words) => {
+    expect(check).toContain(words);
+  });
+
+  it.each([
+    "Only the handoff file of a [topic handoff](#a-topic-handoff) holds a prompt.",
+    "The handoff file of an orchestrator also holds no prompt",
+    "- For an orchestrator, one item for the scope, one item for the first free item id and one item for the extra docs.",
+  ])("have this rule for the items: %s", (words) => {
+    expect(items).toContain(words);
+  });
+
+  it.each([
+    "- The scope. For a milestone scope, the item gives the exact milestone title.",
+    "For a set scope, the item gives each open issue of the set as it stands at the handoff.",
+    "- The first free item id, as [The last item id](../shared/handoff.md#the-last-item-id) gives it.",
+    "- The extra docs.",
+    "An extra doc is a doc that the fixed list of [the re-read rule](../shared/doc-reads.md#the-re-read-rule) does not hold.",
+    "The old orchestrator takes the extra docs from its start prompt and from the handoff file that it started from.",
+  ])("have this part on the handoff page: %s", (words) => {
+    expect(parts).toContain(words);
+  });
+
+  it.each(["- The prompt names the scope", "The prompt in the file gives the path"])(
+    "hold no prompt on the handoff page: %s",
+    (old) => {
+      expect(parts).not.toContain(old);
+    },
+  );
+
+  it.each(["{{SCOPE}}", "{{EXTRA_DOCS}}", "{{OPEN_ISSUES}}"])("fill no placeholder %s", (placeholder) => {
+    expect(handoff).not.toContain(placeholder);
+    expect(handoffPage).not.toContain(placeholder);
+  });
+
+  it.each([
+    "The file goes in the shared handoff folder of [The handoff file](#the-handoff-file)",
+    "This also holds for a topic handoff of an orchestrator.",
+    "`2026-10-25-1430-npm-ticket-planner.md`",
+    "- The prompt of the new session, as [The items of a handoff file](#the-items-of-a-handoff-file) gives it",
+  ])("do not change the file of a topic handoff: %s", (words) => {
+    expect(topic).toContain(words);
+  });
+
+  it("leave the prompt read for the prompt of a topic handoff", () => {
+    expect(items).toContain(handoffPromptRead("<role index>"));
+  });
+
+  it.each([
+    "After a handoff, the handoff file gives the title.",
+    "Before the write of its handoff file, the old orchestrator lists `handoffs/`, as [The handoff file](handoff.md#the-handoff-file) says.",
+    "The field `session_handoff_path` gives the path of the handoff file.",
+    "The exception also covers a Read call on the handoff file of the field `session_handoff_path`",
+  ])("have this rule in the orchestrator folder: %s", (words) => {
+    expect(orchestratorFolder).toContain(words);
+  });
+
+  it.each(["after the prompt of a handoff file", "the handoff file that the first prompt names"])(
+    "take the place of the old text in the orchestrator folder: %s",
+    (old) => {
+      expect(orchestratorFolder).not.toContain(old);
+    },
+  );
+
+  it("give the first free item id after a handoff", () => {
+    const terms = flat(markdownSubsection(readDoc("docs/dev/question-pane/question-pane.md"), "Terms"));
+    expect(terms).toContain("After a handoff, the first free item id comes from the handoff file.");
+  });
+
+  it("have a failed list in the failures of the handoff page", () => {
+    expect(flat(markdownSubsection(handoffPage, "The failures"))).toContain(
+      "- The list of `handoffs/` fails. [The handoff file](../shared/handoff.md#the-handoff-file) gives the steps.",
+    );
+  });
+
+  it("leave only the prompt of a topic handoff for the pane owner", () => {
+    expect(flat(readDoc("docs/pane-owner.md"))).toContain(
+      "[The items of a handoff file](dev/shared/handoff.md#the-items-of-a-handoff-file) gives the rule for the role index in the prompt of a topic handoff.",
+    );
+  });
+
+  it.each(["docs/orchestrator.md", "docs/planner.md"])("have each heading of their doc in the pages of %s", (index) => {
+    const entry = flat(
+      readDoc(index)
+        .split(/\n(?=- |\n)/)
+        .find((item) => item.trim().startsWith("- [docs/dev/shared/handoff.md]")),
+    );
+    const headings = handoff.split("\n").filter((line) => line.startsWith("## "));
+    expect(headings.length).toBeGreaterThan(0);
+    for (const heading of headings) expect(entry).toContain(`"${heading.slice("## ".length)}"`);
+  });
+
+  it.each(["docs/dev/orchestrator/handoff-orchestrator.md", "docs/dev/shared/limits.md", "docs/dev/code/data-root.md"])(
+    "have no second version of the numbering in %s",
+    (doc) => {
+      expect(flat(readDoc(doc))).not.toContain("one more than the highest number");
+    },
+  );
 });
