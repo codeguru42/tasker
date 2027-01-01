@@ -1484,6 +1484,105 @@ describe.each([
   });
 });
 
+describe("the Codex ID of a session", () => {
+  const CODEX_ID = "019b2c11-7a52-7e10-9a3c-5f0d1e2b3c4d";
+  const OTHER_CODEX_ID = "019b2c11-7a52-7e10-9a3c-000000000000";
+
+  const startValues = (provider: string, sessionId: string): StoredStartValues => ({
+    sessionId,
+    provider,
+    model: "a-model",
+    effort: "low",
+    config: {},
+    subagents: {},
+  });
+
+  const ticketPlanner = (milestoneSlug: string, values: StoredStartValues) => ({
+    repoKey: "R",
+    milestoneSlug,
+    initialName: "Spec Work",
+    runNumber: 1,
+    noMilestone: false,
+    tabId: "w1:t1",
+    paneId: "w1:p1",
+    reportPaneId: null,
+    startValues: values,
+  });
+
+  // A store with two codex sessions, a claude session and a pi session. Each session ID is the name of the session.
+  async function useSessions() {
+    const { store, path } = await useStore();
+    store.insertTicketPlanner(ticketPlanner("a", startValues("codex", "codex-1")));
+    store.insertTicketPlanner(ticketPlanner("b", startValues("codex", "codex-2")));
+    store.insertTicketPlanner(ticketPlanner("c", startValues("claude", "claude-1")));
+    store.insertTicketPlanner(ticketPlanner("d", startValues("pi", "pi-1")));
+    return { store, tables: () => roleDatabaseTables(path) };
+  }
+
+  const noCodexSession = (sessionId: string) =>
+    `the role database has no Codex session with the session ID ${sessionId}`;
+
+  it("is NULL after an insert with no Codex ID", async () => {
+    const { tables } = await useSessions();
+
+    expect(tables().roleSessions.map((row) => row.provider_session_id)).toEqual([null, null, null, null]);
+  });
+
+  it("goes into the new row of a ticket planner", async () => {
+    const { store, path } = await useStore();
+
+    store.insertTicketPlanner({
+      ...ticketPlanner("a", startValues("codex", "codex-1")),
+      providerSessionId: CODEX_ID,
+    });
+
+    expect(roleDatabaseTables(path).roleSessions).toMatchObject([
+      { session_id: "codex-1", provider_session_id: CODEX_ID },
+    ]);
+  });
+
+  it("changes only its column in the row of the session", async () => {
+    const { store, tables } = await useSessions();
+    const before = tables();
+
+    store.setProviderSessionId("codex-1", CODEX_ID);
+
+    const [first, ...others] = before.roleSessions;
+    expect(tables()).toEqual({ ...before, roleSessions: [{ ...first, provider_session_id: CODEX_ID }, ...others] });
+  });
+
+  it("stays the same after a second call with the same ID", async () => {
+    const { store, tables } = await useSessions();
+    store.setProviderSessionId("codex-1", CODEX_ID);
+    const before = tables();
+
+    store.setProviderSessionId("codex-1", CODEX_ID);
+
+    expect(tables()).toEqual(before);
+  });
+
+  it("stays the same after a call with another ID", async () => {
+    const { store, tables } = await useSessions();
+    store.setProviderSessionId("codex-1", CODEX_ID);
+    const before = tables();
+
+    expect(() => store.setProviderSessionId("codex-1", OTHER_CODEX_ID)).toThrow(
+      "the session codex-1 already has another Codex ID",
+    );
+
+    expect(tables()).toEqual(before);
+  });
+
+  it.each(["claude-1", "pi-1", "unknown"])("is refused for the session ID %s", async (sessionId) => {
+    const { store, tables } = await useSessions();
+    const before = tables();
+
+    expect(() => store.setProviderSessionId(sessionId, CODEX_ID)).toThrow(noCodexSession(sessionId));
+
+    expect(tables()).toEqual(before);
+  });
+});
+
 describe("the orchestrators of the store", () => {
   const START = {
     repoKey: "R",

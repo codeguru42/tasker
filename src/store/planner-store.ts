@@ -109,9 +109,14 @@ export interface PlannerStore {
   // The run numbers of the milestone planners with the slug, below run, the highest number first. It leaves out each
   // ticket set planner.
   ticketPlannerRunsBefore(repoKey: string, milestoneSlug: string, run: number): number[];
-  // Stores the ticket planner and its first session. It gives the ID of the role row.
+  // Stores the ticket planner and its first session. It gives the ID of the role row. Only a codex session has
+  // providerSessionId, which is its Codex ID.
   insertTicketPlanner(
-    input: Omit<TicketPlanner, "roleId" | "ended" | "endKind"> & { tabId: string; paneId: string } & WithStartValues,
+    input: Omit<TicketPlanner, "roleId" | "ended" | "endKind"> & {
+      tabId: string;
+      paneId: string;
+      providerSessionId?: string;
+    } & WithStartValues,
   ): number;
   // Removes the role row and its session rows.
   removeTicketPlanner(roleId: number): void;
@@ -137,6 +142,9 @@ export interface PlannerStore {
   hasTicketPlannerSession(roleId: number, paneId: string): boolean;
   // The initial name of the role that has a session with this session ID.
   initialNameOfSession(sessionId: string): string | undefined;
+  // Stores the Codex ID of the codex session with this session ID. It throws if the database has no such session or if
+  // the session has another Codex ID.
+  setProviderSessionId(sessionId: string, providerSessionId: string): void;
   // An ended orchestrator does not count.
   findOrchestrator(repoKey: string, slug: string): Orchestrator | undefined;
   // Stores one session. It uses the open role of the orchestrator, which keeps its first initial name, or makes a role.
@@ -440,6 +448,9 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
     initialNameOfSession(sessionId) {
       const row = statements.initialNameOfSession.get(sessionId) as { initialName: string } | undefined;
       return row?.initialName;
+    },
+    setProviderSessionId() {
+      throw new Error("not implemented");
     },
     findOrchestrator(repoKey, slug) {
       const row = statements.findOrchestrator.get(repoKey, slug) as Orchestrator | undefined;
