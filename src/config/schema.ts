@@ -282,7 +282,9 @@ const AssistantSchema = z.strictObject({
 export const ASSISTANT_ROLES = AssistantSchema.keyof().options;
 
 // Each id is also the kind that herdr gives in herdr agent start --kind.
-export const SESSION_PROVIDER_IDS = ["claude", "pi"] as const;
+export const SESSION_PROVIDER_IDS = ["claude", "pi", "codex"] as const;
+
+export type SessionProviderId = (typeof SESSION_PROVIDER_IDS)[number];
 
 const SessionEffortSchema = z.enum(["low", "medium", "high", "xhigh", "max"]);
 
@@ -393,7 +395,7 @@ const SESSION_ROLE_KEYS = {
 
 // The schema of a session role. ownKeys gives the limits and the subagents of the role for a schema of a model.
 function sessionRole<S extends z.ZodRawShape>(ownKeys: (model: typeof nonEmpty) => S) {
-  const form = <P extends (typeof SESSION_PROVIDER_IDS)[number], C extends z.ZodType>(provider: P, config: C) =>
+  const form = <P extends SessionProviderId, C extends z.ZodType>(provider: P, config: C) =>
     z.strictObject({
       provider: z.literal(provider).describe("The assistant that runs this role and its subagents."),
       model: modelOf(provider).describe(
@@ -415,7 +417,11 @@ function sessionRole<S extends z.ZodRawShape>(ownKeys: (model: typeof nonEmpty) 
   return z
     .discriminatedUnion(
       "provider",
-      [form("claude", NoConfigSchema.prefault({})), form("pi", PiConfigSchema.prefault({}))],
+      [
+        form("claude", NoConfigSchema.prefault({})),
+        form("pi", PiConfigSchema.prefault({})),
+        form("codex", NoConfigSchema.prefault({})),
+      ],
       { error: providerError(SESSION_PROVIDER_IDS) },
     )
     .superRefine(checkBesideProvider(z.enum(SESSION_PROVIDER_IDS), besideProvider), { when: () => true });

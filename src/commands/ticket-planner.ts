@@ -285,13 +285,14 @@ function storeOrRemoveFolder(io: Io, folder: string, store: () => void): void {
   }
 }
 
-// The rename of a running session of each kind. tasker does not rename a pi session.
+// The rename of a running session of each kind. tasker does not rename a pi or a codex session.
 const SESSION_RENAMES: Record<
   NewTabStart["kind"],
   ((session: { paneId: string; finalName: string }) => Promise<void>) | undefined
 > = {
   claude: ({ paneId, finalName }) => sendHerdrPaneMessage({ paneId, text: `/rename ${finalName}` }),
   pi: undefined,
+  codex: undefined,
 };
 
 // Renames the tab, the herdr agent and the session, one after the other. It gives one line for each failed rename.

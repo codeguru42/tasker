@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import type { Io } from "../cli.js";
 import { upstreamOf } from "../assistant/models.js";
 import { loadConfigFile } from "../config/load.js";
-import type { Config, SessionRole } from "../config/schema.js";
+import type { Config, SessionProviderId, SessionRole } from "../config/schema.js";
 import { createMissingFile } from "../create-missing-file.js";
 import { errorMessage } from "../error-message.js";
 import { HerdrCommandError, provesNoSession } from "../herdr/command.js";
@@ -123,7 +123,7 @@ export async function resolveRepoStart(io: Io, options: RoleStartOptions): Promi
 
 // The values of an entry of repos.<key>.sessions that a start uses.
 export interface SessionEntry {
-  provider: "claude" | "pi";
+  provider: SessionProviderId;
   model: string;
   effort: string;
 }
@@ -157,17 +157,38 @@ export function startEntryOrFail(
   return sessionEntriesOrFail(io, target, [role, "question"])[role];
 }
 
-function launchArgs({ provider, model, effort }: SessionEntry): string[] {
-  if (provider === "claude") return ["--model", model, "--effort", effort];
-  const upstream = upstreamOf(model);
-  if (upstream === undefined) throw new Error(`invalid pi model: ${model}`);
-  return ["--provider", upstream, "--model", model, "--thinking", effort];
+interface SessionArgsInput {
+  ownName: string;
+  sessionId: string;
+  model: string;
+  effort: string;
 }
 
-// The arguments that give the session its own name, its session ID, its model and its effort. The start prompt is not
-// one of them.
-export function sessionArgs(ownName: string, entry: SessionEntry, sessionId: string): string[] {
-  return ["-n", ownName, "--session-id", sessionId, ...launchArgs(entry)];
+function claudeArgs({ ownName, sessionId, model, effort }: SessionArgsInput): string[] {
+  return ["-n", ownName, "--session-id", sessionId, "--model", model, "--effort", effort];
+}
+
+function piArgs({ ownName, sessionId, model, effort }: SessionArgsInput): string[] {
+  const upstream = upstreamOf(model);
+  if (upstream === undefined) throw new Error(`invalid pi model: ${model}`);
+  return ["-n", ownName, "--session-id", sessionId, "--provider", upstream, "--model", model, "--thinking", effort];
+}
+
+// Codex has no flag for the own name or the session ID.
+function codexArgs({ model, effort }: SessionArgsInput): string[] {
+  return ["--approve-for-me", "--model", model, "-c", `model_reasoning_effort=${effort}`];
+}
+
+const SESSION_ARGS: Record<SessionProviderId, (input: SessionArgsInput) => string[]> = {
+  claude: claudeArgs,
+  pi: piArgs,
+  codex: codexArgs,
+};
+
+// The arguments that give the session its model and its effort. A claude or pi session also gets its own name and its
+// session ID. The start prompt is not one of the arguments.
+export function sessionArgs(ownName: string, { provider, model, effort }: SessionEntry, sessionId: string): string[] {
+  return SESSION_ARGS[provider]({ ownName, sessionId, model, effort });
 }
 
 // The herdr agent name of a session: the start of its own name and then the suffix, with at most 32 characters.
@@ -200,7 +221,7 @@ export interface NewTabStart {
   ownName: string;
   // The end of the herdr agent name. A handoff needs it, because the old session still has the agent name without it.
   agentNameSuffix?: string;
-  kind: "claude" | "pi";
+  kind: SessionProviderId;
   args: string[];
   // Gives the prompt and stores the rows of the start, if it has rows. It runs after the tab opens and before the session
   // starts, so that a stop of tasker leaves no session whose row is missing.

@@ -7,7 +7,6 @@ import {
   ASSISTANT_PROVIDER_IDS,
   ASSISTANT_ROLES,
   SESSION_EFFORTS,
-  SESSION_PROVIDER_IDS,
   SESSION_ROLES,
   ownKeysOf,
   type RepoConfig,
@@ -120,10 +119,9 @@ export const model: RegisterCommand = (program, io) => {
     .argument("<repo>", "The key of a repo in repos of the configuration, for example codeguru42/tasker")
     .addOption(new Option("--role <role>", `The role to print or to set: ${EACH_ROLE_HELP}`).choices(ROLES))
     .addOption(
-      new Option(
-        "--provider <provider>",
-        `The new provider of the role. A session role accepts only ${SESSION_PROVIDER_IDS.join(" and ")}. For ${EACH_ROLE_HELP}`,
-      ).choices(ASSISTANT_PROVIDER_IDS),
+      new Option("--provider <provider>", `The new provider of the role. For ${EACH_ROLE_HELP}`).choices(
+        ASSISTANT_PROVIDER_IDS,
+      ),
     )
     .option("--model <model>", "The new model of the role. It must pass the model check of the provider")
     .addOption(
