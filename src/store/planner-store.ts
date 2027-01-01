@@ -1,5 +1,6 @@
 import { DatabaseSync, type StatementSync } from "node:sqlite";
 import { lstatSync } from "node:fs";
+import type { SessionRoleValues } from "../config/edit.js";
 import type { Config } from "../config/schema.js";
 import { makeParentFolders } from "../parent-folders.js";
 import { roleDatabasePath } from "./layout.js";
@@ -20,11 +21,6 @@ export interface StoredStartValues {
   config: Record<string, unknown> | null;
   subagents: Record<string, unknown> | null;
 }
-
-// The start values of a session that has a value in each column, without its session ID.
-export type FullStartValues = {
-  [K in Exclude<keyof StoredStartValues, "sessionId">]: NonNullable<StoredStartValues[K]>;
-};
 
 // The part of an insert that stores the start values. An insert without it stores NULL in each of their columns.
 interface WithStartValues {
@@ -124,7 +120,7 @@ export interface PlannerStore {
   removeRoleSession(sessionId: number): void;
   // The start values of the newest session of the role. It gives undefined if one of the five values is NULL or if the
   // role has no session. It never reads an older session.
-  newestStartValues(roleId: number): FullStartValues | undefined;
+  newestStartValues(roleId: number): SessionRoleValues | undefined;
   // All sessions of the role, the oldest first. The last one is the current session.
   ticketPlannerSessions(roleId: number): TicketPlannerSession[];
   // Whether the role has a session with this pane.
@@ -169,7 +165,7 @@ interface TicketPlannerRow {
 }
 
 // config and subagents hold JSON text.
-type StartValuesRow = Record<keyof FullStartValues, string | null>;
+type StartValuesRow = Record<keyof SessionRoleValues, string | null>;
 
 function rowsToRecord(rows: PlannerRow[]): SpecPlannerRecord | undefined {
   const first = rows[0];
