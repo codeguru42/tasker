@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { roleDatabasePath } from "../../src/store/layout.js";
 import { completeSessions, sessionRole, useOneRepoConfig } from "./config.js";
-import { newTabAnswer } from "./herdr.js";
+import { ANY_ARG, codexArgs, newTabAnswer } from "./herdr.js";
 import { withPlannerStoreAt } from "./planner-store.js";
 import {
   entryWith,
@@ -19,7 +19,7 @@ import { roleDatabaseTables } from "./store.js";
 import { useTempDir } from "./temp.js";
 
 describe("entryWith", () => {
-  it.each(["claude", "pi"] as const)("puts the fields on top of the %s entry of the role", (provider) => {
+  it.each(["claude", "pi", "codex"] as const)("puts the fields on top of the %s entry of the role", (provider) => {
     const entry = entryWith("orchestrator", { effort: "low" }, provider);
 
     expect(entry).toEqual({ ...sessionRole("orchestrator", provider), effort: "low" });
@@ -70,6 +70,35 @@ describe("handoffNameProblem", () => {
     expect(handoffNameProblem('/data/"a".md')).toBe(
       'the name of the handoff file must be <number>.md, with a number from 1 and no leading zero: "/data/\\"a\\".md"\n',
     );
+  });
+});
+
+describe("sessionAnswer", () => {
+  const { sessionAnswer } = roleHandoff({
+    role: "ticket-planner",
+    repoKey: "codeguru42/tasker",
+    initialName: "M1",
+    ownName: "ticket-planner-m1",
+    agentName: "ticket-planner-m1-1",
+    launchArgs: ["--model", "opus"],
+  });
+  const startOf = (kind: string) => ["agent", "start", "ticket-planner-m1-1", "--kind", kind, "--pane", "w1:p6", "--"];
+
+  it("expects the own name and a session ID for claude", () => {
+    expect(sessionAnswer().args).toEqual([
+      ...startOf("claude"),
+      ...["-n", "ticket-planner-m1", "--session-id", ANY_ARG, "--model", "opus", ANY_ARG],
+    ]);
+  });
+
+  it("expects no own name and no session ID for codex", () => {
+    const launchArgs = codexArgs("gpt-5", "high");
+
+    expect(sessionAnswer({}, { kind: "codex", launchArgs }).args).toEqual([
+      ...startOf("codex"),
+      ...launchArgs,
+      ANY_ARG,
+    ]);
   });
 });
 

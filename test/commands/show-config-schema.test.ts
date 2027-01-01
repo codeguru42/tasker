@@ -186,7 +186,9 @@ describe("show-config-schema", () => {
     );
     const byPath = new Map(entries.map((entry) => [entry.path, entry]));
     for (const name of roles) {
-      expect(byPath.get(`${root}.${name}.provider`)).toMatchObject({ acceptedValues: ["claude", "pi"] });
+      expect(byPath.get(`${root}.${name}.provider`)).toMatchObject({
+        acceptedValues: ["claude", "pi", "codex"],
+      });
       expect(byPath.get(`${root}.${name}.effort`)).toMatchObject({
         acceptedValues: ["low", "medium", "high", "xhigh", "max"],
       });

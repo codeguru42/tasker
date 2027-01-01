@@ -5,10 +5,12 @@ import { describe, expect, it } from "vitest";
 import { readArgLog } from "./fake-commands.js";
 import {
   ANY_ARG,
+  codexArgs,
   expectedCall,
   fakeHerdrInTemp,
   herdrErrorJson,
   herdrScriptsDir,
+  identityArgs,
   NEW_TAB_ID_LINES,
   newTabAnswer,
   sessionStartAnswer,
@@ -105,6 +107,30 @@ describe("sessionStartAnswer", () => {
 
   it("starts the session in another pane", () => {
     expect(sessionStartAnswer({ ...session, paneId: "w1:p6" }).args.slice(5, 7)).toEqual(["--pane", "w1:p6"]);
+  });
+});
+
+describe("identityArgs", () => {
+  it.each(["claude", "pi"])("gives the own name and the session ID for %s", (provider) => {
+    expect(identityArgs(provider, "a-name")).toEqual(["-n", "a-name", "--session-id", ANY_ARG]);
+  });
+
+  it("gives no argument for codex", () => {
+    expect(identityArgs("codex", "a-name")).toEqual([]);
+  });
+});
+
+describe("codexArgs", () => {
+  it("gives the flags of a codex start, and sessionStartAnswer adds only the prompt", () => {
+    const sessionArgs = codexArgs("gpt-5", "high");
+
+    expect(sessionArgs).toEqual(["--approve-for-me", "--model", "gpt-5", "-c", "model_reasoning_effort=high"]);
+    const { args } = sessionStartAnswer({ agentName: "a-name", kind: "codex", sessionArgs, prompt: "one\ntwo" });
+    expect(args).toEqual([
+      ...["agent", "start", "a-name", "--kind", "codex", "--pane", "w1:p2", "--"],
+      ...sessionArgs,
+      "one two",
+    ]);
   });
 });
 

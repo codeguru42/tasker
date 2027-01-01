@@ -193,6 +193,17 @@ describe("sessionRole", () => {
     expect(Object.keys(sessionRole("question"))).toEqual(["provider", "model", "effort"]);
     expect(sessionRole("question")).toMatchObject({ provider: "claude" });
     expect(sessionRole("question", "pi")).toMatchObject({ provider: "pi" });
+    expect(sessionRole("question", "codex")).toMatchObject({ provider: "codex" });
+  });
+
+  it("gives the subagents of codex a codex model", () => {
+    const subagent = { model: "gpt-5-mini", effort: "medium" };
+
+    expect(sessionRole("spec-planner", "codex").subagents).toEqual({
+      write: subagent,
+      opener: subagent,
+      reuse: subagent,
+    });
   });
 
   it("gives a new object for each call", () => {
@@ -204,7 +215,7 @@ describe("sessionRole", () => {
 });
 
 describe("completeSessions", () => {
-  it.each(["claude", "pi"] as const)("gives each role another model and another effort for %s", (provider) => {
+  it.each(["claude", "pi", "codex"] as const)("gives each role another model and another effort for %s", (provider) => {
     const roles = Object.values(
       completeSessions({
         orchestrator: provider,
@@ -224,6 +235,7 @@ describe("completeSessions", () => {
     ["claude for each role", {}],
     ["mixed providers", { "ticket-planner": "pi", question: "pi" }],
     ["the other mixed providers", { orchestrator: "pi", "spec-planner": "pi" }],
+    ["codex for two roles", { orchestrator: "codex", question: "codex" }],
   ] as const)("passes the loader with %s, and sessionsWithDefaults gives the result", (_name, providers) => {
     const raw = validConfig();
     raw.repos.tasker.sessions = completeSessions(providers);

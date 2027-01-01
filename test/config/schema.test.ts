@@ -703,7 +703,7 @@ describe("parseConfig assistant roles", () => {
 describe("parseConfig sessions", () => {
   const ROOT = "repos.tasker.sessions";
   const MISSING_OBJECT = "Invalid input: expected object, received undefined";
-  const PROVIDER_ERROR = 'Invalid option: expected one of "claude"|"pi"';
+  const PROVIDER_ERROR = 'Invalid option: expected one of "claude"|"pi"|"codex"';
   const EFFORT_ERROR = 'Invalid option: expected one of "low"|"medium"|"high"|"xhigh"|"max"';
   const ISSUE_SUBAGENTS = ["issue-draft", "issue-review", "issue-post"];
   const SUBAGENTS = {
@@ -785,8 +785,8 @@ describe("parseConfig sessions", () => {
     expect(sessionIssues(withSessions((sessions) => (sessions[key] = value)))).toEqual([`${key}: unrecognized key`]);
   });
 
-  describe.each(["orchestrator", "ticket-planner", "spec-planner", "question"])("the role %s", (role) => {
-    it.each([undefined, "codex"])("rejects the provider %j", (provider) => {
+  describe.each(["orchestrator", "ticket-planner", "spec-planner", "question"] as const)("the role %s", (role) => {
+    it.each([undefined, "gemini"])("rejects the provider %j", (provider) => {
       expect(sessionIssues(withSessions((sessions) => (sessions[role].provider = provider)))).toEqual([
         `${role}.provider: ${PROVIDER_ERROR}`,
       ]);
@@ -820,6 +820,34 @@ describe("parseConfig sessions", () => {
       expect(sessionIssues(withSessions((sessions) => (sessions[role].config = { correctiveTurns: 2 })))).toEqual([
         `${role}.config.correctiveTurns: unrecognized key`,
       ]);
+    });
+
+    describe("with the provider codex", () => {
+      const withCodex = (fields: Record<string, unknown>) =>
+        withSessions((sessions) => Object.assign(sessions[role], fields), { [role]: "codex" });
+
+      it.each([
+        { model: "gpt-5" },
+        ...["low", "medium", "high", "xhigh", "max"].map((effort) => ({ model: "gpt-5", effort })),
+      ])("loads %j and fills in only the default of config", (fields) => {
+        const entry = { ...sessionRole(role, "codex"), ...fields };
+
+        expect(parsedRepo(withCodex(fields)).sessions).toEqual(
+          sessionsWithDefaults({ ...completeSessions(), [role]: entry }),
+        );
+      });
+
+      it("rejects an empty model", () => {
+        expect(sessionIssues(withCodex({ model: "" }))).toEqual([
+          `${role}.model: Too small: expected string to have >=1 characters`,
+        ]);
+      });
+
+      it("rejects a pi key in the config", () => {
+        expect(issuesOf(withCodex({ config: { correctiveTurns: 2 } }))).toEqual([
+          `${ROOT}.${role}.config.correctiveTurns: unrecognized key`,
+        ]);
+      });
     });
   });
 
@@ -942,7 +970,7 @@ describe("parseConfig sessions", () => {
     ]);
   });
 
-  it.each([undefined, "codex"])(
+  it.each([undefined, "gemini"])(
     "reports the provider %j and a bad effort in a nested subagent in one run",
     (provider) => {
       const raw = withSessions((sessions) => {

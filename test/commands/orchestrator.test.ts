@@ -15,15 +15,18 @@ import {
 } from "../helpers/config.js";
 import { failedGhAnswer, githubMilestonesAnswer } from "../helpers/fake-gh.js";
 import {
+  codexArgs,
   expectedCall,
   type HerdrAnswer,
   herdrScriptsDir,
+  identityArgs,
   NEW_TAB_ID_LINES,
   newTabAnswer,
   SESSION_ID_ARGS,
   sessionIdOf,
   sessionStartAnswer,
   sessionStartFailure,
+  UUID,
 } from "../helpers/herdr.js";
 import { openPlannerStoreAt, withPlannerStoreAt } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
@@ -84,7 +87,7 @@ function useOrchestrator(repoFields: Record<string, unknown> = {}) {
         {
           agentName: OWN_NAME,
           kind: expected.kind,
-          sessionArgs: ["-n", OWN_NAME, ...SESSION_ID_ARGS, ...(expected.sessionArgs ?? MODEL_ARGS)],
+          sessionArgs: [...identityArgs(expected.kind ?? "claude", OWN_NAME), ...(expected.sessionArgs ?? MODEL_ARGS)],
           prompt: orchestratorMilestonePrompt({
             slug: "m31",
             milestoneTitle: TITLE,
@@ -230,6 +233,25 @@ describe("orchestrator start", () => {
       ]);
     });
 
+    it("give the provider codex to the start and change no file", async () => {
+      const { path, rows, sessionAnswer } = useOrchestrator();
+      const session = sessionAnswer({}, { kind: "codex", sessionArgs: codexArgs("gpt-5", "high") });
+
+      const { result, herdrCalls } = await expectSameConfigFile(path, () =>
+        runStartCommand(
+          { gh: [OPEN_MILESTONE], herdr: [tabAnswer, session] },
+          ...[...START, "--provider", "codex", "--model", "gpt-5"],
+        ),
+      );
+
+      expect(result).toEqual({ code: 0, out: NEW_TAB_ID_LINES, err: "" });
+      expect(herdrCalls).toEqual([tabAnswer.args, expectedCall(session.args)]);
+      const stored = { ...entry, provider: "codex", model: "gpt-5" };
+      expect(rows().roleSessions.map(startValueColumns)).toEqual([
+        storedStartValues(stored, expect.stringMatching(UUID) as string),
+      ]);
+    });
+
     it("stop for a subagent of another role", async () => {
       const { path, dataRoot } = useOrchestrator();
 
@@ -258,6 +280,7 @@ describe("orchestrator start", () => {
         other: "claude",
         args: ["--provider", "openai-codex", "--model", "openai-codex/gpt-5", "--thinking", "high"],
       },
+      { provider: "codex", other: "claude", args: codexArgs("gpt-5", "high") },
     ] as const)("starts a $provider session with the entry of orchestrator", async ({ provider, other, args }) => {
       const { folderOf, sessionAnswer } = useOrchestrator({
         sessions: completeSessions({
@@ -272,7 +295,7 @@ describe("orchestrator start", () => {
       const setSession = sessionStartAnswer({
         agentName: SET_NAME,
         kind: provider,
-        sessionArgs: ["-n", SET_NAME, ...SESSION_ID_ARGS, ...args],
+        sessionArgs: [...identityArgs(provider, SET_NAME), ...args],
         prompt: orchestratorSetPrompt({
           slug: "docs-fix",
           issueKeys: `${REPO_KEY}#756`,
@@ -634,6 +657,21 @@ describe("orchestrator handoff", () => {
 
       const entry = { ...CONFIGURED, effort: "high" };
       expectNewSession(fixture, before, { roleId, entry, sessionId: sessionIdOf(call) });
+    });
+
+    it("are the values of a codex session after --provider codex", async () => {
+      const fixture = useHandoff();
+      const roleId = await fixture.seed();
+      const before = fixture.rows();
+
+      await goodHandoff(fixture, writeHandoffFile(fixture.folder), {
+        session: sessionAnswer({}, { kind: "codex", launchArgs: codexArgs("gpt-5", "high") }),
+        options: ["--provider", "codex", "--model", "gpt-5"],
+      });
+
+      const entry = { ...STORED, provider: "codex", model: "gpt-5" };
+      const sessionId = String(fixture.rows().roleSessions.at(-1)?.session_id);
+      expectNewSession(fixture, before, { roleId, entry, sessionId });
     });
 
     it("are the values of a second start after a handoff", async () => {

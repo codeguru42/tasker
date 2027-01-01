@@ -381,7 +381,9 @@ describe("the override options of a start", () => {
     }
 
     it("stops for a provider that no session role has", async () => {
-      expect(await stoppedStart(["--provider", "codex"])).toMatch(/--provider.*Allowed choices are claude, pi\./);
+      expect(await stoppedStart(["--provider", "gemini"])).toMatch(
+        /--provider.*Allowed choices are claude, pi, codex\./,
+      );
     });
 
     it("stops for an unknown effort", async () => {

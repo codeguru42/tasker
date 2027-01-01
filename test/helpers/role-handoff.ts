@@ -3,14 +3,14 @@ import { join } from "node:path";
 import { expect } from "vitest";
 import type { SessionRole } from "../../src/config/schema.js";
 import type { StoredStartValues } from "../../src/store/planner-store.js";
-import { expectSameConfigFile, sessionRole } from "./config.js";
+import { expectSameConfigFile, type SessionProvider, sessionRole } from "./config.js";
 import type { FakeGhAnswer } from "./fake-gh.js";
 import {
   ANY_ARG,
   expectedCall,
   type HerdrAnswer,
+  identityArgs,
   newTabAnswer,
-  SESSION_ID_ARGS,
   sessionStartAnswer,
   UUID,
 } from "./herdr.js";
@@ -38,7 +38,7 @@ export const NEW_SESSION_STILL_RUNS = "The session can still run in pane w1:p6.\
 export const OLD_PANE = { HERDR_PANE_ID: OLD_SESSION.paneId };
 
 // The keys and the values of the role in completeSessions(), with the given values on top.
-export function entryWith(role: HandoffRole, fields: Entry, provider: "claude" | "pi" = "claude"): Entry {
+export function entryWith(role: HandoffRole, fields: Entry, provider: SessionProvider = "claude"): Entry {
   return { ...sessionRole(role, provider), ...fields };
 }
 
@@ -71,7 +71,8 @@ export function roleHandoff(defaults: {
   agentName: string;
   launchArgs: readonly string[];
 }) {
-  // The answer of the start of the new session. fields holds the output of herdr.
+  // The answer of the start of the new session. fields holds the output of herdr. A codex start gets no own name and no
+  // session ID.
   const sessionAnswer = (
     fields: Omit<HerdrAnswer, "args"> = {},
     expected: { ownName?: string; agentName?: string; kind?: string; launchArgs?: string[] } = {},
@@ -82,7 +83,7 @@ export function roleHandoff(defaults: {
         kind: expected.kind,
         paneId: NEW_SESSION.paneId,
         sessionArgs: [
-          ...["-n", expected.ownName ?? defaults.ownName, ...SESSION_ID_ARGS],
+          ...identityArgs(expected.kind ?? "claude", expected.ownName ?? defaults.ownName),
           ...(expected.launchArgs ?? defaults.launchArgs),
         ],
         prompt: ANY_ARG,

@@ -43,7 +43,7 @@ import {
   useOneRepoConfig,
   validConfig,
 } from "../helpers/config.js";
-import { expectedCall, herdrScriptsDir, SESSION_ID_ARGS, sessionIdOf, UUID } from "../helpers/herdr.js";
+import { codexArgs, expectedCall, herdrScriptsDir, SESSION_ID_ARGS, sessionIdOf, UUID } from "../helpers/herdr.js";
 import { endNewestSpecPlanner, openPlannerStoreAt, withPlannerStoreAt } from "../helpers/planner-store.js";
 import { readPromptFields } from "../helpers/prompt-blocks.js";
 import { EMPTY_STATE_TABLE, writeQuestion } from "../helpers/question-files.js";
@@ -209,15 +209,17 @@ function useTerminalFixture(
   const bin = useTempDir("tasker-spec-planner-terminal-bin-");
   const argLog = join(bin, "claude.args");
   const piArgLog = join(bin, "pi.args");
+  const codexArgLog = join(bin, "codex.args");
   writeFakeCommand(bin, "claude", logLine(argLog));
   writeFakeCommand(bin, "pi", logLine(piArgLog));
+  writeFakeCommand(bin, "codex", logLine(codexArgLog));
   useProcessEnv({
     HERDR_PANE_ID: "w11:p20",
     HERDR_TAB_ID: "old-tab",
     HERDR_WORKSPACE_ID: "old-workspace",
     PATH: pathWithFirst(bin, process.env),
   });
-  return { ...fixture, repoKey, argLog, piArgLog };
+  return { ...fixture, repoKey, argLog, piArgLog, codexArgLog };
 }
 
 function useSayHiFixture(options: Pick<NonNullable<Parameters<typeof useTerminalFixture>[0]>, "otherRepos"> = {}) {
@@ -2199,16 +2201,17 @@ describe("the tab and the pane of a start", () => {
 });
 
 describe("the session entry of a spec planner", () => {
-  // The start of "Spec Work" with these sessions, a fake claude, a fake pi and a fake herdr.
+  // The start of "Spec Work" with these sessions, a fake of each provider and a fake herdr.
   function useSessions(sessions: Record<string, unknown> | undefined) {
     setHerdrStubs();
     vi.mocked(openHerdrTab).mockResolvedValue({ tabId: "w1:t2", paneId: "w1:p2" });
     vi.mocked(startHerdrSession).mockResolvedValue(undefined);
-    const { path, dataRoot, argLog, piArgLog } = useTerminalFixture({ sessions });
+    const { path, dataRoot, argLog, piArgLog, codexArgLog } = useTerminalFixture({ sessions });
     return {
       path,
       dataRoot,
       calls: () => ({ claude: readArgLog(argLog), pi: readArgLog(piArgLog) }),
+      codexCalls: () => readArgLog(codexArgLog),
       // The start value columns of each stored session.
       values: () => roleDatabaseTables(roleDatabasePath(dataRoot)).roleSessions.map(startValueColumns),
       start: (...options: string[]) => runSpecPlanner("start", "Spec Work", "--repo", "tasker", ...options),
@@ -2259,6 +2262,46 @@ describe("the session entry of a spec planner", () => {
 
       expect(vi.mocked(startHerdrSession).mock.calls).toMatchObject([[{ kind: provider, args: sessionArgs }]]);
       expect(calls()).toEqual({ claude: [], pi: [] });
+    });
+  });
+
+  describe("with the provider codex", () => {
+    const entry = sessionRole("spec-planner", "codex");
+    const sessions = completeSessions({ "spec-planner": "codex" });
+    const sessionArgs = codexArgs("gpt-5.1", "max");
+    const stored = storedStartValues(entry, expect.stringMatching(UUID) as string);
+
+    it("gives the arguments to a start in the current terminal and stores the values", async () => {
+      const { calls, codexCalls, values, start } = useSessions(sessions);
+
+      expect(await start()).toMatchObject({ code: 0, err: "" });
+
+      expect(codexCalls()).toEqual([[...sessionArgs, expect.any(String)]]);
+      expect(calls()).toEqual({ claude: [], pi: [] });
+      expect(values()).toEqual([stored]);
+    });
+
+    it("gives the arguments to a start with --new-tab and stores the values", async () => {
+      const { codexCalls, values, start } = useSessions(sessions);
+
+      expect(await start("--new-tab")).toMatchObject({ code: 0, err: "" });
+
+      const [[input]] = vi.mocked(startHerdrSession).mock.calls;
+      expect(input.kind).toBe("codex");
+      expect(input.args).toEqual(sessionArgs);
+      expect(codexCalls()).toEqual([]);
+      expect(values()).toEqual([stored]);
+    });
+
+    it("prints the prompt and stores only the subagents with --no-session", async () => {
+      const { codexCalls, values, start } = useSessions(sessions);
+
+      const result = await start("--no-session");
+
+      expect(result).toMatchObject({ code: 0, err: "" });
+      expect(readPromptFields(result.out)).toMatchObject({ tab: null });
+      expect(codexCalls()).toEqual([]);
+      expect(values()).toEqual([{ ...NO_START_VALUES, subagents: entry.subagents }]);
     });
   });
 

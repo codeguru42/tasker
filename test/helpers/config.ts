@@ -217,24 +217,28 @@ export function withAssistant(config: Config, repoKey: string, assistant: unknow
   return { ...config, repos: { ...config.repos, [repoKey]: { ...config.repos[repoKey], assistant: parsed } } };
 }
 
-type SessionProvider = "claude" | "pi";
+export type SessionProvider = "claude" | "pi" | "codex";
 
 // The model and the effort of each session role. No two roles share a model or an effort, so a test finds a read of the
 // wrong role.
 const SESSION_ROLE_MODELS: Record<SessionRole, Record<SessionProvider, string> & { effort: string }> = {
-  orchestrator: { claude: "opus", pi: "openai-codex/gpt-5", effort: "high" },
-  "ticket-planner": { claude: "sonnet", pi: "openrouter/auto", effort: "xhigh" },
-  "spec-planner": { claude: "haiku", pi: "openai-codex/gpt-5-codex", effort: "max" },
-  question: { claude: "claude-opus-5-5", pi: "openrouter/openai/gpt-5", effort: "low" },
+  orchestrator: { claude: "opus", pi: "openai-codex/gpt-5", codex: "gpt-5", effort: "high" },
+  "ticket-planner": { claude: "sonnet", pi: "openrouter/auto", codex: "gpt-5-codex", effort: "xhigh" },
+  "spec-planner": { claude: "haiku", pi: "openai-codex/gpt-5-codex", codex: "gpt-5.1", effort: "max" },
+  question: { claude: "claude-opus-5-5", pi: "openrouter/openai/gpt-5", codex: "gpt-5.1-codex", effort: "low" },
+};
+
+// The model of each subagent in an entry of a session role.
+const SUBAGENT_MODELS: Record<SessionProvider, string> = {
+  claude: "claude-sonnet-5-5",
+  pi: "openrouter/anthropic/claude-sonnet-5",
+  codex: "gpt-5-mini",
 };
 
 // The entry of a session role in the raw configuration, with each required key and without config. A new object for each
 // call, so a test can change it freely.
 export function sessionRole(role: SessionRole, provider: SessionProvider = "claude"): Record<string, unknown> {
-  const subagent = () => ({
-    model: provider === "claude" ? "claude-sonnet-5-5" : "openrouter/anthropic/claude-sonnet-5",
-    effort: "medium",
-  });
+  const subagent = () => ({ model: SUBAGENT_MODELS[provider], effort: "medium" });
   const issuePlanner = () => ({
     ...subagent(),
     subagents: { "issue-draft": subagent(), "issue-review": subagent(), "issue-post": subagent() },

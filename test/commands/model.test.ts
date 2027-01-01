@@ -35,7 +35,7 @@ const ASSISTANT = {
   review: { provider: "claude", model: "opus", effort: "high", config: {} },
 };
 
-const ROLES_OF_SESSIONS = ["orchestrator", "ticket-planner", "spec-planner", "question"];
+const ROLES_OF_SESSIONS = ["orchestrator", "ticket-planner", "spec-planner", "question"] as const;
 
 // The printed sessions of a repo with no entry of a session role.
 const NO_SESSION_ROLE = Object.fromEntries(ROLES_OF_SESSIONS.map((role) => [role, null]));
@@ -753,7 +753,7 @@ describe("model", () => {
           "For an assistant role (plan, execute, review) or a session role (orchestrator, ticket-planner, spec-planner, question)",
         );
       }
-      expect(optionHelp(help, "--provider <provider>")).toContain("A session role accepts only claude and pi.");
+      expect(optionHelp(help, "--provider <provider>")).not.toContain("accepts only");
       expect(optionHelp(help, "--config <json>")).toContain("null as the value of a key removes the key");
       expect(help).not.toContain("Only for an assistant role");
     });
@@ -763,7 +763,7 @@ describe("model", () => {
     const PI_QUESTION = { ...sessionRole("question", "pi"), config: { correctiveTurns: 2 } };
     const NEW_QUESTION = { provider: "claude", model: "opus", effort: "high" };
     const NEW_QUESTION_ARGS = ["--provider", "claude", "--model", "opus", "--effort", "high"];
-    const PROVIDER_ISSUE = 'question.provider: Invalid option: expected one of "claude"|"pi"';
+    const PROVIDER_ISSUE = 'question.provider: Invalid option: expected one of "claude"|"pi"|"codex"';
 
     it.each<SetCase>([
       {
@@ -845,13 +845,6 @@ describe("model", () => {
         issues: ["question.config.correctiveTurns: unrecognized key"],
       },
       {
-        name: "the provider codex",
-        role: "question",
-        before: completeSessions(),
-        args: ["--provider", "codex"],
-        issues: [PROVIDER_ISSUE],
-      },
-      {
         name: "a new provider that does not fit the subagents that the run does not name",
         role: "spec-planner",
         before: completeSessions(),
@@ -862,6 +855,24 @@ describe("model", () => {
         ),
       },
     ])("refuses $name and changes nothing", expectRefused);
+
+    it.each(ROLES_OF_SESSIONS)("changes only the provider of %s to codex", async (role) => {
+      const before = completeSessions();
+      const after = { ...before, [role]: { ...before[role], provider: "codex" } };
+
+      await expectSet({ name: role, role, before, args: ["--provider", "codex"], after });
+    });
+
+    it.each(ROLES_OF_SESSIONS)("refuses for %s a provider that does not exist and changes nothing", async (role) => {
+      const file = useSessions(completeSessions());
+      const before = readFileSync(file.path, "utf8");
+
+      const result = await runModel(REPO, "--role", role, "--provider", "gemini");
+
+      expect(result).toMatchObject({ code: 1, out: "" });
+      expect(result.err).toContain("Allowed choices are claude, pi, codex.");
+      expectNothingChanged(file, before);
+    });
 
     // The names of a list with commas, in alphabetical order.
     const sortedNames = (list: string | undefined) => list?.split(", ").sort();

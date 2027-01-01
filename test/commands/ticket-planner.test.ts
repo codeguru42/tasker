@@ -27,11 +27,13 @@ import {
 import { makeGitOrigin } from "../helpers/git.js";
 import {
   ANY_ARG,
+  codexArgs,
   expectedCall,
   fakeHerdrInTemp,
   type HerdrAnswer,
   herdrErrorJson,
   herdrScriptsDir,
+  identityArgs,
   NEW_TAB_ID_LINES,
   newTabAnswer,
   SESSION_ID_ARGS,
@@ -134,7 +136,7 @@ function useTicketPlanner({ spec = true, ...repoFields }: FixtureOptions = {}) {
       {
         agentName: AGENT_NAME,
         kind: expected.kind,
-        sessionArgs: ["-n", OWN_NAME, ...SESSION_ID_ARGS, ...(expected.sessionArgs ?? MODEL_ARGS)],
+        sessionArgs: [...identityArgs(expected.kind ?? "claude", OWN_NAME), ...(expected.sessionArgs ?? MODEL_ARGS)],
         prompt: ticketPlannerPrompt({
           repoKey: REPO_KEY,
           initialName: INITIAL_NAME,
@@ -636,15 +638,21 @@ function noNameAnswers(session: { kind?: string; sessionArgs?: string[] } = {}):
     sessionStartAnswer({
       agentName: ANY_ARG,
       kind: session.kind,
-      sessionArgs: ["-n", ANY_ARG, ...SESSION_ID_ARGS, ...(session.sessionArgs ?? MODEL_ARGS)],
+      sessionArgs: [...identityArgs(session.kind ?? "claude", ANY_ARG), ...(session.sessionArgs ?? MODEL_ARGS)],
       prompt: ANY_ARG,
     }),
   ];
 }
 
-// The label of the tab, the herdr agent name and the session name of the two calls of a start.
+// The label of the tab, the herdr agent name and the session name of the two calls of a start. A codex start has no
+// session name.
 function startNames([tabCall, sessionCall]: string[][]): string[] {
-  return [tabCall[tabCall.indexOf("--label") + 1], sessionCall[2], sessionCall[sessionCall.indexOf("-n") + 1]];
+  const nameFlag = sessionCall.indexOf("-n");
+  return [
+    tabCall[tabCall.indexOf("--label") + 1],
+    sessionCall[2],
+    ...(nameFlag === -1 ? [] : [sessionCall[nameFlag + 1]]),
+  ];
 }
 
 describe("ticket-planner start with no initial name", () => {
@@ -1665,6 +1673,20 @@ describe("ticket-planner handoff", () => {
       expect(fields.subagent_overrides).toBe(row.subagents);
     });
 
+    it("are the stored values of an old codex session", async () => {
+      const fixture = useHandoff();
+      const stored = entryWith("ticket-planner", { model: "gpt-5", effort: "low" }, "codex");
+      const roleId = await fixture.seedTicketPlanner({ startValues: storedValues(stored) });
+      const before = fixture.rows();
+
+      await goodHandoff(fixture, writeHandoff(fixture), {
+        session: sessionAnswer({}, { kind: "codex", launchArgs: codexArgs("gpt-5", "low") }),
+      });
+
+      const sessionId = String(fixture.rows().roleSessions.at(-1)?.session_id);
+      expectNewSession(fixture, before, { roleId, entry: stored, sessionId });
+    });
+
     it("keep an override in a second handoff with no option", async () => {
       const fixture = useHandoff();
       const roleId = await fixture.seedTicketPlanner({ startValues: storedValues(STORED) });
@@ -1892,7 +1914,11 @@ describe("ticket-planner handoff", () => {
     });
 
     it.each<[string, { options?: string[]; env?: NodeJS.ProcessEnv }, RegExp]>([
-      ["an unknown provider", { options: ["--provider", "codex"] }, /--provider.*Allowed choices are claude, pi\./],
+      [
+        "an unknown provider",
+        { options: ["--provider", "gemini"] },
+        /--provider.*Allowed choices are claude, pi, codex\./,
+      ],
       [
         "an unknown effort",
         { options: ["--effort", "huge"] },
@@ -2193,6 +2219,7 @@ describe("the session entry of a ticket planner", () => {
       other: "claude",
       args: ["--provider", "openrouter", "--model", "openrouter/auto", "--thinking", "xhigh"],
     },
+    { provider: "codex", other: "claude", args: codexArgs("gpt-5-codex", "xhigh") },
   ] as const)("with the provider $provider", ({ provider, other, args }) => {
     const sessions = completeSessions({
       orchestrator: other,
@@ -2224,7 +2251,7 @@ describe("the session entry of a ticket planner", () => {
       expect(herdrCalls).toEqual(answers.map((answer) => expectedCall(answer.args)));
       const [label, ...otherNames] = startNames(herdrCalls);
       expect(label).toMatch(FIRST_NAME);
-      expect(otherNames).toEqual([label, label]);
+      expect(otherNames).toEqual(provider === "codex" ? [label] : [label, label]);
     });
 
     it("decides the rename of the session by the provider of the start and not of the entry", async () => {

@@ -21,7 +21,17 @@ export const ANY_ARG = "<any argument>";
 // The arguments that give a session its random session ID. They stand directly after "-n <own name>".
 export const SESSION_ID_ARGS: readonly string[] = ["--session-id", ANY_ARG];
 
-// The session ID in the arguments of a session start.
+// The arguments that give a session its own name and its session ID. Codex has no flag for them.
+export function identityArgs(provider: string, ownName: string): string[] {
+  return provider === "codex" ? [] : ["-n", ownName, ...SESSION_ID_ARGS];
+}
+
+// Each argument of a Codex start before the prompt.
+export function codexArgs(model: string, effort: string): string[] {
+  return ["--approve-for-me", "--model", model, "-c", `model_reasoning_effort=${effort}`];
+}
+
+// The session ID in the arguments of a session start. A Codex start has none.
 export function sessionIdOf(call: readonly string[]): string {
   return call[call.indexOf("--session-id") + 1];
 }
