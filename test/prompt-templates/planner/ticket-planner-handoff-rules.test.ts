@@ -311,6 +311,11 @@ describe("the review rounds before a handoff of the ticket planner", () => {
 
 describe("the kept findings of a ticket planner handoff", () => {
   const section = flat(markdownSubsection(planner, "The kept findings"));
+  // The part of the section of a ticket set planner with this heading, on one line.
+  const ticketSetPart = (heading: string) =>
+    flat(markdownSubsection(planner, "The ticket set planner"))
+      .split(" #### ")
+      .find((part) => part.startsWith(`${heading} `)) ?? "";
 
   it.each([
     "This section holds for both kinds of ticket planner.",
@@ -368,6 +373,35 @@ describe("the kept findings of a ticket planner handoff", () => {
       .split(/\n(?=- )/)
       .find((item) => item.startsWith("- [docs/dev/planner.md]"));
     expect(flat(entry)).toContain("the kept findings");
+  });
+
+  it.each([
+    // The bullet of the second group
+    "A stop or an abort of a ticket set planner with no posted ticket is an exception, as the text below says.",
+    // The text at the end of the section
+    "A ticket set planner can stop at [The number of the tickets](#the-number-of-the-tickets), and the user can abort its work, as [The abort of the work](#the-abort-of-the-work) says.",
+    "If no ticket is posted at such a stop or abort, these rules hold for each kept finding that still waits, of either group:",
+    "- The session does not settle the finding and asks the user no question about it.",
+    "- The session tells the user in its own tab which kept findings still wait.",
+    "It gives the path of the handoff file that holds them.",
+    "- At an abort, this report comes before the forced end, because the forced end is the last call.",
+    "The reason: an approved finding becomes a pane proposal file, and that file waits for the yes to the ticket list.",
+    "That yes does not come after the stop or the abort.",
+  ])("have the rule for a stop or an abort with no posted ticket: %s", (words) => {
+    expect(section).toContain(words);
+  });
+
+  it.each(["The number of the tickets", "The abort of the work"])("have a link to this rule in: %s", (heading) => {
+    const part = ticketSetPart(heading);
+    expect(part).toContain("If kept findings still wait, [The kept findings](#the-kept-findings) gives the report");
+    expect(part).not.toContain("of either group");
+  });
+
+  it("are reported before the last call of an abort", () => {
+    const part = ticketSetPart("The abort of the work");
+    const link = part.indexOf("(#the-kept-findings)");
+    expect(link).toBeGreaterThan(-1);
+    expect(link).toBeLessThan(part.indexOf("tasker ticket-planner end <name>"));
   });
 });
 
