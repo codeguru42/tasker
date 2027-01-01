@@ -596,9 +596,21 @@ of the question, it holds only the plain number, for example `1` and not `sp-2.1
 If the report of the opener subagent says that no pane opened, the orchestrator tells the user the command and the error
 in its tab. The orchestrator stops the run.
 
-A pane that shows the first reply is a successful start, also after an error of herdr. The report of the opener subagent
-can say that the pane shows no first reply. Then the orchestrator tells the user the command and the error in its tab.
-The orchestrator leaves the pane open and stops the run until the user speaks.
+[The seam of a provider](../../config.md#the-seam-of-a-provider) gives the arguments of the question session for each
+provider. With the provider `codex`, the start command has no `-n`, and the session gives itself its own name.
+
+With the provider `codex`, a check can come before the read of the pane. After the start error `timeout` or
+`agent_name_not_found`, the opener subagent runs `herdr agent get <new pane id>`. This command takes the place of the
+pane read as the check of the start. After exit code 0, the start worked, and the proof of the first reply follows, as
+for each provider. After a failure of this check, or after each other start error of `codex`, the opener subagent
+reports the failure, leaves the pane open and reads no pane. For a planner, `open-question-pane.js` does the same check.
+[The start of a herdr session](../../sessions.md#the-start-of-a-herdr-session) is the home of this check.
+
+A pane that shows the first reply is a successful start. This also holds after an error of herdr, if the rule for
+`codex` permits the read of the pane. If the opener subagent reads no pane, its report gives a pane with no proof of the
+first reply. The report of the opener subagent can also say that the pane shows no first reply. In both cases, the
+orchestrator tells the user the command and the error in its tab. The orchestrator leaves the pane open and stops the
+run until the user speaks.
 
 #### The model of an opener subagent or a reuse subagent
 
@@ -1117,8 +1129,9 @@ this step. Each has one space on each side of the word. The question session put
 
 The question session shows that text as its first reply and changes no word, apart from each word `LINE-BREAK`. It puts
 a newline in place of each such word, as the session prompt says. Before that reply, the session shows only the start
-line and does only its start reads. The paragraphs that start "Before its first reply" and "Before its start reads"
-define these terms. The session uses no AskUserQuestion tool. It then waits for conversation.
+line and does only its start reads. With the provider `codex`, it also does the name step. The paragraphs that start
+"With the provider `codex`, the question session", "Before its first reply" and "Before its start reads" define these
+terms. The session uses no AskUserQuestion tool. It then waits for conversation.
 
 The reason: on 2026-11-13, the user said in the operator chat about the first replies of the question panes: "we need to
 do something about the text you send to the question pane. It needs to be formatted better in the same way that
@@ -1137,6 +1150,10 @@ are unread. The session then sends no decision and no write action. The existing
 session with no role still applies, and this rule adds these docs to it. The rules of these docs change no word of the
 first-reply text.
 
+With the provider `codex`, the question session does [the name step](../../sessions.md#the-name-step-of-a-codex-session)
+after its start reads and before its first reply. The command has no `--session-id`, because a question session has no
+row in the role database. The linked section gives the rules for the automatic review and for a failure.
+
 Before its start reads, the question session shows the start line, word for word: "I read my rules first, and then I
 show the question." The start line tells the user that the question follows. In the rules of this page, the start line
 is not the first reply.
@@ -1148,9 +1165,9 @@ reads make the user wait for the first reply. The start line tells the user the 
 Each time that Claude Code asks the question session for a status before its first reply, the session shows the start
 line again, word for word, with no other text, and then continues its start steps. A status is a short text about what
 the session does now. This rule wins over a note that asks for a short status, and it holds at a pane start and after
-each reuse, because each session prompt has its own first reply. The start line shown again is not the first reply and
-is not a fourth start step. It is a repeat of step 1 of the session prompt, so the order of the steps stays. The session
-prompt states this rule in step 1, because the session reads this page only in its third start step.
+each reuse, because each session prompt has its own first reply. The start line shown again is not the first reply, and
+it is no start step of its own. It is a repeat of step 1 of the session prompt, so the order of the steps stays. The
+session prompt states this rule in step 1, because the session reads this page only in its third start step.
 
 The reason: during the start reads, Claude Code can add a note that asks the session for a status. A session can show an
 extra line before its first reply after such a note, as [Measured facts](#measured-facts) gives. The question session
@@ -1408,8 +1425,9 @@ it removes `decisionDir`.
 The orchestrator has `scripts_dir` set to `null` and follows the direct shell steps in the opener and reuse templates.
 This is the value in the question-pane prompts, and an orchestrator of `tasker orchestrator start` or
 `tasker orchestrator handoff` takes its ack script from `scripts_dir` of its own start prompt. The opener quotes the
-joined prompt for `herdr agent start`. The reuse subagent clears the context, checks the new session value, and sends
-the prompt from a quoted here-document. Both templates give the command order and quoting.
+joined prompt for `herdr agent start`. The opener template gives the start arguments for each provider, and for `codex`
+the check after a start error. The reuse subagent clears the context, checks the new session value, and sends the prompt
+from a quoted here-document. Both templates give the command order and quoting.
 
 The three files are the only place of the words of the three prompts. The rules of "A question pane" stay the home of
 each rule that the files state. Step 3 of
@@ -1421,10 +1439,10 @@ such a rule also changes the file that states it. The files are the exception th
 [the one-home rule](../shared/rules.md#code).
 
 The body of `session.md` is a short exception. It holds only the values, the first-reply rule, the start steps and a
-pointer. The rules for the time after the first reply have their homes in the sections that the list of
-[The question session](#the-question-session) links, for example [Send a decision](#send-a-decision). The body holds at
-most 300 words and at most 2000 characters, with each placeholder unfilled. A change of the file keeps the body within
-this limit. The body count is the output of this command:
+pointer. The last start step is the name step, and only a Codex session does it. The rules for the time after the first
+reply have their homes in the sections that the list of [The question session](#the-question-session) links, for example
+[Send a decision](#send-a-decision). The body holds at most 300 words and at most 2000 characters, with each placeholder
+unfilled. A change of the file keeps the body within this limit. The body count is the output of this command:
 
 ```text
 awk 'n>1; n<2 && /^---$/ {n++}' prompt-templates/question-pane/session.md | wc -wm
@@ -2638,9 +2656,9 @@ eligible during the current run. If no eligible row remains, the run ends withou
 before a round finds nothing new closes the pane even if every proposal so far has a decision. In each other case, the
 pane owner closes the pane.
 
-If the pane owner or the question session runs under `pi`, the pane owner closes the current pane. It opens a new pane
-for the next eligible question, as the State table says. A close with no rounds stays a close. Examples are a close that
-the user asks for and the close after a report that the pane owner refuses.
+If the pane owner or the question session runs under `pi` or `codex`, the pane owner closes the current pane. It opens a
+new pane for the next eligible question, as the State table says. A close with no rounds stays a close. Examples are a
+close that the user asks for and the close after a report that the pane owner refuses.
 
 For the planner, `close-question-pane.js` closes a question pane and treats only a parsed `pane_not_found` error as an
 already successful close. The planner leaves the pane open and reports the command and error for any other failure. The
