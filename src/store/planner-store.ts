@@ -239,7 +239,10 @@ async function setUp(db: DatabaseSync, context: LayoutStepContext) {
       (role_id, tab_id, pane_id, report_pane_id, started_at,
         session_id, provider_session_id, provider, model, effort, config, subagents,
         orchestrator_own_name)
-      VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)`),
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+    setProviderSessionId: db.prepare(`UPDATE role_sessions SET provider_session_id = ?
+      WHERE session_id = ? AND provider = 'codex' AND (provider_session_id IS NULL OR provider_session_id = ?)`),
+    codexSession: db.prepare("SELECT id FROM role_sessions WHERE session_id = ? AND provider = 'codex'"),
     find: db.prepare(newestStart("r.repo_key = ? AND r.initial_name = ?")),
     newest: db.prepare(newestStart("r.repo_key = ? AND r.milestone_slug = ?")),
     findOpen: db.prepare(newestStart("r.repo_key = ? AND r.milestone_slug = ? AND r.ended = 0")),
@@ -305,9 +308,10 @@ function storeSession(
     paneId: string | null;
     reportPaneId: string | null;
     orchestratorOwnName?: string;
+    providerSessionId?: string;
   } & WithStartValues,
 ): number {
-  const { roleId, tabId, paneId, reportPaneId, orchestratorOwnName, startValues } = session;
+  const { roleId, tabId, paneId, reportPaneId, orchestratorOwnName, providerSessionId, startValues } = session;
   const { lastInsertRowid } = insertSession.run(
     roleId,
     tabId,
@@ -315,6 +319,7 @@ function storeSession(
     reportPaneId,
     new Date().toISOString(),
     startValues?.sessionId ?? null,
+    providerSessionId ?? null,
     startValues?.provider ?? null,
     startValues?.model ?? null,
     startValues?.effort ?? null,
@@ -449,8 +454,16 @@ async function openPlannerStoreFile(path: string, context: LayoutStepContext): P
       const row = statements.initialNameOfSession.get(sessionId) as { initialName: string } | undefined;
       return row?.initialName;
     },
-    setProviderSessionId() {
-      throw new Error("not implemented");
+    setProviderSessionId(sessionId, providerSessionId) {
+      immediateTransaction(db, () => {
+        const { changes } = statements.setProviderSessionId.run(providerSessionId, sessionId, providerSessionId);
+        if (Number(changes) > 0) return;
+        throw new Error(
+          statements.codexSession.get(sessionId) === undefined
+            ? `the role database has no Codex session with the session ID ${sessionId}`
+            : `the session ${sessionId} already has another Codex ID`,
+        );
+      });
     },
     findOrchestrator(repoKey, slug) {
       const row = statements.findOrchestrator.get(repoKey, slug) as Orchestrator | undefined;
