@@ -298,7 +298,7 @@ describe("the old orchestrator in a handoff", () => {
 
   it("runs the command itself as an exception, only in its own handoff", () => {
     const rule = flat(markdownSection(readDoc("docs/dev/shared/tasker-commands.md"), "The orchestrator-command rule"));
-    expect(rule).toContain("The rule has three exceptions:");
+    expect(rule).toContain("The rule has these exceptions:");
     expect(rule).toContain("- The old orchestrator runs `tasker orchestrator handoff` itself, only in its own handoff.");
     expect(rule).toContain("The command changes the role database and no task.");
     const start = rule.indexOf("These commands are read-only:");

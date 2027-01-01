@@ -187,3 +187,36 @@ describe("a Codex question session in docs/dev/question-pane/question-pane.md", 
     expect(text).not.toContain("is not a fourth start step");
   });
 });
+
+describe("the name step in the lists of the allowed commands", () => {
+  const RULES = "docs/dev/shared/tasker-commands.md";
+  const LISTS = "docs/dev/orchestrator/allowed-commands.md";
+  const COMMAND = "`tasker name-codex-session";
+
+  it("is an exception of the orchestrator-command rule for the provider codex", () => {
+    const [list, exceptions] = sectionOf(RULES, "The orchestrator-command rule").split(
+      "The rule has these exceptions:",
+    );
+
+    expect(exceptions, "the list of the exceptions").toBeDefined();
+    const items = exceptions.split(" - ").filter((item) => item.includes(COMMAND));
+    expect(items).toHaveLength(1);
+    expect(items[0]).toContain("the provider `codex`");
+    expect(list).not.toContain(COMMAND);
+  });
+
+  it("lets the opener subagent run the check of a start", () => {
+    expect(sectionOf(LISTS, "The opener subagent")).toMatch(/- K8: [^.]*`herdr agent get`/);
+  });
+
+  it("is a command of a question session", () => {
+    expect(sectionOf(LISTS, "A question session")).toContain(COMMAND);
+  });
+
+  it("is a command of a Codex orchestrator, after the forms for claude", () => {
+    expectOrder(sectionOf(LISTS, "The orchestrator"), [
+      "This list gives the forms for an orchestrator with the provider `claude`.",
+      COMMAND,
+    ]);
+  });
+});
