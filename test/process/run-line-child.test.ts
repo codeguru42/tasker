@@ -32,6 +32,24 @@ async function readTwo(child: LineChild): Promise<string[]> {
 const MARK_END = "while read -r line; do :; done\necho end > mark";
 // Ignores the close of stdin and SIGTERM.
 const NEVER_ENDS = "trap '' TERM\necho $$ > pid\nexec sleep 30";
+// Does what the npm launcher of Codex does: it starts its own child, passes SIGTERM on and waits. Both ignore the closed
+// stdin. The signal ends the first wait, so a second wait is necessary. The trap is set before the script writes pid.
+const LAUNCHER = [
+  "sleep 30 &",
+  "program=$!",
+  'trap "kill -TERM $program" TERM',
+  "echo $program > program",
+  "echo $$ > pid",
+  "wait $program",
+  "wait $program",
+].join("\n");
+// Ignores the closed stdin, notes SIGTERM in the file term and goes on.
+const GOES_ON_AFTER_TERM = [
+  "trap 'echo term > term' TERM",
+  "echo one",
+  "echo $$ > pid",
+  "while :; do sleep 0.05; done",
+].join("\n");
 
 describe("withLineChild", () => {
   it("writes each line and reads its answer", async () => {
@@ -153,19 +171,49 @@ describe("withLineChild", () => {
     expect(existsSync(path("mark"))).toBe(true);
   });
 
-  it("kills a child that does not end in the grace time and keeps the result", async () => {
-    const { run, path } = useProgram(`echo one\n${NEVER_ENDS}`);
-    let pid = 0;
+  it("stops also the child of a launcher that passes SIGTERM on", { timeout: 20_000 }, async () => {
+    const { run, path } = useProgram(LAUNCHER);
+    let program = 0;
+    let launcher = 0;
 
-    const line = await run(
-      async (child) => {
-        pid = await readPidFile(path("pid"), 10_000);
-        return child.readLine();
+    const value = await run(
+      async () => {
+        program = await readPidFile(path("program"), 10_000);
+        launcher = await readPidFile(path("pid"), 10_000);
+        return "value";
       },
-      { graceMs: 50 },
+      { graceMs: 1000 },
     );
 
-    expect(line).toBe("one");
-    expect(isAlive(pid)).toBe(false);
+    expect(value).toBe("value");
+    expect(isAlive(program), "the child of the launcher runs").toBe(false);
+    expect(isAlive(launcher), "the launcher runs").toBe(false);
   });
+
+  it(
+    "sends SIGTERM and then SIGKILL after a second grace time, and keeps the result",
+    { timeout: 20_000 },
+    async () => {
+      const { run, path } = useProgram(GOES_ON_AFTER_TERM);
+      let pid = 0;
+      let start = 0;
+
+      const line = await run(
+        async (child) => {
+          pid = await readPidFile(path("pid"), 10_000);
+          const first = await child.readLine();
+          start = performance.now();
+          return first;
+        },
+        { graceMs: 1000 },
+      );
+      const elapsedMs = performance.now() - start;
+
+      expect(line).toBe("one");
+      expect(existsSync(path("term")), "the child got SIGTERM").toBe(true);
+      expect(isAlive(pid)).toBe(false);
+      // Two grace times minus 2 ms, because a timer can end up to 2 ms before its time.
+      expect(elapsedMs).toBeGreaterThan(1998);
+    },
+  );
 });
