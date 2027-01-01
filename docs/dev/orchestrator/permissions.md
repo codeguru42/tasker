@@ -140,7 +140,9 @@ Each rule of an orchestration actor is "docs only". The classifier of auto mode 
 Code matches. The rules of the parent session reach a subagent of the Agent tool, with no flag of the subagent. A
 session of a role with the provider `pi` gets only the docs, because its shell runs with the rights of the user. See
 [The seam of a provider](../../config.md#the-seam-of-a-provider). This rule does not hold for a task run. A task run
-with the provider `pi` also has a guard, as [The guard extension](../code/assistants.md#the-guard-extension) says.
+with the provider `pi` also has a guard, as [The guard extension](../code/assistants.md#the-guard-extension) says. For a
+session of a role with the provider `codex`, [the seam of a provider](../../config.md#the-seam-of-a-provider) gives the
+permission flag.
 
 The ask rules of [Claude Code](setup.md#claude-code) live in the user file. They reach each actor, because the rules of
 the parent reach a subagent. The ask rules make single commands ask inside a list, for example `tasker task abort` and

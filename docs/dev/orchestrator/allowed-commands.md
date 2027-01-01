@@ -185,7 +185,8 @@ Sources: [the orchestrator-command rule](../shared/tasker-commands.md#the-orches
 
 This list gives the forms for an orchestrator with the provider `claude`.
 [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) gives the forms for the providers `pi` and
-`codex`, and no one measured them.
+`codex`, and no one measured them. Only an orchestrator with the provider `codex` also runs `tasker name-codex-session`,
+for [the name step](../../sessions.md#the-name-step-of-a-codex-session) at its start.
 
 ## A task subagent for a whole ticket
 
@@ -458,7 +459,8 @@ Source: the opener prompt in
 - K1: `tasker show-config --repo <repo key>`.
 - K3: `git -C <local clone> show origin/main:prompt-templates/question-pane/session.md`.
 - K4: `git -C <local clone> fetch origin`.
-- K8: `herdr pane read`.
+- K8: `herdr pane read`, and `herdr agent get` only after a known start error of a question session with the provider
+  `codex`, as [Start](../question-pane/question-pane.md#start) says.
 - K9: `herdr pane split` and `herdr agent start`.
 - Named other commands: `timeout 20 bash -c 'sleep 10'`.
 - Each other kind: no list.
@@ -500,6 +502,7 @@ Sources: [The question session](../question-pane/question-pane.md#the-question-s
 [The herdr path](../question-pane/question-pane.md#terms),
 [Send a decision](../question-pane/question-pane.md#send-a-decision),
 [The check of the pane owner](../question-pane/question-pane.md#the-check-of-the-pane-owner),
+[The name step of a Codex session](../../sessions.md#the-name-step-of-a-codex-session),
 [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule) and
 [The orchestrator folder](../shared/limits.md#the-orchestrator-folder).
 
@@ -513,8 +516,8 @@ Sources: [The question session](../question-pane/question-pane.md#the-question-s
   message uses the full one-line header and body, with `LINE-BREAK` for body newlines. Both header forms and both ack
   forms stay as [Terms](../question-pane/question-pane.md#terms) defines them. A planner pane sends no check request.
 - Named other commands: `timeout 20 bash -c 'sleep 1'`, a Read call on a file of the local clone, `wc -l <path>`,
-  `timeout 20 bash -c 'sleep 5'` and a Read call on the saved output of its own tool call. It also has these reads, each
-  named by its source:
+  `timeout 20 bash -c 'sleep 5'` and a Read call on the saved output of its own tool call. With the provider `codex`
+  only, it also runs `tasker name-codex-session`, for its name step. It also has these reads, each named by its source:
   - A Read call on a draft file or a report file that the question names, in `drafts/` or in the old folder
   - The start hash `sha256sum <path>` of a user-level file
   - A Read call on the whole configuration file of tasker, before a write of that user-level file

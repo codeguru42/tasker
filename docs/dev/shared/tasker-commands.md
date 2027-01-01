@@ -83,7 +83,7 @@ report the dead run, as [A dead run](../code/tasks.md#a-dead-run) says. A schema
 command read-only, because the migration comes from the install. See
 [Schema versions](../code/data-root.md#schema-versions).
 
-The rule has three exceptions:
+The rule has these exceptions:
 
 - An installing orchestrator runs `npm run install:global`, which runs `tasker install-skills`, as
   [the hold before an install](../code/release.md#the-hold-before-an-install) says.
@@ -96,6 +96,9 @@ The rule has three exceptions:
   database and no task. [The plain-form rule](#the-plain-form-rule) holds for it.
   [The start of the new orchestrator](../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator) gives
   the steps.
+- An orchestrator with the provider `codex` runs `tasker name-codex-session` itself, only for
+  [the name step](../../sessions.md#the-name-step-of-a-codex-session) at its start. The command is not read-only,
+  because it can write to the role database. It changes no task.
 
 The rule covers only `tasker` commands. The `gh`, `git` and `herdr` commands keep their own rules.
 
