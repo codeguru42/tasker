@@ -56,9 +56,11 @@ or `questions/question-states.md` is missing there, report the missing path in t
 If the command exits with 1 and says that the name is stored, stderr gives the same two values. Use them in the same
 way. Report each failed rename in this tab. Do not run the command again.
 
-If stderr has a line that starts with `name the Codex session:`, do no work on the request. Report the error in this tab
-and wait for the user. The user can ask for `tasker name-codex-session <final name>`. If this command exits with 0,
-start the work on the request.
+If stderr has a line that starts with `name the Codex session:`, run `tasker name-codex-session <final name>` one time.
+If the sandbox of Codex blocks it, follow
+[The name step of a Codex session](docs/sessions.md#the-name-step-of-a-codex-session). If this command exits with 0,
+start the work on the request. If it fails, do no work on the request. Report the command and the error in this tab and
+wait for the user. The user can ask for the same command again.
 
 If the command exits with 1 and says that this session already has a name, an earlier run stored the name that the error
 gives. Do not run the command again. Take your final name and your run folder from the output of that run. If you do not
@@ -66,6 +68,8 @@ have this output, report the error in this tab and wait for the user.
 
 If the command exits with 1 and gives neither of these two texts, you have no final name. Then do one of these:
 
+- If the sandbox of Codex blocks the command, run it again as
+  [The name step of a Codex session](docs/sessions.md#the-name-step-of-a-codex-session) says.
 - If a milestone or a folder already has a name that the user gave, show the error in this tab. Ask the user for another
   name and wait. Pick no other name yourself. Run the command again with the name that the user gives.
 - If a milestone or a folder already has a name that you picked yourself, pick another name and run the command again.

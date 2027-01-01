@@ -526,8 +526,10 @@ the session does not run the command again.
 the errors.
 
 With the provider `codex`, `tasker ticket-planner name` also names the session in Codex. If this rename fails, the
-session does no work on the request. It reports the error in its tab and waits for the user. The user can ask the
-session to run `tasker name-codex-session <final name>`. After exit code 0, the session starts the work on the request.
+session runs `tasker name-codex-session <final name>` one time.
+[The name step of a Codex session](../sessions.md#the-name-step-of-a-codex-session) gives the rules for this run and for
+a block by the sandbox. After exit code 0, the session starts the work on the request. If the run fails, the session
+does no work on the request. It reports the command and the error in its tab and waits for the user.
 
 A milestone or a folder can already have a name that the user gave. Then the session shows the error in its tab, asks
 the user for another name and waits. Only a name that the session picked itself changes without a question.

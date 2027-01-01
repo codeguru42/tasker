@@ -114,7 +114,7 @@ so its command has no `--session-id`. The same holds for a ticket set planner be
 Exit code 0 is the proof of the name. A herdr agent name, a tab label and a terminal title are no proof.
 
 The sandbox of Codex can block the command. Then the session runs it again through the automatic review of Codex. Only a
-failure after this review counts. The same rule holds for `tasker ticket-planner name`.
+failure after this review counts. The same rule holds for `tasker ticket-planner name` until the name is stored.
 
 After a failure, the session does no role work and sends no ack. It tells the user the command and the error in its own
 tab. The tab stays open. No session starts another session in its place. For an orchestrator,
@@ -125,6 +125,15 @@ the session tells the user the error and goes on with its start.
 
 The name step also holds for a session that runs after an error of `herdr agent start`. A session that follows the
 output of `tasker spec-planner start --no-session` does no name step.
+
+After the name is stored, a ticket set planner does not run `tasker ticket-planner name` again. If stderr has a line
+that starts with `name the Codex session:`, the session runs `tasker name-codex-session <final name>` one time. The
+command has no `--session-id`, because the row already holds the Codex ID. The rule for the sandbox and the automatic
+review also holds for this run.
+
+After exit code 0 of this run, the name has its proof, and the session starts the work on the request. If this run
+fails, the session does no work on the request. It tells the user the command and the error in its own tab and waits.
+The user can ask for the same command again.
 
 ## The start of a session by the user
 

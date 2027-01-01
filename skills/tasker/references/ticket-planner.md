@@ -461,9 +461,13 @@ The folder and the stored ticket planner stay. For `/rename`, tasker knows only 
 not know that the session took the name.
 
 With the provider `codex`, a failed rename of the session gives a line that starts with `name the Codex session:`. The
-session then does no work on the request and waits for you. Correct the cause of the error. Then ask the session to run
-[`tasker name-codex-session`](name-codex-session.md#tasker-name-codex-session) with the final name, for example
-`tasker name-codex-session ticket-planner-fix-login`. After exit code 0, the session starts the work.
+session then runs [`tasker name-codex-session`](name-codex-session.md#tasker-name-codex-session) with the final name one
+time, for example `tasker name-codex-session ticket-planner-fix-login`.
+[The name step](../../../docs/sessions.md#the-name-step-of-a-codex-session) gives the rules for this run. After exit
+code 0, the session starts the work.
+
+If this run fails, the session does no work on the request. It shows you the command and the error and waits. Correct
+the cause of the error. Then ask the session to run the same command again.
 
 ### A resume of the session
 
