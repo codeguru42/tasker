@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expectOrder, flat, markdownSection, readDoc } from "./helpers/doc-text.js";
+import { expectOrder, filesUnder, flat, markdownSection, markdownSubsection, readDoc } from "./helpers/doc-text.js";
 
 const NAME_STEP = "The name step of a Codex session";
 
@@ -8,6 +8,13 @@ function sectionOf(path: string, heading: string): string {
   const section = markdownSection(readDoc(path), heading);
   expect(section, `${path} has no section "${heading}"`).toBeDefined();
   return flat(section);
+}
+
+// The row of a table whose first cell is the key, with one space between its words.
+function tableRow(text: string, key: string): string {
+  const rows = text.split("\n").filter((line) => line.startsWith(`| \`${key}\` `));
+  expect(rows, `the rows of the key ${key}`).toHaveLength(1);
+  return flat(rows[0]);
 }
 
 describe("the name step in docs/sessions.md", () => {
@@ -98,5 +105,58 @@ describe("the name step in docs/sessions.md", () => {
     const texts = afterLinks.map((text) => text.split("](")[0]);
 
     expect(texts.filter((text) => text.includes("the name step of a Codex session"))).toHaveLength(1);
+  });
+});
+
+describe("the provider codex in docs/config.md", () => {
+  const PAGE = "docs/config.md";
+  const seam = () => markdownSubsection(readDoc(PAGE), "The seam of a provider");
+
+  it("is a value of the key provider of a session role", () => {
+    const row = tableRow(markdownSection(readDoc(PAGE), "`sessions`") ?? "", "provider");
+
+    for (const provider of ['`"claude"`', '`"pi"`', '`"codex"`']) expect(row).toContain(provider);
+  });
+
+  it("is not a value that sessions refuses", () => {
+    expect(flat(readDoc(PAGE))).not.toContain("`sessions.<role>.provider` does not accept `codex`");
+  });
+
+  it("has a row in the table of the seam", () => {
+    const row = tableRow(seam(), "codex");
+
+    for (const text of [
+      "](sessions.md#the-name-step-of-a-codex-session)",
+      "`--model <model>`",
+      "`-c model_reasoning_effort=<effort>`",
+      "`codex queue --thread <Codex ID> --message <text>`",
+    ]) {
+      expect(row).toContain(text);
+    }
+  });
+
+  it("starts each session of a role with --approve-for-me", () => {
+    const paragraphs = seam()
+      .split("\n\n")
+      .filter((paragraph) => paragraph.includes("--approve-for-me"));
+
+    expect(paragraphs).toHaveLength(1);
+    const text = flat(paragraphs[0]);
+    expect(text).toContain("`codex --approve-for-me --model <model> -c model_reasoning_effort=<effort>");
+    expect(text).toMatch(/Each Codex start of a session role has [^.]*flag, also a start by hand/);
+    expect(text).toContain("no other sandbox or approval argument");
+    expect(text).toContain("no fallback");
+  });
+
+  it("gives the command with --approve-for-me only on this page", () => {
+    const pages = ["docs", "skills"].flatMap(filesUnder).filter((path) => path.endsWith(".md"));
+
+    expect(pages.filter((path) => flat(readDoc(path)).includes("codex --approve-for-me"))).toEqual([PAGE]);
+  });
+
+  it("does not claim support for the work after the start", () => {
+    expect(flat(seam())).toContain(
+      "A start with `codex` does not show support for messages, scheduled jobs or subagents.",
+    );
   });
 });
