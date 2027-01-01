@@ -41,7 +41,8 @@ export interface RoleHandoff {
   ownName: string;
   file: HandoffFile;
   change: SessionRoleChange;
-  // The name of the start prompt in prompt-templates/start/.
+  // The start prompt as <family>/<name>, for example "start/ticket-planner-handoff". The family is its folder in
+  // prompt-templates/.
   template: string;
   // The placeholders that only the prompt of this role has.
   fields: Record<string, string | null>;
@@ -57,7 +58,7 @@ export async function handOffRole(io: Io, store: PlannerStore, start: RoleStart,
   const sessionId = randomUUID();
   const args = orFail(io, () => sessionArgs(ownName, values, sessionId));
   const prompt = orFail(io, () =>
-    fillTemplate(`start/${template}`, readPromptTemplate(packagePath(`prompt-templates/start/${template}.md`)).body, {
+    fillTemplate(template, readPromptTemplate(packagePath(`prompt-templates/${template}.md`)).body, {
       ...fields,
       REPO_KEY: repoKey,
       OWN_NAME: ownName,

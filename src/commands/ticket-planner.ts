@@ -453,7 +453,7 @@ async function handOffTicketPlanner(
       ownName: ticketPlannerOwnName(start.slug),
       file: handoff.file,
       change,
-      template: "ticket-planner-handoff",
+      template: "start/ticket-planner-handoff",
       fields: handoffFields(io, store, start, found),
     });
   } finally {
