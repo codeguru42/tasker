@@ -1516,11 +1516,11 @@ describe("the start of each session of the ticket planner in the docs", () => {
   });
 
   it.each([
-    "For a ticket planner, `tasker ticket-planner handoff` makes the name `<own name>-<number>`.",
+    "`tasker ticket-planner handoff` and `tasker orchestrator handoff` make the name `<own name>-<number>`.",
     "`ticket-planner-m36-ticket-plan-2`",
     "The cut shortens the own name and keeps the number.",
     // An orchestrator
-    "For an orchestrator, the herdr agent name is `<own name>-<time>`.",
+    "`orchestrator-m31-2`",
   ])("gives the herdr agent name in a handoff: %s", (words) => {
     expect(sessionsSection("The herdr agent name in a handoff")).toContain(words);
   });

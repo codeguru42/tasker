@@ -213,3 +213,124 @@ describe("the handoff files of an orchestrator", () => {
     },
   );
 });
+
+describe("the old orchestrator in a handoff", () => {
+  const home = flat(markdownSection(handoffPage, "The start of the new orchestrator"));
+  const command =
+    'tasker orchestrator handoff "<initial name>" <file> --repo <repo key> --report-to "$HERDR_PANE_ID"';
+  const homeLink = "(../orchestrator/handoff-orchestrator.md#the-start-of-the-new-orchestrator)";
+
+  /** Assert that the text holds each of the words, each one after the one before it. */
+  function expectOrder(text: string, steps: string[]): void {
+    let from = 0;
+    for (const step of steps) {
+      const place = text.indexOf(step, from);
+      expect(place, `"${step}" is missing or has the wrong place`).toBeGreaterThanOrEqual(0);
+      from = place + step.length;
+    }
+  }
+
+  it("writes the file, runs the command, waits for the ack and closes its tab in this order", () => {
+    expectOrder(flat(markdownSection(handoffPage, "The steps of the old orchestrator")), [
+      "Then write the handoff file",
+      "5. After step 4 wrote the file, run `tasker orchestrator handoff`.",
+      "Then wait for the ack of the new orchestrator.",
+      "6. After the accepted ack, close your own tab.",
+    ]);
+  });
+
+  it("gives the command, the wait and the close in this order in the home", () => {
+    expectOrder(home, [
+      command,
+      "The wait for the ack has no time limit.",
+      'herdr tab get "$HERDR_TAB_ID"',
+      'herdr tab close "$HERDR_TAB_ID"',
+    ]);
+  });
+
+  it.each([
+    // The options
+    "Give the command an override option only if the user asked for this override.",
+    "(../../../skills/tasker/references/ticket-planner.md#the-override-options)",
+    // The initial name
+    "Take the initial name from the field `initial_name` of your start prompt.",
+    "If the prompt has no such field, the initial name of a milestone scope is the milestone title of the prompt.",
+    "For a set scope with no such field, the initial name is the slug of the own name.",
+    // The repo key
+    "Take the repo key from the field `repo_key` of your start prompt.",
+    "If the prompt has no such field, the repo key is the key of the repo of the local clone.",
+    // The ack
+    "The old orchestrator accepts only an ack with its own name and with the pane ID that the command printed.",
+    "It reads no pane of the new orchestrator.",
+    "It does not run [the start gate of a pi session](../../sessions.md#the-start-gate-of-a-pi-session).",
+  ])("has this rule for the command and the ack: %s", (words) => {
+    expect(home).toContain(words);
+  });
+
+  it.each([
+    "After each error of the command, the old orchestrator keeps its tab open and tells the user the command and the error.",
+    "The line `The session can still run in pane <pane id>.` marks a start error.",
+    "After the start error `agent_name_taken`, no new session runs, and the old orchestrator waits for no ack.",
+    "After each other start error, the old orchestrator waits for the ack and does not run the command again.",
+    "After an error without this line, no new session runs, and the old orchestrator waits for no ack.",
+  ])("has this rule for an error: %s", (words) => {
+    expect(home).toContain(words);
+  });
+
+  it.each(["herdr tab create", "herdr agent start", "herdr pane read", "`orchestrator-<slug>-<time>`"])(
+    "does no step of a start by hand: %s",
+    (old) => {
+      expect(home).not.toContain(old);
+    },
+  );
+
+  it("has an error of the command in the failures, with the cases only in the home", () => {
+    const failures = flat(markdownSubsection(handoffPage, "The failures"));
+    expect(failures).toContain(
+      "- `tasker orchestrator handoff` gives an error. [The start of the new orchestrator](#the-start-of-the-new-orchestrator) gives the steps.",
+    );
+    expect(failures).not.toContain("agent_name_taken");
+  });
+
+  it.each(["The end of a handoff", "The stop and the start"])("links to the home in the shared page: %s", (heading) => {
+    const section = flat(markdownSection(handoff, heading));
+    expect(section).toContain(homeLink);
+    for (const second of ["agent_name_taken", "can still run in pane", "accepts only", "pane ID", "time limit"]) {
+      expect(section).not.toContain(second);
+    }
+  });
+
+  it("gives the filled start prompt as the first message in the shared page", () => {
+    const section = flat(markdownSection(handoff, "The stop and the start"));
+    expect(section).toContain("the old orchestrator starts the new orchestrator with `tasker orchestrator handoff`");
+    expect(section).not.toContain("is the prompt of the handoff file");
+  });
+
+  it("runs the command itself as an exception, only in its own handoff", () => {
+    const rule = flat(markdownSection(readDoc("docs/dev/shared/tasker-commands.md"), "The orchestrator-command rule"));
+    expect(rule).toContain("The rule has three exceptions:");
+    expect(rule).toContain("- The old orchestrator runs `tasker orchestrator handoff` itself, only in its own handoff.");
+    expect(rule).toContain("The command changes the role database and no task.");
+    const start = rule.indexOf("These commands are read-only:");
+    const end = rule.indexOf("These commands are task changes:");
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    expect(rule.slice(start, end)).not.toContain("orchestrator handoff");
+  });
+
+  it("has the command and no start of a tab in its allowed commands", () => {
+    const list = flat(markdownSection(readDoc("docs/dev/orchestrator/allowed-commands.md"), "The orchestrator"));
+    expect(list.slice(list.indexOf("- Named other commands:"))).toContain("`tasker orchestrator handoff`");
+    expect(list).not.toContain("herdr tab create");
+  });
+
+  it("has one rule with the ticket planner for the herdr agent name", () => {
+    const sessions = flat(readDoc("docs/sessions.md"));
+    expect(flat(markdownSection(readDoc("docs/sessions.md"), "The herdr agent name in a handoff"))).toContain(
+      "`tasker ticket-planner handoff` and `tasker orchestrator handoff` make the name `<own name>-<number>`.",
+    );
+    expect(sessions).toContain("`orchestrator-m31-2`");
+    expect(sessions.split("the name `<own name>-<number>`")).toHaveLength(2);
+    expect(sessions).not.toContain("<own name>-<time>");
+  });
+});

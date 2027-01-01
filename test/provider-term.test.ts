@@ -115,14 +115,11 @@ describe("the provider in the configuration page", () => {
 describe("the provider at the start of a herdr session", () => {
   const text = readDoc("docs/sessions.md");
 
-  it.each(["The start of a herdr session", "The herdr agent name in a handoff"])(
-    "says that the value of --kind is the provider: %s",
-    (heading) => {
-      const section = flat(markdownSection(text, heading));
-      expect.soft(section).toContain("The value of `--kind` is the provider of the session.");
-      expect.soft(section).toContain("--kind <kind> --pane <pane id>");
-    },
-  );
+  it("says that the value of --kind is the provider", () => {
+    const section = flat(markdownSection(text, "The start of a herdr session"));
+    expect.soft(section).toContain("The value of `--kind` is the provider of the session.");
+    expect.soft(section).toContain("--kind <kind> --pane <pane id>");
+  });
 
   it("names no two kinds at the gates of a start", () => {
     expect(flat(text)).not.toContain("for both kinds");
