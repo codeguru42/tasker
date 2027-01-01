@@ -1,5 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { mkdirSync, rmSync } from "node:fs";
+import { codexThreadId, nameCodexThread } from "../assistant/codex/app-server.js";
 import type { Io, RegisterCommand } from "../cli.js";
 import type { SessionRoleChange } from "../config/edit.js";
 import { hasErrnoCode } from "../errno.js";
@@ -241,13 +242,13 @@ async function startWithNoMilestone(io: Io, options: SessionStartOptions): Promi
   });
 }
 
-// The tab and the pane of this session and the values of its start. The error gives each problem of the name, of the
-// environment and of the form of --start-values.
+// The tab and the pane of this session, the values of its start and the Codex ID of a codex session. The error gives each
+// problem of the name, of the environment and of the form of --start-values.
 function nameInputOrFail(
   io: Io,
   name: string,
   startValuesText: string,
-): { tabId: string; paneId: string; startValues: SessionStartValues } {
+): { tabId: string; paneId: string; startValues: SessionStartValues; codexId: string | undefined } {
   const problems: string[] = [];
   try {
     milestoneSlug(name);
@@ -259,8 +260,11 @@ function nameInputOrFail(
   if (paneId.trim() === "") problems.push("HERDR_PANE_ID is missing or blank");
   const parsed = parseStartValuesOption(startValuesText);
   if ("problems" in parsed) fail(io, [...problems, ...parsed.problems].join("\n"));
+  const startValues = parsed.values;
+  const codexId = startValues.provider === "codex" ? codexThreadId(process.env) : undefined;
+  if (startValues.provider === "codex" && codexId === undefined) problems.push("CODEX_THREAD_ID is missing or blank");
   if (problems.length > 0) fail(io, problems.join("\n"));
-  return { tabId, paneId, startValues: parsed.values };
+  return { tabId, paneId, startValues, codexId };
 }
 
 // Makes the name folder. An entry at the path is an error, so only one of two commands at the same time gets the name.
@@ -294,28 +298,42 @@ function storeOrRemoveFolder(io: Io, folder: string, store: () => void): void {
   }
 }
 
-// The rename of a running session of each kind. tasker does not rename a pi or a codex session.
-const SESSION_RENAMES: Record<
-  NewTabStart["kind"],
-  ((session: { paneId: string; finalName: string }) => Promise<void>) | undefined
-> = {
-  claude: ({ paneId, finalName }) => sendHerdrPaneMessage({ paneId, text: `/rename ${finalName}` }),
+interface SessionRename {
+  paneId: string;
+  finalName: string;
+  // Only a codex session has it.
+  codexId: string | undefined;
+}
+
+function renameClaudeSession({ paneId, finalName }: SessionRename): Promise<void> {
+  return sendHerdrPaneMessage({ paneId, text: `/rename ${finalName}` });
+}
+
+async function renameCodexSession({ finalName, codexId }: SessionRename): Promise<void> {
+  try {
+    if (codexId === undefined) throw new Error("the session has no Codex ID");
+    await nameCodexThread({ threadId: codexId, name: finalName, env: process.env });
+  } catch (error) {
+    throw new Error(`name the Codex session: ${errorMessage(error)}`, { cause: error });
+  }
+}
+
+// The rename of a running session of each kind. tasker does not rename a pi session.
+const SESSION_RENAMES: Record<NewTabStart["kind"], ((session: SessionRename) => Promise<void>) | undefined> = {
+  claude: renameClaudeSession,
   pi: undefined,
-  codex: undefined,
+  codex: renameCodexSession,
 };
 
 // Renames the tab, the herdr agent and the session, one after the other. It gives one line for each failed rename.
-async function renameProblems(session: {
-  kind: NewTabStart["kind"];
-  tabId: string;
-  paneId: string;
-  finalName: string;
-}): Promise<string[]> {
-  const { kind, tabId, paneId, finalName } = session;
+async function renameProblems(
+  session: SessionRename & { kind: NewTabStart["kind"]; tabId: string },
+): Promise<string[]> {
+  const { kind, tabId, paneId, finalName, codexId } = session;
   const renames = [
     () => renameHerdrTab({ tabId, label: finalName }),
     () => renameHerdrAgent({ paneId, agentName: herdrAgentName(finalName) }),
-    () => SESSION_RENAMES[kind]?.({ paneId, finalName }),
+    () => SESSION_RENAMES[kind]?.({ paneId, finalName, codexId }),
   ];
   const problems: string[] = [];
   for (const rename of renames) {
@@ -336,7 +354,7 @@ interface NameOptions {
 // Gives a ticket set planner its name: makes its run folder, stores it with the session of this pane and renames the
 // session.
 async function nameTicketPlanner(io: Io, name: string, options: NameOptions): Promise<void> {
-  const { tabId, paneId, startValues } = nameInputOrFail(io, name, options.startValues);
+  const { tabId, paneId, startValues, codexId } = nameInputOrFail(io, name, options.startValues);
   const target = await resolveRoleTarget(io, name, { repo: options.repo });
   const { config, repoKey, slug, repoFolder } = target;
   sessionEntriesOrFail(io, target, ["ticket-planner"]);
@@ -374,6 +392,7 @@ async function nameTicketPlanner(io: Io, name: string, options: NameOptions): Pr
         paneId,
         reportPaneId: null,
         startValues,
+        providerSessionId: codexId,
       });
     });
   } finally {
@@ -382,7 +401,7 @@ async function nameTicketPlanner(io: Io, name: string, options: NameOptions): Pr
 
   // The renames come after the store closes. A failed rename does not change the stored name.
   const finalName = ticketPlannerOwnName(slug);
-  const problems = await renameProblems({ kind: startValues.provider, tabId, paneId, finalName });
+  const problems = await renameProblems({ kind: startValues.provider, tabId, paneId, finalName, codexId });
   const fields = formatFields([
     ["name", finalName],
     ["folder", layout.root],

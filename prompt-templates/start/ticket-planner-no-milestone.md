@@ -56,6 +56,10 @@ or `questions/question-states.md` is missing there, report the missing path in t
 If the command exits with 1 and says that the name is stored, stderr gives the same two values. Use them in the same
 way. Report each failed rename in this tab. Do not run the command again.
 
+If stderr has a line that starts with `name the Codex session:`, do no work on the request. Report the error in this tab
+and wait for the user. The user can ask for `tasker name-codex-session <final name>`. If this command exits with 0,
+start the work on the request.
+
 If the command exits with 1 and says that this session already has a name, an earlier run stored the name that the error
 gives. Do not run the command again. Take your final name and your run folder from the output of that run. If you do not
 have this output, report the error in this tab and wait for the user.
