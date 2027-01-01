@@ -461,8 +461,9 @@ All failures follow [the failure rule](../shared/limits.md#the-failure-rule). Ea
 - The list of `handoffs/` fails. [The handoff file](../shared/handoff.md#the-handoff-file) gives the steps.
 - `tasker orchestrator handoff` gives an error. [The start of the new orchestrator](#the-start-of-the-new-orchestrator)
   gives the steps.
-- A start check of the new orchestrator fails. The new orchestrator sends no ack, so the old orchestrator keeps its tab
-  open. [The start checks](../../orchestrator.md#the-start-checks) gives the way on.
+- A start check of the new orchestrator fails, or its read of the handoff file fails. The new orchestrator sends no ack,
+  so the old orchestrator keeps its tab open. [The start checks](../../orchestrator.md#the-start-checks) gives the way
+  on.
 - A step of the stopping point stops. [The wait and the reports](#the-wait-and-the-reports) gives the steps.
 
 ### The events
@@ -682,42 +683,36 @@ In a handoff of an orchestrator, this rule wins over the bullet of "The own-sess
 user opened in a pane. That bullet says that such a session cannot close itself. So the old orchestrator that the user
 started also closes itself by its tab id.
 
-The new orchestrator is `orchestrator-<slug>`. For each provider, step 1 of
-[the start checks](../../orchestrator.md#the-start-checks) reads the own name, so the prompt holds no name step. The new
-orchestrator does [the start checks](../../orchestrator.md#the-start-checks), with the rule for a first prompt that
-names a handoff file.
+The new orchestrator is `orchestrator-<slug>`. For each provider, it takes its own name from the field `own_name` of its
+start prompt. The handoff file gives its scope. [The start checks](../../orchestrator.md#the-start-checks) use both.
 
 The new orchestrator does its start in this order:
 
-1. The start reads. The prompt read of the handoff prompt is their first part. The prompt read does step 1 of
-   [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule). Then the new orchestrator makes the rest of its start
-   reads, as [The start reads](../../orchestrator.md#the-start-reads) says. The handoff prompt names
-   `docs/dev/orchestrator/handoff-orchestrator.md` and `docs/dev/shared/handoff.md` for its start steps, so both get a
-   complete read. Each extra doc gets one too. No other page gets a complete read. Then the start reads end. The new
-   orchestrator does the start reads one time. It does not do them again after the start checks.
-2. [The start checks](../../orchestrator.md#the-start-checks), with the rule for a first prompt that names a handoff
-   file.
-3. [The check of the handoff folder](../shared/handoff.md#the-check-of-the-handoff-folder), only after all start checks
-   pass.
-4. The steps of this section that follow the check of the handoff folder.
+1. Run the git steps of the start prompt. Then read `docs/dev/shared/doc-reads.md`, `AGENTS.md` and
+   `docs/orchestrator.md`. These steps do step 1 of [the doc-read rule](../shared/doc-reads.md#the-doc-read-rule).
+2. Read the handoff file of the field `session_handoff_path`.
+3. Do the other start reads, as [The start reads](../../orchestrator.md#the-start-reads) says. Make a complete read of
+   this page, of `docs/dev/shared/handoff.md` and of each extra doc that the handoff file names. Apart from the other
+   start docs, no other page gets a complete read. Do the start reads one time, and not again after the start checks.
+4. Do [the start checks](../../orchestrator.md#the-start-checks). If one fails, do no later step of this list.
+5. Send [the ack of the start](../../orchestrator.md#the-ack-of-the-start). If `report_pane_id` is `null`, send no ack.
+6. Do [The check of the handoff folder](../shared/handoff.md#the-check-of-the-handoff-folder).
+7. Do the steps of this section that follow the check of the handoff folder.
 
 This is the order of a first start: the complete start reads, then the start checks, then the role work. The start
-checks need the start docs and the docs that the prompt names. For example, step 1 of the start checks reads the own
-name as [docs/sessions.md](../../sessions.md) says, and the prompt read does not read `docs/sessions.md`. The start
+checks need the start docs and the scope of the handoff file. For example, step 1 of the start checks reads the own name
+as [docs/sessions.md](../../sessions.md) says, and step 1 of the list above does not read `docs/sessions.md`. The start
 checks decide whether the session does role work. The check of the handoff folder picks the handoff file of the work,
 and it can tell the user about a newer file. So a check before all start checks pass gives work and a message with no
 use.
 
-If a step of the start checks fails, the new orchestrator is a failed session. An example is a stop by step 3 for a row
-of `herdr agent list` with the own name and a tab id that is not the tab id of the handoff file. The failed session
-gives the message of [the start checks](../../orchestrator.md#the-start-checks). After that message, it does none of the
-steps that [the start checks](../../orchestrator.md#the-start-checks) list for a failed session. The failed session
-changes no handoff file and no question file. It does none of
-[The steps for the open peer requests](#the-steps-for-the-open-peer-requests). It sends no ack, so the old orchestrator
-keeps its tab open.
+If a step of the start checks or the read of the handoff file fails, the new orchestrator is a failed session. An
+example is a stop by step 3 for a row of `herdr agent list` with the own name and a tab id that is not the tab id of the
+handoff file. [The start checks](../../orchestrator.md#the-start-checks) give its message, the way on and the steps that
+it does not do. It sends no ack, so the old orchestrator keeps its tab open.
 
-The start checks can read the handoff file of the first message with a Read call. This read can come before the read of
-the data root, as [The orchestrator folder](../shared/limits.md#the-orchestrator-folder) says.
+The new orchestrator reads the handoff file with a Read call. This read can come before the read of the data root, as
+[The orchestrator folder](../shared/limits.md#the-orchestrator-folder) says.
 
 After all [the start checks](../../orchestrator.md#the-start-checks) pass, the new orchestrator does the check of
 [The check of the handoff folder](../shared/handoff.md#the-check-of-the-handoff-folder). Right after that check, at the
@@ -752,9 +747,9 @@ says. The steps are:
 2. Read `tasker task show <issue>` for the ticket of the entry.
 3. Make the session name from the issue key, as the naming bullet "One task subagent runs one ticket" of
    [The prompt of a task subagent](pick-the-tickets.md#the-prompt-of-a-task-subagent) gives it. An example is
-   `codeguru42-tasker-108` for `codeguru42/tasker#108`. Then add the suffix `-h<date><time>`. The digits come from the
-   date and the time in the name of the handoff file. An example is `codeguru42-tasker-108-h202611221505`. The prompt
-   says that the name has a suffix.
+   `codeguru42-tasker-108` for `codeguru42/tasker#108`. Then add the suffix `-h<number>`. `<number>` is the number in
+   the name of the handoff file. For the file `2.md`, the name is `codeguru42-tasker-108-h2`. The prompt says that the
+   name has a suffix.
 4. The task worktree of the new name is `../tasker-worktrees/<session name>`, as the folder bullet of
    [Limits](../shared/limits.md#limits) says. Compare it with each path of a task worktree that the entry gives. If two
    paths are the same, add `-2` to the suffix. The new suffix gives a new name and so a new path. The comeback rule

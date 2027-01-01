@@ -14,16 +14,17 @@ session, each issue subagent and each session with no role read the doc-read rul
 The orchestrator works from the current docs of the orchestrator. The docs of the orchestrator are `AGENTS.md`,
 `docs/orchestrator.md`, the pages of the list "The pages" of [docs/orchestrator.md](../../orchestrator.md),
 `docs/sessions.md`, `docs/dev/shared/GLOSSARY.md`, `docs/dev/shared/rules.md`,
-`docs/dev/shared/working-with-the-user.md`, and the docs that the prompt of the orchestrator names. For example, a
-prompt can name `docs/dev/planner.md`, `docs/dev/shared/issues.md`, `docs/dev/task-subagent/first-refine.md` and
-`docs/dev/task-subagent/rebase-conflicts.md`. The last read is the commit of `origin/main` from which the orchestrator
-last read the docs of the orchestrator.
+`docs/dev/shared/working-with-the-user.md`, and the docs that the prompt or the handoff file of the orchestrator names.
+For example, a prompt can name `docs/dev/planner.md`, `docs/dev/shared/issues.md`,
+`docs/dev/task-subagent/first-refine.md` and `docs/dev/task-subagent/rebase-conflicts.md`. The last read is the commit
+of `origin/main` from which the orchestrator last read the docs of the orchestrator.
 
 The re-read docs are the docs of the orchestrator that the orchestrator reads again after a landing. They are these
 docs:
 
 - Each start doc of [docs/orchestrator.md](../../orchestrator.md#the-start-reads), and `AGENTS.md`.
 - Each doc that the prompt of the orchestrator names.
+- After a handoff, each extra doc that the handoff file names.
 - Each page of the list "The pages" that the orchestrator read in its session.
 
 In the state Running or Ended of item 5 of [step 2](#step-2-read-each-doc-with-the-read-tool), a page counts as read in
@@ -727,7 +728,9 @@ the session starts in the local clone. The session prompt in
 [`prompt-templates/question-pane/session.md`](../../../prompt-templates/question-pane/session.md) keeps
 `{{LOCAL_CLONE}}`. The session has no other way to learn these commands before its first read.
 
-The start prompts are the first prompts of the orchestrator and the prompt read of a handoff. The session prompt of a
+The start prompts are the first prompts of the orchestrator and the prompt of
+[a topic handoff](handoff.md#a-topic-handoff). In a handoff of an orchestrator, the first prompt is the template
+[`prompt-templates/handoff/orchestrator.md`](../../../prompt-templates/handoff/orchestrator.md). The session prompt of a
 question pane is also a start prompt. These three kinds of start prompt read this doc at their start. The prompt of an
 issue subagent and of the ad hoc post subagent is also a start prompt. The ad hoc post subagent is the subagent of the
 main session that posts a reviewed ad hoc draft, including a recurrence comment. These two prompts do not read this doc

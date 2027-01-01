@@ -1458,8 +1458,8 @@ landing rules still apply.
     branch-exists case of [the own-worktree rule](../shared/limits.md#the-own-worktree-rule). The orchestrator moves the
     quota jobs of the ticket, as [Delete the job](quota.md#delete-the-job) says.
   - The new task subagent of an entry of [the task list](handoff-orchestrator.md#the-task-list) is also a second session
-    for the ticket. Its suffix follows
-    [The start of the new orchestrator](handoff-orchestrator.md#the-start-of-the-new-orchestrator). The move of the
+    for the ticket. Its suffix is `-h<number>`, as
+    [The start of the new orchestrator](handoff-orchestrator.md#the-start-of-the-new-orchestrator) says. The move of the
     quota jobs does not apply across a handoff, because the old jobs end with the old orchestrator. The prompt gives the
     entry, the state from `tasker task show <issue>` and each answer of the entry.
   - If a task subagent already runs with no name, the orchestrator does not restart the task subagent only to give it a

@@ -42,10 +42,9 @@ that name, as [the glossary](dev/shared/GLOSSARY.md) says. The own name and the 
   `tasker ticket-planner handoff`.
 
 If `PI_SESSION_FILE` is not set, the read fails, or the name is not the expected form, the pi session does no role work.
-It tells the user in its own tab. An orchestrator can have a first prompt that names a handoff file. Then the message
-also gives the path of the handoff file and the way on, as [The start checks](orchestrator.md#the-start-checks) say. The
-read uses the form of the pi session file. A later version of `pi` can change that form. No one measured the read with a
-tool other than `bash`.
+It tells the user in its own tab. For the new session of a topic handoff of the role orchestrator,
+[The start checks](orchestrator.md#the-start-checks) give the message and the way on. The read uses the form of the pi
+session file. A later version of `pi` can change that form. No one measured the read with a tool other than `bash`.
 
 For every spec planner start, take the repo key and milestone slug from the start prompt. The prompt identifies the role
 as `spec-planner`. When the current session uses a prompt from a `planner` request, use `spec-planner-<milestone_slug>`
@@ -78,6 +77,10 @@ configuration. With the provider `pi`, tasker does not rename the session, so th
 In a handoff, the new session of a ticket planner takes its own name from the field `own_name` of its start prompt. This
 holds for each kind of ticket planner and for each provider of the session. The new session does not run
 `tasker ticket-planner name`. It sends its acknowledgment to the pane of the field `report_pane_id` of its start prompt.
+
+A new orchestrator after a handoff takes its own name from the field `own_name` of its start prompt, for each provider.
+If this read fails, [The start checks](orchestrator.md#the-start-checks) gives the message and the way on. The new
+orchestrator does not take its name from `ListAgents` or from `PI_SESSION_FILE`.
 
 ## The start of a session by the user
 

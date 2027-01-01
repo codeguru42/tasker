@@ -1404,10 +1404,10 @@ the operation before it writes a decision, it stops its own background job by it
 it removes `decisionDir`.
 
 The orchestrator has `scripts_dir` set to `null` and follows the direct shell steps in the opener and reuse templates.
-This is the value in the question-pane prompts, and an orchestrator of `tasker orchestrator start` takes its ack script
-from `scripts_dir` of its own start prompt. The opener quotes the joined prompt for `herdr agent start`. The reuse
-subagent clears the context, checks the new session value, and sends the prompt from a quoted here-document. Both
-templates give the command order and quoting.
+This is the value in the question-pane prompts, and an orchestrator of `tasker orchestrator start` or
+`tasker orchestrator handoff` takes its ack script from `scripts_dir` of its own start prompt. The opener quotes the
+joined prompt for `herdr agent start`. The reuse subagent clears the context, checks the new session value, and sends
+the prompt from a quoted here-document. Both templates give the command order and quoting.
 
 The three files are the only place of the words of the three prompts. The rules of "A question pane" stay the home of
 each rule that the files state. Step 3 of
